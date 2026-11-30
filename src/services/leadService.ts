@@ -1,5 +1,5 @@
 export * from './leadsService';
-import { leadsService, Lead, LeadStatus } from './leadsService';
+import { leadsService } from './leadsService';
 
 export const leadService = {
   addLead: leadsService.addLead,
@@ -18,13 +18,4 @@ export const propertyService = {
   deleteProperty: leadsService.deleteLead,
   getProperty: leadsService.getLead,
   subscribeToProperties: leadsService.subscribeToLeads
-};
-
-export const requestService = {
-  addRequest: leadsService.addLead,
-  updateRequestStatus: leadsService.updateLeadStatus,
-  updateRequestData: leadsService.updateLeadData,
-  deleteRequest: leadsService.deleteLead,
-  getRequest: leadsService.getLead,
-  subscribeToRequests: leadsService.subscribeToLeads
 };

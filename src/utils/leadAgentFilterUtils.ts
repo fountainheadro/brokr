@@ -1,5 +1,5 @@
 import type { Lead } from "../services/leadsService";
-import type { PersonalMember } from "../services/personalService";
+import type { StaffMember as PersonalMember } from "../services/staffService";
 
 export interface AgencyMemberSummary {
   id?: string;

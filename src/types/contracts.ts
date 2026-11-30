@@ -1,0 +1,825 @@
+export type ContractBlockType = "heading1" | "heading2" | "paragraph" | "listItem";
+
+export interface ContractBlockRun {
+  text: string;
+  bold?: boolean;
+  italic?: boolean;
+  underline?: boolean;
+}
+
+export interface ContractBlock {
+  type: ContractBlockType;
+  text: string;
+  align?: "left" | "center" | "right";
+  runs?: ContractBlockRun[];
+}
+
+export type SignerSlotIndex = 1 | 2 | 3 | 4 | 5;
+
+export type ContractPersonType = "fizica" | "juridica";
+
+export type ContractPlaceholderInputType =
+  | "text"
+  | "tel"
+  | "email"
+  | "date"
+  | "select_doc_type"
+  | "select_country"
+  | "select_county";
+
+export interface ContractPlaceholderFieldDef {
+  key: string;
+  label: string;
+  group: string;
+  personTypes: ContractPersonType[];
+  inputType: ContractPlaceholderInputType;
+  placeholder?: string;
+  aliases?: string[];
+}
+
+export interface RequestedSignerField {
+  /** Exact token key without brackets, e.g. "name1", "cnp1" */
+  tokenKey: string;
+  /** Canonical base field key, e.g. "name", "cnp" */
+  fieldKey: string;
+  signerIndex: SignerSlotIndex;
+  label: string;
+  group: string;
+  inputType: ContractPlaceholderInputType;
+  placeholder?: string;
+}
+
+export interface ParsedBracketPlaceholder {
+  rawToken: string;
+  tokenKey: string;
+  fieldKey: string;
+  signerIndex: SignerSlotIndex;
+  isSignature: boolean;
+  def?: ContractPlaceholderFieldDef;
+}
+
+export const CONTRACT_PLACEHOLDER_FIELDS_PF: ContractPlaceholderFieldDef[] = [
+  // Informații de bază
+  { key: "name", label: "Nume", group: "Date de bază", personTypes: ["fizica"], inputType: "text", placeholder: "ex. Popescu", aliases: ["nume"] },
+  { key: "prenume", label: "Prenume", group: "Date de bază", personTypes: ["fizica"], inputType: "text", placeholder: "ex. Andrei", aliases: ["first_name", "firstname"] },
+  { key: "telefon", label: "Telefon", group: "Date de bază", personTypes: ["fizica", "juridica"], inputType: "tel", placeholder: "07xx xxx xxx", aliases: ["phone"] },
+  { key: "email", label: "Email", group: "Date de bază", personTypes: ["fizica", "juridica"], inputType: "email", placeholder: "ex. nume@exemplu.ro" },
+
+  // Document identitate
+  { key: "cnp", label: "CNP", group: "Document identitate", personTypes: ["fizica"], inputType: "text", placeholder: "13 cifre" },
+  { key: "tip_document", label: "Tip document", group: "Document identitate", personTypes: ["fizica"], inputType: "select_doc_type" },
+  { key: "serie", label: "Serie", group: "Document identitate", personTypes: ["fizica"], inputType: "text", placeholder: "ex. RX", aliases: ["serie_ci"] },
+  { key: "numar_document", label: "Număr", group: "Document identitate", personTypes: ["fizica"], inputType: "text", placeholder: "ex. 123456", aliases: ["numar", "numar_ci", "nr_ci"] },
+  { key: "data_emiterii", label: "Data emiterii", group: "Document identitate", personTypes: ["fizica"], inputType: "date" },
+  { key: "data_expirarii", label: "Data expirării", group: "Document identitate", personTypes: ["fizica"], inputType: "date" },
+  { key: "emitent", label: "Emitent", group: "Document identitate", personTypes: ["fizica"], inputType: "text", placeholder: "ex. SPCEP Sector 1" },
+  { key: "cetatenie", label: "Cetățenie", group: "Document identitate", personTypes: ["fizica"], inputType: "select_country" },
+  { key: "data_nasterii", label: "Data naștere", group: "Document identitate", personTypes: ["fizica"], inputType: "date", aliases: ["data_nastere"] },
+  { key: "locul_nasterii", label: "Locul nașterii", group: "Document identitate", personTypes: ["fizica"], inputType: "text", placeholder: "ex. București" },
+
+  // Adresă
+  { key: "tara", label: "Țară", group: "Adresă", personTypes: ["fizica"], inputType: "select_country" },
+  { key: "judet", label: "Județ", group: "Adresă", personTypes: ["fizica"], inputType: "select_county" },
+  { key: "localitate", label: "Localitate", group: "Adresă", personTypes: ["fizica"], inputType: "text", placeholder: "ex. București" },
+  { key: "cod_postal", label: "Cod poștal", group: "Adresă", personTypes: ["fizica"], inputType: "text", placeholder: "ex. 010101" },
+  { key: "strada", label: "Stradă", group: "Adresă", personTypes: ["fizica"], inputType: "text", placeholder: "ex. Bd. Unirii" },
+  { key: "numar_strada", label: "Număr stradă", group: "Adresă", personTypes: ["fizica"], inputType: "text", placeholder: "ex. 10" },
+  { key: "bloc", label: "Bloc", group: "Adresă", personTypes: ["fizica"], inputType: "text", placeholder: "ex. B2" },
+  { key: "scara", label: "Scară", group: "Adresă", personTypes: ["fizica"], inputType: "text", placeholder: "ex. A" },
+  { key: "etaj", label: "Etaj", group: "Adresă", personTypes: ["fizica"], inputType: "text", placeholder: "ex. 3" },
+  { key: "apartament", label: "Apartament", group: "Adresă", personTypes: ["fizica"], inputType: "text", placeholder: "ex. 14" },
+];
+
+export const CONTRACT_PLACEHOLDER_FIELDS_PJ: ContractPlaceholderFieldDef[] = [
+  // Informații firmă
+  { key: "denumire", label: "Denumire", group: "Informații firmă", personTypes: ["juridica"], inputType: "text", placeholder: "ex. SC Exemplu SRL", aliases: ["firma", "companie"] },
+  { key: "cif", label: "CIF", group: "Informații firmă", personTypes: ["juridica"], inputType: "text", placeholder: "ex. RO12345678", aliases: ["cui"] },
+  { key: "telefon", label: "Telefon", group: "Informații firmă", personTypes: ["fizica", "juridica"], inputType: "tel", placeholder: "07xx xxx xxx", aliases: ["phone"] },
+  { key: "email", label: "Email", group: "Informații firmă", personTypes: ["fizica", "juridica"], inputType: "email", placeholder: "ex. office@firma.ro" },
+
+  // Informații PJ avansate
+  { key: "nr_reg_com", label: "Nr.reg com.", group: "Informații PJ avansate", personTypes: ["juridica"], inputType: "text", placeholder: "ex. J40/1234/2020" },
+  { key: "euid", label: "EUID", group: "Informații PJ avansate", personTypes: ["juridica"], inputType: "text", placeholder: "ex. ROONRC.J40/1234/2020" },
+  { key: "iban", label: "IBAN", group: "Informații PJ avansate", personTypes: ["juridica"], inputType: "text", placeholder: "ex. RO49 AAAA ..." },
+
+  // Informații reprezentant
+  { key: "rep_nume", label: "Nume reprezentant", group: "Informații reprezentant", personTypes: ["juridica"], inputType: "text", placeholder: "ex. Popescu" },
+  { key: "rep_prenume", label: "Prenume reprezentant", group: "Informații reprezentant", personTypes: ["juridica"], inputType: "text", placeholder: "ex. Andrei" },
+  { key: "rep_telefon", label: "Telefon reprezentant", group: "Informații reprezentant", personTypes: ["juridica"], inputType: "tel", placeholder: "07xx xxx xxx" },
+  { key: "rep_email", label: "Email reprezentant", group: "Informații reprezentant", personTypes: ["juridica"], inputType: "email", placeholder: "ex. nume@exemplu.ro" },
+  { key: "rep_cnp", label: "CNP reprezentant", group: "Informații reprezentant", personTypes: ["juridica"], inputType: "text", placeholder: "13 cifre" },
+  { key: "rep_tip_document", label: "Tip document reprezentant", group: "Informații reprezentant", personTypes: ["juridica"], inputType: "select_doc_type" },
+  { key: "rep_serie", label: "Serie reprezentant", group: "Informații reprezentant", personTypes: ["juridica"], inputType: "text", placeholder: "ex. RX" },
+  { key: "rep_numar_document", label: "Număr reprezentant", group: "Informații reprezentant", personTypes: ["juridica"], inputType: "text", placeholder: "ex. 123456", aliases: ["rep_numar"] },
+  { key: "rep_data_emiterii", label: "Data emiterii reprezentant", group: "Informații reprezentant", personTypes: ["juridica"], inputType: "date" },
+  { key: "rep_data_expirarii", label: "Data expirării reprezentant", group: "Informații reprezentant", personTypes: ["juridica"], inputType: "date" },
+  { key: "rep_emitent", label: "Emitent reprezentant", group: "Informații reprezentant", personTypes: ["juridica"], inputType: "text", placeholder: "ex. SPCEP Sector 1" },
+  { key: "rep_cetatenie", label: "Cetățenie reprezentant", group: "Informații reprezentant", personTypes: ["juridica"], inputType: "select_country" },
+  { key: "rep_data_nasterii", label: "Data naștere reprezentant", group: "Informații reprezentant", personTypes: ["juridica"], inputType: "date", aliases: ["rep_data_nastere"] },
+  { key: "rep_locul_nasterii", label: "Locul nașterii reprezentant", group: "Informații reprezentant", personTypes: ["juridica"], inputType: "text", placeholder: "ex. București" },
+];
+
+export const ALL_CONTRACT_PLACEHOLDER_FIELDS: ContractPlaceholderFieldDef[] = (() => {
+  const byKey = new Map<string, ContractPlaceholderFieldDef>();
+  for (const def of [...CONTRACT_PLACEHOLDER_FIELDS_PF, ...CONTRACT_PLACEHOLDER_FIELDS_PJ]) {
+    if (!byKey.has(def.key)) {
+      byKey.set(def.key, def);
+    }
+  }
+  return Array.from(byKey.values());
+})();
+
+const FIELD_LOOKUP_MAP: Map<string, ContractPlaceholderFieldDef> = (() => {
+  const map = new Map<string, ContractPlaceholderFieldDef>();
+  for (const def of ALL_CONTRACT_PLACEHOLDER_FIELDS) {
+    map.set(def.key, def);
+    for (const alias of def.aliases || []) {
+      map.set(alias, def);
+    }
+  }
+  return map;
+})();
+
+const SIGNATURE_BASE_KEYS = new Set(["signature", "semnatura"]);
+
+export function getPlaceholderFieldsForPersonType(
+  personType: ContractPersonType
+): ContractPlaceholderFieldDef[] {
+  return personType === "juridica"
+    ? CONTRACT_PLACEHOLDER_FIELDS_PJ
+    : CONTRACT_PLACEHOLDER_FIELDS_PF;
+}
+
+export function formatBracketPlaceholder(fieldKey: string, signerIndex: SignerSlotIndex): string {
+  return `[${fieldKey}${signerIndex}]`;
+}
+
+export interface ContractSignatureField {
+  id: string;
+  signerIndex: SignerSlotIndex;
+  label: string;
+  /** 1-based page number */
+  pageNumber: number;
+  /** Normalized 0..1 coordinates relative to A4 page width/height */
+  xPct: number;
+  yPct: number;
+  widthPct: number;
+  heightPct: number;
+}
+
+export interface ContractTemplate {
+  id?: string;
+  tenantId?: string;
+  templateCode: string;
+  name: string;
+  documentType: string;
+  fileName: string;
+  blocks: ContractBlock[];
+  detectedVariables: string[];
+  signatureFields: ContractSignatureField[];
+  signerPersonTypes?: Record<number, ContractPersonType>;
+  pageCount: number;
+  createdBy?: string;
+  createdAt?: any;
+  updatedAt?: any;
+}
+
+export type GeneratedContractStatus = "Draft" | "Trimis" | "Parțial semnat" | "Semnat";
+
+export type ContractSignerMode = "contact" | "manual" | "client_fills";
+
+export interface ContractSigner {
+  signerIndex: SignerSlotIndex;
+  label: string;
+  personType?: ContractPersonType;
+  mode: ContractSignerMode;
+  contactId?: string;
+  contactDisplayId?: string;
+  firstName: string;
+  lastName: string;
+  fullName: string;
+  phone: string;
+  email?: string;
+  cnp?: string;
+  serieCi?: string;
+  numarCi?: string;
+  address?: string;
+  prefilledFieldValues?: Record<string, string>;
+  submittedFieldValues?: Record<string, string>;
+  token: string;
+  status: "pending" | "signed";
+  signedAt?: string;
+  signedAtUtc?: string;
+  ipAddress?: string;
+  userAgent?: string;
+  documentHash?: string;
+  shortHash?: string;
+  signatureDataUrl?: string;
+  acceptedTerms?: boolean;
+}
+
+export interface GeneratedContract {
+  id?: string;
+  tenantId?: string;
+  contractCode: string;
+  templateId: string;
+  templateCode: string;
+  templateName: string;
+  documentType: string;
+  status: GeneratedContractStatus;
+  signers: ContractSigner[];
+  renderedBlocks: ContractBlock[];
+  signatureFields: ContractSignatureField[];
+  pageCount: number;
+  agentId?: string;
+  agentName?: string;
+  agentPhone?: string;
+  agencyName?: string;
+  documentHash?: string;
+  shortHash?: string;
+  signedAt?: string;
+  signedAtUtc?: string;
+  createdBy?: string;
+  createdAt?: any;
+  updatedAt?: any;
+}
+
+export interface PublicSigningSession {
+  token: string;
+  tenantId: string;
+  contractId: string;
+  contractCode: string;
+  templateName: string;
+  documentType: string;
+  signerIndex: SignerSlotIndex;
+  signerLabel: string;
+  signerName: string;
+  signerPhone?: string;
+  signerPersonType?: ContractPersonType;
+  signerMode?: ContractSignerMode;
+  prefilledFieldValues?: Record<string, string>;
+  submittedFieldValues?: Record<string, string>;
+  agentName?: string;
+  agentPhone?: string;
+  agencyName?: string;
+  status: "pending" | "signed";
+  renderedBlocks: ContractBlock[];
+  signatureFields: ContractSignatureField[];
+  allSignersSummary: Array<{
+    signerIndex: SignerSlotIndex;
+    label: string;
+    fullName: string;
+    status: "pending" | "signed";
+    signedAt?: string;
+    signedAtUtc?: string;
+    ipAddress?: string;
+    userAgent?: string;
+    signatureDataUrl?: string;
+  }>;
+  pageCount: number;
+  signedAt?: string;
+  signedAtUtc?: string;
+  ipAddress?: string;
+  userAgent?: string;
+  documentHash?: string;
+  shortHash?: string;
+  signatureDataUrl?: string;
+  acceptedTerms?: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export const CONTRACT_DOCUMENT_TYPES = [
+  "Contract exclusivitate",
+  "Contract standard",
+  "Fișă vizionare",
+  "Promisiune bilaterală",
+  "Contract intermediere",
+  "Contract închiriere",
+  "Act adițional",
+  "Proces verbal predare-primire",
+] as const;
+
+export const SIGNER_SLOT_COLORS: Record<
+  SignerSlotIndex,
+  { border: string; bg: string; badge: string; text: string; hex: string }
+> = {
+  1: {
+    border: "border-[#051D35]",
+    bg: "bg-[#051D35]/10",
+    badge: "bg-[#051D35] text-white",
+    text: "text-[#051D35]",
+    hex: "#051D35",
+  },
+  2: {
+    border: "border-[#BE9662]",
+    bg: "bg-[#BE9662]/15",
+    badge: "bg-[#BE9662] text-white",
+    text: "text-[#8B6B3F]",
+    hex: "#BE9662",
+  },
+  3: {
+    border: "border-emerald-600",
+    bg: "bg-emerald-500/10",
+    badge: "bg-emerald-600 text-white",
+    text: "text-emerald-800",
+    hex: "#059669",
+  },
+  4: {
+    border: "border-indigo-600",
+    bg: "bg-indigo-500/10",
+    badge: "bg-indigo-600 text-white",
+    text: "text-indigo-800",
+    hex: "#4F46E5",
+  },
+  5: {
+    border: "border-rose-600",
+    bg: "bg-rose-500/10",
+    badge: "bg-rose-600 text-white",
+    text: "text-rose-800",
+    hex: "#E11D48",
+  },
+};
+
+function normalizeKey(key: string): string {
+  return key
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+}
+
+const BRACKET_TOKEN_REGEX = /\[\s*([a-zA-ZăâîșțĂÂÎȘȚ_]+?)(\d)?\s*\]/g;
+
+export function parseSingleBracketToken(rawToken: string): ParsedBracketPlaceholder | null {
+  const m = rawToken.match(/^\[\s*([a-zA-ZăâîșțĂÂÎȘȚ_]+?)(\d)?\s*\]$/);
+  if (!m) return null;
+  const rawBase = normalizeKey(m[1]).replace(/_+$/, "");
+  const num = m[2] ? Number(m[2]) : 1;
+  if (num < 1 || num > 5) return null;
+  const signerIndex = num as SignerSlotIndex;
+
+  if (SIGNATURE_BASE_KEYS.has(rawBase)) {
+    return {
+      rawToken,
+      tokenKey: `signature${signerIndex}`,
+      fieldKey: "signature",
+      signerIndex,
+      isSignature: true,
+    };
+  }
+
+  const def = FIELD_LOOKUP_MAP.get(rawBase);
+  if (!def) return null;
+
+  return {
+    rawToken,
+    tokenKey: `${def.key}${signerIndex}`,
+    fieldKey: def.key,
+    signerIndex,
+    isSignature: false,
+    def,
+  };
+}
+
+export function parseBracketPlaceholders(blocks: ContractBlock[]): ParsedBracketPlaceholder[] {
+  const found: ParsedBracketPlaceholder[] = [];
+  for (const block of blocks || []) {
+    const text = block.text || "";
+    let match: RegExpExecArray | null;
+    BRACKET_TOKEN_REGEX.lastIndex = 0;
+    while ((match = BRACKET_TOKEN_REGEX.exec(text)) !== null) {
+      const parsed = parseSingleBracketToken(match[0]);
+      if (parsed) {
+        found.push(parsed);
+      }
+    }
+  }
+  return found;
+}
+
+const MUSTACHE_TOKEN_REGEX = /\{\{\s*([a-zA-Z0-9_.-]+)\s*\}\}/g;
+
+const MUSTACHE_SYSTEM_KEYS = new Set([
+  "data",
+  "data_contract",
+  "data_curenta",
+  "id",
+  "nr_contract",
+  "numar_contract",
+  "agent",
+  "nume_agent",
+  "telefon_agent",
+  "agentie",
+  "nume_agentie",
+]);
+
+interface ParsedMustacheField {
+  rawKey: string;
+  normalizedKey: string;
+  tokenKey: string;
+  fieldKey: string;
+  signerIndex: SignerSlotIndex;
+  label: string;
+  group: string;
+  inputType: ContractPlaceholderInputType;
+  placeholder?: string;
+}
+
+const MUSTACHE_FIELD_DEFINITIONS: Record<
+  string,
+  { fieldKey: string; label: string; group: string; inputType: ContractPlaceholderInputType; placeholder?: string }
+> = {
+  nume: { fieldKey: "name", label: "Nume complet", group: "Date de bază", inputType: "text", placeholder: "ex. Popescu Andrei" },
+  nume_familie: { fieldKey: "name", label: "Nume", group: "Date de bază", inputType: "text", placeholder: "ex. Popescu" },
+  prenume: { fieldKey: "prenume", label: "Prenume", group: "Date de bază", inputType: "text", placeholder: "ex. Andrei" },
+  nume_complet: { fieldKey: "name", label: "Nume complet", group: "Date de bază", inputType: "text", placeholder: "ex. Popescu Andrei" },
+  nume_prenume: { fieldKey: "name", label: "Nume și prenume", group: "Date de bază", inputType: "text", placeholder: "ex. Popescu Andrei" },
+  beneficiar: { fieldKey: "name", label: "Nume beneficiar", group: "Date de bază", inputType: "text", placeholder: "ex. Popescu Andrei" },
+  client: { fieldKey: "name", label: "Nume client", group: "Date de bază", inputType: "text", placeholder: "ex. Popescu Andrei" },
+  semnatar: { fieldKey: "name", label: "Nume semnatar", group: "Date de bază", inputType: "text", placeholder: "ex. Popescu Andrei" },
+  telefon: { fieldKey: "telefon", label: "Telefon", group: "Date de bază", inputType: "tel", placeholder: "07xx xxx xxx" },
+  email: { fieldKey: "email", label: "Email", group: "Date de bază", inputType: "email", placeholder: "ex. nume@exemplu.ro" },
+  cnp: { fieldKey: "cnp", label: "CNP", group: "Document identitate", inputType: "text", placeholder: "13 cifre" },
+  serie: { fieldKey: "serie", label: "Serie CI", group: "Document identitate", inputType: "text", placeholder: "ex. RX" },
+  serie_ci: { fieldKey: "serie", label: "Serie CI", group: "Document identitate", inputType: "text", placeholder: "ex. RX" },
+  numar_ci: { fieldKey: "numar_document", label: "Număr CI", group: "Document identitate", inputType: "text", placeholder: "ex. 123456" },
+  nr_ci: { fieldKey: "numar_document", label: "Număr CI", group: "Document identitate", inputType: "text", placeholder: "ex. 123456" },
+  serie_nr_ci: { fieldKey: "serie_nr_ci", label: "Serie și număr CI", group: "Document identitate", inputType: "text", placeholder: "ex. RX 123456" },
+  ci: { fieldKey: "serie_nr_ci", label: "Serie și număr CI", group: "Document identitate", inputType: "text", placeholder: "ex. RX 123456" },
+  adresa: { fieldKey: "adresa", label: "Adresă domiciliu", group: "Adresă", inputType: "text", placeholder: "Str., nr., bl., sc., ap., localitate, județ" },
+  domiciliu: { fieldKey: "adresa", label: "Domiciliu", group: "Adresă", inputType: "text", placeholder: "Str., nr., bl., sc., ap., localitate, județ" },
+};
+
+function parseMustacheKey(rawKey: string): ParsedMustacheField | null {
+  const norm = normalizeKey(rawKey).replace(/[^a-z0-9_]/g, "_");
+  if (!norm || MUSTACHE_SYSTEM_KEYS.has(norm)) return null;
+
+  let base = norm;
+  let signerNum = 1;
+  const indexedMatch = norm.match(/^(.+?)_([1-5])$/);
+  if (indexedMatch) {
+    base = indexedMatch[1];
+    signerNum = Number(indexedMatch[2]);
+  }
+  const signerIndex = signerNum as SignerSlotIndex;
+
+  const known = MUSTACHE_FIELD_DEFINITIONS[base];
+  if (known) {
+    return {
+      rawKey,
+      normalizedKey: norm,
+      tokenKey: `mustache_${norm}`,
+      fieldKey: known.fieldKey,
+      signerIndex,
+      label: known.label,
+      group: known.group,
+      inputType: known.inputType,
+      placeholder: known.placeholder,
+    };
+  }
+
+  const fromFieldMap = FIELD_LOOKUP_MAP.get(base);
+  if (fromFieldMap) {
+    return {
+      rawKey,
+      normalizedKey: norm,
+      tokenKey: `mustache_${norm}`,
+      fieldKey: fromFieldMap.key,
+      signerIndex,
+      label: fromFieldMap.label,
+      group: fromFieldMap.group,
+      inputType: fromFieldMap.inputType,
+      placeholder: fromFieldMap.placeholder,
+    };
+  }
+
+  const prettyLabel = base
+    .replace(/[_.-]+/g, " ")
+    .replace(/\b\w/g, (ch) => ch.toUpperCase());
+
+  return {
+    rawKey,
+    normalizedKey: norm,
+    tokenKey: `mustache_${norm}`,
+    fieldKey: base,
+    signerIndex,
+    label: prettyLabel,
+    group: "Date contract",
+    inputType: "text",
+  };
+}
+
+export function getRequestedDataFieldsForSigner(
+  blocks: ContractBlock[],
+  signerIndex: SignerSlotIndex
+): RequestedSignerField[] {
+  const parsed = parseBracketPlaceholders(blocks);
+  const seen = new Set<string>();
+  const out: RequestedSignerField[] = [];
+  for (const item of parsed) {
+    if (item.isSignature || !item.def) continue;
+    if (item.signerIndex !== signerIndex) continue;
+    if (seen.has(item.tokenKey)) continue;
+    seen.add(item.tokenKey);
+    out.push({
+      tokenKey: item.tokenKey,
+      fieldKey: item.fieldKey,
+      signerIndex: item.signerIndex,
+      label: item.def.label,
+      group: item.def.group,
+      inputType: item.def.inputType,
+      placeholder: item.def.placeholder,
+    });
+  }
+
+  // Also detect any remaining {{mustache}} data tags for this signer
+  for (const block of blocks || []) {
+    const text = block.text || "";
+    let match: RegExpExecArray | null;
+    MUSTACHE_TOKEN_REGEX.lastIndex = 0;
+    while ((match = MUSTACHE_TOKEN_REGEX.exec(text)) !== null) {
+      if (!match[1]) continue;
+      const mField = parseMustacheKey(match[1]);
+      if (!mField || mField.signerIndex !== signerIndex) continue;
+      if (seen.has(mField.tokenKey)) continue;
+      seen.add(mField.tokenKey);
+      out.push({
+        tokenKey: mField.tokenKey,
+        fieldKey: mField.fieldKey,
+        signerIndex: mField.signerIndex,
+        label: mField.label,
+        group: mField.group,
+        inputType: mField.inputType,
+        placeholder: mField.placeholder,
+      });
+    }
+  }
+
+  return out;
+}
+
+export function deriveSignerNameFromFieldValues(
+  values: Record<string, string> | undefined,
+  signerIndex: SignerSlotIndex,
+  fallback: string
+): string {
+  if (!values) return fallback;
+  const company = values[`denumire${signerIndex}`]?.trim() || values[`mustache_denumire_${signerIndex}`]?.trim();
+  if (company) return company;
+
+  const lastName = values[`name${signerIndex}`]?.trim() || "";
+  const firstName = values[`prenume${signerIndex}`]?.trim() || "";
+  if (lastName || firstName) {
+    return `${lastName} ${firstName}`.trim();
+  }
+
+  const mustacheCandidates =
+    signerIndex === 1
+      ? [
+          values["mustache_nume_complet"],
+          values["mustache_nume_prenume"],
+          values["mustache_nume"],
+          values["mustache_beneficiar"],
+          values["mustache_client"],
+        ]
+      : [
+          values[`mustache_nume_complet_${signerIndex}`],
+          values[`mustache_nume_${signerIndex}`],
+          values[`mustache_semnatar_${signerIndex}`],
+        ];
+  for (const c of mustacheCandidates) {
+    if (c && c.trim()) return c.trim();
+  }
+  return fallback;
+}
+
+export function hasSignatureForSlot(
+  blocks: ContractBlock[],
+  signatureFields: ContractSignatureField[] | undefined,
+  slot: SignerSlotIndex
+): boolean {
+  if ((signatureFields || []).some((f) => f.signerIndex === slot)) {
+    return true;
+  }
+  return parseBracketPlaceholders(blocks).some((p) => p.isSignature && p.signerIndex === slot);
+}
+
+export function getRequiredSignerSlotsFromTemplate(
+  blocks: ContractBlock[],
+  signatureFields: ContractSignatureField[] | undefined
+): SignerSlotIndex[] {
+  const slots = new Set<SignerSlotIndex>();
+  for (const f of signatureFields || []) {
+    slots.add(f.signerIndex);
+  }
+  for (const p of parseBracketPlaceholders(blocks)) {
+    slots.add(p.signerIndex);
+  }
+  if (slots.size === 0) {
+    slots.add(1);
+  }
+  return Array.from(slots).sort((a, b) => a - b);
+}
+
+export function applyBracketPlaceholders(
+  blocks: ContractBlock[],
+  values: Record<string, string> | undefined
+): ContractBlock[] {
+  if (!values || Object.keys(values).length === 0) return blocks;
+
+  const replaceInText = (input: string): string => {
+    let result = input.replace(BRACKET_TOKEN_REGEX, (raw) => {
+      const parsed = parseSingleBracketToken(raw);
+      if (!parsed || parsed.isSignature) return raw;
+      const val = values[parsed.tokenKey];
+      if (typeof val === "string" && val.trim() !== "") {
+        return val.trim();
+      }
+      return raw;
+    });
+
+    result = result.replace(MUSTACHE_TOKEN_REGEX, (raw, key: string) => {
+      const norm = normalizeKey(key).replace(/[^a-z0-9_]/g, "_");
+      const val = values[`mustache_${norm}`];
+      if (typeof val === "string" && val.trim() !== "") {
+        return val.trim();
+      }
+      return raw;
+    });
+
+    return result;
+  };
+
+  return (blocks || []).map((block) => ({
+    ...block,
+    text: replaceInText(block.text || ""),
+    ...(Array.isArray(block.runs) && block.runs.length > 0
+      ? {
+          runs: block.runs.map((r) => ({
+            ...r,
+            text: replaceInText(r.text || ""),
+          })),
+        }
+      : {}),
+  }));
+}
+
+export function extractVariablesFromBlocks(blocks: ContractBlock[]): string[] {
+  const found = new Set<string>();
+  const mustacheRegex = /\{\{\s*([a-zA-Z0-9_.-]+)\s*\}\}/g;
+  for (const block of blocks || []) {
+    let match: RegExpExecArray | null;
+    while ((match = mustacheRegex.exec(block.text || "")) !== null) {
+      if (match[1]) {
+        found.add(match[1].trim());
+      }
+    }
+  }
+  for (const p of parseBracketPlaceholders(blocks)) {
+    found.add(`[${p.tokenKey}]`);
+  }
+  return Array.from(found);
+}
+
+export function formatRoDateTime(dateInput?: string | Date | number | null): string {
+  if (!dateInput) return "-";
+  const d = dateInput instanceof Date ? dateInput : new Date(dateInput);
+  if (Number.isNaN(d.getTime())) return "-";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+export function formatRoDateOnly(dateInput?: string | Date | number | null): string {
+  const d = dateInput ? (dateInput instanceof Date ? dateInput : new Date(dateInput)) : new Date();
+  if (Number.isNaN(d.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`;
+}
+
+export function buildVariableMap(
+  signers: ContractSigner[],
+  meta?: {
+    contractCode?: string;
+    agentName?: string;
+    agentPhone?: string;
+    agencyName?: string;
+  }
+): Record<string, string> {
+  const map: Record<string, string> = {};
+  const today = formatRoDateOnly(new Date());
+  map["data"] = today;
+  map["data_contract"] = today;
+  map["data_curenta"] = today;
+  if (meta?.contractCode) {
+    map["id"] = meta.contractCode;
+    map["nr_contract"] = meta.contractCode;
+    map["numar_contract"] = meta.contractCode;
+  }
+  if (meta?.agentName) {
+    map["agent"] = meta.agentName;
+    map["nume_agent"] = meta.agentName;
+  }
+  if (meta?.agentPhone) {
+    map["telefon_agent"] = meta.agentPhone;
+  }
+  if (meta?.agencyName) {
+    map["agentie"] = meta.agencyName;
+    map["nume_agentie"] = meta.agencyName;
+  }
+
+  const primary = signers[0];
+  if (primary && primary.mode !== "client_fills") {
+    const fullName = primary.fullName || `${primary.lastName} ${primary.firstName}`.trim();
+    const serieNr = [primary.serieCi, primary.numarCi].filter(Boolean).join(" ").trim();
+    map["nume"] = fullName || primary.lastName || "";
+    map["nume_familie"] = primary.lastName || "";
+    map["prenume"] = primary.firstName || "";
+    map["nume_complet"] = fullName;
+    map["nume_prenume"] = fullName;
+    map["beneficiar"] = fullName;
+    map["client"] = fullName;
+    map["telefon"] = primary.phone || "";
+    map["email"] = primary.email || "";
+    map["cnp"] = primary.cnp || "";
+    map["serie"] = primary.serieCi || "";
+    map["serie_ci"] = primary.serieCi || "";
+    map["numar_ci"] = primary.numarCi || "";
+    map["nr_ci"] = primary.numarCi || "";
+    map["serie_nr_ci"] = serieNr;
+    map["ci"] = serieNr;
+    map["adresa"] = primary.address || "";
+    map["domiciliu"] = primary.address || "";
+  }
+
+  for (const s of signers) {
+    if (s.mode === "client_fills") continue;
+    const idx = s.signerIndex;
+    const fullName = s.fullName || `${s.lastName} ${s.firstName}`.trim();
+    const serieNr = [s.serieCi, s.numarCi].filter(Boolean).join(" ").trim();
+    map[`nume_${idx}`] = fullName || s.lastName || "";
+    map[`prenume_${idx}`] = s.firstName || "";
+    map[`nume_complet_${idx}`] = fullName;
+    map[`semnatar_${idx}`] = fullName;
+    map[`telefon_${idx}`] = s.phone || "";
+    map[`email_${idx}`] = s.email || "";
+    map[`cnp_${idx}`] = s.cnp || "";
+    map[`serie_ci_${idx}`] = s.serieCi || "";
+    map[`numar_ci_${idx}`] = s.numarCi || "";
+    map[`serie_nr_ci_${idx}`] = serieNr;
+    map[`adresa_${idx}`] = s.address || "";
+  }
+
+  return map;
+}
+
+export function interpolateContractBlocks(
+  blocks: ContractBlock[],
+  signers: ContractSigner[],
+  meta?: {
+    contractCode?: string;
+    agentName?: string;
+    agentPhone?: string;
+    agencyName?: string;
+  }
+): ContractBlock[] {
+  const vars = buildVariableMap(signers, meta);
+  const replaceMustache = (text: string) =>
+    (text || "").replace(/\{\{\s*([a-zA-Z0-9_.-]+)\s*\}\}/g, (raw, key: string) => {
+      const norm = normalizeKey(key);
+      if (vars[norm] !== undefined && vars[norm] !== "") {
+        return vars[norm];
+      }
+      return raw;
+    });
+
+  return (blocks || []).map((block) => ({
+    ...block,
+    text: replaceMustache(block.text || ""),
+    ...(Array.isArray(block.runs) && block.runs.length > 0
+      ? {
+          runs: block.runs.map((r) => ({
+            ...r,
+            text: replaceMustache(r.text || ""),
+          })),
+        }
+      : {}),
+  }));
+}
+
+export function normalizeWhatsAppPhone(phone?: string): string {
+  const digits = String(phone || "").replace(/\D+/g, "");
+  if (!digits) return "";
+  if (digits.startsWith("00")) return digits.slice(2);
+  if (digits.startsWith("0") && digits.length === 10) return `4${digits}`;
+  return digits;
+}
+
+export function buildWhatsAppUrl(phone: string | undefined, message: string): string {
+  const cleanPhone = normalizeWhatsAppPhone(phone);
+  const encodedText = encodeURIComponent(message);
+  if (cleanPhone) {
+    return `https://wa.me/${cleanPhone}?text=${encodedText}`;
+  }
+  return `https://wa.me/?text=${encodedText}`;
+}

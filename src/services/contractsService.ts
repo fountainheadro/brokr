@@ -1,0 +1,358 @@
+import { auth } from "../lib/firebase";
+import { crmApiClient } from "../core/crm/svc_crm-client";
+import { entityIdService } from "./entityIdService";
+import type {
+  ContractBlock,
+  ContractPersonType,
+  ContractSignatureField,
+  ContractSigner,
+  ContractTemplate,
+  GeneratedContract,
+  GeneratedContractStatus,
+  RequestedSignerField,
+} from "../types/contracts";
+
+async function buildAuthHeaders(): Promise<Record<string, string>> {
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+  };
+  const currentUser = auth.currentUser;
+  if (currentUser) {
+    const idToken = await currentUser.getIdToken();
+    headers.Authorization = `Bearer ${idToken}`;
+  }
+  if (typeof localStorage !== "undefined") {
+    const previewToken = localStorage.getItem("brokr_preview_token");
+    if (previewToken) {
+      headers["x-preview-token"] = previewToken;
+    }
+  }
+  return headers;
+}
+
+export function base64ToPdfBlob(pdfBase64: string): Blob {
+  const binary = atob(pdfBase64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return new Blob([bytes], { type: "application/pdf" });
+}
+
+export function downloadPdfFromBase64(pdfBase64: string, fileName: string): void {
+  const blob = base64ToPdfBlob(pdfBase64);
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = fileName.endsWith(".pdf") ? fileName : `${fileName}.pdf`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+export function printPdfFromBase64(pdfBase64: string): void {
+  const blob = base64ToPdfBlob(pdfBase64);
+  const url = URL.createObjectURL(blob);
+  const iframe = document.createElement("iframe");
+  iframe.style.position = "fixed";
+  iframe.style.right = "0";
+  iframe.style.bottom = "0";
+  iframe.style.width = "0";
+  iframe.style.height = "0";
+  iframe.style.border = "0";
+  iframe.src = url;
+  document.body.appendChild(iframe);
+
+  const cleanup = () => {
+    setTimeout(() => {
+      try {
+        document.body.removeChild(iframe);
+      } catch {
+        // Already removed
+      }
+      URL.revokeObjectURL(url);
+    }, 60_000);
+  };
+
+  iframe.onload = () => {
+    try {
+      iframe.contentWindow?.focus();
+      iframe.contentWindow?.print();
+    } catch {
+      // Fallback: trigger download if embedded print is restricted
+      downloadPdfFromBase64(pdfBase64, "contract.pdf");
+    }
+    cleanup();
+  };
+}
+
+export function getPublicSigningUrl(token: string): string {
+  if (typeof window === "undefined") return `/semnare/${token}`;
+  return `${window.location.origin}/semnare/${token}`;
+}
+
+export interface ParsedDocxResponse {
+  fileName: string;
+  blocks: ContractBlock[];
+  detectedVariables: string[];
+  pageCount: number;
+  pdfBase64: string;
+}
+
+export interface RenderedPdfResponse {
+  pageCount: number;
+  contentPageCount: number;
+  sha256: string;
+  shortHash: string;
+  pdfBase64: string;
+}
+
+export interface PublicSigningLoadResponse {
+  contractCode: string;
+  templateName: string;
+  documentType: string;
+  agencyName: string;
+  agencyLogoUrl?: string;
+  agentName: string;
+  agentPhone: string;
+  signerIndex: 1 | 2 | 3 | 4 | 5;
+  signerLabel: string;
+  signerName: string;
+  signerPersonType?: ContractPersonType;
+  status: "pending" | "signed";
+  signedAt: string | null;
+  signedAtUtc: string | null;
+  documentHash: string | null;
+  shortHash: string | null;
+  signatureFields: ContractSignatureField[];
+  requestedFields: RequestedSignerField[];
+  prefilledFieldValues: Record<string, string>;
+  pageCount: number;
+  totalPdfPages: number;
+  pdfBase64: string;
+}
+
+export interface PublicSigningSubmitResponse {
+  status: "signed";
+  contractStatus: GeneratedContractStatus;
+  contractCode: string;
+  templateName: string;
+  signerName: string;
+  signerLabel: string;
+  signedAt: string;
+  signedAtUtc: string;
+  ipAddress: string;
+  documentHash: string;
+  shortHash: string;
+  agentPhone: string;
+  agentName: string;
+  pdfBase64: string;
+}
+
+export const contractsService = {
+  // --- Templates ---
+  subscribeTemplates(callback: (templates: ContractTemplate[]) => void): () => void {
+    return crmApiClient.subscribe<ContractTemplate>("contract_templates", callback);
+  },
+
+  async listTemplates(): Promise<ContractTemplate[]> {
+    return crmApiClient.list<ContractTemplate>("contract_templates");
+  },
+
+  async createTemplate(
+    data: Omit<ContractTemplate, "id" | "templateCode" | "createdAt" | "updatedAt"> & {
+      templateCode?: string;
+    }
+  ): Promise<ContractTemplate> {
+    const templateCode = data.templateCode || (await entityIdService.getNextId("contract_template"));
+    return crmApiClient.create<ContractTemplate>("contract_templates", {
+      ...data,
+      templateCode,
+    });
+  },
+
+  async updateTemplate(id: string, patch: Partial<ContractTemplate>): Promise<ContractTemplate> {
+    return crmApiClient.update<ContractTemplate>("contract_templates", id, patch);
+  },
+
+  async deleteTemplate(id: string): Promise<void> {
+    await crmApiClient.remove("contract_templates", id);
+  },
+
+  // --- Generated Contracts ---
+  subscribeGeneratedContracts(callback: (contracts: GeneratedContract[]) => void): () => void {
+    return crmApiClient.subscribe<GeneratedContract>("generated_contracts", callback);
+  },
+
+  async listGeneratedContracts(): Promise<GeneratedContract[]> {
+    return crmApiClient.list<GeneratedContract>("generated_contracts");
+  },
+
+  async createGeneratedContract(
+    data: Omit<GeneratedContract, "id" | "contractCode" | "createdAt" | "updatedAt"> & {
+      contractCode?: string;
+    }
+  ): Promise<GeneratedContract> {
+    const contractCode = data.contractCode || (await entityIdService.getNextId("generated_contract"));
+    return crmApiClient.create<GeneratedContract>("generated_contracts", {
+      ...data,
+      contractCode,
+    });
+  },
+
+  async updateGeneratedContract(
+    id: string,
+    patch: Partial<GeneratedContract>
+  ): Promise<GeneratedContract> {
+    return crmApiClient.update<GeneratedContract>("generated_contracts", id, patch);
+  },
+
+  async deleteGeneratedContract(id: string): Promise<void> {
+    await crmApiClient.remove("generated_contracts", id);
+  },
+
+  // --- DOCX Parsing & PDF Rendering ---
+  async parseDocxFile(file: File, meta?: { title?: string; documentType?: string }): Promise<ParsedDocxResponse> {
+    const arrayBuffer = await file.arrayBuffer();
+    const bytes = new Uint8Array(arrayBuffer);
+    let binary = "";
+    const chunkSize = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunkSize) {
+      binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+    }
+    const fileBase64 = btoa(binary);
+
+    const headers = await buildAuthHeaders();
+    const res = await fetch("/api/contracts/parse-docx", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        fileName: file.name,
+        fileBase64,
+        title: meta?.title || file.name.replace(/\.docx$/i, ""),
+        documentType: meta?.documentType || "",
+      }),
+    });
+    const json = await res.json();
+    if (!res.ok || !json?.success) {
+      throw new Error(json?.error?.message || json?.message || "Eroare la încărcarea fișierului .docx.");
+    }
+    return json.data as ParsedDocxResponse;
+  },
+
+  async renderPdf(params: {
+    title: string;
+    documentType?: string;
+    documentCode?: string;
+    agencyName?: string;
+    blocks: ContractBlock[];
+    signatureFields: ContractSignatureField[];
+    showSignaturePlaceholders?: boolean;
+    signers?: ContractSigner[];
+    includeAuditAnnex?: boolean;
+    documentHash?: string;
+    shortHash?: string;
+  }): Promise<RenderedPdfResponse> {
+    const headers = await buildAuthHeaders();
+    const res = await fetch("/api/contracts/render-pdf", {
+      method: "POST",
+      headers,
+      body: JSON.stringify(params),
+    });
+    const json = await res.json();
+    if (!res.ok || !json?.success) {
+      throw new Error(json?.error?.message || "Nu s-a putut genera documentul PDF.");
+    }
+    return json.data as RenderedPdfResponse;
+  },
+
+  async registerSigningSessions(params: {
+    contractId: string;
+    contractCode: string;
+    templateName: string;
+    documentType: string;
+    renderedBlocks: ContractBlock[];
+    signatureFields: ContractSignatureField[];
+    pageCount: number;
+    agentName?: string;
+    agentPhone?: string;
+    agencyName?: string;
+    signers: ContractSigner[];
+  }): Promise<ContractSigner[]> {
+    const headers = await buildAuthHeaders();
+    const res = await fetch("/api/contracts/register-sessions", {
+      method: "POST",
+      headers,
+      body: JSON.stringify(params),
+    });
+    const json = await res.json();
+    if (!res.ok || !json?.success) {
+      throw new Error(json?.error?.message || "Nu s-au putut genera link-urile de semnare.");
+    }
+    return json.data.signers as ContractSigner[];
+  },
+
+  async syncSigningStatuses(): Promise<{ syncedCount: number; updatedIds: string[] }> {
+    const headers = await buildAuthHeaders();
+    const res = await fetch("/api/contracts/sync-statuses", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({}),
+    });
+    const json = await res.json();
+    if (!res.ok || !json?.success) {
+      return { syncedCount: 0, updatedIds: [] };
+    }
+    return json.data;
+  },
+
+  // --- Public Unauthenticated Signing API ---
+  async fetchPublicSigningSession(token: string): Promise<PublicSigningLoadResponse> {
+    const res = await fetch(`/api/public/contracts/sign/${encodeURIComponent(token)}`, {
+      method: "GET",
+      headers: { Accept: "application/json" },
+    });
+    const json = await res.json();
+    if (!res.ok || !json?.success) {
+      throw new Error(json?.error?.message || "Link-ul de semnare nu este valid sau a expirat.");
+    }
+    return json.data as PublicSigningLoadResponse;
+  },
+
+  async previewPublicSigningPdf(
+    token: string,
+    fieldValues: Record<string, string>
+  ): Promise<{ pageCount: number; totalPdfPages: number; pdfBase64: string }> {
+    const res = await fetch(`/api/public/contracts/sign/${encodeURIComponent(token)}/preview`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ fieldValues }),
+    });
+    const json = await res.json();
+    if (!res.ok || !json?.success) {
+      throw new Error(json?.error?.message || "Nu s-a putut actualiza previzualizarea PDF.");
+    }
+    return json.data;
+  },
+
+  async submitPublicSignature(
+    token: string,
+    payload: {
+      acceptedTerms: boolean;
+      signatureDataUrl: string;
+      fieldValues?: Record<string, string>;
+    }
+  ): Promise<PublicSigningSubmitResponse> {
+    const res = await fetch(`/api/public/contracts/sign/${encodeURIComponent(token)}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const json = await res.json();
+    if (!res.ok || !json?.success) {
+      throw new Error(json?.error?.message || "Nu s-a putut finaliza semnarea contractului.");
+    }
+    return json.data as PublicSigningSubmitResponse;
+  },
+};

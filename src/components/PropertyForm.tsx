@@ -7,7 +7,6 @@ import {
   FormSelect, 
   FormCheckbox, 
   FormRadio,
-  FormRadioBar, 
   FormGrid, 
   FormInputWithCounter,
   SectionHeader,
@@ -16,7 +15,7 @@ import {
   PromoCard,
   EditableMultiSelect
 } from './FormElements';
-import { Download, FileText, Search, Zap, Sparkles, Loader2, ArrowRightLeft } from 'lucide-react';
+import { Download, Zap, Sparkles, Loader2, ArrowRightLeft } from 'lucide-react';
 import { getCleanDisplayImageUrl } from '../utils/imageUtils';
 
 import { 
@@ -39,7 +38,7 @@ import {
   ZONA_OPTIONS,
   TIP_SPATIU_COMERCIAL_OPTIONS
 } from '../constants';
-import { APIProvider, Map, AdvancedMarker, Pin, useMap, useMapsLibrary } from '@vis.gl/react-google-maps';
+import { APIProvider, Map, useMap } from '@vis.gl/react-google-maps';
 
 const API_KEY = process.env.GOOGLE_MAPS_PLATFORM_KEY || "";
 const hasValidKey = Boolean(API_KEY) && API_KEY !== 'YOUR_API_KEY';
@@ -62,25 +61,18 @@ const normalizeForMatch = (val: any) => {
 const isChecked = (list: any[] | undefined, label: string) => {
   if (!list || !Array.isArray(list)) return false;
   const normalizedLabel = normalizeForMatch(label);
-  const result = list.some(item => normalizeForMatch(String(item)) === normalizedLabel);
-  console.log(`[PropertyForm] isChecked: label="${label}", result=${result}`, list);
-  return result;
+  return list.some(item => normalizeForMatch(String(item)) === normalizedLabel);
 };
 
 const toggleInList = (list: any[] | undefined, label: string, checked: boolean) => {
   const currentList = Array.isArray(list) ? list : [];
   const normalizedLabel = normalizeForMatch(label);
-  console.log(`[PropertyForm] toggleInList: label="${label}", checked=${checked}`, currentList);
   
   if (checked) {
     const exists = currentList.some(item => normalizeForMatch(String(item)) === normalizedLabel);
-    const result = exists ? currentList : [...currentList, label];
-    console.log(`[PropertyForm] toggleInList result (checked=true):`, result);
-    return result;
+    return exists ? currentList : [...currentList, label];
   } else {
-    const result = currentList.filter(item => normalizeForMatch(String(item)) !== normalizedLabel);
-    console.log(`[PropertyForm] toggleInList result (checked=false):`, result);
-    return result;
+    return currentList.filter(item => normalizeForMatch(String(item)) !== normalizedLabel);
   }
 };
 
@@ -321,8 +313,6 @@ const MapController = ({
       };
 
       const runGeocoding = async () => {
-        console.log(`Starting geocoding process for: "${fullAddress}"`);
-        
         // 1. Try Google geocoding with full address (with street number)
         let pos = await tryGoogleGeocoding(fullAddress);
 
@@ -336,13 +326,11 @@ const MapController = ({
           }
           fallbackParts.push("Romania");
           const fallbackAddress = fallbackParts.join(", ");
-          console.log(`Google Geocoding failed with house number: "${fullAddress}". Trying fallback street only with Google: "${fallbackAddress}"`);
           pos = await tryGoogleGeocoding(fallbackAddress);
         }
 
         // 3. Dual fallback to Nominatim (with house number)
         if (!pos) {
-          console.log(`Google Geocoding returned no results. Trying Nominatim with full address: "${fullAddress}"`);
           pos = await tryNominatimGeocoding(fullAddress);
         }
 
@@ -356,12 +344,10 @@ const MapController = ({
           }
           fallbackParts.push("Romania");
           const fallbackAddress = fallbackParts.join(", ");
-          console.log(`Nominatim failed with house number. Trying fallback street only with Nominatim: "${fallbackAddress}"`);
           pos = await tryNominatimGeocoding(fallbackAddress);
         }
 
         if (pos) {
-          console.log(`Geocoding succeeded! Moving camera to: lat=${pos.lat}, lng=${pos.lng}`);
           // Update ref so reverse geocoding doesn't trip on this center
           lastCenterRef.current = pos;
           onLocationFound(pos);
@@ -442,7 +428,6 @@ const MapController = ({
 
         // 2. Fall back to Nominatim Reverse Geocoding
         if (!found) {
-          console.log("Google Reverse Geocoding failed, trying Nominatim...");
           found = await tryNominatimReverseGeocoding();
         }
 
@@ -531,7 +516,7 @@ export const DetaliiGeneraleSection = ({ data, onUpdate, categoria }: { data: an
                            normalizeForMatch(categoria || "").includes("depozitare") || 
                            normalizeForMatch(categoria || "").includes("hale");
 
-  const [markerPosition, setMarkerPosition] = React.useState(DEFAULT_CENTER);
+  const [, setMarkerPosition] = React.useState(DEFAULT_CENTER);
 
   return (
     <div className="space-y-4">
@@ -2101,7 +2086,6 @@ export const ImaginiSection = ({ data, onUpdate, fullCRMData, propertyId }: { da
     }
   };
 
-  const categoriesOrder = ['living', 'bucatarie', 'camera', 'baie', 'alteSpatii'] as const;
   const safeData = data as any;
   
   // Detalii Promo construite automat

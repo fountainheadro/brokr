@@ -8,10 +8,20 @@
 
 export type CanonicalLeadStatus =
   | "new_lead"
+  | "lead_new"
+  | "lead_qualified"
+  | "lead_in_progress"
+  | "lead_converted"
+  | "lead_lost"
+  | "lead_inactive"
   | "my_list"
   | "lost"
   | "unvalidated"
   | "qualified"
+  | "available"
+  | "portfolio"
+  | "converted_property"
+  | "archived_property"
   | "active"
   | "negotiation"
   | "completed"
@@ -30,10 +40,20 @@ export type CanonicalLeadStatus =
 
 const ROMANIAN_TO_CANONICAL_STATUS: Record<string, CanonicalLeadStatus> = {
   Noi: "new_lead",
+  Nou: "lead_new",
+  Calificat: "lead_qualified",
+  InLucru: "lead_in_progress",
+  Convertit: "lead_converted",
+  Pierdut: "lead_lost",
+  Inactiv: "lead_inactive",
   ListaMea: "my_list",
   Pierdute: "lost",
   Nevalidata: "unvalidated",
   Calificata: "qualified",
+  Disponibile: "available",
+  Portofoliu: "portfolio",
+  Convertite: "converted_property",
+  Arhivate: "archived_property",
   Activa: "active",
   InNegociere: "negotiation",
   Finalizata: "completed",
@@ -53,10 +73,20 @@ const ROMANIAN_TO_CANONICAL_STATUS: Record<string, CanonicalLeadStatus> = {
 
 const CANONICAL_TO_DISPLAY_STATUS: Record<CanonicalLeadStatus, string> = {
   new_lead: "Noi",
+  lead_new: "Nou",
+  lead_qualified: "Calificat",
+  lead_in_progress: "InLucru",
+  lead_converted: "Convertit",
+  lead_lost: "Pierdut",
+  lead_inactive: "Inactiv",
   my_list: "ListaMea",
   lost: "Pierdute",
   unvalidated: "Nevalidata",
   qualified: "Calificata",
+  available: "Disponibile",
+  portfolio: "Portofoliu",
+  converted_property: "Convertite",
+  archived_property: "Arhivate",
   active: "Activa",
   negotiation: "InNegociere",
   completed: "Finalizata",
@@ -90,6 +120,21 @@ export function toCanonicalLeadStatus(status?: string | null): CanonicalLeadStat
   if (lower === "lista piata" || lower === "listate") {
     return "new_lead";
   }
+  if (lower === "disponibile" || lower === "disponibil") {
+    return "available";
+  }
+  if (lower === "portofoliu") {
+    return "portfolio";
+  }
+  if (lower === "convertite") {
+    return "converted_property";
+  }
+  if (lower === "arhivate" || lower === "arhivat") {
+    return "archived_property";
+  }
+  if (lower === "in lucru" || lower === "în lucru" || lower === "inlucru") {
+    return "lead_in_progress";
+  }
   if (CANONICAL_STATUS_SET.has(lower)) {
     return lower as CanonicalLeadStatus;
   }
@@ -109,6 +154,15 @@ export function toDisplayLeadStatus(status?: string | null): string | undefined 
   }
   if (lower === "lista piata" || lower === "listate") {
     return "Noi";
+  }
+  if (lower === "disponibile" || lower === "disponibil") {
+    return "Disponibile";
+  }
+  if (lower === "portofoliu") {
+    return "Portofoliu";
+  }
+  if (lower === "convertite") {
+    return "Convertite";
   }
   const canonicalKey = lower as CanonicalLeadStatus;
   if (canonicalKey in CANONICAL_TO_DISPLAY_STATUS) {

@@ -1,7 +1,7 @@
 import { Router, Request, Response } from "express";
 import { requireTenantContext } from "../middleware/mw_tenant-context";
 import { requireRole } from "../middleware/mw_authorization";
-import { requireModule, requireQuota } from "../middleware/mw_entitlement";
+import { requireModule } from "../middleware/mw_entitlement";
 import { AiOrchestrator } from "../../src/core/ai/agt_ai-orchestrator";
 import { AiConversationService } from "../../src/core/ai/svc_ai-conversation";
 import { AiConfigService } from "../../src/core/ai/svc_ai-config";
@@ -61,6 +61,10 @@ aiRouter.get("/conversations", async (req: Request, res: Response) => {
     );
     res.json(createSuccessResponse(conversations));
   } catch (err: any) {
+    if (err instanceof AppError) {
+      res.status(err.statusCode).json(createErrorResponse(err.code, err.message));
+      return;
+    }
     res.status(500).json(createErrorResponse("INTERNAL_ERROR", "Eroare la obținerea conversațiilor."));
   }
 });
@@ -80,6 +84,10 @@ aiRouter.post("/conversations", async (req: Request, res: Response) => {
     );
     res.status(201).json(createSuccessResponse(conv));
   } catch (err: any) {
+    if (err instanceof AppError) {
+      res.status(err.statusCode).json(createErrorResponse(err.code, err.message));
+      return;
+    }
     res.status(500).json(createErrorResponse("INTERNAL_ERROR", "Eroare la crearea conversației."));
   }
 });
@@ -140,6 +148,10 @@ aiRouter.get("/config", async (req: Request, res: Response) => {
     const config = await AiConfigService.getTenantConfigAsync(tenantContext.tenantId);
     res.json(createSuccessResponse(config));
   } catch (err: any) {
+    if (err instanceof AppError) {
+      res.status(err.statusCode).json(createErrorResponse(err.code, err.message));
+      return;
+    }
     res.status(500).json(createErrorResponse("INTERNAL_ERROR", "Eroare la încărcarea configurației AI."));
   }
 });
@@ -176,6 +188,10 @@ aiRouter.get("/instructions", async (req: Request, res: Response) => {
     const instructions = await AiInstructionService.listInstructionsAsync(tenantContext.tenantId);
     res.json(createSuccessResponse(instructions));
   } catch (err: any) {
+    if (err instanceof AppError) {
+      res.status(err.statusCode).json(createErrorResponse(err.code, err.message));
+      return;
+    }
     res.status(500).json(createErrorResponse("INTERNAL_ERROR", "Eroare la încărcarea instrucțiunilor."));
   }
 });

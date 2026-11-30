@@ -2,17 +2,15 @@ import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { 
   X, 
-  TrendingUp, 
   Building2, 
-  ClipboardList, 
+  Inbox, 
   Users, 
   Calendar, 
-  CheckCircle2, 
   Award,
   ArrowUpRight,
   BarChart3
 } from "lucide-react";
-import { leadsService, Lead, isCerereLead } from "../services/leadsService";
+import { leadsService, Lead, isPropertyRecord, isClientLeadRecord } from "../services/leadsService";
 import { contactsService, Contact } from "../services/contactsService";
 import { viewingsService, Viewing } from "../services/viewingsService";
 import { auth } from "../lib/firebase";
@@ -47,8 +45,8 @@ export const StatsModal: React.FC<StatsModalProps> = ({ isOpen, onClose, onOpenP
   const userName = currentUser?.displayName || (currentUser?.email ? currentUser.email.split('@')[0] : 'Alexandru Radu');
 
   // Compute metrics
-  const propertiesCount = leads.filter(l => !isCerereLead(l)).length;
-  const cereriCount = leads.filter(l => isCerereLead(l)).length;
+  const propertiesCount = leads.filter(isPropertyRecord).length;
+  const leadsCount = leads.filter(isClientLeadRecord).length;
   const contactsCount = contacts.length;
   const viewingsCount = viewings.length;
   const completedViewings = viewings.filter(v => (v as any).status === 'Finalizata' || (v.date && new Date(v.date) <= new Date())).length;
@@ -127,12 +125,12 @@ export const StatsModal: React.FC<StatsModalProps> = ({ isOpen, onClose, onOpenP
 
               <div className="p-3 bg-gray-50 rounded-lg border border-gray-200">
                 <div className="flex items-center justify-between text-gray-500 mb-1">
-                  <span className="text-[10px] font-semibold uppercase">Cereri</span>
-                  <ClipboardList size={13} className="text-amber-600" />
+                  <span className="text-[10px] font-semibold uppercase">Lead-uri</span>
+                  <Inbox size={13} className="text-amber-600" />
                 </div>
-                <div className="text-lg font-normal font-sans tabular-nums text-gray-900">{cereriCount}</div>
+                <div className="text-lg font-normal font-sans tabular-nums text-gray-900">{leadsCount}</div>
                 <span className="text-[9px] text-amber-600 font-normal flex items-center gap-1 mt-1">
-                  <ArrowUpRight size={10} /> În căutare activă
+                  <ArrowUpRight size={10} /> Închiriere & Cumpărare
                 </span>
               </div>
 

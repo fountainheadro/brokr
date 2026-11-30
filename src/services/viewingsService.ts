@@ -1,7 +1,9 @@
 import { crmApiClient } from '../core/crm/svc_crm-client';
+import { entityIdService } from './entityIdService';
 
 export interface Viewing {
   id?: string;
+  activityId?: string; // A1, A2, A1234...
   propertyId: string;
   contactId: string;
   contactName: string;
@@ -27,7 +29,11 @@ const cleanUndefined = (obj: any): any => {
 
 export const viewingsService = {
   addViewing: async (viewingData: Omit<Viewing, 'id' | 'createdAt' | 'updatedAt'>) => {
-    const sanitized = cleanUndefined(viewingData);
+    const activityId = viewingData.activityId || (await entityIdService.getNextId('activity'));
+    const sanitized = cleanUndefined({
+      ...viewingData,
+      activityId,
+    });
     return crmApiClient.create<Viewing>(VIEWINGS_COLLECTION, sanitized);
   },
 

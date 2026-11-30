@@ -19,7 +19,9 @@ import {
 import { entityIdService } from "./entityIdService";
 import { isDailyLeadId } from "../utils/leadIdUtils";
 import { isSummaryLeadRecord } from "../core/crm/svc_lead-projection";
-import type { Lead, LeadStatus } from "./leadsService";
+import { applyLeadTitleAndDescriptionRules } from "../utils/applyLeadContentRules";
+import { publishPublicShareSnapshot } from "./publicShareService";
+import { getPropertyCategory, type Lead, type LeadStatus } from "./leadsService";
 
 export interface AgencyMarketNotice {
   type: "info" | "error" | "success";
@@ -271,18 +273,19 @@ export const agencyMarketService = {
     }
   },
 
-  async copySharedLeadToAgencyNoi({
+  async copySharedLeadToAgencyPool({
     sharedLead,
     actor,
+    tenantId,
     mode = "manual",
   }: {
     sharedLead: Lead;
     actor: AgencyMarketActor;
+    tenantId?: string;
     mode?: "manual" | "auto";
   }): Promise<CopySharedLeadResult> {
-    // Phase 2: When operating on a slim summary record from platform_shared_leads_summary,
-    // lazily hydrate the full canonical document before copying so gallery images, notes,
-    // and full CRM extractedData are copied intact into the agency database.
+    // Hydrate the full canonical document before bringing it into the agency pool so gallery
+    // images, notes, and full CRM extractedData are copied intact.
     let canonicalSharedLead: Lead = sharedLead;
     if (isSummaryLeadRecord(sharedLead) && sharedLead.id) {
       const hydrated = await platformAutoCrawlService.getSharedLeadById(sharedLead.id);
@@ -291,11 +294,23 @@ export const agencyMarketService = {
       }
     }
 
-    const dailyPropertyId = isDailyLeadId(canonicalSharedLead.propertyId)
-      ? canonicalSharedLead.propertyId!
-      : await entityIdService.getNextId("daily_lead");
     const sourcePropertyId =
-      canonicalSharedLead.propertyId || dailyPropertyId;
+      canonicalSharedLead.propertyId ||
+      (isDailyLeadId(canonicalSharedLead.id) ? canonicalSharedLead.id : undefined);
+
+    // Allocate a permanent agency property ID (PR... for Închiriere, PS... for Vânzare) at import time.
+    // This ID is immutable from birth to deletion across all status/stage changes.
+    const propertyCategory = getPropertyCategory(canonicalSharedLead);
+    const agencyPropertyId = await entityIdService.getNextId(
+      propertyCategory === "Inchiriere" ? "property_rent" : "property_sale"
+    );
+
+    // Process the property immediately upon entering the agency pool (title & description rules).
+    const processed = await applyLeadTitleAndDescriptionRules({
+      lead: canonicalSharedLead,
+      targetKind: "property",
+      propertyId: agencyPropertyId,
+    });
 
     const {
       isSharedLead: _ignored,
@@ -306,13 +321,35 @@ export const agencyMarketService = {
     const nowIso = new Date().toISOString();
     const agentName = actor.name || "Administrator Agenție";
 
+    const existingCriteria =
+      (canonicalSharedLead.criteriiFormular && typeof canonicalSharedLead.criteriiFormular === "object"
+        ? canonicalSharedLead.criteriiFormular
+        : null) ||
+      (processed.updatedCrmData?.criteriiFormular &&
+      typeof processed.updatedCrmData.criteriiFormular === "object"
+        ? processed.updatedCrmData.criteriiFormular
+        : null);
+
     const payload: Record<string, any> = stripUndefinedDeep({
       ...rest,
       ...(sharedId ? { id: sharedId, sharedLeadId: sharedId } : {}),
-      propertyId: dailyPropertyId,
+      propertyId: agencyPropertyId,
       ...(sourcePropertyId ? { sourcePropertyId } : {}),
       isSharedLead: false,
-      status: "Noi" as LeadStatus,
+      status: "Disponibile" as LeadStatus,
+      leadType: "Proprietar",
+      title: processed.formattedTitle || canonicalSharedLead.title,
+      notes: processed.formattedDescription || canonicalSharedLead.notes,
+      ...(existingCriteria
+        ? {
+            criteriiFormular: {
+              ...existingCriteria,
+              propertyTitle: processed.formattedTitle || canonicalSharedLead.title,
+              requirements: processed.formattedDescription || canonicalSharedLead.notes || "",
+            },
+          }
+        : {}),
+      extractedData: processed.updatedExtractedData || canonicalSharedLead.extractedData,
       source: mode === "auto" ? "agency_market_auto_import" : "agency_market_manual_copy",
       agent: agentName,
       agentEmail: actor.email || "",
@@ -324,9 +361,16 @@ export const agencyMarketService = {
     });
 
     const created = await crmApiClient.create<Lead>("leads", payload);
-    const resolvedId = created?.propertyId || dailyPropertyId;
+    const resolvedId = created?.propertyId || agencyPropertyId;
+    const finalRecord: Lead = { ...created, propertyId: resolvedId };
+
+    await publishPublicShareSnapshot(finalRecord, {
+      tenantId,
+      force: true,
+    }).catch(() => {});
+
     return {
-      lead: { ...created, propertyId: resolvedId },
+      lead: finalRecord,
       propertyId: resolvedId,
     };
   },
@@ -336,11 +380,13 @@ export const agencyMarketService = {
     agencyLeads,
     config,
     actor,
+    tenantId,
   }: {
     sharedLeads: Lead[];
     agencyLeads: Lead[];
     config: AgencyMarketAutoImportConfig;
     actor: AgencyMarketActor;
+    tenantId?: string;
   }): Promise<AutoMatchRunResult> {
     const matched = matchSharedLeadsForAgency(sharedLeads, agencyLeads, config);
     if (matched.length === 0) {
@@ -364,15 +410,16 @@ export const agencyMarketService = {
 
     for (const candidate of batch) {
       try {
-        await this.copySharedLeadToAgencyNoi({
+        await this.copySharedLeadToAgencyPool({
           sharedLead: candidate,
           actor,
+          tenantId,
           mode: "auto",
         });
         copiedCount++;
       } catch (err: any) {
-        console.warn("[agencyMarketService] Failed copying matched lead:", err);
-        errors.push(err?.message || "Eroare la copierea anunțului în Lead-uri → Noi.");
+        console.warn("[agencyMarketService] Failed copying matched property:", err);
+        errors.push(err?.message || "Eroare la adăugarea proprietății în Proprietăți → Disponibile.");
       }
     }
 
@@ -381,21 +428,21 @@ export const agencyMarketService = {
       notice = {
         type: "success",
         title: "Import automat din Piața Imobiliară finalizat",
-        message: `${copiedCount} ${copiedCount === 1 ? "anunț potrivit a fost copiat" : "anunțuri potrivite au fost copiate"} automat în Lead-uri → Noi (cu ID unic de agenție și titlu/descriere formatate).`,
+        message: `${copiedCount} ${copiedCount === 1 ? "proprietate potrivită a fost procesată și adăugată" : "proprietăți potrivite au fost procesate și adăugate"} automat în Proprietăți → Disponibile (cu ID unic #PR... / #PS...).`,
         timestamp: Date.now(),
       };
     } else if (copiedCount > 0 && errors.length > 0) {
       notice = {
         type: "error",
         title: "Import parțial finalizat",
-        message: `${copiedCount} anunțuri au fost copiate în Noi, dar ${errors.length} au eșuat: ${errors[0]}`,
+        message: `${copiedCount} proprietăți au fost adăugate în Disponibile, dar ${errors.length} au eșuat: ${errors[0]}`,
         timestamp: Date.now(),
       };
     } else {
       notice = {
         type: "error",
-        title: "Eroare la copierea anunțurilor",
-        message: errors[0] || "Nu s-au putut copia anunțurile potrivite în Lead-uri → Noi.",
+        title: "Eroare la importul proprietăților",
+        message: errors[0] || "Nu s-au putut adăuga proprietățile potrivite în Proprietăți → Disponibile.",
         timestamp: Date.now(),
       };
     }

@@ -1,14 +1,11 @@
 import { AiConfigService } from "../../src/core/ai/svc_ai-config";
 import { AiConversationService } from "../../src/core/ai/svc_ai-conversation";
 import { AiToolRegistry } from "../../src/core/ai/svc_ai-tool-registry";
-import { AiInstructionService } from "../../src/core/ai/svc_ai-instruction";
 import { AiBackgroundJobService } from "../../src/core/ai/svc_ai-background-jobs";
 import { QuotaService } from "../../src/core/subscription/svc_quota";
-import { PlanService } from "../../src/core/subscription/svc_plan";
-import { SubscriptionService } from "../../src/core/subscription/svc_subscription";
 import { AiConversationRepository } from "../../src/core/ai/repo_ai-conversation";
 import { AiConfigRepository } from "../../src/core/ai/repo_ai-config";
-import { ForbiddenError, ValidationError, QuotaExceededError } from "../../src/core/errors/app_error";
+import { ForbiddenError, ValidationError } from "../../src/core/errors/app_error";
 
 console.log("========================================================");
 console.log("🤖 RULARE TESTE MULTI-TENANT AI ENGINE & ISOLATION (FAZA 6)");
@@ -34,7 +31,7 @@ async function runTestSuite() {
 
   // TEST 1: Tenant conversation isolation - Agency A cannot access Agency B's conversation
   try {
-    const convA = AiConversationService.createConversation("ten_agency_a", "usr_agent_a", "Conversație confidențială A");
+    AiConversationService.createConversation("ten_agency_a", "usr_agent_a", "Conversație confidențială A");
     const convB = AiConversationService.createConversation("ten_agency_b", "usr_agent_b", "Conversație confidențială B");
 
     let crossTenantBlocked = false;

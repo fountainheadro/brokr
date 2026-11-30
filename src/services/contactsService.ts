@@ -3,15 +3,211 @@ import { crmApiClient } from '../core/crm/svc_crm-client';
 
 export type ContactType = 'Owner' | 'Renter' | 'Buyer' | 'Agent';
 
+export type ContactPersonType = 'fizica' | 'juridica';
+
+export const OWNER_CONTACT_STATUS_OPTIONS: Array<{ value: string; label: string }> = [
+  { value: 'Disponibile', label: 'Disponibile' },
+  { value: 'Prospectare', label: 'Prospectare' },
+  { value: 'Portofoliu', label: 'Portofoliu' },
+  { value: 'Convertite', label: 'Convertite' },
+  { value: 'Pierdute', label: 'Pierdute' },
+  { value: 'Arhivate', label: 'Arhivate' },
+];
+
+export const LEAD_CONTACT_STATUS_OPTIONS: Array<{ value: string; label: string }> = [
+  { value: 'Noi', label: 'Noi' },
+  { value: 'Calificate', label: 'Calificate' },
+  { value: 'În lucru', label: 'În lucru' },
+  { value: 'Convertite', label: 'Convertite' },
+  { value: 'Pierdute', label: 'Pierdute' },
+  { value: 'Inactive', label: 'Inactive' },
+];
+
+export function isOwnerContactType(contactType?: ContactType | string): boolean {
+  const normalized = String(contactType || '')
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+  return normalized === 'owner' || normalized === 'proprietar';
+}
+
+export function getContactStatusOptions(
+  contactType?: ContactType | string
+): Array<{ value: string; label: string }> {
+  return isOwnerContactType(contactType)
+    ? OWNER_CONTACT_STATUS_OPTIONS
+    : LEAD_CONTACT_STATUS_OPTIONS;
+}
+
+export function getDefaultContactStatus(contactType?: ContactType | string): string {
+  return getContactStatusOptions(contactType)[0].value;
+}
+
+export function normalizeContactStatusForType(
+  status: string | undefined,
+  contactType?: ContactType | string
+): string {
+  const options = getContactStatusOptions(contactType);
+  const raw = String(status || '').trim();
+  if (!raw) return options[0].value;
+
+  const exact = options.find((opt) => opt.value.toLowerCase() === raw.toLowerCase());
+  if (exact) return exact.value;
+
+  const lower = raw
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+
+  if (isOwnerContactType(contactType)) {
+    if (lower === 'disponibil' || lower === 'disponibile' || lower === 'activ' || lower === 'nou' || lower === 'noi') {
+      return 'Disponibile';
+    }
+    if (lower === 'prospectare') return 'Prospectare';
+    if (lower === 'portofoliu') return 'Portofoliu';
+    if (lower === 'convertit' || lower === 'convertite') return 'Convertite';
+    if (lower === 'pierdut' || lower === 'pierdute') return 'Pierdute';
+    if (lower === 'arhivat' || lower === 'arhivate' || lower === 'inactiv' || lower === 'inactive') {
+      return 'Arhivate';
+    }
+  } else {
+    if (lower === 'nou' || lower === 'noi' || lower === 'activ' || lower === 'disponibil' || lower === 'disponibile') {
+      return 'Noi';
+    }
+    if (lower === 'calificat' || lower === 'calificate' || lower === 'calificata') return 'Calificate';
+    if (lower === 'in lucru' || lower === 'inlucru') return 'În lucru';
+    if (lower === 'convertit' || lower === 'convertite') return 'Convertite';
+    if (lower === 'pierdut' || lower === 'pierdute') return 'Pierdute';
+    if (lower === 'inactiv' || lower === 'inactive' || lower === 'arhivat' || lower === 'arhivate') {
+      return 'Inactive';
+    }
+  }
+
+  return options[0].value;
+}
+
+export interface ContactIdentityCard {
+  nume: string;
+  prenume: string;
+  cnp: string;
+  tipDocument?: string;
+  serieCi: string;
+  numarCi: string;
+  dataEmiterii: string;
+  dataExpirarii: string;
+  emitent: string;
+  cetatenie?: string;
+  dataNasterii?: string;
+  loculNasterii?: string;
+}
+
+export interface ContactPassport {
+  nume: string;
+  prenume: string;
+  cetatenie: string;
+  taraEmitenta: string;
+  numarPasaport: string;
+  dataEmiterii: string;
+  dataExpirarii: string;
+  autoritateEmitenta: string;
+  dataNasterii: string;
+  loculNasterii: string;
+}
+
+export interface ContactAddress {
+  strada: string;
+  numar: string;
+  bloc: string;
+  scara: string;
+  etaj: string;
+  apartament: string;
+  localitate: string;
+  judetSector: string;
+  codPostal: string;
+  tara: string;
+}
+
+export interface ContactCompanyDetails {
+  denumireSocietate: string;
+  cuiCif: string;
+  nrRegCom: string;
+  euid?: string;
+  tipSocietate: string;
+  taraInregistrare: string;
+  telefonCompanie: string;
+  emailCompanie: string;
+  website: string;
+  dataInfiintarii: string;
+  codCaenPrincipal: string;
+}
+
+export interface ContactLegalRepresentative {
+  nume: string;
+  prenume: string;
+  functie: string;
+  calitate: string;
+  tipDocumentIdentitate: string;
+  serieDocument?: string;
+  numarDocument?: string;
+  serieNumarDocument: string;
+  dataEmiterii?: string;
+  dataExpirarii?: string;
+  emitent?: string;
+  cetatenie?: string;
+  dataNasterii?: string;
+  loculNasterii?: string;
+  cnp: string;
+  telefon: string;
+  email: string;
+}
+
+export interface ContactFiscalBanking {
+  platitorTva: 'Da' | 'Nu' | '';
+  codTva: string;
+  banca: string;
+  iban: string;
+}
+
+export interface ContactAttachedDocument {
+  name: string;
+  size: number;
+  type: string;
+}
+
 export interface Contact {
   id?: string;
-  contactId?: string; // e.g. CO1, CO2, CO1026
+  contactId?: string; // e.g. C1, C2, C1234
+  personType?: ContactPersonType;
   firstName: string;
   lastName: string;
   type: ContactType;
   phone: string;
+  email?: string;
+  company?: string;
+  roleTitle?: string;
+  source?: string;
+  responsible?: string;
+  status?: string;
+  addedDate?: string;
+  notes?: string;
   propertyId: string;
   commissionValue?: string;
+  // Advanced fields — Persoană fizică
+  identityCard?: ContactIdentityCard;
+  passport?: ContactPassport;
+  address?: ContactAddress;
+  advancedContact?: {
+    telefon: string;
+    email: string;
+  };
+  // Basic & Advanced fields — Persoană juridică
+  companyDetails?: ContactCompanyDetails;
+  legalRepresentative?: ContactLegalRepresentative;
+  legalRepresentatives?: ContactLegalRepresentative[];
+  fiscalBanking?: ContactFiscalBanking;
+  attachedDocuments?: ContactAttachedDocument[];
+  advancedNotes?: string;
   createdAt: any;
   updatedAt: any;
 }

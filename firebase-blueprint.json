@@ -710,6 +710,83 @@
         "expiresAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "bucketId", "tenantId", "bucketStartIso", "provenance", "apiRequests", "aiTotalTokens", "createdAt", "expiresAt"]
+    },
+    "ContractTemplate": {
+      "title": "Electronic Contract Template",
+      "description": "Agency admin configured .docx contract template with visual signature field coordinates for up to 5 signers",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "tenantId": { "type": "string", "maxLength": 128 },
+        "templateCode": { "type": "string", "maxLength": 64 },
+        "name": { "type": "string", "maxLength": 300 },
+        "documentType": { "type": "string", "maxLength": 150 },
+        "fileName": { "type": "string", "maxLength": 300 },
+        "blocks": { "type": "array" },
+        "detectedVariables": { "type": "array" },
+        "signatureFields": { "type": "array" },
+        "pageCount": { "type": "number" },
+        "createdBy": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["tenantId", "templateCode", "name", "documentType", "blocks", "signatureFields", "pageCount", "createdAt", "updatedAt"]
+    },
+    "GeneratedContract": {
+      "title": "Generated Agency Contract",
+      "description": "Populated agency contract instance with signer records, unique signing tokens, status tracking, and audit evidence",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "tenantId": { "type": "string", "maxLength": 128 },
+        "contractCode": { "type": "string", "maxLength": 64 },
+        "templateId": { "type": "string", "maxLength": 128 },
+        "templateCode": { "type": "string", "maxLength": 64 },
+        "templateName": { "type": "string", "maxLength": 300 },
+        "documentType": { "type": "string", "maxLength": 150 },
+        "status": { "type": "string", "enum": ["Draft", "Trimis", "Parțial semnat", "Semnat"] },
+        "signers": { "type": "array" },
+        "renderedBlocks": { "type": "array" },
+        "signatureFields": { "type": "array" },
+        "pageCount": { "type": "number" },
+        "documentHash": { "type": "string", "maxLength": 128 },
+        "shortHash": { "type": "string", "maxLength": 32 },
+        "signedAt": { "type": "string", "maxLength": 64 },
+        "signedAtUtc": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["tenantId", "contractCode", "templateId", "templateName", "status", "signers", "createdAt", "updatedAt"]
+    },
+    "PublicContractSigning": {
+      "title": "Public Single-Use Contract Signing Session",
+      "description": "High-entropy token-keyed signing record allowing one-time unauthenticated electronic signature and audit recording",
+      "type": "object",
+      "properties": {
+        "token": { "type": "string", "minLength": 32, "maxLength": 128 },
+        "tenantId": { "type": "string", "maxLength": 128 },
+        "contractId": { "type": "string", "maxLength": 128 },
+        "contractCode": { "type": "string", "maxLength": 64 },
+        "templateName": { "type": "string", "maxLength": 300 },
+        "documentType": { "type": "string", "maxLength": 150 },
+        "signerIndex": { "type": "number" },
+        "signerLabel": { "type": "string", "maxLength": 120 },
+        "signerName": { "type": "string", "maxLength": 200 },
+        "status": { "type": "string", "enum": ["pending", "signed"] },
+        "renderedBlocks": { "type": "array" },
+        "signatureFields": { "type": "array" },
+        "pageCount": { "type": "number" },
+        "signedAt": { "type": "string", "maxLength": 64 },
+        "signedAtUtc": { "type": "string", "format": "date-time" },
+        "ipAddress": { "type": "string", "maxLength": 128 },
+        "userAgent": { "type": "string", "maxLength": 512 },
+        "documentHash": { "type": "string", "maxLength": 64 },
+        "shortHash": { "type": "string", "maxLength": 24 },
+        "acceptedTerms": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["token", "tenantId", "contractId", "contractCode", "templateName", "documentType", "signerIndex", "signerLabel", "signerName", "status", "renderedBlocks", "signatureFields", "pageCount", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -792,6 +869,18 @@
     "tenants/{tenantId}/documents/{documentId}": {
       "schema": { "$ref": "Document" },
       "description": "Agency-isolated documents"
+    },
+    "tenants/{tenantId}/contract_templates/{templateId}": {
+      "schema": { "$ref": "ContractTemplate" },
+      "description": "Agency-isolated electronic contract templates with signature coordinates"
+    },
+    "tenants/{tenantId}/generated_contracts/{contractId}": {
+      "schema": { "$ref": "GeneratedContract" },
+      "description": "Agency-isolated generated electronic contracts and signer status"
+    },
+    "public_contract_signings/{token}": {
+      "schema": { "$ref": "PublicContractSigning" },
+      "description": "Unenumerable high-entropy token-gated electronic signing sessions"
     },
     "tenants/{tenantId}/activities/{activityId}": {
       "schema": { "$ref": "Activity" },

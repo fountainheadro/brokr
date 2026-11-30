@@ -54,17 +54,16 @@ export function OrgDataTable<T>({
       style={{ borderRadius: designTokens.radius.card }}
     >
       <div className="overflow-x-auto custom-scrollbar flex-1">
-        <table className="w-full text-left text-xs border-collapse">
+        <table className="w-full table-auto text-left text-xs border-collapse">
           {/* Table Header */}
-          <thead className="bg-gray-50/80 border-b border-gray-200 text-gray-500 font-semibold uppercase text-[10px] tracking-wider select-none">
+          <thead className="bg-gray-50/80 border-b border-gray-200 text-gray-500 font-semibold text-[11px] select-none">
             <tr>
               {columns.map((col) => {
                 const isSorted = sortColumn === col.key;
                 return (
                   <th
                     key={col.key}
-                    style={{ width: col.width }}
-                    className={`py-3 px-4 ${
+                    className={`py-3 px-4 whitespace-nowrap ${
                       col.align === "right"
                         ? "text-right"
                         : col.align === "center"
@@ -126,20 +125,30 @@ export function OrgDataTable<T>({
                     onRowClick ? "cursor-pointer hover:bg-gray-50/70" : "hover:bg-gray-50/40"
                   }`}
                 >
-                  {columns.map((col) => (
-                    <td
-                      key={col.key}
-                      className={`py-3 px-4 font-normal text-gray-800 ${
-                        col.align === "right"
-                          ? "text-right"
-                          : col.align === "center"
-                          ? "text-center"
-                          : "text-left"
-                      }`}
-                    >
-                      {col.render ? col.render(row, idx) : (row as any)[col.key]}
-                    </td>
-                  ))}
+                  {columns.map((col) => {
+                    const isActionCol = col.key === "actions" || col.align === "right";
+                    const content = col.render ? col.render(row, idx) : (row as any)[col.key];
+                    return (
+                      <td
+                        key={col.key}
+                        className={`py-3 px-4 font-normal text-gray-800 ${
+                          col.align === "right"
+                            ? "text-right whitespace-nowrap w-[1%] table-cell-actions"
+                            : col.align === "center"
+                            ? "text-center whitespace-nowrap w-[1%]"
+                            : "text-left"
+                        }`}
+                      >
+                        {isActionCol ? (
+                          content
+                        ) : (
+                          <div className="table-cell-clamp max-w-[260px]">
+                            {content}
+                          </div>
+                        )}
+                      </td>
+                    );
+                  })}
                 </tr>
               ))
             )}

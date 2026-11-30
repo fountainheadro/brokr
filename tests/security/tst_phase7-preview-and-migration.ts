@@ -1,9 +1,7 @@
 import { PreviewSessionService } from "../../src/core/tenancy/svc_preview-session";
 import { TenantResolutionService } from "../../src/core/tenancy/svc_tenant-resolution";
 import { CrmMigrationService } from "../../src/core/migration/svc_crm-migration";
-import { MigrationRepository } from "../../src/core/migration/repo_migration";
 import { TenantScopedRepository } from "../../src/core/database/repo_tenant-scoped";
-import { UserRole } from "../../src/core/tenancy/typ_tenant-context";
 
 let testsPassed = 0;
 let testsFailed = 0;

@@ -2,7 +2,6 @@ import React, { useState, useEffect } from "react";
 import { Header } from "../components/Header";
 import { Sidebar } from "../components/Sidebar";
 import { viewingsService, Viewing } from "../services/viewingsService";
-import { toast } from "react-hot-toast";
 import { 
   format, 
   addMonths, 
@@ -13,20 +12,19 @@ import {
   endOfWeek, 
   isSameMonth, 
   isSameDay, 
-  addDays, 
   eachDayOfInterval,
   parseISO
 } from "date-fns";
 import { ro } from "date-fns/locale";
-import { ChevronLeft, ChevronRight, Clock, User, Loader2 } from "lucide-react";
-import { motion, AnimatePresence } from "motion/react";
+import { ChevronLeft, ChevronRight, Clock, Loader2 } from "lucide-react";
+import { motion } from "motion/react";
 import { useNavigate } from "react-router-dom";
 import { ViewingDetailsModal } from "../components/ViewingDetailsModal";
 import { NotificationsModal } from "../components/NotificationsModal";
 import { notificationsService, Notification as CrmNotification } from "../services/notificationsService";
 import { leadsService, Lead } from "../services/leadsService";
 import { contactsService, Contact } from "../services/contactsService";
-import { personalService, PersonalMember } from "../services/personalService";
+import { staffService, StaffMember } from "../services/staffService";
 import { auth } from "../lib/firebase";
 import { onAuthStateChanged } from "firebase/auth";
 
@@ -35,7 +33,7 @@ export const Calendar: React.FC = () => {
   const [viewings, setViewings] = useState<Viewing[]>([]);
   const [leads, setLeads] = useState<Lead[]>([]);
   const [contacts, setContacts] = useState<Contact[]>([]);
-  const [personal, setPersonal] = useState<PersonalMember[]>([]);
+  const [personal, setPersonal] = useState<StaffMember[]>([]);
   const [selectedViewing, setSelectedViewing] = useState<Viewing | null>(null);
   const [isViewingDetailsOpen, setIsViewingDetailsOpen] = useState(false);
   const [notifications, setNotifications] = useState<CrmNotification[]>([]);
@@ -74,7 +72,7 @@ export const Calendar: React.FC = () => {
     const unsubContacts = contactsService.subscribeToContacts((c) => {
       setContacts(c);
     });
-    const unsubPersonal = personalService.subscribeToPersonal((p) => {
+    const unsubPersonal = staffService.subscribeToStaff((p) => {
       setPersonal(p);
     });
     const unsubNotifications = notificationsService.getNotifications((n) => {
@@ -233,12 +231,20 @@ export const Calendar: React.FC = () => {
         onSelectItem={(subItem) => {
           navigate('/', { state: { sidebarNav: { subItem } } });
         }}
+        onSelectLeadSubTab={(leadSubTab) => {
+          navigate('/', { state: { sidebarNav: { leadSubTab } } });
+        }}
+        onSelectPropertySubTab={(propertySubTab) => {
+          navigate('/', { state: { sidebarNav: { propertySubTab } } });
+        }}
+        onSelectContractSubTab={(contractSubTab) => {
+          navigate('/', { state: { sidebarNav: { contractSubTab } } });
+        }}
       />
       <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
         <Header 
           onAddClick={() => navigate('/')} 
           onAddLeadClick={() => navigate('/')}
-          onAddCerereClick={() => navigate('/')}
           onAddContactClick={() => navigate('/')}
           onAddClientClick={() => navigate('/')}
           onAddPersonalClick={() => navigate('/')}

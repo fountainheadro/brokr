@@ -12,8 +12,6 @@ import {
   Compass, 
   Trash2,
   Search,
-  Filter,
-  ClipboardList,
   Building2
 } from "lucide-react";
 import { Notification, notificationsService } from "../services/notificationsService";
@@ -102,19 +100,12 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
 
   const getItemVisuals = (type: string) => {
     switch (type) {
-      case 'cerere':
-        return {
-          icon: <ClipboardList size={15} className="text-amber-700" />,
-          boxStyle: "bg-amber-50 text-amber-700 border border-amber-200",
-          badgeStyle: "border-amber-200 bg-amber-50 text-amber-700",
-          label: "Cerere"
-        };
       case 'proprietate':
         return {
           icon: <Building2 size={15} className="text-[#051D35]" />,
           boxStyle: "bg-[#051D35]/10 text-[#051D35] border border-[#051D35]/20",
           badgeStyle: "border-[#051D35]/20 bg-[#051D35]/5 text-[#051D35]",
-          label: "Imobil"
+          label: "Proprietate"
         };
       case 'lead':
         return {

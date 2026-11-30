@@ -5,17 +5,12 @@ import {
   Users,
   Cpu,
   HardDrive,
-  ShieldAlert,
   ArrowRight,
-  TrendingUp,
-  CheckCircle2,
-  AlertTriangle,
   Clock,
 } from "lucide-react";
 import { CmpPlatformLayout } from "../../ui/platform/cmp_platform-layout";
 import { OrgMetricCard } from "../../ui/organisms/common/org_metric-card";
 import { OrgTenantStatusCard } from "../../ui/organisms/platform/org_tenant-status-card";
-import { AtmPlatformBadge } from "../../ui/atoms/platform/atm_platform-badge";
 import { PlatformGlobalStats, PlatformAuditLogEntry } from "../../core/platform/typ_platform-admin";
 import { useAuth } from "../../core/auth/ctx_auth";
 
@@ -24,7 +19,7 @@ export const PgPlatformDashboard: React.FC = () => {
   const [stats, setStats] = useState<PlatformGlobalStats | null>(null);
   const [agencies, setAgencies] = useState<any[]>([]);
   const [recentLogs, setRecentLogs] = useState<PlatformAuditLogEntry[]>([]);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [, setIsLoading] = useState<boolean>(true);
 
   useEffect(() => {
     async function loadDashboardData() {

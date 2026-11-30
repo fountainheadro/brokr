@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Settings, Save, CheckCircle2, AlertTriangle, ShieldCheck, Info, Workflow, ArrowRight } from "lucide-react";
+import { Save, CheckCircle2, Workflow, ArrowRight } from "lucide-react";
 import { CmpPlatformLayout } from "../../ui/platform/cmp_platform-layout";
 import { PlatformSettingsRecord } from "../../core/platform/typ_platform-admin";
 import { useAuth } from "../../core/auth/ctx_auth";

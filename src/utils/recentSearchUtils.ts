@@ -1,9 +1,8 @@
-export type RecentSearchScope = "global" | "Lead-uri" | "Cereri" | "Proprietati";
+export type RecentSearchScope = "global" | "Lead-uri" | "Proprietati" | "Contacte";
 
 export type RecentSearchEntityType =
   | "text"
   | "lead"
-  | "cerere"
   | "property"
   | "contact"
   | "personal"
@@ -122,7 +121,7 @@ export function clearRecentSearches(scope: RecentSearchScope): RecentSearchEntry
 }
 
 export function clearAllRecentSearches(): void {
-  const scopes: RecentSearchScope[] = ["global", "Lead-uri", "Cereri", "Proprietati"];
+  const scopes: RecentSearchScope[] = ["global", "Lead-uri", "Proprietati"];
   for (const scope of scopes) {
     clearRecentSearches(scope);
   }

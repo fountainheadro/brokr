@@ -150,7 +150,6 @@ async function runPhase5Tests() {
     ? new Set(fs.readdirSync(publicUploadsPath))
     : new Set<string>();
 
-  let uploadedObjectKey = "";
   let uploadedPublicUrl = "";
 
   try {
@@ -168,7 +167,6 @@ async function runPhase5Tests() {
       uploadedByUserId: "usr_p5_owner",
     });
 
-    uploadedObjectKey = stored.metadata.objectKey;
     uploadedPublicUrl = stored.url;
 
     const uploadsAfter = fs.existsSync(publicUploadsPath)

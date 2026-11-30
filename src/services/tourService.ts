@@ -1,4 +1,4 @@
-import { activityService, Activity, ActivityType, ActivityStatus } from './activityService';
+import { activityService, Activity } from './activityService';
 
 export type Tour = Activity & { tourId?: string };
 

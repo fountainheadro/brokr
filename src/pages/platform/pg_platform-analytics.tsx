@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { BarChart3, TrendingUp, Users, HardDrive, Cpu, Building2 } from "lucide-react";
+import { TrendingUp, HardDrive, Cpu } from "lucide-react";
 import { CmpPlatformLayout } from "../../ui/platform/cmp_platform-layout";
 import { AtmProgressBar } from "../../ui/atoms/common/atm_progress-bar";
 import { useAuth } from "../../core/auth/ctx_auth";
@@ -7,7 +7,7 @@ import { useAuth } from "../../core/auth/ctx_auth";
 export const PgPlatformAnalytics: React.FC = () => {
   const { user } = useAuth();
   const [metrics, setMetrics] = useState<any | null>(null);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [, setIsLoading] = useState<boolean>(true);
 
   useEffect(() => {
     async function loadAnalytics() {

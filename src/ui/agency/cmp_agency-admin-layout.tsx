@@ -8,10 +8,9 @@ import {
   CreditCard,
   Bot,
   Workflow,
+  FileSignature,
   ArrowLeft,
   ShieldCheck,
-  Building2,
-  ExternalLink
 } from "lucide-react";
 import { useTenantContext } from "../../core/tenancy/ctx_tenant";
 import { OrgNavigationSidebar, NavGroup } from "../organisms/common/org_navigation-sidebar";
@@ -87,6 +86,13 @@ export const CmpAgencyAdminLayout: React.FC<AgencyAdminLayoutProps> = ({
           onClick: () => navigate("/agency/admin/automatizare"),
           icon: <Workflow size={16} />,
           active: location.pathname === "/agency/admin/automatizare",
+        },
+        {
+          id: "contracte-electronice",
+          label: "Contracte electronice",
+          onClick: () => navigate("/agency/admin/contracte-electronice"),
+          icon: <FileSignature size={16} />,
+          active: location.pathname === "/agency/admin/contracte-electronice",
         },
       ],
     },

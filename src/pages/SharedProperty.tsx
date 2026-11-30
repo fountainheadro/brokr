@@ -82,10 +82,10 @@ export const SharedProperty: React.FC = () => {
   const refreshPublicProperty = useCallback(async (force = false) => {
     if (!id) return;
     const now = Date.now();
-    if (!force && now - lastRefreshAtRef.current < 15000) return;
+    if (!force && now - lastRefreshAtRef.current < 2000) return;
     lastRefreshAtRef.current = now;
     try {
-      const res = await fetch(`/api/public-property/${encodeURIComponent(id)}`, {
+      const res = await fetch(`/api/public-property/${encodeURIComponent(id)}?fresh=1`, {
         cache: "no-store",
       });
       if (res.ok) {
@@ -108,9 +108,21 @@ export const SharedProperty: React.FC = () => {
         void refreshPublicProperty(true);
       }
     };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        void refreshPublicProperty(false);
+      }
+    };
+    const handleWindowFocus = () => {
+      void refreshPublicProperty(false);
+    };
     window.addEventListener("pageshow", handlePageShow);
+    window.addEventListener("focus", handleWindowFocus);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
     return () => {
       window.removeEventListener("pageshow", handlePageShow);
+      window.removeEventListener("focus", handleWindowFocus);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
   }, [refreshPublicProperty]);
 

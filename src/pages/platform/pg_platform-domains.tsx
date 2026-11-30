@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Globe, Server, CheckCircle2, Clock, AlertCircle, Info } from "lucide-react";
+import { Globe, CheckCircle2, Clock, Info } from "lucide-react";
 import { CmpPlatformLayout } from "../../ui/platform/cmp_platform-layout";
 import { useAuth } from "../../core/auth/ctx_auth";
 import { VirtualizedTbody } from "../../components/VirtualizedList";
@@ -47,14 +47,14 @@ export const PgPlatformDomains: React.FC = () => {
         </div>
 
         {/* Domains Table */}
-        <div className="bg-white border border-gray-200 rounded-lg overflow-hidden shadow-2xs">
-          <table className="w-full text-left text-xs">
+        <div className="bg-white border border-gray-200 rounded-lg overflow-x-auto shadow-2xs">
+          <table className="w-full table-auto text-left text-xs">
             <thead className="bg-gray-50 border-b border-gray-200 text-gray-500 font-semibold uppercase tracking-wider text-[10px]">
               <tr>
                 <th className="py-3 px-4 font-semibold">Domeniu / Hostname</th>
-                <th className="py-3 px-4 font-semibold">Tip Domeniu</th>
+                <th className="py-3 px-4 font-semibold whitespace-nowrap w-[1%]">Tip Domeniu</th>
                 <th className="py-3 px-4 font-semibold">Destinație / Agenție</th>
-                <th className="py-3 px-4 font-semibold">Status Mapare</th>
+                <th className="py-3 px-4 font-semibold whitespace-nowrap w-[1%]">Status Mapare</th>
               </tr>
             </thead>
             {isLoading ? (
@@ -82,17 +82,23 @@ export const PgPlatformDomains: React.FC = () => {
                 className="divide-y divide-gray-100 text-gray-700"
                 renderRow={(d, _idx, rowRef) => (
                   <tr ref={rowRef} className="hover:bg-gray-50/50">
-                    <td className="py-3 px-4 font-sans font-normal text-gray-900 flex items-center gap-2">
-                      <Globe size={14} className="text-gray-400 shrink-0" />
-                      <span>{d.domain}</span>
+                    <td className="py-3 px-4 font-sans font-normal text-gray-900">
+                      <div className="flex items-center gap-2 max-w-[260px]" title={d.domain}>
+                        <Globe size={14} className="text-gray-400 shrink-0" />
+                        <span className="table-cell-clamp">{d.domain}</span>
+                      </div>
                     </td>
-                    <td className="py-3 px-4">
+                    <td className="py-3 px-4 whitespace-nowrap w-[1%]">
                       <span className="px-2 py-1 leading-none rounded text-[10px] font-normal bg-gray-100 text-gray-700 capitalize">
                         {d.type.replace(/_/g, " ")}
                       </span>
                     </td>
-                    <td className="py-3 px-4 font-normal text-gray-800">{d.target}</td>
-                    <td className="py-3 px-4">
+                    <td className="py-3 px-4 font-normal text-gray-800">
+                      <div className="table-cell-clamp max-w-[240px]" title={d.target}>
+                        {d.target}
+                      </div>
+                    </td>
+                    <td className="py-3 px-4 whitespace-nowrap w-[1%]">
                       <span
                         className={`inline-flex items-center gap-1 px-2 py-1 leading-none rounded text-[10px] font-normal ${
                           d.status === "active" || d.status === "verified"

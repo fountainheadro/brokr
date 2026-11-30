@@ -67,11 +67,9 @@ function connectWebSocket(callSid: string) {
   const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
   const wsUrl = `${protocol}//${window.location.host}/api/ai-call/frontend`;
   
-  console.log(`[AICallStore] Connecting to websocket server: ${wsUrl}`);
   socket = new WebSocket(wsUrl);
 
   socket.onopen = async () => {
-    console.log(`[AICallStore] WS Connection opened. Subscribing to call: ${callSid}`);
     let authToken = "";
     try {
       const hdrs = await getApiAuthHeaders();
@@ -91,7 +89,6 @@ function connectWebSocket(callSid: string) {
   socket.onmessage = (event) => {
     try {
       const data = JSON.parse(event.data);
-      console.log(`[AICallStore] WS Message:`, data);
 
       if (data.type === "sync") {
         state.status = data.status;
@@ -120,12 +117,10 @@ function connectWebSocket(callSid: string) {
   };
 
   socket.onclose = () => {
-    console.log("[AICallStore] WS Connection closed.");
     // Auto-reconnect if call is still active
     if (state.status === "calling" || state.status === "connected") {
       if (!reconnectInterval) {
         reconnectInterval = setInterval(() => {
-          console.log("[AICallStore] Retrying WebSocket subscribe connection...");
           connectWebSocket(callSid);
         }, 3000);
       }
@@ -174,7 +169,6 @@ export const AICallStore = {
       state.notes.live_summary = "Se lansează apelul...";
       emit();
 
-      console.log(`[AICallStore] Starting call to ${phoneNumber}`);
       const headers = await getApiAuthHeaders({ "Content-Type": "application/json" });
       const response = await fetch("/api/ai-call/dial", {
         method: "POST",

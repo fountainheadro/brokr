@@ -143,7 +143,9 @@ export const ViewingDetailsModal: React.FC<ViewingDetailsModalProps> = ({ isOpen
             </div>
             <div>
               <h2 className="font-title text-[18px] font-semibold text-gray-900 leading-tight">Detalii Vizionare</h2>
-              <p className="text-[13px] text-gray-400 font-semibold uppercase tracking-wider">{viewing.date} • {viewing.hour}</p>
+              <p className="text-[13px] text-gray-400 font-semibold uppercase tracking-wider">
+                {viewing.activityId ? `#${viewing.activityId} • ` : ""}{viewing.date} • {viewing.hour}
+              </p>
             </div>
           </div>
           <button 

@@ -152,8 +152,8 @@ async function run() {
     const casaCererePayload = buildLeadPayloadFromCriteria({
       state: casaCerereState,
       role: "Cumparator",
-      mode: "cerere",
-      status: "Noua",
+      mode: "lead",
+      status: "Noi",
     });
 
     const createdCasaCerere = await CrmTenantStoreService.create(
@@ -236,8 +236,8 @@ async function run() {
     const comCererePayload = buildLeadPayloadFromCriteria({
       state: comCerereState,
       role: "Chirias",
-      mode: "cerere",
-      status: "Noua",
+      mode: "lead",
+      status: "Noi",
     });
 
     const createdComCerereB = await CrmTenantStoreService.create(

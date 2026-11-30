@@ -5,7 +5,7 @@ import { generateStandardAdTitle } from "./propertyTitleGenerator";
 import { getApiAuthHeaders } from "../lib/apiAuth";
 import { findAreaInText, hasRealNeighborhoodArea } from "./zoneResolutionUtils";
 
-export type LeadTransformTarget = "property" | "cerere" | "my_list";
+export type LeadTransformTarget = "property" | "my_list";
 
 export interface ApplyLeadContentRulesResult {
   formattedTitle: string;

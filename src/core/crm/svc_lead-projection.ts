@@ -9,7 +9,7 @@ import {
   normalizeRoText,
 } from "../../utils/olxFilterUtils";
 import { toDisplayLeadStatus } from "./svc_crm-normalizer";
-import { isDailyLeadId } from "../../utils/leadIdUtils";
+import { isAgencyLeadId, isAgencyPropertyId, isDailyLeadId } from "../../utils/leadIdUtils";
 
 export const LEAD_SUMMARY_COLLECTION = "leads_summary";
 export const SHARED_LEADS_SUMMARY_COLLECTION = "platform_shared_leads_summary";
@@ -28,7 +28,7 @@ export const PRIVATE_SUMMARY_EXCLUDED_FIELDS = [
   "markdownMarketing",
 ] as const;
 
-export type LeadSummaryEntityKind = "lead" | "property" | "cerere";
+export type LeadSummaryEntityKind = "lead" | "property";
 
 export interface LeadSummary {
   id: string;
@@ -187,27 +187,35 @@ function resolveCoverThumbUrl(canonical: Record<string, any>): string {
 
 function detectEntityKind(canonical: Record<string, any>, status: string): LeadSummaryEntityKind {
   const propId = String(canonical.propertyId || "").trim().toUpperCase();
-  if (propId.startsWith("R") || propId.startsWith("C")) return "cerere";
-  if (propId.startsWith("P")) return "property";
-  if (propId.startsWith("L") || isDailyLeadId(propId)) return "lead";
+  if (isAgencyPropertyId(propId)) return "property";
+  if (isAgencyLeadId(propId)) return "lead";
 
-  if (
-    status === "AreInteres" ||
-    status === "Calificare" ||
-    status === "Matching" ||
-    String(canonical.title || "").toLowerCase().startsWith("cerere")
-  ) {
-    return "cerere";
+  const leadTypeNorm = normalizeRoText(canonical.leadType || "");
+  if (leadTypeNorm.includes("chirias") || leadTypeNorm.includes("cumparator")) {
+    return "lead";
   }
 
   if (
-    status === "Noi" ||
-    status === "ListaMea" ||
-    status === "Pierdute" ||
-    status === "Nevalidata" ||
-    status === "Calificata" ||
-    canonical.isSharedLead === true
+    status === "Disponibile" ||
+    status === "Prospectare" ||
+    status === "Portofoliu" ||
+    status === "Convertite" ||
+    status === "Arhivate" ||
+    status === "Noua" ||
+    status === "Colaborare" ||
+    status === "Vizionare" ||
+    status === "Ofertare" ||
+    status === "Antecontract" ||
+    status === "Contract" ||
+    status === "Activa" ||
+    status === "InNegociere" ||
+    status === "Finalizata" ||
+    status === "Arhiva"
   ) {
+    return "property";
+  }
+
+  if (canonical.isSharedLead === true || isDailyLeadId(propId)) {
     return "lead";
   }
 
@@ -401,7 +409,7 @@ export function projectLeadToSummary(
     transactionType,
     categoria,
     status: normalizedStatus,
-    leadType: clampString(canonical?.leadType, 32, entityKind === "cerere" ? "" : "Proprietar"),
+    leadType: clampString(canonical?.leadType, 32, entityKind === "property" ? "Proprietar" : ""),
     entityKind,
     rooms,
     usefulArea,

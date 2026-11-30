@@ -8,8 +8,6 @@ import {
   ChevronRight, 
   Building2, 
   ShieldCheck,
-  CheckCircle2,
-  Sparkles
 } from "lucide-react";
 import { auth } from "../lib/firebase";
 import { useNavigate } from "react-router-dom";

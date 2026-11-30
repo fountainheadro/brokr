@@ -1,9 +1,52 @@
 import React, { useState, useEffect, useRef } from "react";
-import { User, Phone, Euro, ChevronDown, Check, X } from "lucide-react";
+import {
+  Users,
+  UserPlus,
+  ChevronDown,
+  Check,
+  X,
+  Plus,
+  Lock,
+  MapPin,
+  Trash2,
+} from "lucide-react";
 import { ZONA_OPTIONS, COMPARTIMENTARE_OPTIONS, ETAJ_OPTIONS } from "../constants";
 import type { Lead, LeadStatus } from "../services/leadsService";
+import type { Contact, ContactPersonType } from "../services/contactsService";
+import type { StaffMember } from "../services/staffService";
 import { automationSettingsService } from "../services/automationSettingsService";
 import { buildTitleFromAutomationRule } from "../utils/titleAutomationEngine";
+import {
+  ContactTagsPicker,
+  StaffSingleSelectPicker,
+  PropertyTagsPicker,
+  DashedAccordionDivider,
+  DuplicateContactPhoneWarning,
+  findExistingContactByPhone,
+  type MatchedExistingContact,
+  type SelectedContactItem,
+  type SelectedStaffItem,
+  type SelectedPropertyItem,
+} from "./EntityTagPickers";
+import {
+  PersonTypeSelectField,
+  ManualContactBasicFields,
+  ManualContactAdvancedFields,
+  ManualContactPJAdvancedFields,
+  ManualContactRepresentativesFields,
+  createInitialManualContactData,
+  splitFullNameToLastAndFirst,
+  formatManualContactFullName,
+  MAX_MANUAL_OWNERS,
+  type ManualContactFormData,
+} from "./ManualContactFields";
+import {
+  ROMANIAN_CITIES,
+  detectSelectedCity,
+  getCityGeoProfile,
+} from "../data/geoData";
+
+export type { SelectedContactItem, SelectedStaffItem, SelectedPropertyItem, ManualContactFormData };
 
 export const CETATENIE_OPTIONS = [
   "Orice",
@@ -102,6 +145,7 @@ export const SISTEM_INCALZIRE_OPTIONS = [
 export const METODA_INCALZIRE_OPTIONS = ["Calorifere", "Pardoseală"];
 
 export const LIFT_OPTIONS = ["Da", "Nu"];
+export const RAMPE_DIZABILITATI_OPTIONS = ["Da", "Nu"];
 
 export const GRADINA_OPTIONS = ["Proprie", "Comună"];
 
@@ -115,6 +159,64 @@ export const SERVICII_IMOBIL_OPTIONS = [
   "Menaj",
   "Pază",
   "Supraveghere video",
+];
+
+export const BLOC_SPATII_OPTIONS = [
+  "Boxă",
+  "Beci",
+  "Pod",
+  "Spălătorie",
+  "Uscătorie",
+  "Cameră biciclete / cărucioare",
+  "Curte interioară",
+  "Terasă comună",
+  "Spațiu depozitare",
+];
+
+export const BLOC_DOTARI_OPTIONS = [
+  "Interfon",
+  "Videointerfon",
+  "Supraveghere video",
+  "Lift",
+  "Generator curent",
+  "Adăpost ALA",
+  "Barieră acces auto",
+  "Panouri solare",
+  "Stație încărcare EV",
+  "Acoperiș terasă",
+];
+
+export const BLOC_SERVICII_OPTIONS = [
+  "Administrație",
+  "Curățenie spații comune",
+  "Pază 24/7",
+  "Recepție / Concierge",
+  "Mentenanță tehnică",
+  "Întreținere spații verzi",
+  "Deszăpezire",
+];
+
+export const TRANSPORT_TRAMVAIE_OPTIONS = [
+  "1", "10", "11", "14", "19", "21", "23", "24", "25", "27", "32", "36", "40", "41", "44", "45", "47", "55",
+];
+
+export const TRANSPORT_AUTOBUZE_OPTIONS = [
+  "100", "104", "105", "112", "116", "117", "122", "123", "131", "133", "135", "137", "138", "141", "168",
+  "178", "182", "205", "226", "232", "253", "282", "301", "311", "312", "313", "330", "331", "335", "336",
+  "368", "381", "385", "605",
+];
+
+export const TRANSPORT_TROLEIBUZE_OPTIONS = [
+  "61", "62", "63", "66", "69", "70", "73", "76", "79", "85", "86", "90", "93", "96", "97",
+];
+
+export const TRANSPORT_METROU_OPTIONS = [
+  "M1", "M2", "M3", "M4", "M5",
+  "Piața Unirii", "Piața Universității", "Piața Romană", "Piața Victoriei", "Aviatorilor",
+  "Aurel Vlaicu", "Pipera", "Tineretului", "Timpuri Noi", "Dristor", "Obor", "Ștefan cel Mare",
+  "Crângași", "Politehnica", "Lujerului", "Gorjului", "Păcii", "Drumul Taberei", "Titan",
+  "Nicolae Grigorescu", "1 Decembrie 1918", "Nicolae Teclu", "Berceni", "Brâncoveanu",
+  "Eroii Revoluției", "Gara de Nord",
 ];
 
 export const ETAJE_PESTE_PARTER_OPTIONS = Array.from({ length: 10 }, (_, i) => String(i + 1));
@@ -140,6 +242,21 @@ export const AVANS_GARANTIE_OPTIONS = [
 export interface PropertyCriteriaFormState {
   clientName: string;
   clientPhone: string;
+  selectedContactId: string;
+  selectedContactCode: string;
+  selectedContactName: string;
+  selectedContacts: SelectedContactItem[];
+  manualContactMode: boolean;
+  manualContact: ManualContactFormData;
+  manualContacts: ManualContactFormData[];
+  // Agent (single select staff)
+  selectedAgent: SelectedStaffItem | null;
+  // Interesați / Interesat de & Propuse
+  interesatiContacts: SelectedContactItem[];
+  propuseContacts: SelectedContactItem[];
+  interesatDeProperties: SelectedPropertyItem[];
+  propuseProperties: SelectedPropertyItem[];
+  // Legacy / compatibility fields
   cetatenie: string[];
   animal: string[];
   profil: string[];
@@ -155,6 +272,7 @@ export interface PropertyCriteriaFormState {
   disponibilitate: string;
   modalitateAchizitie: string;
   tipAchizitieAcceptat: string[];
+  // Informații Apartament
   buildingType: BuildingCategoryType;
   terenCategorie: string;
   terenClasificare: string;
@@ -171,10 +289,11 @@ export interface PropertyCriteriaFormState {
   utilare: string;
   tipParcare: string;
   numarLocuriParcare: string;
+  propertyCountry: string;
+  propertyCity: string;
   zoneList: string[];
   propertyTitle: string;
   requirements: string;
-  // Accordion 2 — Informații avansate
   anConstructieMin: string;
   anConstructieMax: string;
   suprafataUtilaMin: string;
@@ -186,21 +305,55 @@ export interface PropertyCriteriaFormState {
   suprafataTerenMin: string;
   suprafataTerenMax: string;
   frontStradal: string;
-  // Accordion 3 — Alte informații
+  // Legacy interior fields
   stareInterior: string;
   sistemIncalzire: string;
   metodaIncalzire: string;
+  // Informații Bloc
   lift: string;
+  rampeDizabilitati: string;
   gradina: string;
   balcoaneTeraseLogii: string[];
   utilitati: string[];
   serviciiImobil: string[];
+  blocAcces: string;
+  blocSpatii: string;
+  blocSpatiiList: string[];
+  blocDotari: string;
+  blocDotariList: string[];
+  blocServicii: string;
+  blocServiciiList: string[];
+  // Informații Împrejurimi
+  imprejurimiEducatie: string;
+  imprejurimiComert: string;
+  imprejurimiBenzinarii: string;
+  imprejurimiSanatate: string;
+  imprejurimiRelaxare: string;
+  imprejurimiDivertisment: string;
+  imprejurimiObiective: string;
+  // Informații Transport
+  transportTramvaie: string[];
+  transportAutobuze: string[];
+  transportTroleibuze: string[];
+  transportMetrou: string[];
 }
 
 export function createInitialPropertyCriteriaState(): PropertyCriteriaFormState {
   return {
     clientName: "",
     clientPhone: "",
+    selectedContactId: "",
+    selectedContactCode: "",
+    selectedContactName: "",
+    selectedContacts: [],
+    manualContactMode: false,
+    manualContact: createInitialManualContactData(),
+    manualContacts: [createInitialManualContactData()],
+    selectedAgent: null,
+    interesatiContacts: [],
+    propuseContacts: [],
+    interesatDeProperties: [],
+    propuseProperties: [],
     cetatenie: [],
     animal: [],
     profil: [],
@@ -232,6 +385,8 @@ export function createInitialPropertyCriteriaState(): PropertyCriteriaFormState 
     utilare: "",
     tipParcare: "",
     numarLocuriParcare: "",
+    propertyCountry: "România",
+    propertyCity: "",
     zoneList: [],
     propertyTitle: "",
     requirements: "",
@@ -250,10 +405,29 @@ export function createInitialPropertyCriteriaState(): PropertyCriteriaFormState 
     sistemIncalzire: "",
     metodaIncalzire: "",
     lift: "",
+    rampeDizabilitati: "",
     gradina: "",
     balcoaneTeraseLogii: [],
     utilitati: [],
     serviciiImobil: [],
+    blocAcces: "",
+    blocSpatii: "",
+    blocSpatiiList: [],
+    blocDotari: "",
+    blocDotariList: [],
+    blocServicii: "",
+    blocServiciiList: [],
+    imprejurimiEducatie: "",
+    imprejurimiComert: "",
+    imprejurimiBenzinarii: "",
+    imprejurimiSanatate: "",
+    imprejurimiRelaxare: "",
+    imprejurimiDivertisment: "",
+    imprejurimiObiective: "",
+    transportTramvaie: [],
+    transportAutobuze: [],
+    transportTroleibuze: [],
+    transportMetrou: [],
   };
 }
 
@@ -399,6 +573,7 @@ export interface TagMultiSelectProps {
   requireQueryToOpen?: boolean;
   maxVisibleOptions?: number;
   disabled?: boolean;
+  allowCustom?: boolean;
 }
 
 export const TagMultiSelect: React.FC<TagMultiSelectProps> = ({
@@ -410,6 +585,7 @@ export const TagMultiSelect: React.FC<TagMultiSelectProps> = ({
   requireQueryToOpen = false,
   maxVisibleOptions = 12,
   disabled = false,
+  allowCustom = false,
 }) => {
   const [query, setQuery] = useState("");
   const [isOpen, setIsOpen] = useState(false);
@@ -433,23 +609,31 @@ export const TagMultiSelect: React.FC<TagMultiSelectProps> = ({
     };
   }, [isOpen]);
 
+  const trimmedQuery = query.trim();
   const remaining = options
     .filter(
       (opt) =>
         !selected.includes(opt) &&
-        opt.toLowerCase().includes(query.trim().toLowerCase())
+        opt.toLowerCase().includes(trimmedQuery.toLowerCase())
     )
     .slice(0, maxVisibleOptions);
+
+  const canAddCustom =
+    allowCustom &&
+    trimmedQuery.length > 0 &&
+    !selected.some((s) => s.toLowerCase() === trimmedQuery.toLowerCase()) &&
+    !options.some((o) => o.toLowerCase() === trimmedQuery.toLowerCase());
 
   const shouldShowList =
     isOpen &&
     !disabled &&
-    remaining.length > 0 &&
-    (!requireQueryToOpen || query.trim().length > 0);
+    (remaining.length > 0 || canAddCustom) &&
+    (!requireQueryToOpen || trimmedQuery.length > 0);
 
   const handleSelect = (opt: string) => {
-    if (!selected.includes(opt)) {
-      onChange([...selected, opt]);
+    const clean = opt.trim();
+    if (clean && !selected.some((s) => s.toLowerCase() === clean.toLowerCase())) {
+      onChange([...selected, clean]);
     }
     setQuery("");
     if (requireQueryToOpen) {
@@ -470,7 +654,11 @@ export const TagMultiSelect: React.FC<TagMultiSelectProps> = ({
         onClick={() => {
           if (!disabled) setIsOpen(true);
         }}
-        className="min-h-[32px] h-auto border border-gray-200 rounded-md p-1 bg-white focus-within:border-[#BE9662] focus-within:ring-1 focus-within:ring-[#BE9662] flex flex-wrap gap-1 items-center"
+        className={`min-h-[32px] h-auto border border-gray-200 rounded-md p-1 flex flex-wrap gap-1 items-center ${
+          disabled
+            ? "bg-gray-100 text-gray-400 cursor-not-allowed"
+            : "bg-white focus-within:border-[#BE9662] focus-within:ring-1 focus-within:ring-[#BE9662]"
+        }`}
       >
         {selected.map((item) => (
           <span
@@ -501,6 +689,18 @@ export const TagMultiSelect: React.FC<TagMultiSelectProps> = ({
               setIsOpen(true);
             }}
             onFocus={() => setIsOpen(true)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && trimmedQuery) {
+                e.preventDefault();
+                if (remaining.length > 0 && remaining[0].toLowerCase() === trimmedQuery.toLowerCase()) {
+                  handleSelect(remaining[0]);
+                } else if (allowCustom) {
+                  handleSelect(trimmedQuery);
+                } else if (remaining.length > 0) {
+                  handleSelect(remaining[0]);
+                }
+              }
+            }}
             placeholder={selected.length === 0 ? placeholder : "Adaugă..."}
             className="w-full h-6 px-2 text-xs font-normal border-0 focus:outline-none focus:ring-0 bg-transparent"
           />
@@ -508,17 +708,29 @@ export const TagMultiSelect: React.FC<TagMultiSelectProps> = ({
       </div>
 
       {shouldShowList && (
-        <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-gray-200 rounded-md shadow-lg z-50 max-h-40 overflow-y-auto divide-y divide-gray-50">
+        <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-gray-200 rounded-md shadow-lg z-50 max-h-44 overflow-y-auto divide-y divide-gray-50">
           {remaining.map((opt) => (
             <button
               key={opt}
               type="button"
+              onMouseDown={(e) => e.preventDefault()}
               onClick={() => handleSelect(opt)}
               className="w-full text-left px-3 py-2 text-xs font-normal text-gray-800 hover:bg-gray-100 cursor-pointer"
             >
               {opt}
             </button>
           ))}
+          {canAddCustom && (
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => handleSelect(trimmedQuery)}
+              className="w-full text-left px-3 py-2 text-xs font-medium text-[#051D35] bg-[#BE9662]/10 hover:bg-[#BE9662]/20 flex items-center gap-1.5 cursor-pointer"
+            >
+              <Plus size={12} className="text-[#BE9662] shrink-0" />
+              <span>Adaugă „{trimmedQuery}”</span>
+            </button>
+          )}
         </div>
       )}
     </div>
@@ -542,8 +754,8 @@ const AccordionSection: React.FC<AccordionSectionProps> = ({
     <button
       type="button"
       onClick={onToggle}
-      className={`w-full h-9 px-3.5 flex items-center justify-between text-left bg-gray-50/80 hover:bg-gray-100/80 transition-colors cursor-pointer ${
-        isOpen ? "rounded-t-lg border-b border-gray-200" : "rounded-lg"
+      className={`w-full h-9 px-3.5 flex items-center justify-between text-left bg-gray-50/80 hover:bg-gray-100/80 transition-[background-color] cursor-pointer outline-none focus:outline-none focus-visible:outline-none border-b ${
+        isOpen ? "rounded-t-lg border-gray-200" : "rounded-lg border-transparent"
       }`}
     >
       <span className="text-[12px] font-semibold text-[#051D35]">
@@ -560,33 +772,259 @@ const AccordionSection: React.FC<AccordionSectionProps> = ({
 
 interface PropertyCriteriaAccordionFormProps {
   role: "Chirias" | "Cumparator";
-  mode?: "lead" | "cerere" | "property";
+  mode?: "lead" | "property";
   state: PropertyCriteriaFormState;
   onChange: React.Dispatch<React.SetStateAction<PropertyCriteriaFormState>>;
+  contacts?: Contact[];
+  staffMembers?: StaffMember[];
+  properties?: Lead[];
   disabled?: boolean;
   firstInputRef?: React.RefObject<HTMLInputElement | null>;
 }
+
+type AccordionKey =
+  | "persoana"
+  | "persoanaAvansat"
+  | "pjAvansat"
+  | "reprezentant"
+  | "agent"
+  | "interesati"
+  | "propuse"
+  | "imobil"
+  | "bloc"
+  | "imprejurimi"
+  | "transport";
 
 export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFormProps> = ({
   role,
   mode = "lead",
   state,
   onChange,
+  contacts = [],
+  staffMembers = [],
+  properties = [],
   disabled = false,
   firstInputRef,
 }) => {
-  const [openAccordion, setOpenAccordion] = useState<
-    "persoana" | "clientDorit" | "pretConditii" | "generale" | "imobil" | "avansate" | "alte"
-  >("persoana");
-
+  const [openAccordion, setOpenAccordion] = useState<AccordionKey>("persoana");
   const [openMultiDropdown, setOpenMultiDropdown] = useState<
-    "rooms" | "baths" | "floors" | "balcoane" | "tipAchizitie" | null
+    "rooms" | "baths" | "floors" | null
   >(null);
+  const [pendingAutoEditKey, setPendingAutoEditKey] = useState<string | null>(null);
 
-  const selectAccordion = (
-    key: "persoana" | "clientDorit" | "pretConditii" | "generale" | "imobil" | "avansate" | "alte"
+  const syncPrimaryContactFields = (
+    nextList: SelectedContactItem[],
+    prev: PropertyCriteriaFormState
+  ): PropertyCriteriaFormState => {
+    const primary = nextList[0];
+    return {
+      ...prev,
+      selectedContacts: nextList,
+      selectedContactId: primary?.id || "",
+      selectedContactCode: primary?.code || "",
+      selectedContactName: primary?.name || "",
+      clientName: nextList.map((c) => c.name).join(", "),
+      clientPhone:
+        nextList
+          .map((c) => c.phone)
+          .filter(Boolean)
+          .join(", ") || "",
+      manualContactMode: false,
+    };
+  };
+
+  const handleEnableManualContactMode = (pendingName = "") => {
+    onChange((prev) => {
+      const currentList =
+        prev.manualContacts && prev.manualContacts.length > 0
+          ? [...prev.manualContacts]
+          : [prev.manualContact];
+      const firstManual = currentList[0];
+      const hasExistingManualName = Boolean(
+        firstManual.personType === "juridica"
+          ? firstManual.denumire.trim()
+          : firstManual.lastName.trim() || firstManual.firstName.trim()
+      );
+      const split = pendingName.trim()
+        ? splitFullNameToLastAndFirst(pendingName)
+        : !hasExistingManualName && prev.clientName.trim()
+          ? splitFullNameToLastAndFirst(prev.clientName)
+          : null;
+      const nextManualContact: ManualContactFormData = {
+        ...firstManual,
+        ...(split
+          ? firstManual.personType === "juridica"
+            ? { denumire: pendingName.trim() || prev.clientName.trim() }
+            : { lastName: split.lastName, firstName: split.firstName }
+          : {}),
+        phone: firstManual.phone || prev.clientPhone || "",
+      };
+      currentList[0] = nextManualContact;
+      return {
+        ...prev,
+        manualContact: nextManualContact,
+        manualContacts: currentList,
+        clientName:
+          currentList.map(formatManualContactFullName).filter(Boolean).join(", ") ||
+          pendingName ||
+          prev.clientName,
+        clientPhone: currentList.map((c) => c.phone.trim()).filter(Boolean).join(", "),
+        selectedContacts: [],
+        selectedContactId: "",
+        selectedContactCode: "",
+        selectedContactName: "",
+        manualContactMode: true,
+      };
+    });
+    setTimeout(() => {
+      firstInputRef?.current?.focus();
+    }, 0);
+  };
+
+  const handleManualContactChange = (
+    updater: (prev: ManualContactFormData) => ManualContactFormData
   ) => {
-    setOpenAccordion(key);
+    onChange((prev) => {
+      const nextManual = updater(prev.manualContact);
+      const existingList =
+        prev.manualContacts && prev.manualContacts.length > 0
+          ? [...prev.manualContacts]
+          : [prev.manualContact];
+      const nextList =
+        nextManual.personType === "juridica"
+          ? [nextManual]
+          : [nextManual, ...existingList.slice(1)];
+      return {
+        ...prev,
+        manualContact: nextManual,
+        manualContacts: nextList,
+        clientName: nextList.map(formatManualContactFullName).filter(Boolean).join(", "),
+        clientPhone: nextList.map((c) => c.phone.trim()).filter(Boolean).join(", "),
+      };
+    });
+  };
+
+  const handleManualOwnerChangeAt = (
+    index: number,
+    updater: (prev: ManualContactFormData) => ManualContactFormData
+  ) => {
+    onChange((prev) => {
+      const currentList =
+        prev.manualContacts && prev.manualContacts.length > 0
+          ? [...prev.manualContacts]
+          : [prev.manualContact];
+      if (!currentList[index]) return prev;
+      const updated = updater(currentList[index]);
+      currentList[index] = updated;
+      return {
+        ...prev,
+        manualContact: currentList[0],
+        manualContacts: currentList,
+        clientName: currentList.map(formatManualContactFullName).filter(Boolean).join(", "),
+        clientPhone: currentList.map((c) => c.phone.trim()).filter(Boolean).join(", "),
+      };
+    });
+  };
+
+  const handleManualPersonTypeChange = (nextType: ContactPersonType) => {
+    onChange((prev) => {
+      const primary = { ...prev.manualContact, personType: nextType };
+      const existingList =
+        prev.manualContacts && prev.manualContacts.length > 0
+          ? prev.manualContacts.map((item) => ({ ...item, personType: nextType }))
+          : [primary];
+      const nextList = nextType === "juridica" ? [primary] : [primary, ...existingList.slice(1)];
+      return {
+        ...prev,
+        manualContact: primary,
+        manualContacts: nextList,
+        clientName: nextList.map(formatManualContactFullName).filter(Boolean).join(", "),
+        clientPhone: nextList.map((c) => c.phone.trim()).filter(Boolean).join(", "),
+      };
+    });
+  };
+
+  const handleAddManualOwner = () => {
+    onChange((prev) => {
+      const currentList =
+        prev.manualContacts && prev.manualContacts.length > 0
+          ? [...prev.manualContacts]
+          : [prev.manualContact];
+      if (currentList.length >= MAX_MANUAL_OWNERS) return prev;
+      const nextList = [
+        ...currentList,
+        createInitialManualContactData({ personType: "fizica" }),
+      ];
+      return {
+        ...prev,
+        manualContact: nextList[0],
+        manualContacts: nextList,
+      };
+    });
+  };
+
+  const handleRemoveManualOwner = (index: number) => {
+    onChange((prev) => {
+      const currentList =
+        prev.manualContacts && prev.manualContacts.length > 0
+          ? [...prev.manualContacts]
+          : [prev.manualContact];
+      if (currentList.length <= 1) return prev;
+      const nextList = currentList.filter((_, idx) => idx !== index);
+      return {
+        ...prev,
+        manualContact: nextList[0],
+        manualContacts: nextList,
+        clientName: nextList.map(formatManualContactFullName).filter(Boolean).join(", "),
+        clientPhone: nextList.map((c) => c.phone.trim()).filter(Boolean).join(", "),
+      };
+    });
+  };
+
+  const handleBackToContactSearch = () => {
+    setPendingAutoEditKey(null);
+    onChange((prev) => ({
+      ...prev,
+      manualContactMode: false,
+    }));
+    if (
+      openAccordion === "persoanaAvansat" ||
+      openAccordion === "pjAvansat" ||
+      openAccordion === "reprezentant"
+    ) {
+      setOpenAccordion("persoana");
+    }
+    setTimeout(() => {
+      firstInputRef?.current?.focus();
+    }, 0);
+  };
+
+  const handleResolveDuplicateContact = (
+    matched: MatchedExistingContact,
+    openEdit: boolean
+  ) => {
+    onChange((prev) => syncPrimaryContactFields([matched.item], prev));
+    if (
+      openAccordion === "persoanaAvansat" ||
+      openAccordion === "pjAvansat" ||
+      openAccordion === "reprezentant"
+    ) {
+      setOpenAccordion("persoana");
+    }
+    setPendingAutoEditKey(openEdit ? matched.item.id || matched.item.code : null);
+  };
+
+  const renderManualPhoneWarning = (phoneValue: string) => {
+    const matched = findExistingContactByPhone(contacts, phoneValue);
+    if (!matched) return null;
+    return (
+      <DuplicateContactPhoneWarning
+        matched={matched}
+        disabled={disabled}
+        onUse={(m) => handleResolveDuplicateContact(m, false)}
+        onEdit={(m) => handleResolveDuplicateContact(m, true)}
+      />
+    );
   };
 
   const setField = <K extends keyof PropertyCriteriaFormState>(
@@ -598,46 +1036,21 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
 
   const isChirias = role === "Chirias";
   const isCumparator = role === "Cumparator";
+  const isPropertyMode = mode === "property";
   const isApartament = state.buildingType === "Apartament";
   const isCasaVila = state.buildingType === "Casa/Vila";
   const isTeren = state.buildingType === "Teren";
   const isComercial = state.buildingType === "Spatiu Comercial";
 
-  const isPropertyMode = mode === "property";
-  const nameLabel = isPropertyMode ? "Nume Proprietar *" : "Nume Client *";
-  const zoneLabel = isPropertyMode
-    ? "Zonă (Selectează din listă)"
-    : "Zonă preferată (Selectează din listă)";
-  const descriptionLabel = mode === "cerere" ? "Cerințe specifice" : "Descriere";
-  const descriptionPlaceholder = isPropertyMode
-    ? "Descrierea proprietății..."
-    : mode === "lead"
-      ? "Descriere / detalii suplimentare..."
-      : "ex. Minim 60mp, decomandat, loc parcare, bloc după 2015...";
-
-  const selectClass =
-    "w-full h-8 px-2.5 text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-[#BE9662] focus:ring-1 focus:ring-[#BE9662] bg-white cursor-pointer disabled:opacity-60";
-  const inputClass =
-    "w-full h-8 px-2.5 text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-[#BE9662] focus:ring-1 focus:ring-[#BE9662] disabled:opacity-60";
-
-  const handleBuildingTypeChange = (nextType: BuildingCategoryType) => {
-    setOpenMultiDropdown(null);
-    onChange((prev) => {
-      const allowedUtils =
-        nextType === "Teren" ? UTILITATI_TEREN_OPTIONS : UTILITATI_STANDARD_OPTIONS;
-      return {
-        ...prev,
-        buildingType: nextType,
-        utilitati: prev.utilitati.filter((u) => allowedUtils.includes(u)),
-      };
-    });
-  };
-
   const personAccordionTitle = isPropertyMode
-    ? "Informații Proprietar"
+    ? isCumparator
+      ? "Informații Vânzător"
+      : "Informații Proprietar"
     : isChirias
       ? "Informații Chiriaș"
       : "Informații Cumpărător";
+
+  const personAdvancedAccordionTitle = `${personAccordionTitle} avansate`;
 
   const propertyAccordionTitle = isApartament
     ? "Informații Apartament"
@@ -647,1294 +1060,982 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
         ? "Informații Teren"
         : "Informații Spațiu Comercial";
 
+  const selectClass =
+    "w-full h-8 px-2.5 text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-[#BE9662] focus:ring-1 focus:ring-[#BE9662] bg-white cursor-pointer disabled:opacity-60";
+  const inputClass =
+    "w-full h-8 px-2.5 text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-[#BE9662] focus:ring-1 focus:ring-[#BE9662] disabled:opacity-60";
+
+  const handleBuildingTypeChange = (nextType: BuildingCategoryType) => {
+    setOpenMultiDropdown(null);
+    onChange((prev) => ({
+      ...prev,
+      buildingType: nextType,
+    }));
+  };
+
+  const handlePropertyCityChange = (nextCity: string) => {
+    onChange((prev) => {
+      const cityChanged = prev.propertyCity !== nextCity;
+      return {
+        ...prev,
+        propertyCountry: "România",
+        propertyCity: nextCity,
+        ...(cityChanged
+          ? {
+              zoneList: [],
+              transportTramvaie: [],
+              transportAutobuze: [],
+              transportTroleibuze: [],
+              transportMetrou: [],
+            }
+          : {}),
+      };
+    });
+  };
+
+  const detectedCity = detectSelectedCity({
+    propertyCity: state.propertyCity,
+    zoneList: state.zoneList,
+  });
+  const cityProfile = getCityGeoProfile(detectedCity);
+
+  const splitCsvValues = (raw: string): string[] =>
+    String(raw || "")
+      .split(/[,;]+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+
   return (
     <div className="space-y-3">
-      {/* 1ST ACCORDION: Informații Proprietar / Chiriaș / Cumpărător */}
+      {/* 1. Informații Vânzător / Proprietar / Chiriaș / Cumpărător */}
       <AccordionSection
         title={personAccordionTitle}
         isOpen={openAccordion === "persoana"}
-        onToggle={() => selectAccordion("persoana")}
+        onToggle={() => setOpenAccordion("persoana")}
       >
-        {/* Row 1: Nume client / Telefon */}
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-              {nameLabel}
-            </label>
-            <div className="relative">
-              <User size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
-              <input
-                ref={firstInputRef}
-                type="text"
-                required
-                value={state.clientName}
-                onChange={(e) => setField("clientName", e.target.value)}
-                placeholder="ex. Radu Popescu"
-                className="w-full h-8 pl-8 pr-2.5 text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-[#BE9662] focus:ring-1 focus:ring-[#BE9662]"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-              Telefon *
-            </label>
-            <div className="relative">
-              <Phone size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
-              <input
-                type="tel"
-                required
-                value={state.clientPhone}
-                onChange={(e) => setField("clientPhone", e.target.value)}
-                placeholder="07xxxxxxxx"
-                className="w-full h-8 pl-8 pr-2.5 text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-[#BE9662] focus:ring-1 focus:ring-[#BE9662]"
-              />
-            </div>
-          </div>
+        <div className="grid grid-cols-2 gap-1 bg-gray-100 p-1 rounded-lg">
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={handleBackToContactSearch}
+            className={`h-7 px-2 text-[11px] font-semibold rounded-md transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60 ${
+              !state.manualContactMode
+                ? "bg-white text-[#051D35] shadow-xs"
+                : "text-gray-600 hover:text-[#051D35]"
+            }`}
+          >
+            <Users size={12} />
+            <span>Contact existent</span>
+          </button>
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={() => handleEnableManualContactMode()}
+            className={`h-7 px-2 text-[11px] font-semibold rounded-md transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60 ${
+              state.manualContactMode
+                ? "bg-white text-[#051D35] shadow-xs"
+                : "text-gray-600 hover:text-[#051D35]"
+            }`}
+          >
+            <UserPlus size={12} />
+            <span>Introducere manuală</span>
+          </button>
         </div>
 
-        {/* Rows 2 & 3 (Lead/Cerere Chiriaș only): Cetățenie | Animale de companie, apoi Profil | Copii */}
-        {!isPropertyMode && isChirias && (
-          <>
-            <div className="grid grid-cols-2 gap-3">
-              <TagMultiSelect
-                label="Cetățenie"
-                options={CETATENIE_OPTIONS}
-                selected={state.cetatenie}
-                onChange={(next) => setField("cetatenie", next)}
-                placeholder="Selectează..."
-                disabled={disabled}
-              />
+        {!state.manualContactMode ? (
+          <ContactTagsPicker
+            label="Contact"
+            contacts={contacts}
+            selected={state.selectedContacts}
+            onChange={(nextList) =>
+              onChange((prev) => syncPrimaryContactFields(nextList, prev))
+            }
+            disabled={disabled}
+            allowInlineEdit
+            autoEditContactKey={pendingAutoEditKey}
+            onAutoEditHandled={() => setPendingAutoEditKey(null)}
+            onSwitchToManual={(pending) => handleEnableManualContactMode(pending)}
+            firstInputRef={firstInputRef}
+          />
+        ) : isPropertyMode && state.manualContact.personType === "fizica" ? (
+          (() => {
+            const manualOwners =
+              state.manualContacts && state.manualContacts.length > 0
+                ? state.manualContacts
+                : [state.manualContact];
+            const ownerSingular = isCumparator ? "Vânzător" : "Proprietar";
+            const ownerSingularLower = isCumparator ? "vânzător" : "proprietar";
+            return (
+              <div className="space-y-3">
+                <PersonTypeSelectField
+                  value={state.manualContact.personType}
+                  onChange={handleManualPersonTypeChange}
+                  disabled={disabled}
+                />
 
-              <TagMultiSelect
-                label="Animale de companie"
-                options={ANIMALE_OPTIONS}
-                selected={state.animal}
-                onChange={(next) => setField("animal", next)}
-                placeholder="Selectează..."
-                disabled={disabled}
-              />
-            </div>
+                {manualOwners.length === 1 ? (
+                  <ManualContactBasicFields
+                    data={manualOwners[0]}
+                    onChange={(updater) => handleManualOwnerChangeAt(0, updater)}
+                    disabled={disabled}
+                    firstInputRef={firstInputRef}
+                    hidePersonType
+                    phoneWarning={renderManualPhoneWarning(manualOwners[0].phone)}
+                  />
+                ) : (
+                  <div className="space-y-3">
+                    {manualOwners.map((owner, idx) => {
+                      const namePreview = formatManualContactFullName(owner);
+                      return (
+                        <div
+                          key={`manual-owner-basic-${idx}`}
+                          className="rounded-lg border border-gray-200 bg-gray-50/40 p-3 space-y-3"
+                        >
+                          <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-gray-200/80">
+                            <span className="text-[11px] font-semibold text-[#051D35] truncate">
+                              {ownerSingular} {idx + 1}
+                              {namePreview ? ` — ${namePreview}` : ""}
+                            </span>
+                            <button
+                              type="button"
+                              disabled={disabled}
+                              onClick={() => handleRemoveManualOwner(idx)}
+                              title={`Șterge ${ownerSingularLower}`}
+                              aria-label={`Șterge ${ownerSingularLower} ${idx + 1}`}
+                              className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[11px] font-medium text-gray-500 hover:text-red-600 hover:bg-red-50 rounded transition-colors cursor-pointer disabled:opacity-50"
+                            >
+                              <Trash2 size={12} />
+                              <span>Șterge</span>
+                            </button>
+                          </div>
+                          <ManualContactBasicFields
+                            data={owner}
+                            onChange={(updater) => handleManualOwnerChangeAt(idx, updater)}
+                            disabled={disabled}
+                            firstInputRef={idx === 0 ? firstInputRef : undefined}
+                            hidePersonType
+                            phoneWarning={renderManualPhoneWarning(owner.phone)}
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
 
-            <div className="grid grid-cols-2 gap-3">
-              <TagMultiSelect
-                label="Profil"
-                options={PROFIL_CHIRIAS_OPTIONS}
-                selected={state.profil}
-                onChange={(next) => setField("profil", next)}
-                placeholder="Selectează..."
-                disabled={disabled}
-              />
-
-              <div>
-                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                  Copii
-                </label>
-                <select
-                  value={state.copii}
-                  onChange={(e) => setField("copii", e.target.value)}
-                  className={selectClass}
+                <button
+                  type="button"
+                  disabled={disabled || manualOwners.length >= MAX_MANUAL_OWNERS}
+                  onClick={handleAddManualOwner}
+                  className="w-full h-8 px-3 rounded-md border border-dashed border-gray-300 hover:border-[#BE9662] bg-gray-50/60 hover:bg-[#BE9662]/5 text-[11px] font-semibold text-[#051D35] flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:border-gray-300 disabled:hover:bg-gray-50/60"
                 >
-                  <option value="">Selectează...</option>
-                  {COPII_OPTIONS.map((opt) => (
-                    <option key={opt} value={opt}>{opt}</option>
-                  ))}
-                </select>
+                  <Plus size={13} className="text-[#BE9662]" />
+                  <span>
+                    Adaugă {ownerSingularLower} ({manualOwners.length}/{MAX_MANUAL_OWNERS})
+                  </span>
+                </button>
               </div>
-            </div>
-          </>
-        )}
-
-        {/* Row: Buget minim / Buget maxim for lead/cerere (Preț (€) moved to Preț & Condiții for property mode) */}
-        {!isPropertyMode && (
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                Buget Minim (€)
-              </label>
-              <div className="relative">
-                <Euro size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  value={state.minBudget}
-                  onChange={(e) => setField("minBudget", e.target.value)}
-                  placeholder={isChirias ? "ex. 400" : "ex. 80000"}
-                  className="w-full h-8 pl-8 pr-2.5 text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-[#BE9662] focus:ring-1 focus:ring-[#BE9662]"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                Buget Maxim (€)
-              </label>
-              <div className="relative">
-                <Euro size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  value={state.maxBudget}
-                  onChange={(e) => setField("maxBudget", e.target.value)}
-                  placeholder={isChirias ? "ex. 700" : "ex. 120000"}
-                  className="w-full h-8 pl-8 pr-2.5 text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-[#BE9662] focus:ring-1 focus:ring-[#BE9662]"
-                />
-              </div>
-            </div>
-          </div>
+            );
+          })()
+        ) : (
+          <ManualContactBasicFields
+            data={state.manualContact}
+            onChange={handleManualContactChange}
+            disabled={disabled}
+            firstInputRef={firstInputRef}
+            phoneWarning={renderManualPhoneWarning(state.manualContact.phone)}
+          />
         )}
       </AccordionSection>
 
-      {/* 2ND ACCORDION (Property mode only): Informații Chiriaș / Informații Cumpărător */}
-      {isPropertyMode && (
-        <AccordionSection
-          title={isChirias ? "Informații Chiriaș" : "Informații Cumpărător"}
-          isOpen={openAccordion === "clientDorit"}
-          onToggle={() => selectAccordion("clientDorit")}
-        >
-          {isChirias ? (
-            <>
-              <div className="grid grid-cols-2 gap-3">
-                <TagMultiSelect
-                  label="Cetățenie"
-                  options={CETATENIE_OPTIONS}
-                  selected={state.cetatenie}
-                  onChange={(next) => setField("cetatenie", next)}
-                  placeholder="Selectează..."
-                  disabled={disabled}
-                />
-
-                <TagMultiSelect
-                  label="Animale de companie"
-                  options={ANIMALE_OPTIONS}
-                  selected={state.animal}
-                  onChange={(next) => setField("animal", next)}
-                  placeholder="Selectează..."
-                  disabled={disabled}
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <TagMultiSelect
-                  label="Profil"
-                  options={PROFIL_CHIRIAS_OPTIONS}
-                  selected={state.profil}
-                  onChange={(next) => setField("profil", next)}
-                  placeholder="Selectează..."
-                  disabled={disabled}
-                />
-
-                <div>
-                  <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                    Copii
-                  </label>
-                  <select
-                    value={state.copii}
-                    onChange={(e) => setField("copii", e.target.value)}
-                    className={selectClass}
-                  >
-                    <option value="">Selectează...</option>
-                    {COPII_OPTIONS.map((opt) => (
-                      <option key={opt} value={opt}>{opt}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-            </>
-          ) : (
-            <MultiSelectDropdown
-              label="Tip achiziție acceptat"
-              options={MODALITATE_ACHIZITIE_OPTIONS}
-              selected={state.tipAchizitieAcceptat}
-              onChange={(next) => setField("tipAchizitieAcceptat", next)}
-              isOpen={openMultiDropdown === "tipAchizitie"}
-              onToggleOpen={() =>
-                setOpenMultiDropdown((prev) =>
-                  prev === "tipAchizitie" ? null : "tipAchizitie"
-                )
-              }
-              onClose={() =>
-                setOpenMultiDropdown((prev) => (prev === "tipAchizitie" ? null : prev))
-              }
+      {/* 1b. Acordeoane PJ (Informații PJ avansate + Informații reprezentant) — atât la Lead cât și la Proprietate */}
+      {state.manualContactMode && state.manualContact.personType === "juridica" && (
+        <>
+          <AccordionSection
+            title="Informații PJ avansate"
+            isOpen={openAccordion === "pjAvansat"}
+            onToggle={() => setOpenAccordion("pjAvansat")}
+          >
+            <ManualContactPJAdvancedFields
+              data={state.manualContact}
+              onChange={handleManualContactChange}
               disabled={disabled}
             />
-          )}
-        </AccordionSection>
-      )}
+          </AccordionSection>
 
-      {/* 3RD ACCORDION (Property mode only): Preț & Condiții */}
-      {isPropertyMode && (
-        <AccordionSection
-          title="Preț & Condiții"
-          isOpen={openAccordion === "pretConditii"}
-          onToggle={() => selectAccordion("pretConditii")}
-        >
-          {/* Row 1: Preț (€) | TVA */}
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                Preț (€)
-              </label>
-              <div className="relative">
-                <Euro size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  value={state.maxBudget || state.minBudget}
-                  onChange={(e) =>
-                    onChange((prev) => ({
-                      ...prev,
-                      minBudget: "",
-                      maxBudget: e.target.value,
-                    }))
-                  }
-                  placeholder={isChirias ? "ex. 600" : "ex. 120000"}
-                  className="w-full h-8 pl-8 pr-2.5 text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-[#BE9662] focus:ring-1 focus:ring-[#BE9662]"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                TVA
-              </label>
-              <input
-                type="text"
-                value={state.tva}
-                onChange={(e) => setField("tva", e.target.value)}
-                placeholder="Scutit de TVA / conform legislației în vigoare"
-                className={inputClass}
-              />
-            </div>
-          </div>
-
-          {isChirias ? (
-            <>
-              {/* Row 2 (Închiriere): Comision | Contract */}
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                    Comision
-                  </label>
-                  <input
-                    type="text"
-                    value={state.comision}
-                    onChange={(e) => setField("comision", e.target.value)}
-                    placeholder="50%+TVA"
-                    className={inputClass}
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                    Contract
-                  </label>
-                  <select
-                    value={state.contractDurata}
-                    onChange={(e) => setField("contractDurata", e.target.value)}
-                    className={selectClass}
-                  >
-                    <option value="">Selectează...</option>
-                    {CONTRACT_DURATA_OPTIONS.map((opt) => (
-                      <option key={opt} value={opt}>{opt}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              {/* Row 3 (Închiriere): Avans | Garanție */}
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                    Avans
-                  </label>
-                  <select
-                    value={state.avans}
-                    onChange={(e) => setField("avans", e.target.value)}
-                    className={selectClass}
-                  >
-                    <option value="">Selectează...</option>
-                    {AVANS_GARANTIE_OPTIONS.map((opt) => (
-                      <option key={opt} value={opt}>{opt}</option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                    Garanție
-                  </label>
-                  <select
-                    value={state.garantie}
-                    onChange={(e) => setField("garantie", e.target.value)}
-                    className={selectClass}
-                  >
-                    <option value="">Selectează...</option>
-                    {AVANS_GARANTIE_OPTIONS.map((opt) => (
-                      <option key={opt} value={opt}>{opt}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-            </>
-          ) : (
-            <>
-              {/* Row 2 (Vânzare): Comision | Situație juridică */}
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                    Comision
-                  </label>
-                  <input
-                    type="text"
-                    value={state.comision}
-                    onChange={(e) => setField("comision", e.target.value)}
-                    placeholder="0%"
-                    className={inputClass}
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                    Situație juridică
-                  </label>
-                  <input
-                    type="text"
-                    value={state.situatieJuridica}
-                    onChange={(e) => setField("situatieJuridica", e.target.value)}
-                    placeholder="Fara probleme"
-                    className={inputClass}
-                  />
-                </div>
-              </div>
-
-              {/* Row 3 (Vânzare): Disponibilitate (Tip achiziție acceptat moved to Informații Cumpărător) */}
-              <div>
-                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                  Disponibilitate
-                </label>
-                <input
-                  type="text"
-                  value={state.disponibilitate}
-                  onChange={(e) => setField("disponibilitate", e.target.value)}
-                  placeholder="Imediată"
-                  className={inputClass}
-                />
-              </div>
-            </>
-          )}
-        </AccordionSection>
-      )}
-
-      {/* 3RD ACCORDION (Property mode only): Informații Generale */}
-      {isPropertyMode && (
-        <AccordionSection
-          title="Informații Generale"
-          isOpen={openAccordion === "generale"}
-          onToggle={() => selectAccordion("generale")}
-        >
-          {/* Row 1: Titlu */}
-          <div>
-            <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-              Titlu
-            </label>
-            <input
-              type="text"
-              value={state.propertyTitle}
-              onChange={(e) => setField("propertyTitle", e.target.value)}
-              placeholder="ex. Apartament 2 camere, decomandat, zonă centrală..."
-              className={inputClass}
+          <AccordionSection
+            title="Informații reprezentant"
+            isOpen={openAccordion === "reprezentant"}
+            onToggle={() => setOpenAccordion("reprezentant")}
+          >
+            <ManualContactRepresentativesFields
+              data={state.manualContact}
+              onChange={handleManualContactChange}
+              disabled={disabled}
             />
-          </div>
-
-          {/* Row 2: Descriere */}
-          <div>
-            <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-              Descriere
-            </label>
-            <textarea
-              rows={3}
-              value={state.requirements}
-              onChange={(e) => setField("requirements", e.target.value)}
-              placeholder={descriptionPlaceholder}
-              className="w-full px-3 py-2 text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-[#BE9662] focus:ring-1 focus:ring-[#BE9662] resize-none"
-            />
-          </div>
-        </AccordionSection>
+          </AccordionSection>
+        </>
       )}
 
-      {/* NEXT ACCORDION: Informații Apartament / Casă / Vilă / Teren / Spațiu Comercial */}
+      {/* 1c. Informații Vânzător / Proprietar avansate (PF, doar la Adaugă Proprietate în introducere manuală) */}
+      {state.manualContactMode &&
+        isPropertyMode &&
+        state.manualContact.personType === "fizica" && (
+          <AccordionSection
+            title={personAdvancedAccordionTitle}
+            isOpen={openAccordion === "persoanaAvansat"}
+            onToggle={() => setOpenAccordion("persoanaAvansat")}
+          >
+            {(() => {
+              const manualOwners =
+                state.manualContacts && state.manualContacts.length > 0
+                  ? state.manualContacts
+                  : [state.manualContact];
+              const ownerSingular = isCumparator ? "Vânzător" : "Proprietar";
+              if (manualOwners.length === 1) {
+                return (
+                  <ManualContactAdvancedFields
+                    data={manualOwners[0]}
+                    onChange={(updater) => handleManualOwnerChangeAt(0, updater)}
+                    disabled={disabled}
+                  />
+                );
+              }
+              return (
+                <div className="space-y-3">
+                  {manualOwners.map((owner, idx) => {
+                    const namePreview = formatManualContactFullName(owner);
+                    return (
+                      <div
+                        key={`manual-owner-adv-${idx}`}
+                        className="rounded-lg border border-gray-200 bg-gray-50/40 p-3 space-y-3"
+                      >
+                        <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-gray-200/80">
+                          <span className="text-[11px] font-semibold text-[#051D35] truncate">
+                            {ownerSingular} {idx + 1}
+                            {namePreview ? ` — ${namePreview}` : ""}
+                          </span>
+                        </div>
+                        <ManualContactAdvancedFields
+                          data={owner}
+                          onChange={(updater) => handleManualOwnerChangeAt(idx, updater)}
+                          disabled={disabled}
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })()}
+          </AccordionSection>
+        )}
+
+      {/* 2. Agent */}
+      <AccordionSection
+        title="Agent"
+        isOpen={openAccordion === "agent"}
+        onToggle={() => setOpenAccordion("agent")}
+      >
+        <StaffSingleSelectPicker
+          label="ID și nume agent"
+          staffMembers={staffMembers}
+          value={state.selectedAgent}
+          onChange={(next) => setField("selectedAgent", next)}
+          disabled={disabled}
+        />
+      </AccordionSection>
+
+      {/* 3. Interesați (Property) / Interesat de (Lead) */}
+      <AccordionSection
+        title={isPropertyMode ? "Interesați" : "Interesat de"}
+        isOpen={openAccordion === "interesati"}
+        onToggle={() => setOpenAccordion("interesati")}
+      >
+        {isPropertyMode ? (
+          <ContactTagsPicker
+            label="ID Contacte"
+            contacts={contacts}
+            selected={state.interesatiContacts}
+            onChange={(next) => setField("interesatiContacts", next)}
+            disabled={disabled}
+          />
+        ) : (
+          <PropertyTagsPicker
+            label="ID Proprietate"
+            properties={properties}
+            selected={state.interesatDeProperties}
+            onChange={(next) => setField("interesatDeProperties", next)}
+            disabled={disabled}
+          />
+        )}
+      </AccordionSection>
+
+      {/* 4. Propuse */}
+      <AccordionSection
+        title="Propuse"
+        isOpen={openAccordion === "propuse"}
+        onToggle={() => setOpenAccordion("propuse")}
+      >
+        {isPropertyMode ? (
+          <ContactTagsPicker
+            label="ID Contacte"
+            contacts={contacts}
+            selected={state.propuseContacts}
+            onChange={(next) => setField("propuseContacts", next)}
+            disabled={disabled}
+          />
+        ) : (
+          <PropertyTagsPicker
+            label="ID Proprietate"
+            properties={properties}
+            selected={state.propuseProperties}
+            onChange={(next) => setField("propuseProperties", next)}
+            disabled={disabled}
+          />
+        )}
+      </AccordionSection>
+
+      {/* 5. Informații Apartament (merged with min/max construction year & surfaces below dashed divider) */}
       <AccordionSection
         title={propertyAccordionTitle}
         isOpen={openAccordion === "imobil"}
-        onToggle={() => selectAccordion("imobil")}
+        onToggle={() => setOpenAccordion("imobil")}
       >
-        {/* Row: Modalitate achiziție (Lead/Cerere Cumpărător only; Tip achiziție acceptat moved to Preț & Condiții for property mode) */}
-        {!isPropertyMode && isCumparator && !isComercial && (
+        {/* Row 1: Categorie | Compartimentare */}
+        <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-              Modalitate achiziție
+              Categorie
             </label>
             <select
-              value={state.modalitateAchizitie}
-              onChange={(e) => setField("modalitateAchizitie", e.target.value)}
+              value={state.buildingType}
+              onChange={(e) => handleBuildingTypeChange(e.target.value as BuildingCategoryType)}
+              className={selectClass}
+            >
+              {BUILDING_CATEGORY_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>{opt.label}</option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+              Compartimentare
+            </label>
+            <select
+              value={state.compartimentare}
+              onChange={(e) => setField("compartimentare", e.target.value)}
               className={selectClass}
             >
               <option value="">Selectează...</option>
-              {MODALITATE_ACHIZITIE_OPTIONS.map((opt) => (
+              {COMPARTIMENTARE_OPTIONS.map((opt) => (
                 <option key={opt} value={opt}>{opt}</option>
               ))}
             </select>
           </div>
-        )}
+        </div>
 
-        {/* Row: Categorie / Compartimentare (Apartament & Casa/Vila) */}
-        {(isApartament || isCasaVila) && (
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                Categorie
-              </label>
-              <select
-                value={state.buildingType}
-                onChange={(e) => handleBuildingTypeChange(e.target.value as BuildingCategoryType)}
-                className={selectClass}
-              >
-                {BUILDING_CATEGORY_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>{opt.label}</option>
-                ))}
-              </select>
-            </div>
+        {/* Row 2: Camere | Băi */}
+        <div className="grid grid-cols-2 gap-3">
+          <MultiSelectDropdown
+            label="Camere"
+            options={NUMAR_CAMERE_OPTIONS}
+            selected={state.selectedRooms}
+            onChange={(next) => setField("selectedRooms", next)}
+            isOpen={openMultiDropdown === "rooms"}
+            onToggleOpen={() =>
+              setOpenMultiDropdown((prev) => (prev === "rooms" ? null : "rooms"))
+            }
+            onClose={() =>
+              setOpenMultiDropdown((prev) => (prev === "rooms" ? null : prev))
+            }
+            disabled={disabled}
+          />
 
-            <div>
-              <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                Compartimentare
-              </label>
-              <select
-                value={state.compartimentare}
-                onChange={(e) => setField("compartimentare", e.target.value)}
-                className={selectClass}
-              >
-                <option value="">Selectează...</option>
-                {COMPARTIMENTARE_OPTIONS.map((opt) => (
-                  <option key={opt} value={opt}>{opt}</option>
-                ))}
-              </select>
+          <MultiSelectDropdown
+            label="Băi"
+            options={NUMAR_BAI_OPTIONS}
+            selected={state.selectedBaths}
+            onChange={(next) => setField("selectedBaths", next)}
+            isOpen={openMultiDropdown === "baths"}
+            onToggleOpen={() =>
+              setOpenMultiDropdown((prev) => (prev === "baths" ? null : "baths"))
+            }
+            onClose={() =>
+              setOpenMultiDropdown((prev) => (prev === "baths" ? null : prev))
+            }
+            disabled={disabled}
+          />
+        </div>
+
+        {/* Row 3: Etaj | Etaje bloc */}
+        <div className="grid grid-cols-2 gap-3">
+          <MultiSelectDropdown
+            label="Etaj"
+            options={ETAJ_OPTIONS}
+            selected={state.selectedFloors}
+            onChange={(next) => setField("selectedFloors", next)}
+            isOpen={openMultiDropdown === "floors"}
+            onToggleOpen={() =>
+              setOpenMultiDropdown((prev) => (prev === "floors" ? null : "floors"))
+            }
+            onClose={() =>
+              setOpenMultiDropdown((prev) => (prev === "floors" ? null : prev))
+            }
+            disabled={disabled}
+          />
+
+          <div>
+            <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+              Etaje bloc
+            </label>
+            <input
+              type="number"
+              min={1}
+              max={60}
+              value={state.totalFloors}
+              onChange={(e) => setField("totalFloors", e.target.value)}
+              placeholder="ex. 10"
+              className={inputClass}
+            />
+          </div>
+        </div>
+
+        {/* Row 4: Mobilare | Utilare */}
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+              Mobilare
+            </label>
+            <select
+              value={state.mobilare}
+              onChange={(e) => setField("mobilare", e.target.value)}
+              className={selectClass}
+            >
+              <option value="">Selectează...</option>
+              {MOBILARE_UTILARE_OPTIONS.map((opt) => (
+                <option key={opt} value={opt}>{opt}</option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+              Utilare
+            </label>
+            <select
+              value={state.utilare}
+              onChange={(e) => setField("utilare", e.target.value)}
+              className={selectClass}
+            >
+              <option value="">Selectează...</option>
+              {MOBILARE_UTILARE_OPTIONS.map((opt) => (
+                <option key={opt} value={opt}>{opt}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {/* Row 5: Tip parcare | Locuri parcare */}
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+              Tip parcare
+            </label>
+            <select
+              value={state.tipParcare}
+              onChange={(e) => setField("tipParcare", e.target.value)}
+              className={selectClass}
+            >
+              <option value="">Selectează...</option>
+              {TIP_PARCARE_OPTIONS.map((opt) => (
+                <option key={opt} value={opt}>{opt}</option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+              Locuri parcare
+            </label>
+            <select
+              value={state.numarLocuriParcare}
+              onChange={(e) => setField("numarLocuriParcare", e.target.value)}
+              className={selectClass}
+            >
+              <option value="">Selectează...</option>
+              {NUMAR_LOCURI_PARCARE_OPTIONS.map((opt) => (
+                <option key={opt} value={opt}>{opt}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {/* Row 6: Țară (blocat România) | Oraș */}
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+              Țară
+            </label>
+            <div className="relative">
+              <input
+                type="text"
+                value="România"
+                disabled
+                readOnly
+                className="w-full h-8 pl-2.5 pr-7 text-xs font-normal border border-gray-200 rounded-md bg-gray-100 text-gray-500 cursor-not-allowed"
+              />
+              <Lock
+                size={12}
+                className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400"
+              />
             </div>
           </div>
-        )}
 
-        {/* Row: Teren — Tip proprietate switcher + Categorie teren / Clasificare */}
-        {isTeren && (
-          <>
-            <div>
-              <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                Tip imobil
-              </label>
-              <select
-                value={state.buildingType}
-                onChange={(e) => handleBuildingTypeChange(e.target.value as BuildingCategoryType)}
-                className={selectClass}
-              >
-                {BUILDING_CATEGORY_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>{opt.label}</option>
-                ))}
-              </select>
-            </div>
+          <div>
+            <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+              Oraș
+            </label>
+            <select
+              value={state.propertyCity}
+              onChange={(e) => handlePropertyCityChange(e.target.value)}
+              disabled={disabled}
+              className={selectClass}
+            >
+              <option value="">Selectează orașul...</option>
+              {ROMANIAN_CITIES.map((city) => (
+                <option key={city} value={city}>
+                  {city}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                  Categorie
-                </label>
-                <select
-                  value={state.terenCategorie}
-                  onChange={(e) => setField("terenCategorie", e.target.value)}
-                  className={selectClass}
-                >
-                  {TEREN_CATEGORIE_OPTIONS.map((opt) => (
-                    <option key={opt} value={opt}>{opt}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                  Clasificare
-                </label>
-                <select
-                  value={state.terenClasificare}
-                  onChange={(e) => setField("terenClasificare", e.target.value)}
-                  className={selectClass}
-                >
-                  {TEREN_CLASIFICARE_OPTIONS.map((opt) => (
-                    <option key={opt} value={opt}>{opt}</option>
-                  ))}
-                </select>
-              </div>
-            </div>
-          </>
-        )}
-
-        {/* Row: Spațiu Comercial — Tip imobil switcher + Categorie / Compartimentare */}
-        {isComercial && (
-          <>
-            <div>
-              <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                Tip imobil
-              </label>
-              <select
-                value={state.buildingType}
-                onChange={(e) => handleBuildingTypeChange(e.target.value as BuildingCategoryType)}
-                className={selectClass}
-              >
-                {BUILDING_CATEGORY_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>{opt.label}</option>
-                ))}
-              </select>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                  Categorie
-                </label>
-                <select
-                  value={state.comercialCategorie}
-                  onChange={(e) => setField("comercialCategorie", e.target.value)}
-                  className={selectClass}
-                >
-                  {COMERCIAL_CATEGORIE_OPTIONS.map((opt) => (
-                    <option key={opt} value={opt}>{opt}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                  Compartimentare
-                </label>
-                <select
-                  value={state.compartimentare}
-                  onChange={(e) => setField("compartimentare", e.target.value)}
-                  className={selectClass}
-                >
-                  <option value="">Selectează...</option>
-                  {COMPARTIMENTARE_OPTIONS.map((opt) => (
-                    <option key={opt} value={opt}>{opt}</option>
-                  ))}
-                </select>
-              </div>
-            </div>
-          </>
-        )}
-
-        {/* Non-Teren fields: Număr camere/băi, Etaje, Mobilare/Utilare, Tip parcare/Locuri */}
-        {!isTeren && (
-          <>
-            {/* Row: Număr camere / Număr băi */}
-            <div className="grid grid-cols-2 gap-3">
-              <MultiSelectDropdown
-                label="Număr camere"
-                options={NUMAR_CAMERE_OPTIONS}
-                selected={state.selectedRooms}
-                onChange={(next) => setField("selectedRooms", next)}
-                isOpen={openMultiDropdown === "rooms"}
-                onToggleOpen={() =>
-                  setOpenMultiDropdown((prev) => (prev === "rooms" ? null : "rooms"))
-                }
-                onClose={() =>
-                  setOpenMultiDropdown((prev) => (prev === "rooms" ? null : prev))
-                }
-                disabled={disabled}
-              />
-
-              <MultiSelectDropdown
-                label="Număr băi"
-                options={NUMAR_BAI_OPTIONS}
-                selected={state.selectedBaths}
-                onChange={(next) => setField("selectedBaths", next)}
-                isOpen={openMultiDropdown === "baths"}
-                onToggleOpen={() =>
-                  setOpenMultiDropdown((prev) => (prev === "baths" ? null : "baths"))
-                }
-                onClose={() =>
-                  setOpenMultiDropdown((prev) => (prev === "baths" ? null : prev))
-                }
-                disabled={disabled}
-              />
-            </div>
-
-            {/* Row: Etaje — Apartament / Spațiu Comercial vs Casă / Vilă */}
-            {isCasaVila ? (
-              <div className="space-y-2 rounded-md border border-gray-200 bg-gray-50/60 p-2.5">
-                <label className="block text-[11px] font-semibold text-gray-700">
-                  Etaje
-                </label>
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                  <label className="inline-flex items-center gap-1.5 text-xs text-gray-700 cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      checked={state.casaSubsol}
-                      onChange={(e) => setField("casaSubsol", e.target.checked)}
-                      className="w-3.5 h-3.5 rounded border-gray-300 accent-[#051D35] cursor-pointer"
-                    />
-                    <span>Subsol</span>
-                  </label>
-
-                  <label className="inline-flex items-center gap-1.5 text-xs text-gray-700 cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      checked={state.casaDemisol}
-                      onChange={(e) => setField("casaDemisol", e.target.checked)}
-                      className="w-3.5 h-3.5 rounded border-gray-300 accent-[#051D35] cursor-pointer"
-                    />
-                    <span>Demisol</span>
-                  </label>
-
-                  <label className="inline-flex items-center gap-1.5 text-xs text-gray-500 cursor-not-allowed select-none">
-                    <input
-                      type="checkbox"
-                      checked
-                      disabled
-                      className="w-3.5 h-3.5 rounded border-gray-300 accent-[#051D35] cursor-not-allowed opacity-70"
-                    />
-                    <span>Parter</span>
-                  </label>
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-medium text-gray-600 mb-1">
-                    Etaje peste parter
-                  </label>
-                  <select
-                    value={state.casaEtajePesteParter}
-                    onChange={(e) => setField("casaEtajePesteParter", e.target.value)}
-                    className={selectClass}
-                  >
-                    <option value="">Selectează (1-10)...</option>
-                    {ETAJE_PESTE_PARTER_OPTIONS.map((n) => (
-                      <option key={n} value={n}>{n}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 gap-3">
-                <MultiSelectDropdown
-                  label="Etaj apartament"
-                  options={ETAJ_OPTIONS}
-                  selected={state.selectedFloors}
-                  onChange={(next) => setField("selectedFloors", next)}
-                  isOpen={openMultiDropdown === "floors"}
-                  onToggleOpen={() =>
-                    setOpenMultiDropdown((prev) => (prev === "floors" ? null : "floors"))
-                  }
-                  onClose={() =>
-                    setOpenMultiDropdown((prev) => (prev === "floors" ? null : prev))
-                  }
-                  disabled={disabled}
-                />
-
-                <div>
-                  <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                    {isComercial ? "Etaje total clădire" : "Etaje total bloc"}
-                  </label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={60}
-                    value={state.totalFloors}
-                    onChange={(e) => setField("totalFloors", e.target.value)}
-                    placeholder="ex. 10"
-                    className={inputClass}
-                  />
-                </div>
-              </div>
-            )}
-
-            {/* Row: Mobilare / Utilare */}
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                  Mobilare
-                </label>
-                <select
-                  value={state.mobilare}
-                  onChange={(e) => setField("mobilare", e.target.value)}
-                  className={selectClass}
-                >
-                  <option value="">Selectează...</option>
-                  {MOBILARE_UTILARE_OPTIONS.map((opt) => (
-                    <option key={opt} value={opt}>{opt}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                  Utilare
-                </label>
-                <select
-                  value={state.utilare}
-                  onChange={(e) => setField("utilare", e.target.value)}
-                  className={selectClass}
-                >
-                  <option value="">Selectează...</option>
-                  {MOBILARE_UTILARE_OPTIONS.map((opt) => (
-                    <option key={opt} value={opt}>{opt}</option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            {/* Row: Tip parcare / Număr locuri parcare */}
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                  Tip parcare
-                </label>
-                <select
-                  value={state.tipParcare}
-                  onChange={(e) => setField("tipParcare", e.target.value)}
-                  className={selectClass}
-                >
-                  <option value="">Selectează...</option>
-                  {TIP_PARCARE_OPTIONS.map((opt) => (
-                    <option key={opt} value={opt}>{opt}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                  Număr locuri parcare
-                </label>
-                <select
-                  value={state.numarLocuriParcare}
-                  onChange={(e) => setField("numarLocuriParcare", e.target.value)}
-                  className={selectClass}
-                >
-                  <option value="">Selectează...</option>
-                  {NUMAR_LOCURI_PARCARE_OPTIONS.map((opt) => (
-                    <option key={opt} value={opt}>{opt}</option>
-                  ))}
-                </select>
-              </div>
-            </div>
-          </>
-        )}
-
-        {/* Row: Zonă preferată */}
+        {/* Row 7: Zone preferate (multiselect as tags) */}
         <TagMultiSelect
-          label={zoneLabel}
-          options={ZONA_OPTIONS}
+          label="Zone preferate"
+          options={cityProfile?.zones || ZONA_OPTIONS}
           selected={state.zoneList}
           onChange={(next) => setField("zoneList", next)}
-          placeholder="Caută zonă..."
-          requireQueryToOpen
-          maxVisibleOptions={8}
+          placeholder={
+            detectedCity
+              ? `Caută zonă în ${detectedCity}...`
+              : "Caută zonă..."
+          }
+          requireQueryToOpen={!cityProfile}
+          maxVisibleOptions={10}
+          allowCustom
           disabled={disabled}
         />
 
-        {/* Row: Descriere (lead) / Cerințe specifice (cerere) — moved to Informații Generale for property mode */}
-        {!isPropertyMode && (
+        {/* Horizontal dashed divider */}
+        <DashedAccordionDivider className="-mx-3.5 w-[calc(100%+1.75rem)] my-1" />
+
+        {/* Row 7: Anul construcției minim | Anul construcției maxim */}
+        <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-              {descriptionLabel}
+              Anul construcției minim
             </label>
-            <textarea
-              rows={2}
-              value={state.requirements}
-              onChange={(e) => setField("requirements", e.target.value)}
-              placeholder={descriptionPlaceholder}
-              className="w-full px-3 py-2 text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-[#BE9662] focus:ring-1 focus:ring-[#BE9662] resize-none"
+            <input
+              type="number"
+              min={1900}
+              max={2035}
+              value={state.anConstructieMin}
+              onChange={(e) => setField("anConstructieMin", e.target.value)}
+              placeholder="ex. 2005"
+              className={inputClass}
             />
           </div>
-        )}
+
+          <div>
+            <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+              Anul construcției maxim
+            </label>
+            <input
+              type="number"
+              min={1900}
+              max={2035}
+              value={state.anConstructieMax}
+              onChange={(e) => setField("anConstructieMax", e.target.value)}
+              placeholder="ex. 2025"
+              className={inputClass}
+            />
+          </div>
+        </div>
+
+        {/* Row 8: Suprafață utilă minimă (mp) | Suprafață utilă maximă (mp) */}
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+              Suprafață utilă minimă (mp)
+            </label>
+            <input
+              type="number"
+              min={0}
+              value={state.suprafataUtilaMin}
+              onChange={(e) => setField("suprafataUtilaMin", e.target.value)}
+              placeholder="ex. 50"
+              className={inputClass}
+            />
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+              Suprafață utilă maximă (mp)
+            </label>
+            <input
+              type="number"
+              min={0}
+              value={state.suprafataUtilaMax}
+              onChange={(e) => setField("suprafataUtilaMax", e.target.value)}
+              placeholder="ex. 90"
+              className={inputClass}
+            />
+          </div>
+        </div>
+
+        {/* Row 9: Suprafață construită minimă (mp) | Suprafață construită maximă (mp) */}
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+              Suprafață construită minimă (mp)
+            </label>
+            <input
+              type="number"
+              min={0}
+              value={state.suprafataConstruitaMin}
+              onChange={(e) => setField("suprafataConstruitaMin", e.target.value)}
+              placeholder="ex. 60"
+              className={inputClass}
+            />
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+              Suprafață construită maximă (mp)
+            </label>
+            <input
+              type="number"
+              min={0}
+              value={state.suprafataConstruitaMax}
+              onChange={(e) => setField("suprafataConstruitaMax", e.target.value)}
+              placeholder="ex. 110"
+              className={inputClass}
+            />
+          </div>
+        </div>
       </AccordionSection>
 
-      {/* 3RD ACCORDION: Informații Avansate */}
+      {/* 6. Informații Bloc */}
       <AccordionSection
-        title="Informații Avansate"
-        isOpen={openAccordion === "avansate"}
-        onToggle={() => selectAccordion("avansate")}
+        title="Informații Bloc"
+        isOpen={openAccordion === "bloc"}
+        onToggle={() => setOpenAccordion("bloc")}
       >
-        {isTeren ? (
-          isPropertyMode ? (
-            /* Property Teren: unite Suprafață (mp) / Front stradal (m) on one row */
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                  Suprafață (mp)
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  value={state.suprafataTerenMin || state.suprafataTerenMax}
-                  onChange={(e) =>
-                    onChange((prev) => ({
-                      ...prev,
-                      suprafataTerenMin: e.target.value,
-                      suprafataTerenMax: "",
-                    }))
-                  }
-                  placeholder="ex. 1000"
-                  className={inputClass}
-                />
-              </div>
+        {/* Row 1: Lift | Rampe persoane dizabilități */}
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+              Lift
+            </label>
+            <select
+              value={state.lift}
+              onChange={(e) => setField("lift", e.target.value)}
+              className={selectClass}
+            >
+              <option value="">Selectează...</option>
+              {LIFT_OPTIONS.map((opt) => (
+                <option key={opt} value={opt}>{opt}</option>
+              ))}
+            </select>
+          </div>
 
-              <div>
-                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                  Front stradal (m)
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  step="any"
-                  value={state.frontStradal}
-                  onChange={(e) => setField("frontStradal", e.target.value)}
-                  placeholder="ex. 18"
-                  className={inputClass}
-                />
-              </div>
-            </div>
-          ) : (
-            <>
-              {/* Row 1: Suprafață minimă / Suprafață maximă */}
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                    Suprafață minimă (mp)
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    value={state.suprafataTerenMin}
-                    onChange={(e) => setField("suprafataTerenMin", e.target.value)}
-                    placeholder="ex. 500"
-                    className={inputClass}
-                  />
-                </div>
+          <div>
+            <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+              Rampe persoane dizabilități
+            </label>
+            <select
+              value={state.rampeDizabilitati}
+              onChange={(e) => setField("rampeDizabilitati", e.target.value)}
+              className={selectClass}
+            >
+              <option value="">Selectează...</option>
+              {RAMPE_DIZABILITATI_OPTIONS.map((opt) => (
+                <option key={opt} value={opt}>{opt}</option>
+              ))}
+            </select>
+          </div>
+        </div>
 
-                <div>
-                  <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                    Suprafață maximă (mp)
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    value={state.suprafataTerenMax}
-                    onChange={(e) => setField("suprafataTerenMax", e.target.value)}
-                    placeholder="ex. 2000"
-                    className={inputClass}
-                  />
-                </div>
-              </div>
+        {/* Row 2: Acces | Spații (multiselect as tags) */}
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+              Acces
+            </label>
+            <input
+              type="text"
+              value={state.blocAcces}
+              onChange={(e) => setField("blocAcces", e.target.value)}
+              placeholder="ex. Tag magnetic, interfon"
+              className={inputClass}
+            />
+          </div>
 
-              {/* Row 2: Front stradal (m) */}
-              <div>
-                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                  Front stradal (m)
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  step="any"
-                  value={state.frontStradal}
-                  onChange={(e) => setField("frontStradal", e.target.value)}
-                  placeholder="ex. 18"
-                  className={inputClass}
-                />
-              </div>
-            </>
-          )
-        ) : isPropertyMode ? (
-          <>
-            {/* Property Non-Teren Row 1: Suprafață utilă / Suprafață construită */}
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                  Suprafață utilă (mp)
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  value={state.suprafataUtilaMin || state.suprafataUtilaMax}
-                  onChange={(e) =>
-                    onChange((prev) => ({
-                      ...prev,
-                      suprafataUtilaMin: e.target.value,
-                      suprafataUtilaMax: "",
-                    }))
-                  }
-                  placeholder="ex. 65"
-                  className={inputClass}
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                  Suprafață construită (mp)
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  value={state.suprafataConstruitaMin || state.suprafataConstruitaMax}
-                  onChange={(e) =>
-                    onChange((prev) => ({
-                      ...prev,
-                      suprafataConstruitaMin: e.target.value,
-                      suprafataConstruitaMax: "",
-                    }))
-                  }
-                  placeholder="ex. 78"
-                  className={inputClass}
-                />
-              </div>
-            </div>
-
-            {/* Property Non-Teren Row 2: Casa/Vila -> Suprafață curte / Anul construcției; Others -> Anul construcției */}
-            {isCasaVila ? (
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                    Suprafață curte (mp)
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    value={state.suprafataCurteMin || state.suprafataCurteMax}
-                    onChange={(e) =>
-                      onChange((prev) => ({
-                        ...prev,
-                        suprafataCurteMin: e.target.value,
-                        suprafataCurteMax: "",
-                      }))
-                    }
-                    placeholder="ex. 250"
-                    className={inputClass}
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                    Anul construcției
-                  </label>
-                  <input
-                    type="number"
-                    min={1900}
-                    max={2035}
-                    value={state.anConstructieMin || state.anConstructieMax}
-                    onChange={(e) =>
-                      onChange((prev) => ({
-                        ...prev,
-                        anConstructieMin: e.target.value,
-                        anConstructieMax: "",
-                      }))
-                    }
-                    placeholder="ex. 2018"
-                    className={inputClass}
-                  />
-                </div>
-              </div>
-            ) : (
-              <div>
-                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                  Anul construcției
-                </label>
-                <input
-                  type="number"
-                  min={1900}
-                  max={2035}
-                  value={state.anConstructieMin || state.anConstructieMax}
-                  onChange={(e) =>
-                    onChange((prev) => ({
-                      ...prev,
-                      anConstructieMin: e.target.value,
-                      anConstructieMax: "",
-                    }))
-                  }
-                  placeholder="ex. 2018"
-                  className={inputClass}
-                />
-              </div>
-            )}
-          </>
-        ) : (
-          <>
-            {/* Row 1: Anul construcției minim / Anul construcției maxim */}
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                  Anul construcției minim
-                </label>
-                <input
-                  type="number"
-                  min={1900}
-                  max={2035}
-                  value={state.anConstructieMin}
-                  onChange={(e) => setField("anConstructieMin", e.target.value)}
-                  placeholder="ex. 2005"
-                  className={inputClass}
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                  Anul construcției maxim
-                </label>
-                <input
-                  type="number"
-                  min={1900}
-                  max={2035}
-                  value={state.anConstructieMax}
-                  onChange={(e) => setField("anConstructieMax", e.target.value)}
-                  placeholder="ex. 2025"
-                  className={inputClass}
-                />
-              </div>
-            </div>
-
-            {/* Row 2: Suprafață utilă minimă / Suprafață utilă maximă */}
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                  Suprafață utilă minimă (mp)
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  value={state.suprafataUtilaMin}
-                  onChange={(e) => setField("suprafataUtilaMin", e.target.value)}
-                  placeholder="ex. 50"
-                  className={inputClass}
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                  Suprafață utilă maximă (mp)
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  value={state.suprafataUtilaMax}
-                  onChange={(e) => setField("suprafataUtilaMax", e.target.value)}
-                  placeholder="ex. 90"
-                  className={inputClass}
-                />
-              </div>
-            </div>
-
-            {/* Row 3: Suprafață construită minimă / Suprafață construită maximă */}
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                  Suprafață construită minimă (mp)
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  value={state.suprafataConstruitaMin}
-                  onChange={(e) => setField("suprafataConstruitaMin", e.target.value)}
-                  placeholder="ex. 60"
-                  className={inputClass}
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                  Suprafață construită maximă (mp)
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  value={state.suprafataConstruitaMax}
-                  onChange={(e) => setField("suprafataConstruitaMax", e.target.value)}
-                  placeholder="ex. 110"
-                  className={inputClass}
-                />
-              </div>
-            </div>
-
-            {/* Row 4 (Casa/Vila only): Suprafață curte minimă / Suprafață curte maximă */}
-            {isCasaVila && (
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                    Suprafață curte minimă (mp)
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    value={state.suprafataCurteMin}
-                    onChange={(e) => setField("suprafataCurteMin", e.target.value)}
-                    placeholder="ex. 150"
-                    className={inputClass}
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                    Suprafață curte maximă (mp)
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    value={state.suprafataCurteMax}
-                    onChange={(e) => setField("suprafataCurteMax", e.target.value)}
-                    placeholder="ex. 500"
-                    className={inputClass}
-                  />
-                </div>
-              </div>
-            )}
-          </>
-        )}
-      </AccordionSection>
-
-      {/* 3RD ACCORDION: Alte Informații */}
-      <AccordionSection
-        title="Alte Informații"
-        isOpen={openAccordion === "alte"}
-        onToggle={() => selectAccordion("alte")}
-      >
-        {isTeren ? (
           <TagMultiSelect
-            label="Utilități"
-            options={UTILITATI_TEREN_OPTIONS}
-            selected={state.utilitati}
-            onChange={(next) => setField("utilitati", next)}
-            placeholder="Selectează utilități..."
+            label="Spații"
+            options={BLOC_SPATII_OPTIONS}
+            selected={state.blocSpatiiList}
+            onChange={(next) =>
+              onChange((prev) => ({
+                ...prev,
+                blocSpatiiList: next,
+                blocSpatii: next.join(", "),
+              }))
+            }
+            placeholder="Selectează spații..."
+            allowCustom
             disabled={disabled}
           />
+        </div>
+
+        {/* Row 3: Dotări (multiselect as tags) | Servicii (multiselect as tags) */}
+        <div className="grid grid-cols-2 gap-3">
+          <TagMultiSelect
+            label="Dotări"
+            options={BLOC_DOTARI_OPTIONS}
+            selected={state.blocDotariList}
+            onChange={(next) =>
+              onChange((prev) => ({
+                ...prev,
+                blocDotariList: next,
+                blocDotari: next.join(", "),
+              }))
+            }
+            placeholder="Selectează dotări..."
+            allowCustom
+            disabled={disabled}
+          />
+
+          <TagMultiSelect
+            label="Servicii"
+            options={BLOC_SERVICII_OPTIONS}
+            selected={state.blocServiciiList}
+            onChange={(next) =>
+              onChange((prev) => ({
+                ...prev,
+                blocServiciiList: next,
+                blocServicii: next.join(", "),
+              }))
+            }
+            placeholder="Selectează servicii..."
+            allowCustom
+            disabled={disabled}
+          />
+        </div>
+      </AccordionSection>
+
+      {/* 7. Informații Împrejurimi */}
+      <AccordionSection
+        title="Informații Împrejurimi"
+        isOpen={openAccordion === "imprejurimi"}
+        onToggle={() => setOpenAccordion("imprejurimi")}
+      >
+        {!cityProfile ? (
+          <div className="flex items-center gap-2 px-2.5 py-2 rounded-md bg-amber-50 border border-amber-200 text-[11px] text-amber-800">
+            <MapPin size={13} className="shrink-0 text-amber-600" />
+            <span>
+              Selectează mai întâi <strong>Orașul</strong> în {propertyAccordionTitle} pentru a încărca datele specifice orașului.
+            </span>
+          </div>
         ) : (
-          <>
-            {/* Row 1: Stare interior */}
-            <div>
-              <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                Stare interior
-              </label>
-              <select
-                value={state.stareInterior}
-                onChange={(e) => setField("stareInterior", e.target.value)}
-                className={selectClass}
-              >
-                <option value="">Selectează...</option>
-                {STARE_INTERIOR_OPTIONS.map((opt) => (
-                  <option key={opt} value={opt}>{opt}</option>
-                ))}
-              </select>
-            </div>
-
-            {/* Row 2: Sistem încălzire / Metodă încălzire */}
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                  Sistem încălzire
-                </label>
-                <select
-                  value={state.sistemIncalzire}
-                  onChange={(e) => setField("sistemIncalzire", e.target.value)}
-                  className={selectClass}
-                >
-                  <option value="">Selectează...</option>
-                  {SISTEM_INCALZIRE_OPTIONS.map((opt) => (
-                    <option key={opt} value={opt}>{opt}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                  Metodă încălzire
-                </label>
-                <select
-                  value={state.metodaIncalzire}
-                  onChange={(e) => setField("metodaIncalzire", e.target.value)}
-                  className={selectClass}
-                >
-                  <option value="">Selectează...</option>
-                  {METODA_INCALZIRE_OPTIONS.map((opt) => (
-                    <option key={opt} value={opt}>{opt}</option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            {/* Row 3: Lift (Da / Nu) */}
-            <div>
-              <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                Lift
-              </label>
-              <select
-                value={state.lift}
-                onChange={(e) => setField("lift", e.target.value)}
-                className={selectClass}
-              >
-                <option value="">Selectează...</option>
-                {LIFT_OPTIONS.map((opt) => (
-                  <option key={opt} value={opt}>{opt}</option>
-                ))}
-              </select>
-            </div>
-
-            {/* Row 4: Grădină / Balcoane, terase, logii (1-5 multiselect) */}
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                  Grădină
-                </label>
-                <select
-                  value={state.gradina}
-                  onChange={(e) => setField("gradina", e.target.value)}
-                  className={selectClass}
-                >
-                  <option value="">Selectează...</option>
-                  {GRADINA_OPTIONS.map((opt) => (
-                    <option key={opt} value={opt}>{opt}</option>
-                  ))}
-                </select>
-              </div>
-
-              <MultiSelectDropdown
-                label="Balcoane, terase, logii"
-                options={BALCOANE_TERASE_LOGII_OPTIONS}
-                selected={state.balcoaneTeraseLogii}
-                onChange={(next) => setField("balcoaneTeraseLogii", next)}
-                isOpen={openMultiDropdown === "balcoane"}
-                onToggleOpen={() =>
-                  setOpenMultiDropdown((prev) => (prev === "balcoane" ? null : "balcoane"))
-                }
-                onClose={() =>
-                  setOpenMultiDropdown((prev) => (prev === "balcoane" ? null : prev))
-                }
-                disabled={disabled}
-              />
-            </div>
-
-            {/* Row 5: Utilități (tags) */}
-            <TagMultiSelect
-              label="Utilități"
-              options={UTILITATI_STANDARD_OPTIONS}
-              selected={state.utilitati}
-              onChange={(next) => setField("utilitati", next)}
-              placeholder="Selectează utilități..."
-              disabled={disabled}
-            />
-
-            {/* Row 6: Servicii imobil (tags) */}
-            <TagMultiSelect
-              label="Servicii imobil"
-              options={SERVICII_IMOBIL_OPTIONS}
-              selected={state.serviciiImobil}
-              onChange={(next) => setField("serviciiImobil", next)}
-              placeholder="Selectează servicii..."
-              disabled={disabled}
-            />
-          </>
+          <div className="flex items-center gap-1.5 text-[11px] text-gray-500">
+            <MapPin size={12} className="text-[#BE9662] shrink-0" />
+            <span>
+              Date încărcate pentru <strong className="text-[#051D35]">{cityProfile.city}</strong>
+            </span>
+          </div>
         )}
+
+        <div className="grid grid-cols-2 gap-3">
+          <TagMultiSelect
+            label="Educație"
+            options={cityProfile?.imprejurimi.educatie || []}
+            selected={splitCsvValues(state.imprejurimiEducatie)}
+            onChange={(next) => setField("imprejurimiEducatie", next.join(", "))}
+            placeholder={
+              cityProfile ? `Educație în ${cityProfile.city}...` : "Selectează orașul mai întâi"
+            }
+            allowCustom
+            disabled={disabled || !cityProfile}
+          />
+
+          <TagMultiSelect
+            label="Comerț"
+            options={cityProfile?.imprejurimi.comert || []}
+            selected={splitCsvValues(state.imprejurimiComert)}
+            onChange={(next) => setField("imprejurimiComert", next.join(", "))}
+            placeholder={
+              cityProfile ? `Comerț în ${cityProfile.city}...` : "Selectează orașul mai întâi"
+            }
+            allowCustom
+            disabled={disabled || !cityProfile}
+          />
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <TagMultiSelect
+            label="Benzinării"
+            options={cityProfile?.imprejurimi.benzinarii || []}
+            selected={splitCsvValues(state.imprejurimiBenzinarii)}
+            onChange={(next) => setField("imprejurimiBenzinarii", next.join(", "))}
+            placeholder={
+              cityProfile ? `Benzinării în ${cityProfile.city}...` : "Selectează orașul mai întâi"
+            }
+            allowCustom
+            disabled={disabled || !cityProfile}
+          />
+
+          <TagMultiSelect
+            label="Sănătate"
+            options={cityProfile?.imprejurimi.sanatate || []}
+            selected={splitCsvValues(state.imprejurimiSanatate)}
+            onChange={(next) => setField("imprejurimiSanatate", next.join(", "))}
+            placeholder={
+              cityProfile ? `Sănătate în ${cityProfile.city}...` : "Selectează orașul mai întâi"
+            }
+            allowCustom
+            disabled={disabled || !cityProfile}
+          />
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <TagMultiSelect
+            label="Relaxare"
+            options={cityProfile?.imprejurimi.relaxare || []}
+            selected={splitCsvValues(state.imprejurimiRelaxare)}
+            onChange={(next) => setField("imprejurimiRelaxare", next.join(", "))}
+            placeholder={
+              cityProfile ? `Relaxare în ${cityProfile.city}...` : "Selectează orașul mai întâi"
+            }
+            allowCustom
+            disabled={disabled || !cityProfile}
+          />
+
+          <TagMultiSelect
+            label="Divertisment"
+            options={cityProfile?.imprejurimi.divertisment || []}
+            selected={splitCsvValues(state.imprejurimiDivertisment)}
+            onChange={(next) => setField("imprejurimiDivertisment", next.join(", "))}
+            placeholder={
+              cityProfile ? `Divertisment în ${cityProfile.city}...` : "Selectează orașul mai întâi"
+            }
+            allowCustom
+            disabled={disabled || !cityProfile}
+          />
+        </div>
+
+        <TagMultiSelect
+          label="Obiective"
+          options={cityProfile?.imprejurimi.obiective || []}
+          selected={splitCsvValues(state.imprejurimiObiective)}
+          onChange={(next) => setField("imprejurimiObiective", next.join(", "))}
+          placeholder={
+            cityProfile ? `Obiective în ${cityProfile.city}...` : "Selectează orașul mai întâi"
+          }
+          allowCustom
+          disabled={disabled || !cityProfile}
+        />
+      </AccordionSection>
+
+      {/* 8. Informații Transport */}
+      <AccordionSection
+        title="Informații Transport"
+        isOpen={openAccordion === "transport"}
+        onToggle={() => setOpenAccordion("transport")}
+      >
+        {!cityProfile ? (
+          <div className="flex items-center gap-2 px-2.5 py-2 rounded-md bg-amber-50 border border-amber-200 text-[11px] text-amber-800">
+            <MapPin size={13} className="shrink-0 text-amber-600" />
+            <span>
+              Selectează mai întâi <strong>Orașul</strong> în {propertyAccordionTitle} pentru a încărca liniile de transport specifice.
+            </span>
+          </div>
+        ) : (
+          <div className="flex items-center gap-1.5 text-[11px] text-gray-500">
+            <MapPin size={12} className="text-[#BE9662] shrink-0" />
+            <span>
+              Transport public încărcat pentru <strong className="text-[#051D35]">{cityProfile.city}</strong>
+            </span>
+          </div>
+        )}
+
+        <div className="grid grid-cols-2 gap-3">
+          <TagMultiSelect
+            label="Tramvaie"
+            options={cityProfile?.transport.tramvaie || []}
+            selected={state.transportTramvaie}
+            onChange={(next) => setField("transportTramvaie", next)}
+            placeholder={
+              !cityProfile
+                ? "Selectează orașul mai întâi"
+                : cityProfile.transport.tramvaie.length === 0
+                  ? `Indisponibil în ${cityProfile.city}`
+                  : `Linii tramvai ${cityProfile.city}...`
+            }
+            allowCustom={Boolean(cityProfile && cityProfile.transport.tramvaie.length > 0)}
+            disabled={disabled || !cityProfile || cityProfile.transport.tramvaie.length === 0}
+          />
+
+          <TagMultiSelect
+            label="Autobuze"
+            options={cityProfile?.transport.autobuze || []}
+            selected={state.transportAutobuze}
+            onChange={(next) => setField("transportAutobuze", next)}
+            placeholder={
+              !cityProfile
+                ? "Selectează orașul mai întâi"
+                : `Linii autobuz ${cityProfile.city}...`
+            }
+            allowCustom={Boolean(cityProfile)}
+            disabled={disabled || !cityProfile}
+          />
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <TagMultiSelect
+            label="Troleibuze"
+            options={cityProfile?.transport.troleibuze || []}
+            selected={state.transportTroleibuze}
+            onChange={(next) => setField("transportTroleibuze", next)}
+            placeholder={
+              !cityProfile
+                ? "Selectează orașul mai întâi"
+                : cityProfile.transport.troleibuze.length === 0
+                  ? `Indisponibil în ${cityProfile.city}`
+                  : `Linii troleibuz ${cityProfile.city}...`
+            }
+            allowCustom={Boolean(cityProfile && cityProfile.transport.troleibuze.length > 0)}
+            disabled={disabled || !cityProfile || cityProfile.transport.troleibuze.length === 0}
+          />
+
+          <TagMultiSelect
+            label="Metrou"
+            options={cityProfile?.transport.metrou || []}
+            selected={state.transportMetrou}
+            onChange={(next) => setField("transportMetrou", next)}
+            placeholder={
+              !cityProfile
+                ? "Selectează orașul mai întâi"
+                : cityProfile.transport.metrou.length === 0
+                  ? `Indisponibil în ${cityProfile.city}`
+                  : `Linii / stații metrou ${cityProfile.city}...`
+            }
+            allowCustom={Boolean(cityProfile && cityProfile.transport.metrou.length > 0)}
+            disabled={disabled || !cityProfile || cityProfile.transport.metrou.length === 0}
+          />
+        </div>
       </AccordionSection>
     </div>
   );
@@ -1944,22 +2045,9 @@ function formatRange(minVal: string, maxVal: string, suffix = ""): string {
   const a = minVal.trim();
   const b = maxVal.trim();
   if (a && b) return `${a} - ${b}${suffix}`;
-  if (a) return `min. ${a}${suffix}`;
-  if (b) return `max. ${b}${suffix}`;
+  if (a) return `${a}${suffix}`;
+  if (b) return `${b}${suffix}`;
   return "";
-}
-
-function formatSingleOrRange(
-  minVal: string,
-  maxVal: string,
-  isSingle: boolean,
-  suffix = ""
-): string {
-  if (isSingle) {
-    const val = minVal.trim() || maxVal.trim();
-    return val ? `${val}${suffix}` : "";
-  }
-  return formatRange(minVal, maxVal, suffix);
 }
 
 function mapComercialSubcategoryToCanonical(sub: string): string {
@@ -1974,7 +2062,7 @@ function mapComercialSubcategoryToCanonical(sub: string): string {
 export function buildLeadPayloadFromCriteria(params: {
   state: PropertyCriteriaFormState;
   role: "Chirias" | "Cumparator";
-  mode: "lead" | "cerere" | "property";
+  mode: "lead" | "property";
   status: LeadStatus;
 }): Omit<Lead, "id" | "createdAt" | "updatedAt" | "lastMovedAt"> {
   const { state, role, mode, status } = params;
@@ -1982,89 +2070,58 @@ export function buildLeadPayloadFromCriteria(params: {
   const transactionType: "Vânzare" | "Închiriere" =
     role === "Chirias" ? "Închiriere" : "Vânzare";
 
-  const isTeren = state.buildingType === "Teren";
-  const isCasaVila = state.buildingType === "Casa/Vila";
   const isComercial = state.buildingType === "Spatiu Comercial";
-
   const canonicalCategory = isComercial
     ? mapComercialSubcategoryToCanonical(state.comercialCategorie)
     : state.buildingType;
 
   const rawMinB = state.minBudget.trim();
   const rawMaxB = state.maxBudget.trim();
-  const minB = isProperty ? "" : rawMinB;
-  const maxB = isProperty ? rawMaxB || rawMinB : rawMaxB;
-  const displayBudget = isProperty
-    ? maxB
-      ? `${maxB} €`
-      : "La cerere"
-    : minB && maxB
-      ? `${minB} - ${maxB} €`
-      : maxB
-        ? `${maxB} €`
-        : minB
-          ? `min. ${minB} €`
+  const displayBudget =
+    rawMinB && rawMaxB
+      ? `${rawMinB} - ${rawMaxB} €`
+      : rawMaxB
+        ? `${rawMaxB} €`
+        : rawMinB
+          ? `${rawMinB} €`
           : "La cerere";
 
-  const numericPrice = parseFloat((maxB || minB).replace(/[^\d.]/g, ""));
+  const numericPrice = parseFloat((rawMaxB || rawMinB).replace(/[^\d.]/g, ""));
   const realZoneStr = state.zoneList.join(", ");
   const zoneStr = realZoneStr || "Nespecificat";
-  const roomsStr = !isTeren ? state.selectedRooms.join(", ") : "";
-  const bathsStr = !isTeren ? state.selectedBaths.join(", ") : "";
-
-  const casaFloorsParts: string[] = [];
-  if (isCasaVila) {
-    if (state.casaSubsol) casaFloorsParts.push("Subsol");
-    if (state.casaDemisol) casaFloorsParts.push("Demisol");
-    casaFloorsParts.push("Parter");
-    if (state.casaEtajePesteParter) casaFloorsParts.push(`+${state.casaEtajePesteParter}E`);
-  }
-  const floorStr = isTeren
-    ? ""
-    : isCasaVila
-      ? casaFloorsParts.join(", ")
-      : state.selectedFloors.join(", ");
-
-  const parcareSummary = !isTeren
-    ? [state.tipParcare, state.numarLocuriParcare].filter(Boolean).join(" • ")
-    : "";
+  const roomsStr = state.selectedRooms.join(", ");
+  const bathsStr = state.selectedBaths.join(", ");
+  const floorStr = state.selectedFloors.join(", ");
+  const parcareSummary = [state.tipParcare, state.numarLocuriParcare].filter(Boolean).join(" • ");
 
   const roleLabel = role === "Chirias" ? "Chiriaș" : "Cumpărător";
-  const categoryDisplay = isTeren
-    ? `Teren ${state.terenCategorie}`.trim()
-    : isComercial
-      ? state.comercialCategorie || "Spațiu Comercial"
-      : state.buildingType;
+  const categoryDisplay =
+    state.buildingType === "Casa/Vila"
+      ? "Casă / Vilă"
+      : state.buildingType === "Spatiu Comercial"
+        ? state.comercialCategorie || "Spațiu Comercial"
+        : state.buildingType;
 
-  const cetatenieStr = state.cetatenie.join(", ");
-  const animalStr = state.animal.join(", ");
-  const profilStr = state.profil.join(", ");
-
-  const customPropertyTitle = isProperty ? state.propertyTitle.trim() : "";
   const titleZoneSuffix = realZoneStr ? ` - ${realZoneStr}` : "";
 
   let automatedPropertyTitle = "";
-  if (isProperty && !customPropertyTitle) {
+  if (isProperty && !state.propertyTitle.trim()) {
     const cachedRule = automationSettingsService.getCachedTitleRule();
     if (cachedRule?.enabled) {
       automatedPropertyTitle = buildTitleFromAutomationRule(cachedRule, {
         transactionType,
         categoria: canonicalCategory,
         camere: roomsStr,
-        suprafataUtila: isTeren
-          ? state.suprafataTerenMin.trim() || state.suprafataTerenMax.trim()
-          : state.suprafataUtilaMin.trim() || state.suprafataUtilaMax.trim(),
-        suprafataConstruita: isTeren
-          ? ""
-          : state.suprafataConstruitaMin.trim() || state.suprafataConstruitaMax.trim(),
+        suprafataUtila: state.suprafataUtilaMin.trim() || state.suprafataUtilaMax.trim(),
+        suprafataConstruita: state.suprafataConstruitaMin.trim() || state.suprafataConstruitaMax.trim(),
         etaj: floorStr,
-        etajeTotal: !isTeren && !isCasaVila ? state.totalFloors.trim() : "",
+        etajeTotal: state.totalFloors.trim(),
         zona: realZoneStr,
-        oras: "București",
-        mobilat: !isTeren ? state.mobilare : "",
-        utilare: !isTeren ? state.utilare : "",
+        oras: state.propertyCity || "București",
+        mobilat: state.mobilare,
+        utilare: state.utilare,
         parcare: parcareSummary,
-        petFriendly: animalStr,
+        petFriendly: "",
         rawTitle: "",
         rawText: state.requirements.trim(),
       });
@@ -2072,176 +2129,56 @@ export function buildLeadPayloadFromCriteria(params: {
   }
 
   const title =
-    mode === "cerere"
-      ? `Cerere: ${categoryDisplay} ${transactionType === "Vânzare" ? "Cumpărare" : "Închiriere"}${titleZoneSuffix}`
-      : mode === "property"
-        ? customPropertyTitle ||
-          automatedPropertyTitle ||
-          `${categoryDisplay}${roomsStr ? ` ${roomsStr}` : ""} de ${transactionType === "Vânzare" ? "vânzare" : "închiriat"}${titleZoneSuffix}`
-        : `${roleLabel}: ${categoryDisplay} ${transactionType === "Vânzare" ? "Cumpărare" : "Închiriere"}${titleZoneSuffix}`;
+    isProperty
+      ? state.propertyTitle.trim() ||
+        automatedPropertyTitle ||
+        `${categoryDisplay}${roomsStr ? ` ${roomsStr}` : ""} de ${transactionType === "Vânzare" ? "vânzare" : "închiriat"}${titleZoneSuffix}`
+      : `${roleLabel}: ${categoryDisplay} ${transactionType === "Vânzare" ? "Cumpărare" : "Închiriere"}${titleZoneSuffix}`;
+
+  const anMin = state.anConstructieMin.trim();
+  const anMax = state.anConstructieMax.trim();
+  const utilaMin = state.suprafataUtilaMin.trim();
+  const utilaMax = state.suprafataUtilaMax.trim();
+  const constrMin = state.suprafataConstruitaMin.trim();
+  const constrMax = state.suprafataConstruitaMax.trim();
+
+  const anConstructieValue = formatRange(anMin, anMax);
+  const parsedUsefulArea = parseFloat(utilaMin || utilaMax);
+
+  const blocSpatiiStr = state.blocSpatiiList.join(", ") || state.blocSpatii.trim();
+  const blocDotariStr = state.blocDotariList.join(", ") || state.blocDotari.trim();
+  const blocServiciiStr = state.blocServiciiList.join(", ") || state.blocServicii.trim();
+
+  const agentDisplay = state.selectedAgent
+    ? [state.selectedAgent.code ? `#${state.selectedAgent.code}` : "", state.selectedAgent.name]
+        .filter(Boolean)
+        .join(" ")
+    : "";
 
   const noteParts: string[] = [];
-  if (state.requirements.trim()) noteParts.push(state.requirements.trim());
-  if (role === "Chirias") {
-    if (cetatenieStr) noteParts.push(`Cetățenie: ${cetatenieStr}`);
-    if (animalStr) noteParts.push(`Animale: ${animalStr}`);
-    if (profilStr) noteParts.push(`Profil: ${profilStr}`);
-    if (state.copii) noteParts.push(`Copii: ${state.copii}`);
-  }
-  const isSaleAcquisitionApplicable = isProperty
-    ? role === "Cumparator"
-    : role === "Cumparator" && !isComercial;
-  const effectiveTipAchizitieAcceptat =
-    mode === "property" && isSaleAcquisitionApplicable
-      ? [...state.tipAchizitieAcceptat]
-      : [];
-  const effectiveModalitateAchizitie = !isSaleAcquisitionApplicable
-    ? ""
-    : mode === "property"
-      ? effectiveTipAchizitieAcceptat.join(", ")
-      : state.modalitateAchizitie;
-
-  const tvaValue = isProperty ? state.tva.trim() : "";
-  const comisionValue = isProperty ? state.comision.trim() : "";
-  const contractDurataValue =
-    isProperty && role === "Chirias" ? state.contractDurata.trim() : "";
-  const avansValue = isProperty && role === "Chirias" ? state.avans.trim() : "";
-  const garantieValue = isProperty && role === "Chirias" ? state.garantie.trim() : "";
-  const situatieJuridicaValue =
-    isProperty && role === "Cumparator" ? state.situatieJuridica.trim() : "";
-  const disponibilitateValue =
-    isProperty && role === "Cumparator" ? state.disponibilitate.trim() : "";
-
-  if (mode === "property" && effectiveTipAchizitieAcceptat.length > 0) {
-    noteParts.push(`Tip achiziție acceptat: ${effectiveTipAchizitieAcceptat.join(", ")}`);
-  } else if (mode !== "property" && effectiveModalitateAchizitie) {
-    noteParts.push(`Modalitate achiziție: ${effectiveModalitateAchizitie}`);
-  }
-  if (isTeren) {
-    if (state.terenCategorie) noteParts.push(`Categorie teren: ${state.terenCategorie}`);
-    if (state.terenClasificare) noteParts.push(`Clasificare: ${state.terenClasificare}`);
-    const supTeren = formatSingleOrRange(
-      state.suprafataTerenMin,
-      state.suprafataTerenMax,
-      isProperty,
-      " mp"
-    );
-    if (supTeren) noteParts.push(`Suprafață teren: ${supTeren}`);
-    if (state.frontStradal.trim()) noteParts.push(`Front stradal: ${state.frontStradal.trim()} m`);
-    if (state.utilitati.length > 0) noteParts.push(`Utilități: ${state.utilitati.join(", ")}`);
-  } else {
-    if (state.compartimentare) noteParts.push(`Compartimentare: ${state.compartimentare}`);
-    if (roomsStr) noteParts.push(`Număr camere: ${roomsStr}`);
-    if (bathsStr) noteParts.push(`Număr băi: ${bathsStr}`);
-    if (floorStr) noteParts.push(`Etaje: ${floorStr}`);
-    if (!isCasaVila && state.totalFloors.trim()) {
-      noteParts.push(
-        `${isComercial ? "Etaje total clădire" : "Etaje total bloc"}: ${state.totalFloors.trim()}`
-      );
-    }
-    if (state.mobilare) noteParts.push(`Mobilare: ${state.mobilare}`);
-    if (state.utilare) noteParts.push(`Utilare: ${state.utilare}`);
-    if (parcareSummary) noteParts.push(`Parcare: ${parcareSummary}`);
-
-    const anRange = formatSingleOrRange(state.anConstructieMin, state.anConstructieMax, isProperty);
-    if (anRange) noteParts.push(`An construcție: ${anRange}`);
-    const utilaRange = formatSingleOrRange(
-      state.suprafataUtilaMin,
-      state.suprafataUtilaMax,
-      isProperty,
-      " mp"
-    );
-    if (utilaRange) noteParts.push(`Suprafață utilă: ${utilaRange}`);
-    const construitaRange = formatSingleOrRange(
-      state.suprafataConstruitaMin,
-      state.suprafataConstruitaMax,
-      isProperty,
-      " mp"
-    );
-    if (construitaRange) noteParts.push(`Suprafață construită: ${construitaRange}`);
-    if (isCasaVila) {
-      const curteRange = formatSingleOrRange(
-        state.suprafataCurteMin,
-        state.suprafataCurteMax,
-        isProperty,
-        " mp"
-      );
-      if (curteRange) noteParts.push(`Suprafață curte: ${curteRange}`);
-    }
-    if (state.stareInterior) noteParts.push(`Stare interior: ${state.stareInterior}`);
-    if (state.sistemIncalzire) noteParts.push(`Sistem încălzire: ${state.sistemIncalzire}`);
-    if (state.metodaIncalzire) noteParts.push(`Metodă încălzire: ${state.metodaIncalzire}`);
-    if (state.lift) noteParts.push(`Lift: ${state.lift}`);
-    if (state.gradina) noteParts.push(`Grădină: ${state.gradina}`);
-    if (state.balcoaneTeraseLogii.length > 0) {
-      noteParts.push(`Balcoane/terase/logii: ${state.balcoaneTeraseLogii.join(", ")}`);
-    }
-    if (state.utilitati.length > 0) noteParts.push(`Utilități: ${state.utilitati.join(", ")}`);
-    if (state.serviciiImobil.length > 0) {
-      noteParts.push(`Servicii imobil: ${state.serviciiImobil.join(", ")}`);
-    }
-  }
-
-  const notesPrefix =
-    mode === "cerere"
-      ? "Cerințe cerere: "
-      : mode === "property"
-        ? "Detalii proprietate: "
-        : "Cerințe lead: ";
-
-  const parsedUsefulArea = parseFloat(
-    (isTeren
-      ? state.suprafataTerenMin || state.suprafataTerenMax
-      : state.suprafataUtilaMin || state.suprafataUtilaMax
-    ).trim()
-  );
-
-  const anConstructieValue = formatSingleOrRange(
-    state.anConstructieMin,
-    state.anConstructieMax,
-    isProperty
-  );
-
-  const normAnMin = isProperty
-    ? state.anConstructieMin.trim() || state.anConstructieMax.trim()
-    : state.anConstructieMin.trim();
-  const normAnMax = isProperty ? "" : state.anConstructieMax.trim();
-  const normUtilaMin = isProperty
-    ? state.suprafataUtilaMin.trim() || state.suprafataUtilaMax.trim()
-    : state.suprafataUtilaMin.trim();
-  const normUtilaMax = isProperty ? "" : state.suprafataUtilaMax.trim();
-  const normConstrMin = isProperty
-    ? state.suprafataConstruitaMin.trim() || state.suprafataConstruitaMax.trim()
-    : state.suprafataConstruitaMin.trim();
-  const normConstrMax = isProperty ? "" : state.suprafataConstruitaMax.trim();
-  const normCurteMin = isProperty
-    ? state.suprafataCurteMin.trim() || state.suprafataCurteMax.trim()
-    : state.suprafataCurteMin.trim();
-  const normCurteMax = isProperty ? "" : state.suprafataCurteMax.trim();
-  const normTerenMin = isProperty
-    ? state.suprafataTerenMin.trim() || state.suprafataTerenMax.trim()
-    : state.suprafataTerenMin.trim();
-  const normTerenMax = isProperty ? "" : state.suprafataTerenMax.trim();
+  if (state.compartimentare) noteParts.push(`Compartimentare: ${state.compartimentare}`);
+  if (roomsStr) noteParts.push(`Camere: ${roomsStr}`);
+  if (bathsStr) noteParts.push(`Băi: ${bathsStr}`);
+  if (floorStr) noteParts.push(`Etaj: ${floorStr}`);
+  if (state.totalFloors.trim()) noteParts.push(`Etaje bloc: ${state.totalFloors.trim()}`);
+  if (state.mobilare) noteParts.push(`Mobilare: ${state.mobilare}`);
+  if (state.utilare) noteParts.push(`Utilare: ${state.utilare}`);
+  if (parcareSummary) noteParts.push(`Parcare: ${parcareSummary}`);
+  if (anConstructieValue) noteParts.push(`An construcție: ${anConstructieValue}`);
+  const utilaRange = formatRange(utilaMin, utilaMax, " mp");
+  if (utilaRange) noteParts.push(`Suprafață utilă: ${utilaRange}`);
+  const constrRange = formatRange(constrMin, constrMax, " mp");
+  if (constrRange) noteParts.push(`Suprafață construită: ${constrRange}`);
+  if (state.lift) noteParts.push(`Lift: ${state.lift}`);
+  if (state.rampeDizabilitati) noteParts.push(`Rampe persoane dizabilități: ${state.rampeDizabilitati}`);
 
   const criteriiFormular = {
     buildingType: state.buildingType,
-    minBudget: minB,
-    maxBudget: maxB,
-    tva: tvaValue,
-    comision: comisionValue,
-    contractDurata: contractDurataValue,
-    avans: avansValue,
-    garantie: garantieValue,
-    situatieJuridica: situatieJuridicaValue,
-    disponibilitate: disponibilitateValue,
-    modalitateAchizitie: effectiveModalitateAchizitie,
-    tipAchizitieAcceptat: effectiveTipAchizitieAcceptat,
-    cetatenie: cetatenieStr,
-    cetatenieList: [...state.cetatenie],
-    animal: animalStr,
-    animaleList: [...state.animal],
-    profil: [...state.profil],
-    copii: state.copii,
+    minBudget: rawMinB,
+    maxBudget: rawMaxB,
+    modalitateAchizitie: state.modalitateAchizitie,
+    cetatenie: state.cetatenie.join(", "),
+    animal: state.animal.join(", "),
     terenCategorie: state.terenCategorie,
     terenClasificare: state.terenClasificare,
     comercialCategorie: state.comercialCategorie,
@@ -2261,25 +2198,120 @@ export function buildLeadPayloadFromCriteria(params: {
     zoneList: [...state.zoneList],
     propertyTitle: state.propertyTitle.trim(),
     requirements: state.requirements.trim(),
-    anConstructieMin: normAnMin,
-    anConstructieMax: normAnMax,
-    suprafataUtilaMin: normUtilaMin,
-    suprafataUtilaMax: normUtilaMax,
-    suprafataConstruitaMin: normConstrMin,
-    suprafataConstruitaMax: normConstrMax,
-    suprafataCurteMin: normCurteMin,
-    suprafataCurteMax: normCurteMax,
-    suprafataTerenMin: normTerenMin,
-    suprafataTerenMax: normTerenMax,
+    anConstructieMin: anMin,
+    anConstructieMax: anMax,
+    suprafataUtilaMin: utilaMin,
+    suprafataUtilaMax: utilaMax,
+    suprafataConstruitaMin: constrMin,
+    suprafataConstruitaMax: constrMax,
+    suprafataCurteMin: state.suprafataCurteMin.trim(),
+    suprafataCurteMax: state.suprafataCurteMax.trim(),
+    suprafataTerenMin: state.suprafataTerenMin.trim(),
+    suprafataTerenMax: state.suprafataTerenMax.trim(),
     frontStradal: state.frontStradal.trim(),
     stareInterior: state.stareInterior,
     sistemIncalzire: state.sistemIncalzire,
     metodaIncalzire: state.metodaIncalzire,
     lift: state.lift,
+    rampeDizabilitati: state.rampeDizabilitati,
     gradina: state.gradina,
     balcoaneTeraseLogii: [...state.balcoaneTeraseLogii],
     utilitati: [...state.utilitati],
     serviciiImobil: [...state.serviciiImobil],
+    selectedContacts: [...state.selectedContacts],
+    agentId: state.selectedAgent?.id || "",
+    agentCode: state.selectedAgent?.code || "",
+    agentName: state.selectedAgent?.name || "",
+    agentRole: state.selectedAgent?.role || "",
+    agentPhone: state.selectedAgent?.phone || "",
+    agentEmail: state.selectedAgent?.email || "",
+    interesatiContacts: [...state.interesatiContacts],
+    propuseContacts: [...state.propuseContacts],
+    interesatDeProperties: [...state.interesatDeProperties],
+    propuseProperties: [...state.propuseProperties],
+    blocAcces: state.blocAcces.trim(),
+    blocSpatii: blocSpatiiStr,
+    blocSpatiiList: [...state.blocSpatiiList],
+    blocDotari: blocDotariStr,
+    blocDotariList: [...state.blocDotariList],
+    blocServicii: blocServiciiStr,
+    blocServiciiList: [...state.blocServiciiList],
+    imprejurimiEducatie: state.imprejurimiEducatie.trim(),
+    imprejurimiComert: state.imprejurimiComert.trim(),
+    imprejurimiBenzinarii: state.imprejurimiBenzinarii.trim(),
+    imprejurimiSanatate: state.imprejurimiSanatate.trim(),
+    imprejurimiRelaxare: state.imprejurimiRelaxare.trim(),
+    imprejurimiDivertisment: state.imprejurimiDivertisment.trim(),
+    imprejurimiObiective: state.imprejurimiObiective.trim(),
+    propertyCountry: "România",
+    propertyCity: state.propertyCity,
+    transportTramvaie: [...state.transportTramvaie],
+    transportAutobuze: [...state.transportAutobuze],
+    transportTroleibuze: [...state.transportTroleibuze],
+    transportMetrou: [...state.transportMetrou],
+  };
+
+  const presentationSections = {
+    agent: {
+      "ID și nume agent": agentDisplay,
+    },
+    configuratie: {
+      "Categorie": categoryDisplay,
+      "Compartimentare": state.compartimentare || "",
+      "Camere": roomsStr || "",
+      "Număr camere": roomsStr || "",
+      "Băi": bathsStr || "",
+      "Număr băi": bathsStr || "",
+      "Etaj": floorStr || "",
+      "Etaj apartament": floorStr || "",
+      "Etaje bloc": state.totalFloors.trim() || "",
+      "Etaje total bloc": state.totalFloors.trim() || "",
+      "Mobilare": state.mobilare || "",
+      "Utilare": state.utilare || "",
+      "Tip parcare": state.tipParcare || "",
+      "Locuri parcare": state.numarLocuriParcare || "",
+      "Număr locuri parcare": state.numarLocuriParcare || "",
+      "Țară": "România",
+      "Oraș": state.propertyCity || "",
+      "Zone preferate": realZoneStr || "",
+      "Zonă": realZoneStr || "",
+      "Anul construcției minim": anMin || "",
+      "Anul construcției maxim": anMax || "",
+      "Anul construcției": anConstructieValue || "",
+      "An construcție": anConstructieValue || "",
+      "Suprafață utilă minimă (mp)": utilaMin ? `${utilaMin} mp` : "",
+      "Suprafață utilă maximă (mp)": utilaMax ? `${utilaMax} mp` : "",
+      "Suprafață utilă": utilaRange || "",
+      "Suprafață construită minimă (mp)": constrMin ? `${constrMin} mp` : "",
+      "Suprafață construită maximă (mp)": constrMax ? `${constrMax} mp` : "",
+      "Suprafață construită": constrRange || "",
+    },
+    bloc: {
+      "Lift": state.lift || "",
+      "Rampe persoane dizabilități": state.rampeDizabilitati || "",
+      "Acces": state.blocAcces.trim() || "",
+      "Spații": blocSpatiiStr || "",
+      "Dotări": blocDotariStr || "",
+      "Servicii": blocServiciiStr || "",
+    },
+    imprejurimi: {
+      "Educație": state.imprejurimiEducatie.trim() || "",
+      "Comerț": state.imprejurimiComert.trim() || "",
+      "Benzinării": state.imprejurimiBenzinarii.trim() || "",
+      "Sănătate": state.imprejurimiSanatate.trim() || "",
+      "Relaxare": state.imprejurimiRelaxare.trim() || "",
+      "Divertisment": state.imprejurimiDivertisment.trim() || "",
+      "Obiective": state.imprejurimiObiective.trim() || "",
+    },
+    transport: {
+      "Tramvaie": state.transportTramvaie.join(", "),
+      "Tramvai": state.transportTramvaie.join(", "),
+      "Autobuze": state.transportAutobuze.join(", "),
+      "Autobuz": state.transportAutobuze.join(", "),
+      "Troleibuze": state.transportTroleibuze.join(", "),
+      "Troleibuz": state.transportTroleibuze.join(", "),
+      "Metrou": state.transportMetrou.join(", "),
+    },
   };
 
   return {
@@ -2289,137 +2321,85 @@ export function buildLeadPayloadFromCriteria(params: {
     zoneList: [...state.zoneList],
     price: displayBudget,
     ...(Number.isFinite(numericPrice) && numericPrice > 0 ? { priceNumeric: numericPrice } : {}),
-    ownerName: state.clientName.trim(),
-    ownerPhone: state.clientPhone.trim(),
+    ownerName:
+      state.selectedContacts.length > 0
+        ? state.selectedContacts.map((c) => c.name).join(", ")
+        : state.clientName.trim(),
+    ownerPhone:
+      state.selectedContacts.length > 0
+        ? state.selectedContacts
+            .map((c) => c.phone)
+            .filter(Boolean)
+            .join(", ") || state.clientPhone.trim()
+        : state.clientPhone.trim(),
+    ...(state.selectedContacts.length > 0
+      ? {
+          contactId: state.selectedContacts[0].code || state.selectedContacts[0].id,
+          contactIds: state.selectedContacts.map((c) => c.code || c.id).filter(Boolean),
+        }
+      : state.selectedContactCode || state.selectedContactId
+        ? { contactId: state.selectedContactCode || state.selectedContactId }
+        : {}),
+    ...(state.selectedAgent
+      ? {
+          agent: state.selectedAgent.name,
+          agentId: state.selectedAgent.id || undefined,
+          agentCode: state.selectedAgent.code || undefined,
+          agentEmail: state.selectedAgent.email || undefined,
+        }
+      : {}),
+    ...(state.interesatiContacts.length > 0
+      ? { interesatiContactIds: state.interesatiContacts.map((c) => c.code || c.id).filter(Boolean) }
+      : {}),
+    ...(state.propuseContacts.length > 0
+      ? { propuseContactIds: state.propuseContacts.map((c) => c.code || c.id).filter(Boolean) }
+      : {}),
+    ...(state.interesatDeProperties.length > 0
+      ? { interesatDePropertyIds: state.interesatDeProperties.map((p) => p.code || p.id).filter(Boolean) }
+      : {}),
+    ...(state.propuseProperties.length > 0
+      ? { propusePropertyIds: state.propuseProperties.map((p) => p.code || p.id).filter(Boolean) }
+      : {}),
     transactionType,
     categoria: canonicalCategory,
     buildingType: state.buildingType,
     status,
-    leadType: mode === "property" ? "Proprietar" : role,
-    ...(criteriiFormular.minBudget ? { minBudget: criteriiFormular.minBudget } : {}),
-    ...(criteriiFormular.maxBudget ? { maxBudget: criteriiFormular.maxBudget } : {}),
-    ...(effectiveModalitateAchizitie ? { modalitateAchizitie: effectiveModalitateAchizitie } : {}),
-    ...(effectiveTipAchizitieAcceptat.length > 0
-      ? { tipAchizitieAcceptat: effectiveTipAchizitieAcceptat }
-      : {}),
-    ...(cetatenieStr ? { cetatenie: cetatenieStr } : {}),
-    ...(state.cetatenie.length > 0 ? { cetatenieList: [...state.cetatenie] } : {}),
-    ...(animalStr ? { animal: animalStr } : {}),
-    ...(state.animal.length > 0 ? { animaleList: [...state.animal] } : {}),
-    ...(state.profil.length > 0 ? { profil: [...state.profil] } : {}),
-    ...(state.copii ? { copii: state.copii } : {}),
-    ...(isTeren && state.terenCategorie ? { terenCategorie: state.terenCategorie } : {}),
-    ...(isTeren && state.terenClasificare ? { terenClasificare: state.terenClasificare } : {}),
-    ...(isComercial && state.comercialCategorie
-      ? { comercialCategorie: state.comercialCategorie }
-      : {}),
+    leadType: isProperty ? "Proprietar" : role,
     ...(roomsStr ? { rooms: roomsStr } : {}),
     ...(bathsStr ? { baths: bathsStr } : {}),
-    ...(!isTeren && state.selectedRooms.length > 0 ? { selectedRooms: [...state.selectedRooms] } : {}),
-    ...(!isTeren && state.selectedBaths.length > 0 ? { selectedBaths: [...state.selectedBaths] } : {}),
+    ...(state.selectedRooms.length > 0 ? { selectedRooms: [...state.selectedRooms] } : {}),
+    ...(state.selectedBaths.length > 0 ? { selectedBaths: [...state.selectedBaths] } : {}),
     ...(floorStr ? { floor: floorStr } : {}),
-    ...(!isTeren && !isCasaVila && state.selectedFloors.length > 0
-      ? { selectedFloors: [...state.selectedFloors] }
-      : {}),
-    ...(!isTeren && !isCasaVila && criteriiFormular.totalFloors
-      ? { totalFloors: criteriiFormular.totalFloors }
-      : {}),
-    ...(isCasaVila
-      ? {
-          casaSubsol: Boolean(state.casaSubsol),
-          casaDemisol: Boolean(state.casaDemisol),
-          casaParter: true,
-          ...(state.casaEtajePesteParter
-            ? { casaEtajePesteParter: state.casaEtajePesteParter }
-            : {}),
-        }
-      : {}),
-    ...(state.compartimentare && !isTeren ? { compartimentare: state.compartimentare } : {}),
-    ...(Number.isFinite(parsedUsefulArea) && parsedUsefulArea > 0
-      ? { usefulArea: parsedUsefulArea }
-      : {}),
-    ...(state.mobilare && !isTeren ? { mobilare: state.mobilare } : {}),
-    ...(state.utilare && !isTeren ? { utilare: state.utilare } : {}),
+    ...(state.selectedFloors.length > 0 ? { selectedFloors: [...state.selectedFloors] } : {}),
+    ...(state.totalFloors.trim() ? { totalFloors: state.totalFloors.trim() } : {}),
+    ...(state.compartimentare ? { compartimentare: state.compartimentare } : {}),
+    ...(Number.isFinite(parsedUsefulArea) && parsedUsefulArea > 0 ? { usefulArea: parsedUsefulArea } : {}),
+    ...(state.mobilare ? { mobilare: state.mobilare } : {}),
+    ...(state.utilare ? { utilare: state.utilare } : {}),
     ...(parcareSummary ? { parcare: parcareSummary } : {}),
-    ...(state.tipParcare && !isTeren ? { tipParcare: state.tipParcare } : {}),
-    ...(state.numarLocuriParcare && !isTeren ? { numarLocuriParcare: state.numarLocuriParcare } : {}),
-    ...(state.sistemIncalzire && !isTeren ? { sursaIncalzire: state.sistemIncalzire } : {}),
-    ...(state.metodaIncalzire && !isTeren ? { modIncalzire: state.metodaIncalzire } : {}),
-    ...(criteriiFormular.requirements ? { requirements: criteriiFormular.requirements } : {}),
-    ...(!isTeren && criteriiFormular.anConstructieMin
-      ? { anConstructieMin: criteriiFormular.anConstructieMin }
-      : {}),
-    ...(!isTeren && criteriiFormular.anConstructieMax
-      ? { anConstructieMax: criteriiFormular.anConstructieMax }
-      : {}),
-    ...(!isTeren && anConstructieValue ? { constructionYear: anConstructieValue } : {}),
-    ...(!isTeren && criteriiFormular.suprafataUtilaMin
-      ? { suprafataUtilaMin: criteriiFormular.suprafataUtilaMin }
-      : {}),
-    ...(!isTeren && criteriiFormular.suprafataUtilaMax
-      ? { suprafataUtilaMax: criteriiFormular.suprafataUtilaMax }
-      : {}),
-    ...(!isTeren && criteriiFormular.suprafataConstruitaMin
-      ? { suprafataConstruitaMin: criteriiFormular.suprafataConstruitaMin }
-      : {}),
-    ...(!isTeren && criteriiFormular.suprafataConstruitaMax
-      ? { suprafataConstruitaMax: criteriiFormular.suprafataConstruitaMax }
-      : {}),
-    ...(isCasaVila && criteriiFormular.suprafataCurteMin
-      ? { suprafataCurteMin: criteriiFormular.suprafataCurteMin }
-      : {}),
-    ...(isCasaVila && criteriiFormular.suprafataCurteMax
-      ? { suprafataCurteMax: criteriiFormular.suprafataCurteMax }
-      : {}),
-    ...(isTeren && criteriiFormular.suprafataTerenMin
-      ? { suprafataTerenMin: criteriiFormular.suprafataTerenMin }
-      : {}),
-    ...(isTeren && criteriiFormular.suprafataTerenMax
-      ? { suprafataTerenMax: criteriiFormular.suprafataTerenMax }
-      : {}),
-    ...(isTeren && criteriiFormular.frontStradal ? { frontStradal: criteriiFormular.frontStradal } : {}),
-    ...(!isTeren && state.stareInterior ? { stareInterior: state.stareInterior } : {}),
-    ...(!isTeren && state.lift ? { lift: state.lift } : {}),
-    ...(!isTeren && state.gradina ? { gradina: state.gradina } : {}),
-    ...(!isTeren && state.balcoaneTeraseLogii.length > 0
-      ? { balcoaneTeraseLogii: [...state.balcoaneTeraseLogii] }
-      : {}),
-    ...(state.utilitati.length > 0 ? { utilitati: [...state.utilitati] } : {}),
-    ...(!isTeren && state.serviciiImobil.length > 0
-      ? { serviciiImobil: [...state.serviciiImobil] }
-      : {}),
+    ...(state.tipParcare ? { tipParcare: state.tipParcare } : {}),
+    ...(state.numarLocuriParcare ? { numarLocuriParcare: state.numarLocuriParcare } : {}),
+    ...(anMin ? { anConstructieMin: anMin } : {}),
+    ...(anMax ? { anConstructieMax: anMax } : {}),
+    ...(anConstructieValue ? { constructionYear: anConstructieValue } : {}),
+    ...(utilaMin ? { suprafataUtilaMin: utilaMin } : {}),
+    ...(utilaMax ? { suprafataUtilaMax: utilaMax } : {}),
+    ...(constrMin ? { suprafataConstruitaMin: constrMin } : {}),
+    ...(constrMax ? { suprafataConstruitaMax: constrMax } : {}),
+    ...(state.lift ? { lift: state.lift } : {}),
+    ...(state.rampeDizabilitati ? { rampeDizabilitati: state.rampeDizabilitati } : {}),
     criteriiFormular,
-    notes: noteParts.length > 0 ? `${notesPrefix}${noteParts.join(" | ")}` : "",
+    notes: noteParts.length > 0 ? `${isProperty ? "Detalii proprietate: " : "Cerințe lead: "}${noteParts.join(" | ")}` : "",
     extractedData: {
       originalTitle: title,
       originalDescription: state.requirements.trim(),
-      titleManuallyEdited: Boolean(customPropertyTitle),
-      ...(isProperty
-        ? {
-            automationSource: {
-              transactionType,
-              categoria: canonicalCategory,
-              camere: roomsStr,
-              suprafataUtila: isTeren ? normTerenMin : normUtilaMin,
-              suprafataConstruita: isTeren ? "" : normConstrMin,
-              etaj: floorStr,
-              etajeTotal: !isTeren && !isCasaVila ? criteriiFormular.totalFloors : "",
-              zona: realZoneStr,
-              oras: "București",
-              mobilat: !isTeren ? state.mobilare : "",
-              utilare: !isTeren ? state.utilare : "",
-              parcare: parcareSummary,
-              petFriendly: animalStr,
-              rawTitle: customPropertyTitle,
-              rawText: state.requirements.trim(),
-            },
-          }
-        : {}),
       crmData: {
         detaliiGenerale: {
           tranzactie: transactionType,
           categoria: canonicalCategory,
           localizare: {
+            tara: "România",
+            ...(state.propertyCity ? { oras: state.propertyCity } : {}),
             zona: [...state.zoneList],
           },
         },
@@ -2432,132 +2412,30 @@ export function buildLeadPayloadFromCriteria(params: {
             ...(roomsStr ? { camere: roomsStr } : {}),
             ...(bathsStr ? { bai: bathsStr } : {}),
             ...(floorStr ? { etaj: floorStr } : {}),
-            ...(!isTeren && !isCasaVila && criteriiFormular.totalFloors
-              ? { totalEtaje: criteriiFormular.totalFloors }
-              : {}),
-            ...(state.compartimentare && !isTeren
-              ? { compartimentare: state.compartimentare }
-              : {}),
-            ...(!isTeren && anConstructieValue ? { anConstructie: anConstructieValue } : {}),
-            ...(state.balcoaneTeraseLogii.length > 0 && !isTeren
-              ? { balcoane: state.balcoaneTeraseLogii.join(", ") }
-              : {}),
+            ...(state.totalFloors.trim() ? { totalEtaje: state.totalFloors.trim() } : {}),
+            ...(state.compartimentare ? { compartimentare: state.compartimentare } : {}),
+            ...(anConstructieValue ? { anConstructie: anConstructieValue } : {}),
           },
           suprafete: {
-            ...(isTeren
-              ? {
-                  teren: formatSingleOrRange(
-                    state.suprafataTerenMin,
-                    state.suprafataTerenMax,
-                    isProperty
-                  ),
-                  frontStradal: criteriiFormular.frontStradal,
-                }
-              : {
-                  utila: formatSingleOrRange(
-                    state.suprafataUtilaMin,
-                    state.suprafataUtilaMax,
-                    isProperty
-                  ),
-                  construita: formatSingleOrRange(
-                    state.suprafataConstruitaMin,
-                    state.suprafataConstruitaMax,
-                    isProperty
-                  ),
-                  ...(isCasaVila
-                    ? {
-                        curte: formatSingleOrRange(
-                          state.suprafataCurteMin,
-                          state.suprafataCurteMax,
-                          isProperty
-                        ),
-                      }
-                    : {}),
-                }),
+            utila: formatRange(utilaMin, utilaMax),
+            construita: formatRange(constrMin, constrMax),
           },
           alteDetalii: {
-            ...(!isTeren && anConstructieValue ? { anConstructie: anConstructieValue } : {}),
-            ...(state.stareInterior && !isTeren ? { stareInterior: state.stareInterior } : {}),
-            ...(state.lift && !isTeren ? { lift: state.lift } : {}),
-            ...(state.gradina && !isTeren ? { gradina: state.gradina } : {}),
-            ...(isTeren
-              ? {
-                  tipTeren: state.terenCategorie,
-                  clasificare: state.terenClasificare,
-                }
-              : {}),
-            ...(isComercial ? { tipSpatiuComercial: state.comercialCategorie } : {}),
+            ...(anConstructieValue ? { anConstructie: anConstructieValue } : {}),
+            ...(state.lift ? { lift: state.lift } : {}),
+            ...(state.rampeDizabilitati ? { rampeDizabilitati: state.rampeDizabilitati } : {}),
           },
-        },
-        utilitati: {
-          generale: [...state.utilitati],
-          sistemIncalzire: state.sistemIncalzire && !isTeren ? [state.sistemIncalzire] : [],
-          metodaIncalzire: state.metodaIncalzire && !isTeren ? state.metodaIncalzire : "",
         },
         dotari: {
-          mobilat: state.mobilare && !isTeren ? [state.mobilare] : [],
-          utilare: state.utilare && !isTeren ? state.utilare : "",
+          mobilat: state.mobilare ? [state.mobilare] : [],
+          utilare: state.utilare || "",
           parcare: parcareSummary,
-          tipParcare: !isTeren ? state.tipParcare : "",
-          numarLocuriParcare: !isTeren ? state.numarLocuriParcare : "",
-          serviciiImobil: !isTeren ? [...state.serviciiImobil] : [],
-        },
-        pret: {
-          detalii: {
-            pret: displayBudget,
-            ...(criteriiFormular.minBudget ? { bugetMin: criteriiFormular.minBudget } : {}),
-            ...(criteriiFormular.maxBudget ? { bugetMax: criteriiFormular.maxBudget } : {}),
-            ...(tvaValue ? { tva: tvaValue } : {}),
-            ...(comisionValue ? { comision: comisionValue } : {}),
-            ...(contractDurataValue ? { contract: contractDurataValue } : {}),
-            ...(avansValue ? { avans: avansValue } : {}),
-            ...(garantieValue ? { garantie: garantieValue } : {}),
-            ...(situatieJuridicaValue ? { situatieJuridica: situatieJuridicaValue } : {}),
-            ...(disponibilitateValue ? { disponibilitate: disponibilitateValue } : {}),
-            ...(effectiveModalitateAchizitie
-              ? { modalitateAchizitie: effectiveModalitateAchizitie }
-              : {}),
-            ...(effectiveTipAchizitieAcceptat.length > 0
-              ? { tipAchizitieAcceptat: effectiveTipAchizitieAcceptat }
-              : {}),
-          },
+          tipParcare: state.tipParcare || "",
+          numarLocuriParcare: state.numarLocuriParcare || "",
         },
         criteriiFormular: { ...criteriiFormular },
       },
-      ...(isProperty
-        ? {
-            presentationSections: {
-              tranzactie: {
-                "Preț": displayBudget,
-                ...(tvaValue ? { "TVA": tvaValue } : {}),
-                ...(comisionValue ? { "Comision": comisionValue } : {}),
-              },
-              acte:
-                role === "Chirias"
-                  ? {
-                      ...(contractDurataValue
-                        ? {
-                            "Contract": contractDurataValue,
-                            "Condiții contractuale": contractDurataValue,
-                          }
-                        : {}),
-                      ...(avansValue ? { "Avans": avansValue } : {}),
-                      ...(garantieValue ? { "Garanție": garantieValue } : {}),
-                    }
-                  : {
-                      ...(situatieJuridicaValue
-                        ? { "Situație juridică": situatieJuridicaValue }
-                        : {}),
-                      ...(disponibilitateValue
-                        ? { "Disponibilitate": disponibilitateValue }
-                        : {}),
-                      ...(effectiveTipAchizitieAcceptat.length > 0
-                        ? { "Finanțare": effectiveTipAchizitieAcceptat.join(", ") }
-                        : {}),
-                    },
-            },
-          }
-        : {}),
+      presentationSections,
     } as any,
   };
 }

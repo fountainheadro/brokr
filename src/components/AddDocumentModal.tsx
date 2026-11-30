@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { X, FileText, Building2, User, Link as LinkIcon, Loader2, Check } from "lucide-react";
+import { X, FileText, Building2, User, Link as LinkIcon, Loader2 } from "lucide-react";
 import { documentService, DocumentType } from "../services/documentService";
 import toast from "react-hot-toast";
 
@@ -47,7 +47,7 @@ export const AddDocumentModal: React.FC<AddDocumentModalProps> = ({
 
     setLoading(true);
     try {
-      const newDoc = await documentService.addDocument({
+      await documentService.addDocument({
         title: title.trim(),
         type,
         propertyId: propertyId.trim() || undefined,

@@ -1,17 +1,12 @@
 import React, { useEffect, useState } from "react";
 import {
-  Package,
   Plus,
-  CheckCircle2,
-  XCircle,
-  Archive,
   Edit2,
   Users,
   Home,
   FileText,
   Cpu,
   HardDrive,
-  AlertCircle,
   X,
   Layers,
 } from "lucide-react";
@@ -329,7 +324,7 @@ export const PgPlatformPlans: React.FC = () => {
 
         {/* Edit / Create Modal */}
         {isModalOpen && editingPlan && (
-          <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-2xs flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-[350] bg-black/40 backdrop-blur-2xs flex items-center justify-center p-4">
             <div className="bg-white rounded-lg shadow-xl max-w-lg w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
               <div className="flex items-center justify-between pb-3 border-b border-gray-200">
                 <h3 className="font-title text-sm font-semibold text-gray-900">

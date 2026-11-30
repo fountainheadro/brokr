@@ -4,14 +4,10 @@ import {
   ArrowLeft,
   Search,
   Mail,
-  Lock,
   Plus,
   Trash2,
-  Calendar,
   Building2,
   CheckCircle2,
-  AlertTriangle,
-  Info,
   Clock,
   Sparkles,
   LayoutDashboard,
@@ -21,9 +17,7 @@ import {
   Palette,
   Type,
   Maximize2,
-  Eye,
 } from "lucide-react";
-import { designTokens, resolveAgencyColors } from "../../design/tokens";
 
 // Atoms
 import {
@@ -31,20 +25,12 @@ import {
   AtmBadge,
   AtmInputText,
   AtmTextarea,
-  AtmLabel,
   AtmCheckbox,
   AtmRadio,
   AtmSwitch,
   AtmSelect,
-  AtmAvatar,
-  AtmIconWrapper,
-  AtmTooltip,
   AtmDivider,
-  AtmSpinner,
-  AtmProgressBar,
   AtmStatusIndicator,
-  AtmSkeleton,
-  AtmFormError,
 } from "../ui/atoms/common";
 import { AtmPlatformBadge } from "../ui/atoms/platform/atm_platform-badge";
 import { AtmAgencyRoleBadge } from "../ui/atoms/agency/atm_agency-role-badge";
@@ -54,8 +40,6 @@ import {
   MolFormField,
   MolSearchField,
   MolDropdownMenu,
-  MolDatePicker,
-  MolPagination,
   MolBreadcrumbs,
   MolUserBlock,
   MolEmptyState,
@@ -72,7 +56,6 @@ import {
   OrgDrawerBase,
   OrgTimeline,
 } from "../ui/organisms/common";
-import { OrgTenantStatusCard } from "../ui/organisms/platform/org_tenant-status-card";
 import { OrgLeadQuickCard } from "../ui/organisms/agency/org_lead-quick-card";
 
 export const PgDesignSystemShowcase: React.FC = () => {
@@ -84,12 +67,10 @@ export const PgDesignSystemShowcase: React.FC = () => {
   // Form states for demonstration
   const [inputText, setInputText] = useState("Exemplu text");
   const [inputSearch, setInputSearch] = useState("");
-  const [inputDate, setInputDate] = useState("2026-11-15");
   const [switchVal, setSwitchVal] = useState(true);
   const [checkboxVal, setCheckboxVal] = useState(true);
   const [radioVal, setRadioVal] = useState("opt1");
   const [selectVal, setSelectVal] = useState("apartament");
-  const [currentPage, setCurrentPage] = useState(1);
 
   // Sample Table Data for demonstration
   const sampleTableData = [

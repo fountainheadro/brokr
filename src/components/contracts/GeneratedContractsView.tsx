@@ -1,0 +1,707 @@
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import {
+  FileCheck2,
+  Copy,
+  Check,
+  MessageCircle,
+  Download,
+  Printer,
+  Trash2,
+  RefreshCw,
+  Loader2,
+  Edit3,
+  Clock,
+  CheckCircle2,
+} from "lucide-react";
+import toast from "react-hot-toast";
+import { MolPageHeaderBar } from "../../ui/molecules/common/mol_page-header-bar";
+import { MolPageSubmenuBar } from "../../ui/molecules/common/mol_page-submenu-bar";
+import { MolSubmenuTabs } from "../../ui/molecules/common/mol_submenu-tabs";
+import {
+  AtmSortableTh,
+  compareTableValues,
+  toggleTableSort,
+  type TableSortState,
+} from "../../ui/atoms/common/atm_sortable-th";
+import {
+  contractsService,
+  downloadPdfFromBase64,
+  getPublicSigningUrl,
+  printPdfFromBase64,
+} from "../../services/contractsService";
+import {
+  buildWhatsAppUrl,
+  type ContractSigner,
+  type GeneratedContract,
+  type GeneratedContractStatus,
+} from "../../types/contracts";
+
+export interface GeneratedContractsTableProps {
+  contracts: GeneratedContract[];
+  agencyName?: string;
+  onResumeDraft?: (contract: GeneratedContract) => void;
+  onGoToTemplates?: () => void;
+  emptyCompact?: boolean;
+}
+
+export interface GeneratedContractsViewProps {
+  contracts: GeneratedContract[];
+  agencyName?: string;
+  onResumeDraft?: (contract: GeneratedContract) => void;
+  onGoToTemplates?: () => void;
+}
+
+const STATUS_BADGE_STYLES: Record<GeneratedContractStatus, string> = {
+  Draft: "bg-gray-100 text-gray-700 border-gray-200",
+  Trimis: "bg-amber-50 text-amber-800 border-amber-200",
+  "Parțial semnat": "bg-blue-50 text-blue-700 border-blue-200",
+  Semnat: "bg-emerald-50 text-emerald-700 border-emerald-200",
+};
+
+const STATUS_TABS = [
+  { id: "Toate", label: "Toate" },
+  { id: "Draft", label: "Draft" },
+  { id: "Trimis", label: "Trimis" },
+  { id: "Parțial semnat", label: "Parțial semnat" },
+  { id: "Semnat", label: "Semnat" },
+];
+
+let lastAutoContractSyncAt = 0;
+let autoContractSyncInFlight = false;
+
+type ContractTableSortKey = "id" | "name" | "type" | "contact" | "status" | "signedAt";
+
+function getSignedAtTimestamp(contract: GeneratedContract): number {
+  if (contract.status !== "Semnat") return 0;
+  if (contract.signedAtUtc) {
+    const ms = Date.parse(contract.signedAtUtc);
+    if (!Number.isNaN(ms)) return ms;
+  }
+  if (contract.signedAt) {
+    const ms = Date.parse(contract.signedAt);
+    if (!Number.isNaN(ms)) return ms;
+  }
+  return 0;
+}
+
+export const GeneratedContractsTable: React.FC<GeneratedContractsTableProps> = ({
+  contracts,
+  agencyName = "",
+  onResumeDraft,
+  onGoToTemplates,
+  emptyCompact = false,
+}) => {
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [busyKey, setBusyKey] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [sortState, setSortState] = useState<TableSortState<ContractTableSortKey> | null>(null);
+  const [openPopover, setOpenPopover] = useState<{
+    contractId: string;
+    action: "copy" | "whatsapp";
+  } | null>(null);
+  const popoverContainerRef = useRef<HTMLDivElement | null>(null);
+
+  const sortedContracts = useMemo(() => {
+    if (!sortState) return contracts;
+    const { key, direction } = sortState;
+    return [...contracts].sort((a, b) => {
+      switch (key) {
+        case "id":
+          return compareTableValues(a.contractCode, b.contractCode, direction);
+        case "name":
+          return compareTableValues(a.templateName, b.templateName, direction);
+        case "type":
+          return compareTableValues(a.documentType, b.documentType, direction);
+        case "contact": {
+          const aNames = (a.signers || []).map((s) => s.fullName).join(", ");
+          const bNames = (b.signers || []).map((s) => s.fullName).join(", ");
+          return compareTableValues(aNames, bNames, direction);
+        }
+        case "status":
+          return compareTableValues(a.status, b.status, direction);
+        case "signedAt": {
+          const aTs = getSignedAtTimestamp(a);
+          const bTs = getSignedAtTimestamp(b);
+          if (aTs === 0 && bTs === 0) {
+            return compareTableValues(a.signedAt, b.signedAt, direction);
+          }
+          return compareTableValues(aTs || null, bTs || null, direction);
+        }
+        default:
+          return 0;
+      }
+    });
+  }, [contracts, sortState]);
+
+  const handleSort = (key: ContractTableSortKey) => {
+    setSortState((prev) => toggleTableSort(prev, key));
+  };
+
+  // Close signer popover on outside click
+  useEffect(() => {
+    if (!openPopover) return;
+    const onDocClick = (e: MouseEvent) => {
+      if (
+        popoverContainerRef.current &&
+        !popoverContainerRef.current.contains(e.target as Node)
+      ) {
+        setOpenPopover(null);
+      }
+    };
+    document.addEventListener("mousedown", onDocClick);
+    return () => document.removeEventListener("mousedown", onDocClick);
+  }, [openPopover]);
+
+  const copySignerLink = async (signer: ContractSigner, key: string) => {
+    if (!signer.token) {
+      toast.error("Acest contract nu are încă un link generat.");
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(getPublicSigningUrl(signer.token));
+      setCopiedKey(key);
+      setTimeout(() => setCopiedKey(null), 2000);
+      setOpenPopover(null);
+      toast.success(`Link-ul pentru ${signer.fullName} a fost copiat!`);
+    } catch {
+      toast.error("Nu s-a putut copia link-ul.");
+    }
+  };
+
+  const buildSignerWhatsAppHref = (contract: GeneratedContract, signer: ContractSigner): string => {
+    const url = getPublicSigningUrl(signer.token);
+    const msg = `Bună ziua${
+      signer.fullName ? `, ${signer.fullName}` : ""
+    }! Vă transmitem spre semnare electronică documentul „${
+      contract.templateName
+    }” (${contract.contractCode}). Puteți vizualiza și semna contractul accesând link-ul securizat: ${url}`;
+    return buildWhatsAppUrl(signer.phone, msg);
+  };
+
+  const handleRenderContractPdf = async (
+    contract: GeneratedContract,
+    mode: "download" | "print"
+  ) => {
+    const key = `${mode}-${contract.id || contract.contractCode}`;
+    setBusyKey(key);
+    try {
+      const hasSigned = (contract.signers || []).some((s) => s.status === "signed");
+      const res = await contractsService.renderPdf({
+        title: contract.templateName,
+        documentType: contract.documentType,
+        documentCode: contract.contractCode,
+        agencyName: contract.agencyName || agencyName,
+        blocks: contract.renderedBlocks || [],
+        signatureFields: contract.signatureFields || [],
+        showSignaturePlaceholders: !hasSigned,
+        signers: contract.signers || [],
+        includeAuditAnnex: hasSigned,
+        documentHash: contract.documentHash,
+        shortHash: contract.shortHash,
+      });
+
+      if (mode === "download") {
+        downloadPdfFromBase64(res.pdfBase64, `${contract.contractCode}_${contract.templateName}.pdf`);
+        toast.success("PDF-ul contractului a fost descărcat!");
+      } else {
+        printPdfFromBase64(res.pdfBase64);
+      }
+    } catch (err: any) {
+      toast.error(err?.message || "Eroare la generarea PDF-ului.");
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    try {
+      await contractsService.deleteGeneratedContract(id);
+      setConfirmDeleteId(null);
+      toast.success("Contractul a fost șters.");
+    } catch (err: any) {
+      toast.error(err?.message || "Eroare la ștergerea contractului.");
+    }
+  };
+
+  if (contracts.length === 0) {
+    return (
+      <div
+        className={`flex flex-col items-center justify-center ${
+          emptyCompact ? "py-10" : "h-64"
+        } text-center bg-white rounded-xl border border-gray-200 p-8`}
+      >
+        <div className="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center text-[#BE9662] mb-3">
+          <FileCheck2 size={20} />
+        </div>
+        <h3 className="font-title text-sm font-semibold text-gray-900">
+          Niciun document generat
+        </h3>
+        <p className="text-xs text-gray-500 mt-1 max-w-sm">
+          Alege un șablon din secțiunea Modele și apasă „Folosește contract” pentru a genera și
+          trimite primul document spre semnare.
+        </p>
+        {onGoToTemplates && (
+          <button
+            type="button"
+            onClick={onGoToTemplates}
+            className="mt-4 h-8 px-4 rounded-md bg-[#051D35] hover:bg-[#0a2b4a] text-white text-xs font-medium transition-colors cursor-pointer"
+          >
+            Mergi la Modele
+          </button>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="bg-white rounded-xl border border-gray-200 overflow-visible shadow-xs">
+      <table className="w-full table-auto text-left border-collapse text-xs">
+        <thead>
+          <tr className="bg-gray-50/80 border-b border-gray-200 text-[11px] font-semibold text-gray-500">
+            <AtmSortableTh
+              label="ID"
+              sortKey="id"
+              activeSort={sortState}
+              onSort={handleSort}
+              compact
+            />
+            <AtmSortableTh
+              label="Nume Contract"
+              sortKey="name"
+              activeSort={sortState}
+              onSort={handleSort}
+            />
+            <AtmSortableTh
+              label="Tip Document"
+              sortKey="type"
+              activeSort={sortState}
+              onSort={handleSort}
+              compact
+            />
+            <AtmSortableTh
+              label="Contact"
+              sortKey="contact"
+              activeSort={sortState}
+              onSort={handleSort}
+            />
+            <AtmSortableTh
+              label="Status"
+              sortKey="status"
+              activeSort={sortState}
+              onSort={handleSort}
+              compact
+            />
+            <AtmSortableTh
+              label="Data și Ora Semnării"
+              sortKey="signedAt"
+              activeSort={sortState}
+              onSort={handleSort}
+              compact
+            />
+            <th className="py-3 px-4 text-right whitespace-nowrap w-[1%]">Acțiuni</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-gray-100">
+          {sortedContracts.map((contract) => {
+            const rowId = contract.id || contract.contractCode;
+            const signers = contract.signers || [];
+            const activeLinkSigners = signers.filter((s) => Boolean(s.token));
+            const isDraft = contract.status === "Draft";
+            const isConfirmingDelete = confirmDeleteId === contract.id;
+            const isDownloading = busyKey === `download-${rowId}`;
+            const isPrinting = busyKey === `print-${rowId}`;
+
+            const isCopyPopoverOpen =
+              openPopover?.contractId === rowId && openPopover.action === "copy";
+            const isWaPopoverOpen =
+              openPopover?.contractId === rowId && openPopover.action === "whatsapp";
+
+            return (
+              <tr key={rowId} className="hover:bg-gray-50/70 transition-colors group">
+                {/* ID */}
+                <td className="py-3 px-4 font-normal text-gray-900 tabular-nums whitespace-nowrap w-[1%]">
+                  <span className="table-id-badge">
+                    #{contract.contractCode}
+                  </span>
+                </td>
+
+                {/* Nume Contract */}
+                <td className="py-3 px-4 font-normal text-gray-900">
+                  <div className="table-cell-clamp max-w-[260px]" title={contract.templateName}>
+                    {contract.templateName}
+                  </div>
+                </td>
+
+                {/* Tip Document */}
+                <td className="py-3 px-4 whitespace-nowrap w-[1%]">
+                  <span className="inline-flex items-center px-2 py-1 rounded text-[11px] font-normal border bg-[#BE9662]/10 text-[#051D35] border-[#BE9662]/30">
+                    {contract.documentType}
+                  </span>
+                </td>
+
+                {/* Contact (read-only tags) */}
+                <td className="py-3 px-4">
+                  <div className="flex flex-wrap items-center gap-1.5 max-w-[240px]">
+                    {signers.length === 0 ? (
+                      <span className="text-gray-400 italic text-[11px]">-</span>
+                    ) : (
+                      signers.slice(0, 2).map((s) => (
+                        <span
+                          key={`${rowId}-s-${s.signerIndex}`}
+                          title={`${s.label}${s.phone ? ` • ${s.phone}` : ""} (${
+                            s.status === "signed" ? "Semnat" : "În așteptare"
+                          })`}
+                          className={`inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-normal border max-w-[200px] ${
+                            s.status === "signed"
+                              ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                              : "bg-gray-50 text-gray-700 border-gray-200"
+                          }`}
+                        >
+                          {s.status === "signed" ? (
+                            <CheckCircle2 size={11} className="text-emerald-600 shrink-0" />
+                          ) : (
+                            <Clock size={10} className="text-gray-400 shrink-0" />
+                          )}
+                          <span className="truncate">{s.fullName}</span>
+                        </span>
+                      ))
+                    )}
+                    {signers.length > 2 && (
+                      <span className="text-[11px] text-gray-400 font-normal">
+                        +{signers.length - 2}
+                      </span>
+                    )}
+                  </div>
+                </td>
+
+                {/* Status badge */}
+                <td className="py-3 px-4 whitespace-nowrap w-[1%]">
+                  <span
+                    className={`inline-flex items-center px-2 py-1 rounded text-[11px] font-normal border ${
+                      STATUS_BADGE_STYLES[contract.status] ||
+                      "bg-gray-100 text-gray-700 border-gray-200"
+                    }`}
+                  >
+                    {contract.status}
+                  </span>
+                </td>
+
+                {/* Data și ora semnării */}
+                <td className="py-3 px-4 font-normal tabular-nums text-gray-700 whitespace-nowrap w-[1%]">
+                  {contract.status === "Semnat" && contract.signedAt ? (
+                    <span>{contract.signedAt}</span>
+                  ) : (
+                    <span className="text-gray-400 italic text-[11px]">-</span>
+                  )}
+                </td>
+
+                {/* Acțiuni */}
+                <td className="py-3 px-4 text-right relative whitespace-nowrap w-[1%] table-cell-actions">
+                  <div className="flex items-center justify-end gap-1">
+                    {/* Resume Draft button */}
+                    {isDraft && onResumeDraft && (
+                      <button
+                        type="button"
+                        onClick={() => onResumeDraft(contract)}
+                        className="p-2 text-gray-400 hover:text-[#051D35] hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
+                        title="Continuă și generează contractul"
+                      >
+                        <Edit3 size={13} />
+                      </button>
+                    )}
+
+                    {/* Copiază link */}
+                    {!isDraft && activeLinkSigners.length > 0 && (
+                      <div className="relative">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (activeLinkSigners.length === 1) {
+                              copySignerLink(activeLinkSigners[0], `${rowId}-copy`);
+                            } else {
+                              setOpenPopover(
+                                isCopyPopoverOpen
+                                  ? null
+                                  : { contractId: rowId, action: "copy" }
+                              );
+                            }
+                          }}
+                          className="p-2 text-gray-400 hover:text-[#051D35] hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
+                          title="Copiază link de semnare"
+                        >
+                          {copiedKey === `${rowId}-copy` ? (
+                            <Check size={13} className="text-[#BE9662]" />
+                          ) : (
+                            <Copy size={13} />
+                          )}
+                        </button>
+
+                        {isCopyPopoverOpen && (
+                          <div
+                            ref={popoverContainerRef}
+                            className="absolute right-0 mt-1 w-60 bg-white border border-gray-200 rounded-lg shadow-xl z-30 p-1.5 text-left"
+                          >
+                            <div className="px-2 py-1 text-[10px] font-semibold text-gray-500 uppercase">
+                              Alege semnatarul
+                            </div>
+                            {activeLinkSigners.map((s) => (
+                              <button
+                                key={s.token}
+                                type="button"
+                                onClick={() => copySignerLink(s, `${rowId}-copy-${s.signerIndex}`)}
+                                className="w-full px-2.5 py-1.5 rounded hover:bg-gray-50 flex items-center justify-between gap-2 text-xs text-gray-800 cursor-pointer"
+                              >
+                                <span className="truncate">
+                                  S{s.signerIndex}: {s.fullName}
+                                </span>
+                                <Copy size={12} className="text-gray-400 shrink-0" />
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Trimite pe WhatsApp */}
+                    {!isDraft && activeLinkSigners.length > 0 && (
+                      <div className="relative">
+                        {activeLinkSigners.length === 1 ? (
+                          <a
+                            href={buildSignerWhatsAppHref(contract, activeLinkSigners[0])}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="p-2 inline-flex text-gray-400 hover:text-[#051D35] hover:bg-gray-100 rounded-md transition-colors"
+                            title="Trimite pe WhatsApp"
+                          >
+                            <MessageCircle size={13} />
+                          </a>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setOpenPopover(
+                                isWaPopoverOpen
+                                  ? null
+                                  : { contractId: rowId, action: "whatsapp" }
+                              )
+                            }
+                            className="p-2 text-gray-400 hover:text-[#051D35] hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
+                            title="Trimite pe WhatsApp"
+                          >
+                            <MessageCircle size={13} />
+                          </button>
+                        )}
+
+                        {isWaPopoverOpen && (
+                          <div
+                            ref={popoverContainerRef}
+                            className="absolute right-0 mt-1 w-64 bg-white border border-gray-200 rounded-lg shadow-xl z-30 p-1.5 text-left"
+                          >
+                            <div className="px-2 py-1 text-[10px] font-semibold text-gray-500 uppercase">
+                              Trimite pe WhatsApp către
+                            </div>
+                            {activeLinkSigners.map((s) => (
+                              <a
+                                key={s.token}
+                                href={buildSignerWhatsAppHref(contract, s)}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onClick={() => setOpenPopover(null)}
+                                className="w-full px-2.5 py-1.5 rounded hover:bg-gray-50 flex items-center justify-between gap-2 text-xs text-gray-800"
+                              >
+                                <span className="truncate">
+                                  S{s.signerIndex}: {s.fullName}
+                                </span>
+                                <MessageCircle size={12} className="text-gray-400 shrink-0" />
+                              </a>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Descarcă PDF */}
+                    <button
+                      type="button"
+                      onClick={() => handleRenderContractPdf(contract, "download")}
+                      disabled={busyKey !== null}
+                      className="p-2 text-gray-400 hover:text-[#051D35] hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
+                      title="Descarcă PDF"
+                    >
+                      {isDownloading ? (
+                        <Loader2 size={13} className="animate-spin" />
+                      ) : (
+                        <Download size={13} />
+                      )}
+                    </button>
+
+                    {/* Printează PDF */}
+                    <button
+                      type="button"
+                      onClick={() => handleRenderContractPdf(contract, "print")}
+                      disabled={busyKey !== null}
+                      className="p-2 text-gray-400 hover:text-[#051D35] hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
+                      title="Printează PDF"
+                    >
+                      {isPrinting ? (
+                        <Loader2 size={13} className="animate-spin" />
+                      ) : (
+                        <Printer size={13} />
+                      )}
+                    </button>
+
+                    {/* Delete */}
+                    {contract.id &&
+                      (isConfirmingDelete ? (
+                        <div className="flex items-center gap-1 ml-1">
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(contract.id!)}
+                            className="px-2 py-1 bg-red-600 text-white text-[10px] font-semibold rounded hover:bg-red-700 cursor-pointer"
+                          >
+                            Șterge
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(null)}
+                            className="px-2 py-1 bg-gray-200 text-gray-700 text-[10px] rounded hover:bg-gray-300 cursor-pointer"
+                          >
+                            Nu
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(contract.id!)}
+                          className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors cursor-pointer"
+                          title="Șterge contractul"
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      ))}
+                  </div>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+};
+
+export const GeneratedContractsView: React.FC<GeneratedContractsViewProps> = ({
+  contracts,
+  agencyName = "",
+  onResumeDraft,
+  onGoToTemplates,
+}) => {
+  const [selectedStatus, setSelectedStatus] = useState<string>("Toate");
+  const [syncing, setSyncing] = useState(false);
+
+  // Sync any newly signed public sessions on mount (deduplicated against StrictMode double-mount)
+  const handleSync = async (silent = false) => {
+    if (silent) {
+      const now = Date.now();
+      if (autoContractSyncInFlight || now - lastAutoContractSyncAt < 3000) {
+        return;
+      }
+      autoContractSyncInFlight = true;
+      lastAutoContractSyncAt = now;
+    }
+    setSyncing(true);
+    try {
+      const res = await contractsService.syncSigningStatuses();
+      if (!silent) {
+        if (res.syncedCount > 0) {
+          toast.success(`S-au actualizat ${res.syncedCount} documente semnate.`);
+        } else {
+          toast.success("Statusurile documentelor sunt la zi.");
+        }
+      }
+    } catch {
+      if (!silent) toast.error("Nu s-au putut verifica statusurile.");
+    } finally {
+      if (silent) {
+        autoContractSyncInFlight = false;
+      }
+      setSyncing(false);
+    }
+  };
+
+  useEffect(() => {
+    handleSync(true);
+  }, []);
+
+  const tabItems = useMemo(() => {
+    const counts: Record<string, number> = {
+      Toate: contracts.length,
+      Draft: 0,
+      Trimis: 0,
+      "Parțial semnat": 0,
+      Semnat: 0,
+    };
+    for (const c of contracts) {
+      if (counts[c.status] !== undefined) counts[c.status]++;
+    }
+    return STATUS_TABS.map((t) => ({
+      id: t.id,
+      label: t.label,
+      count: counts[t.id] ?? 0,
+    }));
+  }, [contracts]);
+
+  const filteredContracts = useMemo(() => {
+    if (selectedStatus === "Toate") return contracts;
+    return contracts.filter((c) => c.status === selectedStatus);
+  }, [contracts, selectedStatus]);
+
+  return (
+    <div className="flex-1 flex flex-col h-full bg-gray-50 overflow-hidden">
+      {/* Top Header Bar matching ContactsView */}
+      <MolPageHeaderBar
+        icon={<FileCheck2 size={16} className="text-[#BE9662] shrink-0" />}
+        title="Documente generate"
+        titleClassName="text-gray-900"
+        totalCount={contracts.length}
+        rightSlot={
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => handleSync(false)}
+              disabled={syncing}
+              className="h-8 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <RefreshCw
+                size={13}
+                className={syncing ? "animate-spin text-[#BE9662]" : "text-gray-500"}
+              />
+              <span>Actualizează statusuri</span>
+            </button>
+          </div>
+        }
+      />
+
+      {/* Submenu status filter tabs matching ContactsView */}
+      <MolPageSubmenuBar surface="transparent">
+        <MolSubmenuTabs
+          tabs={tabItems}
+          activeId={selectedStatus}
+          onSelect={setSelectedStatus}
+          weight="medium"
+          className="flex items-center gap-2"
+        />
+      </MolPageSubmenuBar>
+
+      {/* Table Container matching ContactsView */}
+      <div className="flex-1 overflow-y-auto p-6">
+        <GeneratedContractsTable
+          contracts={filteredContracts}
+          agencyName={agencyName}
+          onResumeDraft={onResumeDraft}
+          onGoToTemplates={onGoToTemplates}
+        />
+      </div>
+    </div>
+  );
+};

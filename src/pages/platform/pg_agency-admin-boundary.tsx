@@ -1,11 +1,11 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { Building, ShieldCheck, ArrowLeft, ArrowRight, Settings, Users, Palette, Info, Bot, CreditCard } from "lucide-react";
+import { ShieldCheck, ArrowRight } from "lucide-react";
 import { useTenantContext } from "../../core/tenancy/ctx_tenant";
 import { CmpAgencyAdminLayout } from "../../ui/agency/cmp_agency-admin-layout";
 
 export const PgAgencyAdminBoundary: React.FC = () => {
-  const { tenant, tenantContext } = useTenantContext();
+  const { tenant } = useTenantContext();
 
   return (
     <CmpAgencyAdminLayout title="Panou Administrare Agenție">

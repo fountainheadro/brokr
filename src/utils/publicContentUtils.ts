@@ -11,11 +11,15 @@
  */
 
 const MODIFIED_CONTENT_STATUSES = new Set([
+  "Disponibile",
+  "Prospectare",
+  "Portofoliu",
+  "Convertite",
+  "Arhivate",
   "ListaMea",
   "Selectate",
   "Lista Mea",
   "Noua",
-  "Prospectare",
   "Colaborare",
   "Vizionare",
   "Ofertare",
@@ -25,9 +29,6 @@ const MODIFIED_CONTENT_STATUSES = new Set([
   "InNegociere",
   "Finalizata",
   "Arhiva",
-  "Calificare",
-  "Matching",
-  "AreInteres",
 ]);
 
 function nonEmptyString(value: unknown): string {
@@ -41,12 +42,12 @@ export function shouldUseModifiedAdContent(lead: Record<string, any> | null | un
   const status = nonEmptyString(lead.status);
   const propId = nonEmptyString(lead.propertyId).toUpperCase();
 
-  // Explicitly transformed into a Property (P123) or Cerere (C123 / R123)
-  if (/^(?:P|C|R)\d+$/i.test(propId)) {
+  // Agency properties (PR1234, PS1234, legacy P1234) always use processed/modified CRM content
+  if (/^(?:PR|PS|P)\d+$/i.test(propId)) {
     return true;
   }
 
-  // Raw shared platform leads that have not been moved into Selectate or Property
+  // Raw shared platform leads in the global pool keep their exact original source ad content
   if (lead.isSharedLead === true && !MODIFIED_CONTENT_STATUSES.has(status)) {
     return false;
   }

@@ -3,7 +3,6 @@ import {
   Database,
   ShieldCheck,
   Play,
-  RotateCw,
   CheckCircle2,
   AlertTriangle,
   AlertCircle,

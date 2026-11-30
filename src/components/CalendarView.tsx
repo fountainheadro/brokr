@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, Suspense } from "react";
+import { lazyWithRetry } from "../utils/lazyWithRetry";
 import {
   Calendar as CalendarIcon,
   ChevronLeft,
@@ -10,8 +11,6 @@ import {
   Compass,
   CalendarDays,
   CalendarRange,
-  Search,
-  X,
 } from "lucide-react";
 import {
   format,
@@ -32,9 +31,17 @@ import {
 } from "date-fns";
 import { ro } from "date-fns/locale";
 import { viewingsService, Viewing } from "../services/viewingsService";
-import { ViewingDetailsModal } from "./ViewingDetailsModal";
 import { Lead } from "../services/leadsService";
 import { Contact } from "../services/contactsService";
+import { AtmInlineSearchInput } from "../ui/atoms/common/atm_inline-search-input";
+import { AtmPrimaryActionButton } from "../ui/atoms/common/atm_primary-action-button";
+import { MolPageHeaderBar } from "../ui/molecules/common/mol_page-header-bar";
+import { MolPageSubmenuBar } from "../ui/molecules/common/mol_page-submenu-bar";
+import { MolSubmenuTabs } from "../ui/molecules/common/mol_submenu-tabs";
+
+const ViewingDetailsModal = lazyWithRetry(() =>
+  import("./ViewingDetailsModal").then((m) => ({ default: m.ViewingDetailsModal }))
+);
 
 export type CalendarViewMode = "month" | "week" | "day";
 
@@ -55,6 +62,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   const [search, setSearch] = useState("");
   const [selectedViewing, setSelectedViewing] = useState<Viewing | null>(null);
   const [isViewingDetailsOpen, setIsViewingDetailsOpen] = useState(false);
+  const [viewingDetailsReady, setViewingDetailsReady] = useState(false);
 
   // Subscribe to all viewings / activities while mounted
   useEffect(() => {
@@ -109,15 +117,36 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   const handleActivityClick = (viewing: Viewing, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
     setSelectedViewing(viewing);
+    setViewingDetailsReady(true);
     setIsViewingDetailsOpen(true);
   };
 
-  // Helper to get lead / property info
+  // O(1) lookup maps for leads and contacts to avoid repeated linear scans per calendar event
+  const leadsByKey = useMemo(() => {
+    const map = new Map<string, Lead>();
+    for (const lead of leads) {
+      if (lead.id) map.set(lead.id, lead);
+      if (lead.propertyId) map.set(lead.propertyId, lead);
+    }
+    return map;
+  }, [leads]);
+
+  const contactsByFullName = useMemo(() => {
+    const map = new Map<string, Contact>();
+    for (const contact of contacts) {
+      const fullName = `${contact.firstName || ""} ${contact.lastName || ""}`.trim();
+      if (fullName && !map.has(fullName)) {
+        map.set(fullName, contact);
+      }
+    }
+    return map;
+  }, [contacts]);
+
+  // Helper to resolve lead / property / contact metadata in O(1)
   const getViewingMeta = (viewing: Viewing) => {
-    const lead = leads.find((l) => l.id === viewing.propertyId || l.propertyId === viewing.propertyId);
-    const contact = contacts.find(
-      (c) => `${c.firstName || ""} ${c.lastName || ""}`.trim() === viewing.contactName?.trim()
-    );
+    const lead = viewing.propertyId ? leadsByKey.get(viewing.propertyId) : undefined;
+    const contactKey = viewing.contactName?.trim() || "";
+    const contact = contactKey ? contactsByFullName.get(contactKey) : undefined;
     const loc = lead?.extractedData?.crmData?.detaliiGenerale?.localizare;
     const address = loc ? `${loc.strada || ""} ${loc.numar || ""}`.trim() : lead?.zone || "";
     const propertyId = lead?.propertyId || viewing.propertyId || "";
@@ -130,6 +159,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
     return viewings.filter((v) => {
       const { address, propertyId } = getViewingMeta(v);
       return (
+        (v.activityId || "").toLowerCase().includes(q) ||
         (v.contactName || "").toLowerCase().includes(q) ||
         (v.agentName || "").toLowerCase().includes(q) ||
         (v.hour || "").toLowerCase().includes(q) ||
@@ -138,7 +168,16 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
         propertyId.toLowerCase().includes(q)
       );
     });
-  }, [viewings, search, leads, contacts]);
+  }, [viewings, search, leadsByKey, contactsByFullName]);
+
+  const viewModeTabs = useMemo(
+    () => [
+      { id: "month" as CalendarViewMode, label: "Lună", icon: <CalendarDays size={13} /> },
+      { id: "week" as CalendarViewMode, label: "Săptămână", icon: <CalendarRange size={13} /> },
+      { id: "day" as CalendarViewMode, label: "Zi", icon: <Clock size={13} /> },
+    ],
+    []
+  );
 
   // Render Month View
   const renderMonthView = () => {
@@ -324,11 +363,18 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                               <Clock size={10} />
                               {viewing.hour}
                             </span>
-                            {propertyId && (
-                              <span className="text-[9px] font-sans tabular-nums font-normal px-1 rounded bg-[#051D35]/5 text-[#051D35] border border-[#051D35]/15">
-                                #{propertyId}
-                              </span>
-                            )}
+                            <div className="flex items-center gap-1">
+                              {viewing.activityId && (
+                                <span className="text-[9px] font-sans tabular-nums font-normal px-1 rounded bg-[#BE9662]/10 text-[#051D35] border border-[#BE9662]/25">
+                                  #{viewing.activityId}
+                                </span>
+                              )}
+                              {propertyId && (
+                                <span className="text-[9px] font-sans tabular-nums font-normal px-1 rounded bg-[#051D35]/5 text-[#051D35] border border-[#051D35]/15">
+                                  #{propertyId}
+                                </span>
+                              )}
+                            </div>
                           </div>
 
                           <h4 className="font-title text-[11px] font-semibold text-gray-900 leading-tight group-hover:text-[#051D35] truncate">
@@ -494,6 +540,11 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                                     <span className="text-[10px] font-sans tabular-nums px-2 py-1 rounded bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30 font-normal leading-none">
                                       {viewing.hour}
                                     </span>
+                                    {viewing.activityId && (
+                                      <span className="text-[10px] font-sans tabular-nums px-2 py-1 rounded bg-[#BE9662]/10 text-[#051D35] border border-[#BE9662]/25 font-normal leading-none">
+                                        #{viewing.activityId}
+                                      </span>
+                                    )}
                                     {propertyId && (
                                       <span className="text-[10px] font-sans tabular-nums px-2 py-1 rounded bg-[#051D35]/5 text-[#051D35] border border-[#051D35]/15 font-normal leading-none">
                                         #{propertyId}
@@ -558,100 +609,36 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   return (
     <div className="flex-1 flex flex-col h-full bg-gray-50 overflow-hidden">
       {/* Top Header / Action Bar (matching Cereri / Proprietati / Contacte / Personal) */}
-      <div className="bg-white border-b border-gray-200 shrink-0 h-[42px] min-h-[42px] max-h-[42px] box-border px-6 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <CalendarIcon size={16} className="text-[#BE9662] shrink-0" />
-          <div className="flex items-center gap-2 min-w-0">
-            <h2 className="font-title text-[15px] font-semibold tracking-tight text-[#051D35] truncate leading-tight">
-              Calendar
-            </h2>
-            <span className="text-[11px] font-normal text-gray-500 bg-gray-100 px-2 py-0.5 rounded tabular-nums leading-none shrink-0">
-              {viewings.length} total
-            </span>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-3">
-          {/* Quick Search */}
-          <div className="relative w-56 sm:w-64">
-            <Search
-              size={14}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
-            />
-            <input
-              type="text"
+      <MolPageHeaderBar
+        icon={<CalendarIcon size={16} className="text-[#BE9662] shrink-0" />}
+        title="Calendar"
+        totalCount={viewings.length}
+        rightSlot={
+          <div className="flex items-center gap-3">
+            <AtmInlineSearchInput
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={setSearch}
               placeholder="Caută după client, ID (#P...), zonă, agent..."
-              className="w-full h-8 pl-9 pr-7 text-xs font-normal bg-gray-50 border border-gray-200 rounded-md placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-gray-400 transition-colors font-sans"
+              clearable
+              clearTitle="Șterge căutarea"
             />
-            {search && (
-              <button
-                type="button"
-                onClick={() => setSearch("")}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
-                title="Șterge căutarea"
-              >
-                <X size={12} />
-              </button>
-            )}
+            <AtmPrimaryActionButton
+              label="Adaugă Activitate"
+              onClick={() => onAddActivityClick?.(format(currentDate, "yyyy-MM-dd"))}
+            />
           </div>
-
-          {/* Add Activity Button */}
-          <button
-            type="button"
-            onClick={() => onAddActivityClick?.(format(currentDate, "yyyy-MM-dd"))}
-            className="h-8 px-3 flex items-center gap-2 text-xs font-semibold bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md transition-colors cursor-pointer shrink-0 shadow-xs"
-          >
-            <Plus size={14} className="text-[#BE9662]" />
-            <span>Adaugă Activitate</span>
-          </button>
-        </div>
-      </div>
+        }
+      />
 
       {/* Sub-header Filter Tabs & Date Navigation */}
-      <div className="bg-transparent border-b border-gray-200 shrink-0 px-6 h-[42px] min-h-[42px] max-h-[42px] box-border flex items-center justify-between gap-4 overflow-x-auto no-scrollbar">
+      <MolPageSubmenuBar surface="transparent">
         {/* Left: View mode tabs */}
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => setViewMode("month")}
-            className={`h-7 px-3 flex items-center gap-2 text-xs rounded-md transition-colors whitespace-nowrap cursor-pointer ${
-              viewMode === "month"
-                ? "bg-[#051D35] text-white font-semibold shadow-xs"
-                : "text-gray-600 hover:text-[#051D35] hover:bg-gray-100 font-semibold"
-            }`}
-          >
-            <CalendarDays size={13} />
-            <span>Lună</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setViewMode("week")}
-            className={`h-7 px-3 flex items-center gap-2 text-xs rounded-md transition-colors whitespace-nowrap cursor-pointer ${
-              viewMode === "week"
-                ? "bg-[#051D35] text-white font-semibold shadow-xs"
-                : "text-gray-600 hover:text-[#051D35] hover:bg-gray-100 font-semibold"
-            }`}
-          >
-            <CalendarRange size={13} />
-            <span>Săptămână</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setViewMode("day")}
-            className={`h-7 px-3 flex items-center gap-2 text-xs rounded-md transition-colors whitespace-nowrap cursor-pointer ${
-              viewMode === "day"
-                ? "bg-[#051D35] text-white font-semibold shadow-xs"
-                : "text-gray-600 hover:text-[#051D35] hover:bg-gray-100 font-semibold"
-            }`}
-          >
-            <Clock size={13} />
-            <span>Zi</span>
-          </button>
-        </div>
+        <MolSubmenuTabs<CalendarViewMode>
+          tabs={viewModeTabs}
+          activeId={viewMode}
+          onSelect={setViewMode}
+          className="flex items-center gap-2 shrink-0"
+        />
 
         {/* Right: Period Navigation */}
         <div className="flex items-center gap-2 shrink-0">
@@ -687,7 +674,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             </button>
           </div>
         </div>
-      </div>
+      </MolPageSubmenuBar>
 
       {/* Main Calendar Canvas */}
       <div className="flex-1 overflow-hidden p-6 min-h-0 flex flex-col">
@@ -698,12 +685,16 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
         </div>
       </div>
 
-      {/* Activity / Viewing Details Modal */}
-      <ViewingDetailsModal
-        isOpen={isViewingDetailsOpen}
-        onClose={() => setIsViewingDetailsOpen(false)}
-        viewing={selectedViewing}
-      />
+      {/* Activity / Viewing Details Modal (lazy-loaded on first open) */}
+      {viewingDetailsReady && (
+        <Suspense fallback={null}>
+          <ViewingDetailsModal
+            isOpen={isViewingDetailsOpen}
+            onClose={() => setIsViewingDetailsOpen(false)}
+            viewing={selectedViewing}
+          />
+        </Suspense>
+      )}
     </div>
   );
 };

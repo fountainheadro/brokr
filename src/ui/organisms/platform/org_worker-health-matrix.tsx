@@ -148,15 +148,15 @@ export const OrgWorkerHealthMatrix: React.FC<OrgWorkerHealthMatrixProps> = ({
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border-collapse">
+            <table className="w-full table-auto text-left text-xs border-collapse">
               <thead>
                 <tr className="border-b border-slate-200 text-[10px] uppercase tracking-wider text-slate-500 font-semibold">
                   <th className="py-2.5 px-4">Eveniment / ID</th>
-                  <th className="py-2.5 px-4">Agenție</th>
-                  <th className="py-2.5 px-4 text-right">Încercări</th>
+                  <th className="py-2.5 px-4 whitespace-nowrap w-[1%]">Agenție</th>
+                  <th className="py-2.5 px-4 text-right whitespace-nowrap w-[1%]">Încercări</th>
                   <th className="py-2.5 px-4">Ultima Eroare</th>
-                  <th className="py-2.5 px-4">Actualizat</th>
-                  <th className="py-2.5 px-4 text-right">Acțiune</th>
+                  <th className="py-2.5 px-4 whitespace-nowrap w-[1%]">Actualizat</th>
+                  <th className="py-2.5 px-4 text-right whitespace-nowrap w-[1%]">Acțiune</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -165,28 +165,32 @@ export const OrgWorkerHealthMatrix: React.FC<OrgWorkerHealthMatrixProps> = ({
                   return (
                     <tr key={evt.id} className="hover:bg-slate-50/70">
                       <td className="py-2.5 px-4">
-                        <div className="font-medium text-[#051D35]">{evt.eventType}</div>
-                        <div className="text-[11px] font-mono text-slate-400">{evt.id}</div>
+                        <div className="max-w-[220px]">
+                          <div className="font-medium text-[#051D35] truncate" title={evt.eventType}>{evt.eventType}</div>
+                          <div className="text-[11px] font-mono text-slate-400 truncate" title={evt.id}>{evt.id}</div>
+                        </div>
                       </td>
-                      <td className="py-2.5 px-4 font-mono text-[11px] text-slate-700">{evt.tenantId}</td>
-                      <td className="py-2.5 px-4 text-right font-mono tabular-nums text-slate-700">
+                      <td className="py-2.5 px-4 font-mono text-[11px] text-slate-700 whitespace-nowrap w-[1%]">{evt.tenantId}</td>
+                      <td className="py-2.5 px-4 text-right font-mono tabular-nums text-slate-700 whitespace-nowrap w-[1%]">
                         {evt.attempts}/{evt.maxAttempts}
                       </td>
-                      <td className="py-2.5 px-4 max-w-xs">
-                        <div className="text-rose-700 truncate" title={evt.lastError || ""}>
-                          {evt.lastError || "Eroare necunoscută"}
-                        </div>
-                        {evt.lastErrorKind && (
-                          <div className="text-[10px] font-mono text-slate-400">
-                            {evt.lastErrorKind}
-                            {evt.replayCount > 0 ? ` · reluat ${evt.replayCount}×` : ""}
+                      <td className="py-2.5 px-4">
+                        <div className="max-w-[260px]">
+                          <div className={evt.lastErrorKind ? "text-rose-700 truncate" : "text-rose-700 table-cell-clamp"} title={evt.lastError || ""}>
+                            {evt.lastError || "Eroare necunoscută"}
                           </div>
-                        )}
+                          {evt.lastErrorKind && (
+                            <div className="text-[10px] font-mono text-slate-400 truncate">
+                              {evt.lastErrorKind}
+                              {evt.replayCount > 0 ? ` · reluat ${evt.replayCount}×` : ""}
+                            </div>
+                          )}
+                        </div>
                       </td>
-                      <td className="py-2.5 px-4 font-mono tabular-nums text-[11px] text-slate-500">
+                      <td className="py-2.5 px-4 font-mono tabular-nums text-[11px] text-slate-500 whitespace-nowrap w-[1%]">
                         {formatShortTime(evt.updatedAt)}
                       </td>
-                      <td className="py-2.5 px-4 text-right">
+                      <td className="py-2.5 px-4 text-right whitespace-nowrap w-[1%] table-cell-actions">
                         <button
                           type="button"
                           disabled={isReplaying}
@@ -227,23 +231,27 @@ export const OrgWorkerHealthMatrix: React.FC<OrgWorkerHealthMatrixProps> = ({
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border-collapse">
+            <table className="w-full table-auto text-left text-xs border-collapse">
               <thead>
                 <tr className="border-b border-slate-200 text-[10px] uppercase tracking-wider text-slate-500 font-semibold">
                   <th className="py-2.5 px-4">Job</th>
-                  <th className="py-2.5 px-4">Trigger</th>
-                  <th className="py-2.5 px-4">Status</th>
-                  <th className="py-2.5 px-4 text-right">Procesate</th>
-                  <th className="py-2.5 px-4 text-right">Durată</th>
-                  <th className="py-2.5 px-4">Pornit</th>
+                  <th className="py-2.5 px-4 whitespace-nowrap w-[1%]">Trigger</th>
+                  <th className="py-2.5 px-4 whitespace-nowrap w-[1%]">Status</th>
+                  <th className="py-2.5 px-4 text-right whitespace-nowrap w-[1%]">Procesate</th>
+                  <th className="py-2.5 px-4 text-right whitespace-nowrap w-[1%]">Durată</th>
+                  <th className="py-2.5 px-4 whitespace-nowrap w-[1%]">Pornit</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {recentRuns.slice(0, 12).map((run) => (
                   <tr key={run.id} className="hover:bg-slate-50/70">
-                    <td className="py-2 px-4 font-mono text-[11px] text-[#051D35]">{run.jobName}</td>
-                    <td className="py-2 px-4 text-[11px] text-slate-600">{run.triggeredBy}</td>
-                    <td className="py-2 px-4 text-[11px]">
+                    <td className="py-2 px-4 font-mono text-[11px] text-[#051D35]">
+                      <div className="table-cell-clamp max-w-[240px]" title={run.jobName}>
+                        {run.jobName}
+                      </div>
+                    </td>
+                    <td className="py-2 px-4 text-[11px] text-slate-600 whitespace-nowrap w-[1%]">{run.triggeredBy}</td>
+                    <td className="py-2 px-4 text-[11px] whitespace-nowrap w-[1%]">
                       <span
                         className={
                           run.status === "completed"
@@ -256,13 +264,13 @@ export const OrgWorkerHealthMatrix: React.FC<OrgWorkerHealthMatrixProps> = ({
                         {run.status}
                       </span>
                     </td>
-                    <td className="py-2 px-4 text-right font-mono tabular-nums text-slate-700">
+                    <td className="py-2 px-4 text-right font-mono tabular-nums text-slate-700 whitespace-nowrap w-[1%]">
                       {run.processedCount ?? 0}
                     </td>
-                    <td className="py-2 px-4 text-right font-mono tabular-nums text-slate-600">
+                    <td className="py-2 px-4 text-right font-mono tabular-nums text-slate-600 whitespace-nowrap w-[1%]">
                       {run.durationMs !== null && run.durationMs !== undefined ? `${run.durationMs} ms` : "—"}
                     </td>
-                    <td className="py-2 px-4 font-mono tabular-nums text-[11px] text-slate-500">
+                    <td className="py-2 px-4 font-mono tabular-nums text-[11px] text-slate-500 whitespace-nowrap w-[1%]">
                       {formatShortTime(run.startedAt)}
                     </td>
                   </tr>

@@ -9,7 +9,12 @@ import {
 import { automationSettingsService } from './automationSettingsService';
 import { buildTitleFromAutomationRule } from '../utils/titleAutomationEngine';
 import { platformAutoCrawlService } from './platformAutoCrawlService';
-import { isAgencyLeadId, isDailyLeadId } from '../utils/leadIdUtils';
+import {
+  isAgencyLeadId,
+  isAgencyPropertyId,
+  isDailyLeadId,
+  resolveLeadOrPropertyEntityType,
+} from '../utils/leadIdUtils';
 import { deletePublicShareSnapshot, publishPublicShareSnapshot } from './publicShareService';
 import type {
   CanonicalPropertySpecs,
@@ -18,78 +23,121 @@ import type {
 
 export { toCanonicalLeadStatus, toDisplayLeadStatus, type CanonicalLeadStatus };
 
-export type LeadStatus = 
+export type LeadStatus =
+  | 'Disponibile'
+  | 'Prospectare'
+  | 'Portofoliu'
+  | 'Convertite'
+  | 'Pierdute'
+  | 'Arhivate'
+  | 'Nou'
+  | 'Calificat'
+  | 'InLucru'
+  | 'Convertit'
+  | 'Pierdut'
+  | 'Inactiv'
   | 'Noi'
   | 'ListaMea'
-  | 'Pierdute'
-  | 'Nevalidata' 
-  | 'Calificata' 
-  | 'Activa' 
-  | 'InNegociere' 
-  | 'Finalizata' 
-  | 'Arhiva' 
-  | 'Sterse' 
-  | 'AreInteres' 
-  | 'Noua' 
-  | 'Prospectare'
+  | 'Nevalidata'
+  | 'Calificata'
+  | 'Activa'
+  | 'InNegociere'
+  | 'Finalizata'
+  | 'Arhiva'
+  | 'Sterse'
+  | 'Noua'
   | 'Colaborare'
-  | 'Calificare' 
-  | 'Matching' 
-  | 'Vizionare' 
-  | 'Ofertare' 
-  | 'Antecontract' 
+  | 'Vizionare'
+  | 'Ofertare'
+  | 'Antecontract'
   | 'Contract';
 
-export const LEADS_STATUSES: LeadStatus[] = [
-  'Noi',
-  'ListaMea',
-  'Pierdute'
+export type PropertyStage =
+  | 'Disponibile'
+  | 'Prospectare'
+  | 'Portofoliu'
+  | 'Convertite'
+  | 'Pierdute'
+  | 'Arhivate';
+export type PropertyCategory = 'Inchiriere' | 'Vanzare';
+export type LeadCategory = 'Inchiriere' | 'Cumparare';
+export type LeadPipelineStatus =
+  | 'Nou'
+  | 'Calificat'
+  | 'InLucru'
+  | 'Convertit'
+  | 'Pierdut'
+  | 'Inactiv';
+
+export const PROPRIETATI_STATUSES: PropertyStage[] = [
+  'Disponibile',
+  'Prospectare',
+  'Portofoliu',
+  'Convertite',
+  'Pierdute',
+  'Arhivate',
 ];
 
-export const PROPRIETATI_STATUSES: LeadStatus[] = [
-  'Noua',
-  'Prospectare',
+export const LEAD_PIPELINE_STATUSES: Array<{ id: LeadPipelineStatus; label: string }> = [
+  { id: 'Nou', label: 'Noi' },
+  { id: 'Calificat', label: 'Calificate' },
+  { id: 'InLucru', label: 'În lucru' },
+  { id: 'Convertit', label: 'Convertite' },
+  { id: 'Pierdut', label: 'Pierdute' },
+  { id: 'Inactiv', label: 'Inactive' },
+];
+
+const LEAD_PIPELINE_STATUS_SET = new Set<string>(LEAD_PIPELINE_STATUSES.map((s) => s.id));
+
+const LEGACY_PROPERTY_PORTFOLIO_STATUSES = new Set<string>([
+  'Portofoliu',
+  'Activa',
   'Colaborare',
   'Vizionare',
   'Ofertare',
   'Antecontract',
-  'Contract'
-];
+  'Contract',
+  'InNegociere',
+  'Finalizata',
+]);
 
-export const CERERI_STATUSES: LeadStatus[] = [
+const LEGACY_PROPERTY_AVAILABLE_STATUSES = new Set<string>([
+  'Disponibile',
   'Noua',
+]);
+
+const LEGACY_PROPERTY_ARCHIVED_STATUSES = new Set<string>([
+  'Arhivate',
+  'Arhiva',
+]);
+
+const LEGACY_REMOVED_CERERE_STATUSES = new Set<string>([
+  'AreInteres',
   'Calificare',
   'Matching',
-  'Vizionare',
-  'Ofertare',
-  'Antecontract',
-  'Contract'
-];
+]);
 
-export const isCerereLead = (l?: { status?: string; title?: string; notes?: string; propertyId?: string } | null): boolean => {
+function isLegacyCerereRecord(l?: { status?: string; title?: string; propertyId?: string } | null): boolean {
   if (!l) return false;
-  if (l.propertyId && (l.propertyId.startsWith('P') || l.propertyId.startsWith('L') || isDailyLeadId(l.propertyId))) return false;
-  if (l.propertyId && (l.propertyId.startsWith('R') || l.propertyId.startsWith('C'))) return true;
-  if (l.status === 'Noi' || l.status === 'ListaMea' || l.status === 'Pierdute' || l.status === 'Nevalidata' || l.status === 'Calificata') return false;
-  if (l.title && l.title.toLowerCase().startsWith('cerere')) return true;
-  if (l.status === 'AreInteres' || l.status === 'Calificare' || l.status === 'Matching') return true;
-  if (l.notes && (l.notes.toLowerCase().includes('cerințe cerere') || l.notes.toLowerCase().includes('cerere:'))) return true;
+  const code = String(l.propertyId || '').trim().toUpperCase();
+  if (code.startsWith('R') || code.startsWith('C')) return true;
+  if (l.status && LEGACY_REMOVED_CERERE_STATUSES.has(l.status)) return true;
+  if (l.title && l.title.trim().toLowerCase().startsWith('cerere')) return true;
   return false;
-};
-
-export const isUnprocessedLead = (l?: Partial<Lead> | null): boolean => {
-  if (!l || isCerereLead(l)) return false;
-  if (l.status === 'Pierdute' || l.status === 'Sterse') return false;
-  if (l.status === 'Noi' || l.status === 'Nevalidata' || l.status === 'Calificata') return true;
-  if (l.status === 'ListaMea' && isDailyLeadId(l.propertyId)) return true;
-  return false;
-};
+}
 
 export const mapStatus = (status: string): LeadStatus => {
+  if (status === 'Disponibile' || status === 'Publicare') return 'Disponibile';
+  if (status === 'Prospectare') return 'Prospectare';
+  if (status === 'Portofoliu') return 'Portofoliu';
+  if (status === 'Convertite') return 'Convertite';
+  if (status === 'Pierdute') return 'Pierdute';
+  if (status === 'Arhivate') return 'Arhivate';
+  if (status === 'Nou' || status === 'Calificat' || status === 'InLucru' || status === 'Convertit' || status === 'Pierdut' || status === 'Inactiv') {
+    return status;
+  }
   if (status === 'Lead-uri' || status === 'Intrata' || status === 'Nevalidate' || status === 'Nevalidata' || status === 'Listate' || status === 'Lista Piata') return 'Noi';
   if (status === 'Lista Mea' || status === 'ListaMea' || status === 'Selectate') return 'ListaMea';
-  if (status === 'Publicare') return 'Noua';
-  if (status === 'Cerere') return 'Noua';
   return (toDisplayLeadStatus(status) || status) as LeadStatus;
 };
 
@@ -106,12 +154,6 @@ export const getLeadRole = (lead: Partial<Lead> | null | undefined): LeadRole =>
     if (norm.includes('cumparator') || norm === 'buyer') return 'Cumparator';
   }
 
-  // If Cerere
-  if (isCerereLead(lead)) {
-    const isRent = String(lead.transactionType || '').toLowerCase().includes('inchiri');
-    return isRent ? 'Chirias' : 'Cumparator';
-  }
-
   // Check text hints in title or notes
   const textCombo = `${lead.title || ''} ${lead.notes || ''}`.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   if (textCombo.includes('chirias') || textCombo.includes('caut chirie') || textCombo.includes('caut apartament de inchiriat') || textCombo.includes('chirie client')) {
@@ -121,8 +163,105 @@ export const getLeadRole = (lead: Partial<Lead> | null | undefined): LeadRole =>
     return 'Cumparator';
   }
 
-  // Default for property leads (scraped ads, owners)
+  // Default for property records (scraped ads, owners)
   return 'Proprietar';
+};
+
+export const isPropertyRecord = (l?: Partial<Lead> | null): boolean => {
+  if (!l) return false;
+  if (l.status === 'Sterse' || l.isSharedLead) return false;
+  if (isLegacyCerereRecord(l)) return false;
+
+  const explicitType = String(l.leadType || '').toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  if (explicitType.includes('chirias') || explicitType.includes('cumparator')) {
+    return false;
+  }
+
+  const code = String(l.propertyId || '').trim().toUpperCase();
+  if (isAgencyLeadId(code)) return false;
+  if (isAgencyPropertyId(code)) return true;
+
+  const status = String(l.status || '');
+  if (LEAD_PIPELINE_STATUS_SET.has(status)) {
+    return false;
+  }
+
+  if (
+    status === 'Disponibile' ||
+    status === 'Prospectare' ||
+    status === 'Convertite' ||
+    LEGACY_PROPERTY_PORTFOLIO_STATUSES.has(status) ||
+    LEGACY_PROPERTY_AVAILABLE_STATUSES.has(status) ||
+    LEGACY_PROPERTY_ARCHIVED_STATUSES.has(status)
+  ) {
+    return true;
+  }
+
+  if (isDailyLeadId(code)) return false;
+
+  return getLeadRole(l) === 'Proprietar';
+};
+
+export const isClientLeadRecord = (l?: Partial<Lead> | null): boolean => {
+  if (!l) return false;
+  if (l.status === 'Sterse' || l.isSharedLead) return false;
+  if (isLegacyCerereRecord(l)) return false;
+  return !isPropertyRecord(l);
+};
+
+export const getPropertyStage = (l?: Partial<Lead> | null): PropertyStage => {
+  const status = String(l?.status || '');
+  if (status === 'Convertite' || status === 'Convertit') return 'Convertite';
+  if (status === 'Pierdute' || status === 'Pierdut') return 'Pierdute';
+  if (LEGACY_PROPERTY_ARCHIVED_STATUSES.has(status)) return 'Arhivate';
+  if (status === 'Prospectare') return 'Prospectare';
+  if (LEGACY_PROPERTY_PORTFOLIO_STATUSES.has(status)) return 'Portofoliu';
+  return 'Disponibile';
+};
+
+export const getPropertyCategory = (l?: Partial<Lead> | null): PropertyCategory => {
+  const txRaw =
+    l?.transactionType ||
+    l?.extractedData?.crmData?.detaliiGenerale?.tranzactie ||
+    '';
+  const txNorm = String(txRaw)
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+  return txNorm.includes('inchir') ? 'Inchiriere' : 'Vanzare';
+};
+
+export const getLeadCategory = (l?: Partial<Lead> | null): LeadCategory => {
+  const role = getLeadRole(l);
+  if (role === 'Chirias') return 'Inchiriere';
+  if (role === 'Cumparator') return 'Cumparare';
+  const txNorm = String(l?.transactionType || '')
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+  return txNorm.includes('inchir') ? 'Inchiriere' : 'Cumparare';
+};
+
+export const getLeadPipelineStatus = (l?: Partial<Lead> | null): LeadPipelineStatus => {
+  const status = String(l?.status || '').trim();
+  if (status === 'Calificat' || status === 'Calificata' || status === 'Calificate') return 'Calificat';
+  if (status === 'InLucru' || status === 'În lucru' || status === 'In lucru') return 'InLucru';
+  if (status === 'Convertit' || status === 'Convertite') return 'Convertit';
+  if (status === 'Pierdut' || status === 'Pierdute') return 'Pierdut';
+  if (status === 'Inactiv' || status === 'Inactive' || status === 'Arhiva' || status === 'Arhivate') return 'Inactiv';
+  return 'Nou';
+};
+
+export const getLeadPipelineStatusLabel = (status: LeadPipelineStatus): string => {
+  return LEAD_PIPELINE_STATUSES.find((item) => item.id === status)?.label || status;
+};
+
+export const getRecordStatusDisplayLabel = (l?: Partial<Lead> | null): string => {
+  if (!l) return '';
+  if (isPropertyRecord(l)) {
+    return getPropertyStage(l);
+  }
+  return getLeadPipelineStatusLabel(getLeadPipelineStatus(l));
 };
 
 export interface PropertyCriteriaData {
@@ -182,11 +321,45 @@ export interface PropertyCriteriaData {
   balcoaneTeraseLogii: string[];
   utilitati: string[];
   serviciiImobil: string[];
+  selectedContacts?: Array<{ id: string; code: string; name: string; phone?: string }>;
+  agentId?: string;
+  agentCode?: string;
+  agentName?: string;
+  agentRole?: string;
+  agentPhone?: string;
+  agentEmail?: string;
+  interesatiContacts?: Array<{ id: string; code: string; name: string; phone?: string }>;
+  propuseContacts?: Array<{ id: string; code: string; name: string; phone?: string }>;
+  interesatDeProperties?: Array<{ id: string; code: string; title: string; zone?: string; price?: string }>;
+  propuseProperties?: Array<{ id: string; code: string; title: string; zone?: string; price?: string }>;
+  rampeDizabilitati?: string;
+  blocAcces?: string;
+  blocSpatii?: string;
+  blocSpatiiList?: string[];
+  blocDotari?: string;
+  blocDotariList?: string[];
+  blocServicii?: string;
+  blocServiciiList?: string[];
+  imprejurimiEducatie?: string;
+  imprejurimiComert?: string;
+  imprejurimiBenzinarii?: string;
+  imprejurimiSanatate?: string;
+  imprejurimiRelaxare?: string;
+  imprejurimiDivertisment?: string;
+  imprejurimiObiective?: string;
+  propertyCountry?: string;
+  propertyCity?: string;
+  transportTramvaie?: string[];
+  transportAutobuze?: string[];
+  transportTroleibuze?: string[];
+  transportMetrou?: string[];
 }
 
 export interface Lead {
   id?: string;
   propertyId?: string;
+  contactId?: string;
+  contactIds?: string[];
   url: string;
   title: string;
   zone: string;
@@ -243,10 +416,15 @@ export interface Lead {
   frontStradal?: string;
   stareInterior?: string;
   lift?: string;
+  rampeDizabilitati?: string;
   gradina?: string;
   balcoaneTeraseLogii?: string[];
   utilitati?: string[];
   serviciiImobil?: string[];
+  interesatiContactIds?: string[];
+  propuseContactIds?: string[];
+  interesatDePropertyIds?: string[];
+  propusePropertyIds?: string[];
   criteriiFormular?: PropertyCriteriaData;
   coverImage?: string;
   images?: string[];
@@ -257,6 +435,8 @@ export interface Lead {
   createdByUid?: string;
   author?: string;
   agent?: string;
+  agentId?: string;
+  agentCode?: string;
   agentEmail?: string;
   agentUid?: string;
   isSharedLead?: boolean;
@@ -339,15 +519,12 @@ async function updateOrForkSharedLead(leadId: string, patch: Record<string, any>
       }
     }
 
-    const targetStatus = forkPayload.status;
-    if (
-      (targetStatus === 'ListaMea' || targetStatus === 'Pierdute') &&
-      !isAgencyLeadId(forkPayload.propertyId)
-    ) {
+    const currentPropId = String(forkPayload.propertyId || '').trim();
+    if (!currentPropId || isDailyLeadId(currentPropId)) {
       if (shared.propertyId && !forkPayload.sourcePropertyId) {
         forkPayload.sourcePropertyId = shared.propertyId;
       }
-      // Clear daily/non-agency propertyId so the agency tenant store assigns a unique agency #L123 ID.
+      // Clear daily/global ID so the agency tenant store allocates a permanent agency P... ID.
       delete forkPayload.propertyId;
     }
 
@@ -357,31 +534,32 @@ async function updateOrForkSharedLead(leadId: string, patch: Record<string, any>
 
 export const leadsService = {
   addLead: async (leadData: Omit<Lead, 'id' | 'createdAt' | 'updatedAt' | 'lastMovedAt'>) => {
-    const isCerere = isCerereLead(leadData);
-    const isProperty =
-      PROPRIETATI_STATUSES.includes(leadData.status) ||
-      leadData.status === 'Activa' ||
-      leadData.status === 'InNegociere' ||
-      leadData.status === 'Finalizata' ||
-      leadData.status === 'Arhiva';
+    const isProperty = isPropertyRecord(leadData);
+
+    const resolvedStatus: LeadStatus = isProperty
+      ? (!leadData.status || leadData.status === 'Noi' || leadData.status === 'Noua'
+          ? 'Disponibile'
+          : leadData.status)
+      : (leadData.status || 'Nou');
 
     let propertyId = leadData.propertyId;
-    if (!propertyId) {
-      if (isCerere) {
-        propertyId = await entityIdService.getNextId('cerere');
-      } else if (isProperty) {
-        propertyId = await entityIdService.getNextId('property');
-      } else if (leadData.status === 'ListaMea' || leadData.status === 'Pierdute') {
-        propertyId = await entityIdService.getNextId('lead');
-      } else {
-        propertyId = await entityIdService.getNextId('daily_lead');
+    let sourcePropertyId = leadData.sourcePropertyId;
+
+    if (!propertyId || isDailyLeadId(propertyId)) {
+      if (propertyId && isDailyLeadId(propertyId) && !sourcePropertyId) {
+        sourcePropertyId = propertyId;
       }
+      const entityType = resolveLeadOrPropertyEntityType({
+        ...leadData,
+        status: resolvedStatus,
+      });
+      propertyId = await entityIdService.getNextId(entityType);
     }
 
     let finalTitle = leadData.title;
     let finalExtractedData = leadData.extractedData;
     let finalCriteriiFormular = leadData.criteriiFormular;
-    const shouldApplyTitleRule = isProperty || isCerere || leadData.status === 'ListaMea';
+    const shouldApplyTitleRule = isProperty;
     const isManualTitle = Boolean((leadData.extractedData as any)?.titleManuallyEdited);
     const automationSource = (leadData.extractedData as any)?.automationSource;
 
@@ -443,8 +621,10 @@ export const leadsService = {
 
     const created = await crmApiClient.create<Lead>(LEADS_COLLECTION, {
       ...leadData,
+      status: resolvedStatus,
       title: finalTitle,
       ...(finalCriteriiFormular ? { criteriiFormular: finalCriteriiFormular } : {}),
+      ...(sourcePropertyId ? { sourcePropertyId } : {}),
       extractedData: finalExtractedData,
       propertyId,
     });

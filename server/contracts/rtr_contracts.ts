@@ -1,0 +1,1298 @@
+import { Router, Request, Response } from "express";
+import crypto from "crypto";
+import fs from "fs";
+import path from "path";
+import os from "os";
+import axios from "axios";
+import { requireTenantContext } from "../middleware/mw_tenant-context";
+import { createRateLimiter } from "../middleware/mw_rate-limiter";
+import { PersistentStoreService } from "../../src/core/database/svc_persistent-store";
+import { CrmTenantStoreService } from "../../src/core/crm/svc_crm-tenant-store";
+import { TenantResolutionService } from "../../src/core/tenancy/svc_tenant-resolution";
+import { createErrorResponse, createSuccessResponse } from "../../src/core/api/api_response";
+import { AppError } from "../../src/core/errors/app_error";
+import { logger } from "../../src/core/logger/logger";
+import {
+  buildContractPdf,
+  parseDocxBufferToBlocks,
+  type PdfAuditSignerEntry,
+} from "./pdfBuilder";
+import {
+  applyBracketPlaceholders,
+  deriveSignerNameFromFieldValues,
+  extractVariablesFromBlocks,
+  getRequestedDataFieldsForSigner,
+  type ContractBlock,
+  type ContractBlockRun,
+  type ContractPersonType,
+  type ContractSignatureField,
+  type ContractSigner,
+  type ContractSignerMode,
+  type GeneratedContract,
+  type GeneratedContractStatus,
+  type PublicSigningSession,
+  type SignerSlotIndex,
+} from "../../src/types/contracts";
+
+const TOKEN_PATTERN = /^[a-zA-Z0-9_-]{32,128}$/;
+const MAX_DOCX_BASE64_BYTES = 11 * 1024 * 1024; // ~8MB binary
+const MAX_SIGNATURE_DATA_URL_LEN = 420_000;
+
+// In-memory + tmp disk mirror so public signing stays resilient across preview/dev restarts
+const localSessionMap = new Map<string, PublicSigningSession>();
+const SESSION_CACHE_FILE = path.join(os.tmpdir(), "brokr-public-contract-signings.json");
+
+function loadLocalSessionCache() {
+  try {
+    if (fs.existsSync(SESSION_CACHE_FILE)) {
+      const raw = JSON.parse(fs.readFileSync(SESSION_CACHE_FILE, "utf8"));
+      if (raw && typeof raw === "object") {
+        for (const [k, v] of Object.entries(raw)) {
+          if (v && typeof v === "object") {
+            localSessionMap.set(k, v as PublicSigningSession);
+          }
+        }
+      }
+    }
+  } catch {
+    // Ignore cache read errors
+  }
+}
+
+function saveLocalSessionCache() {
+  try {
+    const obj: Record<string, PublicSigningSession> = {};
+    for (const [k, v] of localSessionMap.entries()) {
+      obj[k] = v;
+    }
+    fs.writeFileSync(SESSION_CACHE_FILE, JSON.stringify(obj), "utf8");
+  } catch {
+    // Non-fatal
+  }
+}
+
+loadLocalSessionCache();
+
+function formatBucharestDateTime(date: Date): string {
+  try {
+    const parts = new Intl.DateTimeFormat("ro-RO", {
+      timeZone: "Europe/Bucharest",
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    }).formatToParts(date);
+    const get = (type: string) => parts.find((p) => p.type === type)?.value || "00";
+    return `${get("day")}.${get("month")}.${get("year")} ${get("hour")}:${get("minute")}`;
+  } catch {
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return `${pad(date.getDate())}.${pad(date.getMonth() + 1)}.${date.getFullYear()} ${pad(
+      date.getHours()
+    )}:${pad(date.getMinutes())}`;
+  }
+}
+
+function extractClientIp(req: Request): string {
+  const xff = req.headers["x-forwarded-for"];
+  if (typeof xff === "string" && xff.trim()) {
+    return xff.split(",")[0].trim().slice(0, 120);
+  }
+  if (Array.isArray(xff) && xff.length > 0 && xff[0]) {
+    return String(xff[0]).split(",")[0].trim().slice(0, 120);
+  }
+  const realIp = req.headers["x-real-ip"];
+  if (typeof realIp === "string" && realIp.trim()) {
+    return realIp.trim().slice(0, 120);
+  }
+  const remote = req.socket?.remoteAddress || req.ip || "unknown";
+  return String(remote).replace(/^::ffff:/, "").slice(0, 120);
+}
+
+// --- Minimal Firestore REST value codec for unauthenticated public_contract_signings single-doc ops ---
+function encodeFirestoreValue(val: any): any {
+  if (val === null || val === undefined) return { nullValue: null };
+  if (typeof val === "boolean") return { booleanValue: val };
+  if (typeof val === "number") {
+    if (Number.isInteger(val)) return { integerValue: String(val) };
+    return { doubleValue: val };
+  }
+  if (typeof val === "string") return { stringValue: val };
+  if (Array.isArray(val)) {
+    return {
+      arrayValue: {
+        values: val.filter((v) => v !== undefined).map(encodeFirestoreValue),
+      },
+    };
+  }
+  if (typeof val === "object") {
+    const fields: Record<string, any> = {};
+    for (const [k, v] of Object.entries(val)) {
+      if (v !== undefined) {
+        fields[k] = encodeFirestoreValue(v);
+      }
+    }
+    return { mapValue: { fields } };
+  }
+  return { stringValue: String(val) };
+}
+
+function decodeFirestoreValue(val: any): any {
+  if (!val || typeof val !== "object") return null;
+  if ("nullValue" in val) return null;
+  if ("booleanValue" in val) return Boolean(val.booleanValue);
+  if ("integerValue" in val) return Number(val.integerValue);
+  if ("doubleValue" in val) return Number(val.doubleValue);
+  if ("stringValue" in val) return String(val.stringValue);
+  if ("timestampValue" in val) return String(val.timestampValue);
+  if ("arrayValue" in val) {
+    const values = val.arrayValue?.values;
+    return Array.isArray(values) ? values.map(decodeFirestoreValue) : [];
+  }
+  if ("mapValue" in val) {
+    const out: Record<string, any> = {};
+    const fields = val.mapValue?.fields || {};
+    for (const [k, v] of Object.entries(fields)) {
+      out[k] = decodeFirestoreValue(v);
+    }
+    return out;
+  }
+  return null;
+}
+
+function decodeFirestoreDoc(doc: any): Record<string, any> | null {
+  if (!doc || !doc.fields) return null;
+  const out: Record<string, any> = {};
+  for (const [k, v] of Object.entries(doc.fields)) {
+    out[k] = decodeFirestoreValue(v);
+  }
+  return out;
+}
+
+function getPublicSigningRestUrl(token: string): string {
+  const { projectId, databaseId } = PersistentStoreService.getFirebaseTarget();
+  const dbEnc = encodeURIComponent(databaseId || "(default)");
+  const tokEnc = encodeURIComponent(token);
+  return `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
+    projectId
+  )}/databases/${dbEnc}/documents/public_contract_signings/${tokEnc}`;
+}
+
+async function readPublicSigningSession(token: string): Promise<PublicSigningSession | null> {
+  // 1. Direct Firestore REST single-doc GET (with request bearer token if authenticated, or public rule access)
+  try {
+    const reqAuth = PersistentStoreService.getRequestAuth();
+    const headers: Record<string, string> = {};
+    if (reqAuth?.bearerToken) {
+      headers.Authorization = `Bearer ${reqAuth.bearerToken}`;
+    } else if (PersistentStoreService.isRemoteFirestoreConfigured()) {
+      const gcpToken = await PersistentStoreService.getGoogleAccessToken().catch(() => null);
+      if (gcpToken) headers.Authorization = `Bearer ${gcpToken}`;
+    }
+    const resp = await axios.get(getPublicSigningRestUrl(token), { headers, timeout: 6000 });
+    const decoded = decodeFirestoreDoc(resp.data) as PublicSigningSession | null;
+    if (decoded && decoded.token === token) {
+      localSessionMap.set(token, decoded);
+      saveLocalSessionCache();
+      return decoded;
+    }
+  } catch {
+    // Fallback to local mirror cache
+  }
+
+  return localSessionMap.get(token) || null;
+}
+
+async function writePublicSigningSession(
+  token: string,
+  session: PublicSigningSession,
+  mode: "create" | "public_sign" | "auth_update"
+): Promise<void> {
+  localSessionMap.set(token, session);
+  saveLocalSessionCache();
+
+  // 1. If authenticated / ADC is available, use PersistentStoreService.setAsync directly
+  if (PersistentStoreService.isRemoteFirestoreConfigured()) {
+    try {
+      await PersistentStoreService.setAsync("public_contract_signings", token, session as any);
+      return;
+    } catch {
+      // Fallback to REST if public_sign
+    }
+  }
+
+  // 2. Unauthenticated public_sign transition: PATCH public_contract_signings/{token} directly via Firestore REST
+  if (mode === "public_sign") {
+    try {
+      const fields: Record<string, any> = {};
+      for (const [k, v] of Object.entries(session)) {
+        if (v !== undefined) {
+          fields[k] = encodeFirestoreValue(v);
+        }
+      }
+      await axios.patch(getPublicSigningRestUrl(token), { fields }, { timeout: 8000 });
+    } catch (err: any) {
+      // Local mirror cache still holds the signed session so flow never breaks even if offline
+      console.warn(
+        "[Contracts] Direct Firestore REST patch for public_contract_signings failed:",
+        err?.response?.data?.error?.message || err?.message
+      );
+    }
+  }
+}
+
+function validateSignatureFieldArray(raw: unknown): ContractSignatureField[] {
+  if (!Array.isArray(raw)) return [];
+  const out: ContractSignatureField[] = [];
+  for (const item of raw.slice(0, 20)) {
+    if (!item || typeof item !== "object") continue;
+    const f = item as any;
+    const signerIndex = Math.max(1, Math.min(5, Math.round(Number(f.signerIndex) || 1))) as SignerSlotIndex;
+    out.push({
+      id: String(f.id || `sig-${signerIndex}-${out.length + 1}`).slice(0, 64),
+      signerIndex,
+      label: String(f.label || `Semnatar ${signerIndex}`).trim().slice(0, 100),
+      pageNumber: Math.max(1, Math.min(50, Math.round(Number(f.pageNumber) || 1))),
+      xPct: Math.max(0, Math.min(0.95, Number(f.xPct) || 0.1)),
+      yPct: Math.max(0, Math.min(0.95, Number(f.yPct) || 0.75)),
+      widthPct: Math.max(0.08, Math.min(0.8, Number(f.widthPct) || 0.28)),
+      heightPct: Math.max(0.03, Math.min(0.3, Number(f.heightPct) || 0.08)),
+    });
+  }
+  return out;
+}
+
+function validateBlocksArray(raw: unknown): ContractBlock[] {
+  if (!Array.isArray(raw)) return [];
+  const allowedTypes = new Set(["heading1", "heading2", "paragraph", "listItem"]);
+  return raw
+    .slice(0, 1200)
+    .filter((b) => b && typeof b === "object")
+    .map((b: any) => {
+      let runs: ContractBlockRun[] | undefined;
+      if (Array.isArray(b.runs) && b.runs.length > 0) {
+        runs = b.runs
+          .slice(0, 200)
+          .filter((r: any) => r && typeof r === "object")
+          .map((r: any) => ({
+            text: String(r.text || "").slice(0, 4000),
+            ...(r.bold ? { bold: true } : {}),
+            ...(r.italic ? { italic: true } : {}),
+            ...(r.underline ? { underline: true } : {}),
+          }));
+      }
+      return {
+        type: allowedTypes.has(b.type) ? b.type : "paragraph",
+        text: String(b.text || "").slice(0, 12000),
+        align: b.align === "center" || b.align === "right" ? b.align : "left",
+        ...(runs && runs.length > 0 ? { runs } : {}),
+      };
+    });
+}
+
+function sanitizeFieldValuesMap(raw: unknown): Record<string, string> {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const out: Record<string, string> = {};
+  const entries = Object.entries(raw as Record<string, unknown>).slice(0, 80);
+  for (const [k, v] of entries) {
+    const cleanKey = String(k || "")
+      .trim()
+      .replace(/[^a-zA-Z0-9_]/g, "")
+      .slice(0, 64);
+    if (!cleanKey) continue;
+    if (typeof v === "string") {
+      const cleanVal = v.trim().slice(0, 300);
+      if (cleanVal) {
+        out[cleanKey] = cleanVal;
+      }
+    }
+  }
+  return out;
+}
+
+function isValidPngDataUrl(dataUrl: unknown): dataUrl is string {
+  if (typeof dataUrl !== "string") return false;
+  if (dataUrl.length < 64 || dataUrl.length > MAX_SIGNATURE_DATA_URL_LEN) return false;
+  const match = dataUrl.match(/^data:image\/png;base64,([A-Za-z0-9+/=\s]+)$/);
+  if (!match) return false;
+  const buf = Buffer.from(match[1].replace(/\s+/g, ""), "base64");
+  if (buf.length < 24) return false;
+  return buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47;
+}
+
+function computeContractStatusFromSigners(signers: Array<{ status?: string }>): GeneratedContractStatus {
+  if (!signers || signers.length === 0) return "Trimis";
+  const signedCount = signers.filter((s) => s.status === "signed").length;
+  if (signedCount === 0) return "Trimis";
+  if (signedCount >= signers.length) return "Semnat";
+  return "Parțial semnat";
+}
+
+// ============================================================================
+// 1. Authenticated Agency CRM Contracts Router (/api/contracts)
+// ============================================================================
+export const contractsAuthRouter = Router();
+contractsAuthRouter.use(...requireTenantContext);
+
+/**
+ * POST /api/contracts/parse-docx
+ * Safely parses an uploaded .docx file into structured ContractBlock[], detects {{variables}},
+ * and returns a preview PDF (base64) + exact pageCount for visual signature placement.
+ */
+contractsAuthRouter.post("/parse-docx", async (req: Request, res: Response) => {
+  try {
+    const fileName = String(req.body?.fileName || "document.docx").trim();
+    const fileBase64 = String(req.body?.fileBase64 || "").trim();
+    const title = String(req.body?.title || fileName.replace(/\.docx$/i, "")).trim();
+    const documentType = String(req.body?.documentType || "").trim();
+
+    if (!fileName.toLowerCase().endsWith(".docx")) {
+      res
+        .status(400)
+        .json(createErrorResponse("VALIDATION_ERROR", "Sunt acceptate exclusiv fișiere în format .docx."));
+      return;
+    }
+    if (!fileBase64 || fileBase64.length > MAX_DOCX_BASE64_BYTES) {
+      res
+        .status(400)
+        .json(createErrorResponse("VALIDATION_ERROR", "Fișierul .docx lipsește sau depășește limita de 8 MB."));
+      return;
+    }
+
+    const cleanB64 = fileBase64.replace(/^data:[^;]+;base64,/, "");
+    const buffer = Buffer.from(cleanB64, "base64");
+    const blocks = await parseDocxBufferToBlocks(buffer);
+    const detectedVariables = extractVariablesFromBlocks(blocks);
+
+    const pdf = await buildContractPdf({
+      title: title || "Șablon contract",
+      documentType,
+      blocks,
+      signatureFields: [],
+      showSignaturePlaceholders: false,
+    });
+
+    res.json(
+      createSuccessResponse({
+        fileName,
+        blocks,
+        detectedVariables,
+        pageCount: pdf.contentPageCount,
+        pdfBase64: Buffer.from(pdf.pdfBytes).toString("base64"),
+      })
+    );
+  } catch (err: any) {
+    res
+      .status(400)
+      .json(createErrorResponse("VALIDATION_ERROR", err?.message || "Eroare la procesarea fișierului .docx."));
+  }
+});
+
+/**
+ * POST /api/contracts/render-pdf
+ * Generates a live A4 PDF (base64) from template or generated contract blocks, signature fields,
+ * embedded signatures, and optional electronic audit annex.
+ */
+contractsAuthRouter.post("/render-pdf", async (req: Request, res: Response) => {
+  try {
+    const blocks = validateBlocksArray(req.body?.blocks);
+    const signatureFields = validateSignatureFieldArray(req.body?.signatureFields);
+    const title = String(req.body?.title || "Contract").trim().slice(0, 300);
+    const documentType = String(req.body?.documentType || "").trim().slice(0, 150);
+    const documentCode = String(req.body?.documentCode || "").trim().slice(0, 64);
+    const agencyName = String(req.body?.agencyName || "").trim().slice(0, 200);
+    const showSignaturePlaceholders = Boolean(req.body?.showSignaturePlaceholders);
+    const includeAuditAnnex = Boolean(req.body?.includeAuditAnnex);
+    const signers = Array.isArray(req.body?.signers) ? req.body.signers : [];
+
+    const auditSigners: PdfAuditSignerEntry[] = signers.map((s: any) => ({
+      signerIndex: Math.max(1, Math.min(5, Number(s.signerIndex) || 1)) as SignerSlotIndex,
+      label: String(s.label || `Semnatar ${s.signerIndex || 1}`),
+      fullName: String(s.fullName || `${s.lastName || ""} ${s.firstName || ""}`.trim() || "-"),
+      status: s.status === "signed" ? "signed" : "pending",
+      signedAt: s.signedAt,
+      signedAtUtc: s.signedAtUtc,
+      ipAddress: s.ipAddress,
+      userAgent: s.userAgent,
+      signatureDataUrl: s.signatureDataUrl,
+    }));
+
+    const pdf = await buildContractPdf({
+      title,
+      documentType,
+      documentCode,
+      agencyName,
+      blocks,
+      signatureFields,
+      showSignaturePlaceholders,
+      signers,
+      includeAuditAnnex: includeAuditAnnex && auditSigners.some((s) => s.status === "signed"),
+      auditMeta:
+        includeAuditAnnex && auditSigners.some((s) => s.status === "signed")
+          ? {
+              contractCode: documentCode,
+              documentHash: typeof req.body?.documentHash === "string" ? req.body.documentHash : undefined,
+              shortHash: typeof req.body?.shortHash === "string" ? req.body.shortHash : undefined,
+              signers: auditSigners,
+            }
+          : undefined,
+    });
+
+    res.json(
+      createSuccessResponse({
+        pageCount: pdf.pageCount,
+        contentPageCount: pdf.contentPageCount,
+        sha256: pdf.sha256,
+        shortHash: pdf.shortHash,
+        pdfBase64: Buffer.from(pdf.pdfBytes).toString("base64"),
+      })
+    );
+  } catch (err: any) {
+    res
+      .status(400)
+      .json(createErrorResponse("INTERNAL_ERROR", err?.message || "Nu s-a putut genera previzualizarea PDF."));
+  }
+});
+
+/**
+ * POST /api/contracts/register-sessions
+ * Generates high-entropy signing tokens and writes public_contract_signings/{token} docs for each signer.
+ */
+contractsAuthRouter.post("/register-sessions", async (req: Request, res: Response) => {
+  try {
+    const ctx = req.tenantContext!;
+    const contractId = String(req.body?.contractId || "").trim();
+    const contractCode = String(req.body?.contractCode || "").trim();
+    const templateName = String(req.body?.templateName || "Contract").trim().slice(0, 300);
+    const documentType = String(req.body?.documentType || "Contract").trim().slice(0, 150);
+    const renderedBlocks = validateBlocksArray(req.body?.renderedBlocks);
+    const signatureFields = validateSignatureFieldArray(req.body?.signatureFields);
+    const pageCount = Math.max(1, Math.min(50, Math.round(Number(req.body?.pageCount) || 1)));
+    const agentName = String(req.body?.agentName || "").trim().slice(0, 200);
+    const agentPhone = String(req.body?.agentPhone || "").trim().slice(0, 60);
+    const agencyName = String(req.body?.agencyName || "").trim().slice(0, 200);
+    const rawSigners = Array.isArray(req.body?.signers) ? req.body.signers : [];
+
+    if (!contractId || !contractCode || rawSigners.length === 0) {
+      res
+        .status(400)
+        .json(createErrorResponse("VALIDATION_ERROR", "Date incomplete pentru generarea sesiunilor de semnare."));
+      return;
+    }
+
+    const nowIso = new Date().toISOString();
+    const signersWithTokens: ContractSigner[] = rawSigners.slice(0, 5).map((s: any, idx: number) => {
+      const existingToken = typeof s.token === "string" && TOKEN_PATTERN.test(s.token) ? s.token : "";
+      const token = existingToken || crypto.randomBytes(24).toString("hex");
+      const signerIndex = Math.max(
+        1,
+        Math.min(5, Math.round(Number(s.signerIndex) || idx + 1))
+      ) as SignerSlotIndex;
+      const normalizedMode: ContractSignerMode =
+        s.mode === "contact" ? "contact" : s.mode === "client_fills" ? "client_fills" : "manual";
+      return {
+        signerIndex,
+        label: String(s.label || `Semnatar ${signerIndex}`).slice(0, 100),
+        personType: (s.personType === "juridica" ? "juridica" : "fizica") as ContractPersonType,
+        mode: normalizedMode,
+        contactId: s.contactId ? String(s.contactId).slice(0, 128) : undefined,
+        contactDisplayId: s.contactDisplayId ? String(s.contactDisplayId).slice(0, 64) : undefined,
+        firstName: String(s.firstName || "").trim().slice(0, 120),
+        lastName: String(s.lastName || "").trim().slice(0, 120),
+        fullName:
+          String(s.fullName || `${s.lastName || ""} ${s.firstName || ""}`.trim()).trim().slice(0, 200) ||
+          String(s.label || `Semnatar ${signerIndex}`).slice(0, 100),
+        phone: String(s.phone || "").trim().slice(0, 60),
+        email: s.email ? String(s.email).trim().slice(0, 200) : undefined,
+        cnp: s.cnp ? String(s.cnp).trim().slice(0, 32) : undefined,
+        serieCi: s.serieCi ? String(s.serieCi).trim().slice(0, 16) : undefined,
+        numarCi: s.numarCi ? String(s.numarCi).trim().slice(0, 32) : undefined,
+        address: s.address ? String(s.address).trim().slice(0, 400) : undefined,
+        prefilledFieldValues:
+          normalizedMode === "client_fills" ? {} : sanitizeFieldValuesMap(s.prefilledFieldValues),
+        token,
+        status: s.status === "signed" ? "signed" : "pending",
+        signedAt: s.signedAt,
+        signedAtUtc: s.signedAtUtc,
+        ipAddress: s.ipAddress,
+        userAgent: s.userAgent,
+        documentHash: s.documentHash,
+        shortHash: s.shortHash,
+        signatureDataUrl: s.signatureDataUrl,
+        acceptedTerms: s.acceptedTerms,
+      };
+    });
+
+    const allSignersSummary = signersWithTokens.map((s) => ({
+      signerIndex: s.signerIndex,
+      label: s.label,
+      fullName: s.fullName,
+      status: s.status,
+      signedAt: s.signedAt,
+      signedAtUtc: s.signedAtUtc,
+      ipAddress: s.ipAddress,
+      userAgent: s.userAgent,
+      signatureDataUrl: s.signatureDataUrl,
+    }));
+
+    for (const signer of signersWithTokens) {
+      const session: PublicSigningSession = {
+        token: signer.token,
+        tenantId: ctx.tenantId,
+        contractId,
+        contractCode,
+        templateName,
+        documentType,
+        signerIndex: signer.signerIndex,
+        signerLabel: signer.label,
+        signerName: signer.fullName,
+        signerPhone: signer.phone,
+        signerPersonType: signer.personType || "fizica",
+        signerMode: signer.mode,
+        ...(signer.mode !== "client_fills" &&
+        signer.prefilledFieldValues &&
+        Object.keys(signer.prefilledFieldValues).length > 0
+          ? { prefilledFieldValues: signer.prefilledFieldValues }
+          : {}),
+        agentName,
+        agentPhone,
+        agencyName,
+        status: signer.status,
+        renderedBlocks,
+        signatureFields,
+        allSignersSummary,
+        pageCount,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+      await writePublicSigningSession(signer.token, session, "create");
+    }
+
+    res.json(createSuccessResponse({ signers: signersWithTokens }));
+  } catch (err: any) {
+    const status =
+      err instanceof AppError
+        ? err.statusCode
+        : typeof err?.statusCode === "number" && err.statusCode >= 400 && err.statusCode < 600
+        ? err.statusCode
+        : 500;
+    const code = err instanceof AppError ? err.code : err?.code || "INTERNAL_ERROR";
+    res
+      .status(status)
+      .json(createErrorResponse(code, err?.message || "Nu s-au putut crea link-urile de semnare."));
+  }
+});
+
+// Coalesce concurrent status sync calls per tenant (e.g. StrictMode double-mount or multiple tabs)
+const inFlightSyncByTenant = new Map<string, Promise<{ syncedCount: number; updatedIds: string[]; skipped?: boolean }>>();
+
+/**
+ * POST /api/contracts/sync-statuses
+ * Reconciles public signing sessions back into the tenant's generated_contracts records.
+ * Essential when running in Starter Tier without server ADC so CRM immediately sees newly signed contracts.
+ */
+contractsAuthRouter.post("/sync-statuses", async (req: Request, res: Response) => {
+  const ctx = req.tenantContext!;
+  const tenantId = ctx.tenantId;
+
+  const existingJob = inFlightSyncByTenant.get(tenantId);
+  if (existingJob) {
+    try {
+      const result = await existingJob;
+      res.json(createSuccessResponse(result));
+      return;
+    } catch (err: any) {
+      const status =
+        err instanceof AppError
+          ? err.statusCode
+          : typeof err?.statusCode === "number" && err.statusCode >= 400 && err.statusCode < 600
+          ? err.statusCode
+          : 500;
+      const code = err instanceof AppError ? err.code : err?.code || "INTERNAL_ERROR";
+      res
+        .status(status)
+        .json(createErrorResponse(code, err?.message || "Nu s-au putut sincroniza statusurile."));
+      return;
+    }
+  }
+
+  const runSync = async (): Promise<{ syncedCount: number; updatedIds: string[]; skipped?: boolean }> => {
+    let contracts: GeneratedContract[];
+    try {
+      contracts = (await CrmTenantStoreService.list(
+        tenantId,
+        "generated_contracts"
+      )) as GeneratedContract[];
+    } catch (listErr: any) {
+      const status = listErr instanceof AppError ? listErr.statusCode : listErr?.statusCode;
+      if (status === 403 || status === 404 || status === 429) {
+        logger.warn("Skipping background contract status sync due to transient/permission Firestore response", {
+          module: "contracts-sync",
+          tenantId,
+          meta: { statusCode: status, message: listErr?.message },
+        });
+        return { syncedCount: 0, updatedIds: [], skipped: true };
+      }
+      throw listErr;
+    }
+
+    const updatedIds: string[] = [];
+
+    for (const contract of contracts) {
+      if (!contract.id || !Array.isArray(contract.signers) || contract.signers.length === 0) continue;
+      if (contract.status === "Draft") continue;
+
+      let changed = false;
+      const nextSigners: ContractSigner[] = [];
+      const mergedSubmittedValues: Record<string, string> = {};
+
+      for (const signer of contract.signers) {
+        if (signer.submittedFieldValues) {
+          Object.assign(mergedSubmittedValues, signer.submittedFieldValues);
+        }
+        if (signer.status === "signed" || !signer.token || !TOKEN_PATTERN.test(signer.token)) {
+          nextSigners.push(signer);
+          continue;
+        }
+        const liveSession = await readPublicSigningSession(signer.token);
+        if (liveSession && liveSession.status === "signed") {
+          changed = true;
+          if (liveSession.submittedFieldValues) {
+            Object.assign(mergedSubmittedValues, liveSession.submittedFieldValues);
+          }
+          const resolvedFullName = deriveSignerNameFromFieldValues(
+            liveSession.submittedFieldValues,
+            signer.signerIndex,
+            liveSession.signerName || signer.fullName
+          );
+          nextSigners.push({
+            ...signer,
+            fullName: resolvedFullName,
+            status: "signed",
+            signedAt: liveSession.signedAt,
+            signedAtUtc: liveSession.signedAtUtc,
+            ipAddress: liveSession.ipAddress,
+            userAgent: liveSession.userAgent,
+            documentHash: liveSession.documentHash,
+            shortHash: liveSession.shortHash,
+            signatureDataUrl: liveSession.signatureDataUrl,
+            submittedFieldValues: liveSession.submittedFieldValues,
+            acceptedTerms: true,
+          });
+        } else {
+          nextSigners.push(signer);
+        }
+      }
+
+      if (changed) {
+        const nextStatus = computeContractStatusFromSigners(nextSigners);
+        const lastSigned = [...nextSigners]
+          .filter((s) => s.status === "signed" && s.signedAtUtc)
+          .sort((a, b) => Date.parse(b.signedAtUtc || "") - Date.parse(a.signedAtUtc || ""))[0];
+
+        const nextRenderedBlocks =
+          Object.keys(mergedSubmittedValues).length > 0
+            ? applyBracketPlaceholders(contract.renderedBlocks || [], mergedSubmittedValues)
+            : contract.renderedBlocks || [];
+
+        // Compute final composite hash when all signers signed
+        let finalHash = lastSigned?.documentHash || contract.documentHash;
+        let finalShortHash = lastSigned?.shortHash || contract.shortHash;
+        if (nextStatus === "Semnat") {
+          try {
+            const pdf = await buildContractPdf({
+              title: contract.templateName,
+              documentType: contract.documentType,
+              documentCode: contract.contractCode,
+              agencyName: contract.agencyName,
+              blocks: nextRenderedBlocks,
+              signatureFields: contract.signatureFields || [],
+              showSignaturePlaceholders: false,
+              signers: nextSigners,
+              includeAuditAnnex: true,
+              auditMeta: {
+                contractCode: contract.contractCode,
+                signers: nextSigners.map((s) => ({
+                  signerIndex: s.signerIndex,
+                  label: s.label,
+                  fullName: s.fullName,
+                  status: s.status,
+                  signedAt: s.signedAt,
+                  signedAtUtc: s.signedAtUtc,
+                  ipAddress: s.ipAddress,
+                  userAgent: s.userAgent,
+                  signatureDataUrl: s.signatureDataUrl,
+                })),
+              },
+            });
+            finalHash = pdf.sha256;
+            finalShortHash = pdf.shortHash;
+          } catch {
+            // Keep lastSigned hash
+          }
+        }
+
+        try {
+          await CrmTenantStoreService.update(tenantId, "generated_contracts", contract.id, {
+            signers: nextSigners,
+            renderedBlocks: nextRenderedBlocks,
+            status: nextStatus,
+            signedAt: nextStatus === "Semnat" ? lastSigned?.signedAt || contract.signedAt : contract.signedAt,
+            signedAtUtc:
+              nextStatus === "Semnat" ? lastSigned?.signedAtUtc || contract.signedAtUtc : contract.signedAtUtc,
+            documentHash: finalHash,
+            shortHash: finalShortHash,
+          });
+          updatedIds.push(contract.id);
+        } catch (updateErr: any) {
+          logger.warn("Failed updating synced contract record", {
+            module: "contracts-sync",
+            tenantId,
+            meta: { contractId: contract.id, statusCode: updateErr?.statusCode, message: updateErr?.message },
+          });
+        }
+      }
+    }
+
+    return { syncedCount: updatedIds.length, updatedIds };
+  };
+
+  const job = runSync().finally(() => {
+    inFlightSyncByTenant.delete(tenantId);
+  });
+  inFlightSyncByTenant.set(tenantId, job);
+
+  try {
+    const result = await job;
+    res.json(createSuccessResponse(result));
+  } catch (err: any) {
+    const status =
+      err instanceof AppError
+        ? err.statusCode
+        : typeof err?.statusCode === "number" && err.statusCode >= 400 && err.statusCode < 600
+        ? err.statusCode
+        : 500;
+    const code = err instanceof AppError ? err.code : err?.code || "INTERNAL_ERROR";
+    res
+      .status(status)
+      .json(createErrorResponse(code, err?.message || "Nu s-au putut sincroniza statusurile."));
+  }
+});
+
+// ============================================================================
+// 2. Public Token-Gated Electronic Signing Router (/api/public/contracts)
+// ============================================================================
+export const contractsPublicRouter = Router();
+
+const publicSignLimiter = createRateLimiter({
+  name: "public_contract_sign",
+  windowMs: 60_000,
+  maxRequests: 40,
+});
+
+contractsPublicRouter.use(publicSignLimiter);
+
+async function buildMergedSignersForSession(session: PublicSigningSession): Promise<PdfAuditSignerEntry[]> {
+  // Merge any sibling sessions stored in memory/cache for the same contractId so multi-signer PDFs show all signatures
+  const bySlot = new Map<SignerSlotIndex, PdfAuditSignerEntry>();
+  for (const s of session.allSignersSummary || []) {
+    bySlot.set(s.signerIndex, { ...s });
+  }
+  for (const cached of localSessionMap.values()) {
+    if (cached.contractId === session.contractId && cached.tenantId === session.tenantId) {
+      const prev = bySlot.get(cached.signerIndex);
+      if (cached.status === "signed" || !prev) {
+        bySlot.set(cached.signerIndex, {
+          signerIndex: cached.signerIndex,
+          label: cached.signerLabel,
+          fullName: cached.signerName,
+          status: cached.status,
+          signedAt: cached.signedAt,
+          signedAtUtc: cached.signedAtUtc,
+          ipAddress: cached.ipAddress,
+          userAgent: cached.userAgent,
+          signatureDataUrl: cached.signatureDataUrl,
+        });
+      }
+    }
+  }
+  // Ensure current session itself is represented accurately
+  bySlot.set(session.signerIndex, {
+    signerIndex: session.signerIndex,
+    label: session.signerLabel,
+    fullName: session.signerName,
+    status: session.status,
+    signedAt: session.signedAt,
+    signedAtUtc: session.signedAtUtc,
+    ipAddress: session.ipAddress,
+    userAgent: session.userAgent,
+    signatureDataUrl: session.signatureDataUrl,
+  });
+
+  return Array.from(bySlot.values()).sort((a, b) => a.signerIndex - b.signerIndex);
+}
+
+function mergeSubmittedFieldValuesForSession(
+  session: PublicSigningSession,
+  extraValues?: Record<string, string>
+): Record<string, string> {
+  const merged: Record<string, string> = {};
+  for (const cached of localSessionMap.values()) {
+    if (cached.contractId === session.contractId && cached.tenantId === session.tenantId) {
+      if (cached.submittedFieldValues) {
+        Object.assign(merged, cached.submittedFieldValues);
+      }
+    }
+  }
+  if (session.submittedFieldValues) {
+    Object.assign(merged, session.submittedFieldValues);
+  }
+  if (extraValues) {
+    Object.assign(merged, extraValues);
+  }
+  return merged;
+}
+
+/**
+ * GET /api/public/contracts/sign/:token
+ * Public endpoint returning sanitized contract details & rendered PDF for a specific signer token.
+ * NEVER exposes other signers' tokens or private PII.
+ */
+contractsPublicRouter.get("/sign/:token", async (req: Request, res: Response) => {
+  try {
+    const token = String(req.params.token || "").trim();
+    if (!TOKEN_PATTERN.test(token)) {
+      res.status(400).json(createErrorResponse("VALIDATION_ERROR", "Link de semnare invalid."));
+      return;
+    }
+
+    const session = await readPublicSigningSession(token);
+    if (!session) {
+      res
+        .status(404)
+        .json(createErrorResponse("NOT_FOUND", "Link-ul de semnare nu a fost găsit sau a expirat."));
+      return;
+    }
+
+    const mergedSigners = await buildMergedSignersForSession(session);
+    const hasAnySignature = mergedSigners.some((s) => s.status === "signed");
+    const requestedFields = getRequestedDataFieldsForSigner(
+      session.renderedBlocks || [],
+      session.signerIndex
+    );
+    const mergedSubmitted = mergeSubmittedFieldValuesForSession(session);
+    const effectiveBlocks = applyBracketPlaceholders(session.renderedBlocks || [], mergedSubmitted);
+
+    const pdf = await buildContractPdf({
+      title: session.templateName,
+      documentType: session.documentType,
+      documentCode: session.contractCode,
+      agencyName: session.agencyName,
+      blocks: effectiveBlocks,
+      signatureFields: session.signatureFields || [],
+      showSignaturePlaceholders: false,
+      highlightSignerIndex: session.status === "pending" ? session.signerIndex : null,
+      signers: mergedSigners,
+      includeAuditAnnex: session.status === "signed" || hasAnySignature,
+      auditMeta:
+        session.status === "signed" || hasAnySignature
+          ? {
+              contractCode: session.contractCode,
+              documentHash: session.documentHash,
+              shortHash: session.shortHash,
+              signers: mergedSigners,
+            }
+          : undefined,
+    });
+
+    const prefilledFieldValues: Record<string, string> =
+      session.signerMode === "client_fills"
+        ? { ...(session.submittedFieldValues || {}) }
+        : {
+            ...(session.prefilledFieldValues || {}),
+            ...(session.submittedFieldValues || {}),
+          };
+
+    const resolvedTenant = session.tenantId
+      ? TenantResolutionService.getTenantById(session.tenantId)
+      : null;
+    const resolvedAgencyName =
+      session.agencyName ||
+      resolvedTenant?.branding?.agencyName ||
+      resolvedTenant?.name ||
+      "";
+    const resolvedAgencyLogoUrl = resolvedTenant?.branding?.logoUrl || "";
+
+    res.setHeader("Cache-Control", "no-store");
+    res.json(
+      createSuccessResponse({
+        contractCode: session.contractCode,
+        templateName: session.templateName,
+        documentType: session.documentType,
+        agencyName: resolvedAgencyName,
+        agencyLogoUrl: resolvedAgencyLogoUrl,
+        agentName: session.agentName || "",
+        agentPhone: session.agentPhone || "",
+        signerIndex: session.signerIndex,
+        signerLabel: session.signerLabel,
+        signerName: session.signerName,
+        signerPersonType: session.signerPersonType || "fizica",
+        status: session.status,
+        signedAt: session.signedAt || null,
+        signedAtUtc: session.signedAtUtc || null,
+        documentHash: session.documentHash || null,
+        shortHash: session.shortHash || null,
+        signatureFields: session.signatureFields || [],
+        requestedFields,
+        prefilledFieldValues,
+        pageCount: pdf.contentPageCount,
+        totalPdfPages: pdf.pageCount,
+        pdfBase64: Buffer.from(pdf.pdfBytes).toString("base64"),
+      })
+    );
+  } catch (err: any) {
+    console.error("[Contracts] GET /sign/:token error:", err);
+    res
+      .status(500)
+      .json(createErrorResponse("INTERNAL_ERROR", err?.message || "Eroare la încărcarea contractului."));
+  }
+});
+
+/**
+ * POST /api/public/contracts/sign/:token/preview
+ * Renders an updated preview PDF populated with the signer's Step 1 filled placeholder data
+ * before the signer proceeds to Step 2 (review & sign).
+ */
+contractsPublicRouter.post("/sign/:token/preview", async (req: Request, res: Response) => {
+  try {
+    const token = String(req.params.token || "").trim();
+    if (!TOKEN_PATTERN.test(token)) {
+      res.status(400).json(createErrorResponse("VALIDATION_ERROR", "Link de semnare invalid."));
+      return;
+    }
+
+    const session = await readPublicSigningSession(token);
+    if (!session) {
+      res
+        .status(404)
+        .json(createErrorResponse("NOT_FOUND", "Link-ul de semnare nu a fost găsit."));
+      return;
+    }
+
+    const incomingValues = sanitizeFieldValuesMap(req.body?.fieldValues);
+    const mergedValues = mergeSubmittedFieldValuesForSession(session, incomingValues);
+    const mergedSigners = await buildMergedSignersForSession(session);
+    const effectiveBlocks = applyBracketPlaceholders(session.renderedBlocks || [], mergedValues);
+
+    const pdf = await buildContractPdf({
+      title: session.templateName,
+      documentType: session.documentType,
+      documentCode: session.contractCode,
+      agencyName: session.agencyName,
+      blocks: effectiveBlocks,
+      signatureFields: session.signatureFields || [],
+      showSignaturePlaceholders: false,
+      highlightSignerIndex: session.status === "pending" ? session.signerIndex : null,
+      signers: mergedSigners,
+      includeAuditAnnex: false,
+    });
+
+    res.setHeader("Cache-Control", "no-store");
+    res.json(
+      createSuccessResponse({
+        pageCount: pdf.contentPageCount,
+        totalPdfPages: pdf.pageCount,
+        pdfBase64: Buffer.from(pdf.pdfBytes).toString("base64"),
+      })
+    );
+  } catch (err: any) {
+    console.error("[Contracts] POST /sign/:token/preview error:", err);
+    res
+      .status(500)
+      .json(createErrorResponse("INTERNAL_ERROR", err?.message || "Eroare la generarea previzualizării."));
+  }
+});
+
+/**
+ * POST /api/public/contracts/sign/:token
+ * Single-use electronic signature submission:
+ * - Validates terms acceptance & PNG signature image
+ * - Applies any Step 1 placeholder field values
+ * - Captures server-verified UTC/local timestamp, client IP, User-Agent
+ * - Embeds PNG signature at exact configured coordinates + appends "Anexă de Audit Electronic"
+ * - Computes SHA-256 document hash
+ * - Atomically marks token as signed (invalidating re-signing) & updates parent contract status
+ */
+contractsPublicRouter.post("/sign/:token", async (req: Request, res: Response) => {
+  try {
+    const token = String(req.params.token || "").trim();
+    if (!TOKEN_PATTERN.test(token)) {
+      res.status(400).json(createErrorResponse("VALIDATION_ERROR", "Link de semnare invalid."));
+      return;
+    }
+
+    const session = await readPublicSigningSession(token);
+    if (!session) {
+      res
+        .status(404)
+        .json(createErrorResponse("NOT_FOUND", "Link-ul de semnare nu a fost găsit."));
+      return;
+    }
+
+    if (session.status === "signed") {
+      res
+        .status(409)
+        .json(
+          createErrorResponse(
+            "CONFLICT",
+            "Acest link de semnare a fost deja utilizat și invalidat. Contractul este deja semnat."
+          )
+        );
+      return;
+    }
+
+    if (req.body?.acceptedTerms !== true) {
+      res
+        .status(400)
+        .json(
+          createErrorResponse(
+            "VALIDATION_ERROR",
+            "Trebuie să confirmați că ați citit și sunteți de acord cu termenii contractului."
+          )
+        );
+      return;
+    }
+
+    const signatureDataUrl = req.body?.signatureDataUrl;
+    if (!isValidPngDataUrl(signatureDataUrl)) {
+      res
+        .status(400)
+        .json(
+          createErrorResponse(
+            "VALIDATION_ERROR",
+            "Semnătura electronică lipsește sau nu este o imagine PNG validă."
+          )
+        );
+      return;
+    }
+
+    const submittedFieldValues = sanitizeFieldValuesMap(req.body?.fieldValues);
+    const mergedFieldValues = mergeSubmittedFieldValuesForSession(session, submittedFieldValues);
+    const effectiveBlocks = applyBracketPlaceholders(session.renderedBlocks || [], mergedFieldValues);
+
+    const now = new Date();
+    const signedAtUtc = now.toISOString();
+    const signedAt = formatBucharestDateTime(now);
+    const ipAddress = extractClientIp(req);
+    const userAgent = String(req.headers["user-agent"] || "Necunoscut").slice(0, 480);
+
+    const resolvedSignerName = deriveSignerNameFromFieldValues(
+      submittedFieldValues,
+      session.signerIndex,
+      session.signerName
+    );
+
+    const existingMerged = await buildMergedSignersForSession(session);
+    const updatedSigners: PdfAuditSignerEntry[] = existingMerged.map((s) =>
+      s.signerIndex === session.signerIndex
+        ? {
+            ...s,
+            fullName: resolvedSignerName,
+            status: "signed",
+            signedAt,
+            signedAtUtc,
+            ipAddress,
+            userAgent,
+            signatureDataUrl,
+          }
+        : s
+    );
+
+    const pdf = await buildContractPdf({
+      title: session.templateName,
+      documentType: session.documentType,
+      documentCode: session.contractCode,
+      agencyName: session.agencyName,
+      blocks: effectiveBlocks,
+      signatureFields: session.signatureFields || [],
+      showSignaturePlaceholders: false,
+      signers: updatedSigners,
+      includeAuditAnnex: true,
+      auditMeta: {
+        contractCode: session.contractCode,
+        signers: updatedSigners,
+      },
+    });
+
+    const updatedSession: PublicSigningSession = {
+      ...session,
+      signerName: resolvedSignerName,
+      status: "signed",
+      acceptedTerms: true,
+      signatureDataUrl,
+      signedAt,
+      signedAtUtc,
+      ipAddress,
+      userAgent,
+      documentHash: pdf.sha256,
+      shortHash: pdf.shortHash,
+      allSignersSummary: updatedSigners,
+      ...(Object.keys(submittedFieldValues).length > 0 ? { submittedFieldValues } : {}),
+      updatedAt: signedAtUtc,
+    };
+
+    // Persist invalidated single-use token session
+    await writePublicSigningSession(token, updatedSession, "public_sign");
+
+    // Propagate updated signature summary & submitted values into sibling sessions in local cache
+    for (const [otherToken, otherSession] of localSessionMap.entries()) {
+      if (
+        otherToken !== token &&
+        otherSession.contractId === session.contractId &&
+        otherSession.tenantId === session.tenantId
+      ) {
+        localSessionMap.set(otherToken, {
+          ...otherSession,
+          allSignersSummary: updatedSigners,
+          submittedFieldValues: {
+            ...(otherSession.submittedFieldValues || {}),
+            ...submittedFieldValues,
+          },
+          updatedAt: signedAtUtc,
+        });
+      }
+    }
+    saveLocalSessionCache();
+
+    const overallStatus = computeContractStatusFromSigners(updatedSigners);
+
+    // Best-effort direct update to tenant generated_contracts when server ADC is configured
+    if (PersistentStoreService.isRemoteFirestoreConfigured()) {
+      try {
+        const parent = (await CrmTenantStoreService.getById(
+          session.tenantId,
+          "generated_contracts",
+          session.contractId
+        )) as GeneratedContract | null;
+        if (parent && Array.isArray(parent.signers)) {
+          const nextParentSigners: ContractSigner[] = parent.signers.map((s) =>
+            s.signerIndex === session.signerIndex
+              ? {
+                  ...s,
+                  fullName: resolvedSignerName,
+                  status: "signed",
+                  signedAt,
+                  signedAtUtc,
+                  ipAddress,
+                  userAgent,
+                  documentHash: pdf.sha256,
+                  shortHash: pdf.shortHash,
+                  signatureDataUrl,
+                  ...(Object.keys(submittedFieldValues).length > 0 ? { submittedFieldValues } : {}),
+                  acceptedTerms: true,
+                }
+              : s
+          );
+          const parentStatus = computeContractStatusFromSigners(nextParentSigners);
+          await CrmTenantStoreService.update(
+            session.tenantId,
+            "generated_contracts",
+            session.contractId,
+            {
+              signers: nextParentSigners,
+              renderedBlocks: applyBracketPlaceholders(parent.renderedBlocks || [], mergedFieldValues),
+              status: parentStatus,
+              documentHash: pdf.sha256,
+              shortHash: pdf.shortHash,
+              ...(parentStatus === "Semnat" ? { signedAt, signedAtUtc } : {}),
+            }
+          );
+        }
+      } catch {
+        // Starter-tier sync endpoint will reconcile on next CRM view
+      }
+    }
+
+    res.setHeader("Cache-Control", "no-store");
+    res.json(
+      createSuccessResponse({
+        status: "signed",
+        contractStatus: overallStatus,
+        contractCode: session.contractCode,
+        templateName: session.templateName,
+        signerName: session.signerName,
+        signerLabel: session.signerLabel,
+        signedAt,
+        signedAtUtc,
+        ipAddress,
+        documentHash: pdf.sha256,
+        shortHash: pdf.shortHash,
+        agentPhone: session.agentPhone || "",
+        agentName: session.agentName || "",
+        pdfBase64: Buffer.from(pdf.pdfBytes).toString("base64"),
+      })
+    );
+  } catch (err: any) {
+    console.error("[Contracts] POST /sign/:token error:", err);
+    res
+      .status(500)
+      .json(createErrorResponse("INTERNAL_ERROR", err?.message || "Eroare la finalizarea semnăturii."));
+  }
+});
+
+/**
+ * GET /api/public/contracts/sign/:token/pdf
+ * Downloads the current/finalized PDF with embedded signatures & electronic audit annex.
+ */
+contractsPublicRouter.get("/sign/:token/pdf", async (req: Request, res: Response) => {
+  try {
+    const token = String(req.params.token || "").trim();
+    if (!TOKEN_PATTERN.test(token)) {
+      res.status(400).send("Invalid signing token");
+      return;
+    }
+
+    const session = await readPublicSigningSession(token);
+    if (!session) {
+      res.status(404).send("Contract not found");
+      return;
+    }
+
+    const mergedSigners = await buildMergedSignersForSession(session);
+    const hasAnySignature = mergedSigners.some((s) => s.status === "signed");
+    const mergedSubmitted = mergeSubmittedFieldValuesForSession(session);
+    const effectiveBlocks = applyBracketPlaceholders(session.renderedBlocks || [], mergedSubmitted);
+
+    const pdf = await buildContractPdf({
+      title: session.templateName,
+      documentType: session.documentType,
+      documentCode: session.contractCode,
+      agencyName: session.agencyName,
+      blocks: effectiveBlocks,
+      signatureFields: session.signatureFields || [],
+      showSignaturePlaceholders: false,
+      signers: mergedSigners,
+      includeAuditAnnex: hasAnySignature,
+      auditMeta: hasAnySignature
+        ? {
+            contractCode: session.contractCode,
+            documentHash: session.documentHash,
+            shortHash: session.shortHash,
+            signers: mergedSigners,
+          }
+        : undefined,
+    });
+
+    const safeFileName = `${session.contractCode || "contract"}_${session.templateName || "document"}`
+      .replace(/[^a-zA-Z0-9_-]+/g, "_")
+      .slice(0, 80);
+
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", `attachment; filename="${safeFileName}.pdf"`);
+    res.setHeader("Cache-Control", "no-store");
+    res.send(Buffer.from(pdf.pdfBytes));
+  } catch (err: any) {
+    res.status(500).send(err?.message || "PDF generation error");
+  }
+});

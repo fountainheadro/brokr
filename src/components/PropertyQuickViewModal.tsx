@@ -3,7 +3,6 @@ import { motion, AnimatePresence } from "motion/react";
 import { 
   X, 
   User, 
-  Phone, 
   MapPin, 
   Tag, 
   Users, 
@@ -19,7 +18,7 @@ import {
 } from "lucide-react";
 import { toast } from "react-hot-toast";
 import { contactsService, Contact } from "../services/contactsService";
-import { Lead, getLeadRole, leadsService } from "../services/leadsService";
+import { Lead, getLeadRole, getRecordStatusDisplayLabel, leadsService } from "../services/leadsService";
 import { isSummaryLeadRecord } from "../core/crm/svc_lead-projection";
 import { getPublicShareUrl } from "../utils/shareUtils";
 import { publishPublicShareSnapshot } from "../services/publicShareService";
@@ -440,7 +439,7 @@ export const PropertyQuickViewModal: React.FC<PropertyQuickViewModalProps> = ({
           {/* Footer Bar */}
           <div className="px-5 py-4 flex items-center justify-between border-t border-gray-100 bg-gray-50/50 shrink-0">
             <span className="text-[11px] text-gray-400 font-sans">
-              Status: <strong className="font-semibold text-gray-700">{lead.status}</strong>
+              Status: <strong className="font-semibold text-gray-700">{getRecordStatusDisplayLabel(lead)}</strong>
             </span>
 
             <div className="flex items-center gap-2">

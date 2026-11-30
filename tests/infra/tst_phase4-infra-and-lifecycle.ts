@@ -230,7 +230,7 @@ async function main() {
   // 5. CI/CD workflow & DR runbook presence and security checks
   await runTest("5. CI/CD workflow enforces test/rules gates + WIF + manual prod gate, and DR runbook covers PITR & rollback", () => {
     const ciPath = path.join(process.cwd(), ".github", "workflows", "ci-cd.yml");
-    const drPath = path.join(process.cwd(), "docs", "disaster-recovery-runbook.md");
+    const drPath = path.join(process.cwd(), "docs", "production", "ins_disaster-recovery-runbook.md");
 
     const ciYaml = fs.readFileSync(ciPath, "utf8");
     const drMd = fs.readFileSync(drPath, "utf8");

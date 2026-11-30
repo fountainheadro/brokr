@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { X, Sliders, Check, Globe, HelpCircle, Phone, Sparkles, Cpu } from "lucide-react";
+import { X, Sliders, Check, Globe, HelpCircle, Sparkles, Cpu } from "lucide-react";
 
 interface ExtractionRulesModalProps {
   isOpen: boolean;

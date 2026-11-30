@@ -596,3 +596,27 @@ resource "google_billing_budget" "stage_a_budget" {
     threshold_percent = 1.00
   }
 }
+
+# 9. Phase 10 — Trigger-Based Stage B/C Optional Infrastructure Module
+# All flags default to false so zero extra resources or monthly fees are created in Stage A.
+module "stage_b_optional" {
+  source = "./stage-b-optional"
+
+  project_id                           = var.project_id
+  region                               = var.region
+  environment                          = var.environment
+  container_image                      = var.container_image
+  runtime_service_account_email        = google_service_account.runtime.email
+  worker_invoker_service_account_email = google_service_account.worker_invoker.email
+  app_storage_bucket_name              = var.app_storage_bucket_name
+
+  enable_redis                   = var.enable_redis
+  redis_tier                     = var.redis_tier
+  enable_cdn                     = var.enable_cdn
+  enable_scrape_worker           = var.enable_scrape_worker
+  enable_ai_worker               = var.enable_ai_worker
+  enable_media_worker            = var.enable_media_worker
+  enable_bigquery_billing_export = var.enable_bigquery_billing_export
+  stage_b_canary_percent         = var.stage_b_canary_percent
+}
+

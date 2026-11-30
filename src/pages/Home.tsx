@@ -1,42 +1,36 @@
-import React, { useState, useEffect, useRef, useMemo } from "react";
+import React, { useState, useEffect, useRef, useMemo, Suspense } from "react";
+import { lazyWithRetry } from "../utils/lazyWithRetry";
 import { useLocation, useNavigate, matchPath } from "react-router-dom";
 import { Header } from "../components/Header";
-import { Sidebar, NavSubItem, NavTransactionType } from "../components/Sidebar";
-import { ContactsView } from "../components/ContactsView";
-import { ContactDetailView } from "../components/ContactDetailView";
-import { PersonalView } from "../components/PersonalView";
-import { AddLeadModal } from "../components/AddLeadModal";
+import { Sidebar, NavSubItem, LeadSubTab, PropertySubTab, ContractSubTab } from "../components/Sidebar";
+import { contractsService } from "../services/contractsService";
+import type { ContractTemplate, GeneratedContract } from "../types/contracts";
 import { LeadList } from "../components/LeadList";
-import { LeadCard } from "../components/LeadCard";
-import { leadsService, Lead, LeadStatus, LeadRole, getLeadRole, CERERI_STATUSES, PROPRIETATI_STATUSES, isCerereLead, isUnprocessedLead } from "../services/leadsService";
+import {
+  leadsService,
+  Lead,
+  LeadStatus,
+  LeadPipelineStatus,
+  LEAD_PIPELINE_STATUSES,
+  PropertyStage,
+  PROPRIETATI_STATUSES,
+  getLeadRole,
+  isPropertyRecord,
+  isClientLeadRecord,
+  getPropertyStage,
+  getPropertyCategory,
+  getLeadCategory,
+  getLeadPipelineStatus,
+} from "../services/leadsService";
 import { isSummaryLeadRecord } from "../core/crm/svc_lead-projection";
-import { entityIdService } from "../services/entityIdService";
 import { contactsService, Contact } from "../services/contactsService";
-import { personalService, PersonalMember } from "../services/personalService";
-import { viewingsService, Viewing } from "../services/viewingsService";
-import { downloadVCard } from "../lib/vcard";
-import { AddContactModal } from "../components/AddContactModal";
-import { AddCerereModal } from "../components/AddCerereModal";
-import { AddViewingModal } from "../components/AddViewingModal";
-import { AddDocumentModal } from "../components/AddDocumentModal";
-import { AddActivityModal } from "../components/AddActivityModal";
-import { AddTourModal } from "../components/AddTourModal";
-import { PropertyQuickViewModal } from "../components/PropertyQuickViewModal";
-import { PropertyDetailView } from "../components/PropertyDetailView";
-import { LeadCerereDetailPage } from "../components/LeadCerereDetailPage";
-import { NotificationsModal } from "../components/NotificationsModal";
-import { CalendarView } from "../components/CalendarView";
-import { ExtractionRulesModal } from "../components/ExtractionRulesModal";
+import { staffService, StaffMember } from "../services/staffService";
+import type { Viewing } from "../services/viewingsService";
 import { notificationsService, Notification as AppNotification } from "../services/notificationsService";
 import { motion, AnimatePresence, Transition } from "motion/react";
-import { extractData, extractBasicData } from "../services/geminiService";
-import { getApiAuthHeaders } from "../lib/apiAuth";
 import { toast } from "react-hot-toast";
-import { generateStandardAdTitle } from "../utils/propertyTitleGenerator";
 import { automationSettingsService } from "../services/automationSettingsService";
-import { applyLeadTitleAndDescriptionRules } from "../utils/applyLeadContentRules";
-import { isAgencyLeadId, isDailyLeadId } from "../utils/leadIdUtils";
-import { getCleanDisplayImageUrl, getThumbnailImageUrl } from "../utils/imageUtils";
+import { getThumbnailImageUrl } from "../utils/imageUtils";
 import { 
   DetaliiGeneraleSection, 
   CaracteristiciSection, 
@@ -46,53 +40,57 @@ import {
   ImaginiSection
 } from "../components/PropertyForm";
 import { FormInput, FormSelect } from "../components/FormElements";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
-import rehypeRaw from "rehype-raw";
+import { AtmPrimaryActionButton } from "../ui/atoms/common/atm_primary-action-button";
+import { AtmViewModeSelect, type ListViewMode } from "../ui/atoms/common/atm_view-mode-select";
+import { MolPageHeaderBar } from "../ui/molecules/common/mol_page-header-bar";
+import { MolDetailHeaderBar } from "../ui/molecules/common/mol_detail-header-bar";
+import { MolPageSubmenuBar } from "../ui/molecules/common/mol_page-submenu-bar";
+import { MolSubmenuTabs } from "../ui/molecules/common/mol_submenu-tabs";
+import { MolStatusRadioGroup } from "../ui/molecules/common/mol_status-radio-group";
+
+// Lazy-loaded secondary CRM views and modals with automatic retry for transient module fetch errors
+const ContactsView = lazyWithRetry(() => import("../components/ContactsView").then((m) => ({ default: m.ContactsView })));
+const ContactDetailView = lazyWithRetry(() => import("../components/ContactDetailView").then((m) => ({ default: m.ContactDetailView })));
+const StaffView = lazyWithRetry(() => import("../components/StaffView").then((m) => ({ default: m.StaffView })));
+const CalendarView = lazyWithRetry(() => import("../components/CalendarView").then((m) => ({ default: m.CalendarView })));
+const PropertyDetailView = lazyWithRetry(() => import("../components/PropertyDetailView").then((m) => ({ default: m.PropertyDetailView })));
+const LeadDetailPage = lazyWithRetry(() => import("../components/LeadDetailPage").then((m) => ({ default: m.LeadDetailPage })));
+const AddLeadModal = lazyWithRetry(() => import("../components/AddLeadModal").then((m) => ({ default: m.AddLeadModal })));
+const AddContactModal = lazyWithRetry(() => import("../components/AddContactModal").then((m) => ({ default: m.AddContactModal })));
+const AddViewingModal = lazyWithRetry(() => import("../components/AddViewingModal").then((m) => ({ default: m.AddViewingModal })));
+const AddDocumentModal = lazyWithRetry(() => import("../components/AddDocumentModal").then((m) => ({ default: m.AddDocumentModal })));
+const AddActivityModal = lazyWithRetry(() => import("../components/AddActivityModal").then((m) => ({ default: m.AddActivityModal })));
+const PropertyQuickViewModal = lazyWithRetry(() => import("../components/PropertyQuickViewModal").then((m) => ({ default: m.PropertyQuickViewModal })));
+const NotificationsModal = lazyWithRetry(() => import("../components/NotificationsModal").then((m) => ({ default: m.NotificationsModal })));
+const ExtractionRulesModal = lazyWithRetry(() => import("../components/ExtractionRulesModal").then((m) => ({ default: m.ExtractionRulesModal })));
+const ViewingDetailsModal = lazyWithRetry(() => import("../components/ViewingDetailsModal").then((m) => ({ default: m.ViewingDetailsModal })));
+const DocumentsOverviewView = lazyWithRetry(() => import("../components/contracts/DocumentsOverviewView").then((m) => ({ default: m.DocumentsOverviewView })));
+const ContractTemplatesView = lazyWithRetry(() => import("../components/contracts/ContractTemplatesView").then((m) => ({ default: m.ContractTemplatesView })));
+const GeneratedContractsView = lazyWithRetry(() => import("../components/contracts/GeneratedContractsView").then((m) => ({ default: m.GeneratedContractsView })));
+const UseContractDrawer = lazyWithRetry(() => import("../components/contracts/UseContractDrawer").then((m) => ({ default: m.UseContractDrawer })));
 import { 
   ChevronDown, 
-  ChevronLeft, 
   Zap, 
-  Search, 
-  Hash,
   Database, 
   Copy, 
-  Download, 
   Check, 
   X, 
   Loader2,
-  Trash2,
   Users,
-  Plus,
-  Phone,
-  Clock,
-  Calendar,
-  Layout,
-  MessageSquare,
-  Filter,
   Share2,
-  ExternalLink,
-  Printer,
   Inbox,
   Building2,
-  ClipboardList,
   SlidersHorizontal,
-  Edit3,
   ShieldAlert
 } from "lucide-react";
 import { getPublicShareUrl } from "../utils/shareUtils";
 import { publishPublicShareSnapshot } from "../services/publicShareService";
-import { auth } from "../lib/firebase";
-import { onAuthStateChanged, signInWithPopup, GoogleAuthProvider } from "firebase/auth";
 import { useAuth } from "../core/auth/ctx_auth";
 import { useTenantContext } from "../core/tenancy/ctx_tenant";
 import { clientDataHub } from "../core/crm/svc_client-data-hub";
+import { getActiveCrmTenantId } from "../core/crm/svc_crm-client";
 import { CATEGORIA_OPTIONS, TRANZACTIE_OPTIONS } from "../constants";
 
-import { ViewingDetailsModal } from "../components/ViewingDetailsModal";
-import { NevalidataUrlList } from "../components/NevalidataUrlList";
-import { NevalidataDetailsModal } from "../components/NevalidataDetailsModal";
-import { CalificataDetailsModal } from "../components/CalificataDetailsModal";
 import { OlxLeadDrawer } from "../components/OlxLeadDrawer";
 import { ActiveFilterTagsBar } from "../components/ActiveFilterTagsBar";
 import {
@@ -106,61 +104,17 @@ import {
 import {
   AgencyMemberSummary,
   buildLeadAgentFilterOptions,
-  hasRealLeadAgent,
   matchesLeadAgentFilter,
-  resolveCurrentAgentIdentity,
 } from "../utils/leadAgentFilterUtils";
 
-const TABS: LeadStatus[] = [
-  "Noi",
-  "ListaMea",
-  "Pierdute",
-  "Nevalidata", 
-  "Calificata", 
-  "Noua", 
-  "Prospectare", 
-  "Colaborare", 
-  "Calificare", 
-  "Matching", 
-  "Vizionare", 
-  "Ofertare", 
-  "Antecontract", 
-  "Contract", 
-  "Activa", 
-  "InNegociere", 
-  "Finalizata", 
-  "Arhiva", 
-  "Sterse"
+const PROPERTY_STAGE_TABS: Array<{ id: PropertyStage; label: string }> = [
+  { id: "Disponibile", label: "Disponibile" },
+  { id: "Prospectare", label: "Prospectare" },
+  { id: "Portofoliu", label: "Portofoliu" },
+  { id: "Convertite", label: "Convertite" },
+  { id: "Pierdute", label: "Pierdute" },
+  { id: "Arhivate", label: "Arhivate" },
 ];
-
-const LEADS_TABS: LeadStatus[] = ["Noi", "ListaMea", "Pierdute"];
-
-const CERERI_TABS: LeadStatus[] = ["Noua", "Calificare", "Matching", "Vizionare", "Ofertare", "Antecontract", "Contract"];
-
-const PROPRIETATI_TABS: LeadStatus[] = ["Noua", "Prospectare", "Colaborare", "Vizionare", "Ofertare", "Antecontract", "Contract"];
-
-const STATUS_LABELS: Record<string, string> = {
-  "Noi": "Neprocesate",
-  "ListaMea": "Procesate",
-  "Pierdute": "Pierdute",
-  "Nevalidata": "Nevalidate",
-  "Calificata": "Calificate",
-  "Noua": "Nouă",
-  "Prospectare": "Prospectare",
-  "Colaborare": "Colaborare",
-  "Calificare": "Calificare",
-  "Matching": "Matching",
-  "Vizionare": "Vizionare",
-  "Ofertare": "Ofertare",
-  "Antecontract": "Antecontract",
-  "Contract": "Contract",
-  "Activa": "Active pe piață",
-  "AreInteres": "Nouă",
-  "InNegociere": "În Negociere",
-  "Finalizata": "Finalizate",
-  "Arhiva": "Arhivă",
-  "Sterse": "Șterse"
-};
 
 const pageSlideTransition: Transition = {
   type: "tween",
@@ -169,7 +123,7 @@ const pageSlideTransition: Transition = {
 };
 
 type SortOption = 'newest' | 'oldest' | 'expensive' | 'cheap';
-type PropertyFilterSection = 'Lead-uri' | 'Cereri' | 'Proprietati';
+type PropertyFilterSection = 'Lead-uri' | 'Proprietati';
 
 const parsePrice = (priceStr: string): number => {
   if (!priceStr) return 0;
@@ -203,154 +157,28 @@ const getPriceRange = (price: number): string => {
   return "2000+";
 };
 
-const getTextFromChildren = (children: any): string => {
-  if (!children) return "";
-  if (typeof children === "string") return children;
-  if (typeof children === "number") return String(children);
-  if (Array.isArray(children)) return children.map(getTextFromChildren).join("");
-  if (typeof children === "object" && children.props && children.props.children) return getTextFromChildren(children.props.children);
-  return "";
-};
-
-const TableHeaderCopyButton = ({ children, isImageTable = false }: { children: any; isImageTable?: boolean }) => {
-  const [copied, setCopied] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-
-  const handleCopyTable = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    const table = ref.current?.closest("table");
-    if (table) {
-      const text = table.innerText;
-      navigator.clipboard.writeText(text);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }
-  };
-
-  const handleDownloadAll = async (e: React.MouseEvent) => {
-    e.stopPropagation();
-    const table = ref.current?.closest("table");
-    if (!table) return;
-    
-    const images = Array.from(table.querySelectorAll("img"));
-    for (let i = 0; i < images.length; i++) {
-      const url = images[i].src;
-      try {
-        const response = await fetch(url);
-        const blob = await response.blob();
-        const blobUrl = window.URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = blobUrl;
-        link.download = `image-${i + 1}-${Date.now()}.png`;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        window.URL.revokeObjectURL(blobUrl);
-        await new Promise(r => setTimeout(r, 200));
-      } catch (err) {
-        console.error("Failed to download image", url);
-      }
-    }
-  };
-
-  return (
-    <div ref={ref} className="group/hcell relative w-full min-h-[20px] py-1">
-      <div className="break-words whitespace-normal">{children}</div>
-      <div className="opacity-0 group-hover/hcell:opacity-100 flex items-center gap-1 absolute right-0 top-1 z-10 transition-opacity">
-        <button 
-          onClick={handleCopyTable}
-          className="flex items-center justify-center w-6 h-6 rounded-md bg-white border border-slate-200 text-slate-400 hover:text-[#f44336] transition-all shadow-sm active:scale-90"
-        >
-          {copied ? <Check size={12} className="text-green-500" /> : <Copy size={12} />}
-        </button>
-        {isImageTable && (
-          <button 
-            onClick={handleDownloadAll}
-            className="flex items-center justify-center w-6 h-6 rounded-md bg-white border border-slate-200 text-slate-400 hover:text-[#f44336] transition-all shadow-sm active:scale-90"
-          >
-            <Download size={12} />
-          </button>
-        )}
-      </div>
-    </div>
-  );
-};
-
-const CellCopyButton = ({ text, isImage = false, url = "", isRowDownload = false, rowRef = null }: { text: string; isImage?: boolean; url?: string; isRowDownload?: boolean; rowRef?: React.RefObject<HTMLTableRowElement> | null }) => {
-  const [copied, setCopied] = useState(false);
-  
-  const handleCopy = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    navigator.clipboard.writeText(url || text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-
-  const handleDownloadSingle = async (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (!url) return;
-    downloadImage(url);
-  };
-
-  const handleDownloadRow = async (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (!rowRef?.current) return;
-    const images = Array.from(rowRef.current.querySelectorAll("img"));
-    for (let i = 0; i < images.length; i++) {
-        await downloadImage(images[i].src, `cat-image-${i + 1}-${Date.now()}.png`);
-        await new Promise(r => setTimeout(r, 300));
-    }
-  };
-
-  const downloadImage = async (imgUrl: string, fileName?: string) => {
-    try {
-      const response = await fetch(imgUrl);
-      const blob = await response.blob();
-      const blobUrl = window.URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = blobUrl;
-      link.download = fileName || `property-image-${Date.now()}.png`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      window.URL.revokeObjectURL(blobUrl);
-    } catch (err) {
-      window.open(imgUrl, "_blank");
-    }
-  };
-
-  return (
-    <div className="hidden group-hover/row:flex items-center gap-1 absolute right-1 top-1 z-20 transition-all">
-      {!isRowDownload && (
-        <button 
-          onClick={handleCopy}
-          className="flex items-center justify-center w-6 h-6 rounded-md bg-white border border-slate-200 text-slate-500 hover:text-[#f44336] transition-all shadow-sm active:scale-90"
-        >
-          {copied ? <Check size={12} className="text-green-500" /> : <Copy size={12} />}
-        </button>
-      )}
-      {isImage && !isRowDownload && (
-        <button 
-          onClick={handleDownloadSingle}
-          className="flex items-center justify-center w-6 h-6 rounded-md bg-white border border-slate-200 text-slate-500 hover:text-[#f44336] transition-all shadow-sm active:scale-90"
-        >
-          <Download size={12} />
-        </button>
-      )}
-      {isRowDownload && (
-        <button 
-          onClick={handleDownloadRow}
-          className="flex items-center justify-center w-6 h-6 rounded-md bg-white border border-slate-200 text-slate-500 hover:text-[#f44336] transition-all shadow-sm active:scale-90"
-        >
-          <Download size={12} />
-        </button>
-      )}
-    </div>
-  );
-};
+/**
+ * Lazily enables mounting a modal on its first open while preserving
+ * subsequent exit animations cleanly.
+ */
+function useHasOpened(isOpen: boolean): boolean {
+  const [hasOpened, setHasOpened] = useState(isOpen);
+  useEffect(() => {
+    if (isOpen) setHasOpened(true);
+  }, [isOpen]);
+  return hasOpened;
+}
 
 export const Home: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<LeadStatus>("Noi");
+  const [activeLeadSubTab, setActiveLeadSubTab] = useState<LeadSubTab>("Toate");
+  const [activeLeadStatusTab, setActiveLeadStatusTab] = useState<LeadPipelineStatus>("Nou");
+  const [activePropertySubTab, setActivePropertySubTab] = useState<PropertySubTab>("Toate");
+  const [activePropertyStageTab, setActivePropertyStageTab] = useState<PropertyStage>("Disponibile");
+  const [activeContractSubTab, setActiveContractSubTab] = useState<ContractSubTab>("Toate");
+  const [contractTemplates, setContractTemplates] = useState<ContractTemplate[]>([]);
+  const [generatedContracts, setGeneratedContracts] = useState<GeneratedContract[]>([]);
+  const [activeUseTemplate, setActiveUseTemplate] = useState<ContractTemplate | null>(null);
+  const [activeDraftContract, setActiveDraftContract] = useState<GeneratedContract | null>(null);
   const [lastVisitedTimes, setLastVisitedTimes] = useState<Record<string, number>>(() => {
     try {
       const saved = localStorage.getItem('lastVisited_tabs');
@@ -367,14 +195,13 @@ export const Home: React.FC = () => {
   const closingDetailRouteRef = useRef(false);
   const skipRouteClearRef = useRef(false);
 
-  const handleSelectSidebarItem = (subItem: NavSubItem) => {
+  const clearDetailViewForNavigation = () => {
     if (selectedLead || location.pathname !== "/") {
       if (location.pathname !== "/") {
         closingDetailRouteRef.current = true;
       }
       setSelectedLead(null);
       setIsEditingDetails(false);
-      setShowDeleteConfirm(false);
       if (location.pathname !== "/") {
         navigate("/");
       }
@@ -383,21 +210,54 @@ export const Home: React.FC = () => {
       setSelectedContact(null);
     }
     setIsOlxFilterOpen(false);
-    const normalized = subItem === 'Imobile' || subItem === 'Proprietăți' ? 'Proprietati' : (subItem === 'Clienți' ? 'Contacte' : subItem);
+  };
+
+  const handleSelectSidebarItem = (subItem: NavSubItem) => {
+    clearDetailViewForNavigation();
+    const normalized =
+      subItem === 'Imobile' || subItem === 'Proprietăți'
+        ? 'Proprietati'
+        : subItem === 'Clienți'
+          ? 'Contacte'
+          : subItem;
     setActiveSidebarItem(normalized);
     if (normalized === 'Lead-uri') {
-      setActiveTab('Noi');
-    } else if (normalized === 'Cereri') {
-      setActiveTab('Noua');
+      setActiveLeadSubTab('Toate');
     } else if (normalized === 'Proprietati') {
-      setActiveTab('Noua');
+      setActivePropertySubTab('Toate');
+    } else if (normalized === 'Contracte') {
+      setActiveContractSubTab('Toate');
     }
+  };
+
+  const handleSelectLeadSubTab = (subTab: LeadSubTab) => {
+    clearDetailViewForNavigation();
+    setActiveSidebarItem('Lead-uri');
+    setActiveLeadSubTab(subTab);
+  };
+
+  const handleSelectPropertySubTab = (subTab: PropertySubTab) => {
+    clearDetailViewForNavigation();
+    setActiveSidebarItem('Proprietati');
+    setActivePropertySubTab(subTab);
+  };
+
+  const handleSelectContractSubTab = (subTab: ContractSubTab) => {
+    clearDetailViewForNavigation();
+    setActiveSidebarItem('Contracte');
+    setActiveContractSubTab(subTab);
   };
 
   useEffect(() => {
     if (location.state && (location.state as any).sidebarNav) {
-      const { subItem } = (location.state as any).sidebarNav;
-      if (subItem) {
+      const { subItem, leadSubTab, propertySubTab, contractSubTab } = (location.state as any).sidebarNav;
+      if (leadSubTab) {
+        handleSelectLeadSubTab(leadSubTab);
+      } else if (propertySubTab) {
+        handleSelectPropertySubTab(propertySubTab);
+      } else if (contractSubTab) {
+        handleSelectContractSubTab(contractSubTab);
+      } else if (subItem) {
         handleSelectSidebarItem(subItem);
       }
       window.history.replaceState({}, document.title);
@@ -405,17 +265,26 @@ export const Home: React.FC = () => {
   }, [location.state]);
 
   const [isOlxFilterOpen, setIsOlxFilterOpen] = useState<boolean>(false);
+  const [sectionViewModes, setSectionViewModes] = useState<Record<PropertyFilterSection, ListViewMode>>({
+    "Lead-uri": "cards",
+    "Proprietati": "cards",
+  });
   const [sectionFilters, setSectionFilters] = useState<Record<PropertyFilterSection, OlxLeadFilters>>({
     "Lead-uri": { ...DEFAULT_OLX_LEAD_FILTERS },
-    "Cereri": { ...DEFAULT_OLX_LEAD_FILTERS },
     "Proprietati": { ...DEFAULT_OLX_LEAD_FILTERS },
   });
   const currentFilterSection: PropertyFilterSection =
-    activeSidebarItem === "Lead-uri"
-      ? "Lead-uri"
-      : activeSidebarItem === "Cereri"
-        ? "Cereri"
-        : "Proprietati";
+    activeSidebarItem === "Lead-uri" ? "Lead-uri" : "Proprietati";
+  const activeViewMode = sectionViewModes[currentFilterSection];
+  const setActiveViewMode = React.useCallback(
+    (mode: ListViewMode) => {
+      setSectionViewModes((prev) => ({
+        ...prev,
+        [currentFilterSection]: mode,
+      }));
+    },
+    [currentFilterSection]
+  );
   const activeFilters = sectionFilters[currentFilterSection];
   const setActiveFilters = React.useCallback(
     (updater: OlxLeadFilters | ((prev: OlxLeadFilters) => OlxLeadFilters)) => {
@@ -430,18 +299,31 @@ export const Home: React.FC = () => {
   const activeFilterTags = useMemo(() => getActiveFilterTags(activeFilters), [activeFilters]);
   const [leads, setLeads] = useState<Lead[]>([]);
   const [contacts, setContacts] = useState<Contact[]>([]);
-  const [personal, setPersonal] = useState<PersonalMember[]>([]);
+  const [personal, setPersonal] = useState<StaffMember[]>([]);
 
   // Compute live counts matching the sidebar definition
   const counts = useMemo(() => {
-    const isCerere = (l: Lead) => isCerereLead(l);
-    const isLeadItem = (l: Lead) => !isCerere(l) && l.status !== 'Sterse' && !l.isSharedLead && (l.status === 'Noi' || l.status === 'ListaMea' || l.status === 'Pierdute' || l.status === 'Nevalidata' || l.status === 'Calificata');
-    const isPropItem = (l: Lead) => !isCerere(l) && l.status !== 'Nevalidata' && l.status !== 'Calificata' && l.status !== 'Noi' && l.status !== 'ListaMea' && l.status !== 'Pierdute' && l.status !== 'Sterse';
-
+    const clientLeads = leads.filter(isClientLeadRecord);
+    const properties = leads.filter(isPropertyRecord);
+    let leadsInchiriere = 0;
+    let leadsCumparare = 0;
+    for (const l of clientLeads) {
+      if (getLeadCategory(l) === 'Inchiriere') leadsInchiriere++;
+      else leadsCumparare++;
+    }
+    let propInchiriere = 0;
+    let propVanzare = 0;
+    for (const p of properties) {
+      if (getPropertyCategory(p) === 'Inchiriere') propInchiriere++;
+      else propVanzare++;
+    }
     return {
-      leads: leads.filter(isLeadItem).length,
-      cereri: leads.filter(isCerere).length,
-      proprietati: leads.filter(isPropItem).length,
+      leads: clientLeads.length,
+      leadsInchiriere,
+      leadsCumparare,
+      proprietati: properties.length,
+      propInchiriere,
+      propVanzare,
       clienti: contacts.length,
       personal: personal.length
     };
@@ -450,76 +332,55 @@ export const Home: React.FC = () => {
   // Page-scoped items for the drawer search auto-suggest (strictly limited to current page items)
   const drawerSearchableItems = useMemo(() => {
     if (currentFilterSection === 'Lead-uri') {
-      return leads.filter(
-        (l) =>
-          !isCerereLead(l) &&
-          l.status !== 'Sterse' &&
-          !l.isSharedLead &&
-          (l.status === 'ListaMea' ||
-            l.status === 'Pierdute' ||
-            l.status === 'Noi' ||
-            l.status === 'Nevalidata' ||
-            l.status === 'Calificata')
-      );
+      return leads.filter(isClientLeadRecord);
     }
-    if (currentFilterSection === 'Cereri') {
-      return leads.filter((l) => isCerereLead(l) && l.status !== 'Sterse');
-    }
-    return leads.filter(
-      (l) =>
-        !isCerereLead(l) &&
-        l.status !== 'Nevalidata' &&
-        l.status !== 'Calificata' &&
-        l.status !== 'Noi' &&
-        l.status !== 'ListaMea' &&
-        l.status !== 'Pierdute' &&
-        l.status !== 'Sterse'
-    );
+    return leads.filter(isPropertyRecord);
   }, [leads, currentFilterSection]);
-
-  // Specific tabs for each section: Lead-uri (Noi, Pierdute), Cereri, Imobile
-  const sectionTabs = useMemo<LeadStatus[]>(() => {
-    if (activeSidebarItem === 'Lead-uri') {
-      return LEADS_TABS;
-    }
-    if (activeSidebarItem === 'Cereri') {
-      return CERERI_TABS;
-    }
-    // Default to Proprietăți
-    return PROPRIETATI_TABS;
-  }, [activeSidebarItem]);
 
   // Section title, description and icon metadata
   const sectionHeaderInfo = useMemo(() => {
     if (activeSidebarItem === 'Lead-uri') {
+      const title =
+        activeLeadSubTab === 'Inchiriere'
+          ? 'Lead-uri Închiriere'
+          : activeLeadSubTab === 'Cumparare'
+            ? 'Lead-uri Cumpărare'
+            : 'Lead-uri';
+      const count =
+        activeLeadSubTab === 'Inchiriere'
+          ? counts.leadsInchiriere
+          : activeLeadSubTab === 'Cumparare'
+            ? counts.leadsCumparare
+            : counts.leads;
       return {
-        title: 'Lead-uri',
-        count: counts.leads,
-        description: 'Lead-uri preluate din piață (Proprietari, Chiriași, Cumpărători)',
-        searchPlaceholder: 'Caută în lead-uri (nume, telefon, zonă, ID, preț)...',
+        title,
+        count,
+        description: 'Lead-uri clienți pentru Închiriere și Cumpărare',
+        searchPlaceholder: 'Caută în lead-uri (client, telefon, zonă, ID, buget)...',
         icon: <Inbox size={16} className="text-[#BE9662]" />
       };
     }
-    if (activeSidebarItem === 'Cereri') {
-      return {
-        title: 'Cereri',
-        count: counts.cereri,
-        description: 'Cereri active de la clienți interesați de cumpărare sau închiriere',
-        searchPlaceholder: 'Caută cereri după client, zonă, preferințe...',
-        icon: <ClipboardList size={16} className="text-[#BE9662]" />
-      };
-    }
+    const title =
+      activePropertySubTab === 'Inchiriere'
+        ? 'Proprietăți Închiriere'
+        : activePropertySubTab === 'Vanzare'
+          ? 'Proprietăți Vânzare'
+          : 'Proprietati';
+    const count =
+      activePropertySubTab === 'Inchiriere'
+        ? counts.propInchiriere
+        : activePropertySubTab === 'Vanzare'
+          ? counts.propVanzare
+          : counts.proprietati;
     return {
-      title: 'Proprietati',
-      count: counts.proprietati,
-      description: 'Portofoliul complet de proprietati (Nouă, Prospectare, Colaborare, Vizionare, Ofertare, Antecontract, Contract)',
-      searchPlaceholder: 'Caută proprietati după titlu, zonă, ID (#P...), preț...',
+      title,
+      count,
+      description: 'Proprietățile agenției (Disponibile, Prospectare, Portofoliu, Convertite, Pierdute, Arhivate)',
+      searchPlaceholder: 'Caută proprietăți după titlu, zonă, ID (#P...), preț...',
       icon: <Building2 size={16} className="text-[#BE9662]" />
     };
-  }, [activeSidebarItem, counts]);
-  const [viewings, setViewings] = useState<Viewing[]>([]);
+  }, [activeSidebarItem, activeLeadSubTab, activePropertySubTab, counts]);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isCerereModalOpen, setIsCerereModalOpen] = useState(false);
   const [isContactModalOpen, setIsContactModalOpen] = useState(false);
   const [isDocumentModalOpen, setIsDocumentModalOpen] = useState(false);
   const [isActivityModalOpen, setIsActivityModalOpen] = useState(false);
@@ -530,14 +391,10 @@ export const Home: React.FC = () => {
   const [isViewingModalOpen, setIsViewingModalOpen] = useState(false);
   const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
   const [selectedLead, setSelectedLead] = useState<Lead | null>(null);
-  const [selectedNevalidatLead, setSelectedNevalidatLead] = useState<Lead | null>(null);
-  const [selectedCalificatLead, setSelectedCalificatLead] = useState<Lead | null>(null);
   const [selectedQuickViewLead, setSelectedQuickViewLead] = useState<Lead | null>(null);
-  const [selectedViewing, setSelectedViewing] = useState<Viewing | null>(null);
+  const [selectedViewing] = useState<Viewing | null>(null);
   const [isViewingDetailsOpen, setIsViewingDetailsOpen] = useState(false);
   const [selectedContact, setSelectedContact] = useState<Contact | null>(null);
-  const [isExtracting, setIsExtracting] = useState(false);
-  const [extractionStatus, setExtractionStatus] = useState("");
   const [isEditingDetails, setIsEditingDetails] = useState(false);
   const [editedName, setEditedName] = useState("");
   const [editedPhone, setEditedPhone] = useState("");
@@ -547,12 +404,18 @@ export const Home: React.FC = () => {
   const [editedPrice, setEditedPrice] = useState("");
   const [editedTransactionType, setEditedTransactionType] = useState<"Vânzare" | "Închiriere">("Vânzare");
   const [editedCategoria, setEditedCategoria] = useState("");
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [isExtractionRulesOpen, setIsExtractionRulesOpen] = useState(false);
+  const notificationsModalReady = useHasOpened(isNotificationsOpen);
+  const addLeadModalReady = useHasOpened(isModalOpen);
+  const addContactModalReady = useHasOpened(isContactModalOpen);
+  const extractionRulesModalReady = useHasOpened(isExtractionRulesOpen);
+  const addViewingModalReady = useHasOpened(isViewingModalOpen);
+  const viewingDetailsModalReady = useHasOpened(isViewingDetailsOpen);
+  const quickViewModalReady = useHasOpened(isQuickViewOpen);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const { user, isLoading: authLoading, loginWithGoogle, logout } = useAuth();
-  const { tenant, tenantContext, platformRootDomain, isAccessDenied, accessDeniedReason, isLoading: isTenantLoading, startPreview } = useTenantContext();
+  const { tenant, tenantContext, platformRootDomain, isAccessDenied, accessDeniedReason, isLoading: isTenantLoading } = useTenantContext();
   const [loginError, setLoginError] = useState<string | null>(null);
   const [copiedDomain, setCopiedDomain] = useState<string | null>(null);
   const [agencyMembers, setAgencyMembers] = useState<AgencyMemberSummary[]>([]);
@@ -586,17 +449,6 @@ export const Home: React.FC = () => {
       unsubscribe();
     };
   }, [user, tenantContext?.tenantId]);
-
-  const currentAgentIdentity = useMemo(
-    () =>
-      resolveCurrentAgentIdentity({
-        user,
-        tenantContext,
-        agencyMembers,
-        personal,
-      }),
-    [user, tenantContext, agencyMembers, personal]
-  );
 
   const leadAgentOptions = useMemo(
     () =>
@@ -657,7 +509,9 @@ export const Home: React.FC = () => {
 
   const handleCopyShareLink = async (leadOrId: Lead | string) => {
     if (typeof leadOrId !== "string") {
-      void publishPublicShareSnapshot(leadOrId, { tenantId: tenant?.id });
+      void publishPublicShareSnapshot(leadOrId, {
+        tenantId: (leadOrId as any)?.tenantId || tenant?.id || getActiveCrmTenantId(),
+      });
     }
     const targetId = typeof leadOrId === "string" ? leadOrId : (leadOrId.id || leadOrId.propertyId || "");
     const url = getPublicShareUrl(leadOrId, {
@@ -761,97 +615,7 @@ export const Home: React.FC = () => {
     }
   };
 
-  const scrollToSection = (id: string) => {
-    const element = document.getElementById(id);
-    if (element) {
-      element.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  };
-
-  const getCompletionState = (id: string) => {
-    if (!selectedLead) return 'empty';
-    const crm = selectedLead.extractedData?.crmData;
-    
-    switch (id) {
-      case 'basicale': {
-        const fields = [editedTitle, editedName, editedPhone, editedZone, editedPrice];
-        const filled = fields.filter(f => f && String(f).trim() !== '').length;
-        if (filled === 0) return 'empty';
-        if (filled === fields.length) return 'complete';
-        return 'partial';
-      }
-      case 'detaliigenerale': {
-        const dg = crm?.detaliiGenerale;
-        if (!dg) return 'empty';
-        const hasOras = Boolean(dg.localizare?.oras);
-        const hasZona = Array.isArray(dg.localizare?.zona) && dg.localizare.zona.length > 0;
-        const hasTranzactie = Boolean(dg.tranzactie);
-        const hasCategoria = Boolean(dg.categoria);
-        
-        const total = 4;
-        const filled = [hasOras, hasZona, hasTranzactie, hasCategoria].filter(Boolean).length;
-        if (filled === 0) return 'empty';
-        if (filled === total) return 'complete';
-        return 'partial';
-      }
-      case 'caracteristici': {
-        const car = crm?.caracteristici;
-        if (!car) return 'empty';
-        const sup = car.suprafete?.utila;
-        const stadiu = car.alteDetalii?.stadiuConstructie;
-        const filled = [sup, stadiu].filter(f => f !== undefined && f !== null && String(f).trim() !== '').length;
-        if (filled === 0) return 'empty';
-        if (filled === 2) return 'complete';
-        return 'partial';
-      }
-      case 'utilitati': {
-        const ut = crm?.utilitati;
-        if (!ut) return 'empty';
-        const hasSomething = Object.values(ut).some((val: any) => {
-          if (Array.isArray(val)) return val.length > 0;
-          if (typeof val === 'object' && val !== null) return Object.values(val).some(v => v);
-          return val;
-        });
-        return hasSomething ? 'complete' : 'empty';
-      }
-      case 'pret': {
-        const pret = crm?.pret;
-        if (!pret) return 'empty';
-        const hasSomething = pret.detalii?.pret || pret.detalii?.garantie || pret.detalii?.avans;
-        return hasSomething ? 'complete' : 'empty';
-      }
-      case 'descriere': {
-        const desc = crm?.descriere;
-        if (!desc) return 'empty';
-        const hasSomething = desc.titlu || desc.continut;
-        if (!hasSomething) return 'empty';
-        if (desc.titlu && desc.continut) return 'complete';
-        return 'partial';
-      }
-      case 'imagini': {
-        const img = crm?.imagini;
-        if (!img) return 'empty';
-        const hasImages = Object.values(img).some((arr: any) => Array.isArray(arr) && arr.length > 0);
-        return hasImages ? 'complete' : 'empty';
-      }
-      case 'identificare': {
-        return editedPropertyId ? 'complete' : 'empty';
-      }
-      case 'contactealocate': {
-        const count = contacts.filter(c => c.propertyId === selectedLead.id).length;
-        return count > 0 ? 'complete' : 'empty';
-      }
-      case 'vizionaridb': {
-        const count = viewings.length;
-        return count > 0 ? 'complete' : 'empty';
-      }
-      default:
-        return 'empty';
-    }
-  };
-
   const handleUpdate = React.useCallback(async (leadId: string, path: string, val: any) => {
-    console.log(`[Home] handleUpdate starting for lead ${leadId}, path: ${path}`, val);
     const now = Date.now();
     lastOptimisticUpdate.current = { id: leadId, time: now };
 
@@ -929,7 +693,6 @@ export const Home: React.FC = () => {
 
       setSelectedLead(prev => prev?.id === leadId ? updateFn(prev) : prev);
       setLeads(prev => prev.map(l => l.id === leadId ? updateFn(l) : l));
-      console.log(`[Home] Optimistic state updated for ${path}`);
     }
 
     try {
@@ -959,7 +722,6 @@ export const Home: React.FC = () => {
           { tenantId: (persisted as any)?.tenantId || tenant?.id, force: true }
         );
       }
-      console.log(`[Home] Firestore write success for ${path}`);
     } catch (e) {
       console.error('[Home] Firestore write failed:', e);
       // Optional: Rollback if needed, but usually next Firestore sync handles it
@@ -972,307 +734,84 @@ export const Home: React.FC = () => {
     }
   }, [user]);
 
-  useEffect(() => {
-    if (selectedLead?.id && user) {
-      const unsub = viewingsService.subscribeToPropertyViewings(selectedLead.id, (v) => {
-        setViewings(v);
-      });
-      return () => unsub();
-    } else {
-      setViewings([]);
+  // Single-pass O(N) submenu tab counts & new-item indicators for Lead-uri
+  const leadStatusTabItems = useMemo(() => {
+    const countsByStatus: Record<string, number> = {};
+    const hasNewByStatus: Record<string, boolean> = {};
+
+    for (const lead of leads) {
+      if (!isClientLeadRecord(lead)) continue;
+      if (!matchesLeadAgentFilter(lead, selectedLeadAgentOption)) continue;
+      if (activeLeadSubTab !== "Toate" && getLeadCategory(lead) !== activeLeadSubTab) continue;
+
+      const statusId = getLeadPipelineStatus(lead);
+      countsByStatus[statusId] = (countsByStatus[statusId] || 0) + 1;
+
+      if (statusId !== activeLeadStatusTab && !hasNewByStatus[statusId]) {
+        const visitKey = `lead:${activeLeadSubTab}:${statusId}`;
+        const itemTime =
+          getTimestampMs(lead.lastMovedAt) ||
+          getTimestampMs(lead.updatedAt) ||
+          getTimestampMs(lead.createdAt);
+        if (itemTime > (lastVisitedTimes[visitKey] || 0)) {
+          hasNewByStatus[statusId] = true;
+        }
+      }
     }
-  }, [selectedLead?.id, user]);
 
-  const triggerExtraction = React.useCallback(async (lead: Lead) => {
-    setIsExtracting(true);
-    setExtractionStatus("Accesare URL...");
-    try {
-      console.log(`[Home] Fetching /api/crawl for ${lead.url}`);
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 45000);
+    return LEAD_PIPELINE_STATUSES.map((tab) => ({
+      id: tab.id,
+      label: tab.label,
+      count: countsByStatus[tab.id] || 0,
+      hasIndicator: Boolean(hasNewByStatus[tab.id]),
+    }));
+  }, [leads, selectedLeadAgentOption, activeLeadSubTab, activeLeadStatusTab, lastVisitedTimes]);
 
-      let crawlRes: Response;
-      try {
-        const crawlHeaders = await getApiAuthHeaders({
-          "Content-Type": "application/json",
-          "Accept": "application/json"
-        });
-        const activeTitleRule = automationSettingsService.getCachedTitleRule();
-        crawlRes = await fetch("/api/crawl", {
-          method: "POST",
-          headers: crawlHeaders,
-          body: JSON.stringify({ url: lead.url, titleAutomationRule: activeTitleRule }),
-          signal: controller.signal
-        });
-      } finally {
-        clearTimeout(timeoutId);
-      }
-      
-      const contentType = crawlRes.headers.get("content-type");
-      if (!crawlRes.ok || !contentType || !contentType.includes("application/json")) {
-        const text = await crawlRes.text();
-        if (crawlRes.status >= 500) {
-          console.error("Server error response:", text.substring(0, 500));
-        } else {
-          console.warn("Crawl blocked or unavailable:", crawlRes.status, text.substring(0, 200));
-        }
-        
-        let errorMessage = "Eroare la accesarea URL-ului";
-        try {
-          const errorJson = JSON.parse(text);
-          errorMessage = errorJson.error || errorMessage;
-        } catch (e) {
-          if (text.includes("<!doctype html>")) {
-            errorMessage = "Eroarea serverului (Proxy timeout sau eroare de start). Reîncearcă în câteva secunde.";
-          }
-        }
-        
-        throw new Error(errorMessage);
-      }
+  // Single-pass O(N) submenu tab counts & new-item indicators for Proprietăți
+  const propertyStageTabItems = useMemo(() => {
+    const countsByStage: Record<string, number> = {};
+    const hasNewByStage: Record<string, boolean> = {};
 
-      const crawlData = await crawlRes.json();
-      const { text, title, images: rawImages, crmData, zone, price, ownerName, ownerPhone, transactionType, categoria, description } = crawlData;
-      console.log(`[Home] Crawler found ${rawImages?.length || 0} raw images`);
-      
-      setExtractionStatus("Filtrare imagini...");
-      // Relaxed image filtering: Ensure all property photos from crawler are retained, only dropping confirmed microscopic tracker pixels (< 40x40)
-      const filterImagesBySize = async (urls: string[]): Promise<string[]> => {
-        if (!urls || urls.length === 0) return [];
-        const filteredUrls: string[] = [];
-        
-        const checkChunk = async (chunk: string[]) => {
-          const promises = chunk.map(url => {
-            return new Promise<void>((resolve) => {
-              const img = new Image();
-              let finished = false;
-              const complete = (keep: boolean) => {
-                if (finished) return;
-                finished = true;
-                clearTimeout(timeout);
-                if (keep) filteredUrls.push(url);
-                resolve();
-              };
+    for (const lead of leads) {
+      if (!isPropertyRecord(lead)) continue;
+      if (activePropertySubTab !== "Toate" && getPropertyCategory(lead) !== activePropertySubTab) continue;
 
-              const timeout = setTimeout(() => {
-                // Relaxed rule: Never drop property images on timeout
-                complete(true);
-              }, 3000);
-              
-              img.onload = () => {
-                // Relaxed rule: Only discard confirmed tiny tracking pixels/icons (< 40x40)
-                if (img.width > 0 && img.height > 0 && img.width < 40 && img.height < 40) {
-                  complete(false);
-                } else {
-                  complete(true);
-                }
-              };
-              img.onerror = () => {
-                // Relaxed rule: Never drop property images on proxy or CORS error
-                complete(true);
-              };
-              const normalizedUrl = url.startsWith("//") ? `https:${url}` : url;
-              img.src = normalizedUrl.includes("/api/proxy-image")
-                ? normalizedUrl
-                : `/api/proxy-image?url=${encodeURIComponent(normalizedUrl)}`;
-            });
-          });
-          await Promise.all(promises);
-        };
-        
-        for (let i = 0; i < urls.length; i += 8) {
-          await checkChunk(urls.slice(i, i + 8));
-        }
-        
-        return filteredUrls.length > 0 ? filteredUrls : urls;
-      };
+      const stageId = getPropertyStage(lead);
+      countsByStage[stageId] = (countsByStage[stageId] || 0) + 1;
 
-      const images = await filterImagesBySize(rawImages || []);
-
-      setExtractionStatus("Salvare date...");
-      // All crawler images are put in crmData.imagini.alteSpatii so user can categorize them
-      const finalCrmData = crmData || {
-        detaliiGenerale: {
-          stadiu: "Activ - Hot",
-          tranzactie: transactionType || "Vânzare",
-          categoria: categoria || "Apartament",
-          proprietar: ownerName || "Nespecificat",
-          contacteAditionale: ownerPhone || "Nespecificat",
-          ansambluRezidential: "",
-          localizare: { oras: "București", zona: [zone || "București"], strada: "", numar: "", bloc: "", scara: "", apartament: "", puncteInteres: [], imprejurimi: [] },
-          memoPrivat: ""
-        },
-        descriere: {
-          titlu: title || "Fără titlu",
-          continut: description || text || "",
-          disponibilitate: "Imediat",
-          video: "",
-          turVirtual: ""
-        },
-        imagini: {
-          living: [],
-          bucatarie: [],
-          camera: [],
-          baie: [],
-          alteSpatii: []
-        }
-      };
-
-      if (images && images.length > 0) {
-        if (!finalCrmData.imagini) {
-          finalCrmData.imagini = { living: [], bucatarie: [], camera: [], baie: [], alteSpatii: [] };
-        }
-        finalCrmData.imagini.alteSpatii = images.map((img: string) => ({ 
-          original: img.startsWith("http") && !img.includes("/api/proxy-image")
-            ? `/api/proxy-image?url=${encodeURIComponent(img)}`
-            : img 
-        }));
-      }
-
-      const isRawLeadStatus =
-        !isCerereLead(lead) &&
-        (lead.status === "Noi" ||
-          lead.status === "Pierdute" ||
-          lead.status === "Nevalidata" ||
-          lead.status === "Calificata");
-
-      const originalCrawledTitle = String(crawlData.originalTitle || title || finalCrmData.descriere?.titlu || "").trim();
-      const originalCrawledDescription = String(description || finalCrmData.descriere?.continut || text || "").trim();
-
-      const transType = (finalCrmData.detaliiGenerale?.tranzactie || transactionType || "").toLowerCase().includes("inchiriere") 
-        ? "Închiriere" 
-        : "Vânzare";
-
-      const rawCover = images && images.length > 0 ? images[0] : lead.coverImage;
-      const deepCoverImage = rawCover && rawCover.startsWith("http") && !rawCover.includes("/api/proxy-image")
-        ? `/api/proxy-image?url=${encodeURIComponent(rawCover)}`
-        : rawCover;
-
-      const fallbackRule = automationSettingsService.getCachedTitleRule();
-      const finalTitle = isRawLeadStatus
-        ? (originalCrawledTitle || lead.title || "Anunț imobiliar")
-        : (finalCrmData.descriere?.titlu || generateStandardAdTitle({
-            transactionType: transType,
-            categoria: categoria || lead.categoria || "Apartament",
-            camere: finalCrmData.caracteristici?.detalii?.camere,
-            suprafataUtila: finalCrmData.caracteristici?.suprafete?.utila,
-            etaj: finalCrmData.caracteristici?.detalii?.etaj,
-            zona: zone || lead.zone,
-            compartimentare: finalCrmData.caracteristici?.detalii?.compartimentare,
-            propertyId: lead.propertyId,
-            rawTitle: originalCrawledTitle,
-            rawText: originalCrawledDescription,
-            titleRule: fallbackRule,
-          }) || originalCrawledTitle);
-
-      if (!finalCrmData.descriere) {
-        finalCrmData.descriere = { titlu: finalTitle, continut: originalCrawledDescription, disponibilitate: "Imediat", video: "", turVirtual: "" };
-      } else {
-        finalCrmData.descriere.titlu = finalTitle;
-        if (isRawLeadStatus) {
-          finalCrmData.descriere.continut = originalCrawledDescription;
+      if (stageId !== activePropertyStageTab && !hasNewByStage[stageId]) {
+        const visitKey = `prop:${activePropertySubTab}:${stageId}`;
+        const itemTime =
+          getTimestampMs(lead.lastMovedAt) ||
+          getTimestampMs(lead.updatedAt) ||
+          getTimestampMs(lead.createdAt);
+        if (itemTime > (lastVisitedTimes[visitKey] || 0)) {
+          hasNewByStage[stageId] = true;
         }
       }
-
-      const extraction = {
-        crmData: finalCrmData,
-        automationSource: crawlData.automationSource || null,
-        originalTitle: originalCrawledTitle,
-        originalDescription: originalCrawledDescription,
-        markdownMarketing: isRawLeadStatus ? originalCrawledDescription : (finalCrmData.descriere?.continut || originalCrawledDescription),
-        summary: `${categoria || "Proprietate"} în ${zone || "București"}, ${price || "N/A"}`
-      };
-
-      let resolvedPrice = price || lead.price || "N/A";
-      if (resolvedPrice !== "N/A" && (resolvedPrice.toLowerCase().includes("ron") || resolvedPrice.toLowerCase().includes("lei"))) {
-        const digits = parseFloat(resolvedPrice.replace(/[^0-9.,]/g, "").replace(",", "."));
-        if (!isNaN(digits) && digits > 0) {
-          const inEur = Math.round(digits / 4.97);
-          resolvedPrice = `${inEur.toLocaleString("ro-RO")} €${transType === "Închiriere" ? " / lună" : ""}`;
-        }
-      }
-
-      const updatedFields = {
-        extractedData: extraction,
-        categoria: finalCrmData.detaliiGenerale?.categoria || categoria || lead.categoria || "Apartament",
-        title: finalTitle,
-        ...(isRawLeadStatus && originalCrawledDescription ? { notes: originalCrawledDescription } : {}),
-        price: resolvedPrice,
-        ownerName: ownerName || finalCrmData.detaliiGenerale?.proprietar || lead.ownerName || "Nespecificat",
-        ownerPhone: ownerPhone || finalCrmData.detaliiGenerale?.contacteAditionale || lead.ownerPhone || "Nespecificat",
-        transactionType: transType as "Închiriere" | "Vânzare",
-        zone: zone || (finalCrmData.detaliiGenerale?.localizare?.zona?.[0] || lead.zone || "București"),
-        coverImage: deepCoverImage
-      };
-
-      await leadsService.updateLeadData(lead.id!, updatedFields);
-      
-      // Update local leads list
-      setLeads(prev => prev.map(l => l.id === lead.id ? {
-        ...l,
-        ...updatedFields
-      } : l));
-      
-      // Update local selected lead to show results
-      setSelectedLead(prev => prev?.id === lead.id ? { 
-        ...prev, 
-        ...updatedFields
-      } : prev);
-
-      // Also update selectedCalificatLead state so that the modal stays in sync
-      setSelectedCalificatLead(prev => prev?.id === lead.id ? {
-        ...prev,
-        ...updatedFields
-      } : prev);
-    } catch (error: any) {
-      console.warn("[Home] triggerExtraction error:", error?.message || error);
-      const isAbort = error?.name === "AbortError";
-      const isFetchError = error instanceof TypeError || error?.message?.includes("fetch");
-      if (isAbort) {
-        toast.error("Conectarea la site-ul extern a durat prea mult. Verificați link-ul și reîncercați.");
-      } else if (isFetchError) {
-        toast.error("Eroare de conexiune la server. Verificați link-ul și reîncercați.");
-      } else {
-        toast.error(error?.message || "Eroare la extracție");
-      }
-      setExtractionStatus("Eroare la extracție");
-    } finally {
-      setIsExtracting(false);
-      setExtractionStatus("");
     }
-  }, []);
+
+    return PROPERTY_STAGE_TABS.map((tab) => ({
+      id: tab.id,
+      label: tab.label,
+      count: countsByStage[tab.id] || 0,
+      hasIndicator: Boolean(hasNewByStage[tab.id]),
+    }));
+  }, [leads, activePropertySubTab, activePropertyStageTab, lastVisitedTimes]);
 
   const groupedLeads = React.useMemo(() => {
     const filtered = leads
       .filter(lead => {
-        if (activeSidebarItem === 'Cereri') {
-          if (!isCerereLead(lead)) return false;
-          if (activeTab === 'Noua') {
-            return lead.status === 'Noua' || lead.status === 'AreInteres';
-          }
-          return lead.status === activeTab;
-        }
         if (activeSidebarItem === 'Lead-uri') {
-          if (isCerereLead(lead)) return false;
-          if (lead.status === 'Sterse' || lead.isSharedLead) return false;
-          if (activeTab === 'Pierdute') {
-            return lead.status === 'Pierdute' && matchesLeadAgentFilter(lead, selectedLeadAgentOption);
-          }
-          if (activeTab === 'Noi') {
-            return isUnprocessedLead(lead) && matchesLeadAgentFilter(lead, selectedLeadAgentOption);
-          }
-          return (
-            lead.status === 'ListaMea' &&
-            !isUnprocessedLead(lead) &&
-            matchesLeadAgentFilter(lead, selectedLeadAgentOption)
-          );
+          if (!isClientLeadRecord(lead)) return false;
+          if (!matchesLeadAgentFilter(lead, selectedLeadAgentOption)) return false;
+          if (activeLeadSubTab !== 'Toate' && getLeadCategory(lead) !== activeLeadSubTab) return false;
+          return getLeadPipelineStatus(lead) === activeLeadStatusTab;
         }
-        // Proprietăți: exclude cereri and non-property items
-        if (isCerereLead(lead)) return false;
-        if (lead.status === 'Nevalidata' || lead.status === 'Calificata' || lead.status === 'Sterse' || lead.status === 'Noi' || lead.status === 'ListaMea' || lead.status === 'Pierdute') return false;
-        if (activeTab === 'Noua') {
-          return lead.status === 'Noua' || lead.status === 'Activa';
-        }
-        return lead.status === activeTab;
+        // Proprietăți: sidebar transaction filter (Toate/Închiriere/Vânzare) + page stage tab (Disponibile/Prospectare/Portofoliu/Arhivate)
+        if (!isPropertyRecord(lead)) return false;
+        if (activePropertySubTab !== 'Toate' && getPropertyCategory(lead) !== activePropertySubTab) return false;
+        return getPropertyStage(lead) === activePropertyStageTab;
       })
       .filter(lead => {
         if (!searchQuery.trim()) return true;
@@ -1332,32 +871,13 @@ export const Home: React.FC = () => {
     });
 
     return groups;
-  }, [leads, activeTab, activeSidebarItem, sortOption, searchQuery, activeFilters, selectedLeadAgentOption]);
+  }, [leads, activeSidebarItem, activeLeadSubTab, activeLeadStatusTab, activePropertySubTab, activePropertyStageTab, sortOption, searchQuery, activeFilters, selectedLeadAgentOption]);
 
   const handleLeadClick = React.useCallback((lead: Lead) => {
     closingDetailRouteRef.current = false;
 
-    if (isCerereLead(lead)) {
+    if (isClientLeadRecord(lead)) {
       setSelectedLead(lead);
-      setShowDeleteConfirm(false);
-      setIsEditingDetails(false);
-      if (lead.id) {
-        navigate(`/cereri/${lead.id}`);
-      }
-      return;
-    }
-
-    const isLeadItem =
-      activeSidebarItem === 'Lead-uri' ||
-      lead.status === "Nevalidata" ||
-      lead.status === "Noi" ||
-      lead.status === "ListaMea" ||
-      lead.status === "Pierdute" ||
-      lead.status === "Calificata";
-
-    if (isLeadItem) {
-      setSelectedLead(lead);
-      setShowDeleteConfirm(false);
       setIsEditingDetails(false);
       if (lead.id) {
         navigate(`/leads/${lead.id}`);
@@ -1366,7 +886,6 @@ export const Home: React.FC = () => {
     }
 
     setSelectedLead(lead);
-    setShowDeleteConfirm(false);
     setEditedName(lead.ownerName || "");
     setEditedPhone(lead.ownerPhone || "");
     setEditedPropertyId(lead.propertyId || "");
@@ -1376,19 +895,26 @@ export const Home: React.FC = () => {
     setEditedTransactionType(lead.transactionType || "Vânzare");
     setEditedCategoria(lead.categoria || "");
     setIsEditingDetails(false);
-    if (location.pathname !== "/") {
+    if (lead.id) {
+      navigate(`/proprietati/${lead.id}`);
+    } else if (location.pathname !== "/") {
       skipRouteClearRef.current = true;
       navigate("/");
     }
-  }, [activeSidebarItem, location.pathname, navigate]);
+  }, [location.pathname, navigate]);
+
+  const activeSubTabKey =
+    activeSidebarItem === "Lead-uri"
+      ? `lead:${activeLeadSubTab}:${activeLeadStatusTab}`
+      : `prop:${activePropertySubTab}:${activePropertyStageTab}`;
 
   useEffect(() => {
     setLastVisitedTimes(prev => {
-      const updated = { ...prev, [activeTab]: Date.now() };
+      const updated = { ...prev, [activeSubTabKey]: Date.now() };
       localStorage.setItem('lastVisited_tabs', JSON.stringify(updated));
       return updated;
     });
-  }, [activeTab, leads]);
+  }, [activeSubTabKey, leads]);
 
   useEffect(() => {
     const checkAutoArchive = async () => {
@@ -1396,7 +922,14 @@ export const Home: React.FC = () => {
       thirtyOneDaysAgo.setDate(thirtyOneDaysAgo.getDate() - 31);
 
       const toArchive = leads.filter(lead => {
-        if (lead.status === 'Arhiva' || lead.status === 'Sterse') return false;
+        if (!isPropertyRecord(lead)) return false;
+        if (
+          lead.status === 'Arhiva' ||
+          lead.status === 'Arhivate' ||
+          lead.status === 'Convertite' ||
+          lead.status === 'Pierdute' ||
+          lead.status === 'Sterse'
+        ) return false;
         
         // Ensure we have valid timestamps before checking age
         // serverTimestamp() returns null or a FieldValue proxy initially in local state
@@ -1427,8 +960,8 @@ export const Home: React.FC = () => {
 
       for (const lead of toArchive) {
         try {
-          await leadsService.updateLeadStatus(lead.id!, 'Arhiva');
-          toast.success(`Proprietatea "${lead.title}" a fost mutată automat în Arhivă după 31 de zile.`);
+          await leadsService.updateLeadStatus(lead.id!, 'Arhivate');
+          toast.success(`Proprietatea "${lead.title}" a fost mutată automat în Arhivate după 31 de zile.`);
         } catch (e) {
           console.error("Auto-archive failed for", lead.id, e);
         }
@@ -1448,22 +981,32 @@ export const Home: React.FC = () => {
       const unsubContacts = contactsService.subscribeToContacts((updatedContacts) => {
         setContacts(updatedContacts);
       });
-      const unsubPersonal = personalService.subscribeToPersonal((updatedPersonal) => {
+      const unsubPersonal = staffService.subscribeToStaff((updatedPersonal) => {
         setPersonal(updatedPersonal);
       });
       const unsubNotifications = notificationsService.getNotifications((updatedNotifications) => {
         setNotifications(updatedNotifications);
+      });
+      const unsubContractTemplates = contractsService.subscribeTemplates((updatedTemplates) => {
+        setContractTemplates(updatedTemplates);
+      });
+      const unsubGeneratedContracts = contractsService.subscribeGeneratedContracts((updatedContracts) => {
+        setGeneratedContracts(updatedContracts);
       });
       return () => {
         unsubLeads();
         unsubContacts();
         unsubPersonal();
         unsubNotifications();
+        unsubContractTemplates();
+        unsubGeneratedContracts();
       };
     } else {
       setLeads([]);
       setContacts([]);
       setPersonal([]);
+      setContractTemplates([]);
+      setGeneratedContracts([]);
     }
   }, [user]);
 
@@ -1475,8 +1018,8 @@ export const Home: React.FC = () => {
 
   useEffect(() => {
     const leadMatch = matchPath("/leads/:id", location.pathname);
-    const cerereMatch = matchPath("/cereri/:id", location.pathname);
-    const targetId = leadMatch?.params?.id || cerereMatch?.params?.id;
+    const propertyMatch = matchPath("/proprietati/:id", location.pathname);
+    const targetId = leadMatch?.params?.id || propertyMatch?.params?.id;
 
     if (targetId) {
       if (closingDetailRouteRef.current) {
@@ -1486,10 +1029,8 @@ export const Home: React.FC = () => {
 
       if (leadMatch) {
         setActiveSidebarItem("Lead-uri");
-        setActiveTab((prev) => (prev === "Noi" || prev === "ListaMea" || prev === "Pierdute" ? prev : "Noi"));
-      } else if (cerereMatch) {
-        setActiveSidebarItem("Cereri");
-        setActiveTab((prev) => (CERERI_TABS.includes(prev) ? prev : "Noua"));
+      } else if (propertyMatch) {
+        setActiveSidebarItem("Proprietati");
       }
 
       const found = leads.find((l) => l.id === targetId);
@@ -1497,7 +1038,6 @@ export const Home: React.FC = () => {
         if (selectedLeadIdRef.current !== found.id) {
           setSelectedLead(found);
           setIsEditingDetails(false);
-          setShowDeleteConfirm(false);
         }
       } else if (user) {
         let cancelled = false;
@@ -1505,7 +1045,6 @@ export const Home: React.FC = () => {
           if (!cancelled && fetched && !closingDetailRouteRef.current) {
             setSelectedLead(fetched);
             setIsEditingDetails(false);
-            setShowDeleteConfirm(false);
           }
         });
         return () => {
@@ -1518,10 +1057,9 @@ export const Home: React.FC = () => {
         skipRouteClearRef.current = false;
       } else if (
         location.pathname === "/" &&
-        (prevPathnameRef.current.startsWith("/leads/") || prevPathnameRef.current.startsWith("/cereri/"))
+        (prevPathnameRef.current.startsWith("/leads/") || prevPathnameRef.current.startsWith("/proprietati/"))
       ) {
         setSelectedLead(null);
-        setShowDeleteConfirm(false);
         setIsEditingDetails(false);
       }
     }
@@ -1622,7 +1160,6 @@ export const Home: React.FC = () => {
         const selectedCompare = { ...selectedLead, createdAt: null, updatedAt: null, lastMovedAt: null };
         
         if (JSON.stringify(leadCompare) !== JSON.stringify(selectedCompare)) {
-          console.log('[Home] Syncing selectedLead from leads array (mismatch found)', { leadCompare, selectedCompare });
           setSelectedLead(currentLead);
           if (!isEditingDetails) {
             setEditedName(currentLead.ownerName || "");
@@ -1854,6 +1391,12 @@ export const Home: React.FC = () => {
               },
             };
           }
+          if (typeof updatedExtractedData.summary === "string" && updatedExtractedData.summary.trim()) {
+            updatedExtractedData.summary = updatedExtractedData.summary.replace(
+              /^((?:📌[^\n]*\n)?(?:🏡|🏢)\s*).+$/m,
+              `$1${trimmedEditedTitle}`
+            );
+          }
         }
         if (updatedExtractedData.crmData?.descriere) {
           updatedExtractedData.crmData.descriere = {
@@ -1971,7 +1514,6 @@ export const Home: React.FC = () => {
     if (location.pathname !== "/") {
       closingDetailRouteRef.current = true;
     }
-    setShowDeleteConfirm(false);
     setIsEditingDetails(false);
     setSelectedLead(null);
     if (location.pathname !== "/") {
@@ -1981,393 +1523,32 @@ export const Home: React.FC = () => {
 
   const updateStatus = async (leadId: string, newStatus: LeadStatus) => {
     try {
-      // Set optimistic guard
+      // Set optimistic guard — NEVER mutate or overwrite propertyId when changing stage/status
       lastOptimisticUpdate.current = { id: leadId, time: Date.now() };
 
-      // Update local state first for immediate feedback
-      setSelectedLead(prev => prev ? { ...prev, status: newStatus } : null);
+      setSelectedLead(prev => prev && prev.id === leadId ? { ...prev, status: newStatus } : prev);
       setLeads(prev => prev.map(l => l.id === leadId ? { ...l, status: newStatus } : l));
-      const persisted = await leadsService.updateLeadData(leadId, {
-        ownerName: editedName,
-        ownerPhone: editedPhone,
-        propertyId: editedPropertyId,
-        title: editedTitle,
-        zone: editedZone,
-        price: editedPrice,
-        transactionType: editedTransactionType,
-        status: newStatus,
-        lastMovedAt: new Date()
-      });
-      if (persisted?.propertyId && persisted.propertyId !== editedPropertyId) {
-        setEditedPropertyId(persisted.propertyId);
-        setSelectedLead(prev => prev && prev.id === leadId ? { ...prev, ...persisted, status: newStatus } : prev);
-        setLeads(prev => prev.map(l => l.id === leadId ? { ...l, ...persisted, status: newStatus } : l));
+      await leadsService.updateLeadStatus(leadId, newStatus);
+      const target = leads.find((l) => l.id === leadId) || (selectedLead?.id === leadId ? selectedLead : undefined);
+      if (target && isPropertyRecord({ ...target, status: newStatus })) {
+        void publishPublicShareSnapshot(
+          { ...target, status: newStatus, isSummary: false },
+          { tenantId: (target as any)?.tenantId || tenant?.id || getActiveCrmTenantId(), force: true }
+        );
       }
     } catch (error) {
       console.error("Failed to update status:", error);
+      toast.error("Eroare la actualizarea etapei.");
     }
   };
 
-  const handleDeleteLead = async () => {
-    if (!selectedLead?.id) return;
-    try {
-      closingDetailRouteRef.current = true;
-      await leadsService.deleteLead(selectedLead.id);
-      setSelectedLead(null);
-      setShowDeleteConfirm(false);
-      if (location.pathname !== "/") {
-        navigate("/");
-      }
-    } catch (error) {
-      console.error("Failed to delete lead:", error);
-      toast.error("Eroare la ștergere. Verifică permisiunile.");
-    }
-  };
-
-  const handleSaveNevalidatLead = async (leadId: string, updatedData: Partial<Lead>) => {
-    try {
-      const persisted = await leadsService.updateLeadData(leadId, updatedData);
-      const mergedPatch: Partial<Lead> = {
-        ...updatedData,
-        ...(persisted?.propertyId ? { propertyId: persisted.propertyId } : {}),
-        ...(persisted?.sourcePropertyId ? { sourcePropertyId: persisted.sourcePropertyId } : {}),
-        ...(persisted?.isSharedLead === false ? { isSharedLead: false } : {}),
-        ...(persisted?.updatedAt ? { updatedAt: persisted.updatedAt } : {}),
-      };
-      const existingLead = leads.find((l) => l.id === leadId) || selectedLead;
-      if (existingLead) {
-        void publishPublicShareSnapshot(
-          { ...existingLead, ...mergedPatch },
-          { tenantId: tenant?.id, force: true }
-        );
-      }
-      setLeads(prev => prev.map(l => l.id === leadId ? { ...l, ...mergedPatch } : l));
-    } catch (e) {
-      console.error("Failed to save nevalidat lead:", e);
-      throw e;
-    }
-  };
-
-  const handleConvertToImobil = async (leadId: string, updatedData: Partial<Lead>) => {
-    try {
-      const newPropId = await entityIdService.getNextId('property');
-      const leadObj = leads.find(l => l.id === leadId);
-      const mergedLead = { ...leadObj, ...updatedData };
-
-      const {
-        formattedTitle,
-        formattedDescription,
-        updatedExtractedData,
-      } = await applyLeadTitleAndDescriptionRules({
-        lead: mergedLead,
-        targetKind: "property",
-        propertyId: newPropId,
-      });
-
-      const finalPayload: Partial<Lead> = {
-        ...updatedData,
-        propertyId: newPropId,
-        title: formattedTitle,
-        notes: formattedDescription,
-        status: "Noua" as LeadStatus,
-        lastMovedAt: new Date(),
-        extractedData: updatedExtractedData,
-      };
-
-      await leadsService.updateLeadData(leadId, finalPayload);
-      setLeads(prev => prev.map(l => l.id === leadId ? { ...l, ...finalPayload } : l));
-      toast.success(`Leadul a fost concretizat în Imobilul #${newPropId} cu titlul și descrierea formatate!`);
-    } catch (e) {
-      console.error("Failed to convert lead to imobil:", e);
-      toast.error("Eroare la crearea imobilului!");
-      throw e;
-    }
-  };
-
-  const handleConvertToCerere = async (leadId: string, updatedData: Partial<Lead>) => {
-    try {
-      const newCerereId = await entityIdService.getNextId('cerere');
-      const leadObj = leads.find(l => l.id === leadId) || (selectedLead?.id === leadId ? selectedLead : undefined);
-      const mergedLead = { ...leadObj, ...updatedData };
-      const sourcePropertyId =
-        leadObj?.sourcePropertyId ||
-        (leadObj?.propertyId && leadObj.propertyId !== newCerereId ? leadObj.propertyId : undefined);
-
-      const {
-        formattedTitle,
-        formattedDescription,
-        updatedExtractedData,
-      } = await applyLeadTitleAndDescriptionRules({
-        lead: mergedLead,
-        targetKind: "cerere",
-        propertyId: newCerereId,
-      });
-
-      const finalPayload: Partial<Lead> = {
-        ...updatedData,
-        propertyId: newCerereId,
-        ...(sourcePropertyId ? { sourcePropertyId } : {}),
-        isSharedLead: false,
-        status: "Noua" as LeadStatus,
-        title: formattedTitle,
-        notes: formattedDescription,
-        extractedData: updatedExtractedData,
-        lastMovedAt: new Date()
-      };
-      await leadsService.updateLeadData(leadId, finalPayload);
-      setLeads(prev => prev.map(l => l.id === leadId ? { ...l, ...finalPayload } : l));
-      setSelectedLead(prev => prev?.id === leadId ? { ...prev, ...finalPayload } : prev);
-      toast.success(`Leadul a fost transformat în Cererea #${newCerereId}!`);
-    } catch (e) {
-      console.error("Failed to convert lead to cerere:", e);
-      toast.error("Eroare la crearea cererii!");
-      throw e;
-    }
-  };
-
-  const handleAddToMyList = async (leadId: string) => {
-    try {
-      const agentAttribution: Partial<Lead> = {
-        agent: currentAgentIdentity.name,
-        agentEmail: currentAgentIdentity.email,
-        agentUid: currentAgentIdentity.uid,
-        createdByName: currentAgentIdentity.name,
-        createdByEmail: currentAgentIdentity.email,
-        author: currentAgentIdentity.name,
-      };
-      const leadObj = leads.find(l => l.id === leadId) || (selectedLead?.id === leadId ? selectedLead : undefined);
-      if (!leadObj) {
-        const persisted = await leadsService.updateLeadData(leadId, { status: 'ListaMea', ...agentAttribution });
-        const fallbackPatch: Partial<Lead> = {
-          status: 'ListaMea',
-          ...agentAttribution,
-          isSharedLead: false,
-          ...(persisted?.propertyId ? { propertyId: persisted.propertyId } : {}),
-          ...(persisted?.sourcePropertyId ? { sourcePropertyId: persisted.sourcePropertyId } : {}),
-        };
-        setLeads(prev => prev.map(l => l.id === leadId ? { ...l, ...fallbackPatch } : l));
-        setSelectedLead(prev => prev?.id === leadId ? { ...prev, ...fallbackPatch } : prev);
-        toast.success(
-          persisted?.propertyId
-            ? `Leadul a fost procesat și mutat în Procesate (#${persisted.propertyId}).`
-            : "Leadul a fost procesat și mutat în Procesate."
-        );
-        return;
-      }
-
-      const agencyLeadId = isAgencyLeadId(leadObj.propertyId)
-        ? leadObj.propertyId!
-        : await entityIdService.getNextId('lead');
-      const sourcePropertyId =
-        isDailyLeadId(leadObj.propertyId)
-          ? leadObj.propertyId
-          : leadObj.sourcePropertyId;
-
-      const {
-        formattedTitle,
-        formattedDescription,
-        updatedExtractedData,
-      } = await applyLeadTitleAndDescriptionRules({
-        lead: leadObj,
-        targetKind: "my_list",
-        propertyId: agencyLeadId,
-      });
-
-      const nextCriteriiFormular = leadObj.criteriiFormular
-        ? {
-            ...leadObj.criteriiFormular,
-            propertyTitle: formattedTitle,
-            requirements: formattedDescription,
-          }
-        : undefined;
-
-      const finalPayload: Partial<Lead> = {
-        ...agentAttribution,
-        propertyId: agencyLeadId,
-        ...(sourcePropertyId ? { sourcePropertyId } : {}),
-        isSharedLead: false,
-        status: 'ListaMea' as LeadStatus,
-        title: formattedTitle,
-        notes: formattedDescription,
-        ...(nextCriteriiFormular ? { criteriiFormular: nextCriteriiFormular } : {}),
-        extractedData: updatedExtractedData,
-        lastMovedAt: new Date(),
-      };
-
-      lastOptimisticUpdate.current = { id: leadId, time: Date.now() };
-      const persisted = await leadsService.updateLeadData(leadId, finalPayload);
-      const resolvedPropertyId = persisted?.propertyId || agencyLeadId;
-      const mergedPayload: Partial<Lead> = {
-        ...finalPayload,
-        ...(persisted?.title ? { title: persisted.title } : {}),
-        ...(persisted?.extractedData ? { extractedData: persisted.extractedData } : {}),
-        ...(persisted?.criteriiFormular ? { criteriiFormular: persisted.criteriiFormular } : {}),
-        ...(persisted?.docVersion !== undefined ? { docVersion: persisted.docVersion } : {}),
-        ...(persisted?.updatedAt ? { updatedAt: persisted.updatedAt } : {}),
-        propertyId: resolvedPropertyId,
-      };
-      setLeads(prev => prev.map(l => l.id === leadId ? { ...l, ...mergedPayload } : l));
-      setSelectedLead(prev => prev?.id === leadId ? { ...prev, ...mergedPayload } : prev);
-      setEditedTitle(mergedPayload.title || formattedTitle);
-      void publishPublicShareSnapshot(
-        { ...leadObj, ...mergedPayload },
-        { tenantId: tenant?.id, force: true }
-      );
-      toast.success(`Leadul a fost procesat și mutat în Procesate (#${resolvedPropertyId})!`);
-    } catch (e) {
-      console.error("Failed to process lead:", e);
-      toast.error("Eroare la procesarea leadului!");
-      throw e;
-    }
-  };
-
-  const handleMarkAsLost = async (leadId: string) => {
-    try {
-      const leadObj = leads.find(l => l.id === leadId) || (selectedLead?.id === leadId ? selectedLead : undefined);
-      const shouldStampCurrentAgent =
-        !leadObj || leadObj.status !== 'ListaMea' || !hasRealLeadAgent(leadObj);
-      const agencyLeadId = isAgencyLeadId(leadObj?.propertyId)
-        ? leadObj!.propertyId!
-        : await entityIdService.getNextId('lead');
-      const sourcePropertyId =
-        isDailyLeadId(leadObj?.propertyId)
-          ? leadObj!.propertyId
-          : leadObj?.sourcePropertyId;
-
-      const lostPayload: Partial<Lead> = {
-        status: 'Pierdute' as LeadStatus,
-        propertyId: agencyLeadId,
-        ...(sourcePropertyId ? { sourcePropertyId } : {}),
-        isSharedLead: false,
-        ...(shouldStampCurrentAgent
-          ? {
-              agent: currentAgentIdentity.name,
-              agentEmail: currentAgentIdentity.email,
-              agentUid: currentAgentIdentity.uid,
-              createdByName: currentAgentIdentity.name,
-              createdByEmail: currentAgentIdentity.email,
-              author: currentAgentIdentity.name,
-            }
-          : {}),
-      };
-      const persisted = await leadsService.updateLeadData(leadId, lostPayload);
-      const resolvedPropertyId = persisted?.propertyId || agencyLeadId;
-      const mergedPayload: Partial<Lead> = {
-        ...lostPayload,
-        propertyId: resolvedPropertyId,
-      };
-      setLeads(prev => prev.map(l => l.id === leadId ? { ...l, ...mergedPayload } : l));
-      setSelectedLead(prev => prev?.id === leadId ? { ...prev, ...mergedPayload } : prev);
-      toast.success(`Leadul a fost marcat ca Pierdut (#${resolvedPropertyId}).`);
-    } catch (e) {
-      console.error("Failed to mark lead as lost:", e);
-      toast.error("Eroare la mutarea în Pierdute!");
-      throw e;
-    }
-  };
-
-  const handleReactivateLead = async (leadId: string) => {
-    try {
-      await leadsService.updateLeadStatus(leadId, 'ListaMea');
-      setLeads(prev => prev.map(l => l.id === leadId ? { ...l, status: 'ListaMea' } : l));
-      setSelectedLead(prev => prev?.id === leadId ? { ...prev, status: 'ListaMea' } : prev);
-      toast.success("Leadul a fost reactivat în Procesate.");
-    } catch (e) {
-      console.error("Failed to reactivate lead:", e);
-      toast.error("Eroare la reactivarea leadului!");
-      throw e;
-    }
-  };
-
-  const handleMoveToCalificata = async (leadId: string, updatedData: Partial<Lead>) => {
-    try {
-      const finalPayload = {
-        ...updatedData,
-        status: "Calificata" as LeadStatus,
-        lastMovedAt: new Date()
-      };
-      await leadsService.updateLeadData(leadId, finalPayload);
-      setLeads(prev => prev.map(l => l.id === leadId ? { ...l, ...finalPayload } : l));
-    } catch (e) {
-      console.error("Failed to move lead to calificata:", e);
-      throw e;
-    }
-  };
-
-  const handleDeleteNevalidatLead = async (leadId: string) => {
+  const handleDeleteRecordById = async (leadId: string) => {
     try {
       await leadsService.deleteLead(leadId);
       setLeads(prev => prev.filter(l => l.id !== leadId));
     } catch (e) {
       console.error("Failed to delete lead:", e);
       throw e;
-    }
-  };
-
-  const handleActivateCalificatLead = async (leadId: string) => {
-    try {
-      const leadObj = leads.find(l => l.id === leadId);
-      let newPropId = leadObj?.propertyId;
-      if (!newPropId || newPropId.startsWith('L') || isDailyLeadId(newPropId)) {
-        newPropId = await entityIdService.getNextId('property');
-      }
-
-      const {
-        formattedTitle,
-        formattedDescription,
-        updatedExtractedData,
-      } = await applyLeadTitleAndDescriptionRules({
-        lead: leadObj || {},
-        targetKind: "property",
-        propertyId: newPropId,
-      });
-
-      const finalPayload: Partial<Lead> = {
-        propertyId: newPropId,
-        title: formattedTitle,
-        notes: formattedDescription,
-        status: "Noua" as LeadStatus,
-        lastMovedAt: new Date(),
-        extractedData: updatedExtractedData,
-      };
-
-      await leadsService.updateLeadData(leadId, finalPayload);
-      setLeads(prev => prev.map(l => l.id === leadId ? { ...l, ...finalPayload } : l));
-      toast.success(`Leadul calificat a fost activat ca Imobil #${newPropId}!`);
-    } catch (e) {
-      console.error("Failed to activate lead:", e);
-      toast.error("Eroare la activarea leadului!");
-      throw e;
-    }
-  };
-
-  const handleDeleteCalificatLead = async (leadId: string) => {
-    try {
-      await leadsService.deleteLead(leadId);
-      setLeads(prev => prev.filter(l => l.id !== leadId));
-    } catch (e) {
-      console.error("Failed to delete lead:", e);
-      throw e;
-    }
-  };
-
-  const handleOpenFullFormFromCalificat = () => {
-    if (selectedCalificatLead) {
-      const lead = selectedCalificatLead;
-      setSelectedCalificatLead(null);
-      setTimeout(() => {
-        setSelectedLead(lead);
-        setShowDeleteConfirm(false);
-        setEditedName(lead.ownerName || "");
-        setEditedPhone(lead.ownerPhone || "");
-        setEditedPropertyId(lead.propertyId || "");
-        setEditedTitle(lead.title || "");
-        setEditedZone(lead.zone || "");
-        setEditedPrice(lead.price || "");
-        setEditedTransactionType(lead.transactionType || "Vânzare");
-        setEditedCategoria(lead.categoria || "");
-        setIsEditingDetails(false);
-      }, 100);
     }
   };
 
@@ -2375,16 +1556,26 @@ export const Home: React.FC = () => {
     <div className="h-full w-full flex flex-row overflow-hidden bg-gray-50">
       <Sidebar 
         activeSubItem={activeSidebarItem}
+        activeLeadSubTab={activeLeadSubTab}
+        activePropertySubTab={activePropertySubTab}
+        activeContractSubTab={activeContractSubTab}
         onSelectItem={handleSelectSidebarItem}
+        onSelectLeadSubTab={handleSelectLeadSubTab}
+        onSelectPropertySubTab={handleSelectPropertySubTab}
+        onSelectContractSubTab={handleSelectContractSubTab}
         leads={leads}
         contacts={contacts}
         personal={personal}
+        contractTemplatesCount={contractTemplates.length}
+        generatedContractsCount={generatedContracts.length}
       />
       <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden relative">
         <Header 
           onAddClick={() => setIsModalOpen(true)} 
-          onAddLeadClick={() => setIsModalOpen(true)}
-          onAddCerereClick={() => setIsCerereModalOpen(true)}
+          onAddLeadClick={() => {
+            setActiveSidebarItem('Lead-uri');
+            setIsModalOpen(true);
+          }}
           onAddContactClick={() => setIsContactModalOpen(true)}
           onAddClientClick={() => setIsContactModalOpen(true)}
           onAddPersonalClick={() => setActiveSidebarItem('Personal')}
@@ -2418,159 +1609,164 @@ export const Home: React.FC = () => {
             }`}
           >
             {activeSidebarItem === 'Clienți' || activeSidebarItem === 'Contacte' ? (
-              <ContactsView 
-                contacts={contacts}
-                onAddContactClick={() => setIsContactModalOpen(true)}
-                onContactClick={(contact) => setSelectedContact(contact)}
-                onSelectProperty={(propId) => {
-                  const lead = leads.find(l => l.propertyId === propId || l.id === propId);
-                  if (lead) {
-                    handleLeadClick(lead);
-                  }
-                }}
-              />
+              <Suspense fallback={null}>
+                <ContactsView 
+                  contacts={contacts}
+                  staffMembers={personal}
+                  onAddContactClick={() => setIsContactModalOpen(true)}
+                  onContactClick={(contact) => setSelectedContact(contact)}
+                  onSelectProperty={(propId) => {
+                    const lead = leads.find(l => l.propertyId === propId || l.id === propId);
+                    if (lead) {
+                      handleLeadClick(lead);
+                    }
+                  }}
+                />
+              </Suspense>
             ) : activeSidebarItem === 'Personal' ? (
-              <PersonalView 
-                personal={personal}
-              />
+              <Suspense fallback={null}>
+                <StaffView 
+                  personal={personal}
+                />
+              </Suspense>
             ) : activeSidebarItem === 'Calendar' ? (
-              <CalendarView
-                leads={leads}
-                contacts={contacts}
-                onAddActivityClick={(defaultDate, defaultHour) => {
-                  setActivityDefaultDate(defaultDate || "");
-                  setActivityDefaultHour(defaultHour || "");
-                  setIsActivityModalOpen(true);
-                }}
-              />
+              <Suspense fallback={null}>
+                <CalendarView
+                  leads={leads}
+                  contacts={contacts}
+                  onAddActivityClick={(defaultDate, defaultHour) => {
+                    setActivityDefaultDate(defaultDate || "");
+                    setActivityDefaultHour(defaultHour || "");
+                    setIsActivityModalOpen(true);
+                  }}
+                />
+              </Suspense>
+            ) : activeSidebarItem === 'Contracte' ? (
+              <Suspense fallback={null}>
+                {activeContractSubTab === 'Toate' ? (
+                  <DocumentsOverviewView
+                    templates={contractTemplates}
+                    contracts={generatedContracts}
+                    agencyName={tenant?.name || ""}
+                    onUseContract={(tpl) => {
+                      setActiveDraftContract(null);
+                      setActiveUseTemplate(tpl);
+                    }}
+                    onGoToTemplates={() => setActiveContractSubTab('Modele')}
+                    onGoToGenerated={() => setActiveContractSubTab('Documente generate')}
+                    onResumeDraft={(draft) => {
+                      const matchedTpl =
+                        contractTemplates.find(
+                          (t) => t.id === draft.templateId || t.templateCode === draft.templateCode
+                        ) || {
+                          id: draft.templateId,
+                          templateCode: draft.templateCode,
+                          name: draft.templateName,
+                          documentType: draft.documentType,
+                          fileName: `${draft.templateName}.docx`,
+                          blocks: draft.renderedBlocks || [],
+                          detectedVariables: [],
+                          signatureFields: draft.signatureFields || [],
+                          pageCount: draft.pageCount || 1,
+                        };
+                      setActiveDraftContract(draft);
+                      setActiveUseTemplate(matchedTpl);
+                    }}
+                  />
+                ) : activeContractSubTab === 'Documente generate' ? (
+                  <GeneratedContractsView
+                    contracts={generatedContracts}
+                    agencyName={tenant?.name || ""}
+                    onGoToTemplates={() => setActiveContractSubTab('Modele')}
+                    onResumeDraft={(draft) => {
+                      const matchedTpl =
+                        contractTemplates.find(
+                          (t) => t.id === draft.templateId || t.templateCode === draft.templateCode
+                        ) || {
+                          id: draft.templateId,
+                          templateCode: draft.templateCode,
+                          name: draft.templateName,
+                          documentType: draft.documentType,
+                          fileName: `${draft.templateName}.docx`,
+                          blocks: draft.renderedBlocks || [],
+                          detectedVariables: [],
+                          signatureFields: draft.signatureFields || [],
+                          pageCount: draft.pageCount || 1,
+                        };
+                      setActiveDraftContract(draft);
+                      setActiveUseTemplate(matchedTpl);
+                    }}
+                  />
+                ) : (
+                  <ContractTemplatesView
+                    templates={contractTemplates}
+                    agencyName={tenant?.name || ""}
+                    isAdmin={tenantContext?.role !== "agent"}
+                    onUseContract={(tpl) => {
+                      setActiveDraftContract(null);
+                      setActiveUseTemplate(tpl);
+                    }}
+                  />
+                )}
+              </Suspense>
             ) : (
               <>
                 {/* Top Header / Action Bar (matching Clienți style) */}
-                <div className="bg-white border-b border-gray-200 shrink-0 h-[42px] min-h-[42px] max-h-[42px] box-border px-6 flex items-center justify-between gap-4">
-                  <div className="flex items-center gap-2.5 min-w-0">
+                <MolPageHeaderBar
+                  icon={
                     <span className="flex items-center justify-center shrink-0">
                       {sectionHeaderInfo.icon}
                     </span>
-                    <div className="flex items-center gap-2 min-w-0">
-                      <h2 className="font-title text-[15px] font-semibold tracking-tight text-[#051D35] truncate leading-tight">
-                        {sectionHeaderInfo.title}
-                      </h2>
-                      <span className="text-[11px] font-normal text-gray-500 bg-gray-100 px-2 py-0.5 rounded tabular-nums leading-none shrink-0">
-                        {sectionHeaderInfo.count} total
-                      </span>
+                  }
+                  title={sectionHeaderInfo.title}
+                  totalCount={sectionHeaderInfo.count}
+                  rightSlot={
+                    <div className="flex items-center gap-3">
+                      {activeSidebarItem === 'Lead-uri' && (
+                        <AtmPrimaryActionButton
+                          label={
+                            activeLeadSubTab === 'Inchiriere'
+                              ? 'Adaugă Lead Închiriere'
+                              : activeLeadSubTab === 'Cumparare'
+                                ? 'Adaugă Lead Cumpărare'
+                                : 'Adaugă Lead'
+                          }
+                          onClick={() => setIsModalOpen(true)}
+                        />
+                      )}
+
+                      {(activeSidebarItem === 'Proprietati' || activeSidebarItem === 'Imobile' || activeSidebarItem === 'Proprietăți') && (
+                        <AtmPrimaryActionButton
+                          label={
+                            activePropertySubTab === 'Inchiriere'
+                              ? 'Adaugă Proprietate Închiriere'
+                              : activePropertySubTab === 'Vanzare'
+                                ? 'Adaugă Proprietate Vânzare'
+                                : 'Adaugă Proprietate'
+                          }
+                          onClick={() => setIsModalOpen(true)}
+                        />
+                      )}
                     </div>
-                  </div>
-
-                  <div className="flex items-center gap-3">
-                    {/* Action buttons per section */}
-                    {activeSidebarItem === 'Lead-uri' && (
-                      <button
-                        type="button"
-                        onClick={() => setIsModalOpen(true)}
-                        className="h-8 px-3 flex items-center gap-2 text-xs font-semibold bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md transition-colors cursor-pointer shrink-0 shadow-xs"
-                      >
-                        <Plus size={14} className="text-[#BE9662]" />
-                        <span>Adaugă Lead</span>
-                      </button>
-                    )}
-
-                    {(activeSidebarItem === 'Proprietati' || activeSidebarItem === 'Imobile' || activeSidebarItem === 'Proprietăți') && (
-                      <button
-                        type="button"
-                        onClick={() => setIsModalOpen(true)}
-                        className="h-8 px-3 flex items-center gap-2 text-xs font-semibold bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md transition-colors cursor-pointer shrink-0 shadow-xs"
-                      >
-                        <Plus size={14} className="text-[#BE9662]" />
-                        <span>Adaugă Proprietate</span>
-                      </button>
-                    )}
-
-                    {activeSidebarItem === 'Cereri' && (
-                      <button
-                        type="button"
-                        onClick={() => setIsCerereModalOpen(true)}
-                        className="h-8 px-3 flex items-center gap-2 text-xs font-semibold bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md transition-colors cursor-pointer shrink-0 shadow-xs"
-                      >
-                        <Plus size={14} className="text-[#BE9662]" />
-                        <span>Adaugă Cerere</span>
-                      </button>
-                    )}
-                  </div>
-                </div>
+                  }
+                />
 
                 {/* Sub-header Filter Tabs / Menu (same style as Clienți) */}
-                <div className="bg-transparent border-b border-gray-200 shrink-0 px-6 h-[42px] min-h-[42px] max-h-[42px] box-border flex items-center justify-between gap-3 overflow-hidden">
+                <MolPageSubmenuBar surface="transparent">
                   {/* Left: Filter Tabs with counts */}
-                  <div className="flex items-center gap-2 shrink-0 overflow-x-auto no-scrollbar max-w-[60%]">
-                    {sectionTabs.map((tab) => {
-                      const tabCount = leads.filter(l => {
-                        if (activeSidebarItem === 'Lead-uri') {
-                          if (isCerereLead(l)) return false;
-                          if (l.status === 'Sterse' || l.isSharedLead) return false;
-                          if (tab === 'Pierdute') return l.status === 'Pierdute' && matchesLeadAgentFilter(l, selectedLeadAgentOption);
-                          if (tab === 'Noi') return isUnprocessedLead(l) && matchesLeadAgentFilter(l, selectedLeadAgentOption);
-                          return (
-                            l.status === 'ListaMea' &&
-                            !isUnprocessedLead(l) &&
-                            matchesLeadAgentFilter(l, selectedLeadAgentOption)
-                          );
-                        }
-                        if (activeSidebarItem === 'Cereri') {
-                          if (!isCerereLead(l)) return false;
-                          if (tab === 'Noua') return l.status === 'Noua' || l.status === 'AreInteres';
-                          return l.status === tab;
-                        }
-                        // Proprietăți
-                        if (isCerereLead(l)) return false;
-                        if (l.status === 'Nevalidata' || l.status === 'Calificata' || l.status === 'Sterse' || l.status === 'Noi' || l.status === 'ListaMea' || l.status === 'Pierdute') return false;
-                        if (tab === 'Noua') return l.status === 'Noua' || l.status === 'Activa';
-                        return l.status === tab;
-                      }).length;
-
-                      const hasNew = leads.some(lead => {
-                        let isMatch = false;
-                        if (activeSidebarItem === 'Lead-uri') {
-                          isMatch = !isCerereLead(lead) && lead.status !== 'Sterse' && !lead.isSharedLead && (
-                            tab === 'Pierdute'
-                              ? (lead.status === 'Pierdute' && matchesLeadAgentFilter(lead, selectedLeadAgentOption))
-                              : tab === 'Noi'
-                                ? (isUnprocessedLead(lead) && matchesLeadAgentFilter(lead, selectedLeadAgentOption))
-                                : (lead.status === 'ListaMea' && !isUnprocessedLead(lead) && matchesLeadAgentFilter(lead, selectedLeadAgentOption))
-                          );
-                        } else if (activeSidebarItem === 'Cereri') {
-                          isMatch = isCerereLead(lead) && (tab === 'Noua' ? lead.status === 'Noua' || lead.status === 'AreInteres' : lead.status === tab);
-                        } else {
-                          isMatch = !isCerereLead(lead) && lead.status !== 'Nevalidata' && lead.status !== 'Calificata' && lead.status !== 'Sterse' && lead.status !== 'Noi' && lead.status !== 'ListaMea' && lead.status !== 'Pierdute' && (tab === 'Noua' ? lead.status === 'Noua' || lead.status === 'Activa' : lead.status === tab);
-                        }
-                        if (!isMatch) return false;
-                        const itemTime = getTimestampMs(lead.lastMovedAt) || getTimestampMs(lead.updatedAt) || getTimestampMs(lead.createdAt);
-                        return tab !== activeTab && itemTime > (lastVisitedTimes[tab] || 0);
-                      });
-                      const isSelected = activeTab === tab;
-
-                      return (
-                        <button
-                          key={tab}
-                          onClick={() => setActiveTab(tab)}
-                          className={`h-7 px-3 flex items-center gap-2 text-xs rounded-md transition-colors whitespace-nowrap cursor-pointer shrink-0 ${
-                            isSelected
-                              ? "bg-[#051D35] text-white font-semibold shadow-xs"
-                              : "text-gray-600 hover:text-[#051D35] hover:bg-gray-100 font-semibold"
-                          }`}
-                        >
-                          <span>{STATUS_LABELS[tab] || tab}</span>
-                          <span className={`text-[10px] font-normal px-1 rounded tabular-nums ${
-                            isSelected ? "bg-white/15 text-[#BE9662]" : "bg-gray-100 text-gray-500"
-                          }`}>
-                            {tabCount}
-                          </span>
-                          {hasNew && (
-                            <span className="w-2 h-2 rounded-full bg-[#BE9662] animate-pulse ml-1" />
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
+                  {activeSidebarItem === 'Lead-uri' ? (
+                    <MolSubmenuTabs<LeadPipelineStatus>
+                      activeId={activeLeadStatusTab}
+                      onSelect={setActiveLeadStatusTab}
+                      tabs={leadStatusTabItems}
+                    />
+                  ) : (
+                    <MolSubmenuTabs<PropertyStage>
+                      activeId={activePropertyStageTab}
+                      onSelect={setActivePropertyStageTab}
+                      tabs={propertyStageTabItems}
+                    />
+                  )}
 
                   {/* Right: Active Filter Tags (left of Filter button, with ellipsis overflow), Filter button, and Sort dropdown */}
                   <div className="flex items-center justify-end gap-2 flex-1 min-w-0">
@@ -2584,11 +1780,9 @@ export const Home: React.FC = () => {
                       type="button"
                       onClick={() => setIsOlxFilterOpen((prev) => !prev)}
                       title={
-                        currentFilterSection === "Cereri"
-                          ? "Filtrare cereri"
-                          : currentFilterSection === "Proprietati"
-                            ? "Filtrare proprietăți"
-                            : "Filtrare lead-uri"
+                        currentFilterSection === "Proprietati"
+                          ? "Filtrare proprietăți"
+                          : "Filtrare lead-uri"
                       }
                       className={`h-7 px-2.5 flex items-center justify-center gap-1.5 rounded-md border text-xs transition-colors cursor-pointer shrink-0 ${
                         isOlxFilterOpen || hasActiveOlxFilters(activeFilters)
@@ -2604,6 +1798,11 @@ export const Home: React.FC = () => {
                         </span>
                       )}
                     </button>
+
+                    <AtmViewModeSelect
+                      value={activeViewMode}
+                      onChange={setActiveViewMode}
+                    />
 
                     {activeSidebarItem === 'Lead-uri' && (
                       <div className="relative shrink-0">
@@ -2643,7 +1842,7 @@ export const Home: React.FC = () => {
                       <ChevronDown size={12} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
                     </div>
                   </div>
-                </div>
+                </MolPageSubmenuBar>
 
                 <OlxLeadDrawer
                   isOpen={isOlxFilterOpen}
@@ -2662,25 +1861,19 @@ export const Home: React.FC = () => {
 
             {/* Content */}
             <div className="flex-1 overflow-hidden relative">
-              {activeSidebarItem !== 'Lead-uri' && activeTab === "Nevalidata" ? (
-                <NevalidataUrlList 
-                  groupedLeads={groupedLeads}
-                  onItemClick={handleLeadClick}
-                />
-              ) : (
-                <LeadList 
-                  groupedLeads={groupedLeads} 
-                  contacts={contacts}
-                  onLeadClick={handleLeadClick} 
-                  onContactClick={(contact) => setSelectedContact(contact)}
-                  onQuickViewClick={(lead) => {
-                    setSelectedQuickViewLead(lead);
-                    setIsQuickViewOpen(true);
-                  }}
-                  quickViewLabel={activeSidebarItem === 'Lead-uri' || activeSidebarItem === 'Cereri' ? 'Vezi rapid' : 'Detalii'}
-                  compactTypography={activeSidebarItem === 'Lead-uri' || activeSidebarItem === 'Cereri'}
-                />
-              )}
+              <LeadList 
+                groupedLeads={groupedLeads} 
+                contacts={contacts}
+                onLeadClick={handleLeadClick} 
+                onContactClick={(contact) => setSelectedContact(contact)}
+                onQuickViewClick={(lead) => {
+                  setSelectedQuickViewLead(lead);
+                  setIsQuickViewOpen(true);
+                }}
+                quickViewLabel={activeSidebarItem === 'Lead-uri' ? 'Vezi rapid' : 'Detalii'}
+                compactTypography={activeSidebarItem === 'Lead-uri'}
+                viewMode={activeViewMode}
+              />
             </div>
           </>
         )}
@@ -2700,129 +1893,104 @@ export const Home: React.FC = () => {
                 }`}
               >
                 {/* Top Fixed Header Bar (Permanently fixed at top, never scrolls away) */}
-                <div className="h-[42px] min-h-[42px] max-h-[42px] shrink-0 bg-white border-b border-gray-200 box-border flex items-center justify-between p-0 z-30 select-none">
-                  {/* Back Button (Square, height = container height, bg = container bg, menu hover effect) */}
-                  <button 
-                    onClick={() => {
-                      if (isEditingDetails) {
-                        setIsEditingDetails(false);
-                      } else {
-                        handleCloseDetails();
-                      }
-                    }}
-                    className="h-full w-[42px] aspect-square flex items-center justify-center border-r border-gray-200 bg-white hover:bg-gray-50 text-gray-500 hover:text-[#051D35] transition-colors shrink-0 cursor-pointer select-none group"
-                    title={isEditingDetails ? "Înapoi la prezentare" : "Înapoi la listă"}
-                  >
-                <ChevronLeft size={18} className="text-gray-500 group-hover:text-gray-900 transition-colors" />
-              </button>
+                {(() => {
+                  const isClientLead = isClientLeadRecord(selectedLead);
+                  const internalId = selectedLead.propertyId || (selectedLead.id ? selectedLead.id.slice(0, 5) : "");
+                  const leadRole = getLeadRole(selectedLead);
 
-              {/* Title & Info Center + Right Share & ID Area */}
-              {(() => {
-                const isLeadOrCerere =
-                  isCerereLead(selectedLead) ||
-                  selectedLead.status === "Noi" ||
-                  selectedLead.status === "ListaMea" ||
-                  selectedLead.status === "Pierdute" ||
-                  selectedLead.status === "Nevalidata" ||
-                  selectedLead.status === "Calificata";
+                  return (
+                    <MolDetailHeaderBar
+                      sticky={false}
+                      zClass="z-30"
+                      onBack={() => {
+                        if (isEditingDetails) {
+                          setIsEditingDetails(false);
+                        } else {
+                          handleCloseDetails();
+                        }
+                      }}
+                      backTitle={isEditingDetails ? "Înapoi la prezentare" : "Înapoi la listă"}
+                      entityId={internalId}
+                      centerSlot={
+                        <div className="flex items-center gap-3 min-w-0 flex-1 px-4">
+                          {(!isClientLead || isEditingDetails) && (
+                            <div className="w-8 h-8 rounded-lg bg-[#051D35]/5 border border-[#051D35]/15 text-[#051D35] flex items-center justify-center shrink-0">
+                              <Building2 size={16} />
+                            </div>
+                          )}
 
-                const internalId = selectedLead.propertyId || (selectedLead.id ? selectedLead.id.slice(0, 5) : "");
-                const leadRole = getLeadRole(selectedLead);
-
-                return (
-                  <>
-                    <div className="flex items-center gap-3 min-w-0 flex-1 px-4">
-                      {(!isLeadOrCerere || isEditingDetails) && (
-                        <div className="w-8 h-8 rounded-lg bg-[#051D35]/5 border border-[#051D35]/15 text-[#051D35] flex items-center justify-center shrink-0">
-                          <Building2 size={16} />
-                        </div>
-                      )}
-
-                      <div className="flex-1 min-w-0 flex items-center gap-2">
-                        <h2 className="font-title text-[13px] font-semibold text-gray-900 truncate tracking-tight leading-tight">
-                          {isEditingDetails ? `Modificare: ${selectedLead.title}` : selectedLead.title}
-                        </h2>
-                        {isLeadOrCerere && !isEditingDetails && (
-                          <span
-                            className={`text-[10px] font-normal px-2 py-0.5 rounded border tracking-wide uppercase shrink-0 leading-none ${
-                              leadRole === "Proprietar"
-                                ? "bg-amber-50 text-amber-800 border-amber-200"
-                                : leadRole === "Chirias"
-                                  ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-                                  : "bg-blue-50 text-blue-800 border-blue-200"
-                            }`}
-                          >
-                            {leadRole === "Chirias" ? "Chiriaș" : leadRole === "Cumparator" ? "Cumpărător" : "Proprietar"}
-                          </span>
-                        )}
-                        <span className="text-[10px] font-normal px-2 py-0.5 rounded bg-gray-100 text-gray-700 border border-gray-200 shrink-0 leading-none">
-                          {isUnprocessedLead(selectedLead) ? "Neprocesate" : (STATUS_LABELS[selectedLead.status] || selectedLead.status)}
-                        </span>
-                        {isEditingDetails && (
-                          <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-50 text-[#BE9662] border border-[#BE9662]/30 shrink-0 leading-none">
-                            Mod editare
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="flex items-center h-full shrink-0">
-                      {!isEditingDetails && selectedLead.id && (
-                        <div className="flex items-center px-3 h-full shrink-0">
-                          <button
-                            type="button"
-                            onClick={() => void handleCopyShareLink(selectedLead)}
-                            className="h-8 w-8 rounded-md border border-gray-200 bg-white hover:bg-gray-50 hover:border-gray-300 text-gray-600 hover:text-[#051D35] flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
-                            title="Copiază link public de prezentare (fără date proprietar)"
-                            aria-label="Distribuie"
-                          >
-                            {copiedShareId === selectedLead.id ? (
-                              <Check size={14} className="text-emerald-600" />
-                            ) : (
-                              <Share2 size={14} />
+                          <div className="flex-1 min-w-0 flex items-center gap-2">
+                            <h2 className="font-title text-[13px] font-semibold text-gray-900 truncate tracking-tight leading-tight">
+                              {isEditingDetails ? `Modificare: ${selectedLead.title}` : selectedLead.title}
+                            </h2>
+                            {isClientLead && !isEditingDetails && (
+                              <span
+                                className={`text-[10px] font-normal px-2 py-0.5 rounded border tracking-wide uppercase shrink-0 leading-none ${
+                                  leadRole === "Chirias"
+                                    ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                                    : "bg-blue-50 text-blue-800 border-blue-200"
+                                }`}
+                              >
+                                {leadRole === "Chirias" ? "Închiriere" : "Cumpărare"}
+                              </span>
                             )}
-                          </button>
+                            {isEditingDetails && (
+                              <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-50 text-[#BE9662] border border-[#BE9662]/30 shrink-0 leading-none">
+                                Mod editare
+                              </span>
+                            )}
+                          </div>
                         </div>
-                      )}
-
-                      {internalId && (
-                        <div className="h-full px-4 flex items-center justify-center border-l border-gray-200 shrink-0 select-text">
-                          <span className="text-[10px] font-normal text-[#051D35] tabular-nums leading-none">
-                            #{internalId}
-                          </span>
-                        </div>
-                      )}
-
-                      {isEditingDetails && (
-                        <div className="flex items-stretch h-full shrink-0 border-l border-gray-200">
-                          <button
-                            type="button"
-                            onClick={() => setIsEditingDetails(false)}
-                            className="h-full px-4 flex items-center gap-2 bg-white hover:bg-gray-50 text-gray-600 hover:text-gray-900 text-xs font-semibold border-r border-gray-200 transition-colors cursor-pointer"
-                          >
-                            <X size={14} className="text-gray-400" />
-                            <span>Cancel</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              await handleSaveDetails();
-                              toast.success("Modificările au fost salvate cu succes!");
-                              setIsEditingDetails(false);
-                            }}
-                            className="h-full px-4 bg-[#051D35] hover:bg-[#0a2b4a] text-white text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer"
-                            title="Salvează modificările și revino la prezentare"
-                          >
-                            <Check size={14} className="text-[#BE9662]" />
-                            <span>Salvează</span>
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  </>
-                );
-              })()}
-            </div>
+                      }
+                      rightSlot={
+                        !isEditingDetails && selectedLead.id && !isClientLead ? (
+                          <div className="flex items-center px-3 h-full shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => void handleCopyShareLink(selectedLead)}
+                              className="h-8 w-8 rounded-md border border-gray-200 bg-white hover:bg-gray-50 hover:border-gray-300 text-gray-600 hover:text-[#051D35] flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
+                              title="Copiază link public de prezentare (fără date proprietar)"
+                              aria-label="Distribuie"
+                            >
+                              {copiedShareId === selectedLead.id ? (
+                                <Check size={14} className="text-emerald-600" />
+                              ) : (
+                                <Share2 size={14} />
+                              )}
+                            </button>
+                          </div>
+                        ) : undefined
+                      }
+                      trailingSlot={
+                        isEditingDetails ? (
+                          <div className="flex items-stretch h-full shrink-0 border-l border-gray-200">
+                            <button
+                              type="button"
+                              onClick={() => setIsEditingDetails(false)}
+                              className="h-full px-4 flex items-center gap-2 bg-white hover:bg-gray-50 text-gray-600 hover:text-gray-900 text-xs font-semibold border-r border-gray-200 transition-colors cursor-pointer"
+                            >
+                              <X size={14} className="text-gray-400" />
+                              <span>Cancel</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                await handleSaveDetails();
+                                toast.success("Modificările au fost salvate cu succes!");
+                                setIsEditingDetails(false);
+                              }}
+                              className="h-full px-4 bg-[#051D35] hover:bg-[#0a2b4a] text-white text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer"
+                              title="Salvează modificările și revino la prezentare"
+                            >
+                              <Check size={14} className="text-[#BE9662]" />
+                              <span>Salvează</span>
+                            </button>
+                          </div>
+                        ) : undefined
+                      }
+                    />
+                  );
+                })()}
 
             {/* Content view: Edit form or Presentation layout */}
             {isEditingDetails ? (
@@ -2934,75 +2102,111 @@ export const Home: React.FC = () => {
                   </div>
                 </div>
               </div>
-            ) : (isCerereLead(selectedLead) ||
-              selectedLead.status === 'Noi' ||
-              selectedLead.status === 'ListaMea' ||
-              selectedLead.status === 'Pierdute' ||
-              selectedLead.status === 'Nevalidata' ||
-              selectedLead.status === 'Calificata') ? (
-              <LeadCerereDetailPage
-                lead={selectedLead}
-                contacts={contacts.filter(c => c.propertyId === selectedLead.propertyId || c.propertyId === selectedLead.id)}
-                onBack={() => {
-                  void handleCloseDetails();
-                }}
-                onUpdateLead={(updatedData) => {
-                  if (selectedLead.id) {
-                    lastOptimisticUpdate.current = { id: selectedLead.id, time: Date.now() };
-                  }
-                  if (typeof updatedData.title === "string") {
-                    setEditedTitle(updatedData.title);
-                  }
-                  setSelectedLead(prev => prev ? { ...prev, ...updatedData } : null);
-                  setLeads(prev => prev.map(l => l.id === selectedLead.id ? { ...l, ...updatedData } : l));
-                }}
-                onContactClick={(contact) => setSelectedContact(contact)}
-                onAddContactClick={() => setIsContactModalOpen(true)}
-                onDeleteLead={handleDeleteNevalidatLead}
-                onMarkAsLost={handleMarkAsLost}
-                onReactivateLead={handleReactivateLead}
-                onAddToMyList={handleAddToMyList}
-                onConvertToCerere={async (leadId) => {
-                  await handleConvertToCerere(leadId, {});
-                }}
-              />
+            ) : isClientLeadRecord(selectedLead) ? (
+              <>
+                {/* Page Submenu Bar (same design as list pages with cards) */}
+                <MolPageSubmenuBar surface="transparent" className="select-none">
+                  <MolStatusRadioGroup
+                    ariaLabel="Status lead"
+                    value={getLeadPipelineStatus(selectedLead)}
+                    options={LEAD_PIPELINE_STATUSES.map((st) => ({
+                      value: st.id,
+                      label: st.label,
+                      title: `Setează statusul lead-ului la ${st.label}`,
+                    }))}
+                    onChange={(nextStatus, option) => {
+                      if (selectedLead.id) {
+                        void updateStatus(selectedLead.id, nextStatus);
+                        toast.success(`Statusul lead-ului a fost actualizat în ${option.label}`);
+                      }
+                    }}
+                  />
+                </MolPageSubmenuBar>
+                <Suspense fallback={null}>
+                  <LeadDetailPage
+                    lead={selectedLead}
+                    contacts={contacts.filter(c => c.propertyId === selectedLead.propertyId || c.propertyId === selectedLead.id)}
+                    allContacts={contacts}
+                    staffMembers={personal}
+                    allProperties={leads.filter(isPropertyRecord)}
+                    onBack={() => {
+                      void handleCloseDetails();
+                    }}
+                    onUpdateLead={(updatedData) => {
+                      if (selectedLead.id) {
+                        lastOptimisticUpdate.current = { id: selectedLead.id, time: Date.now() };
+                      }
+                      if (typeof updatedData.title === "string") {
+                        setEditedTitle(updatedData.title);
+                      }
+                      setSelectedLead(prev => prev ? { ...prev, ...updatedData } : null);
+                      setLeads(prev => prev.map(l => l.id === selectedLead.id ? { ...l, ...updatedData } : l));
+                    }}
+                    onContactClick={(contact) => setSelectedContact(contact)}
+                    onAddContactClick={() => setIsContactModalOpen(true)}
+                    onDeleteLead={handleDeleteRecordById}
+                  />
+                </Suspense>
+              </>
             ) : (
-              <PropertyDetailView 
-                lead={selectedLead}
-                isPublicShared={false}
-                contacts={contacts.filter(c => c.propertyId === selectedLead.propertyId || c.propertyId === selectedLead.id)}
-                onUpdateLead={(updatedData) => {
-                  if (selectedLead.id) {
-                    lastOptimisticUpdate.current = { id: selectedLead.id, time: Date.now() };
+              <Suspense fallback={null}>
+                <PropertyDetailView 
+                  lead={selectedLead}
+                  isPublicShared={false}
+                  contacts={contacts.filter(c => c.propertyId === selectedLead.propertyId || c.propertyId === selectedLead.id)}
+                  allContacts={contacts}
+                  staffMembers={personal}
+                  allProperties={leads.filter(isPropertyRecord)}
+                  submenuLeftContent={
+                    <MolStatusRadioGroup
+                      ariaLabel="Status proprietate"
+                      className="flex items-center gap-5 shrink-0"
+                      value={getPropertyStage(selectedLead)}
+                      options={PROPRIETATI_STATUSES.map((stage) => ({
+                        value: stage,
+                        label: stage,
+                        title: `Setează statusul proprietății la ${stage}`,
+                      }))}
+                      onChange={(nextStage) => {
+                        if (selectedLead.id) {
+                          void updateStatus(selectedLead.id, nextStage);
+                          toast.success(`Etapa proprietății a fost actualizată în ${nextStage}`);
+                        }
+                      }}
+                    />
                   }
-                  if (typeof updatedData.title === "string") {
-                    setEditedTitle(updatedData.title);
-                  }
-                  setSelectedLead(prev => prev ? { ...prev, ...updatedData } : null);
-                  setLeads(prev => prev.map(l => l.id === selectedLead.id ? { ...l, ...updatedData } : l));
-                }}
-                onOpenEditForm={() => {
-                  setEditedName(selectedLead.ownerName || "");
-                  setEditedPhone(selectedLead.ownerPhone || "");
-                  setEditedPropertyId(selectedLead.propertyId || "");
-                  setEditedTitle(selectedLead.title || "");
-                  setEditedZone(selectedLead.zone || "");
-                  setEditedPrice(selectedLead.price || "");
-                  setEditedTransactionType(selectedLead.transactionType || "Vânzare");
-                  setEditedCategoria(selectedLead.categoria || "");
-                  setIsEditingDetails(true);
-                }}
-                onDelete={async () => {
-                  if (selectedLead.status === 'Sterse') {
-                    setShowDeleteConfirm(true);
-                    document.getElementById('delete-section')?.scrollIntoView({ behavior: 'smooth' });
-                  } else {
-                    await updateStatus(selectedLead.id!, 'Sterse');
-                    toast.success('Proprietate mutată în Șterse');
-                  }
-                }}
-                onAddActivity={() => setIsActivityModalOpen(true)}
-              />
+                  onUpdateLead={(updatedData) => {
+                    if (selectedLead.id) {
+                      lastOptimisticUpdate.current = { id: selectedLead.id, time: Date.now() };
+                    }
+                    if (typeof updatedData.title === "string") {
+                      setEditedTitle(updatedData.title);
+                    }
+                    setSelectedLead(prev => prev ? { ...prev, ...updatedData } : null);
+                    setLeads(prev => prev.map(l => l.id === selectedLead.id ? { ...l, ...updatedData } : l));
+                  }}
+                  onOpenEditForm={() => {
+                    setEditedName(selectedLead.ownerName || "");
+                    setEditedPhone(selectedLead.ownerPhone || "");
+                    setEditedPropertyId(selectedLead.propertyId || "");
+                    setEditedTitle(selectedLead.title || "");
+                    setEditedZone(selectedLead.zone || "");
+                    setEditedPrice(selectedLead.price || "");
+                    setEditedTransactionType(selectedLead.transactionType || "Vânzare");
+                    setEditedCategoria(selectedLead.categoria || "");
+                    setIsEditingDetails(true);
+                  }}
+                  onDelete={async () => {
+                    if (selectedLead.status === 'Sterse') {
+                      document.getElementById('delete-section')?.scrollIntoView({ behavior: 'smooth' });
+                    } else {
+                      await updateStatus(selectedLead.id!, 'Sterse');
+                      toast.success('Proprietate mutată în Șterse');
+                    }
+                  }}
+                  onAddActivity={() => setIsActivityModalOpen(true)}
+                />
+              </Suspense>
             )}
               </motion.div>
             )}
@@ -3019,157 +2223,207 @@ export const Home: React.FC = () => {
                 transition={pageSlideTransition}
                 className="absolute inset-0 w-full h-full bg-gray-50 overflow-hidden flex flex-col z-30 will-change-transform"
               >
-                <ContactDetailView
-                  contact={selectedContact}
-                  leads={leads}
-                  contacts={contacts}
-                  onBack={() => setSelectedContact(null)}
-                  onContactUpdated={(updated) => setSelectedContact(updated)}
-                  onSelectLead={(lead) => {
-                    handleLeadClick(lead);
-                    setSelectedContact(null);
-                  }}
-                />
+                <Suspense fallback={null}>
+                  <ContactDetailView
+                    contact={selectedContact}
+                    leads={leads}
+                    contacts={contacts}
+                    onBack={() => setSelectedContact(null)}
+                    onContactUpdated={(updated) => setSelectedContact(updated)}
+                    onSelectLead={(lead) => {
+                      handleLeadClick(lead);
+                      setSelectedContact(null);
+                    }}
+                  />
+                </Suspense>
               </motion.div>
             )}
           </AnimatePresence>
         </div>
 
-      <NotificationsModal 
-        isOpen={isNotificationsOpen} 
-        onClose={() => setIsNotificationsOpen(false)} 
-        notifications={notifications}
-        onSelectNotification={(notification) => {
-          if (notification.type === 'viewing' || notification.message?.toLowerCase().includes('vizionare programată')) {
-            handleSelectSidebarItem('Calendar');
-            return;
-          }
+      <Suspense fallback={null}>
+        {notificationsModalReady && (
+          <NotificationsModal 
+            isOpen={isNotificationsOpen} 
+            onClose={() => setIsNotificationsOpen(false)} 
+            notifications={notifications}
+            onSelectNotification={(notification) => {
+              if (notification.type === 'viewing' || notification.message?.toLowerCase().includes('vizionare programată')) {
+                handleSelectSidebarItem('Calendar');
+                return;
+              }
 
-          let targetLead = leads.find(l => 
-            (notification.entityId && l.id === notification.entityId) ||
-            (notification.propertyId && l.propertyId === notification.propertyId)
-          );
+              let targetLead = leads.find(l => 
+                (notification.entityId && l.id === notification.entityId) ||
+                (notification.propertyId && l.propertyId === notification.propertyId)
+              );
 
-          if (!targetLead) {
-            const idMatch = `${notification.title} ${notification.message}`.match(/#([PRL][0-9]+)/i);
-            if (idMatch && idMatch[1]) {
-              const extractedId = idMatch[1].toUpperCase();
-              targetLead = leads.find(l => l.propertyId?.toUpperCase() === extractedId);
+              if (!targetLead) {
+                const idMatch = `${notification.title} ${notification.message}`.match(/#([PRL][RSB]?[0-9]+)/i);
+                if (idMatch && idMatch[1]) {
+                  const extractedId = idMatch[1].toUpperCase();
+                  targetLead = leads.find(l => l.propertyId?.toUpperCase() === extractedId);
+                }
+              }
+
+              if (!targetLead && notification.title) {
+                targetLead = leads.find(l => l.title && (notification.title.includes(l.title) || notification.message?.includes(l.title)));
+              }
+
+              if (targetLead) {
+                closingDetailRouteRef.current = false;
+                if (isClientLeadRecord(targetLead)) {
+                  handleSelectSidebarItem('Lead-uri');
+                  if (targetLead.id) navigate(`/leads/${targetLead.id}`);
+                } else {
+                  handleSelectSidebarItem('Proprietati');
+                  if (targetLead.id) navigate(`/proprietati/${targetLead.id}`);
+                }
+                setSelectedLead(targetLead);
+                return;
+              }
+
+              if (notification.type === 'lead') {
+                handleSelectSidebarItem('Lead-uri');
+              } else {
+                handleSelectSidebarItem('Proprietati');
+              }
+            }}
+          />
+        )}
+
+        {addLeadModalReady && (
+          <AddLeadModal
+            isOpen={isModalOpen}
+            onClose={() => setIsModalOpen(false)}
+            contacts={contacts}
+            staffMembers={personal}
+            properties={leads.filter(isPropertyRecord)}
+            currentUser={
+              user
+                ? {
+                    uid: user.uid,
+                    email: user.email || "",
+                    displayName: user.displayName || "",
+                  }
+                : null
             }
-          }
-
-          if (!targetLead && notification.title) {
-            targetLead = leads.find(l => l.title && (notification.title.includes(l.title) || notification.message?.includes(l.title)));
-          }
-
-          if (targetLead) {
-            closingDetailRouteRef.current = false;
-            if (isCerereLead(targetLead)) {
-              handleSelectSidebarItem('Cereri');
-              if (targetLead.id) navigate(`/cereri/${targetLead.id}`);
-            } else if (targetLead.status === 'Noi' || targetLead.status === 'ListaMea' || targetLead.status === 'Pierdute' || targetLead.status === 'Nevalidata' || targetLead.status === 'Calificata') {
-              handleSelectSidebarItem('Lead-uri');
-              if (targetLead.id) navigate(`/leads/${targetLead.id}`);
-            } else {
-              handleSelectSidebarItem('Proprietati');
+            defaultLeadRole={activeLeadSubTab === "Cumparare" ? "Cumparator" : "Chirias"}
+            defaultPropertyTx={activePropertySubTab === "Vanzare" ? "Vânzare" : "Închiriere"}
+            showTypeTabs={
+              activeSidebarItem === "Proprietati" ||
+              activeSidebarItem === "Imobile" ||
+              activeSidebarItem === "Proprietăți"
+                ? activePropertySubTab === "Toate"
+                : activeLeadSubTab === "Toate"
             }
-            setSelectedLead(targetLead);
-            return;
-          }
-
-          if (notification.type === 'cerere' || notification.title?.toLowerCase().includes('cerere')) {
-            handleSelectSidebarItem('Cereri');
-          } else if (notification.type === 'lead') {
-            handleSelectSidebarItem('Lead-uri');
-          } else {
-            handleSelectSidebarItem('Proprietati');
-          }
-        }}
-      />
-
-      <AddLeadModal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        propertyOnly={
-          activeSidebarItem === "Proprietati" ||
-          activeSidebarItem === "Imobile" ||
-          activeSidebarItem === "Proprietăți"
-        }
-      />
-      <AddCerereModal 
-        isOpen={isCerereModalOpen} 
-        onClose={() => setIsCerereModalOpen(false)} 
-        onSuccess={() => setActiveTab("Noua")}
-      />
-      <ExtractionRulesModal isOpen={isExtractionRulesOpen} onClose={() => setIsExtractionRulesOpen(false)} />
-      <AddContactModal 
-        isOpen={isContactModalOpen} 
-        onClose={() => setIsContactModalOpen(false)} 
-        defaultPropertyId={selectedLead?.id} 
-      />
-      <AddDocumentModal 
-        isOpen={isDocumentModalOpen} 
-        onClose={() => setIsDocumentModalOpen(false)} 
-        defaultPropertyId={selectedLead?.propertyId || selectedLead?.id} 
-      />
-      <AddActivityModal 
-        isOpen={isActivityModalOpen || isTourModalOpen} 
-        onClose={() => {
-          setIsActivityModalOpen(false);
-          setIsTourModalOpen(false);
-          setActivityDefaultDate("");
-          setActivityDefaultHour("");
-        }} 
-        defaultPropertyId={selectedLead?.propertyId || selectedLead?.id} 
-        defaultClientName={selectedLead?.ownerName !== "Nespecificat" ? selectedLead?.ownerName : ""} 
-        defaultDate={activityDefaultDate}
-        defaultHour={activityDefaultHour}
-      />
-      <AddViewingModal 
-        isOpen={isViewingModalOpen} 
-        onClose={() => setIsViewingModalOpen(false)} 
-        propertyId={selectedLead?.id || ""} 
-        contacts={contacts.filter(c => c.propertyId === selectedLead?.id)}
-      />
-      <ViewingDetailsModal 
-        isOpen={isViewingDetailsOpen}
-        onClose={() => setIsViewingDetailsOpen(false)}
-        viewing={selectedViewing}
-      />
-      <PropertyQuickViewModal 
-        isOpen={isQuickViewOpen} 
-        onClose={() => setIsQuickViewOpen(false)} 
-        lead={selectedQuickViewLead}
-        contacts={contacts.filter(c => c.propertyId === selectedQuickViewLead?.id)}
-        onContactClick={(contact) => setSelectedContact(contact)}
-        onAddContactClick={() => {
-          setIsQuickViewOpen(false);
-          setIsContactModalOpen(true);
-        }}
-      />
-
-      <NevalidataDetailsModal
-        isOpen={!!selectedNevalidatLead}
-        lead={selectedNevalidatLead}
-        onClose={() => setSelectedNevalidatLead(null)}
-        onSaveLead={handleSaveNevalidatLead}
-        onMoveToCalificata={handleMoveToCalificata}
-        onConvertToImobil={handleConvertToImobil}
-        onConvertToCerere={handleConvertToCerere}
-        onMarkAsLost={handleMarkAsLost}
-        onReactivate={handleReactivateLead}
-        onAddToMyList={handleAddToMyList}
-        onDeleteLead={handleDeleteNevalidatLead}
-      />
-
-      <CalificataDetailsModal
-        isOpen={!!selectedCalificatLead}
-        lead={selectedCalificatLead}
-        onClose={() => setSelectedCalificatLead(null)}
-        onActivate={handleActivateCalificatLead}
-        onDeleteLead={handleDeleteCalificatLead}
-        onOpenFullForm={handleOpenFullFormFromCalificat}
-      />
+            actionLabel={
+              activeSidebarItem === "Proprietati" ||
+              activeSidebarItem === "Imobile" ||
+              activeSidebarItem === "Proprietăți"
+                ? activePropertySubTab === "Inchiriere"
+                  ? "Adaugă Proprietate Închiriere"
+                  : activePropertySubTab === "Vanzare"
+                    ? "Adaugă Proprietate Vânzare"
+                    : "Adaugă Proprietate"
+                : activeLeadSubTab === "Inchiriere"
+                  ? "Adaugă Lead Închiriere"
+                  : activeLeadSubTab === "Cumparare"
+                    ? "Adaugă Lead Cumpărare"
+                    : "Adaugă Lead"
+            }
+            propertyOnly={
+              activeSidebarItem === "Proprietati" ||
+              activeSidebarItem === "Imobile" ||
+              activeSidebarItem === "Proprietăți"
+            }
+          />
+        )}
+        {extractionRulesModalReady && (
+          <ExtractionRulesModal isOpen={isExtractionRulesOpen} onClose={() => setIsExtractionRulesOpen(false)} />
+        )}
+        {addContactModalReady && (
+          <AddContactModal 
+            isOpen={isContactModalOpen} 
+            onClose={() => setIsContactModalOpen(false)} 
+            defaultPropertyId={selectedLead?.id}
+            staffMembers={personal}
+            defaultResponsible={user?.displayName || user?.email || ""}
+          />
+        )}
+        {isDocumentModalOpen && (
+          <AddDocumentModal 
+            isOpen={isDocumentModalOpen} 
+            onClose={() => setIsDocumentModalOpen(false)} 
+            defaultPropertyId={selectedLead?.propertyId || selectedLead?.id} 
+          />
+        )}
+        {activeUseTemplate && (
+          <UseContractDrawer
+            isOpen={Boolean(activeUseTemplate)}
+            template={activeUseTemplate}
+            initialDraft={activeDraftContract}
+            contacts={contacts}
+            leads={leads}
+            agentName={user?.displayName || user?.email || ""}
+            agentPhone={
+              personal.find(
+                (p) =>
+                  (p.email && user?.email && p.email.toLowerCase() === user.email.toLowerCase()) ||
+                  (p.name && user?.displayName && p.name.toLowerCase() === user.displayName.toLowerCase())
+              )?.phone || ""
+            }
+            agencyName={tenant?.name || ""}
+            onClose={() => {
+              setActiveUseTemplate(null);
+              setActiveDraftContract(null);
+            }}
+          />
+        )}
+        {(isActivityModalOpen || isTourModalOpen) && (
+          <AddActivityModal 
+            isOpen={isActivityModalOpen || isTourModalOpen} 
+            onClose={() => {
+              setIsActivityModalOpen(false);
+              setIsTourModalOpen(false);
+              setActivityDefaultDate("");
+              setActivityDefaultHour("");
+            }} 
+            defaultPropertyId={selectedLead?.propertyId || selectedLead?.id} 
+            defaultClientName={selectedLead?.ownerName !== "Nespecificat" ? selectedLead?.ownerName : ""} 
+            defaultDate={activityDefaultDate}
+            defaultHour={activityDefaultHour}
+          />
+        )}
+        {addViewingModalReady && (
+          <AddViewingModal 
+            isOpen={isViewingModalOpen} 
+            onClose={() => setIsViewingModalOpen(false)} 
+            propertyId={selectedLead?.id || ""} 
+            contacts={contacts.filter(c => c.propertyId === selectedLead?.id)}
+          />
+        )}
+        {viewingDetailsModalReady && (
+          <ViewingDetailsModal 
+            isOpen={isViewingDetailsOpen}
+            onClose={() => setIsViewingDetailsOpen(false)}
+            viewing={selectedViewing}
+          />
+        )}
+        {quickViewModalReady && (
+          <PropertyQuickViewModal 
+            isOpen={isQuickViewOpen} 
+            onClose={() => setIsQuickViewOpen(false)} 
+            lead={selectedQuickViewLead}
+            contacts={contacts.filter(c => c.propertyId === selectedQuickViewLead?.id)}
+            onContactClick={(contact) => setSelectedContact(contact)}
+            onAddContactClick={() => {
+              setIsQuickViewOpen(false);
+              setIsContactModalOpen(true);
+            }}
+          />
+        )}
+      </Suspense>
       </div>
     </div>
   );
@@ -3405,108 +2659,4 @@ const ExtractionViewer = ({ data, leadId, propertyId, onUpdate, basicInfoProps, 
       </SectionCard>
     </div>
   );
-};
-
-const Accordion = ({ title, children, isOpen: isOpenProp, onToggle, defaultOpen = false }: { title: string, children: React.ReactNode, isOpen?: boolean, onToggle?: () => void, defaultOpen?: boolean }) => {
-  const [isInternalOpen, setIsInternalOpen] = useState(defaultOpen);
-  const isOpen = isOpenProp !== undefined ? isOpenProp : isInternalOpen;
-  const toggle = onToggle || (() => setIsInternalOpen(!isInternalOpen));
-
-  return (
-    <div className="rounded-md border border-gray-200 overflow-hidden bg-white shadow-none">
-      <button 
-        onClick={toggle}
-        className="w-full h-9 flex items-center justify-between px-3 text-left transition-colors hover:bg-gray-50"
-      >
-        <span className="font-title text-[12px] font-semibold text-[#051D35]">{title}</span>
-        <motion.div animate={{ rotate: isOpen ? 180 : 0 }} className="text-gray-400"><ChevronDown size={14} /></motion.div>
-      </button>
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }}>
-            <div className="p-3 border-t border-gray-100">{children}</div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
-  );
-};
-
-const markdownComponents = {
-  h1: () => null,
-  h2: ({children}: any) => (
-    <h2 className="font-title text-[13px] font-semibold text-gray-900 tracking-tight mt-0 mb-2 capitalize">
-      {children}
-    </h2>
-  ),
-  ul: ({children}: any) => <ul className="space-y-1 mb-3">{children}</ul>,
-  li: ({children}: any) => <li className="text-gray-600 border-b border-gray-100 py-1 text-xs font-normal last:border-0">{children}</li>,
-  table: ({children}: any) => {
-    return (
-      <div className="mb-3 rounded-md border border-gray-200 overflow-x-auto w-full group/table">
-        <table className="w-full text-left border-collapse min-w-full table-auto text-xs">
-          {children}
-        </table>
-      </div>
-    );
-  },
-  thead: ({children}: any) => <thead className="bg-gray-50/80 border-b border-gray-200 text-gray-500 font-semibold text-xs">{children}</thead>,
-  th: ({children}: any) => {
-    const rawText = getTextFromChildren(children);
-    const isImageTable = rawText.toLowerCase().includes("imagine");
-    const isIdHeader = rawText.trim().toLowerCase().startsWith("id ") || rawText.trim().toLowerCase() === "id";
-    const displayContent = isIdHeader ? "ID" : children;
-    return (
-      <th className="px-3 py-2 text-[11px] font-semibold text-gray-700 capitalize tracking-wide first:w-[20%] first:min-w-[120px]">
-        <TableHeaderCopyButton isImageTable={isImageTable}>{displayContent}</TableHeaderCopyButton>
-      </th>
-    );
-  },
-  td: ({children, rowRef}: any) => {
-    const imageUrls: string[] = [];
-    const findAllImageUrls = (node: any) => {
-      if (!node) return;
-      if (node.type === "img" || (node.props && node.props.src)) imageUrls.push(node.props.src);
-      if (Array.isArray(node)) node.forEach(findAllImageUrls);
-      if (typeof node === "object" && node.props && node.props.children) findAllImageUrls(node.props.children);
-    };
-    
-    findAllImageUrls(children);
-    const isImageCell = imageUrls.length > 0;
-    const textContent = getTextFromChildren(children).toLowerCase();
-    const isCategoryLabel = (textContent === "living" || textContent === "bucătărie" || textContent === "dormitor" || textContent === "baie" || textContent === "alte spații");
-
-    return (
-      <td className="px-3 py-2 text-[12px] font-normal border-b border-gray-100 text-gray-600 first:font-semibold first:text-gray-900 first:w-[20%] first:min-w-[120px] relative group/row align-top">
-         <div className={`break-words whitespace-normal w-full overflow-hidden flex ${isImageCell ? 'flex-row flex-wrap gap-2' : 'flex-col gap-1'}`}>
-            {children}
-         </div>
-         {isCategoryLabel ? (
-           <CellCopyButton text={getTextFromChildren(children)} isRowDownload={true} rowRef={rowRef} />
-         ) : (
-           <CellCopyButton 
-             text={getTextFromChildren(children)} 
-             isImage={isImageCell} 
-             url={imageUrls.length === 1 ? imageUrls[0] : ""} 
-           />
-         )}
-      </td>
-    );
-  },
-  tr: ({children}: any) => {
-    const rowRef = useRef<HTMLTableRowElement>(null);
-    return (
-      <tr ref={rowRef} className="group/row hover:bg-gray-50/50 transition-colors relative">
-        {React.Children.map(children, (child: any) => {
-          if (React.isValidElement(child)) return React.cloneElement(child as React.ReactElement, { rowRef } as any);
-          return child;
-        })}
-      </tr>
-    );
-  },
-  img: ({src, alt}: any) => src ? (
-    <div className="relative group/img inline-block" style={{ width: '64px' }}>
-      <img src={getThumbnailImageUrl(src, 160)} alt={alt} loading="lazy" decoding="async" className="rounded w-full h-14 object-cover border border-gray-200 shadow-none transition-all" referrerPolicy="no-referrer" />
-    </div>
-  ) : null,
 };

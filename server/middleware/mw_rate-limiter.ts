@@ -1,12 +1,16 @@
 import { Request, Response, NextFunction } from "express";
 import { logger } from "../../src/core/logger/logger";
 
+import type { FailSafeDistributedRateLimitStore } from "../../src/core/scale/svc_redis-resilience";
+
 export interface RateLimiterOptions {
   name: string;
   windowMs: number;
   maxRequests: number;
   keyGenerator?: (req: Request) => string;
   message?: string;
+  /** Optional Phase 10 distributed store (Redis + fail-safe local fallback) */
+  distributedStore?: FailSafeDistributedRateLimitStore;
 }
 
 interface BucketEntry {
@@ -44,9 +48,55 @@ export function createRateLimiter(options: RateLimiterOptions) {
   const MAX_BUCKETS = 5000;
 
   return function mwRateLimiter(req: Request, res: Response, next: NextFunction): void {
+    const key = options.keyGenerator ? options.keyGenerator(req) : extractClientIp(req);
+
+    // Optional Stage B distributed store path (Redis with fail-safe local cap)
+    if (options.distributedStore) {
+      options.distributedStore
+        .consume(`${options.name}:${key}`, options.maxRequests, options.windowMs)
+        .then((decision) => {
+          res.setHeader("X-RateLimit-Limit", String(options.maxRequests));
+          res.setHeader("X-RateLimit-Reset", String(decision.resetEpochSec));
+          res.setHeader("X-RateLimit-Backend", decision.backend);
+
+          if (!decision.allowed) {
+            res.setHeader("X-RateLimit-Remaining", "0");
+            res.setHeader("Retry-After", String(decision.retryAfterSeconds));
+            logger.recordMetric("rate_limit");
+            res.status(429).json({
+              success: false,
+              error: {
+                code: "RATE_LIMIT_EXCEEDED",
+                message:
+                  options.message ||
+                  "Prea multe cereri într-un interval scurt. Vă rugăm să reîncercați în câteva secunde.",
+              },
+              retryAfterSeconds: decision.retryAfterSeconds,
+            });
+            return;
+          }
+
+          res.setHeader("X-RateLimit-Remaining", String(decision.remaining));
+          next();
+        })
+        .catch(() => {
+          // Unexpected promise error — fail safely with 429 rather than opening rate limiter
+          res.status(429).json({
+            success: false,
+            error: {
+              code: "RATE_LIMIT_EXCEEDED",
+              message:
+                options.message ||
+                "Prea multe cereri într-un interval scurt. Vă rugăm să reîncercați în câteva secunde.",
+            },
+            retryAfterSeconds: 5,
+          });
+        });
+      return;
+    }
+
     const now = Date.now();
     const windowStart = now - options.windowMs;
-    const key = options.keyGenerator ? options.keyGenerator(req) : extractClientIp(req);
 
     // Bounded cleanup to avoid unbounded memory growth
     if (buckets.size > MAX_BUCKETS) {

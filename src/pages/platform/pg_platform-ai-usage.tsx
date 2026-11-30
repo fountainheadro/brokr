@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Cpu, DollarSign, Activity, ShieldCheck, Info } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 import { CmpPlatformLayout } from "../../ui/platform/cmp_platform-layout";
 import { AtmProgressBar } from "../../ui/atoms/common/atm_progress-bar";
 import { useAuth } from "../../core/auth/ctx_auth";

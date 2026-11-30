@@ -164,3 +164,51 @@ variable "scrape_max_concurrent_per_tenant" {
   default     = 1
 }
 
+# --- Phase 10 Stage B/C Opt-In Evolution Flags (ALL DEFAULT FALSE) ---
+variable "enable_redis" {
+  description = "Phase 10 Stage B opt-in: provision Memorystore Redis (ONLY when >=3 replicas + trigger fires)"
+  type        = bool
+  default     = false
+}
+
+variable "redis_tier" {
+  description = "Memorystore Redis tier when enable_redis = true (BASIC or STANDARD_HA)"
+  type        = string
+  default     = "BASIC"
+}
+
+variable "enable_cdn" {
+  description = "Phase 10 Stage B opt-in: provision Cloud CDN backend bucket (ONLY when public egress > 200 GiB/mo or > 50k views/mo)"
+  type        = bool
+  default     = false
+}
+
+variable "enable_scrape_worker" {
+  description = "Phase 10 Stage B opt-in: split Puppeteer scraping into dedicated Cloud Run service"
+  type        = bool
+  default     = false
+}
+
+variable "enable_ai_worker" {
+  description = "Phase 10 Stage B opt-in: split async Gemini AI jobs into dedicated Cloud Run service"
+  type        = bool
+  default     = false
+}
+
+variable "enable_media_worker" {
+  description = "Phase 10 Stage B opt-in: split CPU-heavy media transforms into dedicated Cloud Run service"
+  type        = bool
+  default     = false
+}
+
+variable "enable_bigquery_billing_export" {
+  description = "Phase 10 Stage B opt-in: provision BigQuery billing attribution dataset (ONLY when cloud spend > $250/mo)"
+  type        = bool
+  default     = false
+}
+
+variable "stage_b_canary_percent" {
+  description = "Progressive canary traffic percentage (0..100) for newly enabled Stage B services"
+  type        = number
+  default     = 0
+}

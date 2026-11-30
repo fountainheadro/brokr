@@ -35,7 +35,6 @@ export const nativeNotificationService = {
   savePreferences(prefs: NotificationPreferences) {
     try {
       localStorage.setItem('brokr_notification_preferences', JSON.stringify(prefs));
-      console.log('[NotificationService] Settings updated:', prefs);
     } catch (e) {
       console.error('[NotificationService] Failed to persist settings to localStorage:', e);
     }
@@ -56,10 +55,7 @@ export const nativeNotificationService = {
       return 'denied';
     }
 
-    console.log('[NotificationService] Requesting permission...');
-    const permission = await Notification.requestPermission();
-    console.log('[NotificationService] Permission response:', permission);
-    return permission;
+    return Notification.requestPermission();
   },
 
   // Register the FCM token with tenant-scoped backend API for background pushes
@@ -72,14 +68,12 @@ export const nativeNotificationService = {
       }
 
       const vapidKey = (import.meta as any).env?.VITE_FIREBASE_VAPID_KEY || undefined;
-      console.log('[NotificationService] Fetching FCM device token...', vapidKey ? 'Using custom VAPID Key' : 'Using default Key configuration');
 
       const token = await getToken(messaging, {
         vapidKey: vapidKey
       });
 
       if (token) {
-        console.log('[NotificationService] FCM token successfully acquired:', token);
         await this.saveTokenToFirestore(token);
         return token;
       } else {
@@ -103,7 +97,6 @@ export const nativeNotificationService = {
         devicePlatform: navigator.platform || 'Unknown',
         userAgent: navigator.userAgent || 'UnknownBrowser',
       });
-      console.log('[NotificationService] FCM Token registered in tenant-scoped store for UID:', auth.currentUser.uid);
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
       if (error instanceof TypeError || /failed to fetch|networkerror|load failed/i.test(msg)) {
@@ -120,7 +113,6 @@ export const nativeNotificationService = {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
     try {
       await crmApiClient.deleteFcmToken(token);
-      console.log('[NotificationService] FCM Token deleted from tenant store.');
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
       console.warn('[NotificationService] Unable to remove FCM token from tenant store:', msg);
@@ -131,7 +123,6 @@ export const nativeNotificationService = {
   showNativeOSNotification(title: string, body: string, urlPath: string = '/') {
     const prefs = this.getPreferences();
     if (prefs.muteAll) {
-      console.log('[NotificationService] Native alert suppressed (Preferences set to Muted).');
       return;
     }
 
@@ -161,8 +152,6 @@ export const nativeNotificationService = {
       } catch (err) {
         console.error('[NotificationService] Error launching new Native OS window notification:', err);
       }
-    } else {
-      console.log('[NotificationService] Native alert blocked (Permission not granted). Title:', title);
     }
   },
 
@@ -185,11 +174,8 @@ export const nativeNotificationService = {
   simulateNotification(title: string, body: string, category: keyof NotificationPreferences, delaySeconds: number = 3, urlPath: string = '/') {
     const prefs = this.getPreferences();
     if (!prefs[category]) {
-      console.log(`[NotificationService] Simulated notification blocked: category "${category}" is disabled in user preferences.`);
       return;
     }
-
-    console.log(`[NotificationService] Scheduling simulated OS notification in ${delaySeconds}s...`);
 
     setTimeout(() => {
       this.showNativeOSNotification(`[Simulare] ${title}`, body, urlPath);

@@ -12,7 +12,7 @@ import { convert } from "html-to-text";
 import * as cheerio from "cheerio";
 import { aiCallRouter, setupWebSocket } from "./server/ai-call/router";
 import { setupBackgroundNotifications, registerNotificationRoutes } from "./server/background-notifications";
-import { serverExtractBasicData, serverExtractData } from "./server/geminiService";
+import { serverExtractBasicData, serverExtractData } from "./server/svc_gemini";
 import crypto from "crypto";
 import { mwAuthentication } from "./server/middleware/mw_authentication";
 import { mwPlatformAuthorization } from "./server/middleware/mw_platform-authorization";
@@ -22,14 +22,13 @@ import { requireWorkerOidc } from "./server/middleware/mw_worker-oidc";
 import { internalWorkersRouter, workerAdminRouter } from "./server/workers/rtr_internal-workers";
 import { portalsRouter } from "./server/portals/rtr_portals";
 import { PortalPublishingOrchestrator } from "./src/core/portals/svc_portal-orchestrator";
-import { safeAxiosGet, safeFetchExternal, validateSafeExternalUrl, DEFAULT_MAX_EXTERNAL_BYTES } from "./server/security/sec_url-validator";
+import { safeFetchExternal, validateSafeExternalUrl, DEFAULT_MAX_EXTERNAL_BYTES } from "./server/security/sec_url-validator";
 import { createRateLimiter } from "./server/middleware/mw_rate-limiter";
 import { mwObservability } from "./server/middleware/mw_observability";
 import { logger } from "./src/core/logger/logger";
 import { sanitizePublicProperty } from "./server/security/sec_public-sanitizer";
 import {
   resolvePublicDisplayTitle,
-  resolvePublicDisplayDescription,
   extractOrderedPublicImageUrls,
   resolvePublicFirstImageUrl,
   formatOpenGraphDescription,
@@ -68,7 +67,7 @@ import {
 import {
   extractNextAdDataFromParsed,
   extractStoriaNextDataAndPhotos,
-} from "./server/utils/storiaPhotoExtractor";
+} from "./server/utils/utl_storia-photo-extractor";
 import {
   isImobiliareUrl,
   extractImobiliareGalleryPhotos,
@@ -80,13 +79,13 @@ import {
   parseSrcsetCandidates,
   isImobiliareThumbnailUrl,
   isImobiliareNonGalleryAsset,
-} from "./server/utils/imobiliarePhotoExtractor";
+} from "./server/utils/utl_imobiliare-photo-extractor";
 import {
   extractPhoneFromOlxHtml,
   extractPhoneFromVisibleText,
   extractValidRoPhone,
   revealOlxPhoneByClick,
-} from "./server/utils/olxPhoneExtractor";
+} from "./server/utils/utl_olx-phone-extractor";
 import { assertProductionEnvironment } from "./src/core/env/svc_production-config";
 import {
   ServerLifecycleController,
@@ -102,6 +101,7 @@ import { migrationRouter } from "./server/migration/rtr_migration";
 import { storageRouter } from "./server/storage/rtr_storage";
 import { crmRouter } from "./server/crm/rtr_crm";
 import { automationRouter } from "./server/automation/rtr_automation";
+import { contractsAuthRouter, contractsPublicRouter } from "./server/contracts/rtr_contracts";
 import { AutomationConfigRepository } from "./src/core/automation/repo_automation-config";
 import { resolveAreaFromAd } from "./src/utils/zoneResolutionUtils";
 import { normalizeTitleAutomationRule, TitleAutomationRule } from "./src/core/automation/typ_title-automation";
@@ -111,8 +111,6 @@ import {
   TenantResolutionService,
   resolveEffectiveRootDomain,
 } from "./src/core/tenancy/svc_tenant-resolution";
-import { TenantMembershipService } from "./src/core/tenancy/svc_tenant-membership";
-import { PreviewSessionService } from "./src/core/tenancy/svc_preview-session";
 import { BillingManager } from "./src/core/subscription/svc_billing-manager";
 import { QuotaService } from "./src/core/subscription/svc_quota";
 import { TelemetryCollectorService } from "./src/core/telemetry/svc_telemetry-collector";
@@ -926,9 +924,17 @@ async function startServer() {
     },
   });
   const mediaUploadJsonParser = express.json({ limit: "50mb" });
+  const contractUploadJsonParser = express.json({ limit: "15mb" });
   app.use((req, res, next) => {
     if (req.path === "/api/upload-photo" || req.path.startsWith("/api/storage")) {
       return mediaUploadJsonParser(req, res, next);
+    }
+    if (
+      req.path.startsWith("/api/contracts/") ||
+      req.path.startsWith("/api/crm/contract_templates") ||
+      req.path.startsWith("/api/crm/generated_contracts")
+    ) {
+      return contractUploadJsonParser(req, res, next);
     }
     return standardJsonParser(req, res, next);
   });
@@ -1072,6 +1078,10 @@ async function startServer() {
 
   // Mount Server-Authoritative Tenant-Scoped CRM Router (Phase 11)
   app.use("/api/crm", crmRouter);
+
+  // Mount Electronic Contracts Module Routers (authenticated CRM + public token-gated signing)
+  app.use("/api/contracts", contractsAuthRouter);
+  app.use("/api/public/contracts", contractsPublicRouter);
 
   // Mount Tenant AI Router (Phase 6: chat, conversations, agency config)
   app.use("/api/tenant/ai", aiRouteLimiter, aiRouter);

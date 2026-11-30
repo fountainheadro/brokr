@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Gauge, Search, AlertTriangle, Users, Home, FileText, Cpu, HardDrive } from "lucide-react";
+import { Search, AlertTriangle, Users, Home, FileText, Cpu, HardDrive } from "lucide-react";
 import { CmpPlatformLayout } from "../../ui/platform/cmp_platform-layout";
 import { useAuth } from "../../core/auth/ctx_auth";
 import { VirtualizedTbody } from "../../components/VirtualizedList";

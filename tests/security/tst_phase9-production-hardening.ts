@@ -42,7 +42,7 @@ import {
   verifyTwilioStreamToken,
 } from "../../server/middleware/mw_twilio-signature";
 import { aiCallRouter, setupWebSocket } from "../../server/ai-call/router";
-import { createSession } from "../../server/ai-call/sessionManager";
+import { createSession } from "../../server/ai-call/svc_session-manager";
 import { sanitizePublicProperty } from "../../server/security/sec_public-sanitizer";
 import { validateSafeExternalUrl } from "../../server/security/sec_url-validator";
 import { detectImageMagicBytes } from "../../server/security/sec_image-validator";

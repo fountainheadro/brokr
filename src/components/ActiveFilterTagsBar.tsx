@@ -1,10 +1,15 @@
-import React, { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import type { ActiveFilterTag } from "../utils/olxFilterUtils";
 
-interface ActiveFilterTagsBarProps {
-  tags: ActiveFilterTag[];
-  onRemoveTag: (tag: ActiveFilterTag) => void;
+export interface BaseFilterTag {
+  id: string;
+  label: string;
+}
+
+interface ActiveFilterTagsBarProps<T extends BaseFilterTag = ActiveFilterTag> {
+  tags: T[];
+  onRemoveTag: (tag: T) => void;
   onOpenDrawer: () => void;
 }
 
@@ -17,11 +22,11 @@ const DEFAULT_OVERFLOW_WIDTH_PX = 46;
  * Dynamically measures available width via ResizeObserver and renders a "+N" overflow tag
  * once horizontal space runs out so the sub-header stays strictly single-row.
  */
-export const ActiveFilterTagsBar: React.FC<ActiveFilterTagsBarProps> = ({
+export function ActiveFilterTagsBar<T extends BaseFilterTag = ActiveFilterTag>({
   tags,
   onRemoveTag,
   onOpenDrawer,
-}) => {
+}: ActiveFilterTagsBarProps<T>) {
   const containerRef = useRef<HTMLDivElement>(null);
   const measureRef = useRef<HTMLDivElement>(null);
   const overflowMeasureRef = useRef<HTMLSpanElement>(null);
@@ -159,4 +164,4 @@ export const ActiveFilterTagsBar: React.FC<ActiveFilterTagsBarProps> = ({
       )}
     </div>
   );
-};
+}

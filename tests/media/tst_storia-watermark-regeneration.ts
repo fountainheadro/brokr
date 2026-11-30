@@ -3,7 +3,7 @@ import * as cheerio from "cheerio";
 import { defaultFormats, defaultPlugins } from "jimp";
 import { createJimp } from "@jimp/core";
 import webp from "@jimp/wasm-webp";
-import { extractStoriaNextDataAndPhotos } from "../../server/utils/storiaPhotoExtractor";
+import { extractStoriaNextDataAndPhotos } from "../../server/utils/utl_storia-photo-extractor";
 import { detectLogoBoxes, inpaintLogoBox } from "../../server/security/sec_logo-inpainter";
 import { createThumbnail, clearThumbnailCacheByPrefix } from "../../server/utils/img_thumbnail";
 

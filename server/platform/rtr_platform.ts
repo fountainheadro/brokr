@@ -8,7 +8,7 @@ import { PlatformAuditLogRepository } from "../../src/core/platform/repo_platfor
 import { PlatformSettingsService } from "../../src/core/platform/svc_platform-settings";
 import { PlatformGlobalStats } from "../../src/core/platform/typ_platform-admin";
 import { createSuccessResponse, createErrorResponse } from "../../src/core/api/api_response";
-import { TenantRecord, TenantStatus } from "../../src/core/tenancy/typ_tenant-context";
+import { TenantStatus } from "../../src/core/tenancy/typ_tenant-context";
 import { PlanService } from "../../src/core/subscription/svc_plan";
 import { SubscriptionService } from "../../src/core/subscription/svc_subscription";
 import { ModuleCatalogService } from "../../src/core/subscription/svc_module";
@@ -28,6 +28,10 @@ import {
   backfillAllLeadSummaries,
   backfillTenantLeadSummaries,
 } from "../migration/job_backfill-summaries";
+import {
+  evaluateStageEvolutionGates,
+  type MeasuredScaleMetrics,
+} from "../../src/core/scale/svc_stage-evolution-gates";
 import {
   reconcileAllLeadSummaries,
   reconcileTenantLeadSummaries,
@@ -1146,5 +1150,52 @@ platformRouter.get("/migrations/reconcile-summaries", async (req: Request, res: 
       .json(createErrorResponse(err?.code || "INTERNAL_ERROR", err?.message || String(err)));
   }
 });
+
+/* ========================================================================== */
+/* PHASE 10: SCALE VALIDATION & TRIGGER-BASED STAGE B/C READINESS ENDPOINT    */
+/* ========================================================================== */
+
+/**
+ * GET /api/platform/scale/readiness
+ * Evaluates objective Stage B/C infrastructure upgrade gates against live
+ * measured telemetry (Super Admin only; never exposes tenant PII).
+ */
+platformRouter.get("/scale/readiness", async (req: Request, res: Response) => {
+  try {
+    const snapshot = await TelemetryCollectorService.buildPerformanceSnapshot();
+
+    const parseOptionalNum = (raw: unknown): number | undefined => {
+      if (raw === undefined || raw === null || raw === "") return undefined;
+      const n = Number(raw);
+      return Number.isFinite(n) && n >= 0 ? n : undefined;
+    };
+
+    const overrides: Partial<MeasuredScaleMetrics> = {
+      activeAgencies: Math.max(1, snapshot.summary.activeAgencies || snapshot.summary.totalAgencies || 1),
+      coreApiP95Ms: snapshot.summary.latencyP95Ms || 120,
+      monthlyCloudSpendUsd:
+        parseOptionalNum(req.query.monthlyCloudSpendUsd) ??
+        Number(Math.max(12, snapshot.summary.estimatedAiCostEur * 30 + 12).toFixed(2)),
+    };
+
+    const sustainedInstances = parseOptionalNum(req.query.sustainedCloudRunInstances);
+    if (sustainedInstances !== undefined) overrides.sustainedCloudRunInstances = sustainedInstances;
+    const scrapesPerDay = parseOptionalNum(req.query.scrapesPerDay);
+    if (scrapesPerDay !== undefined) overrides.scrapesPerDay = scrapesPerDay;
+    const publicEgressGib = parseOptionalNum(req.query.publicMediaEgressGibPerMonth);
+    if (publicEgressGib !== undefined) overrides.publicMediaEgressGibPerMonth = publicEgressGib;
+    const maxRecords = parseOptionalNum(req.query.maxAgencyActiveRecords);
+    if (maxRecords !== undefined) overrides.maxAgencyActiveRecords = maxRecords;
+
+    const report = evaluateStageEvolutionGates(overrides);
+    res.json(createSuccessResponse(report));
+  } catch (err: any) {
+    const status = err?.statusCode || 500;
+    res
+      .status(status)
+      .json(createErrorResponse(err?.code || "INTERNAL_ERROR", err?.message || String(err)));
+  }
+});
+
 
 

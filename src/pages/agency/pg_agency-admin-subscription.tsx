@@ -1,13 +1,7 @@
 import React, { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import {
-  ArrowLeft,
-  CreditCard,
-  ShieldCheck,
   CheckCircle2,
   AlertTriangle,
-  Clock,
-  Layers,
   Sparkles,
   Zap,
   Users,
@@ -15,9 +9,6 @@ import {
   FileText,
   Cpu,
   HardDrive,
-  RefreshCw,
-  ExternalLink,
-  ChevronRight,
 } from "lucide-react";
 import { useTenantContext } from "../../core/tenancy/ctx_tenant";
 import { useAuth } from "../../core/auth/ctx_auth";
@@ -25,7 +16,7 @@ import { TenantEffectiveEntitlements } from "../../core/subscription/typ_subscri
 import { CmpAgencyAdminLayout } from "../../ui/agency/cmp_agency-admin-layout";
 
 export const PgAgencyAdminSubscription: React.FC = () => {
-  const { tenant, tenantContext } = useTenantContext();
+  const { tenant } = useTenantContext();
   const { user } = useAuth();
 
   const [entitlements, setEntitlements] = useState<TenantEffectiveEntitlements | null>(null);
@@ -294,7 +285,7 @@ export const PgAgencyAdminSubscription: React.FC = () => {
 
         {/* Upgrade Modal */}
         {isUpgradeModalOpen && (
-          <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-2xs flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-[350] bg-black/40 backdrop-blur-2xs flex items-center justify-center p-4">
             <div className="bg-white rounded-lg shadow-xl max-w-md w-full p-6 space-y-4">
               <h3 className="font-title text-sm font-semibold text-gray-900">Actualizare Plan Tarifar Agenție</h3>
               <p className="text-xs text-gray-500">

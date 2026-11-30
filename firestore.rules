@@ -251,6 +251,30 @@ service cloud.firestore {
         );
       }
 
+      // 9b. Electronic Contract Templates (Admin-managed, readable by active agency members)
+      match /contract_templates/{templateId} {
+        allow get, list: if isValidId(tenantId) && (isPlatformAdmin() || isActiveTenantMember(tenantId));
+        allow create: if isValidId(tenantId) && isValidId(templateId) && hasMatchingTenantId(tenantId) &&
+          (isPlatformAdmin() || isTenantAdmin(tenantId));
+        allow update: if isValidId(tenantId) && isValidId(templateId) && preservesTenantId(tenantId) &&
+          (isPlatformAdmin() || isTenantAdmin(tenantId));
+        allow delete: if isValidId(tenantId) && isValidId(templateId) && (
+          isPlatformAdmin() || isTenantAdmin(tenantId)
+        );
+      }
+
+      // 9c. Generated Agency Contracts
+      match /generated_contracts/{contractId} {
+        allow get, list: if isValidId(tenantId) && (isPlatformAdmin() || isActiveTenantMember(tenantId));
+        allow create: if isValidId(tenantId) && isValidId(contractId) && hasMatchingTenantId(tenantId) &&
+          (isPlatformAdmin() || isActiveTenantMember(tenantId));
+        allow update: if isValidId(tenantId) && isValidId(contractId) && preservesTenantId(tenantId) &&
+          (isPlatformAdmin() || isActiveTenantMember(tenantId));
+        allow delete: if isValidId(tenantId) && isValidId(contractId) && (
+          isPlatformAdmin() || isActiveTenantMember(tenantId)
+        );
+      }
+
       // 10. Agency Calendar Activities, Tours & Viewings
       match /activities/{activityId} {
         allow get, list: if isValidId(tenantId) && (isPlatformAdmin() || isActiveTenantMember(tenantId));
@@ -426,6 +450,75 @@ service cloud.firestore {
       allow list: if false;
       allow create, update: if isSignedIn() && isValidId(shareId) && isValidPublicShare(request.resource.data);
       allow delete: if isPlatformAdmin() && isValidId(shareId);
+    }
+
+    function isValidPublicContractSigningCreate(data, tokenId) {
+      return data.keys().hasAll([
+          'token', 'tenantId', 'contractId', 'contractCode', 'templateName',
+          'documentType', 'signerIndex', 'signerLabel', 'signerName', 'status',
+          'renderedBlocks', 'signatureFields', 'pageCount', 'createdAt', 'updatedAt'
+        ]) &&
+        data.token == tokenId &&
+        data.tenantId is string && isValidId(data.tenantId) &&
+        data.contractId is string && isValidId(data.contractId) &&
+        data.contractCode is string && data.contractCode.size() >= 1 && data.contractCode.size() <= 64 &&
+        data.templateName is string && data.templateName.size() >= 1 && data.templateName.size() <= 300 &&
+        data.documentType is string && data.documentType.size() >= 1 && data.documentType.size() <= 150 &&
+        data.signerIndex is int && data.signerIndex >= 1 && data.signerIndex <= 5 &&
+        data.status == 'pending' &&
+        data.renderedBlocks is list && data.renderedBlocks.size() <= 1500 &&
+        data.signatureFields is list && data.signatureFields.size() <= 20 &&
+        data.pageCount is int && data.pageCount >= 1 && data.pageCount <= 50;
+    }
+
+    function isValidSingleUsePublicSigningTransition(prev, next, tokenId) {
+      return prev.status == 'pending' &&
+        next.status == 'signed' &&
+        next.acceptedTerms == true &&
+        next.token == tokenId &&
+        next.tenantId == prev.tenantId &&
+        next.contractId == prev.contractId &&
+        next.contractCode == prev.contractCode &&
+        next.templateName == prev.templateName &&
+        next.documentType == prev.documentType &&
+        next.signerIndex == prev.signerIndex &&
+        next.signerLabel == prev.signerLabel &&
+        next.signerName == prev.signerName &&
+        next.renderedBlocks == prev.renderedBlocks &&
+        next.signatureFields == prev.signatureFields &&
+        next.pageCount == prev.pageCount &&
+        next.signatureDataUrl is string &&
+        next.signatureDataUrl.size() >= 64 &&
+        next.signatureDataUrl.size() <= 450000 &&
+        next.signedAt is string && next.signedAt.size() <= 64 &&
+        next.signedAtUtc is string && next.signedAtUtc.size() <= 64 &&
+        next.documentHash is string && next.documentHash.size() == 64 &&
+        next.shortHash is string && next.shortHash.size() >= 8 && next.shortHash.size() <= 24 &&
+        (!('submittedFieldValues' in next) || (next.submittedFieldValues is map && next.submittedFieldValues.size() <= 80)) &&
+        next.diff(prev).affectedKeys().hasOnly([
+          'status', 'acceptedTerms', 'signatureDataUrl', 'signedAt', 'signedAtUtc',
+          'ipAddress', 'userAgent', 'documentHash', 'shortHash', 'allSignersSummary',
+          'submittedFieldValues', 'updatedAt'
+        ]);
+    }
+
+    // Token-gated single-use electronic contract signing sessions (unenumerable high-entropy token IDs)
+    match /public_contract_signings/{token} {
+      allow get: if isValidId(token) && token.size() >= 32;
+      allow list: if false;
+      allow create: if isValidId(token) && token.size() >= 32 &&
+        isSignedIn() &&
+        isValidPublicContractSigningCreate(request.resource.data, token) &&
+        (isPlatformAdmin() || isActiveTenantMember(request.resource.data.tenantId));
+      allow update: if isValidId(token) && token.size() >= 32 && (
+        isValidSingleUsePublicSigningTransition(resource.data, request.resource.data, token) ||
+        (isSignedIn() && (isPlatformAdmin() || isActiveTenantMember(resource.data.tenantId)) &&
+          request.resource.data.tenantId == resource.data.tenantId &&
+          request.resource.data.token == resource.data.token)
+      );
+      allow delete: if isValidId(token) && token.size() >= 32 && isSignedIn() && (
+        isPlatformAdmin() || isActiveTenantMember(resource.data.tenantId)
+      );
     }
 
     function isValidPublicPropertyMedia(data) {

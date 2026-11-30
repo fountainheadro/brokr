@@ -3,14 +3,8 @@ import { motion, AnimatePresence } from "motion/react";
 import { 
   X, 
   User, 
-  Mail, 
-  Phone, 
-  Building2, 
-  ShieldCheck, 
-  Key, 
   LogOut, 
   CheckCircle2, 
-  Calendar 
 } from "lucide-react";
 import { auth } from "../lib/firebase";
 

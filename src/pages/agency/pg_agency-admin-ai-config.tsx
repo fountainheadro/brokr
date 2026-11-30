@@ -1,26 +1,20 @@
 import React, { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import {
-  ArrowLeft,
-  Bot,
   Sparkles,
   Save,
   CheckCircle2,
-  AlertCircle,
   Plus,
   Trash2,
   Send,
-  MessageSquare,
   ShieldCheck,
-  Zap,
 } from "lucide-react";
 import { useTenantContext } from "../../core/tenancy/ctx_tenant";
 import { useAuth } from "../../core/auth/ctx_auth";
-import { AgencyAiPreferences, AiChatMessage } from "../../core/ai/typ_ai-engine";
+import { AgencyAiPreferences } from "../../core/ai/typ_ai-engine";
 import { CmpAgencyAdminLayout } from "../../ui/agency/cmp_agency-admin-layout";
 
 export const PgAgencyAdminAiConfig: React.FC = () => {
-  const { tenant, tenantContext } = useTenantContext();
+  const { tenant } = useTenantContext();
   const { user } = useAuth();
 
   const [preferences, setPreferences] = useState<AgencyAiPreferences | null>(null);

@@ -1,4 +1,4 @@
-import { deleteDoc, doc, setDoc } from "firebase/firestore";
+import { deleteDoc, doc, getDoc, setDoc } from "firebase/firestore";
 import { auth, db } from "../lib/firebase";
 import { recordClientFirestoreOps } from "../utils/clientQuotaTelemetry";
 import {
@@ -17,6 +17,7 @@ import {
   shouldUseModifiedAdContent,
 } from "../utils/publicContentUtils";
 import { isSummaryLeadRecord } from "../core/crm/svc_lead-projection";
+import { getActiveCrmTenantId } from "../core/crm/svc_crm-client";
 import type { Lead } from "./leadsService";
 
 export const PUBLIC_SHARES_COLLECTION = "public_shares";
@@ -109,6 +110,13 @@ function sanitizeExtractedDataForPublicShare(
       delete cloned.crmData.criteriiFormular.clientName;
       delete cloned.crmData.criteriiFormular.clientPhone;
       delete cloned.crmData.criteriiFormular.requirements;
+      delete cloned.crmData.criteriiFormular.selectedContacts;
+      delete cloned.crmData.criteriiFormular.interesatiContacts;
+      delete cloned.crmData.criteriiFormular.propuseContacts;
+      delete cloned.crmData.criteriiFormular.interesatDeProperties;
+      delete cloned.crmData.criteriiFormular.propuseProperties;
+      delete cloned.crmData.criteriiFormular.agentPhone;
+      delete cloned.crmData.criteriiFormular.agentEmail;
     }
   }
 
@@ -144,6 +152,14 @@ function sanitizeExtractedDataForPublicShare(
           titlu: syncedTitle,
         };
       }
+      if (typeof cloned.summary === "string" && cloned.summary.trim()) {
+        if (/^((?:📌[^\n]*\n)?(?:🏡|🏢)\s*).+/m.test(cloned.summary)) {
+          cloned.summary = cloned.summary.replace(
+            /^((?:📌[^\n]*\n)?(?:🏡|🏢)\s*).+$/m,
+            `$1${syncedTitle}`
+          );
+        }
+      }
     }
 
     const topPrice = typeof rawLead.price === "string" ? rawLead.price.trim() : "";
@@ -162,6 +178,12 @@ function sanitizeExtractedDataForPublicShare(
       if (cloned.presentationSections?.tranzactie && typeof cloned.presentationSections.tranzactie === "object") {
         cloned.presentationSections.tranzactie = {
           ...cloned.presentationSections.tranzactie,
+          "Preț": topPrice,
+        };
+      }
+      if (cloned.presentationSections?.pret_conditii && typeof cloned.presentationSections.pret_conditii === "object") {
+        cloned.presentationSections.pret_conditii = {
+          ...cloned.presentationSections.pret_conditii,
           "Preț": topPrice,
         };
       }
@@ -198,6 +220,9 @@ function sanitizeExtractedDataForPublicShare(
           ...cloned.presentationSections.introducere,
           summary: fallbackOrigDesc,
         };
+      }
+      if (typeof cloned.summary === "string") {
+        cloned.summary = fallbackOrigDesc.slice(0, 300);
       }
     }
     // Keep crmData.imagini synchronized with the explicit sanitized gallery so deleted photos
@@ -416,7 +441,11 @@ export async function publishPublicShareSnapshot(
 
   const entityKind = detectShareEntityKind(lead);
   const isGlobalUnprocessed = isUnprocessedPublicLead(lead);
-  const docId = buildPublicShareDocId(shareCode, entityKind, options?.tenantId, {
+  const effectiveTenantId = isGlobalUnprocessed
+    ? null
+    : String(options?.tenantId || (lead as any)?.tenantId || getActiveCrmTenantId() || "").trim() ||
+      null;
+  const docId = buildPublicShareDocId(shareCode, entityKind, effectiveTenantId, {
     isGlobalUnprocessed,
   });
   if (!docId || !/^[a-zA-Z0-9_-]{1,128}$/.test(docId)) {
@@ -474,12 +503,12 @@ export async function publishPublicShareSnapshot(
   try {
     const pres = (lead.extractedData as any)?.presentationSections;
     if (pres && typeof pres === "object") {
-      sectionsSignature = JSON.stringify(pres).slice(0, 1500);
+      sectionsSignature = JSON.stringify(pres).slice(0, 6000);
     }
   } catch {
     sectionsSignature = "";
   }
-  const fingerprint = `${docId}|${title}|${effectiveCoverImage}|${gallerySignature}|${descSignature}|${lead.price || ""}|${lead.zone || ""}|${lead.transactionType || ""}|${lead.categoria || ""}|${lead.mobilare || ""}|${lead.parcare || ""}|${lead.sursaIncalzire || ""}|${lead.modIncalzire || ""}|${lead.status || ""}|${updatedAt}|${sectionsSignature}`;
+  const fingerprint = `${docId}|${title}|${effectiveCoverImage}|${gallerySignature}|${descSignature}|${lead.price || ""}|${lead.zone || ""}|${lead.transactionType || ""}|${lead.categoria || ""}|${lead.mobilare || ""}|${lead.parcare || ""}|${lead.sursaIncalzire || ""}|${lead.modIncalzire || ""}|${lead.agent || ""}|${lead.agentCode || ""}|${lead.status || ""}|${updatedAt}|${sectionsSignature}`;
   const warmImages = (sanitizedImages ?? orderedPublicImages).slice(0, 5);
   if (!options?.force && publishedFingerprintCache.get(docId) === fingerprint) {
     // Even if snapshot content didn't change (e.g., agent clicked Copy Share Link),
@@ -493,7 +522,7 @@ export async function publishPublicShareSnapshot(
   const payload = stripUndefinedDeep({
     shareCode: shareCode.toUpperCase(),
     entityKind,
-    tenantId: isGlobalUnprocessed ? undefined : clampStr(options?.tenantId, 128),
+    tenantId: isGlobalUnprocessed ? undefined : clampStr(effectiveTenantId, 128),
     propertyId: clampStr(lead.propertyId || shareCode, 64),
     sourceDocId: clampStr(lead.id, 128),
     title,
@@ -512,6 +541,7 @@ export async function publishPublicShareSnapshot(
     extractedData: sanitizeExtractedDataForPublicShare(lead.extractedData, lead),
     author: clampStr(lead.author, 200),
     agent: clampStr(lead.agent, 200),
+    agentCode: clampStr(lead.agentCode, 64),
     isPublicSnapshot: true,
     createdAt: toIsoString(lead.createdAt),
     updatedAt,
@@ -523,6 +553,43 @@ export async function publishPublicShareSnapshot(
     await setDoc(doc(db, PUBLIC_SHARES_COLLECTION, docId), payload);
     recordClientFirestoreOps({ writes: 1 });
     publishedFingerprintCache.set(docId, fingerprint);
+
+    // If a legacy `global__<CODE>` shadow snapshot exists for this exact agency-processed record
+    // (e.g. written before tenant scoping took effect), mirror-update it so no root/fallback lookup
+    // or older instance can ever serve a stale processed title with `<tag>` placeholders.
+    const legacyGlobalDocId = buildPublicShareDocId(shareCode, "lead", null, {
+      isGlobalUnprocessed: true,
+    });
+    if (
+      !isGlobalUnprocessed &&
+      legacyGlobalDocId &&
+      legacyGlobalDocId !== docId &&
+      (options?.force || publishedFingerprintCache.get(legacyGlobalDocId) !== fingerprint)
+    ) {
+      try {
+        const legacyRef = doc(db, PUBLIC_SHARES_COLLECTION, legacyGlobalDocId);
+        const legacySnap = await getDoc(legacyRef);
+        recordClientFirestoreOps({ reads: 1 });
+        if (legacySnap.exists()) {
+          const legacyData = legacySnap.data() as Record<string, any> | undefined;
+          const legacySourceId = String(legacyData?.sourceDocId || "").trim();
+          const currentSourceId = String(lead.id || "").trim();
+          const legacyTenantId = String(legacyData?.tenantId || "").trim();
+          const sameRecord =
+            (legacySourceId && currentSourceId && legacySourceId === currentSourceId) ||
+            (!legacyTenantId && !legacySourceId) ||
+            (effectiveTenantId && legacyTenantId === effectiveTenantId);
+          if (sameRecord) {
+            await setDoc(legacyRef, payload);
+            recordClientFirestoreOps({ writes: 1 });
+            publishedFingerprintCache.set(legacyGlobalDocId, fingerprint);
+          }
+        }
+      } catch {
+        // Non-fatal: canonical tenant-scoped public_shares snapshot already succeeded
+      }
+    }
+
     persistFingerprintCacheToStorage();
     if (!options?.skipServerInvalidate) {
       const invalidatePromise = notifyServerPublicShareCacheInvalidation(

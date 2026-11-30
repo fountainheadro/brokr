@@ -160,10 +160,18 @@ class Logger {
   }
 
   public error(message: string, error?: unknown, context?: LogContext) {
-    console.error(
-      this.formatMessage("error", message, context),
-      error ? redactSensitiveData(error) : ""
-    );
+    const isProd = process.env.NODE_ENV === "production";
+    const metaPayload = !isProd && context?.meta ? redactSensitiveData(context.meta) : undefined;
+    const errorPayload = error ? redactSensitiveData(error) : undefined;
+    if (errorPayload !== undefined && metaPayload !== undefined) {
+      console.error(this.formatMessage("error", message, context), metaPayload, errorPayload);
+    } else if (errorPayload !== undefined) {
+      console.error(this.formatMessage("error", message, context), errorPayload);
+    } else if (metaPayload !== undefined) {
+      console.error(this.formatMessage("error", message, context), metaPayload);
+    } else {
+      console.error(this.formatMessage("error", message, context));
+    }
   }
 
   public forTenant(tenantId: string, moduleName?: string) {

@@ -1,0 +1,14 @@
+# Phase 10 — Stage B/C Opt-In Terraform Example
+# Keep all flags false during Stage A pilot (1–2 agencies, $0 added fixed cost).
+# Flip individual flags to true ONLY when `GET /api/platform/scale/readiness`
+# reports a `GO` decision backed by measured Cloud Monitoring & Billing data.
+
+enable_redis                   = false
+redis_tier                     = "BASIC"
+redis_memory_size_gb           = 1
+enable_cdn                     = false
+enable_scrape_worker           = false
+enable_ai_worker               = false
+enable_media_worker            = false
+enable_bigquery_billing_export = false
+stage_b_canary_percent         = 0

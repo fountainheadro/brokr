@@ -1,18 +1,11 @@
 import React, { useEffect, useState } from "react";
 import {
-  CreditCard,
   Search,
   Filter,
   CheckCircle2,
   AlertTriangle,
   Clock,
   XCircle,
-  Edit,
-  PlusCircle,
-  Calendar,
-  Layers,
-  ArrowRight,
-  ShieldCheck,
   X,
 } from "lucide-react";
 import { CmpPlatformLayout } from "../../ui/platform/cmp_platform-layout";
@@ -308,7 +301,7 @@ export const PgPlatformSubscriptions: React.FC = () => {
 
         {/* Modal for Super Admin Actions */}
         {actionType && selectedSub && (
-          <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-2xs flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-[350] bg-black/40 backdrop-blur-2xs flex items-center justify-center p-4">
             <div className="bg-white rounded-lg shadow-xl max-w-md w-full p-6 space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-gray-200">
                 <h3 className="font-title text-sm font-semibold text-gray-900">

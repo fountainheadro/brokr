@@ -1,23 +1,28 @@
-import React, { useState } from "react";
-import { ChevronLeft, Check, Loader2, Pencil, Phone, User, X } from "lucide-react";
-import { Contact, ContactType, contactsService } from "../services/contactsService";
+import React, { useEffect, useMemo, useState } from "react";
+import { Check, Loader2, Pencil, Phone, User, X } from "lucide-react";
+import {
+  Contact,
+  ContactType,
+  contactsService,
+  getContactStatusOptions,
+  normalizeContactStatusForType,
+} from "../services/contactsService";
 import { Lead } from "../services/leadsService";
 import { LeadCard } from "./LeadCard";
 import { InlineDetailField } from "./InlineDetailField";
+import { MolDetailHeaderBar } from "../ui/molecules/common/mol_detail-header-bar";
 import toast from "react-hot-toast";
 
 const CONTACT_TYPE_OPTIONS: { value: ContactType; label: string }[] = [
   { value: "Owner", label: "Proprietar" },
   { value: "Buyer", label: "Cumpărător" },
   { value: "Renter", label: "Chiriaș" },
-  { value: "Agent", label: "Agent" },
 ];
 
 const CONTACT_TYPE_LABELS: Record<string, string> = {
   Owner: "Proprietar",
   Buyer: "Cumpărător",
   Renter: "Chiriaș",
-  Agent: "Agent",
 };
 
 interface ContactDetailViewProps {
@@ -46,14 +51,50 @@ export const ContactDetailView: React.FC<ContactDetailViewProps> = ({
   const [typeDraft, setTypeDraft] = useState<string>(
     CONTACT_TYPE_LABELS[contact.type] || "Proprietar"
   );
+  const [statusDraft, setStatusDraft] = useState<string>(
+    normalizeContactStatusForType(contact.status, contact.type)
+  );
   const [propertyIdDraft, setPropertyIdDraft] = useState(contact.propertyId || "");
   const [commissionDraft, setCommissionDraft] = useState(contact.commissionValue || "");
+
+  useEffect(() => {
+    setIsEditing(false);
+    setFirstNameDraft(contact.firstName || "");
+    setLastNameDraft(contact.lastName || "");
+    setPhoneDraft(contact.phone || "");
+    setTypeDraft(CONTACT_TYPE_LABELS[contact.type] || "Proprietar");
+    setStatusDraft(normalizeContactStatusForType(contact.status, contact.type));
+    setPropertyIdDraft(contact.propertyId || "");
+    setCommissionDraft(contact.commissionValue || "");
+  }, [contact.id, contact.firstName, contact.lastName, contact.phone, contact.type, contact.status, contact.propertyId, contact.commissionValue]);
+
+  const activeDraftTypeValue: ContactType = useMemo(() => {
+    return (
+      CONTACT_TYPE_OPTIONS.find((opt) => opt.label === typeDraft)?.value ||
+      (contact.type === "Owner" || contact.type === "Buyer" || contact.type === "Renter"
+        ? contact.type
+        : "Owner")
+    );
+  }, [typeDraft, contact.type]);
+
+  const statusOptionsForActiveType = useMemo(
+    () => getContactStatusOptions(isEditing ? activeDraftTypeValue : contact.type),
+    [isEditing, activeDraftTypeValue, contact.type]
+  );
+
+  const handleTypeDraftChange = (nextLabel: string) => {
+    setTypeDraft(nextLabel);
+    const nextTypeVal =
+      CONTACT_TYPE_OPTIONS.find((opt) => opt.label === nextLabel)?.value || "Owner";
+    setStatusDraft((prev) => normalizeContactStatusForType(prev, nextTypeVal));
+  };
 
   const startEdit = () => {
     setFirstNameDraft(contact.firstName || "");
     setLastNameDraft(contact.lastName || "");
     setPhoneDraft(contact.phone || "");
     setTypeDraft(CONTACT_TYPE_LABELS[contact.type] || "Proprietar");
+    setStatusDraft(normalizeContactStatusForType(contact.status, contact.type));
     setPropertyIdDraft(contact.propertyId || "");
     setCommissionDraft(contact.commissionValue || "");
     setIsEditing(true);
@@ -71,8 +112,10 @@ export const ContactDetailView: React.FC<ContactDetailViewProps> = ({
 
     const mappedType =
       CONTACT_TYPE_OPTIONS.find((opt) => opt.label === typeDraft)?.value ||
-      contact.type ||
-      "Owner";
+      (contact.type === "Owner" || contact.type === "Buyer" || contact.type === "Renter"
+        ? contact.type
+        : "Owner");
+    const normalizedStatus = normalizeContactStatusForType(statusDraft, mappedType);
 
     setIsSaving(true);
     try {
@@ -81,6 +124,7 @@ export const ContactDetailView: React.FC<ContactDetailViewProps> = ({
         lastName: lastNameDraft.trim(),
         phone: phoneDraft.trim(),
         type: mappedType,
+        status: normalizedStatus,
         propertyId: propertyIdDraft.trim(),
         commissionValue: commissionDraft.trim(),
       };
@@ -103,30 +147,12 @@ export const ContactDetailView: React.FC<ContactDetailViewProps> = ({
   return (
     <div className="w-full h-full flex flex-col bg-gray-50 overflow-hidden font-sans">
       {/* Top Sticky Header */}
-      <div className="sticky top-0 bg-white border-b border-gray-200 h-[42px] min-h-[42px] max-h-[42px] box-border flex items-center justify-between p-0 z-10 shrink-0 select-none">
-        <button
-          type="button"
-          onClick={onBack}
-          className="h-full aspect-square w-[42px] flex items-center justify-center border-r border-gray-200 bg-white hover:bg-gray-50 text-gray-500 hover:text-[#051D35] transition-colors shrink-0 cursor-pointer group"
-          title="Înapoi la listă"
-        >
-          <ChevronLeft size={18} className="text-gray-500 group-hover:text-gray-900 transition-colors" />
-        </button>
-
-        <div className="flex-1 min-w-0 px-4 flex items-center">
-          <h2 className="font-title text-[14px] font-semibold text-[#051D35] truncate tracking-tight leading-tight">
-            {contact.firstName} {contact.lastName}
-          </h2>
-        </div>
-
-        {contact.contactId && (
-          <div className="h-full px-4 flex items-center justify-center border-l border-gray-200 shrink-0 select-text">
-            <span className="text-[10px] font-normal text-[#051D35] tabular-nums leading-none">
-              #{contact.contactId}
-            </span>
-          </div>
-        )}
-      </div>
+      <MolDetailHeaderBar
+        onBack={onBack}
+        backTitle="Înapoi la listă"
+        title={`${contact.firstName} ${contact.lastName}`}
+        entityId={contact.contactId}
+      />
 
       {/* Scrollable Content */}
       <div className="flex-1 overflow-y-auto p-4 sm:p-6 custom-scrollbar">
@@ -227,8 +253,17 @@ export const ContactDetailView: React.FC<ContactDetailViewProps> = ({
                 value={CONTACT_TYPE_LABELS[contact.type] || contact.type || "-"}
                 editValue={typeDraft}
                 isEditing={isEditing}
-                onChange={setTypeDraft}
+                onChange={handleTypeDraftChange}
                 options={CONTACT_TYPE_OPTIONS.map((o) => o.label)}
+              />
+
+              <InlineDetailField
+                label="Status Contact"
+                value={normalizeContactStatusForType(contact.status, contact.type)}
+                editValue={statusDraft}
+                isEditing={isEditing}
+                onChange={setStatusDraft}
+                options={statusOptionsForActiveType.map((o) => o.label)}
               />
 
               <InlineDetailField

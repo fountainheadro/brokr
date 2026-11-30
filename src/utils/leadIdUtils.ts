@@ -1,9 +1,61 @@
 export const DAILY_LEAD_ID_REGEX = /^(\d{4}-\d{2}-\d{2})-(\d+)$/;
-export const AGENCY_LEAD_ID_REGEX = /^L(\d+)$/i;
+
+// Canonical sequential agency entity ID formats (each sequence starts at 1, incrementing by +1)
+export const LEAD_RENT_ID_REGEX = /^LR(\d+)$/i;
+export const LEAD_BUY_ID_REGEX = /^LB(\d+)$/i;
+export const PROPERTY_RENT_ID_REGEX = /^PR(\d+)$/i;
+export const PROPERTY_SALE_ID_REGEX = /^PS(\d+)$/i;
+export const CONTACT_ID_REGEX = /^C(\d+)$/i;
+export const STAFF_ID_REGEX = /^S(\d+)$/i;
+export const ACTIVITY_ID_REGEX = /^A(\d+)$/i;
+
+// Matches current (LR*/LB* and PR*/PS*) as well as legacy (L* and P*) permanent agency IDs
+export const AGENCY_LEAD_ID_REGEX = /^(?:LR|LB|L)(\d+)$/i;
+export const AGENCY_PROPERTY_ID_REGEX = /^(?:PR|PS|P)(\d+)$/i;
+
+export type LeadOrPropertyEntityIdType =
+  | "lead_rent"
+  | "lead_buy"
+  | "property_rent"
+  | "property_sale";
+
+const LEAD_PIPELINE_STATUSES = new Set([
+  "Nou",
+  "Calificat",
+  "InLucru",
+  "Convertit",
+  "Pierdut",
+  "Inactiv",
+]);
+
+const PROPERTY_PIPELINE_STATUSES = new Set([
+  "Disponibile",
+  "Prospectare",
+  "Portofoliu",
+  "Convertite",
+  "Arhivate",
+  "Noua",
+  "Colaborare",
+  "Vizionare",
+  "Ofertare",
+  "Antecontract",
+  "Contract",
+  "Activa",
+  "InNegociere",
+  "Finalizata",
+  "Arhiva",
+]);
+
+function normalizeText(value: unknown): string {
+  return String(value || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim();
+}
 
 /**
- * Formats a calendar date as `YYYY-MM-DD` in Romania's timezone (`Europe/Bucharest`)
- * so daily auto-crawl / admin lead counters reset cleanly at midnight local time.
+ * Formats a calendar date as `YYYY-MM-DD` in Romania's timezone (`Europe/Bucharest`).
  */
 export function getDailyLeadDateKey(dateInput?: Date | string | number | null): string {
   let dateObj: Date;
@@ -42,6 +94,75 @@ export function isDailyLeadId(value?: unknown): boolean {
 
 export function isAgencyLeadId(value?: unknown): boolean {
   return typeof value === "string" && AGENCY_LEAD_ID_REGEX.test(value.trim());
+}
+
+export function isAgencyPropertyId(value?: unknown): boolean {
+  return typeof value === "string" && AGENCY_PROPERTY_ID_REGEX.test(value.trim());
+}
+
+export function isPermanentLeadOrPropertyId(value?: unknown): boolean {
+  return isAgencyLeadId(value) || isAgencyPropertyId(value);
+}
+
+/**
+ * Deterministically resolves the exact permanent entity ID sequence for a lead or property record:
+ * - Leads Închiriere (Chiriaș): `lead_rent` -> `LR1`, `LR2`, ...
+ * - Leads Cumpărare (Cumpărător): `lead_buy` -> `LB1`, `LB2`, ...
+ * - Proprietăți Închiriere: `property_rent` -> `PR1`, `PR2`, ...
+ * - Proprietăți Vânzare: `property_sale` -> `PS1`, `PS2`, ...
+ */
+export function resolveLeadOrPropertyEntityType(
+  record?: Record<string, any> | null
+): LeadOrPropertyEntityIdType {
+  if (!record || typeof record !== "object") {
+    return "property_sale";
+  }
+
+  const propCode = String(record.propertyId || "").trim().toUpperCase();
+  const roleNorm = normalizeText(
+    record.leadType || record.role || record.clientType || record.tipLead || ""
+  );
+  const status = String(record.status || "").trim();
+  const txNorm = normalizeText(
+    record.transactionType ||
+      record.extractedData?.crmData?.detaliiGenerale?.tranzactie ||
+      record.criteriiFormular?.tranzactie ||
+      ""
+  );
+
+  // Explicit client-lead classification
+  const isClientLead =
+    LEAD_RENT_ID_REGEX.test(propCode) ||
+    LEAD_BUY_ID_REGEX.test(propCode) ||
+    roleNorm.includes("chirias") ||
+    roleNorm.includes("cumparator") ||
+    roleNorm === "renter" ||
+    roleNorm === "buyer" ||
+    LEAD_PIPELINE_STATUSES.has(status);
+
+  if (isClientLead) {
+    if (LEAD_RENT_ID_REGEX.test(propCode)) return "lead_rent";
+    if (LEAD_BUY_ID_REGEX.test(propCode)) return "lead_buy";
+    if (roleNorm.includes("chirias") || roleNorm === "renter") return "lead_rent";
+    if (roleNorm.includes("cumparator") || roleNorm === "buyer") return "lead_buy";
+    return txNorm.includes("inchir") ? "lead_rent" : "lead_buy";
+  }
+
+  // Explicit property classification (or default for owner/property records)
+  if (PROPERTY_RENT_ID_REGEX.test(propCode)) return "property_rent";
+  if (PROPERTY_SALE_ID_REGEX.test(propCode)) return "property_sale";
+
+  if (
+    PROPERTY_PIPELINE_STATUSES.has(status) ||
+    isAgencyPropertyId(propCode) ||
+    roleNorm.includes("proprietar") ||
+    roleNorm === "owner" ||
+    !roleNorm
+  ) {
+    return txNorm.includes("inchir") ? "property_rent" : "property_sale";
+  }
+
+  return txNorm.includes("inchir") ? "lead_rent" : "lead_buy";
 }
 
 export function parseDailyLeadId(value?: unknown): { dateKey: string; sequence: number } | null {

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Download, Copy, Check, Zap } from 'lucide-react';
+import { Download, Check } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { getCleanDisplayImageUrl, getThumbnailImageUrl } from '../utils/imageUtils';
 

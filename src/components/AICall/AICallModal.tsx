@@ -1,10 +1,10 @@
 import React, { useState, useEffect, useRef } from "react";
 import { 
-  X, Phone, PhoneOff, Play, Send, Sparkles, User, FileText, Activity, 
-  HelpCircle, CheckCircle, Flame, Heart, RefreshCw, Smile, AlertCircle
+  X, Phone, PhoneOff, Play, Sparkles, FileText, Activity, 
+  CheckCircle, RefreshCw, Smile, AlertCircle
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
-import { AICallStore, CallStoreState, TranscriptItem, LiveNotes } from "./AICallStore";
+import { AICallStore, CallStoreState } from "./AICallStore";
 
 export const AICallModal: React.FC = () => {
   const [storeState, setStoreState] = useState<CallStoreState>(AICallStore.getState());

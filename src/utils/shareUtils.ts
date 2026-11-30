@@ -3,9 +3,9 @@ import {
   extractRootDomainFromHost,
 } from "../core/tenancy/svc_tenant-resolution";
 import { DEFAULT_DEV_TENANT } from "../core/tenancy/typ_tenant-context";
-import { isAgencyLeadId, isDailyLeadId } from "./leadIdUtils";
+import { isAgencyLeadId, isAgencyPropertyId, isDailyLeadId } from "./leadIdUtils";
 
-export type ShareEntityKind = "lead" | "property" | "cerere";
+export type ShareEntityKind = "lead" | "property";
 
 export interface ShareTargetInput {
   id?: string | null;
@@ -31,6 +31,12 @@ interface ShareDomainContextState {
 const RESERVED_NON_AGENCY_SUBDOMAINS = new Set(["www", "app", "admin", "api", "cdn", "static"]);
 
 const LEAD_ONLY_STATUSES = new Set([
+  "Nou",
+  "Calificat",
+  "InLucru",
+  "Convertit",
+  "Pierdut",
+  "Inactiv",
   "Noi",
   "ListaMea",
   "Pierdute",
@@ -38,26 +44,16 @@ const LEAD_ONLY_STATUSES = new Set([
   "Calificata",
   "Lead-uri",
   "Intrata",
-  "Sterse",
-]);
-
-const UNPROCESSED_LEAD_STATUSES = new Set([
-  "Noi",
-  "Lead-uri",
-  "Intrata",
-]);
-
-const PROCESSED_AGENCY_LEAD_STATUSES = new Set([
-  "ListaMea",
-  "Pierdute",
-  "Nevalidata",
-  "Calificata",
   "Sterse",
 ]);
 
 const PROPERTY_STATUSES = new Set([
-  "Noua",
+  "Disponibile",
   "Prospectare",
+  "Portofoliu",
+  "Convertite",
+  "Arhivate",
+  "Noua",
   "Colaborare",
   "Vizionare",
   "Ofertare",
@@ -116,11 +112,6 @@ export function setShareDomainContext(ctx: {
 
 /**
  * Automatically reads the main CRM root domain (e.g. "highline.ro") without hardcoding "app.highline.ro".
- * Priority:
- * 1. Explicit override passed by caller
- * 2. Live platformRootDomain resolved by backend / TenantProvider (reflects Platform Settings & active host)
- * 3. Registrable apex domain auto-extracted from window.location.hostname (e.g. "app.highline.ro" -> "highline.ro")
- * 4. Default platform root domain ("highline.ro")
  */
 export function getMainCrmDomain(overrideRootDomain?: string | null): string {
   const explicit = sanitizeDomainPart(overrideRootDomain);
@@ -166,33 +157,8 @@ export function getCurrentAgencySubdomain(
   return sanitizeSubdomain(DEFAULT_DEV_TENANT.subdomain) || "agency";
 }
 
-function isCerereShareTarget(target: ShareTargetInput): boolean {
-  const code = String(target.propertyId || "").trim().toUpperCase();
-  if (code.startsWith("P") || code.startsWith("L") || isDailyLeadId(code)) return false;
-  if (code.startsWith("R") || code.startsWith("C")) return true;
-
-  const status = String(target.status || "");
-  if (status === "Noi" || status === "ListaMea" || status === "Pierdute" || status === "Nevalidata" || status === "Calificata") {
-    return false;
-  }
-  if (status === "AreInteres" || status === "Calificare" || status === "Matching") {
-    return true;
-  }
-  if (target.title && String(target.title).toLowerCase().startsWith("cerere")) {
-    return true;
-  }
-  if (
-    target.notes &&
-    (String(target.notes).toLowerCase().includes("cerințe cerere") ||
-      String(target.notes).toLowerCase().includes("cerere:"))
-  ) {
-    return true;
-  }
-  return false;
-}
-
 /**
- * Classifies a share target into its canonical entity kind ("lead" | "property" | "cerere").
+ * Classifies a share target into its canonical entity kind ("lead" | "property").
  */
 export function detectShareEntityKind(
   target: string | ShareTargetInput | null | undefined,
@@ -202,38 +168,25 @@ export function detectShareEntityKind(
 
   if (typeof target === "string") {
     const upper = target.trim().toUpperCase();
-    if (/^L\d+$/i.test(upper) || isDailyLeadId(upper)) return "lead";
-    if (/^(?:C|R)\d+$/i.test(upper)) return "cerere";
-    if (/^P\d+$/i.test(upper)) return "property";
+    if (isAgencyPropertyId(upper)) return "property";
+    if (isAgencyLeadId(upper) || isDailyLeadId(upper)) return "lead";
     return "property";
   }
 
   if (!target) return "property";
 
-  if (isCerereShareTarget(target)) {
-    return "cerere";
-  }
-
   const code = String(target.propertyId || "").trim().toUpperCase();
   const status = String(target.status || "");
 
-  if (code.startsWith("P")) {
+  if (isAgencyPropertyId(code) || PROPERTY_STATUSES.has(status)) {
     return "property";
   }
 
-  if (target.isSharedLead && (!status || LEAD_ONLY_STATUSES.has(status))) {
+  if (target.isSharedLead || isDailyLeadId(code)) {
     return "lead";
   }
 
-  if (LEAD_ONLY_STATUSES.has(status)) {
-    return "lead";
-  }
-
-  if (PROPERTY_STATUSES.has(status)) {
-    return "property";
-  }
-
-  if (code.startsWith("L") || isDailyLeadId(code)) {
+  if (LEAD_ONLY_STATUSES.has(status) || isAgencyLeadId(code)) {
     return "lead";
   }
 
@@ -241,16 +194,16 @@ export function detectShareEntityKind(
 }
 
 /**
- * Determines whether a share target belongs to the global unprocessed ("Neprocesate") pool
- * (served at `https://<rootDomain>/share/2026-11-27-2` and stored under `global__<CODE>`)
- * vs an agency-processed lead/property/cerere
- * (served at `https://<agencySubdomain>.<rootDomain>/share/L32` and stored under `<tenantId>__<CODE>`).
+ * Determines whether a share target belongs to the global platform pool
+ * (served at `https://<rootDomain>/share/2026-11-14-13454` and stored under `global__<CODE>`)
+ * vs an agency property or lead
+ * (served at `https://<agencySubdomain>.<rootDomain>/share/<ID>` and stored under `<tenantId>__<CODE>`).
  */
 export function isUnprocessedPublicLead(
   target: string | ShareTargetInput | null | undefined,
   explicitKind?: ShareEntityKind
 ): boolean {
-  if (explicitKind === "property" || explicitKind === "cerere") {
+  if (explicitKind === "property") {
     return false;
   }
 
@@ -258,43 +211,22 @@ export function isUnprocessedPublicLead(
     const trimmed = target.trim();
     if (!trimmed) return false;
     if (isDailyLeadId(trimmed)) return true;
-    if (isAgencyLeadId(trimmed)) return false;
-    if (/^(?:P|C|R)\d+$/i.test(trimmed)) return false;
-    return explicitKind === "lead";
+    if (isAgencyLeadId(trimmed) || isAgencyPropertyId(trimmed)) return false;
+    return false;
   }
 
   if (!target) return false;
 
-  if (isCerereShareTarget(target)) {
-    return false;
-  }
-
   const code = String(target.propertyId || "").trim().toUpperCase();
   const status = String(target.status || "").trim();
 
-  if (code.startsWith("P") || PROPERTY_STATUSES.has(status)) {
+  // Agency properties (PR.../PS...) and agency leads (LR.../LB...) ALWAYS live on the agency subdomain.
+  if (isAgencyPropertyId(code) || PROPERTY_STATUSES.has(status) || isAgencyLeadId(code)) {
     return false;
   }
 
-  // Agency-assigned L-codes (e.g. L32) and agency-processed statuses ALWAYS live on the agency subdomain
-  if (isAgencyLeadId(code)) {
-    return false;
-  }
-
-  if (PROCESSED_AGENCY_LEAD_STATUSES.has(status)) {
-    return false;
-  }
-
-  // Freshly imported daily codes (e.g. 2026-11-27-2) always live on the root domain while unprocessed
-  if (isDailyLeadId(code)) {
-    return true;
-  }
-
-  if (target.isSharedLead === true && (!status || UNPROCESSED_LEAD_STATUSES.has(status))) {
-    return true;
-  }
-
-  if (UNPROCESSED_LEAD_STATUSES.has(status) && target.isSharedLead !== false) {
+  // Global pool properties with daily IDs (e.g. 2026-11-14-13454) live on the root domain
+  if (isDailyLeadId(code) || target.isSharedLead === true) {
     return true;
   }
 
@@ -303,7 +235,7 @@ export function isUnprocessedPublicLead(
 
 /**
  * Extracts the public share code used after `/share/`:
- * prefers the clean sequential entity code (e.g. `2026-11-27-2`, `L32`, `P123`, `C123` / `R123`)
+ * prefers the clean entity code (e.g. `2026-11-14-13454`, `P1234`, `L23`)
  * instead of internal/Firestore document IDs.
  */
 export function resolveShareCode(
@@ -322,10 +254,9 @@ export function resolveShareCode(
 
 /**
  * Builds the canonical external public share URL:
- * - Unprocessed / Neprocesate Leads: `https://<mainDomain>/share/2026-11-27-2`
- * - Agency-processed Leads (`L32`), Cereri (`C123`) & Proprietăți (`P123`):
+ * - Global pool properties (`2026-11-14-13454`): `https://<mainDomain>/share/2026-11-14-13454`
+ * - Agency properties (`Disponibile`, `Prospectare`, `Portofoliu` — `P1234` or `L23`) & agency leads:
  *   `https://<agencySubdomain>.<mainDomain>/share/<codeId>`
- *   (e.g. `https://agency.highline.ro/share/L32`)
  */
 export function getPublicShareUrl(
   target: string | ShareTargetInput | null | undefined,

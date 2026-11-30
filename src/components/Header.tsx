@@ -1,10 +1,9 @@
-import React, { useState, useEffect, useRef, useMemo } from "react";
+import React, { useState, useEffect, useRef, useMemo, Suspense } from "react";
+import { lazyWithRetry } from "../utils/lazyWithRetry";
 import { 
-  Plus, 
   Bell, 
   ChevronDown, 
   Building2, 
-  ClipboardList, 
   Search, 
   X, 
   Users, 
@@ -12,23 +11,39 @@ import {
   Inbox, 
   FileText, 
   Compass, 
-  UserPlus,
   Clock,
   CornerDownLeft
 } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { leadsService, Lead, isCerereLead, isUnprocessedLead } from "../services/leadsService";
+import {
+  leadsService,
+  Lead,
+  isClientLeadRecord,
+  isPropertyRecord,
+  getLeadCategory,
+  getPropertyStage,
+} from "../services/leadsService";
 import { contactsService, Contact } from "../services/contactsService";
-import { personalService, PersonalMember } from "../services/personalService";
+import { staffService, StaffMember } from "../services/staffService";
 import { documentService, DocumentItem } from "../services/documentService";
 import { activityService, Activity } from "../services/activityService";
-import { tourService, Tour } from "../services/tourService";
-import { AICallModal } from "./AICall";
-import { ProfileDrawer } from "./ProfileDrawer";
-import { ProfileModal } from "./ProfileModal";
-import { StatsModal } from "./StatsModal";
+import { Tour } from "../services/tourService";
 import { auth } from "../lib/firebase";
 import { onAuthStateChanged } from "firebase/auth";
+
+// Lazy-loaded header overlays to reduce initial CRM shell bundle weight
+const AICallModal = lazyWithRetry(() =>
+  import("./AICall").then((m) => ({ default: m.AICallModal }))
+);
+const ProfileDrawer = lazyWithRetry(() =>
+  import("./ProfileDrawer").then((m) => ({ default: m.ProfileDrawer }))
+);
+const ProfileModal = lazyWithRetry(() =>
+  import("./ProfileModal").then((m) => ({ default: m.ProfileModal }))
+);
+const StatsModal = lazyWithRetry(() =>
+  import("./StatsModal").then((m) => ({ default: m.StatsModal }))
+);
 import {
   getRecentSearches,
   saveRecentSearch,
@@ -41,7 +56,6 @@ import {
 interface HeaderProps {
   onAddClick?: () => void;
   onAddLeadClick?: () => void;
-  onAddCerereClick?: () => void;
   onAddContactClick?: () => void;
   onAddClientClick?: () => void;
   onAddPersonalClick?: () => void;
@@ -53,7 +67,7 @@ interface HeaderProps {
   onExtractionRulesClick?: () => void;
   onSelectLead?: (lead: Lead) => void;
   onSelectContact?: (contact: Contact) => void;
-  onSelectPersonal?: (member: PersonalMember) => void;
+  onSelectPersonal?: (member: StaffMember) => void;
   onSelectDocument?: (doc: DocumentItem) => void;
   onSelectTour?: (tour: Tour) => void;
   onSelectActivity?: (activity: Activity) => void;
@@ -62,16 +76,6 @@ interface HeaderProps {
 }
 
 export const Header: React.FC<HeaderProps> = ({ 
-  onAddClick, 
-  onAddLeadClick,
-  onAddCerereClick,
-  onAddContactClick,
-  onAddClientClick,
-  onAddPersonalClick,
-  onAddStaffClick,
-  onAddDocumentClick,
-  onAddTourClick,
-  onAddActivityClick,
   onNotificationsClick,
   onSelectLead,
   onSelectContact,
@@ -99,10 +103,26 @@ export const Header: React.FC<HeaderProps> = ({
   const userRole = 'Broker Principal';
   const userPhoto = currentUser?.photoURL;
 
-  // Profile Drawer and Modals state
+  // Profile Drawer and Modals state (with first-open readiness flags for lazy chunks)
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+  const [profileModalReady, setProfileModalReady] = useState(false);
   const [isProfileDrawerOpen, setIsProfileDrawerOpen] = useState(false);
+  const [profileDrawerReady, setProfileDrawerReady] = useState(false);
   const [isStatsModalOpen, setIsStatsModalOpen] = useState(false);
+  const [statsModalReady, setStatsModalReady] = useState(false);
+
+  const openProfileModal = () => {
+    setProfileModalReady(true);
+    setIsProfileModalOpen(true);
+  };
+  const openProfileDrawer = () => {
+    setProfileDrawerReady(true);
+    setIsProfileDrawerOpen(true);
+  };
+  const openStatsModal = () => {
+    setStatsModalReady(true);
+    setIsStatsModalOpen(true);
+  };
 
   // Search state
   const [localQuery, setLocalQuery] = useState(searchQuery);
@@ -114,7 +134,7 @@ export const Header: React.FC<HeaderProps> = ({
 
   const [allLeads, setAllLeads] = useState<Lead[]>([]);
   const [allContacts, setAllContacts] = useState<Contact[]>([]);
-  const [allPersonal, setAllPersonal] = useState<PersonalMember[]>([]);
+  const [allPersonal, setAllPersonal] = useState<StaffMember[]>([]);
   const [allDocuments, setAllDocuments] = useState<DocumentItem[]>([]);
   const [allActivities, setAllActivities] = useState<Activity[]>([]);
 
@@ -122,7 +142,7 @@ export const Header: React.FC<HeaderProps> = ({
   useEffect(() => {
     const unsubLeads = leadsService.subscribeToLeads((leads) => setAllLeads(leads));
     const unsubContacts = contactsService.subscribeToContacts((contacts) => setAllContacts(contacts));
-    const unsubPersonal = personalService.subscribeToPersonal((members) => setAllPersonal(members));
+    const unsubPersonal = staffService.subscribeToStaff((members) => setAllPersonal(members));
 
     return () => {
       unsubLeads();
@@ -182,11 +202,10 @@ export const Header: React.FC<HeaderProps> = ({
     };
   }, []);
 
-  // Compute search results categorized into: Lead-uri, Cereri, Imobile, Clienți, Personal, Documente, Vizionări
+  // Compute search results categorized into: Proprietăți, Lead-uri, Contacte, Personal, Documente, Activități
   const { 
     matchedProperties = [], 
     matchedLeads = [],
-    matchedCereri = [], 
     matchedContacts = [], 
     matchedPersonal = [], 
     matchedDocuments = [], 
@@ -198,7 +217,6 @@ export const Header: React.FC<HeaderProps> = ({
       return { 
         matchedProperties: [], 
         matchedLeads: [],
-        matchedCereri: [], 
         matchedContacts: [], 
         matchedPersonal: [], 
         matchedDocuments: [], 
@@ -207,43 +225,13 @@ export const Header: React.FC<HeaderProps> = ({
       };
     }
 
-    const CERERI_STATUS_ORDER: Record<string, number> = {
-      'Noua': 1, 'Calificare': 2, 'Matching': 3, 'Vizionare': 4, 'Ofertare': 5, 'Antecontract': 6, 'Contract': 7
+    const STAGE_ORDER: Record<string, number> = {
+      'Disponibile': 1, 'Prospectare': 2, 'Portofoliu': 3, 'Convertite': 4, 'Pierdute': 5, 'Arhivate': 6
     };
 
-    const LEADS_STATUS_ORDER: Record<string, number> = {
-      'Noi': 1, 'ListaMea': 2, 'Pierdute': 3, 'Nevalidata': 4, 'Calificata': 5
-    };
-
-    const PROPRIETATI_STATUS_ORDER: Record<string, number> = {
-      'Noua': 1, 'Prospectare': 2, 'Colaborare': 3, 'Vizionare': 4, 'Ofertare': 5, 'Antecontract': 6, 'Contract': 7,
-      'Activa': 8, 'InNegociere': 9, 'Finalizata': 10, 'Arhiva': 11, 'Sterse': 12
-    };
-
-    // 1. Cereri: All client requests (#R...), sorted by status tab order
-    const cereri = allLeads.filter(l => {
-      const isCerere = isCerereLead(l);
-      if (!isCerere) return false;
-
-      const titleMatch = (l.title || "").toLowerCase().includes(q);
-      const nameMatch = (l.ownerName || "").toLowerCase().includes(q);
-      const phoneMatch = (l.ownerPhone || "").toLowerCase().includes(q);
-      const zoneMatch = (l.zone || "").toLowerCase().includes(q);
-      const priceMatch = (l.price || "").toLowerCase().includes(q);
-      const notesMatch = (l.notes || "").toLowerCase().includes(q);
-      const idMatch = (l.propertyId || "").toLowerCase().includes(q);
-      return titleMatch || nameMatch || phoneMatch || zoneMatch || priceMatch || notesMatch || idMatch;
-    }).sort((a, b) => {
-      const ordA = CERERI_STATUS_ORDER[a.status] || 99;
-      const ordB = CERERI_STATUS_ORDER[b.status] || 99;
-      return ordA - ordB;
-    }).slice(0, 5);
-
-    // 2. Lead-uri: Items in status Noi / ListaMea / Pierdute / Nevalidata / Calificata, sorted by status order
+    // 1. Lead-uri (Închiriere / Cumpărare)
     const leadsList = allLeads.filter(l => {
-      if (isCerereLead(l)) return false;
-      const isLead = l.status === 'Noi' || l.status === 'ListaMea' || l.status === 'Pierdute' || l.status === 'Nevalidata' || l.status === 'Calificata';
-      if (!isLead) return false;
+      if (!isClientLeadRecord(l)) return false;
 
       const titleMatch = (l.title || "").toLowerCase().includes(q);
       const zoneMatch = (l.zone || "").toLowerCase().includes(q);
@@ -253,17 +241,11 @@ export const Header: React.FC<HeaderProps> = ({
       const idMatch = (l.propertyId || l.id || "").toLowerCase().includes(q);
       const catMatch = (l.categoria || "").toLowerCase().includes(q);
       return titleMatch || zoneMatch || priceMatch || nameMatch || phoneMatch || idMatch || catMatch;
-    }).sort((a, b) => {
-      const ordA = LEADS_STATUS_ORDER[a.status] || 99;
-      const ordB = LEADS_STATUS_ORDER[b.status] || 99;
-      return ordA - ordB;
     }).slice(0, 5);
 
-    // 3. Imobile: Portofoliu imobile (Noua, Prospectare, Colaborare, etc.), sorted by status tab order
+    // 2. Proprietăți (Disponibile, Prospectare, Portofoliu)
     const properties = allLeads.filter(l => {
-      if (isCerereLead(l)) return false;
-      const isLead = l.status === 'Noi' || l.status === 'ListaMea' || l.status === 'Pierdute' || l.status === 'Nevalidata' || l.status === 'Calificata';
-      if (isLead) return false;
+      if (!isPropertyRecord(l)) return false;
 
       const titleMatch = (l.title || "").toLowerCase().includes(q);
       const zoneMatch = (l.zone || "").toLowerCase().includes(q);
@@ -274,12 +256,12 @@ export const Header: React.FC<HeaderProps> = ({
       const catMatch = (l.categoria || "").toLowerCase().includes(q);
       return titleMatch || zoneMatch || priceMatch || nameMatch || phoneMatch || idMatch || catMatch;
     }).sort((a, b) => {
-      const ordA = PROPRIETATI_STATUS_ORDER[a.status] || 99;
-      const ordB = PROPRIETATI_STATUS_ORDER[b.status] || 99;
+      const ordA = STAGE_ORDER[getPropertyStage(a)] || 99;
+      const ordB = STAGE_ORDER[getPropertyStage(b)] || 99;
       return ordA - ordB;
     }).slice(0, 5);
 
-    // 4. Clienți: Contacts list (#C...)
+    // 3. Contacte (#C...)
     const contacts = allContacts.filter(c => {
       const fullName = `${c.firstName || ""} ${c.lastName || ""}`.toLowerCase();
       const nameMatch = fullName.includes(q);
@@ -290,7 +272,7 @@ export const Header: React.FC<HeaderProps> = ({
       return nameMatch || phoneMatch || typeMatch || propIdMatch || contactIdMatch;
     }).slice(0, 5);
 
-    // 5. Personal: Staff list (#S...)
+    // 4. Personal (#S...)
     const personal = allPersonal.filter(p => {
       const nameMatch = (p.name || "").toLowerCase().includes(q);
       const roleMatch = (p.role || "").toLowerCase().includes(q);
@@ -301,7 +283,7 @@ export const Header: React.FC<HeaderProps> = ({
       return nameMatch || roleMatch || phoneMatch || emailMatch || zoneMatch || idMatch;
     }).slice(0, 5);
 
-    // 6. Documente: Documents list (#D...)
+    // 5. Documente (#D...)
     const documents = allDocuments.filter(d => {
       const titleMatch = (d.title || "").toLowerCase().includes(q);
       const typeMatch = (d.type || "").toLowerCase().includes(q);
@@ -311,7 +293,7 @@ export const Header: React.FC<HeaderProps> = ({
       return titleMatch || typeMatch || propMatch || clientMatch || idMatch;
     }).slice(0, 4);
 
-    // 7. Activități / Activities (#A...)
+    // 6. Activități (#A...)
     const activities = allActivities.filter(a => {
       const nameMatch = (a.clientName || "").toLowerCase().includes(q);
       const propMatch = (a.propertyId || "").toLowerCase().includes(q);
@@ -325,12 +307,11 @@ export const Header: React.FC<HeaderProps> = ({
     return {
       matchedProperties: properties,
       matchedLeads: leadsList,
-      matchedCereri: cereri,
       matchedContacts: contacts,
       matchedPersonal: personal,
       matchedDocuments: documents,
       matchedActivities: activities,
-      totalResults: properties.length + leadsList.length + cereri.length + contacts.length + personal.length + documents.length + activities.length
+      totalResults: properties.length + leadsList.length + contacts.length + personal.length + documents.length + activities.length
     };
   }, [allLeads, allContacts, allPersonal, allDocuments, allActivities, localQuery]);
 
@@ -343,31 +324,13 @@ export const Header: React.FC<HeaderProps> = ({
     });
   }, [recentSearches, localQuery]);
 
-  const handleSelectProperty = (lead: Lead, kindOverride?: "property" | "cerere" | "lead") => {
-    const inferredKind: "property" | "cerere" | "lead" =
-      kindOverride ||
-      (isCerereLead(lead)
-        ? "cerere"
-        : lead.status === "Noi" ||
-            lead.status === "ListaMea" ||
-            lead.status === "Pierdute" ||
-            lead.status === "Nevalidata" ||
-            lead.status === "Calificata"
-          ? "lead"
-          : "property");
+  const handleSelectProperty = (lead: Lead, kindOverride?: "property" | "lead") => {
+    const inferredKind: "property" | "lead" =
+      kindOverride || (isPropertyRecord(lead) ? "property" : "lead");
     const defaultTitle =
-      inferredKind === "cerere"
-        ? "Cerere fără titlu"
-        : inferredKind === "lead"
-          ? "Lead fără titlu"
-          : "Proprietate fără titlu";
+      inferredKind === "lead" ? "Lead fără titlu" : "Proprietate fără titlu";
     const label = lead.title?.trim() || defaultTitle;
-    const subtitle =
-      inferredKind === "cerere"
-        ? [lead.ownerName ? `Client: ${lead.ownerName}` : "", lead.price ? `Buget: ${lead.price}` : ""]
-            .filter(Boolean)
-            .join(" • ")
-        : [lead.zone || "Zonă nespecificată", lead.price || ""].filter(Boolean).join(" • ");
+    const subtitle = [lead.zone || "Zonă nespecificată", lead.price || ""].filter(Boolean).join(" • ");
 
     setRecentSearches(
       saveRecentSearch("global", {
@@ -403,7 +366,7 @@ export const Header: React.FC<HeaderProps> = ({
     onSelectContact?.(contact);
   };
 
-  const handleSelectPersonal = (member: PersonalMember) => {
+  const handleSelectPersonal = (member: StaffMember) => {
     const label = member.name?.trim() || "Membru echipă";
     setRecentSearches(
       saveRecentSearch("global", {
@@ -477,7 +440,7 @@ export const Header: React.FC<HeaderProps> = ({
     }
 
     if (entry.entityId) {
-      if (entry.kind === "property" || entry.kind === "cerere" || entry.kind === "lead") {
+      if (entry.kind === "property" || entry.kind === "lead") {
         const found = allLeads.find((l) => l.id === entry.entityId);
         if (found) {
           handleSelectProperty(found, entry.kind);
@@ -521,8 +484,6 @@ export const Header: React.FC<HeaderProps> = ({
     switch (kind) {
       case "lead":
         return "Lead";
-      case "cerere":
-        return "Cerere";
       case "property":
         return "Proprietate";
       case "contact":
@@ -538,12 +499,9 @@ export const Header: React.FC<HeaderProps> = ({
     }
   };
 
-  const handleAddClientAction = onAddClientClick || onAddContactClick;
-  const handleAddStaffAction = onAddStaffClick || onAddPersonalClick;
-  const handleAddActivityAction = onAddActivityClick || onAddTourClick;
-
   return (
-    <header className="shrink-0 bg-white border-b border-gray-200 shadow-none relative z-[100] h-12">
+    <>
+    <header className="shrink-0 bg-white border-b border-gray-200 shadow-none relative z-40 h-12">
       <div className="h-full flex justify-between items-stretch">
         {/* Center section: Global Search Bar */}
         <div className="group flex-1 h-full min-w-0 relative flex items-center bg-white hover:bg-gray-50/60 focus-within:bg-gray-50 transition-colors" ref={searchContainerRef}>
@@ -569,7 +527,7 @@ export const Header: React.FC<HeaderProps> = ({
                 setIsSearchOpen(false);
               }
             }}
-            placeholder="Caută proprietati, cereri, lead-uri, contacte, personal, documente sau vizionări..."
+            placeholder="Caută proprietati, lead-uri, contacte, personal, documente sau vizionări..."
             className="w-full h-full pl-11 pr-10 text-xs leading-[48px] text-gray-900 placeholder:text-gray-400 bg-transparent border-0 focus:outline-none focus:ring-0 font-sans cursor-text"
           />
           {localQuery && (
@@ -587,7 +545,7 @@ export const Header: React.FC<HeaderProps> = ({
 
           {/* Instant Search Results & Recent Searches Dropdown */}
           {isSearchOpen && (localQuery.trim().length > 0 || recentSearches.length > 0) && (
-            <div className="absolute left-0 right-0 top-full mt-0 bg-white border border-gray-200 border-t-0 shadow-2xl z-[250] max-h-[480px] overflow-y-auto divide-y divide-gray-100">
+            <div className="absolute left-0 right-0 top-full mt-0 bg-white border border-gray-200 border-t-0 shadow-2xl z-50 max-h-[480px] overflow-y-auto divide-y divide-gray-100">
               {/* Căutate recent */}
               {matchingRecentSearches.length > 0 && (
                 <div>
@@ -715,7 +673,7 @@ export const Header: React.FC<HeaderProps> = ({
                               </div>
                             </div>
                             <span className="text-[10px] font-normal px-2 py-1 rounded border border-gray-200 bg-gray-50 text-gray-600 shrink-0">
-                              {lead.status}
+                              {getPropertyStage(lead)}
                             </span>
                           </div>
                         ))}
@@ -723,52 +681,7 @@ export const Header: React.FC<HeaderProps> = ({
                     </div>
                   )}
 
-                  {/* 2. Cereri (#R...) */}
-                  {matchedCereri.length > 0 && (
-                    <div>
-                      <div className="px-4 py-2 bg-amber-50/50 text-[10px] font-semibold uppercase tracking-wider text-amber-800 border-b border-amber-100/60 flex items-center justify-between">
-                        <span className="flex items-center gap-2">
-                          <ClipboardList size={12} className="text-amber-600" />
-                          Cereri ({matchedCereri.length})
-                        </span>
-                      </div>
-                      <div className="divide-y divide-gray-50">
-                        {matchedCereri.map((cerere) => (
-                          <div
-                            key={cerere.id}
-                            onClick={() => handleSelectProperty(cerere)}
-                            className="w-full px-4 py-2 flex items-center justify-between hover:bg-amber-50/30 transition-colors cursor-pointer text-left select-none"
-                          >
-                            <div className="flex items-center gap-3 min-w-0 pr-3">
-                              <div className="w-7 h-7 rounded-md bg-amber-100/60 border border-amber-200 text-amber-700 flex items-center justify-center shrink-0">
-                                <ClipboardList size={14} />
-                              </div>
-                              <div className="min-w-0">
-                                <div className="text-xs font-semibold text-gray-900 truncate flex items-center gap-2">
-                                  <span className="truncate">{cerere.title || "Cerere fără titlu"}</span>
-                                  {cerere.propertyId && (
-                                    <span className="text-[10px] font-sans font-normal tabular-nums px-1 py-0 rounded bg-amber-100 text-amber-800 border border-amber-200 shrink-0">
-                                      #{cerere.propertyId}
-                                    </span>
-                                  )}
-                                </div>
-                                <div className="text-[11px] text-gray-500 font-normal truncate flex items-center gap-2 mt-1">
-                                  <span>Client: {cerere.ownerName || "Nespecificat"}</span>
-                                  <span>•</span>
-                                  <span>Buget: {cerere.price}</span>
-                                </div>
-                              </div>
-                            </div>
-                            <span className="text-[10px] font-normal px-2 py-1 rounded border border-amber-200 bg-amber-50 text-amber-700 shrink-0">
-                              {cerere.status}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* 3. Lead-uri (#L...) */}
+                  {/* 2. Lead-uri (#L...) */}
                   {matchedLeads.length > 0 && (
                     <div>
                       <div className="px-4 py-2 bg-emerald-50/50 text-[10px] font-semibold uppercase tracking-wider text-emerald-800 border-b border-emerald-100/60 flex items-center justify-between">
@@ -781,7 +694,7 @@ export const Header: React.FC<HeaderProps> = ({
                         {matchedLeads.map((lead) => (
                           <div
                             key={lead.id}
-                            onClick={() => handleSelectProperty(lead)}
+                            onClick={() => handleSelectProperty(lead, "lead")}
                             className="w-full px-4 py-2 flex items-center justify-between hover:bg-emerald-50/30 transition-colors cursor-pointer text-left select-none"
                           >
                             <div className="flex items-center gap-3 min-w-0 pr-3">
@@ -805,7 +718,7 @@ export const Header: React.FC<HeaderProps> = ({
                               </div>
                             </div>
                             <span className="text-[10px] font-normal px-2 py-1 rounded border border-emerald-200 bg-emerald-50 text-emerald-700 shrink-0">
-                              {isUnprocessedLead(lead) ? "Neprocesate" : lead.status === "ListaMea" ? "Procesate" : lead.status}
+                              {getLeadCategory(lead) === "Inchiriere" ? "Închiriere" : "Cumpărare"}
                             </span>
                           </div>
                         ))}
@@ -1047,7 +960,7 @@ export const Header: React.FC<HeaderProps> = ({
             {/* Main Button: Avatar (+ Name & Role on desktop) -> Opens Profile Modal */}
             <button
               type="button"
-              onClick={() => setIsProfileModalOpen(true)}
+              onClick={openProfileModal}
               className="h-full px-2.5 md:px-4 flex items-center md:gap-3 hover:bg-gray-50 transition-colors text-left focus:outline-none cursor-pointer group"
               title="Deschide Profilul Meu"
               aria-label={userName}
@@ -1084,7 +997,7 @@ export const Header: React.FC<HeaderProps> = ({
             {/* Split Trigger Button (Chevron) -> Opens Drawer with Profile, My Stats, Log out */}
             <button
               type="button"
-              onClick={() => setIsProfileDrawerOpen(true)}
+              onClick={openProfileDrawer}
               className="h-full px-2.5 md:px-3 flex items-center justify-center hover:bg-gray-50 text-gray-500 hover:text-gray-900 transition-colors focus:outline-none cursor-pointer"
               title="Meniu profil & statistici"
             >
@@ -1093,23 +1006,38 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
         </div>
       </div>
-      <AICallModal />
-      <ProfileDrawer 
-        isOpen={isProfileDrawerOpen}
-        onClose={() => setIsProfileDrawerOpen(false)}
-        onOpenProfile={() => setIsProfileModalOpen(true)}
-        onOpenStats={() => setIsStatsModalOpen(true)}
-      />
-      <ProfileModal
-        isOpen={isProfileModalOpen}
-        onClose={() => setIsProfileModalOpen(false)}
-        onOpenStats={() => setIsStatsModalOpen(true)}
-      />
-      <StatsModal
-        isOpen={isStatsModalOpen}
-        onClose={() => setIsStatsModalOpen(false)}
-        onOpenProfile={() => setIsProfileModalOpen(true)}
-      />
     </header>
+    <Suspense fallback={null}>
+      <AICallModal />
+    </Suspense>
+    {profileDrawerReady && (
+      <Suspense fallback={null}>
+        <ProfileDrawer 
+          isOpen={isProfileDrawerOpen}
+          onClose={() => setIsProfileDrawerOpen(false)}
+          onOpenProfile={openProfileModal}
+          onOpenStats={openStatsModal}
+        />
+      </Suspense>
+    )}
+    {profileModalReady && (
+      <Suspense fallback={null}>
+        <ProfileModal
+          isOpen={isProfileModalOpen}
+          onClose={() => setIsProfileModalOpen(false)}
+          onOpenStats={openStatsModal}
+        />
+      </Suspense>
+    )}
+    {statsModalReady && (
+      <Suspense fallback={null}>
+        <StatsModal
+          isOpen={isStatsModalOpen}
+          onClose={() => setIsStatsModalOpen(false)}
+          onOpenProfile={openProfileModal}
+        />
+      </Suspense>
+    )}
+    </>
   );
 };

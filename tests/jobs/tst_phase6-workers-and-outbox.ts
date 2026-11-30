@@ -28,7 +28,7 @@ import {
   loadPersistedCallSession,
   COL_CALL_SESSIONS,
   COL_CALL_SESSION_EVENTS,
-} from "../../server/ai-call/sessionManager";
+} from "../../server/ai-call/svc_session-manager";
 import { setWorkerOidcTestKeys } from "../../server/middleware/mw_worker-oidc";
 import { internalWorkersRouter } from "../../server/workers/rtr_internal-workers";
 
@@ -574,7 +574,7 @@ async function main() {
       const root = process.cwd();
       const retiredBrowserFiles = [
         "src/pages/platform/pg_platform-auto-crawl.tsx",
-        "src/pages/agency/pg_agency-admin-piata-imobiliara.tsx",
+        "src/pages/agency/pg_agency-admin-property-market.tsx",
         "src/pages/Home.tsx",
         "src/components/NotificationManager.tsx",
       ];

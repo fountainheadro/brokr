@@ -13,7 +13,6 @@ process.env.STORAGE_SIGNING_SECRET = "phase11_test_signing_secret_0123456789abcd
 
 import { PersistentStoreService } from "../../src/core/database/svc_persistent-store";
 import { PlatformAuditLogRepository } from "../../src/core/platform/repo_platform-audit-log";
-import { InfraVerificationService } from "../../src/core/migration/svc_infra-verification";
 import { BackupRegistryService } from "../../src/core/migration/svc_backup-registry";
 import { OwnershipResolutionService } from "../../src/core/migration/svc_ownership-resolution";
 import {
@@ -24,7 +23,6 @@ import { MigrationStateRepository } from "../../src/core/migration/repo_migratio
 import { CrmTenantStoreService } from "../../src/core/crm/svc_crm-tenant-store";
 import { CloudStorageService } from "../../src/core/storage/svc_cloud-storage";
 import { StorageMetadataRepository } from "../../src/core/storage/repo_storage-metadata";
-import { TenantCutoverService } from "../../src/core/tenancy/svc_tenant-cutover";
 import { crmRouter } from "../../server/crm/rtr_crm";
 import { migrationRouter } from "../../server/migration/rtr_migration";
 import { storageRouter } from "../../server/storage/rtr_storage";

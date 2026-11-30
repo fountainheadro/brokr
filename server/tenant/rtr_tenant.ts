@@ -243,9 +243,14 @@ tenantRouter.get("/members", requireTenantContext, async (req: Request, res: Res
       }));
     res.json(createSuccessResponse(members));
   } catch (err: any) {
+    if (err instanceof AppError) {
+      res.status(err.statusCode).json(createErrorResponse(err.code, err.message));
+      return;
+    }
+    const status = typeof err?.statusCode === "number" && err.statusCode >= 400 && err.statusCode < 600 ? err.statusCode : 500;
     res
-      .status(500)
-      .json(createErrorResponse("INTERNAL_ERROR", err?.message || "Eroare la citirea echipei agenției."));
+      .status(status)
+      .json(createErrorResponse(err?.code || "INTERNAL_ERROR", err?.message || "Eroare la citirea echipei agenției."));
   }
 });
 

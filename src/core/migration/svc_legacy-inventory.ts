@@ -61,12 +61,11 @@ export const LEGACY_COLLECTION_BLUEPRINTS: InventoryBlueprint[] = [
     entityTypes: ["Staff / Agency Member Profile (S*)"],
     relatedEntities: ["documents (staffId)", "activities (staffId)"],
     readers: [
-      "src/services/personalService.ts",
       "src/services/staffService.ts",
       "src/services/entityIdService.ts",
     ],
     writers: [
-      "src/services/personalService.ts (addPersonal, updatePersonal, deletePersonal)",
+      "src/services/staffService.ts (addStaffMember, updateStaffMember, deleteStaffMember)",
     ],
     cutoverStatus: "legacy_root_active",
   },

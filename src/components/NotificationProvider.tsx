@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { 
-  Bell, BellOff, Settings, Check, RefreshCw, Sparkles, AlertTriangle, 
-  Info, Shield, Copy, Play, X, Sliders, CheckSquare, Square, Volume2, VolumeX 
+  Bell, Check, Sparkles, AlertTriangle, 
+  Info, Copy, Play, X, CheckSquare, Volume2, VolumeX 
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { onMessage } from 'firebase/messaging';
@@ -28,6 +28,9 @@ interface NotificationContextType {
 }
 
 const NotificationContext = createContext<NotificationContextType | undefined>(undefined);
+
+let lastGlobalViewingsSyncSignature = "";
+let lastGlobalRegisteredTokenKey = "";
 
 export const useNotifications = () => {
   const context = useContext(NotificationContext);
@@ -134,10 +137,11 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
             a.id.localeCompare(b.id)
           );
           const signature = JSON.stringify({ userId: user.uid, viewings: normalizedViewings });
-          if (signature === lastSyncedSignature) {
+          if (signature === lastSyncedSignature || signature === lastGlobalViewingsSyncSignature) {
             return;
           }
           lastSyncedSignature = signature;
+          lastGlobalViewingsSyncSignature = signature;
 
           const syncPayload = {
             userId: user.uid,
@@ -159,15 +163,14 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
           .then(async (res) => {
             if (!res.ok) {
               lastSyncedSignature = "";
+              lastGlobalViewingsSyncSignature = "";
               throw new Error(`HTTP ${res.status}`);
             }
             return res.json();
           })
-          .then(data => {
-            console.log('[PWA Sync] Sync of upcoming viewings completed:', data);
-          })
           .catch(err => {
             lastSyncedSignature = "";
+            lastGlobalViewingsSyncSignature = "";
             console.warn('[PWA Sync] Failed to synchronize viewings to local cache server:', err);
           });
         });
@@ -189,11 +192,9 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
 
     const registerSWAndFCM = async () => {
       try {
-        console.log('[PWA Notification] Registering Service Worker...');
-        const registration = await navigator.serviceWorker.register('/firebase-messaging-sw.js', {
+        await navigator.serviceWorker.register('/firebase-messaging-sw.js', {
           scope: '/'
         });
-        console.log('[PWA Notification] SW registered successfully with scope:', registration.scope);
 
         // Fetch permissions and tokens
         const perm = nativeNotificationService.getNotificationPermission();
@@ -219,31 +220,10 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
       if (token) {
         setFcmToken(token);
 
-        // Sync token to server-side cache
-        if (auth.currentUser) {
-          auth.currentUser.getIdToken().then((idToken) => {
-            const pToken = localStorage.getItem('brokr_preview_token');
-            return fetch('/api/notifications/register-token', {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                Authorization: `Bearer ${idToken}`,
-                ...(pToken ? { 'x-preview-token': pToken } : {}),
-              },
-              body: JSON.stringify({
-                token: token,
-                userId: auth.currentUser!.uid,
-                email: auth.currentUser!.email || ''
-              })
-            });
-          }).catch(err => console.warn('[PWA Notification] Failed to register token with server cache:', err));
-        }
-        
         // Listen to Foreground Push streams
         const messaging = await getFCM();
         if (messaging) {
           onMessage(messaging, (payload) => {
-            console.log('[NotificationProvider] Captured foreground push payload:', payload);
             handleInboundNotification(
               payload.notification?.title || payload.data?.title || 'Alertă',
               payload.notification?.body || payload.data?.body || '',
@@ -258,12 +238,18 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
     }
   };
 
-  // Register automatic token synchronization upon user availability
+  // Register automatic token synchronization upon user availability (deduplicated per user+token)
   useEffect(() => {
     if (!fcmToken) return;
 
     const unsubAuth = auth.onAuthStateChanged((user) => {
       if (user) {
+        const regKey = `${user.uid}::${fcmToken}`;
+        if (lastGlobalRegisteredTokenKey === regKey) {
+          return;
+        }
+        lastGlobalRegisteredTokenKey = regKey;
+
         user.getIdToken().then((idToken) => {
           const pToken = localStorage.getItem('brokr_preview_token');
           return fetch('/api/notifications/register-token', {
@@ -279,7 +265,14 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
               email: user.email || ''
             })
           });
-        }).catch(err => console.warn('[PWA Notification] Failed to register token with server cache:', err));
+        }).then((res) => {
+          if (!res.ok) {
+            lastGlobalRegisteredTokenKey = "";
+          }
+        }).catch(err => {
+          lastGlobalRegisteredTokenKey = "";
+          console.warn('[PWA Notification] Failed to register token with server cache:', err);
+        });
       }
     });
 

@@ -9,6 +9,7 @@ import { CrmTenantStoreService } from "../src/core/crm/svc_crm-tenant-store";
 import { PersistentStoreService } from "../src/core/database/svc_persistent-store";
 import { FirestoreLeaseService } from "../src/core/jobs/svc_firestore-lease";
 import { DailyQuotaTracker } from "./monitoring/svc_daily-quota-tracker";
+import { AppError } from "../src/core/errors/app_error";
 
 export const FCM_MESSAGING_SCOPE = "https://www.googleapis.com/auth/firebase.messaging";
 
@@ -220,18 +221,40 @@ export function registerNotificationRoutes(app: Express) {
         process.env.NODE_ENV !== "test" &&
         PersistentStoreService.isRemoteFirestoreConfigured()
       ) {
-        await PersistentStoreService.remoteCommitWrites(
-          firestoreWrites.slice(0, 400),
-          "sync_viewings_batch"
-        );
+        try {
+          await PersistentStoreService.remoteCommitWrites(
+            firestoreWrites.slice(0, 400),
+            "sync_viewings_batch"
+          );
+        } catch (persistErr: any) {
+          const pStatus = persistErr instanceof AppError ? persistErr.statusCode : persistErr?.statusCode;
+          if (pStatus === 403 || pStatus === 429 || pStatus === 401) {
+            logger.warn("Viewings runtime mirror updated; skipping remote Firestore mirror sync", {
+              module: "background-notifications",
+              tenantId: ctx.tenantId,
+              userId,
+              meta: { statusCode: pStatus, message: persistErr?.message },
+            });
+          } else {
+            throw persistErr;
+          }
+        }
       }
 
       return res.json({ success: true, count: viewings.length, tenantId: ctx.tenantId });
     } catch (err: any) {
+      const status =
+        err instanceof AppError
+          ? err.statusCode
+          : typeof err?.statusCode === "number" && err.statusCode >= 400 && err.statusCode < 600
+          ? err.statusCode
+          : 500;
       logger.error("Failed syncing viewings route", err, {
         module: "background-notifications",
+        tenantId: req.tenantContext?.tenantId,
+        meta: { statusCode: status },
       });
-      return res.status(500).json({ error: err?.message || "Eroare internă" });
+      return res.status(status).json({ error: err?.message || "Eroare internă" });
     }
   });
 
@@ -264,20 +287,42 @@ export function registerNotificationRoutes(app: Express) {
 
       // Permanently persist the FCM token in Cloud Firestore under /tenants/{tenantId}/fcm_tokens
       if (process.env.NODE_ENV !== "test" && PersistentStoreService.isRemoteFirestoreConfigured()) {
-        await CrmTenantStoreService.upsertFcmToken({
-          tenantId: ctx.tenantId,
-          userId,
-          email: req.authUser!.email || email,
-          token,
-        });
+        try {
+          await CrmTenantStoreService.upsertFcmToken({
+            tenantId: ctx.tenantId,
+            userId,
+            email: req.authUser!.email || email,
+            token,
+          });
+        } catch (persistErr: any) {
+          const pStatus = persistErr instanceof AppError ? persistErr.statusCode : persistErr?.statusCode;
+          if (pStatus === 403 || pStatus === 429 || pStatus === 401) {
+            logger.warn("FCM token cached in runtime mirror; remote Firestore persistence skipped", {
+              module: "background-notifications",
+              tenantId: ctx.tenantId,
+              userId,
+              meta: { statusCode: pStatus, message: persistErr?.message },
+            });
+          } else {
+            throw persistErr;
+          }
+        }
       }
 
       return res.json({ success: true, tenantId: ctx.tenantId });
     } catch (err: any) {
+      const status =
+        err instanceof AppError
+          ? err.statusCode
+          : typeof err?.statusCode === "number" && err.statusCode >= 400 && err.statusCode < 600
+          ? err.statusCode
+          : 500;
       logger.error("Failed registering FCM token route", err, {
         module: "background-notifications",
+        tenantId: req.tenantContext?.tenantId,
+        meta: { statusCode: status },
       });
-      return res.status(500).json({ error: err?.message || "Eroare internă" });
+      return res.status(status).json({ error: err?.message || "Eroare internă" });
     }
   });
 }

@@ -5,9 +5,7 @@ import {
   Crown, 
   Briefcase, 
   LogOut, 
-  ExternalLink, 
   Building2, 
-  ShieldAlert,
   Loader2,
   Check
 } from "lucide-react";
@@ -122,8 +120,8 @@ export const MolPreviewBanner: React.FC = () => {
 
         {/* Right: Quick Target Navigation & Exit Button */}
         <div className="flex items-center gap-2">
-          {/* Quick toggle between CRM and Agency Admin */}
-          {location.pathname.startsWith("/agency/admin") ? (
+          {/* Quick return to CRM when inside Agency Admin */}
+          {location.pathname.startsWith("/agency/admin") && (
             <Link
               to="/"
               className="px-3 py-1 rounded bg-white/20 hover:bg-white/30 text-[#051D35] font-semibold text-[11px] flex items-center gap-1 transition-colors"
@@ -131,15 +129,7 @@ export const MolPreviewBanner: React.FC = () => {
               <Building2 size={12} />
               <span>Deschide CRM</span>
             </Link>
-          ) : isAdministrator ? (
-            <Link
-              to="/agency/admin"
-              className="px-3 py-1 rounded bg-white/20 hover:bg-white/30 text-[#051D35] font-semibold text-[11px] flex items-center gap-1 transition-colors"
-            >
-              <Building2 size={12} />
-              <span>Administrare Agenție</span>
-            </Link>
-          ) : null}
+          )}
 
           {/* Exit Preview Button */}
           <button

@@ -3,20 +3,14 @@ import { useNavigate } from "react-router-dom";
 import {
   FlaskConical,
   Search,
-  Building2,
-  Users,
-  CreditCard,
   PlayCircle,
   Crown,
   Briefcase,
   History,
-  CheckCircle2,
   ArrowRight,
-  ShieldCheck,
   AlertCircle,
   Loader2,
   Globe,
-  Sparkles
 } from "lucide-react";
 import { CmpPlatformLayout } from "../../ui/platform/cmp_platform-layout";
 import { useTenantContext } from "../../core/tenancy/ctx_tenant";
@@ -49,8 +43,6 @@ export const PgPlatformAgencyTesting: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [startingTenantId, setStartingTenantId] = useState<string | null>(null);
-  const [selectedRole, setSelectedRole] = useState<UserRole>("agency_admin");
-  const [selectedDestination, setSelectedDestination] = useState<"crm" | "admin">("crm");
 
   // Recently tested agencies stored in localStorage
   const [recentAgencies, setRecentAgencies] = useState<string[]>(() => {

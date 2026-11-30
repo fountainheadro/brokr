@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Users, ShieldCheck, Info } from "lucide-react";
+import { ShieldCheck, Info } from "lucide-react";
 import { CmpPlatformLayout } from "../../ui/platform/cmp_platform-layout";
 import { useAuth } from "../../core/auth/ctx_auth";
 import { PlatformAdminUser } from "../../core/platform/typ_platform-admin";
@@ -47,15 +47,15 @@ export const PgPlatformUsers: React.FC = () => {
         </div>
 
         {/* Admins Table */}
-        <div className="bg-white border border-gray-200 rounded-lg overflow-hidden shadow-2xs">
-          <table className="w-full text-left text-xs">
+        <div className="bg-white border border-gray-200 rounded-lg overflow-x-auto shadow-2xs">
+          <table className="w-full table-auto text-left text-xs">
             <thead className="bg-gray-50 border-b border-gray-200 text-gray-500 font-semibold uppercase tracking-wider text-[10px]">
               <tr>
                 <th className="py-3 px-4 font-semibold">Administrator</th>
                 <th className="py-3 px-4 font-semibold">Email</th>
-                <th className="py-3 px-4 font-semibold">Rol Platformă</th>
-                <th className="py-3 px-4 font-semibold">Status</th>
-                <th className="py-3 px-4 font-semibold">Creat la</th>
+                <th className="py-3 px-4 font-semibold whitespace-nowrap w-[1%]">Rol Platformă</th>
+                <th className="py-3 px-4 font-semibold whitespace-nowrap w-[1%]">Status</th>
+                <th className="py-3 px-4 font-semibold whitespace-nowrap w-[1%]">Creat la</th>
               </tr>
             </thead>
             {isLoading ? (
@@ -84,20 +84,24 @@ export const PgPlatformUsers: React.FC = () => {
                 renderRow={(adm, _idx, rowRef) => (
                   <tr ref={rowRef} className="hover:bg-gray-50/50">
                     <td className="py-3 px-4 font-normal text-gray-900">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 max-w-[240px]" title={adm.name}>
                         <div className="w-7 h-7 rounded bg-indigo-100 text-indigo-800 flex items-center justify-center font-semibold text-xs shrink-0">
                           <ShieldCheck size={14} />
                         </div>
-                        <span>{adm.name}</span>
+                        <span className="table-cell-clamp">{adm.name}</span>
                       </div>
                     </td>
-                    <td className="py-3 px-4 font-sans font-normal text-[11px] text-gray-600">{adm.email}</td>
-                    <td className="py-3 px-4">
+                    <td className="py-3 px-4 font-sans font-normal text-[11px] text-gray-600">
+                      <div className="table-cell-clamp max-w-[220px]" title={adm.email}>
+                        {adm.email}
+                      </div>
+                    </td>
+                    <td className="py-3 px-4 whitespace-nowrap w-[1%]">
                       <span className="px-2 py-1 leading-none rounded text-[10px] font-normal bg-indigo-50 border border-indigo-200 text-indigo-700 uppercase font-sans">
                         {adm.role.replace(/_/g, " ")}
                       </span>
                     </td>
-                    <td className="py-3 px-4">
+                    <td className="py-3 px-4 whitespace-nowrap w-[1%]">
                       <span
                         className={`px-2 py-1 leading-none rounded text-[10px] font-normal ${
                           adm.isActive
@@ -108,7 +112,7 @@ export const PgPlatformUsers: React.FC = () => {
                         {adm.isActive ? "Activ" : "Inactiv"}
                       </span>
                     </td>
-                    <td className="py-3 px-4 font-sans font-normal tabular-nums text-[11px] text-gray-500">
+                    <td className="py-3 px-4 font-sans font-normal tabular-nums text-[11px] text-gray-500 whitespace-nowrap w-[1%]">
                       {new Date(adm.createdAt).toLocaleDateString()}
                     </td>
                   </tr>

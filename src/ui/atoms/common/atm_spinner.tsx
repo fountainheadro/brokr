@@ -2,10 +2,13 @@ import React from "react";
 
 export interface AtmSpinnerProps {
   size?: "sm" | "md" | "lg";
-  variant?: "brand" | "accent" | "white" | "gray";
+  variant?: "brand" | "accent" | "brandAccent" | "white" | "gray";
   className?: string;
 }
 
+/**
+ * Animated circular loading indicator atom aligned with Brokr design tokens.
+ */
 export const AtmSpinner: React.FC<AtmSpinnerProps> = ({
   size = "md",
   variant = "brand",
@@ -20,6 +23,7 @@ export const AtmSpinner: React.FC<AtmSpinnerProps> = ({
   const variantStyles = {
     brand: "border-[#051D35]/20 border-t-[#051D35]",
     accent: "border-[#BE9662]/20 border-t-[#BE9662]",
+    brandAccent: "border-[#051D35]/15 border-t-[#BE9662]",
     white: "border-white/30 border-t-white",
     gray: "border-gray-200 border-t-gray-600",
   };

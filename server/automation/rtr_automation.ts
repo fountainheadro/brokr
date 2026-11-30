@@ -3,6 +3,7 @@ import { requireTenantContext } from "../middleware/mw_tenant-context";
 import { requireRole } from "../middleware/mw_authorization";
 import { AutomationConfigRepository } from "../../src/core/automation/repo_automation-config";
 import { createSuccessResponse, createErrorResponse } from "../../src/core/api/api_response";
+import { AppError } from "../../src/core/errors/app_error";
 
 export const automationRouter = Router();
 
@@ -18,9 +19,16 @@ automationRouter.get("/title-rule", async (req: Request, res: Response) => {
     const record = await AutomationConfigRepository.getByTenantIdAsync(tenantContext.tenantId);
     res.json(createSuccessResponse(record));
   } catch (err: any) {
+    const status =
+      err instanceof AppError
+        ? err.statusCode
+        : typeof err?.statusCode === "number" && err.statusCode >= 400 && err.statusCode < 600
+        ? err.statusCode
+        : 500;
+    const code = err instanceof AppError ? err.code : err?.code || "INTERNAL_ERROR";
     res
-      .status(500)
-      .json(createErrorResponse("INTERNAL_ERROR", err?.message || "Eroare la încărcarea regulii de automatizare."));
+      .status(status)
+      .json(createErrorResponse(code, err?.message || "Eroare la încărcarea regulii de automatizare."));
   }
 });
 
@@ -42,9 +50,16 @@ automationRouter.put(
       );
       res.json(createSuccessResponse(updated));
     } catch (err: any) {
+      const status =
+        err instanceof AppError
+          ? err.statusCode
+          : typeof err?.statusCode === "number" && err.statusCode >= 400 && err.statusCode < 600
+          ? err.statusCode
+          : 500;
+      const code = err instanceof AppError ? err.code : err?.code || "INTERNAL_ERROR";
       res
-        .status(500)
-        .json(createErrorResponse("INTERNAL_ERROR", err?.message || "Eroare la salvarea regulii de automatizare."));
+        .status(status)
+        .json(createErrorResponse(code, err?.message || "Eroare la salvarea regulii de automatizare."));
     }
   }
 );
@@ -65,9 +80,16 @@ automationRouter.post(
       );
       res.json(createSuccessResponse(reset));
     } catch (err: any) {
+      const status =
+        err instanceof AppError
+          ? err.statusCode
+          : typeof err?.statusCode === "number" && err.statusCode >= 400 && err.statusCode < 600
+          ? err.statusCode
+          : 500;
+      const code = err instanceof AppError ? err.code : err?.code || "INTERNAL_ERROR";
       res
-        .status(500)
-        .json(createErrorResponse("INTERNAL_ERROR", err?.message || "Eroare la resetarea regulii."));
+        .status(status)
+        .json(createErrorResponse(code, err?.message || "Eroare la resetarea regulii."));
     }
   }
 );

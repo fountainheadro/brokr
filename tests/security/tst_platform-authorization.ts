@@ -14,11 +14,9 @@
  * 10. No hardcoded ourcrm.com dependency remains; domain matching honors dynamic configuration -> VERIFIED
  */
 
-import { PlatformAdminService } from "../../src/core/platform/svc_platform-admin";
 import { PlatformAuditLogRepository } from "../../src/core/platform/repo_platform-audit-log";
 import { PlatformSettingsService } from "../../src/core/platform/svc_platform-settings";
 import { TenantResolutionService, setPlatformRootDomain, getPlatformRootDomain } from "../../src/core/tenancy/svc_tenant-resolution";
-import { TenantMembershipService } from "../../src/core/tenancy/svc_tenant-membership";
 import { mwPlatformAuthorization } from "../../server/middleware/mw_platform-authorization";
 import { mwAuthentication } from "../../server/middleware/mw_authentication";
 

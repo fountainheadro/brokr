@@ -1,3 +1,7 @@
+/**
+ * Canonical platform-level configuration constants.
+ * Shared across server and build tooling; secrets belong exclusively in environment variables.
+ */
 export const APP_CONFIG = {
   platform_name: "OurCRM Real Estate SaaS",
   domain: {
@@ -12,6 +16,6 @@ export const APP_CONFIG = {
   ai: {
     default_monthly_token_allowance: 250_000,
     model_primary: "gemini-3.1-flash-lite",
-    model_complex: "gemini-2.5-flash",
+    model_complex: "gemini-4-hydrogen",
   },
 } as const;

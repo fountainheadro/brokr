@@ -1,23 +1,46 @@
 import React, { useState, useMemo, useRef } from "react";
 import { 
   Users, 
-  Search, 
-  Plus, 
-  Phone, 
+  Plus,
+  Phone,
+  Mail,
   Download, 
   Trash2, 
   Copy, 
   Check, 
   Building2, 
-  Percent
+  Percent,
+  SlidersHorizontal,
+  RotateCcw,
 } from "lucide-react";
 import { Contact, ContactType, contactsService } from "../services/contactsService";
+import type { StaffMember } from "../services/staffService";
 import { downloadVCard } from "../lib/vcard";
 import { VirtualizedTbody } from "./VirtualizedList";
+import { AtmPrimaryActionButton } from "../ui/atoms/common/atm_primary-action-button";
+import {
+  AtmSortableTh,
+  compareTableValues,
+  toggleTableSort,
+  type TableSortState,
+} from "../ui/atoms/common/atm_sortable-th";
+import { MolPageHeaderBar } from "../ui/molecules/common/mol_page-header-bar";
+import { MolPageSubmenuBar } from "../ui/molecules/common/mol_page-submenu-bar";
+import { MolSubmenuTabs } from "../ui/molecules/common/mol_submenu-tabs";
+import { ActiveFilterTagsBar } from "./ActiveFilterTagsBar";
+import { ContactFilterDrawer } from "./ContactFilterDrawer";
+import {
+  DEFAULT_CONTACT_FILTERS,
+  type ContactFilters,
+  matchesContactFilters,
+  getActiveContactFilterTags,
+  countActiveContactFilters,
+} from "../utils/contactFilterUtils";
 import toast from "react-hot-toast";
 
 interface ContactsViewProps {
   contacts: Contact[];
+  staffMembers?: StaffMember[];
   onAddContactClick: () => void;
   onSelectProperty?: (propertyId: string) => void;
   onContactClick?: (contact: Contact) => void;
@@ -46,14 +69,23 @@ const TYPE_COLORS: Record<ContactType, string> = {
 
 export const ContactsView: React.FC<ContactsViewProps> = ({
   contacts,
+  staffMembers = [],
   onAddContactClick,
   onSelectProperty,
   onContactClick
 }) => {
-  const [search, setSearch] = useState("");
+  const [filters, setFilters] = useState<ContactFilters>(() => ({
+    ...DEFAULT_CONTACT_FILTERS,
+  }));
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [selectedType, setSelectedType] = useState<string>("Toate");
   const [copiedPhone, setCopiedPhone] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [sortState, setSortState] = useState<
+    TableSortState<
+      "id" | "name" | "contactType" | "personType" | "phone" | "email" | "propertyId" | "commission"
+    > | null
+  >(null);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
 
   const handleCopyPhone = async (phone: string, id: string) => {
@@ -78,105 +110,188 @@ export const ContactsView: React.FC<ContactsViewProps> = ({
     }
   };
 
+  const activeFilterTags = useMemo(
+    () => getActiveContactFilterTags(filters),
+    [filters]
+  );
+  const activeFilterCount = useMemo(
+    () => countActiveContactFilters(filters),
+    [filters]
+  );
+
   const filteredContacts = useMemo(() => {
-    return contacts.filter((c, idx) => {
-      // Type filter
-      if (selectedType !== "Toate") {
-        const filterDef = CONTACT_FILTERS.find(f => f.id === selectedType);
-        if (filterDef && filterDef.types) {
-          const cType = String(c.type || "");
-          if (!filterDef.types.some(t => t.toLowerCase() === cType.toLowerCase())) {
-            return false;
+    const filtered = contacts
+      .map((contact, originalIdx) => ({ contact, originalIdx }))
+      .filter(({ contact: c, originalIdx: idx }) => {
+        // Submenu category tab filter
+        if (selectedType !== "Toate") {
+          const filterDef = CONTACT_FILTERS.find((f) => f.id === selectedType);
+          if (filterDef && filterDef.types) {
+            const cType = String(c.type || "");
+            if (!filterDef.types.some((t) => t.toLowerCase() === cType.toLowerCase())) {
+              return false;
+            }
           }
         }
-      }
 
-      // Search filter
-      const q = search.toLowerCase().trim();
-      if (!q) return true;
+        // Full drawer search & parameter filters
+        return matchesContactFilters(c, filters, idx);
+      });
 
-      const formattedId = (c.contactId || `C${idx + 1}`).toLowerCase();
-      const fullName = `${c.firstName || ""} ${c.lastName || ""}`.toLowerCase();
-      const phoneMatch = (c.phone || "").toLowerCase().includes(q);
-      const propMatch = (c.propertyId || "").toLowerCase().includes(q);
-      const typeMatch = (TYPE_LABELS[c.type] || c.type || "").toLowerCase().includes(q);
-      const commMatch = (c.commissionValue || "").toLowerCase().includes(q);
+    if (!sortState) {
+      return filtered.map((item) => item.contact);
+    }
 
-      return formattedId.includes(q) || fullName.includes(q) || phoneMatch || propMatch || typeMatch || commMatch;
-    });
-  }, [contacts, search, selectedType]);
+    const { key, direction } = sortState;
+    const getDisplayName = (c: Contact) =>
+      c.personType === "juridica" && c.companyDetails?.denumireSocietate?.trim()
+        ? c.companyDetails.denumireSocietate.trim()
+        : `${c.firstName || ""} ${c.lastName || ""}`.trim();
+    const getDisplayEmail = (c: Contact) =>
+      c.email?.trim() || c.companyDetails?.emailCompanie?.trim() || "";
+
+    return [...filtered]
+      .sort((a, b) => {
+        switch (key) {
+          case "id":
+            return compareTableValues(
+              a.contact.contactId || `C${a.originalIdx + 1}`,
+              b.contact.contactId || `C${b.originalIdx + 1}`,
+              direction
+            );
+          case "name":
+            return compareTableValues(getDisplayName(a.contact), getDisplayName(b.contact), direction);
+          case "contactType":
+            return compareTableValues(
+              TYPE_LABELS[a.contact.type] || a.contact.type,
+              TYPE_LABELS[b.contact.type] || b.contact.type,
+              direction
+            );
+          case "personType":
+            return compareTableValues(
+              a.contact.personType === "juridica" ? "Juridică" : "Fizică",
+              b.contact.personType === "juridica" ? "Juridică" : "Fizică",
+              direction
+            );
+          case "phone":
+            return compareTableValues(a.contact.phone, b.contact.phone, direction);
+          case "email":
+            return compareTableValues(getDisplayEmail(a.contact), getDisplayEmail(b.contact), direction);
+          case "propertyId":
+            return compareTableValues(a.contact.propertyId, b.contact.propertyId, direction);
+          case "commission": {
+            const aNum = a.contact.commissionValue
+              ? Number(String(a.contact.commissionValue).replace(/[^0-9.-]/g, ""))
+              : NaN;
+            const bNum = b.contact.commissionValue
+              ? Number(String(b.contact.commissionValue).replace(/[^0-9.-]/g, ""))
+              : NaN;
+            if (!Number.isNaN(aNum) && !Number.isNaN(bNum)) {
+              return compareTableValues(aNum, bNum, direction);
+            }
+            return compareTableValues(a.contact.commissionValue, b.contact.commissionValue, direction);
+          }
+          default:
+            return 0;
+        }
+      })
+      .map((item) => item.contact);
+  }, [contacts, filters, selectedType, sortState]);
+
+  const handleSort = (
+    key: "id" | "name" | "contactType" | "personType" | "phone" | "email" | "propertyId" | "commission"
+  ) => {
+    setSortState((prev) => toggleTableSort(prev, key));
+  };
+
+  const filterTabItems = useMemo(() => {
+    const counts: Record<string, number> = {
+      Toate: contacts.length,
+      Proprietari: 0,
+      Cumparatori: 0,
+      Chiriasi: 0,
+    };
+    for (const c of contacts) {
+      const lower = String(c.type || "").toLowerCase();
+      if (lower === "owner" || lower === "proprietar") counts.Proprietari++;
+      else if (lower === "buyer" || lower === "cumparator" || lower === "cumpărător") counts.Cumparatori++;
+      else if (lower === "renter" || lower === "chirias" || lower === "chiriaș") counts.Chiriasi++;
+    }
+    return CONTACT_FILTERS.map((f) => ({
+      id: f.id,
+      label: f.label,
+      count: counts[f.id] ?? 0,
+    }));
+  }, [contacts]);
 
   return (
     <div className="flex-1 flex flex-col h-full bg-gray-50 overflow-hidden">
       {/* Top Header / Action Bar */}
-      <div className="bg-white border-b border-gray-200 shrink-0 h-[42px] min-h-[42px] max-h-[42px] box-border px-6 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <Users size={16} className="text-emerald-700 shrink-0" />
-          <div className="flex items-center gap-2 min-w-0">
-            <h2 className="font-title text-[15px] font-semibold tracking-tight text-gray-900 truncate leading-tight">
-              Contacte
-            </h2>
-            <span className="text-[11px] font-normal text-gray-500 bg-gray-100 px-2 py-0.5 rounded tabular-nums leading-none shrink-0">
-              {contacts.length} total
-            </span>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-4">
-          {/* Quick Search */}
-          <div className="relative w-56 sm:w-64">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Caută după nume, ID (#C...), telefon..."
-              className="w-full h-8 pl-9 pr-3 text-xs font-normal bg-gray-50 border border-gray-200 rounded-md placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-gray-400 transition-colors font-sans"
+      <MolPageHeaderBar
+        icon={<Users size={16} className="text-[#BE9662] shrink-0" />}
+        title="Contacte"
+        titleClassName="text-gray-900"
+        totalCount={contacts.length}
+        rightSlot={
+          <div className="flex items-center gap-3">
+            <AtmPrimaryActionButton
+              label="Adaugă Contact"
+              weight="medium"
+              onClick={onAddContactClick}
             />
           </div>
+        }
+      />
 
-          {/* Add Contact Button */}
+      {/* Sub-header Filter Tabs + Filter Button & Active Tags (matching Lead-uri / Proprietăți) */}
+      <MolPageSubmenuBar surface="transparent">
+        <MolSubmenuTabs
+          tabs={filterTabItems}
+          activeId={selectedType}
+          onSelect={setSelectedType}
+          weight="medium"
+          className="flex items-center gap-2"
+        />
+
+        <div className="flex items-center justify-end gap-2 flex-1 min-w-0">
+          <ActiveFilterTagsBar
+            tags={activeFilterTags}
+            onRemoveTag={(tag) => setFilters((prev) => tag.remove(prev))}
+            onOpenDrawer={() => setIsFilterOpen(true)}
+          />
+
           <button
             type="button"
-            onClick={onAddContactClick}
-            className="h-8 px-3 flex items-center gap-2 text-xs font-medium bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md transition-colors cursor-pointer shrink-0 shadow-xs"
+            onClick={() => setIsFilterOpen((prev) => !prev)}
+            title="Filtrare contacte"
+            className={`h-7 px-2.5 flex items-center justify-center gap-1.5 rounded-md border text-xs transition-colors cursor-pointer shrink-0 ${
+              isFilterOpen || activeFilterCount > 0
+                ? "bg-[#051D35] text-white border-[#051D35]"
+                : "bg-gray-50 text-gray-600 border-gray-200 hover:text-[#051D35] hover:bg-gray-100"
+            }`}
           >
-            <Plus size={14} className="text-[#BE9662]" />
-            <span>Adaugă Contact</span>
+            <SlidersHorizontal size={13} />
+            <span>Filtre</span>
+            {activeFilterCount > 0 && (
+              <span className="text-[10px] font-semibold px-1 rounded bg-[#BE9662] text-white tabular-nums">
+                {activeFilterCount}
+              </span>
+            )}
           </button>
         </div>
-      </div>
+      </MolPageSubmenuBar>
 
-      {/* Sub-header Filter Tabs */}
-      <div className="bg-transparent border-b border-gray-200 shrink-0 px-6 h-[42px] min-h-[42px] max-h-[42px] box-border flex items-center gap-2 overflow-x-auto no-scrollbar">
-        {CONTACT_FILTERS.map((f) => {
-          const count = f.id === "Toate" 
-            ? contacts.length 
-            : contacts.filter(c => {
-                const cType = String(c.type || "");
-                return f.types?.some(t => t.toLowerCase() === cType.toLowerCase());
-              }).length;
-
-          return (
-            <button
-              key={f.id}
-              onClick={() => setSelectedType(f.id)}
-              className={`h-7 px-3 flex items-center gap-2 text-xs rounded-md transition-colors whitespace-nowrap cursor-pointer ${
-                selectedType === f.id
-                  ? "bg-[#051D35] text-white font-medium shadow-xs"
-                  : "text-gray-600 hover:text-[#051D35] hover:bg-gray-100"
-              }`}
-            >
-              <span>{f.label}</span>
-              <span className={`text-[10px] px-1 rounded tabular-nums ${
-                selectedType === f.id ? "bg-white/15 text-[#BE9662]" : "bg-gray-100 text-gray-500"
-              }`}>
-                {count}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+      {/* Contact Filter Drawer */}
+      <ContactFilterDrawer
+        isOpen={isFilterOpen}
+        onClose={() => setIsFilterOpen(false)}
+        filters={filters}
+        onChange={setFilters}
+        onReset={() => setFilters({ ...DEFAULT_CONTACT_FILTERS })}
+        contacts={contacts}
+        staffMembers={staffMembers}
+        onSelectContact={onContactClick}
+      />
 
       {/* Table Container */}
       <div ref={scrollContainerRef} className="flex-1 overflow-y-auto p-6">
@@ -187,36 +302,50 @@ export const ContactsView: React.FC<ContactsViewProps> = ({
             </div>
             <h3 className="font-title text-sm font-semibold text-gray-900">Niciun contact găsit</h3>
             <p className="text-xs text-gray-500 mt-1 max-w-sm">
-              {search 
-                ? `Nu există niciun contact care să corespundă căutării "${search}".` 
+              {activeFilterCount > 0
+                ? "Nu există niciun contact care să corespundă filtrelor selectate."
                 : "Nu aveți niciun contact înregistrat în această categorie."}
             </p>
-            <button
-              type="button"
-              onClick={onAddContactClick}
-              className="mt-4 h-8 px-4 flex items-center gap-2 text-xs font-medium bg-[#051D35] text-white rounded-md hover:bg-[#0a2b4a] transition-colors"
-            >
-              <Plus size={14} className="text-[#BE9662]" />
-              <span>Adaugă primul contact</span>
-            </button>
+            <div className="mt-4 flex items-center gap-2">
+              {activeFilterCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setFilters({ ...DEFAULT_CONTACT_FILTERS })}
+                  className="h-8 px-3.5 flex items-center gap-1.5 text-xs font-medium bg-white border border-gray-200 text-gray-700 rounded-md hover:bg-gray-50 transition-colors cursor-pointer"
+                >
+                  <RotateCcw size={13} />
+                  <span>Resetează filtrele</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={onAddContactClick}
+                className="h-8 px-4 flex items-center gap-2 text-xs font-medium bg-[#051D35] text-white rounded-md hover:bg-[#0a2b4a] transition-colors cursor-pointer"
+              >
+                <Plus size={14} className="text-[#BE9662]" />
+                <span>Adaugă primul contact</span>
+              </button>
+            </div>
           </div>
         ) : (
-          <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs">
-            <table className="w-full text-left border-collapse text-xs">
+          <div className="bg-white rounded-xl border border-gray-200 overflow-x-auto shadow-xs">
+            <table className="w-full table-auto text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-gray-50/80 border-b border-gray-200 text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
-                  <th className="py-3 px-4 w-28">ID</th>
-                  <th className="py-3 px-4">Nume și Prenume</th>
-                  <th className="py-3 px-4 w-32">Tip</th>
-                  <th className="py-3 px-4">Telefon</th>
-                  <th className="py-3 px-4">Proprietate Asociată</th>
-                  <th className="py-3 px-4">Comision</th>
-                  <th className="py-3 px-4 text-right w-32">Acțiuni</th>
+                <tr className="bg-gray-50/80 border-b border-gray-200 text-[11px] font-semibold text-gray-500">
+                  <AtmSortableTh label="ID" sortKey="id" activeSort={sortState} onSort={handleSort} compact />
+                  <AtmSortableTh label="Nume și Prenume" sortKey="name" activeSort={sortState} onSort={handleSort} />
+                  <AtmSortableTh label="Tip Contact" sortKey="contactType" activeSort={sortState} onSort={handleSort} compact />
+                  <AtmSortableTh label="Tip Persoană" sortKey="personType" activeSort={sortState} onSort={handleSort} compact />
+                  <AtmSortableTh label="Telefon" sortKey="phone" activeSort={sortState} onSort={handleSort} compact />
+                  <AtmSortableTh label="Email" sortKey="email" activeSort={sortState} onSort={handleSort} />
+                  <AtmSortableTh label="Proprietate Asociată" sortKey="propertyId" activeSort={sortState} onSort={handleSort} compact />
+                  <AtmSortableTh label="Comision" sortKey="commission" activeSort={sortState} onSort={handleSort} compact />
+                  <th className="py-3 px-4 text-right whitespace-nowrap w-[1%]">Acțiuni</th>
                 </tr>
               </thead>
               <VirtualizedTbody
                 items={filteredContacts}
-                colSpan={7}
+                colSpan={9}
                 scrollContainerRef={scrollContainerRef}
                 estimateRowHeight={52}
                 getItemKey={(contact, idx) => contact.id || `contact-${idx}`}
@@ -224,6 +353,16 @@ export const ContactsView: React.FC<ContactsViewProps> = ({
                 renderRow={(contact, idx, rowRef) => {
                   const displayId = contact.contactId || `C${idx + 1}`;
                   const isConfirmingDelete = confirmDeleteId === contact.id;
+                  const isJuridica = contact.personType === "juridica";
+                  const displayName =
+                    isJuridica && contact.companyDetails?.denumireSocietate?.trim()
+                      ? contact.companyDetails.denumireSocietate.trim()
+                      : `${contact.firstName || ""} ${contact.lastName || ""}`.trim();
+                  const initials = isJuridica
+                    ? (displayName.slice(0, 2) || "PJ")
+                    : ((contact.firstName?.[0] || "") + (contact.lastName?.[0] || "")) || "?";
+                  const displayEmail =
+                    contact.email?.trim() || contact.companyDetails?.emailCompanie?.trim() || "";
 
                   return (
                     <tr
@@ -232,33 +371,44 @@ export const ContactsView: React.FC<ContactsViewProps> = ({
                       className={`hover:bg-gray-50/70 transition-colors group ${onContactClick ? "cursor-pointer" : ""}`}
                     >
                       {/* ID Client */}
-                      <td className="py-3 px-4 font-normal text-gray-900 tabular-nums">
-                        <span className="bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-1 rounded text-[11px] font-normal">
+                      <td className="py-3 px-4 font-normal text-gray-900 tabular-nums whitespace-nowrap w-[1%]">
+                        <span className="table-id-badge">
                           #{displayId}
                         </span>
                       </td>
 
                       {/* Name */}
                       <td className="py-3 px-4 font-normal text-gray-900">
-                        <div className="flex items-center gap-2">
-                          <div className="w-6 h-6 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center text-[10px] font-semibold uppercase">
-                            {(contact.firstName?.[0] || "") + (contact.lastName?.[0] || "")}
+                        <div className="flex items-center gap-2 max-w-[240px]" title={displayName}>
+                          <div className="w-6 h-6 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center text-[10px] font-semibold uppercase shrink-0">
+                            {initials}
                           </div>
-                          <span>
-                            {contact.firstName} {contact.lastName}
-                          </span>
+                          <span className="table-cell-clamp">{displayName}</span>
                         </div>
                       </td>
 
-                      {/* Type Badge */}
-                      <td className="py-3 px-4">
+                      {/* Tip Contact */}
+                      <td className="py-3 px-4 whitespace-nowrap w-[1%]">
                         <span className={`inline-flex items-center px-2 py-1 rounded text-[11px] font-normal border ${TYPE_COLORS[contact.type] || "bg-gray-100 text-gray-700"}`}>
                           {TYPE_LABELS[contact.type] || contact.type}
                         </span>
                       </td>
 
+                      {/* Tip Persoană */}
+                      <td className="py-3 px-4 whitespace-nowrap w-[1%]">
+                        <span
+                          className={`inline-flex items-center px-2 py-1 rounded text-[11px] font-normal border ${
+                            isJuridica
+                              ? "bg-[#051D35]/5 text-[#051D35] border-[#051D35]/20"
+                              : "bg-gray-50 text-gray-700 border-gray-200"
+                          }`}
+                        >
+                          {isJuridica ? "Juridică" : "Fizică"}
+                        </span>
+                      </td>
+
                       {/* Phone */}
-                      <td className="py-3 px-4" onClick={(e) => e.stopPropagation()}>
+                      <td className="py-3 px-4 whitespace-nowrap w-[1%]" onClick={(e) => e.stopPropagation()}>
                         <div className="flex items-center gap-2">
                           <a 
                             href={`tel:${contact.phone}`}
@@ -282,15 +432,33 @@ export const ContactsView: React.FC<ContactsViewProps> = ({
                         </div>
                       </td>
 
-                      {/* Associated Property */}
+                      {/* Email */}
                       <td className="py-3 px-4" onClick={(e) => e.stopPropagation()}>
+                        {displayEmail ? (
+                          <a
+                            href={`mailto:${displayEmail}`}
+                            title={displayEmail}
+                            className="text-gray-700 hover:text-[#BE9662] hover:underline flex items-start gap-1.5 font-normal max-w-[220px]"
+                          >
+                            <Mail size={12} className="text-gray-400 shrink-0 mt-0.5" />
+                            <span className="table-cell-clamp">{displayEmail}</span>
+                          </a>
+                        ) : (
+                          <span className="text-gray-400 italic text-[11px]">-</span>
+                        )}
+                      </td>
+
+                      {/* Associated Property */}
+                      <td className="py-3 px-4 whitespace-nowrap w-[1%]" onClick={(e) => e.stopPropagation()}>
                         {contact.propertyId ? (
                           <div 
                             onClick={() => onSelectProperty?.(contact.propertyId)}
-                            className="inline-flex items-center gap-2 text-[11px] font-normal text-[#BE9662] hover:text-[#967243] hover:underline cursor-pointer tabular-nums"
+                            className="inline-flex items-center gap-1.5 cursor-pointer"
                           >
-                            <Building2 size={12} />
-                            <span>#{contact.propertyId}</span>
+                            <span className="table-id-badge hover:border-gray-300 hover:text-[#051D35] transition-colors inline-flex items-center gap-1">
+                              <Building2 size={11} className="text-gray-400" />
+                              <span>#{contact.propertyId}</span>
+                            </span>
                           </div>
                         ) : (
                           <span className="text-gray-400 italic text-[11px]">-</span>
@@ -298,7 +466,7 @@ export const ContactsView: React.FC<ContactsViewProps> = ({
                       </td>
 
                       {/* Commission */}
-                      <td className="py-3 px-4">
+                      <td className="py-3 px-4 whitespace-nowrap w-[1%]">
                         {contact.commissionValue ? (
                           <div className="flex items-center gap-1 text-gray-800 font-normal tabular-nums">
                             <Percent size={11} className="text-gray-400" />
@@ -310,7 +478,7 @@ export const ContactsView: React.FC<ContactsViewProps> = ({
                       </td>
 
                       {/* Actions */}
-                      <td className="py-3 px-4 text-right" onClick={(e) => e.stopPropagation()}>
+                      <td className="py-3 px-4 text-right whitespace-nowrap w-[1%] table-cell-actions" onClick={(e) => e.stopPropagation()}>
                         <div className="flex items-center justify-end gap-1">
                           {/* vCard download */}
                           <button

@@ -7,10 +7,11 @@ import toast from "react-hot-toast";
 import { getPublicShareUrl } from "../utils/shareUtils";
 import { publishPublicShareSnapshot } from "../services/publicShareService";
 import { useTenantContext } from "../core/tenancy/ctx_tenant";
+import { getActiveCrmTenantId } from "../core/crm/svc_crm-client";
 import { getThumbnailImageUrl } from "../utils/imageUtils";
 import { resolveLeadDisplayArea } from "../utils/zoneResolutionUtils";
 
-const WhatsAppBusinessIcon: React.FC<{ size?: number; className?: string }> = ({
+export const WhatsAppBusinessIcon: React.FC<{ size?: number; className?: string }> = ({
   size = 13,
   className = "",
 }) => (
@@ -56,7 +57,7 @@ function extractCleanPhoneCandidate(raw: unknown): string {
   return trimmed;
 }
 
-function resolveCardPhone(lead: Lead, contacts: Contact[]): string {
+export function resolveCardPhone(lead: Lead, contacts: Contact[]): string {
   // 1. Extracted phone directly from the original ad link / lead record
   const directCandidates: unknown[] = [
     lead.ownerPhone,
@@ -91,12 +92,12 @@ function resolveCardPhone(lead: Lead, contacts: Contact[]): string {
   return "";
 }
 
-function buildTelHref(phone: string): string {
+export function buildTelHref(phone: string): string {
   const cleaned = phone.replace(/[^0-9+]/g, "");
   return cleaned ? `tel:${cleaned}` : "";
 }
 
-function buildWhatsAppBusinessHref(phone: string): string {
+export function buildWhatsAppBusinessHref(phone: string): string {
   let digits = phone.replace(/\D/g, "");
   if (!digits) return "";
   if (digits.startsWith("00")) {
@@ -119,7 +120,12 @@ interface LeadCardProps {
   compactTypography?: boolean;
 }
 
-export const LeadCard: React.FC<LeadCardProps> = ({ 
+/**
+ * Memoized summary card for Leads and Properties grids.
+ * Displays ID + role badge in the header, title/price/specs/zone/contacts + thumbnail in the body,
+ * and quick communication/share/external links in the footer.
+ */
+export const LeadCard: React.FC<LeadCardProps> = React.memo(({ 
   lead, 
   contacts = [], 
   onClick, 
@@ -169,7 +175,9 @@ export const LeadCard: React.FC<LeadCardProps> = ({
   const handleShare = (e: React.MouseEvent) => {
     e.stopPropagation();
     if (!lead.propertyId && !lead.id) return;
-    void publishPublicShareSnapshot(lead, { tenantId: tenant?.id });
+    void publishPublicShareSnapshot(lead, {
+      tenantId: (lead as any)?.tenantId || tenant?.id || getActiveCrmTenantId(),
+    });
     const shareUrl = getPublicShareUrl(lead, {
       agencySubdomain: tenant?.subdomain,
       rootDomain: platformRootDomain,
@@ -183,12 +191,6 @@ export const LeadCard: React.FC<LeadCardProps> = ({
   };
 
   const internalId = lead.propertyId || (lead.id ? lead.id.slice(0, 5) : "");
-  const isCerere =
-    (lead.propertyId && lead.propertyId.startsWith("R")) ||
-    (lead.title && lead.title.toLowerCase().startsWith("cerere")) ||
-    lead.status === "AreInteres" ||
-    lead.status === "Calificare" ||
-    lead.status === "Matching";
 
   const propertyType =
     lead.extractedData?.crmData?.detaliiGenerale?.categoria ||
@@ -228,12 +230,7 @@ export const LeadCard: React.FC<LeadCardProps> = ({
   const ownerDisplayName = primaryOwnerContact
     ? `${primaryOwnerContact.firstName || ""} ${primaryOwnerContact.lastName || ""}`.trim() ||
       (lead.ownerName && lead.ownerName !== "Nespecificat" ? lead.ownerName : "")
-    : !isCerere && lead.ownerName && lead.ownerName !== "Nespecificat"
-      ? lead.ownerName
-      : "";
-
-  const fallbackCerereClientName =
-    isCerere && interestedContacts.length === 0 && !primaryOwnerContact && lead.ownerName && lead.ownerName !== "Nespecificat"
+    : lead.ownerName && lead.ownerName !== "Nespecificat"
       ? lead.ownerName
       : "";
 
@@ -249,36 +246,25 @@ export const LeadCard: React.FC<LeadCardProps> = ({
       className="bg-white rounded-xl border border-gray-200 hover:border-[#BE9662]/50 hover:shadow-md transition-all cursor-pointer group h-full flex flex-col overflow-hidden shadow-xs"
     >
       {/* Top Meta Bar */}
-      {compactTypography ? (
-        <div
-          onClick={onClick}
-          className="px-4 py-3 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-2"
+      <div
+        onClick={onClick}
+        className="px-4 py-3 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-2"
+      >
+        <span className="font-title text-[12px] font-normal text-gray-900 group-hover:text-[#051D35] transition-colors leading-snug tabular-nums truncate">
+          {internalId ? `#${internalId}` : ""}
+        </span>
+        <span
+          className={`font-title text-[12px] font-normal px-2 py-0.5 leading-snug rounded border shrink-0 ml-auto ${
+            role === "Proprietar"
+              ? "bg-amber-50 text-amber-800 border-amber-200"
+              : role === "Chirias"
+                ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                : "bg-blue-50 text-blue-800 border-blue-200"
+          }`}
         >
-          <span className="font-title text-[12px] font-normal text-gray-900 group-hover:text-[#051D35] transition-colors leading-snug tabular-nums truncate">
-            {internalId ? `#${internalId}` : ""}
-          </span>
-          <span
-            className={`font-title text-[12px] font-normal px-2 py-0.5 leading-snug rounded border shrink-0 ml-auto ${
-              role === "Proprietar"
-                ? "bg-amber-50 text-amber-800 border-amber-200"
-                : role === "Chirias"
-                  ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-                  : "bg-blue-50 text-blue-800 border-blue-200"
-            }`}
-          >
-            {role === "Chirias" ? "Chiriaș" : role === "Cumparator" ? "Cumpărător" : "Proprietar"}
-          </span>
-        </div>
-      ) : (
-        <div
-          onClick={onClick}
-          className="px-4 py-3 bg-gray-50/70 border-b border-gray-100"
-        >
-          <h3 className="font-title text-[14px] font-semibold text-gray-900 group-hover:text-[#051D35] transition-colors leading-snug line-clamp-2">
-            {lead.title}
-          </h3>
-        </div>
-      )}
+          {role === "Chirias" ? "Chiriaș" : role === "Cumparator" ? "Cumpărător" : "Proprietar"}
+        </span>
+      </div>
 
       {/* Main Content Area */}
       <div
@@ -287,32 +273,10 @@ export const LeadCard: React.FC<LeadCardProps> = ({
       >
         {/* Left Info Column */}
         <div className="flex-1 min-w-0 flex flex-col justify-start gap-1.5">
-          {compactTypography ? (
-            /* Title inside card body above price for Lead-uri & Cereri */
-            <h3 className="font-title text-[12px] font-semibold text-gray-900 group-hover:text-[#051D35] transition-colors leading-snug line-clamp-2">
-              {lead.title}
-            </h3>
-          ) : (
-            /* Row 1: ID tag before Tip lead/cerere on the same row */
-            <div className="flex items-center gap-1.5 flex-wrap">
-              {internalId && (
-                <span className="text-[11px] font-sans font-normal px-2 py-0.5 leading-none rounded bg-[#051D35]/5 text-gray-700 border border-[#051D35]/15 shrink-0">
-                  #{internalId}
-                </span>
-              )}
-              <span
-                className={`text-[11px] font-semibold px-2 py-0.5 leading-none rounded border tracking-wide uppercase shrink-0 ${
-                  role === "Proprietar"
-                    ? "bg-amber-50 text-amber-800 border-amber-200"
-                    : role === "Chirias"
-                      ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-                      : "bg-blue-50 text-blue-800 border-blue-200"
-                }`}
-              >
-                {role === "Chirias" ? "Chiriaș" : role === "Cumparator" ? "Cumpărător" : "Proprietar"}
-              </span>
-            </div>
-          )}
+          {/* Title inside card body above price */}
+          <h3 className="font-title text-[12px] font-semibold text-gray-900 group-hover:text-[#051D35] transition-colors leading-snug line-clamp-2">
+            {lead.title}
+          </h3>
 
           {/* Row 2: Price */}
           <div className={`${compactTypography ? "text-[12px] font-normal" : "text-[14px] font-semibold"} text-[#051D35] font-sans tracking-normal leading-snug`}>
@@ -382,23 +346,6 @@ export const LeadCard: React.FC<LeadCardProps> = ({
               </button>
             );
           })}
-
-          {fallbackCerereClientName && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onClick();
-              }}
-              className="flex items-center gap-1 text-[11px] text-gray-700 hover:text-[#051D35] hover:underline font-normal min-w-0 max-w-full text-left cursor-pointer leading-snug"
-            >
-              <Users size={11} className="text-[#BE9662] shrink-0" />
-              <span className="truncate">{fallbackCerereClientName}</span>
-              {internalId && (
-                <span className="shrink-0 tabular-nums">({internalId})</span>
-              )}
-            </button>
-          )}
         </div>
 
         {/* Right Thumbnail: fills full available body height minus padding, max 33% width */}
@@ -521,4 +468,6 @@ export const LeadCard: React.FC<LeadCardProps> = ({
       </div>
     </motion.div>
   );
-};
+});
+
+LeadCard.displayName = "LeadCard";

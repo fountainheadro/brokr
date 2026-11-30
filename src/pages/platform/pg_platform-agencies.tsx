@@ -1,16 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  Building2,
   Search,
-  Filter,
   Eye,
-  ShieldAlert,
-  CheckCircle2,
-  AlertTriangle,
   Lock,
   Unlock,
-  ExternalLink,
 } from "lucide-react";
 import { CmpPlatformLayout } from "../../ui/platform/cmp_platform-layout";
 import { AtmPlatformBadge, PlatformTenantStatus } from "../../ui/atoms/platform/atm_platform-badge";
@@ -129,16 +123,16 @@ export const PgPlatformAgencies: React.FC = () => {
         {/* Agencies Table */}
         <div className="bg-white border border-gray-200 rounded-lg overflow-hidden shadow-2xs">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+            <table className="w-full table-auto text-left text-xs">
               <thead className="bg-gray-50 border-b border-gray-200 text-gray-500 font-semibold uppercase tracking-wider text-[10px] select-none">
                 <tr>
                   <th className="py-3 px-4 font-semibold">Agenție</th>
                   <th className="py-3 px-4 font-semibold">Subdomeniu / Domeniu</th>
-                  <th className="py-3 px-4 font-semibold">Status</th>
-                  <th className="py-3 px-4 font-semibold">Plan Tarifar</th>
-                  <th className="py-3 px-4 font-semibold">Utilizatori</th>
-                  <th className="py-3 px-4 font-semibold">Note</th>
-                  <th className="py-3 px-4 text-right font-semibold">Acțiuni</th>
+                  <th className="py-3 px-4 font-semibold whitespace-nowrap w-[1%]">Status</th>
+                  <th className="py-3 px-4 font-semibold whitespace-nowrap w-[1%]">Plan Tarifar</th>
+                  <th className="py-3 px-4 font-semibold whitespace-nowrap w-[1%]">Utilizatori</th>
+                  <th className="py-3 px-4 font-semibold whitespace-nowrap w-[1%]">Note</th>
+                  <th className="py-3 px-4 text-right font-semibold whitespace-nowrap w-[1%]">Acțiuni</th>
                 </tr>
               </thead>
               {isLoading ? (
@@ -167,31 +161,31 @@ export const PgPlatformAgencies: React.FC = () => {
                   renderRow={(agency, _idx, rowRef) => (
                     <tr ref={rowRef} className="hover:bg-gray-50/70 transition-colors">
                       <td className="py-3 px-4 font-normal text-gray-900">
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 max-w-[240px]">
                           <div className="w-7 h-7 rounded bg-[#051D35] text-white flex items-center justify-center font-semibold text-xs shrink-0">
                             {agency.name.charAt(0)}
                           </div>
-                          <div>
-                            <p className="truncate max-w-xs font-normal">{agency.name}</p>
-                            <span className="text-[10px] text-gray-400 font-sans font-normal block">{agency.id}</span>
+                          <div className="min-w-0">
+                            <p className="truncate font-normal" title={agency.name}>{agency.name}</p>
+                            <span className="text-[10px] text-gray-400 font-sans font-normal block truncate">{agency.id}</span>
                           </div>
                         </div>
                       </td>
 
                       <td className="py-3 px-4 font-sans font-normal text-[11px] text-gray-600">
-                        <div>
-                          <span>{agency.subdomain}.[subdomeniu]</span>
+                        <div className="max-w-[220px]">
+                          <span className="block truncate">{agency.subdomain}.[subdomeniu]</span>
                           {agency.customDomain && (
-                            <span className="block text-[10px] text-indigo-600">{agency.customDomain}</span>
+                            <span className="block text-[10px] text-indigo-600 truncate">{agency.customDomain}</span>
                           )}
                         </div>
                       </td>
 
-                      <td className="py-3 px-4">
+                      <td className="py-3 px-4 whitespace-nowrap w-[1%]">
                         <AtmPlatformBadge status={agency.status} />
                       </td>
 
-                      <td className="py-3 px-4">
+                      <td className="py-3 px-4 whitespace-nowrap w-[1%]">
                         <span className="inline-block px-2 py-1 leading-none rounded text-[10px] font-normal bg-gray-100 text-gray-700">
                           {agency.planId === "plan_enterprise"
                             ? "Enterprise"
@@ -201,11 +195,11 @@ export const PgPlatformAgencies: React.FC = () => {
                         </span>
                       </td>
 
-                      <td className="py-3 px-4 font-normal tabular-nums">
+                      <td className="py-3 px-4 font-normal tabular-nums whitespace-nowrap w-[1%]">
                         {agency.activeMembersCount || 0} activi / {agency.membersCount || 0} total
                       </td>
 
-                      <td className="py-3 px-4 text-gray-500 font-normal tabular-nums">
+                      <td className="py-3 px-4 text-gray-500 font-normal tabular-nums whitespace-nowrap w-[1%]">
                         {agency.notesCount > 0 ? (
                           <span className="text-amber-700 font-normal">{agency.notesCount} note</span>
                         ) : (
@@ -213,7 +207,7 @@ export const PgPlatformAgencies: React.FC = () => {
                         )}
                       </td>
 
-                      <td className="py-3 px-4 text-right">
+                      <td className="py-3 px-4 text-right whitespace-nowrap w-[1%] table-cell-actions">
                         <div className="flex items-center justify-end gap-2">
                           <Link
                             to={`/platform/agencies/${agency.id}`}

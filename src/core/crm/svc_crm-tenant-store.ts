@@ -9,11 +9,9 @@ import {
   toDisplayStaffStatus,
 } from "./svc_crm-normalizer";
 import {
-  formatDailyLeadId,
-  getDailyLeadDateKey,
-  getMaxDailyLeadSequenceForDate,
-  isAgencyLeadId,
   isDailyLeadId,
+  isPermanentLeadOrPropertyId,
+  resolveLeadOrPropertyEntityType,
 } from "../../utils/leadIdUtils";
 import {
   LEAD_SUMMARY_COLLECTION,
@@ -33,11 +31,17 @@ export const CRM_TENANT_COLLECTIONS = [
   "viewings",
   "notifications",
   "fcm_tokens",
+  "contract_templates",
+  "generated_contracts",
 ] as const;
 
 export type CrmTenantCollection = (typeof CRM_TENANT_COLLECTIONS)[number];
 
 export type CrmEntityType =
+  | "lead_rent"
+  | "lead_buy"
+  | "property_rent"
+  | "property_sale"
   | "lead"
   | "daily_lead"
   | "request"
@@ -51,13 +55,20 @@ export type CrmEntityType =
   | "activity"
   | "activitate"
   | "tour"
-  | "viewing";
+  | "viewing"
+  | "contract_template"
+  | "generated_contract";
 
 const PREFIX_MAP: Record<string, string> = {
-  lead: "L",
+  lead_rent: "LR",
+  lead_buy: "LB",
+  property_rent: "PR",
+  property_sale: "PS",
+  lead: "LR",
+  daily_lead: "PS",
   request: "R",
   cerere: "R",
-  property: "P",
+  property: "PS",
   client: "C",
   contact: "C",
   staff: "S",
@@ -67,51 +78,18 @@ const PREFIX_MAP: Record<string, string> = {
   activitate: "A",
   tour: "A",
   viewing: "A",
+  contract_template: "CT",
+  generated_contract: "CTR",
 };
 
-const PROPRIETATI_STATUSES = new Set([
-  "Noua",
-  "Prospectare",
-  "Colaborare",
-  "Vizionare",
-  "Ofertare",
-  "Antecontract",
-  "Contract",
-  "Activa",
-  "InNegociere",
-  "Finalizata",
-  "Arhiva",
-]);
-
 function normalizeCounterKey(type: CrmEntityType): string {
+  if (type === "lead") return "lead_rent";
+  if (type === "property" || type === "daily_lead") return "property_sale";
   if (type === "cerere") return "request";
   if (type === "contact") return "client";
   if (type === "personal") return "staff";
   if (type === "activitate" || type === "tour" || type === "viewing") return "activity";
   return type;
-}
-
-function isCererePayload(l: Record<string, any>): boolean {
-  if (!l) return false;
-  if (
-    l.propertyId &&
-    (String(l.propertyId).startsWith("P") ||
-      String(l.propertyId).startsWith("L") ||
-      isDailyLeadId(l.propertyId))
-  ) {
-    return false;
-  }
-  if (l.propertyId && String(l.propertyId).startsWith("R")) return true;
-  if (l.title && String(l.title).toLowerCase().startsWith("cerere")) return true;
-  if (l.status === "AreInteres" || l.status === "Calificare" || l.status === "Matching") return true;
-  if (
-    l.notes &&
-    (String(l.notes).toLowerCase().includes("cerințe cerere") ||
-      String(l.notes).toLowerCase().includes("cerere:"))
-  ) {
-    return true;
-  }
-  return false;
 }
 
 function sanitizeValueDeep(v: any): any {
@@ -345,6 +323,14 @@ function syncLeadDerivedFields(
         propertyTitle: syncedTitle,
       };
     }
+    if (typeof ext.summary === "string" && ext.summary.trim()) {
+      if (/^((?:📌[^\n]*\n)?(?:🏡|🏢)\s*).+/m.test(ext.summary)) {
+        ext.summary = ext.summary.replace(
+          /^((?:📌[^\n]*\n)?(?:🏡|🏢)\s*).+$/m,
+          `$1${syncedTitle}`
+        );
+      }
+    }
   }
 
   // 3. Description synchronization (explicit description edits only — never leaks internal notes)
@@ -436,6 +422,9 @@ function syncLeadDerivedFields(
     }
     if (typeof target.requirements === "string" || patchedManualDescFlag) {
       target.requirements = syncedDesc;
+    }
+    if (typeof ext.summary === "string" || patchedManualDescFlag) {
+      ext.summary = syncedDesc.slice(0, 300);
     }
   }
 
@@ -914,24 +903,22 @@ export class CrmTenantStoreService {
 
   private static async computeMaxExistingNumber(
     tenantId: string,
-    type: CrmEntityType,
-    dateKey?: string
+    type: CrmEntityType
   ): Promise<number> {
-    if (type === "daily_lead") {
-      const targetDate = dateKey || getDailyLeadDateKey();
-      const allLeads = await this.list(tenantId, "leads");
-      return getMaxDailyLeadSequenceForDate(allLeads, targetDate);
-    }
-
     const key = normalizeCounterKey(type);
-    const prefix = PREFIX_MAP[type] || "X";
+    const prefix = PREFIX_MAP[key] || PREFIX_MAP[type] || "X";
     let regex = new RegExp(`^${prefix}(\\d+)$`, "i");
-    if (key === "request") regex = /^(?:R|RE)(\d+)$/i;
-    if (key === "property") regex = /^(?:P|PR)(\d+)$/i;
-    if (key === "client") regex = /^(?:C|CO|CL)(\d+)$/i;
-    if (key === "staff") regex = /^(?:S|ST)(\d+)$/i;
-    if (key === "document") regex = /^D(\d+)$/i;
-    if (key === "activity") regex = /^(?:A|T)(\d+)$/i;
+    if (key === "lead_rent") regex = /^LR(\d+)$/i;
+    else if (key === "lead_buy") regex = /^LB(\d+)$/i;
+    else if (key === "property_rent") regex = /^PR(\d+)$/i;
+    else if (key === "property_sale") regex = /^PS(\d+)$/i;
+    else if (key === "request") regex = /^(?:R|RE)(\d+)$/i;
+    else if (key === "client") regex = /^C(\d+)$/i;
+    else if (key === "staff") regex = /^S(\d+)$/i;
+    else if (key === "document") regex = /^D(\d+)$/i;
+    else if (key === "activity") regex = /^A(\d+)$/i;
+    else if (key === "contract_template") regex = /^CT(\d+)$/i;
+    else if (key === "generated_contract") regex = /^CTR(\d+)$/i;
 
     let max = 0;
     const inspectDocs = (docs: Array<Record<string, any>>, fields: string[]) => {
@@ -939,7 +926,7 @@ export class CrmTenantStoreService {
         for (const f of fields) {
           const val = d?.[f];
           if (!val) continue;
-          const m = String(val).match(regex);
+          const m = String(val).trim().match(regex);
           if (m && m[1]) {
             const num = parseInt(m[1], 10);
             if (!isNaN(num) && num > max) max = num;
@@ -949,14 +936,20 @@ export class CrmTenantStoreService {
     };
 
     if (key === "client") {
-      inspectDocs(await this.list(tenantId, "contacts"), ["clientId", "contactId", "propertyId"]);
+      inspectDocs(await this.list(tenantId, "contacts"), ["contactId", "clientId"]);
     } else if (key === "staff") {
       inspectDocs(await this.list(tenantId, "staff"), ["staffId", "personalId"]);
+      inspectDocs(await this.list(tenantId, "personal"), ["staffId", "personalId"]);
     } else if (key === "document") {
       inspectDocs(await this.list(tenantId, "documents"), ["documentId"]);
     } else if (key === "activity") {
       inspectDocs(await this.list(tenantId, "activities"), ["activityId", "tourId"]);
       inspectDocs(await this.list(tenantId, "tours"), ["activityId", "tourId"]);
+      inspectDocs(await this.list(tenantId, "viewings"), ["activityId"]);
+    } else if (key === "contract_template") {
+      inspectDocs(await this.list(tenantId, "contract_templates"), ["templateCode", "id"]);
+    } else if (key === "generated_contract") {
+      inspectDocs(await this.list(tenantId, "generated_contracts"), ["contractCode", "id"]);
     } else {
       inspectDocs(await this.list(tenantId, "leads"), ["propertyId"]);
     }
@@ -965,18 +958,13 @@ export class CrmTenantStoreService {
   }
 
   /**
-   * Generates an isolated sequential entity ID using per-entity sharded atomic counters at
-   * `/tenants/{tenantId}/counters/{counterKey}` via Firestore `:commit` atomic `increment`.
-   * Eliminates single-document write contention (1 write/sec Firestore limit) when many
-   * concurrent agents create leads, properties, contacts, or activities simultaneously.
-   * Seamlessly preserves numbering from legacy `/tenants/{tenantId}/counters/entities` docs.
+   * Generates an isolated permanent sequential entity ID starting from 1 (`LR1`, `LB1`, `PR1`, `PS1`, `C1`, `S1`, `A1`, ...)
+   * using per-entity sharded atomic counters at `/tenants/{tenantId}/counters/{counterKey}`.
    */
   public static async getNextEntityId(tenantId: string, type: CrmEntityType): Promise<string> {
     const safeTenant = assertSafePathSegment(tenantId, "tenantId");
-    const isDaily = type === "daily_lead";
-    const dateKey = isDaily ? getDailyLeadDateKey() : "";
-    const key = isDaily ? `daily_lead_${dateKey}` : normalizeCounterKey(type);
-    const prefix = PREFIX_MAP[type] || "X";
+    const key = normalizeCounterKey(type);
+    const prefix = PREFIX_MAP[key] || PREFIX_MAP[type] || "X";
 
     const nextNum = await PersistentStoreService.withKeyMutex(
       `crm_counter::${safeTenant}::${key}`,
@@ -997,8 +985,8 @@ export class CrmTenantStoreService {
             }
           );
 
-          // If this is a brand-new sharded counter doc (value === 1), check legacy counter/docs once
-          // so existing agencies never reset numbering during migration.
+          // If this is a brand-new sharded counter doc (value === 1), check existing docs
+          // (and legacy counter doc for unchanged keys) so existing records never collide.
           if (incremented === 1) {
             let baseline = 0;
             try {
@@ -1014,7 +1002,7 @@ export class CrmTenantStoreService {
             }
             if (baseline === 0) {
               try {
-                baseline = await this.computeMaxExistingNumber(safeTenant, type, dateKey);
+                baseline = await this.computeMaxExistingNumber(safeTenant, type);
               } catch {
                 baseline = 0;
               }
@@ -1041,7 +1029,7 @@ export class CrmTenantStoreService {
           PersistentStoreService.get<Record<string, any>>(storeKey, "entities") || null;
 
         if (!counters || typeof counters[key] !== "number") {
-          const maxExisting = await this.computeMaxExistingNumber(safeTenant, type, dateKey);
+          const maxExisting = await this.computeMaxExistingNumber(safeTenant, type);
           counters = {
             ...(counters || {}),
             tenantId: safeTenant,
@@ -1059,9 +1047,6 @@ export class CrmTenantStoreService {
       }
     );
 
-    if (isDaily) {
-      return formatDailyLeadId(dateKey, nextNum);
-    }
     return `${prefix}${nextNum}`;
   }
 
@@ -1246,14 +1231,25 @@ export class CrmTenantStoreService {
                   value: { stringValue: safeId },
                 },
               },
-              limit: 1,
+              limit: 5,
             }
           );
-          if (matched.length > 0 && matched[0].data) {
-            const docTenant = matched[0].data.tenantId ?? matched[0].data.tenant_id;
-            if (!docTenant || docTenant === safeTenant) {
-              return normalizeCrmDocument(matched[0].data, "leads");
-            }
+          const validDocs = matched
+            .map((m) => m?.data)
+            .filter((docData): docData is Record<string, any> => {
+              if (!docData) return false;
+              const docTenant = docData.tenantId ?? docData.tenant_id;
+              return !docTenant || docTenant === safeTenant;
+            });
+          if (validDocs.length > 0) {
+            const activeDocs = validDocs.filter((d) => String(d.status || "") !== "Sterse");
+            const pool = activeDocs.length > 0 ? activeDocs : validDocs;
+            pool.sort((a, b) => {
+              const msA = Date.parse(String(a.updatedAt || a.createdAt || "")) || 0;
+              const msB = Date.parse(String(b.updatedAt || b.createdAt || "")) || 0;
+              return msB - msA;
+            });
+            return normalizeCrmDocument(pool[0], "leads");
           }
           return null;
         } catch {
@@ -1307,22 +1303,12 @@ export class CrmTenantStoreService {
       if (typeof doc.status === "string") {
         doc.status = toDisplayLeadStatus(doc.status) || doc.status;
       }
-      const isSelectedOrLost = doc.status === "ListaMea" || doc.status === "Pierdute";
-      if (!doc.propertyId) {
-        if (isCererePayload(doc)) {
-          doc.propertyId = await this.getNextEntityId(safeTenant, "cerere");
-        } else if (PROPRIETATI_STATUSES.has(doc.status)) {
-          doc.propertyId = await this.getNextEntityId(safeTenant, "property");
-        } else if (isSelectedOrLost) {
-          doc.propertyId = await this.getNextEntityId(safeTenant, "lead");
-        } else {
-          doc.propertyId = await this.getNextEntityId(safeTenant, "daily_lead");
-        }
-      } else if (isSelectedOrLost && !isAgencyLeadId(doc.propertyId)) {
-        if (!doc.sourcePropertyId) {
+      if (!doc.propertyId || isDailyLeadId(doc.propertyId)) {
+        if (doc.propertyId && isDailyLeadId(doc.propertyId) && !doc.sourcePropertyId) {
           doc.sourcePropertyId = doc.propertyId;
         }
-        doc.propertyId = await this.getNextEntityId(safeTenant, "lead");
+        const entityType = resolveLeadOrPropertyEntityType(doc);
+        doc.propertyId = await this.getNextEntityId(safeTenant, entityType);
       }
       doc.lastMovedAt = doc.lastMovedAt || now;
       doc.docVersion = 1;
@@ -1339,8 +1325,18 @@ export class CrmTenantStoreService {
       } else if (!doc.staffId && doc.personalId) {
         doc.staffId = doc.personalId;
       }
-    } else if (collectionName === "personal" && !doc.personalId) {
-      doc.personalId = await this.getNextEntityId(safeTenant, "personal");
+      if (!doc.personalId && doc.staffId) {
+        doc.personalId = doc.staffId;
+      }
+    } else if (collectionName === "personal") {
+      if (!doc.personalId && !doc.staffId) {
+        doc.personalId = await this.getNextEntityId(safeTenant, "staff");
+      } else if (!doc.personalId && doc.staffId) {
+        doc.personalId = doc.staffId;
+      }
+      if (!doc.staffId && doc.personalId) {
+        doc.staffId = doc.personalId;
+      }
     } else if (collectionName === "documents" && !doc.documentId) {
       doc.documentId = await this.getNextEntityId(safeTenant, "document");
     } else if (collectionName === "activities") {
@@ -1349,6 +1345,19 @@ export class CrmTenantStoreService {
       }
       doc.type = doc.type || "Vizionare";
       doc.status = doc.status || "Programată";
+    } else if (collectionName === "tours") {
+      if (!doc.activityId && !doc.tourId) {
+        doc.activityId = await this.getNextEntityId(safeTenant, "activity");
+      } else if (!doc.activityId && doc.tourId) {
+        doc.activityId = doc.tourId;
+      }
+      if (!doc.tourId && doc.activityId) {
+        doc.tourId = doc.activityId;
+      }
+    } else if (collectionName === "viewings") {
+      if (!doc.activityId) {
+        doc.activityId = await this.getNextEntityId(safeTenant, "activity");
+      }
     }
 
     if (collectionName === "activities") {
@@ -1519,24 +1528,35 @@ export class CrmTenantStoreService {
       updated.status = toDisplayStaffStatus(updated.status);
     }
 
-    if (
-      collectionName === "leads" &&
-      sanitized.status &&
-      (updated.status === "ListaMea" || updated.status === "Pierdute") &&
-      !isAgencyLeadId(updated.propertyId)
-    ) {
-      if (updated.propertyId && !updated.sourcePropertyId) {
-        updated.sourcePropertyId = updated.propertyId;
+    // Strictly preserve permanent entity IDs from birth to deletion ("born with same id and die with same id").
+    // Never mutate or regenerate an existing permanent ID across status, stage, or field updates.
+    if (collectionName === "leads") {
+      if (existing.propertyId && isPermanentLeadOrPropertyId(existing.propertyId)) {
+        updated.propertyId = existing.propertyId;
+      } else if (!updated.propertyId || (isDailyLeadId(updated.propertyId) && !updated.isSharedLead)) {
+        if (updated.propertyId && isDailyLeadId(updated.propertyId) && !updated.sourcePropertyId) {
+          updated.sourcePropertyId = updated.propertyId;
+        }
+        const entityType = resolveLeadOrPropertyEntityType(updated);
+        updated.propertyId = await this.getNextEntityId(safeTenant, entityType);
       }
-      updated.propertyId = await this.getNextEntityId(safeTenant, "lead");
-    }
-    if (
-      collectionName === "leads" &&
-      sanitized.status &&
-      (PROPRIETATI_STATUSES.has(updated.status) || updated.status === "Activa") &&
-      (!updated.propertyId || isAgencyLeadId(updated.propertyId) || isDailyLeadId(updated.propertyId))
+    } else if (collectionName === "contacts" && existing.contactId) {
+      updated.contactId = existing.contactId;
+    } else if (collectionName === "staff" || collectionName === "personal") {
+      const permanentStaffId = existing.staffId || existing.personalId;
+      if (permanentStaffId) {
+        updated.staffId = permanentStaffId;
+        updated.personalId = permanentStaffId;
+      }
+    } else if (
+      (collectionName === "activities" || collectionName === "tours" || collectionName === "viewings") &&
+      (existing.activityId || existing.tourId)
     ) {
-      updated.propertyId = await this.getNextEntityId(safeTenant, "property");
+      const permanentActivityId = existing.activityId || existing.tourId;
+      updated.activityId = permanentActivityId;
+      if (collectionName === "tours") {
+        updated.tourId = permanentActivityId;
+      }
     }
     if (collectionName === "leads" && sanitized.status) {
       updated.lastMovedAt = now;

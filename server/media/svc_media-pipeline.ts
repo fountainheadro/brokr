@@ -1,5 +1,4 @@
 import crypto from "crypto";
-import path from "path";
 import { spawn } from "child_process";
 import { defaultFormats, defaultPlugins } from "jimp";
 import { createJimp } from "@jimp/core";

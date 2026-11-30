@@ -4,7 +4,6 @@ import {
   X,
   Clock,
   Inbox,
-  ClipboardList,
   Building2,
   CornerDownLeft,
 } from "lucide-react";
@@ -41,17 +40,27 @@ interface OlxLeadFilterFormProps {
 }
 
 const LOCAL_STATUS_LABELS: Record<string, string> = {
-  ListaMea: "Procesate",
-  Noi: "Neprocesate",
+  Disponibile: "Disponibile",
+  Prospectare: "Prospectare",
+  Portofoliu: "Portofoliu",
+  Convertite: "Convertite",
   Pierdute: "Pierdute",
-  Noua: "Nouă",
-  Activa: "Active",
-  AreInteres: "Nouă",
+  Arhivate: "Arhivate",
+  Arhiva: "Arhivate",
+  Nou: "Noi",
+  Calificat: "Calificate",
+  InLucru: "În lucru",
+  Convertit: "Convertite",
+  Pierdut: "Pierdute",
+  Inactiv: "Inactive",
+  Noi: "Noi",
+  ListaMea: "Noi",
+  Noua: "Disponibile",
+  Activa: "Portofoliu",
 };
 
 function getPagePlaceholder(pageContext: PropertyFilterPageContext): string {
-  if (pageContext === "Lead-uri") return "Caută lead-uri (titlu, telefon, zonă, ID, preț)...";
-  if (pageContext === "Cereri") return "Caută cereri (client, zonă, ID, buget)...";
+  if (pageContext === "Lead-uri") return "Caută lead-uri (client, telefon, zonă, ID, buget)...";
   if (pageContext === "Proprietati") return "Caută proprietăți (titlu, zonă, ID, preț)...";
   return "ex: metrou, Titan, mobilat...";
 }
@@ -65,17 +74,6 @@ function getPageEntityMeta(pageContext: PropertyFilterPageContext): {
   accentBorder: string;
   badgeBg: string;
 } {
-  if (pageContext === "Cereri") {
-    return {
-      kind: "cerere",
-      sectionLabel: "Cereri",
-      emptyTitle: "Cerere fără titlu",
-      accentBg: "bg-amber-100/60",
-      accentText: "text-amber-700",
-      accentBorder: "border-amber-200",
-      badgeBg: "bg-amber-50/70",
-    };
-  }
   if (pageContext === "Proprietati") {
     return {
       kind: "property",
@@ -149,7 +147,6 @@ export const OlxLeadFilterForm: React.FC<OlxLeadFilterFormProps> = ({
 
   const isLocalSuggestEnabled =
     pageContext === "Lead-uri" ||
-    pageContext === "Cereri" ||
     pageContext === "Proprietati";
   const recentScope: RecentSearchScope | null = isLocalSuggestEnabled ? pageContext : null;
 
@@ -246,7 +243,7 @@ export const OlxLeadFilterForm: React.FC<OlxLeadFilterFormProps> = ({
     if (recentScope) {
       const displayTitle = item.title?.trim() || entityMeta.emptyTitle;
       const subtitleParts =
-        pageContext === "Cereri"
+        pageContext === "Lead-uri"
           ? [item.ownerName ? `Client: ${item.ownerName}` : "", item.price ? `Buget: ${item.price}` : ""]
           : [item.zone || "Zonă nespecificată", item.price || ""];
       setRecentSearches(
@@ -303,7 +300,6 @@ export const OlxLeadFilterForm: React.FC<OlxLeadFilterFormProps> = ({
   };
 
   const renderEntityIcon = (size = 13) => {
-    if (pageContext === "Cereri") return <ClipboardList size={size} />;
     if (pageContext === "Proprietati") return <Building2 size={size} />;
     return <Inbox size={size} />;
   };
@@ -340,7 +336,7 @@ export const OlxLeadFilterForm: React.FC<OlxLeadFilterFormProps> = ({
   };
 
   const transactionOptions =
-    pageContext === "Cereri"
+    pageContext === "Lead-uri"
       ? ([
           { value: "", label: "Toate" },
           { value: "Cumpărare", label: "Cumpărare" },
@@ -517,7 +513,7 @@ export const OlxLeadFilterForm: React.FC<OlxLeadFilterFormProps> = ({
                               </div>
                               <div className="text-[10px] text-gray-500 truncate flex items-center gap-1.5 mt-0.5">
                                 <span>
-                                  {pageContext === "Cereri"
+                                  {pageContext === "Lead-uri"
                                     ? item.ownerName || "Client nespecificat"
                                     : item.zone || "Zonă nespecificată"}
                                 </span>

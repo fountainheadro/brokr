@@ -17,7 +17,6 @@
 import { TenantResolutionService, setPlatformRootDomain } from "../../src/core/tenancy/svc_tenant-resolution";
 import { TenantMembershipService } from "../../src/core/tenancy/svc_tenant-membership";
 import { TenantScopedRepository, TenantScopedEntity } from "../../src/core/database/repo_tenant-scoped";
-import { AppError } from "../../src/core/errors/app_error";
 
 interface TestLead extends TenantScopedEntity {
   title: string;

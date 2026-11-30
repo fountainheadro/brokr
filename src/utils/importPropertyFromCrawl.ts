@@ -1,5 +1,7 @@
 import { leadsService } from "../services/leadsService";
+import { entityIdService } from "../services/entityIdService";
 import { notificationsService } from "../services/notificationsService";
+import { applyLeadTitleAndDescriptionRules } from "./applyLeadContentRules";
 import { auth } from "../lib/firebase";
 import { getApiAuthHeaders } from "../lib/apiAuth";
 
@@ -177,67 +179,97 @@ export async function importPropertyFromCrawl({
     });
   }
 
+  const isRentProperty = String(crawledTrans || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .includes("inchir");
+  const propertyId = await entityIdService.getNextId(
+    isRentProperty ? "property_rent" : "property_sale"
+  );
+
+  const draftExtractedData = crmData
+    ? {
+        crmData: crmData,
+        presentationSections: crawlData.presentationSections || null,
+        automationSource: crawlData.automationSource || null,
+        originalTitle: finalTitle,
+        markdownMarketing: originalDescription,
+        summary:
+          crawlData.presentationSections?.introducere?.summary ||
+          [
+            crawledCat || "Proprietate",
+            crmData.caracteristici?.detalii?.camere
+              ? `${crmData.caracteristici.detalii.camere} camere`
+              : "",
+            zone ? `în ${zone}` : "",
+            price && price !== "N/A" ? price : "",
+          ]
+            .filter(Boolean)
+            .join(", "),
+        originalDescription: originalDescription,
+        ...(crawlData.publishedAt || crawlData.publishedAtLabel || crawlData.sellerType
+          ? {
+              olxMeta: {
+                originalTitle: finalTitle,
+                publishedAt: crawlData.publishedAt || null,
+                publishedAtLabel: crawlData.publishedAtLabel || "",
+                sellerType: crawlData.sellerType || "",
+              },
+            }
+          : {}),
+      }
+    : null;
+
+  const processed = await applyLeadTitleAndDescriptionRules({
+    lead: {
+      url: trimmedUrl,
+      title: finalTitle,
+      zone: zone || "Nespecificat",
+      price: resolvedPrice,
+      transactionType: (crawledTrans as any) || "Vânzare",
+      categoria: crawledCat || "Apartament",
+      notes: originalDescription,
+      extractedData: draftExtractedData as any,
+    },
+    targetKind: "property",
+    propertyId,
+  });
+
+  const resolvedTitle = processed.formattedTitle || finalTitle;
+  const resolvedDescription = processed.formattedDescription || originalDescription;
+
   const createdLead = await leadsService.addLead({
+    propertyId,
     url: trimmedUrl,
-    title: finalTitle,
+    title: resolvedTitle,
     zone: zone || "Nespecificat",
     price: resolvedPrice,
     ownerName: ownerName || "Nespecificat",
     ownerPhone: ownerPhone || "Nespecificat",
     transactionType: (crawledTrans as any) || "Vânzare",
     categoria: crawledCat || "Apartament",
-    status: "Noi",
+    status: "Disponibile",
     leadType: "Proprietar",
     coverImage: cleanCover,
     images: cleanImages,
-    notes: originalDescription,
+    notes: resolvedDescription,
     createdByName: creatorName,
     createdByEmail: creatorEmail,
     author: creatorName,
     agent: creatorName,
-    extractedData: crmData
-      ? {
-          crmData: crmData,
-          presentationSections: crawlData.presentationSections || null,
-          automationSource: crawlData.automationSource || null,
-          originalTitle: finalTitle,
-          markdownMarketing: originalDescription,
-          summary:
-            crawlData.presentationSections?.introducere?.summary ||
-            [
-              crawledCat || "Proprietate",
-              crmData.caracteristici?.detalii?.camere
-                ? `${crmData.caracteristici.detalii.camere} camere`
-                : "",
-              zone ? `în ${zone}` : "",
-              price && price !== "N/A" ? price : "",
-            ]
-              .filter(Boolean)
-              .join(", "),
-          originalDescription: originalDescription,
-          ...(crawlData.publishedAt || crawlData.publishedAtLabel || crawlData.sellerType
-            ? {
-                olxMeta: {
-                  originalTitle: finalTitle,
-                  publishedAt: crawlData.publishedAt || null,
-                  publishedAtLabel: crawlData.publishedAtLabel || "",
-                  sellerType: crawlData.sellerType || "",
-                },
-              }
-            : {}),
-        }
-      : null,
+    extractedData: (processed.updatedExtractedData || draftExtractedData) as any,
   });
 
   await notificationsService.addNotification({
     title: "Proprietate Nouă Adăugată",
-    message: `Proprietatea din ${zone || "zonă nespecificată"} a fost extrasă și adăugată cu succes.`,
+    message: `Proprietatea #${propertyId} din ${zone || "zonă nespecificată"} a fost extrasă și adăugată în Disponibile.`,
     type: "lead",
   });
 
   return {
     leadId: createdLead?.id || "",
-    title: finalTitle,
+    title: resolvedTitle,
     zone: zone || "Nespecificat",
   };
 }

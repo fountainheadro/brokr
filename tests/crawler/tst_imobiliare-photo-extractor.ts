@@ -16,7 +16,7 @@ import {
   mergeImobiliareGalleryResults,
   upgradeRemainingImobiliareThumbnails,
   type ThumbnailProbeFn,
-} from "../../server/utils/imobiliarePhotoExtractor";
+} from "../../server/utils/utl_imobiliare-photo-extractor";
 
 const URL_PAGE =
   "https://www.imobiliare.ro/oferta/apartament-de-inchiriat-sector-1-aviatiei-2-camere-2-21700175";

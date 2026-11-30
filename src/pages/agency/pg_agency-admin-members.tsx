@@ -1,6 +1,12 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import toast from "react-hot-toast";
 import { CmpAgencyAdminLayout } from "../../ui/agency/cmp_agency-admin-layout";
+import {
+  AtmSortableTh,
+  compareTableValues,
+  toggleTableSort,
+  type TableSortState,
+} from "../../ui/atoms/common/atm_sortable-th";
 import { useTenantContext } from "../../core/tenancy/ctx_tenant";
 import { auth } from "../../lib/firebase";
 import {
@@ -79,6 +85,36 @@ export const PgAgencyAdminMembers: React.FC = () => {
 
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [busyRowId, setBusyRowId] = useState<string | null>(null);
+  const [sortState, setSortState] = useState<
+    TableSortState<"name" | "email" | "role" | "status"> | null
+  >(null);
+
+  const sortedMembers = useMemo(() => {
+    if (!sortState) return members;
+    const { key, direction } = sortState;
+    return [...members].sort((a, b) => {
+      switch (key) {
+        case "name":
+          return compareTableValues(a.name, b.name, direction);
+        case "email":
+          return compareTableValues(a.email, b.email, direction);
+        case "role":
+          return compareTableValues(ROLE_LABELS[a.role] || a.role, ROLE_LABELS[b.role] || b.role, direction);
+        case "status":
+          return compareTableValues(
+            STATUS_LABELS[a.status] || a.status,
+            STATUS_LABELS[b.status] || b.status,
+            direction
+          );
+        default:
+          return 0;
+      }
+    });
+  }, [members, sortState]);
+
+  const handleSort = (key: "name" | "email" | "role" | "status") => {
+    setSortState((prev) => toggleTableSort(prev, key));
+  };
 
   const isCurrentUserOwner = tenantContext?.role === "agency_owner";
   const currentUserEmail = (tenantContext?.userEmail || auth.currentUser?.email || "").toLowerCase();
@@ -293,14 +329,14 @@ export const PgAgencyAdminMembers: React.FC = () => {
 
         {/* Members Table */}
         <div className="bg-white border border-gray-200 rounded-xl overflow-visible shadow-2xs">
-          <table className="w-full text-left border-collapse text-xs">
+          <table className="w-full table-auto text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-gray-50/75 border-b border-gray-100 text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
-                <th className="py-3 px-4">Utilizator</th>
-                <th className="py-3 px-4">Email</th>
-                <th className="py-3 px-4">Rol Atribuit</th>
-                <th className="py-3 px-4">Stare Cont</th>
-                <th className="py-3 px-4 text-right">Acțiuni</th>
+              <tr className="bg-gray-50/80 border-b border-gray-200 text-[11px] font-semibold text-gray-500">
+                <AtmSortableTh label="Utilizator" sortKey="name" activeSort={sortState} onSort={handleSort} />
+                <AtmSortableTh label="Email" sortKey="email" activeSort={sortState} onSort={handleSort} />
+                <AtmSortableTh label="Rol Atribuit" sortKey="role" activeSort={sortState} onSort={handleSort} compact />
+                <AtmSortableTh label="Stare Cont" sortKey="status" activeSort={sortState} onSort={handleSort} compact />
+                <th className="py-3 px-4 text-right whitespace-nowrap w-[1%]">Acțiuni</th>
               </tr>
             </thead>
             {isLoading && members.length === 0 ? (
@@ -324,7 +360,7 @@ export const PgAgencyAdminMembers: React.FC = () => {
               </tbody>
             ) : (
               <VirtualizedTbody
-                items={members}
+                items={sortedMembers}
                 colSpan={5}
                 estimateRowHeight={56}
                 getItemKey={(m) => `${m.id}_${m.email}`}
@@ -341,32 +377,39 @@ export const PgAgencyAdminMembers: React.FC = () => {
                   return (
                     <tr ref={rowRef} className="hover:bg-gray-50/50 transition-colors">
                       <td className="py-3 px-4">
-                        <div className="flex items-center gap-3">
-                          <div className="w-7 h-7 rounded-full bg-[#051D35]/5 border border-[#051D35]/15 flex items-center justify-center font-semibold text-xs text-[#051D35] uppercase">
+                        <div className="flex items-center gap-2.5 max-w-[240px]">
+                          <div className="w-6 h-6 rounded-full bg-[#051D35]/5 border border-[#051D35]/15 flex items-center justify-center font-semibold text-[11px] text-[#051D35] uppercase shrink-0">
                             {(m.name || m.email || "?").charAt(0)}
                           </div>
-                          <div>
-                            <div className="font-medium text-gray-900 flex items-center gap-1.5">
-                              <span>{m.name}</span>
+                          <div className="min-w-0">
+                            <div className="font-normal text-gray-900 flex items-center gap-1.5">
+                              <span
+                                className={isPending ? "truncate" : "table-cell-clamp"}
+                                title={m.name}
+                              >
+                                {m.name}
+                              </span>
                               {isSelf && (
-                                <span className="text-[10px] px-1.5 py-0.5 rounded bg-gray-100 text-gray-600">
+                                <span className="text-[10px] px-1.5 py-0.5 rounded bg-gray-100 text-gray-600 shrink-0">
                                   Tu
                                 </span>
                               )}
                             </div>
                             {isPending && (
-                              <div className="text-[10px] text-amber-700 flex items-center gap-1 mt-0.5">
-                                <Mail size={10} />
-                                <span>Acces activ automat la conectarea cu Google</span>
+                              <div className="text-[10px] text-amber-700 flex items-center gap-1 mt-0.5 truncate">
+                                <Mail size={10} className="shrink-0" />
+                                <span className="truncate">Acces activ automat la conectarea cu Google</span>
                               </div>
                             )}
                           </div>
                         </div>
                       </td>
                       <td className="py-3 px-4 font-sans font-normal text-[11px] text-gray-600">
-                        {m.email}
+                        <div className="table-cell-clamp max-w-[220px]" title={m.email}>
+                          {m.email}
+                        </div>
                       </td>
-                      <td className="py-3 px-4">
+                      <td className="py-3 px-4 whitespace-nowrap w-[1%]">
                         <span
                           className={`inline-flex items-center gap-1 px-2 py-1 leading-none rounded text-[10px] font-normal ${
                             m.role === "agency_owner"
@@ -378,11 +421,11 @@ export const PgAgencyAdminMembers: React.FC = () => {
                               : "bg-gray-100 text-gray-700 border border-gray-200"
                           }`}
                         >
-                          <Shield size={10} />
+                          <Shield size={10} className="shrink-0" />
                           <span>{ROLE_LABELS[m.role] || m.role.replace("_", " ")}</span>
                         </span>
                       </td>
-                      <td className="py-3 px-4">
+                      <td className="py-3 px-4 whitespace-nowrap w-[1%]">
                         <span
                           className={`inline-flex items-center gap-1.5 text-[11px] font-normal ${
                             m.status === "active"
@@ -392,11 +435,11 @@ export const PgAgencyAdminMembers: React.FC = () => {
                               : "text-red-600"
                           }`}
                         >
-                          <span className="w-2 h-2 rounded-full bg-current" />
+                          <span className="w-2 h-2 rounded-full bg-current shrink-0" />
                           <span>{STATUS_LABELS[m.status] || m.status}</span>
                         </span>
                       </td>
-                      <td className="py-3 px-4 text-right relative">
+                      <td className="py-3 px-4 text-right relative whitespace-nowrap w-[1%] table-cell-actions">
                         {isRowBusy ? (
                           <Loader2 size={14} className="inline animate-spin text-gray-400" />
                         ) : canManageRow ? (
@@ -490,7 +533,7 @@ export const PgAgencyAdminMembers: React.FC = () => {
 
         {/* Invite Modal */}
         {isInviteModalOpen && (
-          <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-[350] bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
             <div className="bg-white rounded-xl max-w-md w-full p-6 shadow-xl space-y-4 border border-gray-200 text-xs">
               <div>
                 <h3 className="font-title text-sm font-semibold text-gray-900">

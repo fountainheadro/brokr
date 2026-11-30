@@ -10,8 +10,7 @@ import {
   broadcastToFrontend,
   loadPersistedCallSession,
   updateSessionStatus,
-  CallStatus,
-} from "./sessionManager";
+} from "./svc_session-manager";
 import { ulawToPcm, pcmToUlaw, resample8To16, resample24To8 } from "./g711";
 import { GoogleGenAI, LiveServerMessage, Modality } from "@google/genai";
 import axios from "axios";

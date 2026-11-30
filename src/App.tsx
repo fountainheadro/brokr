@@ -1,4 +1,4 @@
-import React, { Component, Suspense, lazy } from "react";
+import React, { Component, Suspense } from "react";
 import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation } from "react-router-dom";
 import { NotificationManager } from "./components/NotificationManager";
 import { NotificationProvider } from "./components/NotificationProvider";
@@ -6,65 +6,10 @@ import { AuthProvider } from "./core/auth/ctx_auth";
 import { PublicShareTenantProvider, TenantProvider, useTenantContext } from "./core/tenancy/ctx_tenant";
 import { MolPreviewBanner } from "./ui/molecules/platform/mol_preview-banner";
 import { MolErrorRecoveryBanner } from "./ui/molecules/common/mol_error-recovery-banner";
+import { MolLoadingScreen } from "./ui/molecules/common/mol_loading-screen";
 import { useDataHubSyncState } from "./core/crm/hooks_crm-hub";
 import { clientDataHub } from "./core/crm/svc_client-data-hub";
-
-const RELOAD_GUARD_KEY = "brokr_lazy_chunk_reload_ts";
-
-function isDynamicImportError(err: unknown): boolean {
-  const msg = String((err as any)?.message || err || "");
-  return (
-    msg.includes("Failed to fetch dynamically imported module") ||
-    msg.includes("Importing a module script failed") ||
-    msg.includes("Loading chunk") ||
-    msg.includes("ChunkLoadError")
-  );
-}
-
-/**
- * Resilient React.lazy wrapper that retries transient dynamic import failures
- * (e.g. during dev server restarts or post-deploy chunk hash changes) before
- * performing a single guarded page refresh.
- */
-function lazyWithRetry<T extends React.ComponentType<any>>(
-  factory: () => Promise<{ default: T }>,
-  retries = 3
-): React.LazyExoticComponent<T> {
-  return lazy(async () => {
-    let lastError: unknown;
-    const delays = [350, 800, 1500];
-
-    for (let attempt = 0; attempt <= retries; attempt++) {
-      try {
-        return await factory();
-      } catch (err) {
-        lastError = err;
-        if (!isDynamicImportError(err) || attempt === retries) {
-          break;
-        }
-        const waitMs = delays[Math.min(attempt, delays.length - 1)];
-        await new Promise((resolve) => window.setTimeout(resolve, waitMs));
-      }
-    }
-
-    // One-shot guarded reload when a stale module/chunk hash persists after retries
-    if (typeof window !== "undefined" && isDynamicImportError(lastError)) {
-      try {
-        const lastReload = Number(window.sessionStorage.getItem(RELOAD_GUARD_KEY) || "0");
-        const now = Date.now();
-        if (!lastReload || now - lastReload > 15_000) {
-          window.sessionStorage.setItem(RELOAD_GUARD_KEY, String(now));
-          window.location.reload();
-          return await new Promise<{ default: T }>(() => {});
-        }
-      } catch {
-        // Ignore sessionStorage restrictions
-      }
-    }
-
-    throw lastError;
-  });
-}
+import { lazyWithRetry } from "./utils/lazyWithRetry";
 
 // Route-level lazy loading with automatic retry for transient chunk/module fetch errors
 const Home = lazyWithRetry(() => import("./pages/Home").then((m) => ({ default: m.Home })));
@@ -89,15 +34,17 @@ const PgPlatformModules = lazyWithRetry(() => import("./pages/platform/pg_platfo
 const PgPlatformUsage = lazyWithRetry(() => import("./pages/platform/pg_platform-usage").then((m) => ({ default: m.PgPlatformUsage })));
 const PgPlatformBilling = lazyWithRetry(() => import("./pages/platform/pg_platform-billing").then((m) => ({ default: m.PgPlatformBilling })));
 const PgPlatformMigration = lazyWithRetry(() => import("./pages/platform/pg_platform-migration").then((m) => ({ default: m.PgPlatformMigration })));
-const PgPlatformAutomatizare = lazyWithRetry(() => import("./pages/platform/pg_platform-automatizare").then((m) => ({ default: m.PgPlatformAutomatizare })));
+const PgPlatformAutomation = lazyWithRetry(() => import("./pages/platform/pg_platform-automation").then((m) => ({ default: m.PgPlatformAutomation })));
 const PgPlatformAutoCrawl = lazyWithRetry(() => import("./pages/platform/pg_platform-auto-crawl").then((m) => ({ default: m.PgPlatformAutoCrawl })));
 const PgAgencyAdminBoundary = lazyWithRetry(() => import("./pages/platform/pg_agency-admin-boundary").then((m) => ({ default: m.PgAgencyAdminBoundary })));
-const PgAgencyAdminPiataImobiliara = lazyWithRetry(() => import("./pages/agency/pg_agency-admin-piata-imobiliara").then((m) => ({ default: m.PgAgencyAdminPiataImobiliara })));
+const PgAgencyAdminPropertyMarket = lazyWithRetry(() => import("./pages/agency/pg_agency-admin-property-market").then((m) => ({ default: m.PgAgencyAdminPropertyMarket })));
 const PgAgencyAdminSettings = lazyWithRetry(() => import("./pages/agency/pg_agency-admin-settings").then((m) => ({ default: m.PgAgencyAdminSettings })));
 const PgAgencyAdminMembers = lazyWithRetry(() => import("./pages/agency/pg_agency-admin-members").then((m) => ({ default: m.PgAgencyAdminMembers })));
 const PgAgencyAdminSubscription = lazyWithRetry(() => import("./pages/agency/pg_agency-admin-subscription").then((m) => ({ default: m.PgAgencyAdminSubscription })));
 const PgAgencyAdminAiConfig = lazyWithRetry(() => import("./pages/agency/pg_agency-admin-ai-config").then((m) => ({ default: m.PgAgencyAdminAiConfig })));
-const PgAgencyAdminAutomatizare = lazyWithRetry(() => import("./pages/agency/pg_agency-admin-automatizare").then((m) => ({ default: m.PgAgencyAdminAutomatizare })));
+const PgAgencyAdminAutomation = lazyWithRetry(() => import("./pages/agency/pg_agency-admin-automation").then((m) => ({ default: m.PgAgencyAdminAutomation })));
+const PgAgencyAdminContracts = lazyWithRetry(() => import("./pages/agency/pg_agency-admin-contracts").then((m) => ({ default: m.PgAgencyAdminContracts })));
+const PublicContractSignPage = lazyWithRetry(() => import("./pages/PublicContractSignPage").then((m) => ({ default: m.PublicContractSignPage })));
 
 interface RouteErrorBoundaryState {
   hasError: boolean;
@@ -138,14 +85,8 @@ class RouteErrorBoundary extends Component<{ children: React.ReactNode }, RouteE
   }
 }
 
-// Loading fallback atom matching Brokr design tokens
 const RouteLoadingFallback = () => (
-  <div className="w-screen h-screen flex flex-col items-center justify-center bg-gray-50 select-none">
-    <div className="w-8 h-8 border-3 border-[#051D35]/15 border-t-[#BE9662] rounded-full animate-spin mb-3" />
-    <span className="text-xs font-semibold text-gray-500 tracking-wide font-sans">
-      Se încarcă spațiul de lucru...
-    </span>
-  </div>
+  <MolLoadingScreen message="Se încarcă spațiul de lucru..." backgroundClassName="bg-gray-50" />
 );
 
 const HomeRouteShell = () => {
@@ -189,18 +130,34 @@ const DataHubStatusBanner: React.FC = () => {
 };
 
 const PublicShareLoadingFallback = () => (
-  <div className="w-screen h-screen flex flex-col items-center justify-center bg-[#F8FAFC] select-none">
-    <div className="w-8 h-8 border-3 border-[#051D35]/15 border-t-[#BE9662] rounded-full animate-spin mb-3" />
-    <span className="text-xs font-semibold text-gray-500 tracking-wide font-sans">
-      Se încarcă proprietatea...
-    </span>
-  </div>
+  <MolLoadingScreen message="Se încarcă proprietatea..." backgroundClassName="bg-[#F8FAFC]" />
 );
 
 const AppShellRouter: React.FC = () => {
   const location = useLocation();
   const isPublicShareRoute =
     location.pathname.startsWith("/share/") || location.pathname.startsWith("/p/");
+  const isPublicContractSignRoute = location.pathname.startsWith("/semnare/");
+
+  // Fast path: public unauthenticated electronic contract signing route (/semnare/:token)
+  if (isPublicContractSignRoute) {
+    return (
+      <RouteErrorBoundary>
+        <Suspense
+          fallback={
+            <MolLoadingScreen
+              message="Se încarcă contractul pentru semnare..."
+              backgroundClassName="bg-gray-50"
+            />
+          }
+        >
+          <Routes>
+            <Route path="/semnare/:token" element={<PublicContractSignPage />} />
+          </Routes>
+        </Suspense>
+      </RouteErrorBoundary>
+    );
+  }
 
   // Fast path: external shared property links bypass AuthProvider, TenantProvider (/api/tenant/resolve),
   // NotificationProvider, and CRM sync banners so SSR-hydrated data and prefetched mosaic images paint immediately.
@@ -231,7 +188,7 @@ const AppShellRouter: React.FC = () => {
                 <Route element={<HomeRouteShell />}>
                   <Route path="/" element={null} />
                   <Route path="/leads/:id" element={null} />
-                  <Route path="/cereri/:id" element={null} />
+                  <Route path="/proprietati/:id" element={null} />
                 </Route>
                 <Route path="/calendar" element={<Navigate to="/?calendar=true" replace />} />
                 <Route path="/share/:id" element={<SharedProperty />} />
@@ -258,17 +215,18 @@ const AppShellRouter: React.FC = () => {
                 <Route path="/platform/usage" element={<PgPlatformUsage />} />
                 <Route path="/platform/billing" element={<PgPlatformBilling />} />
                 <Route path="/platform/migration" element={<PgPlatformMigration />} />
-                <Route path="/platform/automatizare" element={<PgPlatformAutomatizare />} />
+                <Route path="/platform/automatizare" element={<PgPlatformAutomation />} />
                 <Route path="/platform/auto-crawl" element={<PgPlatformAutoCrawl />} />
 
                 {/* Agency Administration Boundaries */}
                 <Route path="/agency/admin" element={<PgAgencyAdminBoundary />} />
-                <Route path="/agency/admin/piata-imobiliara" element={<PgAgencyAdminPiataImobiliara />} />
+                <Route path="/agency/admin/piata-imobiliara" element={<PgAgencyAdminPropertyMarket />} />
                 <Route path="/agency/admin/settings" element={<PgAgencyAdminSettings />} />
                 <Route path="/agency/admin/members" element={<PgAgencyAdminMembers />} />
                 <Route path="/agency/admin/subscription" element={<PgAgencyAdminSubscription />} />
                 <Route path="/agency/admin/ai-config" element={<PgAgencyAdminAiConfig />} />
-                <Route path="/agency/admin/automatizare" element={<PgAgencyAdminAutomatizare />} />
+                <Route path="/agency/admin/automatizare" element={<PgAgencyAdminAutomation />} />
+                <Route path="/agency/admin/contracte-electronice" element={<PgAgencyAdminContracts />} />
               </Routes>
             </Suspense>
           </RouteErrorBoundary>

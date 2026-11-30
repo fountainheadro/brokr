@@ -89,11 +89,9 @@ export const OlxLeadDrawer: React.FC<OlxLeadDrawerProps> = ({
     pageContext || (isAutoScan ? "autoScan" : "Lead-uri");
   const drawerTitle = isAutoScan
     ? "Scanare Automată OLX.ro"
-    : resolvedContext === "Cereri"
-      ? "Filtrare Cereri"
-      : resolvedContext === "Proprietati"
-        ? "Filtrare Proprietăți"
-        : "Filtrare Lead-uri";
+    : resolvedContext === "Proprietati"
+      ? "Filtrare Proprietăți"
+      : "Filtrare Lead-uri";
 
   const lastIdx = OLX_MAX_AGE_STEPS.length - 1;
   const rawMinIdx = OLX_MAX_AGE_STEPS.findIndex((s) => s.hours === minAdAgeHours);

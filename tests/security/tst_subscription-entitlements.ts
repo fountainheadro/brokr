@@ -1,12 +1,9 @@
 import { PlanService } from "../../src/core/subscription/svc_plan";
-import { ModuleCatalogService } from "../../src/core/subscription/svc_module";
 import { SubscriptionService } from "../../src/core/subscription/svc_subscription";
 import { QuotaService } from "../../src/core/subscription/svc_quota";
 import { BillingManager } from "../../src/core/subscription/svc_billing-manager";
 import { PlanRepository } from "../../src/core/subscription/repo_plan";
 import { SubscriptionRepository } from "../../src/core/subscription/repo_subscription";
-import { PlatformAdminService } from "../../src/core/platform/svc_platform-admin";
-import { TenantMembershipService } from "../../src/core/tenancy/svc_tenant-membership";
 import { QuotaExceededError } from "../../src/core/errors/app_error";
 
 console.log("========================================================");
@@ -35,7 +32,7 @@ async function runTestSuite() {
 
   // TEST 1: Plan creation, retrieval, and status updates
   try {
-    const newPlan = PlanService.createPlan({
+    PlanService.createPlan({
       id: "plan_test_custom",
       displayName: "Custom Test Plan",
       priceMonthly: 150,

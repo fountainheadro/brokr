@@ -55,8 +55,8 @@ interface CachedPropertyEntry {
   scope: string;
 }
 
-const DEFAULT_TTL_MS = 3 * 60 * 1000; // 3 minutes for found properties
-const NEGATIVE_TTL_MS = 15 * 1000; // 15 seconds for genuine 404s (never caches 429/5xx errors)
+const DEFAULT_TTL_MS = 5 * 1000; // 5 seconds burst coalescing (ensures cross-instance CRM edits appear immediately)
+const NEGATIVE_TTL_MS = 5 * 1000; // 5 seconds for genuine 404s (never caches 429/5xx errors)
 const MAX_ENTRIES = 500;
 
 function normalizeIdToken(raw: unknown): string {

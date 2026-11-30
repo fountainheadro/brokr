@@ -13,7 +13,9 @@ import {
   ChevronUp,
   FileEdit,
 } from "lucide-react";
-import { leadsService } from "../services/leadsService";
+import { leadsService, type Lead } from "../services/leadsService";
+import { contactsService, type Contact } from "../services/contactsService";
+import type { StaffMember } from "../services/staffService";
 import { notificationsService } from "../services/notificationsService";
 import toast from "react-hot-toast";
 import {
@@ -21,7 +23,13 @@ import {
   createInitialPropertyCriteriaState,
   buildLeadPayloadFromCriteria,
   type PropertyCriteriaFormState,
+  type SelectedStaffItem,
 } from "./PropertyCriteriaAccordionForm";
+import { getStaffDisplayCode, findExistingContactByPhone } from "./EntityTagPickers";
+import {
+  buildContactPayloadFromManualData,
+  formatManualContactFullName,
+} from "./ManualContactFields";
 import {
   importPropertyFromCrawl,
   buildImportBookmarkletCode,
@@ -32,27 +40,114 @@ interface AddLeadModalProps {
   isOpen: boolean;
   onClose: () => void;
   propertyOnly?: boolean;
+  showTypeTabs?: boolean;
+  defaultLeadRole?: "Chirias" | "Cumparator";
+  defaultPropertyTx?: "Închiriere" | "Vânzare";
+  actionLabel?: string;
+  contacts?: Contact[];
+  staffMembers?: StaffMember[];
+  properties?: Lead[];
+  currentUser?: {
+    uid?: string;
+    email?: string;
+    displayName?: string;
+  } | null;
+}
+
+function resolveCurrentUserAsAgent(
+  currentUser: AddLeadModalProps["currentUser"],
+  staffMembers: StaffMember[]
+): SelectedStaffItem | null {
+  if (!currentUser) return null;
+  const userEmail = (currentUser.email || "").trim().toLowerCase();
+  const userName = (currentUser.displayName || "").trim().toLowerCase();
+
+  if (userEmail || userName) {
+    const matchedIdx = staffMembers.findIndex((m) => {
+      const mEmail = (m.email || "").trim().toLowerCase();
+      const mName = (m.name || "").trim().toLowerCase();
+      return (
+        (Boolean(userEmail) && Boolean(mEmail) && mEmail === userEmail) ||
+        (Boolean(userName) && Boolean(mName) && mName === userName)
+      );
+    });
+    if (matchedIdx >= 0) {
+      const m = staffMembers[matchedIdx];
+      return {
+        id: m.id || "",
+        code: getStaffDisplayCode(m, matchedIdx),
+        name: (m.name || currentUser.displayName || currentUser.email || "Agent").trim(),
+        role: m.role,
+        phone: m.phone,
+        email: m.email || currentUser.email,
+      };
+    }
+  }
+
+  const fallbackName = (currentUser.displayName || currentUser.email || "").trim();
+  if (!fallbackName) return null;
+  return {
+    id: currentUser.uid || "",
+    code: "",
+    name: fallbackName,
+    email: currentUser.email || "",
+  };
 }
 
 export const AddLeadModal: React.FC<AddLeadModalProps> = ({
   isOpen,
   onClose,
   propertyOnly = false,
+  showTypeTabs = false,
+  defaultLeadRole = "Chirias",
+  defaultPropertyTx = "Închiriere",
+  actionLabel,
+  contacts = [],
+  staffMembers = [],
+  properties = [],
+  currentUser = null,
 }) => {
   const [url, setUrl] = useState("");
   const [pastedHtml, setPastedHtml] = useState("");
   const [showHtmlFallback, setShowHtmlFallback] = useState(false);
   const [wasBlocked, setWasBlocked] = useState(false);
-  const [leadRole, setLeadRole] = useState<"Proprietar" | "Chirias" | "Cumparator">("Proprietar");
+  const [leadRole, setLeadRole] = useState<"Chirias" | "Cumparator">(defaultLeadRole);
   const [propertyInputMode, setPropertyInputMode] = useState<"url" | "manual">("url");
-  const [manualPropertyTx, setManualPropertyTx] = useState<"Închiriere" | "Vânzare">("Închiriere");
-  const [formState, setFormState] = useState<PropertyCriteriaFormState>(() =>
-    createInitialPropertyCriteriaState()
+  const [manualPropertyTx, setManualPropertyTx] = useState<"Închiriere" | "Vânzare">(defaultPropertyTx);
+  const defaultAgent = useMemo(
+    () => resolveCurrentUserAsAgent(currentUser, staffMembers),
+    [currentUser, staffMembers]
   );
+  const [formState, setFormState] = useState<PropertyCriteriaFormState>(() => ({
+    ...createInitialPropertyCriteriaState(),
+    selectedAgent: resolveCurrentUserAsAgent(currentUser, staffMembers),
+  }));
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState("");
   const bookmarkletRef = useRef<HTMLAnchorElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      setLeadRole(defaultLeadRole);
+      setManualPropertyTx(defaultPropertyTx);
+      setFormState((prev) => {
+        if (!defaultAgent) return prev;
+        if (!prev.selectedAgent) {
+          return { ...prev, selectedAgent: defaultAgent };
+        }
+        if (
+          !prev.selectedAgent.code &&
+          defaultAgent.code &&
+          prev.selectedAgent.email &&
+          prev.selectedAgent.email.toLowerCase() === (defaultAgent.email || "").toLowerCase()
+        ) {
+          return { ...prev, selectedAgent: defaultAgent };
+        }
+        return prev;
+      });
+    }
+  }, [isOpen, defaultLeadRole, defaultPropertyTx, defaultAgent]);
 
   const bookmarkletCode = useMemo(() => {
     const origin =
@@ -64,13 +159,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
     if (bookmarkletRef.current) {
       bookmarkletRef.current.setAttribute("href", bookmarkletCode);
     }
-  }, [bookmarkletCode, isOpen, leadRole, propertyInputMode]);
-
-  useEffect(() => {
-    if (isOpen && propertyOnly && leadRole !== "Proprietar") {
-      setLeadRole("Proprietar");
-    }
-  }, [isOpen, propertyOnly, leadRole]);
+  }, [bookmarkletCode, isOpen, leadRole, manualPropertyTx, propertyInputMode]);
 
   useEffect(() => {
     if (isOpen) {
@@ -79,12 +168,24 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
       }, 150);
       return () => clearTimeout(timer);
     }
-  }, [isOpen, leadRole, propertyInputMode]);
+  }, [isOpen, leadRole, manualPropertyTx, propertyInputMode]);
 
-  const effectiveLeadRole = propertyOnly ? "Proprietar" : leadRole;
+  const effectiveLeadRole: "Proprietar" | "Chirias" | "Cumparator" = propertyOnly
+    ? "Proprietar"
+    : showTypeTabs
+      ? leadRole
+      : defaultLeadRole;
   const isManualProperty = effectiveLeadRole === "Proprietar" && propertyInputMode === "manual";
   const manualAccordionRole: "Chirias" | "Cumparator" =
     manualPropertyTx === "Închiriere" ? "Chirias" : "Cumparator";
+
+  const resolvedActionLabel =
+    actionLabel ||
+    (propertyOnly
+      ? "Adaugă Proprietate"
+      : effectiveLeadRole === "Cumparator"
+        ? "Adaugă Lead Cumpărare"
+        : "Adaugă Lead Închiriere");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -142,59 +243,222 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
       return;
     }
 
-    if (!formState.clientName.trim() || !formState.clientPhone.trim()) {
+    const hasSelectedContacts =
+      formState.selectedContacts.length > 0 ||
+      Boolean(formState.selectedContactId || formState.selectedContactCode);
+    const rolePersonGenitive = isManualProperty
+      ? "proprietarului"
+      : effectiveLeadRole === "Cumparator"
+        ? "cumpărătorului"
+        : "chiriașului";
+    const rolePersonNoun = isManualProperty
+      ? "un proprietar"
+      : effectiveLeadRole === "Cumparator"
+        ? "un cumpărător"
+        : "un chiriaș";
+
+    if (!hasSelectedContacts && !formState.manualContactMode) {
       toast.error(
-        isManualProperty
-          ? "Numele proprietarului și telefonul sunt obligatorii."
-          : "Numele clientului și telefonul sunt obligatorii."
+        `Selectează ${rolePersonNoun} din listă sau treci pe tab-ul «Introducere manuală».`
       );
       return;
     }
 
+    if (!hasSelectedContacts && formState.manualContactMode) {
+      if (isManualProperty && formState.manualContact.personType === "fizica") {
+        const manualOwners =
+          formState.manualContacts && formState.manualContacts.length > 0
+            ? formState.manualContacts
+            : [formState.manualContact];
+        for (let i = 0; i < manualOwners.length; i++) {
+          const owner = manualOwners[i];
+          const suffix = manualOwners.length > 1 ? ` (${i + 1})` : "";
+          if (!owner.lastName.trim() || !owner.firstName.trim()) {
+            toast.error(`Numele și prenumele ${rolePersonGenitive}${suffix} sunt obligatorii.`);
+            return;
+          }
+          if (!owner.phone.trim()) {
+            toast.error(`Telefonul ${rolePersonGenitive}${suffix} este obligatoriu.`);
+            return;
+          }
+        }
+      } else if (formState.manualContact.personType === "juridica") {
+        if (!formState.manualContact.denumire.trim()) {
+          toast.error(`Denumirea ${rolePersonGenitive} este obligatorie.`);
+          return;
+        }
+        if (!formState.manualContact.phone.trim()) {
+          toast.error(`Telefonul ${rolePersonGenitive} este obligatoriu.`);
+          return;
+        }
+      } else {
+        if (
+          !formState.manualContact.lastName.trim() ||
+          !formState.manualContact.firstName.trim()
+        ) {
+          toast.error(`Numele și prenumele ${rolePersonGenitive} sunt obligatorii.`);
+          return;
+        }
+        if (!formState.manualContact.phone.trim()) {
+          toast.error(`Telefonul ${rolePersonGenitive} este obligatoriu.`);
+          return;
+        }
+      }
+
+      const entriesToCheck =
+        isManualProperty && formState.manualContact.personType === "fizica"
+          ? formState.manualContacts && formState.manualContacts.length > 0
+            ? formState.manualContacts
+            : [formState.manualContact]
+          : [formState.manualContact];
+      for (const entry of entriesToCheck) {
+        const existingMatch = findExistingContactByPhone(contacts, entry.phone);
+        if (existingMatch) {
+          toast.error(
+            `Există deja un contact cu acest număr de telefon (${existingMatch.item.name}). Folosește sau editează contactul existent.`
+          );
+          return;
+        }
+      }
+    } else if (
+      !hasSelectedContacts &&
+      (!formState.clientName.trim() || !formState.clientPhone.trim())
+    ) {
+      toast.error(`Numele ${rolePersonGenitive} și telefonul sunt obligatorii.`);
+      return;
+    }
+
+    const linkSelectedContactsToRecord = async (
+      contactDocIdsToLink: string[],
+      createdRef?: string
+    ) => {
+      if (!createdRef) return;
+      for (const docId of contactDocIdsToLink) {
+        const matched = contacts.find((c) => c.id === docId);
+        if (!matched || !matched.propertyId) {
+          await contactsService.updateContact(docId, {
+            propertyId: createdRef,
+          });
+        }
+      }
+    };
+
     setLoading(true);
     try {
+      let effectiveFormState = formState;
+      const contactDocIdsToLink: string[] = [];
+
+      if (!hasSelectedContacts && formState.manualContactMode) {
+        const manualContactType = isManualProperty
+          ? "Owner"
+          : effectiveLeadRole === "Cumparator"
+            ? "Buyer"
+            : "Renter";
+        const entriesToCreate =
+          isManualProperty && formState.manualContact.personType === "fizica"
+            ? formState.manualContacts && formState.manualContacts.length > 0
+              ? formState.manualContacts
+              : [formState.manualContact]
+            : [formState.manualContact];
+
+        const createdItems: Array<{ id: string; code: string; name: string; phone: string }> = [];
+        for (const entry of entriesToCreate) {
+          const createdContact = await contactsService.addContact(
+            buildContactPayloadFromManualData(entry, {
+              type: manualContactType,
+              propertyId: "",
+            })
+          );
+          const createdFullName = formatManualContactFullName(entry);
+          const createdItem = {
+            id: createdContact.id || "",
+            code: createdContact.contactId || "",
+            name: createdFullName,
+            phone: entry.phone.trim(),
+          };
+          if (createdItem.id) {
+            contactDocIdsToLink.push(createdItem.id);
+          }
+          createdItems.push(createdItem);
+        }
+
+        const primaryItem = createdItems[0];
+        effectiveFormState = {
+          ...formState,
+          clientName: createdItems.map((c) => c.name).filter(Boolean).join(", "),
+          clientPhone: createdItems.map((c) => c.phone).filter(Boolean).join(", "),
+          selectedContacts: createdItems,
+          selectedContactId: primaryItem?.id || "",
+          selectedContactCode: primaryItem?.code || "",
+          selectedContactName: primaryItem?.name || "",
+        };
+      } else {
+        for (const item of formState.selectedContacts) {
+          if (item.id) contactDocIdsToLink.push(item.id);
+        }
+        if (contactDocIdsToLink.length === 0 && formState.selectedContactId) {
+          contactDocIdsToLink.push(formState.selectedContactId);
+        }
+      }
+
       if (isManualProperty) {
         const payload = buildLeadPayloadFromCriteria({
-          state: formState,
+          state: effectiveFormState,
           role: manualAccordionRole,
           mode: "property",
-          status: propertyOnly ? "Noua" : "ListaMea",
+          status: "Disponibile",
         });
 
         const created = await leadsService.addLead(payload);
+        await linkSelectedContactsToRecord(
+          contactDocIdsToLink,
+          created?.propertyId || created?.id
+        );
 
         await notificationsService.addNotification({
           title: "Proprietate Nouă Adăugată Manual",
-          message: `${created?.title || payload.title} (${payload.price}) a fost înregistrată.`,
+          message: `${created?.title || payload.title} (${payload.price}) a fost înregistrată în Disponibile.`,
           type: "lead",
         });
 
-        toast.success("Proprietatea a fost adăugată cu succes!");
+        toast.success("Proprietatea a fost adăugată în Disponibile!");
       } else {
         const activeRole: "Chirias" | "Cumparator" =
           effectiveLeadRole === "Cumparator" ? "Cumparator" : "Chirias";
         const payload = buildLeadPayloadFromCriteria({
-          state: formState,
+          state: effectiveFormState,
           role: activeRole,
           mode: "lead",
-          status: "ListaMea",
+          status: "Nou",
         });
 
-        await leadsService.addLead(payload);
+        const createdLead = await leadsService.addLead(payload);
+        await linkSelectedContactsToRecord(
+          contactDocIdsToLink,
+          createdLead?.propertyId || createdLead?.id
+        );
+
+        const displayClientNames =
+          effectiveFormState.selectedContacts.length > 0
+            ? effectiveFormState.selectedContacts.map((c) => c.name).join(", ")
+            : effectiveFormState.clientName.trim();
 
         await notificationsService.addNotification({
           title:
             activeRole === "Chirias"
               ? "Chiriaș Nou Înregistrat"
               : "Cumpărător Nou Înregistrat",
-          message: `${formState.clientName.trim()} caută ${payload.categoria} (${payload.transactionType === "Vânzare" ? "cumpărare" : "închiriere"}) în ${payload.zone}.`,
+          message: `${displayClientNames} caută ${payload.categoria} (${payload.transactionType === "Vânzare" ? "cumpărare" : "închiriere"}) în ${payload.zone}.`,
           type: "lead",
         });
 
         toast.success("Înregistrarea a fost salvată cu succes!");
       }
 
-      setFormState(createInitialPropertyCriteriaState());
+      setFormState({
+        ...createInitialPropertyCriteriaState(),
+        selectedAgent: defaultAgent,
+      });
       onClose();
     } catch (err: any) {
       console.error("Eroare la salvare:", err);
@@ -232,13 +496,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                   <Building2 size={14} />
                 </span>
                 <h3 className="text-[13px] font-semibold text-[#051D35] truncate">
-                  {propertyOnly
-                    ? "Adaugă Proprietate"
-                    : effectiveLeadRole === "Proprietar"
-                      ? "Adaugă Imobil / Proprietar"
-                      : effectiveLeadRole === "Chirias"
-                        ? "Adaugă Chiriaș Nou"
-                        : "Adaugă Cumpărător Nou"}
+                  {resolvedActionLabel}
                 </h3>
               </div>
               <button
@@ -251,34 +509,57 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
               </button>
             </div>
 
-            {/* Horizontal Tabs right under the header (hidden on Proprietăți page) */}
-            {!propertyOnly && (
+            {/* Horizontal Tabs right under the header — shown ONLY on parent Lead-uri / Proprietăți pages */}
+            {showTypeTabs && (
               <div className="h-10 border-b border-gray-200 bg-white flex items-stretch shrink-0 overflow-x-auto no-scrollbar">
                 <div className="flex items-stretch h-full divide-x divide-gray-100 border-r border-gray-100 font-sans">
-                  {(
-                    [
-                      { id: "Proprietar", label: "Proprietate" },
-                      { id: "Chirias", label: "Chiriaș" },
-                      { id: "Cumparator", label: "Cumpărător" },
-                    ] as const
-                  ).map((tab) => {
-                    const isActive = effectiveLeadRole === tab.id;
-                    return (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        disabled={loading}
-                        onClick={() => setLeadRole(tab.id)}
-                        className={`h-full px-4 rounded-none bg-transparent flex items-center justify-center whitespace-nowrap transition-colors cursor-pointer select-none font-sans text-[13px] border-b-4 disabled:opacity-60 ${
-                          isActive
-                            ? "text-gray-900 font-semibold border-b-[#BE9662]"
-                            : "text-gray-600 font-medium hover:text-gray-900 border-b-transparent"
-                        }`}
-                      >
-                        {tab.label}
-                      </button>
-                    );
-                  })}
+                  {propertyOnly
+                    ? (
+                        [
+                          { id: "Închiriere", label: "Închiriere" },
+                          { id: "Vânzare", label: "Vânzare" },
+                        ] as const
+                      ).map((tab) => {
+                        const isActive = manualPropertyTx === tab.id;
+                        return (
+                          <button
+                            key={tab.id}
+                            type="button"
+                            disabled={loading}
+                            onClick={() => setManualPropertyTx(tab.id)}
+                            className={`h-full px-4 rounded-none bg-transparent flex items-center justify-center whitespace-nowrap transition-colors cursor-pointer select-none font-sans text-[13px] border-b-4 disabled:opacity-60 ${
+                              isActive
+                                ? "text-gray-900 font-semibold border-b-[#BE9662]"
+                                : "text-gray-600 font-medium hover:text-gray-900 border-b-transparent"
+                            }`}
+                          >
+                            {tab.label}
+                          </button>
+                        );
+                      })
+                    : (
+                        [
+                          { id: "Chirias", label: "Închiriere (Chiriaș)" },
+                          { id: "Cumparator", label: "Cumpărare (Cumpărător)" },
+                        ] as const
+                      ).map((tab) => {
+                        const isActive = effectiveLeadRole === tab.id;
+                        return (
+                          <button
+                            key={tab.id}
+                            type="button"
+                            disabled={loading}
+                            onClick={() => setLeadRole(tab.id)}
+                            className={`h-full px-4 rounded-none bg-transparent flex items-center justify-center whitespace-nowrap transition-colors cursor-pointer select-none font-sans text-[13px] border-b-4 disabled:opacity-60 ${
+                              isActive
+                                ? "text-gray-900 font-semibold border-b-[#BE9662]"
+                                : "text-gray-600 font-medium hover:text-gray-900 border-b-transparent"
+                            }`}
+                          >
+                            {tab.label}
+                          </button>
+                        );
+                      })}
                 </div>
               </div>
             )}
@@ -433,7 +714,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                                   />
                                   {pastedHtml.trim().length > 0 && (
                                     <p className="text-[10px] text-emerald-700 font-medium">
-                                      Sursă HTML pregătită ({Math.round(pastedHtml.length / 1024)} KB) — apasă „Adaugă Proprietate”.
+                                      Sursă HTML pregătită ({Math.round(pastedHtml.length / 1024)} KB) — apasă „{resolvedActionLabel}”.
                                     </p>
                                   )}
                                 </div>
@@ -452,43 +733,17 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                           )}
                         </>
                       ) : (
-                        <>
-                          {/* Tip tranzacție selector for manual property insertion */}
-                          <div>
-                            <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                              Tip tranzacție
-                            </label>
-                            <div className="grid grid-cols-2 gap-1 bg-gray-100 p-1 rounded-lg">
-                              {(["Închiriere", "Vânzare"] as const).map((tx) => {
-                                const isActive = manualPropertyTx === tx;
-                                return (
-                                  <button
-                                    key={tx}
-                                    type="button"
-                                    disabled={loading}
-                                    onClick={() => setManualPropertyTx(tx)}
-                                    className={`h-7 px-2 text-[11px] font-semibold rounded-md transition-all cursor-pointer disabled:opacity-60 ${
-                                      isActive
-                                        ? "bg-[#051D35] text-white shadow-xs"
-                                        : "text-gray-600 hover:text-[#051D35] hover:bg-white/70"
-                                    }`}
-                                  >
-                                    {tx}
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          </div>
-
-                          <PropertyCriteriaAccordionForm
-                            role={manualAccordionRole}
-                            mode="property"
-                            state={formState}
-                            onChange={setFormState}
-                            disabled={loading}
-                            firstInputRef={inputRef}
-                          />
-                        </>
+                        <PropertyCriteriaAccordionForm
+                          role={manualAccordionRole}
+                          mode="property"
+                          state={formState}
+                          onChange={setFormState}
+                          contacts={contacts}
+                          staffMembers={staffMembers}
+                          properties={properties}
+                          disabled={loading}
+                          firstInputRef={inputRef}
+                        />
                       )}
                     </>
                   ) : (
@@ -497,6 +752,9 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                       mode="lead"
                       state={formState}
                       onChange={setFormState}
+                      contacts={contacts}
+                      staffMembers={staffMembers}
+                      properties={properties}
                       disabled={loading}
                       firstInputRef={inputRef}
                     />
@@ -532,15 +790,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                   ) : (
                     <>
                       <Plus size={14} className="text-[#BE9662]" />
-                      <span>
-                        {propertyOnly || isManualProperty
-                          ? "Adaugă Proprietate"
-                          : effectiveLeadRole === "Proprietar"
-                            ? "Adaugă Proprietar"
-                            : effectiveLeadRole === "Chirias"
-                              ? "Adaugă Chiriaș"
-                              : "Adaugă Cumpărător"}
-                      </span>
+                      <span>{resolvedActionLabel}</span>
                     </>
                   )}
                 </button>
