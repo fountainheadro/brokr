@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { 
   Bell, Check, Sparkles, AlertTriangle, 
   Info, Copy, Play, X, CheckSquare, Volume2, VolumeX 
@@ -49,6 +49,8 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const [notificationsList, setNotificationsList] = useState<Notification[]>([]);
   const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
   const [inAppToasts, setInAppToasts] = useState<Array<{ id: string; title: string; body: string }>>([]);
+  const swRegistrationRef = useRef<ServiceWorkerRegistration | null>(null);
+  const unsubOnMessageRef = useRef<(() => void) | null>(null);
 
   const openSettings = () => setIsSettingsOpen(true);
   const closeSettings = () => setIsSettingsOpen(false);
@@ -190,40 +192,57 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
       return;
     }
 
+    let cancelled = false;
+
     const registerSWAndFCM = async () => {
       try {
-        await navigator.serviceWorker.register('/firebase-messaging-sw.js', {
-          scope: '/'
-        });
+        const registration = await nativeNotificationService.ensureMessagingServiceWorker();
+        if (cancelled) return;
+        swRegistrationRef.current = registration;
 
         // Fetch permissions and tokens
         const perm = nativeNotificationService.getNotificationPermission();
         setPermission(perm);
 
-        if (perm === 'granted') {
-          await initializeFCM();
+        if (perm === 'granted' && registration) {
+          await initializeFCM(registration);
         }
       } catch (err: any) {
-        console.error('[PWA Notification] SW Registration error:', err);
-        setRegistrationError(err.message || String(err));
+        if (cancelled) return;
+        console.warn('[PWA Notification] SW Registration unavailable:', err?.message || err);
+        setRegistrationError(err?.message || String(err));
       }
     };
 
-    registerSWAndFCM();
+    void registerSWAndFCM();
+
+    return () => {
+      cancelled = true;
+      if (unsubOnMessageRef.current) {
+        unsubOnMessageRef.current();
+        unsubOnMessageRef.current = null;
+      }
+    };
   }, []);
 
   // Fetch the FCM device registration token
-  const initializeFCM = async () => {
+  const initializeFCM = async (swRegistration?: ServiceWorkerRegistration | null) => {
     try {
       setRegistrationError(null);
-      const token = await nativeNotificationService.registerFCMToken();
+      const token = await nativeNotificationService.registerFCMToken(
+        swRegistration ?? swRegistrationRef.current
+      );
       if (token) {
         setFcmToken(token);
 
-        // Listen to Foreground Push streams
+        // Listen to Foreground Push streams (replace any prior listener cleanly)
         const messaging = await getFCM();
         if (messaging) {
-          onMessage(messaging, (payload) => {
+          if (unsubOnMessageRef.current) {
+            unsubOnMessageRef.current();
+            unsubOnMessageRef.current = null;
+          }
+          unsubOnMessageRef.current = onMessage(messaging, (payload) => {
             handleInboundNotification(
               payload.notification?.title || payload.data?.title || 'Alertă',
               payload.notification?.body || payload.data?.body || '',
@@ -233,8 +252,8 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
         }
       }
     } catch (err: any) {
-      console.error('[NotificationProvider] Failed to activate FCM stream:', err);
-      setRegistrationError(err.message || 'Eroare la obținerea tokenului de trimitere.');
+      console.warn('[NotificationProvider] Failed to activate FCM stream:', err?.message || err);
+      setRegistrationError(err?.message || 'Eroare la obținerea tokenului de trimitere.');
     }
   };
 

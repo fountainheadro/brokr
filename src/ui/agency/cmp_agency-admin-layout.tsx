@@ -11,7 +11,9 @@ import {
   FileSignature,
   ArrowLeft,
   ShieldCheck,
+  X,
 } from "lucide-react";
+import { toast, Toaster, ToastBar } from "react-hot-toast";
 import { useTenantContext } from "../../core/tenancy/ctx_tenant";
 import { OrgNavigationSidebar, NavGroup } from "../organisms/common/org_navigation-sidebar";
 
@@ -173,6 +175,70 @@ export const CmpAgencyAdminLayout: React.FC<AgencyAdminLayoutProps> = ({
         {/* Scrollable Main Area */}
         <main className="flex-1 overflow-y-auto p-6">{children}</main>
       </div>
+
+      <Toaster
+        position="bottom-right"
+        toastOptions={{
+          className: "font-sans",
+          style: {
+            padding: "10px 14px",
+            borderRadius: "8px",
+            fontSize: "12px",
+            fontWeight: "600",
+            boxShadow:
+              "0 4px 16px -2px rgba(5, 29, 53, 0.12), 0 2px 6px -1px rgba(5, 29, 53, 0.08)",
+            border: "1px solid #e5e7eb",
+            maxWidth: "420px",
+            background: "#ffffff",
+            color: "#051D35",
+          },
+          duration: 4000,
+          success: {
+            style: {
+              border: "1px solid rgba(16, 185, 129, 0.3)",
+              background: "#ffffff",
+              color: "#051D35",
+            },
+            iconTheme: {
+              primary: "#10b981",
+              secondary: "#ffffff",
+            },
+          },
+          error: {
+            style: {
+              border: "1px solid rgba(239, 68, 68, 0.3)",
+              background: "#ffffff",
+              color: "#051D35",
+            },
+            iconTheme: {
+              primary: "#ef4444",
+              secondary: "#ffffff",
+            },
+          },
+        }}
+      >
+        {(t) => (
+          <ToastBar toast={t}>
+            {({ icon, message }) => (
+              <div className="flex items-center gap-3 w-full">
+                {icon}
+                <div className="flex-1 text-xs font-normal text-gray-800 leading-snug">
+                  {message}
+                </div>
+                {t.type !== "loading" && (
+                  <button
+                    type="button"
+                    onClick={() => toast.dismiss(t.id)}
+                    className="w-6 h-6 rounded-md hover:bg-gray-100 flex items-center justify-center transition-colors text-gray-400 hover:text-gray-900 shrink-0 cursor-pointer"
+                  >
+                    <X size={14} />
+                  </button>
+                )}
+              </div>
+            )}
+          </ToastBar>
+        )}
+      </Toaster>
     </div>
   );
 };

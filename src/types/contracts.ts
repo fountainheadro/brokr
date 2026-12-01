@@ -35,6 +35,8 @@ export interface ContractPlaceholderFieldDef {
   inputType: ContractPlaceholderInputType;
   placeholder?: string;
   aliases?: string[];
+  /** Contract-level placeholder without signer slot number, e.g. [pret_proprietate] */
+  isGlobal?: boolean;
 }
 
 export interface RequestedSignerField {
@@ -55,8 +57,32 @@ export interface ParsedBracketPlaceholder {
   fieldKey: string;
   signerIndex: SignerSlotIndex;
   isSignature: boolean;
+  isGlobal?: boolean;
   def?: ContractPlaceholderFieldDef;
 }
+
+export const CONTRACT_GLOBAL_PLACEHOLDER_FIELDS: ContractPlaceholderFieldDef[] = [
+  {
+    key: "pret_proprietate",
+    label: "Preț proprietate",
+    group: "Date proprietate",
+    personTypes: ["fizica", "juridica"],
+    inputType: "text",
+    placeholder: "ex. 120.000 EUR",
+    aliases: ["price", "pret"],
+    isGlobal: true,
+  },
+  {
+    key: "adresa_proprietate",
+    label: "Adresă proprietate",
+    group: "Date proprietate",
+    personTypes: ["fizica", "juridica"],
+    inputType: "text",
+    placeholder: "ex. Str. Exemplu nr. 10, București",
+    aliases: ["adresa_imobil"],
+    isGlobal: true,
+  },
+];
 
 export const CONTRACT_PLACEHOLDER_FIELDS_PF: ContractPlaceholderFieldDef[] = [
   // Informații de bază
@@ -64,6 +90,15 @@ export const CONTRACT_PLACEHOLDER_FIELDS_PF: ContractPlaceholderFieldDef[] = [
   { key: "prenume", label: "Prenume", group: "Date de bază", personTypes: ["fizica"], inputType: "text", placeholder: "ex. Andrei", aliases: ["first_name", "firstname"] },
   { key: "telefon", label: "Telefon", group: "Date de bază", personTypes: ["fizica", "juridica"], inputType: "tel", placeholder: "07xx xxx xxx", aliases: ["phone"] },
   { key: "email", label: "Email", group: "Date de bază", personTypes: ["fizica", "juridica"], inputType: "email", placeholder: "ex. nume@exemplu.ro" },
+  {
+    key: "rezidenta",
+    label: "Rezidență",
+    group: "Date de bază",
+    personTypes: ["fizica"],
+    inputType: "text",
+    placeholder: "Str., nr., bl., sc., ap., localitate, județ",
+    aliases: ["adresa", "domiciliu", "rezidenta_completa"],
+  },
 
   // Document identitate
   { key: "cnp", label: "CNP", group: "Document identitate", personTypes: ["fizica"], inputType: "text", placeholder: "13 cifre" },
@@ -76,18 +111,20 @@ export const CONTRACT_PLACEHOLDER_FIELDS_PF: ContractPlaceholderFieldDef[] = [
   { key: "cetatenie", label: "Cetățenie", group: "Document identitate", personTypes: ["fizica"], inputType: "select_country" },
   { key: "data_nasterii", label: "Data naștere", group: "Document identitate", personTypes: ["fizica"], inputType: "date", aliases: ["data_nastere"] },
   { key: "locul_nasterii", label: "Locul nașterii", group: "Document identitate", personTypes: ["fizica"], inputType: "text", placeholder: "ex. București" },
+];
 
-  // Adresă
-  { key: "tara", label: "Țară", group: "Adresă", personTypes: ["fizica"], inputType: "select_country" },
-  { key: "judet", label: "Județ", group: "Adresă", personTypes: ["fizica"], inputType: "select_county" },
-  { key: "localitate", label: "Localitate", group: "Adresă", personTypes: ["fizica"], inputType: "text", placeholder: "ex. București" },
-  { key: "cod_postal", label: "Cod poștal", group: "Adresă", personTypes: ["fizica"], inputType: "text", placeholder: "ex. 010101" },
-  { key: "strada", label: "Stradă", group: "Adresă", personTypes: ["fizica"], inputType: "text", placeholder: "ex. Bd. Unirii" },
-  { key: "numar_strada", label: "Număr stradă", group: "Adresă", personTypes: ["fizica"], inputType: "text", placeholder: "ex. 10" },
-  { key: "bloc", label: "Bloc", group: "Adresă", personTypes: ["fizica"], inputType: "text", placeholder: "ex. B2" },
-  { key: "scara", label: "Scară", group: "Adresă", personTypes: ["fizica"], inputType: "text", placeholder: "ex. A" },
-  { key: "etaj", label: "Etaj", group: "Adresă", personTypes: ["fizica"], inputType: "text", placeholder: "ex. 3" },
-  { key: "apartament", label: "Apartament", group: "Adresă", personTypes: ["fizica"], inputType: "text", placeholder: "ex. 14" },
+/** Legacy individual address tags retained strictly for backwards-compatible parsing of older saved templates (never shown in editor UI) */
+const LEGACY_ADDRESS_PLACEHOLDER_FIELDS: ContractPlaceholderFieldDef[] = [
+  { key: "tara", label: "Țară", group: "Date de bază", personTypes: ["fizica"], inputType: "select_country" },
+  { key: "judet", label: "Județ", group: "Date de bază", personTypes: ["fizica"], inputType: "select_county" },
+  { key: "localitate", label: "Localitate", group: "Date de bază", personTypes: ["fizica"], inputType: "text", placeholder: "ex. București" },
+  { key: "cod_postal", label: "Cod poștal", group: "Date de bază", personTypes: ["fizica"], inputType: "text", placeholder: "ex. 010101" },
+  { key: "strada", label: "Stradă", group: "Date de bază", personTypes: ["fizica"], inputType: "text", placeholder: "ex. Bd. Unirii" },
+  { key: "numar_strada", label: "Număr stradă", group: "Date de bază", personTypes: ["fizica"], inputType: "text", placeholder: "ex. 10" },
+  { key: "bloc", label: "Bloc", group: "Date de bază", personTypes: ["fizica"], inputType: "text", placeholder: "ex. B2" },
+  { key: "scara", label: "Scară", group: "Date de bază", personTypes: ["fizica"], inputType: "text", placeholder: "ex. A" },
+  { key: "etaj", label: "Etaj", group: "Date de bază", personTypes: ["fizica"], inputType: "text", placeholder: "ex. 3" },
+  { key: "apartament", label: "Apartament", group: "Date de bază", personTypes: ["fizica"], inputType: "text", placeholder: "ex. 14" },
 ];
 
 export const CONTRACT_PLACEHOLDER_FIELDS_PJ: ContractPlaceholderFieldDef[] = [
@@ -121,7 +158,11 @@ export const CONTRACT_PLACEHOLDER_FIELDS_PJ: ContractPlaceholderFieldDef[] = [
 
 export const ALL_CONTRACT_PLACEHOLDER_FIELDS: ContractPlaceholderFieldDef[] = (() => {
   const byKey = new Map<string, ContractPlaceholderFieldDef>();
-  for (const def of [...CONTRACT_PLACEHOLDER_FIELDS_PF, ...CONTRACT_PLACEHOLDER_FIELDS_PJ]) {
+  for (const def of [
+    ...CONTRACT_GLOBAL_PLACEHOLDER_FIELDS,
+    ...CONTRACT_PLACEHOLDER_FIELDS_PF,
+    ...CONTRACT_PLACEHOLDER_FIELDS_PJ,
+  ]) {
     if (!byKey.has(def.key)) {
       byKey.set(def.key, def);
     }
@@ -131,7 +172,7 @@ export const ALL_CONTRACT_PLACEHOLDER_FIELDS: ContractPlaceholderFieldDef[] = ((
 
 const FIELD_LOOKUP_MAP: Map<string, ContractPlaceholderFieldDef> = (() => {
   const map = new Map<string, ContractPlaceholderFieldDef>();
-  for (const def of ALL_CONTRACT_PLACEHOLDER_FIELDS) {
+  for (const def of [...ALL_CONTRACT_PLACEHOLDER_FIELDS, ...LEGACY_ADDRESS_PLACEHOLDER_FIELDS]) {
     map.set(def.key, def);
     for (const alias of def.aliases || []) {
       map.set(alias, def);
@@ -140,7 +181,7 @@ const FIELD_LOOKUP_MAP: Map<string, ContractPlaceholderFieldDef> = (() => {
   return map;
 })();
 
-const SIGNATURE_BASE_KEYS = new Set(["signature", "semnatura"]);
+const SIGNATURE_BASE_KEYS = new Set(["signature", "semnatura", "semnatura_agent"]);
 
 export function getPlaceholderFieldsForPersonType(
   personType: ContractPersonType
@@ -150,7 +191,28 @@ export function getPlaceholderFieldsForPersonType(
     : CONTRACT_PLACEHOLDER_FIELDS_PF;
 }
 
-export function formatBracketPlaceholder(fieldKey: string, signerIndex: SignerSlotIndex): string {
+export function formatSignaturePlaceholder(
+  signerIndex: SignerSlotIndex,
+  isCurrentAgent?: boolean
+): string {
+  if (signerIndex === 1 && isCurrentAgent) {
+    return "[semnatura_agent1]";
+  }
+  return `[signature${signerIndex}]`;
+}
+
+export function formatBracketPlaceholder(
+  fieldKey: string,
+  signerIndex: SignerSlotIndex,
+  isGlobal?: boolean
+): string {
+  if (isGlobal) {
+    return `[${fieldKey}]`;
+  }
+  const def = FIELD_LOOKUP_MAP.get(fieldKey);
+  if (def?.isGlobal) {
+    return `[${def.key}]`;
+  }
   return `[${fieldKey}${signerIndex}]`;
 }
 
@@ -167,6 +229,23 @@ export interface ContractSignatureField {
   heightPct: number;
 }
 
+export interface ContractCreatorAudit {
+  creatorUid?: string;
+  creatorName?: string;
+  creatorEmail?: string;
+  creatorPhone?: string;
+  creatorRole?: string;
+  agencyName?: string;
+  templateCode?: string;
+  templateName?: string;
+  createdAt?: string;
+  createdAtUtc?: string;
+  ipAddress?: string;
+  userAgent?: string;
+  platform?: string;
+  systemHost?: string;
+}
+
 export interface ContractTemplate {
   id?: string;
   tenantId?: string;
@@ -178,6 +257,8 @@ export interface ContractTemplate {
   detectedVariables: string[];
   signatureFields: ContractSignatureField[];
   signerPersonTypes?: Record<number, ContractPersonType>;
+  /** When true, Persoana 1 uses the current logged-in agent's information and gets a separate signing link */
+  signer1IsCurrentAgent?: boolean;
   pageCount: number;
   createdBy?: string;
   createdAt?: any;
@@ -193,6 +274,8 @@ export interface ContractSigner {
   label: string;
   personType?: ContractPersonType;
   mode: ContractSignerMode;
+  isCurrentAgent?: boolean;
+  agentDisplayId?: string;
   contactId?: string;
   contactDisplayId?: string;
   firstName: string;
@@ -231,10 +314,14 @@ export interface GeneratedContract {
   renderedBlocks: ContractBlock[];
   signatureFields: ContractSignatureField[];
   pageCount: number;
+  price?: string;
+  propertyAddress?: string;
   agentId?: string;
+  agentDisplayId?: string;
   agentName?: string;
   agentPhone?: string;
   agencyName?: string;
+  creatorAudit?: ContractCreatorAudit;
   documentHash?: string;
   shortHash?: string;
   signedAt?: string;
@@ -257,11 +344,15 @@ export interface PublicSigningSession {
   signerPhone?: string;
   signerPersonType?: ContractPersonType;
   signerMode?: ContractSignerMode;
+  isCurrentAgent?: boolean;
+  agentDisplayId?: string;
+  contactDisplayId?: string;
   prefilledFieldValues?: Record<string, string>;
   submittedFieldValues?: Record<string, string>;
   agentName?: string;
   agentPhone?: string;
   agencyName?: string;
+  creatorAudit?: ContractCreatorAudit;
   status: "pending" | "signed";
   renderedBlocks: ContractBlock[];
   signatureFields: ContractSignatureField[];
@@ -269,6 +360,9 @@ export interface PublicSigningSession {
     signerIndex: SignerSlotIndex;
     label: string;
     fullName: string;
+    isCurrentAgent?: boolean;
+    agentDisplayId?: string;
+    contactDisplayId?: string;
     status: "pending" | "signed";
     signedAt?: string;
     signedAtUtc?: string;
@@ -355,6 +449,21 @@ export function parseSingleBracketToken(rawToken: string): ParsedBracketPlacehol
   const m = rawToken.match(/^\[\s*([a-zA-ZăâîșțĂÂÎȘȚ_]+?)(\d)?\s*\]$/);
   if (!m) return null;
   const rawBase = normalizeKey(m[1]).replace(/_+$/, "");
+  const def = FIELD_LOOKUP_MAP.get(rawBase);
+
+  // Global contract-level placeholder (e.g. [pret_proprietate], [adresa_proprietate])
+  if (def?.isGlobal && !m[2]) {
+    return {
+      rawToken,
+      tokenKey: def.key,
+      fieldKey: def.key,
+      signerIndex: 1,
+      isSignature: false,
+      isGlobal: true,
+      def,
+    };
+  }
+
   const num = m[2] ? Number(m[2]) : 1;
   if (num < 1 || num > 5) return null;
   const signerIndex = num as SignerSlotIndex;
@@ -362,22 +471,25 @@ export function parseSingleBracketToken(rawToken: string): ParsedBracketPlacehol
   if (SIGNATURE_BASE_KEYS.has(rawBase)) {
     return {
       rawToken,
-      tokenKey: `signature${signerIndex}`,
+      tokenKey:
+        rawBase === "semnatura_agent"
+          ? `semnatura_agent${signerIndex}`
+          : `signature${signerIndex}`,
       fieldKey: "signature",
       signerIndex,
       isSignature: true,
     };
   }
 
-  const def = FIELD_LOOKUP_MAP.get(rawBase);
   if (!def) return null;
 
   return {
     rawToken,
-    tokenKey: `${def.key}${signerIndex}`,
+    tokenKey: def.isGlobal ? def.key : `${def.key}${signerIndex}`,
     fieldKey: def.key,
     signerIndex,
     isSignature: false,
+    ...(def.isGlobal ? { isGlobal: true } : {}),
     def,
   };
 }
@@ -447,8 +559,8 @@ const MUSTACHE_FIELD_DEFINITIONS: Record<
   nr_ci: { fieldKey: "numar_document", label: "Număr CI", group: "Document identitate", inputType: "text", placeholder: "ex. 123456" },
   serie_nr_ci: { fieldKey: "serie_nr_ci", label: "Serie și număr CI", group: "Document identitate", inputType: "text", placeholder: "ex. RX 123456" },
   ci: { fieldKey: "serie_nr_ci", label: "Serie și număr CI", group: "Document identitate", inputType: "text", placeholder: "ex. RX 123456" },
-  adresa: { fieldKey: "adresa", label: "Adresă domiciliu", group: "Adresă", inputType: "text", placeholder: "Str., nr., bl., sc., ap., localitate, județ" },
-  domiciliu: { fieldKey: "adresa", label: "Domiciliu", group: "Adresă", inputType: "text", placeholder: "Str., nr., bl., sc., ap., localitate, județ" },
+  adresa: { fieldKey: "rezidenta", label: "Rezidență", group: "Date de bază", inputType: "text", placeholder: "Str., nr., bl., sc., ap., localitate, județ" },
+  domiciliu: { fieldKey: "rezidenta", label: "Rezidență", group: "Date de bază", inputType: "text", placeholder: "Str., nr., bl., sc., ap., localitate, județ" },
 };
 
 function parseMustacheKey(rawKey: string): ParsedMustacheField | null {
@@ -512,13 +624,18 @@ function parseMustacheKey(rawKey: string): ParsedMustacheField | null {
 
 export function getRequestedDataFieldsForSigner(
   blocks: ContractBlock[],
-  signerIndex: SignerSlotIndex
+  signerIndex: SignerSlotIndex,
+  options?: { isCurrentAgent?: boolean }
 ): RequestedSignerField[] {
+  // When Persoana 1 is the current agent, only [semnatura_agent1] is usable for slot 1
+  if (signerIndex === 1 && options?.isCurrentAgent) {
+    return [];
+  }
   const parsed = parseBracketPlaceholders(blocks);
   const seen = new Set<string>();
   const out: RequestedSignerField[] = [];
   for (const item of parsed) {
-    if (item.isSignature || !item.def) continue;
+    if (item.isSignature || item.isGlobal || !item.def) continue;
     if (item.signerIndex !== signerIndex) continue;
     if (seen.has(item.tokenKey)) continue;
     seen.add(item.tokenKey);
@@ -597,12 +714,19 @@ export function deriveSignerNameFromFieldValues(
 export function hasSignatureForSlot(
   blocks: ContractBlock[],
   signatureFields: ContractSignatureField[] | undefined,
-  slot: SignerSlotIndex
+  slot: SignerSlotIndex,
+  options?: { signer1IsCurrentAgent?: boolean }
 ): boolean {
   if ((signatureFields || []).some((f) => f.signerIndex === slot)) {
     return true;
   }
-  return parseBracketPlaceholders(blocks).some((p) => p.isSignature && p.signerIndex === slot);
+  return parseBracketPlaceholders(blocks).some((p) => {
+    if (!p.isSignature || p.signerIndex !== slot) return false;
+    if (slot === 1 && options?.signer1IsCurrentAgent) {
+      return p.tokenKey === "semnatura_agent1";
+    }
+    return true;
+  });
 }
 
 export function getRequiredSignerSlotsFromTemplate(
@@ -614,12 +738,53 @@ export function getRequiredSignerSlotsFromTemplate(
     slots.add(f.signerIndex);
   }
   for (const p of parseBracketPlaceholders(blocks)) {
+    if (p.isGlobal) continue;
     slots.add(p.signerIndex);
   }
   if (slots.size === 0) {
     slots.add(1);
   }
   return Array.from(slots).sort((a, b) => a - b);
+}
+
+export function templateUsesGlobalField(
+  blocks: ContractBlock[],
+  fieldKey: string
+): boolean {
+  const rawTarget = normalizeKey(fieldKey);
+  const resolvedDef = FIELD_LOOKUP_MAP.get(rawTarget);
+  const canonicalKey = resolvedDef?.key || rawTarget;
+  const acceptedKeys = new Set<string>([
+    canonicalKey,
+    rawTarget,
+    ...(resolvedDef?.aliases || []).map((a) => normalizeKey(a)),
+  ]);
+
+  if (
+    parseBracketPlaceholders(blocks).some(
+      (p) => p.isGlobal && (p.fieldKey === canonicalKey || acceptedKeys.has(normalizeKey(p.fieldKey)))
+    )
+  ) {
+    return true;
+  }
+  const mustacheRegex = /\{\{\s*([a-zA-Z0-9_.-]+)\s*\}\}/g;
+  for (const block of blocks || []) {
+    let m: RegExpExecArray | null;
+    mustacheRegex.lastIndex = 0;
+    while ((m = mustacheRegex.exec(block.text || "")) !== null) {
+      const norm = normalizeKey(m[1] || "");
+      if (acceptedKeys.has(norm)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+export function getRequestedGlobalFields(blocks: ContractBlock[]): ContractPlaceholderFieldDef[] {
+  return CONTRACT_GLOBAL_PLACEHOLDER_FIELDS.filter((def) =>
+    templateUsesGlobalField(blocks, def.key)
+  );
 }
 
 export function applyBracketPlaceholders(
@@ -665,7 +830,10 @@ export function applyBracketPlaceholders(
   }));
 }
 
-export function extractVariablesFromBlocks(blocks: ContractBlock[]): string[] {
+export function extractVariablesFromBlocks(
+  blocks: ContractBlock[],
+  options?: { signer1IsCurrentAgent?: boolean }
+): string[] {
   const found = new Set<string>();
   const mustacheRegex = /\{\{\s*([a-zA-Z0-9_.-]+)\s*\}\}/g;
   for (const block of blocks || []) {
@@ -677,9 +845,66 @@ export function extractVariablesFromBlocks(blocks: ContractBlock[]): string[] {
     }
   }
   for (const p of parseBracketPlaceholders(blocks)) {
+    if (options?.signer1IsCurrentAgent && !p.isGlobal && p.signerIndex === 1) {
+      if (p.tokenKey !== "semnatura_agent1") continue;
+    }
     found.add(`[${p.tokenKey}]`);
   }
   return Array.from(found);
+}
+
+export interface TemplateDynamicFieldSummary {
+  tokenKey: string;
+  displayToken: string;
+  label: string;
+  signerIndex?: SignerSlotIndex;
+  isGlobal?: boolean;
+}
+
+/**
+ * Computes the exact list of unique dynamic data fields used in a template's blocks
+ * (global fields + per-signer data fields, excluding signature boxes and non-signature
+ * tags for slot 1 when Persoana 1 is the current agent).
+ */
+export function getTemplateDynamicFields(
+  template: Pick<ContractTemplate, "blocks" | "signatureFields" | "signer1IsCurrentAgent">
+): TemplateDynamicFieldSummary[] {
+  const blocks = template.blocks || [];
+  const seen = new Set<string>();
+  const out: TemplateDynamicFieldSummary[] = [];
+
+  for (const gf of getRequestedGlobalFields(blocks)) {
+    const key = `global:${gf.key}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({
+      tokenKey: gf.key,
+      displayToken: `[${gf.key}]`,
+      label: gf.label,
+      isGlobal: true,
+    });
+  }
+
+  const slots = getRequiredSignerSlotsFromTemplate(blocks, template.signatureFields);
+  for (const slot of slots) {
+    const isCurrentAgent = slot === 1 && Boolean(template.signer1IsCurrentAgent);
+    const fields = getRequestedDataFieldsForSigner(blocks, slot, { isCurrentAgent });
+    for (const f of fields) {
+      if (seen.has(f.tokenKey)) continue;
+      seen.add(f.tokenKey);
+      const displayToken = f.tokenKey.startsWith("mustache_")
+        ? `{{${f.tokenKey.slice("mustache_".length)}}}`
+        : `[${f.tokenKey}]`;
+      out.push({
+        tokenKey: f.tokenKey,
+        displayToken,
+        label: f.label,
+        signerIndex: slot,
+      });
+    }
+  }
+
+  return out;
 }
 
 export function formatRoDateTime(dateInput?: string | Date | number | null): string {
@@ -704,6 +929,8 @@ export function buildVariableMap(
     agentName?: string;
     agentPhone?: string;
     agencyName?: string;
+    price?: string;
+    propertyAddress?: string;
   }
 ): Record<string, string> {
   const map: Record<string, string> = {};
@@ -727,9 +954,18 @@ export function buildVariableMap(
     map["agentie"] = meta.agencyName;
     map["nume_agentie"] = meta.agencyName;
   }
+  if (meta?.price) {
+    map["pret_proprietate"] = meta.price;
+    map["price"] = meta.price;
+    map["pret"] = meta.price;
+  }
+  if (meta?.propertyAddress) {
+    map["adresa_proprietate"] = meta.propertyAddress;
+    map["adresa_imobil"] = meta.propertyAddress;
+  }
 
   const primary = signers[0];
-  if (primary && primary.mode !== "client_fills") {
+  if (primary && primary.mode !== "client_fills" && !primary.isCurrentAgent) {
     const fullName = primary.fullName || `${primary.lastName} ${primary.firstName}`.trim();
     const serieNr = [primary.serieCi, primary.numarCi].filter(Boolean).join(" ").trim();
     map["nume"] = fullName || primary.lastName || "";
@@ -753,7 +989,7 @@ export function buildVariableMap(
   }
 
   for (const s of signers) {
-    if (s.mode === "client_fills") continue;
+    if (s.mode === "client_fills" || s.isCurrentAgent) continue;
     const idx = s.signerIndex;
     const fullName = s.fullName || `${s.lastName} ${s.firstName}`.trim();
     const serieNr = [s.serieCi, s.numarCi].filter(Boolean).join(" ").trim();
@@ -781,6 +1017,8 @@ export function interpolateContractBlocks(
     agentName?: string;
     agentPhone?: string;
     agencyName?: string;
+    price?: string;
+    propertyAddress?: string;
   }
 ): ContractBlock[] {
   const vars = buildVariableMap(signers, meta);

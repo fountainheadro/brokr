@@ -31,6 +31,8 @@ import {
 } from "../../services/contractsService";
 import {
   buildWhatsAppUrl,
+  formatRoDateTime,
+  type ContractCreatorAudit,
   type ContractSigner,
   type GeneratedContract,
   type GeneratedContractStatus,
@@ -186,6 +188,17 @@ export const GeneratedContractsTable: React.FC<GeneratedContractsTableProps> = (
     setBusyKey(key);
     try {
       const hasSigned = (contract.signers || []).some((s) => s.status === "signed");
+      const fallbackCreatorAudit: ContractCreatorAudit = contract.creatorAudit || {
+        creatorUid: contract.agentId,
+        creatorName: contract.agentName || contract.createdBy,
+        creatorPhone: contract.agentPhone,
+        agencyName: contract.agencyName || agencyName,
+        templateCode: contract.templateCode,
+        templateName: contract.templateName,
+        createdAt: contract.createdAt ? formatRoDateTime(contract.createdAt) : undefined,
+        createdAtUtc:
+          typeof contract.createdAt === "string" ? contract.createdAt : undefined,
+      };
       const res = await contractsService.renderPdf({
         title: contract.templateName,
         documentType: contract.documentType,
@@ -195,9 +208,10 @@ export const GeneratedContractsTable: React.FC<GeneratedContractsTableProps> = (
         signatureFields: contract.signatureFields || [],
         showSignaturePlaceholders: !hasSigned,
         signers: contract.signers || [],
-        includeAuditAnnex: hasSigned,
+        includeAuditAnnex: hasSigned || Boolean(contract.creatorAudit),
         documentHash: contract.documentHash,
         shortHash: contract.shortHash,
+        creatorAudit: fallbackCreatorAudit,
       });
 
       if (mode === "download") {
@@ -453,6 +467,7 @@ export const GeneratedContractsTable: React.FC<GeneratedContractsTableProps> = (
                               >
                                 <span className="truncate">
                                   S{s.signerIndex}: {s.fullName}
+                                  {s.isCurrentAgent ? " (Agent)" : ""}
                                 </span>
                                 <Copy size={12} className="text-gray-400 shrink-0" />
                               </button>

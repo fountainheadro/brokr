@@ -58,8 +58,76 @@ export const nativeNotificationService = {
     return Notification.requestPermission();
   },
 
+  // Wait for a ServiceWorkerRegistration to become active (avoiding Firebase SDK's default-SW collision/timeout)
+  async ensureMessagingServiceWorker(
+    existingRegistration?: ServiceWorkerRegistration | null
+  ): Promise<ServiceWorkerRegistration | null> {
+    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) {
+      return null;
+    }
+
+    try {
+      let registration = existingRegistration || null;
+
+      if (!registration) {
+        const rootReg = await navigator.serviceWorker.getRegistration('/');
+        const scriptUrl =
+          rootReg?.active?.scriptURL ||
+          rootReg?.waiting?.scriptURL ||
+          rootReg?.installing?.scriptURL ||
+          '';
+        if (rootReg && scriptUrl.includes('firebase-messaging-sw.js')) {
+          registration = rootReg;
+        }
+      }
+
+      if (!registration) {
+        registration = await navigator.serviceWorker.register('/firebase-messaging-sw.js', {
+          scope: '/',
+        });
+      }
+
+      if (registration.active) {
+        return registration;
+      }
+
+      const pendingWorker = registration.installing || registration.waiting;
+      if (!pendingWorker) {
+        return null;
+      }
+
+      const activated = await new Promise<boolean>((resolve) => {
+        const timeoutId = window.setTimeout(() => {
+          pendingWorker.removeEventListener('statechange', onStateChange);
+          resolve(Boolean(registration?.active));
+        }, 8000);
+
+        const onStateChange = () => {
+          if (pendingWorker.state === 'activated' || registration?.active) {
+            window.clearTimeout(timeoutId);
+            pendingWorker.removeEventListener('statechange', onStateChange);
+            resolve(true);
+          } else if (pendingWorker.state === 'redundant') {
+            window.clearTimeout(timeoutId);
+            pendingWorker.removeEventListener('statechange', onStateChange);
+            resolve(false);
+          }
+        };
+
+        pendingWorker.addEventListener('statechange', onStateChange);
+      });
+
+      return activated && registration.active ? registration : null;
+    } catch (err) {
+      console.warn('[NotificationService] Service worker unavailable for FCM:', err);
+      return null;
+    }
+  },
+
   // Register the FCM token with tenant-scoped backend API for background pushes
-  async registerFCMToken(): Promise<string | null> {
+  async registerFCMToken(
+    existingRegistration?: ServiceWorkerRegistration | null
+  ): Promise<string | null> {
     try {
       const messaging = await getFCM();
       if (!messaging) {
@@ -67,10 +135,17 @@ export const nativeNotificationService = {
         return null;
       }
 
+      const serviceWorkerRegistration = await this.ensureMessagingServiceWorker(existingRegistration);
+      if (!serviceWorkerRegistration) {
+        console.warn('[NotificationService] Skipping FCM token acquisition: service worker not active in this browser context.');
+        return null;
+      }
+
       const vapidKey = (import.meta as any).env?.VITE_FIREBASE_VAPID_KEY || undefined;
 
       const token = await getToken(messaging, {
-        vapidKey: vapidKey
+        vapidKey,
+        serviceWorkerRegistration,
       });
 
       if (token) {
@@ -80,8 +155,20 @@ export const nativeNotificationService = {
         console.warn('[NotificationService] Empty FCM device token received.');
         return null;
       }
-    } catch (err) {
-      console.error('[NotificationService] Error executing FCM token acquisition:', err);
+    } catch (err: any) {
+      const code = String(err?.code || '');
+      const msg = String(err?.message || err || '');
+      const isExpectedContextError =
+        code === 'messaging/failed-service-worker-registration' ||
+        code === 'messaging/permission-blocked' ||
+        code === 'messaging/unsupported-browser' ||
+        /service worker|push service|abort|permission|not allowed/i.test(msg);
+
+      if (isExpectedContextError) {
+        console.warn('[NotificationService] FCM token acquisition unavailable in current context:', msg);
+      } else {
+        console.warn('[NotificationService] Deferred FCM token acquisition:', err);
+      }
       return null;
     }
   },

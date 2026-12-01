@@ -299,14 +299,27 @@ export const platformAutoCrawlService = {
     }
 
     let unsubSnapshot: (() => void) | null = null;
+    let attachedUid: string | null = null;
     let active = true;
 
-    const attach = () => {
-      if (!active || !auth.currentUser) return;
-      if (unsubSnapshot) {
-        unsubSnapshot();
-        unsubSnapshot = null;
+    const detach = () => {
+      const fn = unsubSnapshot;
+      unsubSnapshot = null;
+      attachedUid = null;
+      if (fn) {
+        try {
+          fn();
+        } catch {
+          // ignore cleanup errors
+        }
       }
+    };
+
+    const attach = (uid: string) => {
+      if (!active || !uid) return;
+      if (unsubSnapshot && attachedUid === uid) return;
+      detach();
+      attachedUid = uid;
       const q = query(
         collection(db, SHARED_LEADS_COLLECTION),
         orderBy("createdAt", "desc")
@@ -328,31 +341,30 @@ export const platformAutoCrawlService = {
           void syncPublicShareSnapshotsBatch(items);
         },
         (err) => {
+          unsubSnapshot = null;
+          attachedUid = null;
           console.warn("[platformAutoCrawlService] Shared leads listener error:", err);
-          callback([]);
+          if (active) callback([]);
         }
       );
     };
 
     const unsubAuth = auth.onAuthStateChanged((u) => {
-      if (u) {
-        attach();
+      if (u?.uid) {
+        attach(u.uid);
       } else {
-        if (unsubSnapshot) {
-          unsubSnapshot();
-          unsubSnapshot = null;
-        }
+        detach();
         if (active) callback([]);
       }
     });
 
-    if (auth.currentUser) {
-      attach();
+    if (auth.currentUser?.uid) {
+      attach(auth.currentUser.uid);
     }
 
     return () => {
       active = false;
-      if (unsubSnapshot) unsubSnapshot();
+      detach();
       unsubAuth();
     };
   },

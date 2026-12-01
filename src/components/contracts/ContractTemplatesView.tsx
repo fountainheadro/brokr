@@ -29,6 +29,7 @@ import {
 } from "../../services/contractsService";
 import {
   getRequiredSignerSlotsFromTemplate,
+  getTemplateDynamicFields,
   SIGNER_SLOT_COLORS,
   type ContractTemplate,
 } from "../../types/contracts";
@@ -86,7 +87,11 @@ export const ContractTemplatesView: React.FC<ContractTemplatesViewProps> = ({
         case "pages":
           return compareTableValues(a.pageCount || 1, b.pageCount || 1, direction);
         case "variables":
-          return compareTableValues((a.detectedVariables || []).length, (b.detectedVariables || []).length, direction);
+          return compareTableValues(
+            getTemplateDynamicFields(a).length,
+            getTemplateDynamicFields(b).length,
+            direction
+          );
         default:
           return 0;
       }
@@ -196,6 +201,7 @@ export const ContractTemplatesView: React.FC<ContractTemplatesViewProps> = ({
       label: fieldBySlot.get(signerIndex)?.label || `Persoana ${signerIndex}`,
       pageNumber: fieldBySlot.get(signerIndex)?.pageNumber,
     }));
+    const detailDynamicFields = getTemplateDynamicFields(selectedDetailTemplate);
 
     return (
       <div className="flex-1 flex flex-col h-full bg-gray-50 overflow-hidden">
@@ -316,24 +322,26 @@ export const ContractTemplatesView: React.FC<ContractTemplatesViewProps> = ({
                   </div>
                 </div>
 
-                {(selectedDetailTemplate.detectedVariables || []).length > 0 && (
-                  <div className="pt-2 border-t border-gray-100">
-                    <h3 className="text-[11px] font-semibold text-gray-600 mb-2 flex items-center gap-1">
-                      <Sparkles size={11} className="text-[#BE9662]" />
-                      <span>Variabile dinamice ({selectedDetailTemplate.detectedVariables.length})</span>
-                    </h3>
+                <div className="pt-2 border-t border-gray-100">
+                  <h3 className="text-[11px] font-semibold text-gray-600 mb-2 flex items-center gap-1">
+                    <Sparkles size={11} className="text-[#BE9662]" />
+                    <span>Câmpuri dinamice ({detailDynamicFields.length})</span>
+                  </h3>
+                  {detailDynamicFields.length > 0 ? (
                     <div className="flex flex-wrap gap-1.5">
-                      {selectedDetailTemplate.detectedVariables.map((v) => (
+                      {detailDynamicFields.map((field) => (
                         <span
-                          key={v}
+                          key={field.tokenKey}
                           className="px-2 py-0.5 rounded bg-gray-100 text-gray-700 text-[11px] font-mono"
                         >
-                          {`{{${v}}}`}
+                          {field.displayToken}
                         </span>
                       ))}
                     </div>
-                  </div>
-                )}
+                  ) : (
+                    <p className="text-[11px] text-gray-400">Niciun câmp dinamic configurat.</p>
+                  )}
+                </div>
               </div>
             </div>
           </div>
@@ -404,7 +412,7 @@ export const ContractTemplatesView: React.FC<ContractTemplatesViewProps> = ({
                 {filteredTemplates.map((tpl) => {
                   const uniqueSignersCount =
                     getRequiredSignerSlotsFromTemplate(tpl.blocks || [], tpl.signatureFields).length || 1;
-                  const variablesCount = (tpl.detectedVariables || []).length;
+                  const variablesCount = getTemplateDynamicFields(tpl).length;
                   const isPrinting = busyActionId === `print-${tpl.id || tpl.templateCode}`;
                   const isDownloading = busyActionId === `dl-${tpl.id || tpl.templateCode}`;
 
@@ -454,7 +462,9 @@ export const ContractTemplatesView: React.FC<ContractTemplatesViewProps> = ({
                         {variablesCount > 0 ? (
                           <span className="inline-flex items-center gap-1.5">
                             <Sparkles size={12} className="text-gray-400 shrink-0" />
-                            <span>{variablesCount} câmpuri dinamice</span>
+                            <span>
+                              {variablesCount} {variablesCount === 1 ? "câmp dinamic" : "câmpuri dinamice"}
+                            </span>
                           </span>
                         ) : (
                           <span className="text-gray-400 italic text-[11px]">-</span>
@@ -518,6 +528,7 @@ export const ContractTemplatesView: React.FC<ContractTemplatesViewProps> = ({
                 tpl.blocks || [],
                 tpl.signatureFields
               ).length;
+              const dynamicFieldsCount = getTemplateDynamicFields(tpl).length;
               const isPrinting = busyActionId === `print-${tpl.id || tpl.templateCode}`;
               const isDownloading = busyActionId === `dl-${tpl.id || tpl.templateCode}`;
 
@@ -569,10 +580,11 @@ export const ContractTemplatesView: React.FC<ContractTemplatesViewProps> = ({
                         <FileText size={12} className="text-gray-400" />
                         {tpl.pageCount || 1} {(tpl.pageCount || 1) === 1 ? "pagină" : "pagini"}
                       </span>
-                      {(tpl.detectedVariables || []).length > 0 && (
+                      {dynamicFieldsCount > 0 && (
                         <span className="inline-flex items-center gap-1">
                           <Sparkles size={11} className="text-[#BE9662]" />
-                          {tpl.detectedVariables.length} câmpuri dinamice
+                          {dynamicFieldsCount}{" "}
+                          {dynamicFieldsCount === 1 ? "câmp dinamic" : "câmpuri dinamice"}
                         </span>
                       )}
                     </div>

@@ -24,6 +24,7 @@ import {
 } from "../../services/contractsService";
 import {
   getRequiredSignerSlotsFromTemplate,
+  getTemplateDynamicFields,
   type ContractTemplate,
   type GeneratedContract,
 } from "../../types/contracts";
@@ -249,6 +250,7 @@ export const DocumentsOverviewView: React.FC<DocumentsOverviewViewProps> = ({
                   tpl.blocks || [],
                   tpl.signatureFields
                 ).length;
+                const dynamicFieldsCount = getTemplateDynamicFields(tpl).length;
                 const isPrinting = busyActionId === `print-${tpl.id || tpl.templateCode}`;
                 const isDownloading = busyActionId === `dl-${tpl.id || tpl.templateCode}`;
 
@@ -298,10 +300,11 @@ export const DocumentsOverviewView: React.FC<DocumentsOverviewViewProps> = ({
                           <FileText size={12} className="text-gray-400" />
                           {tpl.pageCount || 1} {(tpl.pageCount || 1) === 1 ? "pagină" : "pagini"}
                         </span>
-                        {(tpl.detectedVariables || []).length > 0 && (
+                        {dynamicFieldsCount > 0 && (
                           <span className="inline-flex items-center gap-1">
                             <Sparkles size={11} className="text-[#BE9662]" />
-                            {tpl.detectedVariables.length} câmpuri dinamice
+                            {dynamicFieldsCount}{" "}
+                            {dynamicFieldsCount === 1 ? "câmp dinamic" : "câmpuri dinamice"}
                           </span>
                         )}
                       </div>

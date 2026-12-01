@@ -2358,28 +2358,43 @@ export const Home: React.FC = () => {
             defaultPropertyId={selectedLead?.propertyId || selectedLead?.id} 
           />
         )}
-        {activeUseTemplate && (
-          <UseContractDrawer
-            isOpen={Boolean(activeUseTemplate)}
-            template={activeUseTemplate}
-            initialDraft={activeDraftContract}
-            contacts={contacts}
-            leads={leads}
-            agentName={user?.displayName || user?.email || ""}
-            agentPhone={
-              personal.find(
-                (p) =>
-                  (p.email && user?.email && p.email.toLowerCase() === user.email.toLowerCase()) ||
-                  (p.name && user?.displayName && p.name.toLowerCase() === user.displayName.toLowerCase())
-              )?.phone || ""
-            }
-            agencyName={tenant?.name || ""}
-            onClose={() => {
-              setActiveUseTemplate(null);
-              setActiveDraftContract(null);
-            }}
-          />
-        )}
+        {activeUseTemplate && (() => {
+          const matchedStaffIndex = personal.findIndex(
+            (p) =>
+              (p.email && user?.email && p.email.toLowerCase() === user.email.toLowerCase()) ||
+              (p.name && user?.displayName && p.name.toLowerCase() === user.displayName.toLowerCase())
+          );
+          const matchedStaff = matchedStaffIndex >= 0 ? personal[matchedStaffIndex] : undefined;
+          const STAFF_ID_RE = /^S\d+$/i;
+          const rawStaffId = String(matchedStaff?.staffId || "").trim();
+          const rawPersonalId = String(matchedStaff?.personalId || "").trim();
+          const resolvedAgentDisplayId = STAFF_ID_RE.test(rawStaffId)
+            ? rawStaffId.toUpperCase()
+            : STAFF_ID_RE.test(rawPersonalId)
+            ? rawPersonalId.toUpperCase()
+            : matchedStaffIndex >= 0
+            ? `S${matchedStaffIndex + 1}`
+            : "";
+          return (
+            <UseContractDrawer
+              isOpen={Boolean(activeUseTemplate)}
+              template={activeUseTemplate}
+              initialDraft={activeDraftContract}
+              contacts={contacts}
+              leads={leads}
+              agentName={matchedStaff?.name || user?.displayName || user?.email || ""}
+              agentPhone={matchedStaff?.phone || ""}
+              agentEmail={matchedStaff?.email || user?.email || ""}
+              agentUid={user?.uid || ""}
+              agentDisplayId={resolvedAgentDisplayId}
+              agencyName={tenant?.name || ""}
+              onClose={() => {
+                setActiveUseTemplate(null);
+                setActiveDraftContract(null);
+              }}
+            />
+          );
+        })()}
         {(isActivityModalOpen || isTourModalOpen) && (
           <AddActivityModal 
             isOpen={isActivityModalOpen || isTourModalOpen} 

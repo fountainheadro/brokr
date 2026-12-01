@@ -381,7 +381,8 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
 
     lastObservedAuthVersionRef.current = tenantContext?.userAuthVersion ?? 1;
     const memberDocRef = doc(db, "tenants", activeTenantId, "users", user.uid);
-    const unsub = onSnapshot(
+    let unsub: (() => void) | null = null;
+    unsub = onSnapshot(
       memberDocRef,
       (snap) => {
         if (!snap.exists()) return;
@@ -415,12 +416,21 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
         }
       },
       () => {
-        // Ignore transient permission errors before membership doc is provisioned
+        // Firestore already terminated this rejected listener; prevent double-unlisten on unmount
+        unsub = null;
       }
     );
 
     return () => {
-      unsub();
+      const fn = unsub;
+      unsub = null;
+      if (fn) {
+        try {
+          fn();
+        } catch {
+          // ignore cleanup errors
+        }
+      }
     };
   }, [user, tenantContext?.tenantId, tenantContext?.role, tenantContext?.userAuthVersion, previewSession, isPlatformAdminHost, resolveTenant]);
 

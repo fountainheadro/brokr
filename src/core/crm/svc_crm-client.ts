@@ -540,15 +540,16 @@ export const crmApiClient = {
     };
 
     const detachFirestore = () => {
-      if (unsubFirestore) {
+      const fn = unsubFirestore;
+      unsubFirestore = null;
+      usingLiveSnapshot = false;
+      if (fn) {
         try {
-          unsubFirestore();
+          fn();
         } catch {
           // ignore cleanup errors
         }
-        unsubFirestore = null;
       }
-      usingLiveSnapshot = false;
     };
 
     const attachSubscription = () => {
@@ -592,9 +593,10 @@ export const crmApiClient = {
               deliver(sortCrmItems(normalized as any[], collectionName) as unknown as T[]);
             },
             (err) => {
-              // If rules deny direct client snapshot before membership doc binds, fall back gracefully to API
+              // Firestore already terminated this rejected listener; clear ref without synchronously re-entering unsub()
+              unsubFirestore = null;
+              usingLiveSnapshot = false;
               console.warn(`[crmApiClient] Falling back to API sync for ${collectionName}:`, err?.code || err?.message);
-              detachFirestore();
               void pullViaApi();
               startFallbackPolling();
             }

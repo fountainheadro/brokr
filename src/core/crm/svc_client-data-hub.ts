@@ -354,15 +354,16 @@ export class ClientDataHub {
         };
 
         const detachSnapshot = () => {
-          if (unsubSnapshot) {
+          const fn = unsubSnapshot;
+          unsubSnapshot = null;
+          usingLiveSnapshot = false;
+          if (fn) {
             try {
-              unsubSnapshot();
+              fn();
             } catch {
               // ignore cleanup errors
             }
-            unsubSnapshot = null;
           }
-          usingLiveSnapshot = false;
         };
 
         const pullViaApi = async (overrideCollection?: string): Promise<"ok" | "quota" | "error"> => {
@@ -503,14 +504,18 @@ export class ClientDataHub {
                 },
                 (err) => {
                   if (!active) return;
+                  // Firestore already terminated this rejected listener; do not synchronously re-enter unsub()
+                  unsubSnapshot = null;
+                  usingLiveSnapshot = false;
                   if (allowCanonicalFallback && !isQuotaExhaustedError(err)) {
                     unavailableSummaryCollections.add(summaryMemoKey);
                     console.warn(
                       `[ClientDataHub] Falling back from ${targetCol} to platform_shared_leads:`,
                       (err as any)?.code || err?.message
                     );
-                    detachSnapshot();
-                    attachPlatformListener("platform_shared_leads", false);
+                    setTimeout(() => {
+                      if (active) attachPlatformListener("platform_shared_leads", false);
+                    }, 0);
                     return;
                   }
                   handlers.onError(err instanceof Error ? err : new Error(String(err)));
@@ -641,6 +646,9 @@ export class ClientDataHub {
                 },
                 (err) => {
                   if (!active) return;
+                  // Firestore already terminated this rejected listener; do not synchronously re-enter unsub()
+                  unsubSnapshot = null;
+                  usingLiveSnapshot = false;
                   if (isQuotaExhaustedError(err)) {
                     handlers.onError(err instanceof Error ? err : new Error(String(err)));
                     return;
@@ -651,15 +659,15 @@ export class ClientDataHub {
                       `[ClientDataHub] Falling back from ${targetCol} to canonical leads:`,
                       (err as any)?.code || err?.message
                     );
-                    detachSnapshot();
-                    attachTenantListener("leads", false);
+                    setTimeout(() => {
+                      if (active) attachTenantListener("leads", false);
+                    }, 0);
                     return;
                   }
                   console.warn(
                     `[ClientDataHub] Falling back to API sync for ${targetCol}:`,
                     (err as any)?.code || err?.message
                   );
-                  detachSnapshot();
                   void pullViaApi(targetCol);
                   startFallbackPolling();
                 }

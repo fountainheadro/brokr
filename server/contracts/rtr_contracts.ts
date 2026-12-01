@@ -14,6 +14,7 @@ import { AppError } from "../../src/core/errors/app_error";
 import { logger } from "../../src/core/logger/logger";
 import {
   buildContractPdf,
+  formatSignerNameWithId,
   parseDocxBufferToBlocks,
   type PdfAuditSignerEntry,
 } from "./pdfBuilder";
@@ -24,6 +25,7 @@ import {
   getRequestedDataFieldsForSigner,
   type ContractBlock,
   type ContractBlockRun,
+  type ContractCreatorAudit,
   type ContractPersonType,
   type ContractSignatureField,
   type ContractSigner,
@@ -35,8 +37,175 @@ import {
 } from "../../src/types/contracts";
 
 const TOKEN_PATTERN = /^[a-zA-Z0-9_-]{32,128}$/;
+const STAFF_ID_PATTERN = /^S\d+$/i;
+const CONTACT_ID_PATTERN = /^C\d+$/i;
 const MAX_DOCX_BASE64_BYTES = 11 * 1024 * 1024; // ~8MB binary
 const MAX_SIGNATURE_DATA_URL_LEN = 420_000;
+
+function normalizeStaffIdPattern(raw?: unknown): string {
+  const clean = String(raw || "").trim();
+  return STAFF_ID_PATTERN.test(clean) ? clean.toUpperCase() : "";
+}
+
+function normalizeContactIdPattern(raw?: unknown): string {
+  const clean = String(raw || "").trim();
+  return CONTACT_ID_PATTERN.test(clean) ? clean.toUpperCase() : "";
+}
+
+function resolveStaffIdFromList(
+  staffList: Array<Record<string, any>>,
+  emailLower: string,
+  nameLower: string
+): string {
+  const foundIdx = staffList.findIndex(
+    (st) =>
+      (emailLower && String(st.email || "").trim().toLowerCase() === emailLower) ||
+      (nameLower && String(st.name || "").trim().toLowerCase() === nameLower)
+  );
+  if (foundIdx >= 0) {
+    const st = staffList[foundIdx];
+    return (
+      normalizeStaffIdPattern(st.staffId) ||
+      normalizeStaffIdPattern(st.personalId) ||
+      `S${foundIdx + 1}`
+    );
+  }
+  return "";
+}
+
+async function ensureContactForClientSigner(
+  tenantId: string,
+  params: {
+    signerIndex: SignerSlotIndex;
+    personType?: ContractPersonType;
+    fullName?: string;
+    phone?: string;
+    email?: string;
+    submittedFieldValues?: Record<string, string>;
+    agentName?: string;
+    actorUserId?: string;
+  }
+): Promise<{ contactId: string; contactDisplayId: string } | null> {
+  try {
+    const idx = params.signerIndex;
+    const vals = params.submittedFieldValues || {};
+    const pick = (base: string) => String(vals[`${base}${idx}`] || "").trim();
+    const isPj = params.personType === "juridica" || Boolean(pick("denumire"));
+
+    const phone = String(params.phone || pick("telefon") || "").trim();
+    const email = String(params.email || pick("email") || "").trim();
+    const companyName = pick("denumire");
+    const lastName = isPj
+      ? companyName || String(params.fullName || "").trim()
+      : pick("name") || String(params.fullName || "").trim().split(/\s+/)[0] || "";
+    const firstName = isPj
+      ? ""
+      : pick("prenume") || String(params.fullName || "").trim().split(/\s+/).slice(1).join(" ") || "";
+
+    if (!lastName && !firstName && !phone) return null;
+
+    const contacts = (await CrmTenantStoreService.list(tenantId, "contacts")) as Array<Record<string, any>>;
+    const phoneDigits = phone.replace(/\D+/g, "");
+    const emailLower = email.toLowerCase();
+
+    const matchedIdx = contacts.findIndex((c) => {
+      if (phoneDigits.length >= 9) {
+        const cDigits = String(c.phone || c.companyDetails?.telefonCompanie || "").replace(/\D+/g, "");
+        if (cDigits && cDigits === phoneDigits) return true;
+      }
+      if (emailLower) {
+        const cEmail = String(c.email || c.companyDetails?.emailCompanie || "").trim().toLowerCase();
+        if (cEmail && cEmail === emailLower) return true;
+      }
+      return false;
+    });
+
+    if (matchedIdx >= 0) {
+      const existing = contacts[matchedIdx];
+      const existingCode =
+        normalizeContactIdPattern(existing.contactId) || `C${matchedIdx + 1}`;
+      return {
+        contactId: String(existing.id || ""),
+        contactDisplayId: existingCode,
+      };
+    }
+
+    const created = (await CrmTenantStoreService.create(tenantId, "contacts", {
+      personType: isPj ? "juridica" : "fizica",
+      firstName: firstName || (isPj ? companyName : ""),
+      lastName: lastName || firstName || "Contact",
+      type: "Buyer",
+      phone,
+      email,
+      company: isPj ? companyName : "",
+      source: "Contract",
+      responsible: params.agentName || "",
+      status: "Noi",
+      addedDate: new Date().toLocaleDateString("ro-RO"),
+      propertyId: "",
+      ...(isPj
+        ? {
+            companyDetails: {
+              denumireSocietate: companyName || lastName,
+              cuiCif: pick("cif"),
+              nrRegCom: pick("nr_reg_com"),
+              euid: pick("euid"),
+              tipSocietate: "",
+              taraInregistrare: "România",
+              telefonCompanie: phone,
+              emailCompanie: email,
+              website: "",
+              dataInfiintarii: "",
+              codCaenPrincipal: "",
+            },
+            fiscalBanking: {
+              platitorTva: "",
+              codTva: "",
+              banca: "",
+              iban: pick("iban"),
+            },
+          }
+        : {
+            identityCard: {
+              nume: lastName,
+              prenume: firstName,
+              cnp: pick("cnp"),
+              tipDocument: pick("tip_document") || "CI",
+              serieCi: pick("serie"),
+              numarCi: pick("numar_document"),
+              dataEmiterii: pick("data_emiterii"),
+              dataExpirarii: pick("data_expirarii"),
+              emitent: pick("emitent"),
+              cetatenie: pick("cetatenie"),
+              dataNasterii: pick("data_nasterii"),
+              loculNasterii: pick("locul_nasterii"),
+            },
+            address: {
+              strada: pick("rezidenta") || pick("strada"),
+              numar: pick("numar_strada"),
+              bloc: pick("bloc"),
+              scara: pick("scara"),
+              etaj: pick("etaj"),
+              apartament: pick("apartament"),
+              localitate: pick("localitate"),
+              judetSector: pick("judet"),
+              codPostal: pick("cod_postal"),
+              tara: pick("tara") || "România",
+            },
+          }),
+    }, params.actorUserId || "system-contract-signer")) as Record<string, any>;
+
+    const assignedCode =
+      normalizeContactIdPattern(created?.contactId) || String(created?.contactId || "").trim();
+    if (!assignedCode) return null;
+    return {
+      contactId: String(created?.id || ""),
+      contactDisplayId: assignedCode,
+    };
+  } catch {
+    return null;
+  }
+}
 
 // In-memory + tmp disk mirror so public signing stays resilient across preview/dev restarts
 const localSessionMap = new Map<string, PublicSigningSession>();
@@ -73,7 +242,7 @@ function saveLocalSessionCache() {
 
 loadLocalSessionCache();
 
-function formatBucharestDateTime(date: Date): string {
+function formatBucharestDateTime(date: Date, includeSeconds = false): string {
   try {
     const parts = new Intl.DateTimeFormat("ro-RO", {
       timeZone: "Europe/Bucharest",
@@ -82,16 +251,69 @@ function formatBucharestDateTime(date: Date): string {
       year: "numeric",
       hour: "2-digit",
       minute: "2-digit",
+      ...(includeSeconds ? { second: "2-digit" } : {}),
       hour12: false,
     }).formatToParts(date);
     const get = (type: string) => parts.find((p) => p.type === type)?.value || "00";
-    return `${get("day")}.${get("month")}.${get("year")} ${get("hour")}:${get("minute")}`;
+    return includeSeconds
+      ? `${get("day")}.${get("month")}.${get("year")} ${get("hour")}:${get("minute")}:${get("second")}`
+      : `${get("day")}.${get("month")}.${get("year")} ${get("hour")}:${get("minute")}`;
   } catch {
     const pad = (n: number) => String(n).padStart(2, "0");
-    return `${pad(date.getDate())}.${pad(date.getMonth() + 1)}.${date.getFullYear()} ${pad(
+    const base = `${pad(date.getDate())}.${pad(date.getMonth() + 1)}.${date.getFullYear()} ${pad(
       date.getHours()
     )}:${pad(date.getMinutes())}`;
+    return includeSeconds ? `${base}:${pad(date.getSeconds())}` : base;
   }
+}
+
+function parseUserAgentSummary(ua: string): string {
+  const s = String(ua || "");
+  if (!s) return "Necunoscut";
+  let browser = "Browser";
+  if (/Edg\//i.test(s)) browser = "Microsoft Edge";
+  else if (/OPR\//i.test(s) || /Opera/i.test(s)) browser = "Opera";
+  else if (/Chrome\//i.test(s) && !/Chromium/i.test(s)) browser = "Google Chrome";
+  else if (/Firefox\//i.test(s)) browser = "Mozilla Firefox";
+  else if (/Safari\//i.test(s) && !/Chrome/i.test(s)) browser = "Safari";
+
+  let osLabel = "OS Necunoscut";
+  if (/Windows NT 10/i.test(s)) osLabel = "Windows 10/11";
+  else if (/Windows/i.test(s)) osLabel = "Windows";
+  else if (/Mac OS X/i.test(s)) osLabel = "macOS";
+  else if (/Android/i.test(s)) osLabel = "Android";
+  else if (/iPhone|iPad|iPod/i.test(s)) osLabel = "iOS";
+  else if (/Linux/i.test(s)) osLabel = "Linux";
+
+  return `${browser} / ${osLabel}`;
+}
+
+function sanitizeCreatorAudit(raw: unknown): ContractCreatorAudit | undefined {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const r = raw as Record<string, unknown>;
+  const pick = (key: string, maxLen: number): string | undefined => {
+    const v = r[key];
+    if (typeof v !== "string") return undefined;
+    const clean = v.trim().slice(0, maxLen);
+    return clean || undefined;
+  };
+  const out: ContractCreatorAudit = {
+    creatorUid: pick("creatorUid", 128),
+    creatorName: pick("creatorName", 200),
+    creatorEmail: pick("creatorEmail", 200),
+    creatorPhone: pick("creatorPhone", 64),
+    creatorRole: pick("creatorRole", 64),
+    agencyName: pick("agencyName", 200),
+    templateCode: pick("templateCode", 64),
+    templateName: pick("templateName", 300),
+    createdAt: pick("createdAt", 64),
+    createdAtUtc: pick("createdAtUtc", 64),
+    ipAddress: pick("ipAddress", 120),
+    userAgent: pick("userAgent", 480),
+    platform: pick("platform", 120),
+    systemHost: pick("systemHost", 200),
+  };
+  return Object.values(out).some(Boolean) ? out : undefined;
 }
 
 function extractClientIp(req: Request): string {
@@ -404,19 +626,67 @@ contractsAuthRouter.post("/render-pdf", async (req: Request, res: Response) => {
     const agencyName = String(req.body?.agencyName || "").trim().slice(0, 200);
     const showSignaturePlaceholders = Boolean(req.body?.showSignaturePlaceholders);
     const includeAuditAnnex = Boolean(req.body?.includeAuditAnnex);
-    const signers = Array.isArray(req.body?.signers) ? req.body.signers : [];
+    const rawSigners = Array.isArray(req.body?.signers) ? req.body.signers : [];
+    const creatorAudit = sanitizeCreatorAudit(req.body?.creatorAudit);
 
-    const auditSigners: PdfAuditSignerEntry[] = signers.map((s: any) => ({
-      signerIndex: Math.max(1, Math.min(5, Number(s.signerIndex) || 1)) as SignerSlotIndex,
-      label: String(s.label || `Semnatar ${s.signerIndex || 1}`),
-      fullName: String(s.fullName || `${s.lastName || ""} ${s.firstName || ""}`.trim() || "-"),
-      status: s.status === "signed" ? "signed" : "pending",
-      signedAt: s.signedAt,
-      signedAtUtc: s.signedAtUtc,
-      ipAddress: s.ipAddress,
-      userAgent: s.userAgent,
-      signatureDataUrl: s.signatureDataUrl,
-    }));
+    let signers = rawSigners.map((s: any) => {
+      if (s?.isCurrentAgent) {
+        const validStaff = normalizeStaffIdPattern(s.agentDisplayId);
+        return {
+          ...s,
+          agentDisplayId: validStaff || undefined,
+          contactDisplayId: undefined,
+        };
+      }
+      const validContact = normalizeContactIdPattern(s?.contactDisplayId);
+      return {
+        ...s,
+        ...(validContact ? { contactDisplayId: validContact } : {}),
+      };
+    });
+
+    if (signers.some((s: any) => Boolean(s?.isCurrentAgent) && !normalizeStaffIdPattern(s?.agentDisplayId))) {
+      try {
+        const ctx = req.tenantContext;
+        if (ctx?.tenantId) {
+          const staffList = (await CrmTenantStoreService.list(ctx.tenantId, "staff")) as Array<Record<string, any>>;
+          signers = signers.map((s: any) => {
+            if (!s?.isCurrentAgent || normalizeStaffIdPattern(s?.agentDisplayId)) return s;
+            const emailLower = String(s.email || creatorAudit?.creatorEmail || ctx.userEmail || "")
+              .trim()
+              .toLowerCase();
+            const nameLower = String(s.fullName || creatorAudit?.creatorName || "")
+              .trim()
+              .toLowerCase();
+            const resolvedId = resolveStaffIdFromList(staffList, emailLower, nameLower) || "S1";
+            return { ...s, agentDisplayId: resolvedId };
+          });
+        }
+      } catch {
+        // Non-fatal fallback
+      }
+    }
+
+    const auditSigners: PdfAuditSignerEntry[] = signers.map((s: any) => {
+      const normalizedAgentId = s.isCurrentAgent ? normalizeStaffIdPattern(s.agentDisplayId) : "";
+      const normalizedClientId = s.isCurrentAgent ? "" : normalizeContactIdPattern(s.contactDisplayId);
+      return {
+        signerIndex: Math.max(1, Math.min(5, Number(s.signerIndex) || 1)) as SignerSlotIndex,
+        label: String(s.label || `Semnatar ${s.signerIndex || 1}`),
+        fullName: String(s.fullName || `${s.lastName || ""} ${s.firstName || ""}`.trim() || "-"),
+        ...(s.isCurrentAgent ? { isCurrentAgent: true } : {}),
+        ...(normalizedAgentId ? { agentDisplayId: normalizedAgentId } : {}),
+        ...(normalizedClientId ? { contactDisplayId: normalizedClientId } : {}),
+        status: s.status === "signed" ? "signed" : "pending",
+        signedAt: s.signedAt,
+        signedAtUtc: s.signedAtUtc,
+        ipAddress: s.ipAddress,
+        userAgent: s.userAgent,
+        signatureDataUrl: s.signatureDataUrl,
+      };
+    });
+
+    const shouldRenderAnnex = includeAuditAnnex && (auditSigners.some((s) => s.status === "signed") || Boolean(creatorAudit));
 
     const pdf = await buildContractPdf({
       title,
@@ -427,16 +697,16 @@ contractsAuthRouter.post("/render-pdf", async (req: Request, res: Response) => {
       signatureFields,
       showSignaturePlaceholders,
       signers,
-      includeAuditAnnex: includeAuditAnnex && auditSigners.some((s) => s.status === "signed"),
-      auditMeta:
-        includeAuditAnnex && auditSigners.some((s) => s.status === "signed")
-          ? {
-              contractCode: documentCode,
-              documentHash: typeof req.body?.documentHash === "string" ? req.body.documentHash : undefined,
-              shortHash: typeof req.body?.shortHash === "string" ? req.body.shortHash : undefined,
-              signers: auditSigners,
-            }
-          : undefined,
+      includeAuditAnnex: shouldRenderAnnex,
+      auditMeta: shouldRenderAnnex
+        ? {
+            contractCode: documentCode,
+            documentHash: typeof req.body?.documentHash === "string" ? req.body.documentHash : undefined,
+            shortHash: typeof req.body?.shortHash === "string" ? req.body.shortHash : undefined,
+            creatorAudit,
+            signers: auditSigners,
+          }
+        : undefined,
     });
 
     res.json(
@@ -464,14 +734,16 @@ contractsAuthRouter.post("/register-sessions", async (req: Request, res: Respons
     const ctx = req.tenantContext!;
     const contractId = String(req.body?.contractId || "").trim();
     const contractCode = String(req.body?.contractCode || "").trim();
+    const templateCode = String(req.body?.templateCode || "").trim().slice(0, 64);
     const templateName = String(req.body?.templateName || "Contract").trim().slice(0, 300);
     const documentType = String(req.body?.documentType || "Contract").trim().slice(0, 150);
     const renderedBlocks = validateBlocksArray(req.body?.renderedBlocks);
     const signatureFields = validateSignatureFieldArray(req.body?.signatureFields);
     const pageCount = Math.max(1, Math.min(50, Math.round(Number(req.body?.pageCount) || 1)));
+    let agentDisplayId = normalizeStaffIdPattern(req.body?.agentDisplayId);
     const agentName = String(req.body?.agentName || "").trim().slice(0, 200);
     const agentPhone = String(req.body?.agentPhone || "").trim().slice(0, 60);
-    const agencyName = String(req.body?.agencyName || "").trim().slice(0, 200);
+    const agencyName = String(req.body?.agencyName || ctx.tenantName || "").trim().slice(0, 200);
     const rawSigners = Array.isArray(req.body?.signers) ? req.body.signers : [];
 
     if (!contractId || !contractCode || rawSigners.length === 0) {
@@ -481,7 +753,46 @@ contractsAuthRouter.post("/register-sessions", async (req: Request, res: Respons
       return;
     }
 
-    const nowIso = new Date().toISOString();
+    // Resolve strict staff ID pattern (S1, S2, ...) if an agent signer exists without a valid staff ID
+    const needsAgentStaffId =
+      !agentDisplayId &&
+      rawSigners.some((s: any) => Boolean(s?.isCurrentAgent) && !normalizeStaffIdPattern(s?.agentDisplayId));
+    if (needsAgentStaffId) {
+      try {
+        const staffList = (await CrmTenantStoreService.list(ctx.tenantId, "staff")) as Array<Record<string, any>>;
+        const emailLower = (ctx.userEmail || "").trim().toLowerCase();
+        const nameLower = agentName.trim().toLowerCase();
+        agentDisplayId = resolveStaffIdFromList(staffList, emailLower, nameLower);
+        if (!agentDisplayId) {
+          agentDisplayId =
+            normalizeStaffIdPattern(await CrmTenantStoreService.getNextEntityId(ctx.tenantId, "staff")) || "S1";
+        }
+      } catch {
+        agentDisplayId = "S1";
+      }
+    }
+
+    const now = new Date();
+    const nowIso = now.toISOString();
+    const creatorIp = extractClientIp(req);
+    const creatorUa = String(req.headers["user-agent"] || "Necunoscut").slice(0, 480);
+    const creatorAudit: ContractCreatorAudit = {
+      creatorUid: ctx.userId || undefined,
+      creatorName: agentName || ctx.userEmail || "Utilizator CRM",
+      creatorEmail: ctx.userEmail || undefined,
+      creatorPhone: agentPhone || undefined,
+      creatorRole: ctx.role || undefined,
+      agencyName: agencyName || ctx.tenantName || undefined,
+      templateCode: templateCode || undefined,
+      templateName,
+      createdAt: formatBucharestDateTime(now, true),
+      createdAtUtc: nowIso,
+      ipAddress: creatorIp,
+      userAgent: creatorUa,
+      platform: parseUserAgentSummary(creatorUa),
+      systemHost: `brokr. CRM • Node ${process.version} (${os.platform()} ${os.arch()})`,
+    };
+
     const signersWithTokens: ContractSigner[] = rawSigners.slice(0, 5).map((s: any, idx: number) => {
       const existingToken = typeof s.token === "string" && TOKEN_PATTERN.test(s.token) ? s.token : "";
       const token = existingToken || crypto.randomBytes(24).toString("hex");
@@ -491,13 +802,21 @@ contractsAuthRouter.post("/register-sessions", async (req: Request, res: Respons
       ) as SignerSlotIndex;
       const normalizedMode: ContractSignerMode =
         s.mode === "contact" ? "contact" : s.mode === "client_fills" ? "client_fills" : "manual";
+      const resolvedSignerAgentDisplayId = s.isCurrentAgent
+        ? normalizeStaffIdPattern(s.agentDisplayId) || agentDisplayId || "S1"
+        : undefined;
+      const resolvedSignerContactDisplayId = s.isCurrentAgent
+        ? undefined
+        : normalizeContactIdPattern(s.contactDisplayId) || undefined;
       return {
         signerIndex,
         label: String(s.label || `Semnatar ${signerIndex}`).slice(0, 100),
         personType: (s.personType === "juridica" ? "juridica" : "fizica") as ContractPersonType,
         mode: normalizedMode,
-        contactId: s.contactId ? String(s.contactId).slice(0, 128) : undefined,
-        contactDisplayId: s.contactDisplayId ? String(s.contactDisplayId).slice(0, 64) : undefined,
+        ...(s.isCurrentAgent ? { isCurrentAgent: true } : {}),
+        ...(resolvedSignerAgentDisplayId ? { agentDisplayId: resolvedSignerAgentDisplayId } : {}),
+        contactId: s.isCurrentAgent ? undefined : s.contactId ? String(s.contactId).slice(0, 128) : undefined,
+        contactDisplayId: resolvedSignerContactDisplayId,
         firstName: String(s.firstName || "").trim().slice(0, 120),
         lastName: String(s.lastName || "").trim().slice(0, 120),
         fullName:
@@ -528,6 +847,9 @@ contractsAuthRouter.post("/register-sessions", async (req: Request, res: Respons
       signerIndex: s.signerIndex,
       label: s.label,
       fullName: s.fullName,
+      ...(s.isCurrentAgent ? { isCurrentAgent: true } : {}),
+      ...(s.agentDisplayId ? { agentDisplayId: s.agentDisplayId } : {}),
+      ...(s.contactDisplayId ? { contactDisplayId: s.contactDisplayId } : {}),
       status: s.status,
       signedAt: s.signedAt,
       signedAtUtc: s.signedAtUtc,
@@ -550,6 +872,9 @@ contractsAuthRouter.post("/register-sessions", async (req: Request, res: Respons
         signerPhone: signer.phone,
         signerPersonType: signer.personType || "fizica",
         signerMode: signer.mode,
+        ...(signer.isCurrentAgent ? { isCurrentAgent: true } : {}),
+        ...(signer.agentDisplayId ? { agentDisplayId: signer.agentDisplayId } : {}),
+        ...(signer.contactDisplayId ? { contactDisplayId: signer.contactDisplayId } : {}),
         ...(signer.mode !== "client_fills" &&
         signer.prefilledFieldValues &&
         Object.keys(signer.prefilledFieldValues).length > 0
@@ -558,6 +883,7 @@ contractsAuthRouter.post("/register-sessions", async (req: Request, res: Respons
         agentName,
         agentPhone,
         agencyName,
+        creatorAudit,
         status: signer.status,
         renderedBlocks,
         signatureFields,
@@ -569,7 +895,7 @@ contractsAuthRouter.post("/register-sessions", async (req: Request, res: Respons
       await writePublicSigningSession(signer.token, session, "create");
     }
 
-    res.json(createSuccessResponse({ signers: signersWithTokens }));
+    res.json(createSuccessResponse({ signers: signersWithTokens, creatorAudit }));
   } catch (err: any) {
     const status =
       err instanceof AppError
@@ -666,8 +992,31 @@ contractsAuthRouter.post("/sync-statuses", async (req: Request, res: Response) =
             signer.signerIndex,
             liveSession.signerName || signer.fullName
           );
+          let resolvedContactId = signer.contactId;
+          let resolvedContactDisplayId =
+            normalizeContactIdPattern(liveSession.contactDisplayId) ||
+            normalizeContactIdPattern(signer.contactDisplayId) ||
+            undefined;
+          if (!signer.isCurrentAgent && !resolvedContactDisplayId) {
+            const ensured = await ensureContactForClientSigner(tenantId, {
+              signerIndex: signer.signerIndex,
+              personType: signer.personType,
+              fullName: resolvedFullName,
+              phone: signer.phone || liveSession.signerPhone,
+              email: signer.email,
+              submittedFieldValues: liveSession.submittedFieldValues,
+              agentName: contract.agentName,
+              actorUserId: ctx.userId || "system-contract-sync",
+            });
+            if (ensured) {
+              resolvedContactId = ensured.contactId || resolvedContactId;
+              resolvedContactDisplayId = ensured.contactDisplayId;
+            }
+          }
           nextSigners.push({
             ...signer,
+            ...(resolvedContactId ? { contactId: resolvedContactId } : {}),
+            ...(resolvedContactDisplayId ? { contactDisplayId: resolvedContactDisplayId } : {}),
             fullName: resolvedFullName,
             status: "signed",
             signedAt: liveSession.signedAt,
@@ -713,10 +1062,14 @@ contractsAuthRouter.post("/sync-statuses", async (req: Request, res: Response) =
               includeAuditAnnex: true,
               auditMeta: {
                 contractCode: contract.contractCode,
+                creatorAudit: contract.creatorAudit,
                 signers: nextSigners.map((s) => ({
                   signerIndex: s.signerIndex,
                   label: s.label,
                   fullName: s.fullName,
+                  ...(s.isCurrentAgent ? { isCurrentAgent: true } : {}),
+                  ...(s.agentDisplayId ? { agentDisplayId: s.agentDisplayId } : {}),
+                  ...(s.contactDisplayId ? { contactDisplayId: s.contactDisplayId } : {}),
                   status: s.status,
                   signedAt: s.signedAt,
                   signedAtUtc: s.signedAtUtc,
@@ -807,6 +1160,13 @@ async function buildMergedSignersForSession(session: PublicSigningSession): Prom
           signerIndex: cached.signerIndex,
           label: cached.signerLabel,
           fullName: cached.signerName,
+          ...(cached.isCurrentAgent || prev?.isCurrentAgent ? { isCurrentAgent: true } : {}),
+          ...(cached.agentDisplayId || prev?.agentDisplayId
+            ? { agentDisplayId: cached.agentDisplayId || prev?.agentDisplayId }
+            : {}),
+          ...(cached.contactDisplayId || prev?.contactDisplayId
+            ? { contactDisplayId: cached.contactDisplayId || prev?.contactDisplayId }
+            : {}),
           status: cached.status,
           signedAt: cached.signedAt,
           signedAtUtc: cached.signedAtUtc,
@@ -818,10 +1178,18 @@ async function buildMergedSignersForSession(session: PublicSigningSession): Prom
     }
   }
   // Ensure current session itself is represented accurately
+  const existingCurrent = bySlot.get(session.signerIndex);
   bySlot.set(session.signerIndex, {
     signerIndex: session.signerIndex,
     label: session.signerLabel,
     fullName: session.signerName,
+    ...(session.isCurrentAgent || existingCurrent?.isCurrentAgent ? { isCurrentAgent: true } : {}),
+    ...(session.agentDisplayId || existingCurrent?.agentDisplayId
+      ? { agentDisplayId: session.agentDisplayId || existingCurrent?.agentDisplayId }
+      : {}),
+    ...(session.contactDisplayId || existingCurrent?.contactDisplayId
+      ? { contactDisplayId: session.contactDisplayId || existingCurrent?.contactDisplayId }
+      : {}),
     status: session.status,
     signedAt: session.signedAt,
     signedAtUtc: session.signedAtUtc,
@@ -879,7 +1247,8 @@ contractsPublicRouter.get("/sign/:token", async (req: Request, res: Response) =>
     const hasAnySignature = mergedSigners.some((s) => s.status === "signed");
     const requestedFields = getRequestedDataFieldsForSigner(
       session.renderedBlocks || [],
-      session.signerIndex
+      session.signerIndex,
+      { isCurrentAgent: Boolean(session.isCurrentAgent) }
     );
     const mergedSubmitted = mergeSubmittedFieldValuesForSession(session);
     const effectiveBlocks = applyBracketPlaceholders(session.renderedBlocks || [], mergedSubmitted);
@@ -901,6 +1270,7 @@ contractsPublicRouter.get("/sign/:token", async (req: Request, res: Response) =>
               contractCode: session.contractCode,
               documentHash: session.documentHash,
               shortHash: session.shortHash,
+              creatorAudit: session.creatorAudit,
               signers: mergedSigners,
             }
           : undefined,
@@ -943,7 +1313,12 @@ contractsPublicRouter.get("/sign/:token", async (req: Request, res: Response) =>
         signedAtUtc: session.signedAtUtc || null,
         documentHash: session.documentHash || null,
         shortHash: session.shortHash || null,
-        signatureFields: session.signatureFields || [],
+        signatureFields: (session.signatureFields || []).map((f) => {
+          const matchedSigner = mergedSigners.find((s) => s.signerIndex === f.signerIndex);
+          return matchedSigner
+            ? { ...f, label: formatSignerNameWithId(matchedSigner, f.label) }
+            : f;
+        }),
         requestedFields,
         prefilledFieldValues,
         pageCount: pdf.contentPageCount,
@@ -982,7 +1357,11 @@ contractsPublicRouter.post("/sign/:token/preview", async (req: Request, res: Res
 
     const incomingValues = sanitizeFieldValuesMap(req.body?.fieldValues);
     const mergedValues = mergeSubmittedFieldValuesForSession(session, incomingValues);
-    const mergedSigners = await buildMergedSignersForSession(session);
+    const rawMergedSigners = await buildMergedSignersForSession(session);
+    const mergedSigners = rawMergedSigners.map((s) => ({
+      ...s,
+      fullName: deriveSignerNameFromFieldValues(mergedValues, s.signerIndex, s.fullName),
+    }));
     const effectiveBlocks = applyBracketPlaceholders(session.renderedBlocks || [], mergedValues);
 
     const pdf = await buildContractPdf({
@@ -1093,12 +1472,35 @@ contractsPublicRouter.post("/sign/:token", async (req: Request, res: Response) =
       session.signerName
     );
 
+    // If a non-agent client_fills signer doesn't yet have a C... contact ID and server ADC is configured,
+    // auto-create/match their CRM contact right now so the finalized PDF immediately shows (C123).
+    let ensuredContactId: string | undefined;
+    let ensuredContactDisplayId = session.isCurrentAgent
+      ? undefined
+      : normalizeContactIdPattern(session.contactDisplayId) || undefined;
+    if (!session.isCurrentAgent && !ensuredContactDisplayId && PersistentStoreService.isRemoteFirestoreConfigured()) {
+      const ensured = await ensureContactForClientSigner(session.tenantId, {
+        signerIndex: session.signerIndex,
+        personType: session.signerPersonType,
+        fullName: resolvedSignerName,
+        phone: session.signerPhone,
+        submittedFieldValues,
+        agentName: session.agentName,
+        actorUserId: session.creatorAudit?.creatorUid || "public-contract-signer",
+      });
+      if (ensured) {
+        ensuredContactId = ensured.contactId || undefined;
+        ensuredContactDisplayId = ensured.contactDisplayId;
+      }
+    }
+
     const existingMerged = await buildMergedSignersForSession(session);
     const updatedSigners: PdfAuditSignerEntry[] = existingMerged.map((s) =>
       s.signerIndex === session.signerIndex
         ? {
             ...s,
             fullName: resolvedSignerName,
+            ...(ensuredContactDisplayId ? { contactDisplayId: ensuredContactDisplayId } : {}),
             status: "signed",
             signedAt,
             signedAtUtc,
@@ -1121,6 +1523,7 @@ contractsPublicRouter.post("/sign/:token", async (req: Request, res: Response) =
       includeAuditAnnex: true,
       auditMeta: {
         contractCode: session.contractCode,
+        creatorAudit: session.creatorAudit,
         signers: updatedSigners,
       },
     });
@@ -1128,6 +1531,7 @@ contractsPublicRouter.post("/sign/:token", async (req: Request, res: Response) =
     const updatedSession: PublicSigningSession = {
       ...session,
       signerName: resolvedSignerName,
+      ...(ensuredContactDisplayId ? { contactDisplayId: ensuredContactDisplayId } : {}),
       status: "signed",
       acceptedTerms: true,
       signatureDataUrl,
@@ -1180,6 +1584,8 @@ contractsPublicRouter.post("/sign/:token", async (req: Request, res: Response) =
             s.signerIndex === session.signerIndex
               ? {
                   ...s,
+                  ...(ensuredContactId ? { contactId: ensuredContactId } : {}),
+                  ...(ensuredContactDisplayId ? { contactDisplayId: ensuredContactDisplayId } : {}),
                   fullName: resolvedSignerName,
                   status: "signed",
                   signedAt,
@@ -1279,6 +1685,7 @@ contractsPublicRouter.get("/sign/:token/pdf", async (req: Request, res: Response
             contractCode: session.contractCode,
             documentHash: session.documentHash,
             shortHash: session.shortHash,
+            creatorAudit: session.creatorAudit,
             signers: mergedSigners,
           }
         : undefined,

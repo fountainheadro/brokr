@@ -3,6 +3,7 @@ import { crmApiClient } from "../core/crm/svc_crm-client";
 import { entityIdService } from "./entityIdService";
 import type {
   ContractBlock,
+  ContractCreatorAudit,
   ContractPersonType,
   ContractSignatureField,
   ContractSigner,
@@ -253,6 +254,7 @@ export const contractsService = {
     includeAuditAnnex?: boolean;
     documentHash?: string;
     shortHash?: string;
+    creatorAudit?: ContractCreatorAudit;
   }): Promise<RenderedPdfResponse> {
     const headers = await buildAuthHeaders();
     const res = await fetch("/api/contracts/render-pdf", {
@@ -270,16 +272,18 @@ export const contractsService = {
   async registerSigningSessions(params: {
     contractId: string;
     contractCode: string;
+    templateCode?: string;
     templateName: string;
     documentType: string;
     renderedBlocks: ContractBlock[];
     signatureFields: ContractSignatureField[];
     pageCount: number;
+    agentDisplayId?: string;
     agentName?: string;
     agentPhone?: string;
     agencyName?: string;
     signers: ContractSigner[];
-  }): Promise<ContractSigner[]> {
+  }): Promise<{ signers: ContractSigner[]; creatorAudit?: ContractCreatorAudit }> {
     const headers = await buildAuthHeaders();
     const res = await fetch("/api/contracts/register-sessions", {
       method: "POST",
@@ -290,7 +294,10 @@ export const contractsService = {
     if (!res.ok || !json?.success) {
       throw new Error(json?.error?.message || "Nu s-au putut genera link-urile de semnare.");
     }
-    return json.data.signers as ContractSigner[];
+    return {
+      signers: json.data.signers as ContractSigner[],
+      creatorAudit: json.data.creatorAudit as ContractCreatorAudit | undefined,
+    };
   },
 
   async syncSigningStatuses(): Promise<{ syncedCount: number; updatedIds: string[] }> {

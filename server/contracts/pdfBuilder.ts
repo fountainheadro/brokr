@@ -7,6 +7,8 @@ import { PDFDocument, rgb, StandardFonts, PDFFont, PDFPage } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
 import type {
   ContractBlock,
+  ContractBlockRun,
+  ContractCreatorAudit,
   ContractSignatureField,
   ContractSigner,
   SignerSlotIndex,
@@ -20,32 +22,40 @@ const MARGIN_TOP = 58;
 const MARGIN_BOTTOM = 54;
 const CONTENT_WIDTH = A4_WIDTH - MARGIN_X * 2;
 
-let cachedRegularFontBytes: Uint8Array | null = null;
-let cachedBoldFontBytes: Uint8Array | null = null;
+type FontWeightKind = "regular" | "bold" | "italic" | "boldItalic";
+const cachedFontBytes: Partial<Record<FontWeightKind, Uint8Array>> = {};
 
-function loadUnicodeFontBytes(kind: "regular" | "bold"): Uint8Array | null {
-  if (kind === "regular" && cachedRegularFontBytes) return cachedRegularFontBytes;
-  if (kind === "bold" && cachedBoldFontBytes) return cachedBoldFontBytes;
+function loadUnicodeFontBytes(kind: FontWeightKind): Uint8Array | null {
+  if (cachedFontBytes[kind]) return cachedFontBytes[kind]!;
 
-  const candidates =
-    kind === "regular"
-      ? [
-          path.resolve(process.cwd(), "public/fonts/LiberationSans-Regular.ttf"),
-          "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
-          "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-        ]
-      : [
-          path.resolve(process.cwd(), "public/fonts/LiberationSans-Bold.ttf"),
-          "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
-          "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-        ];
+  const candidateMap: Record<FontWeightKind, string[]> = {
+    regular: [
+      path.resolve(process.cwd(), "public/fonts/LiberationSans-Regular.ttf"),
+      "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+      "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    ],
+    bold: [
+      path.resolve(process.cwd(), "public/fonts/LiberationSans-Bold.ttf"),
+      "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+      "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+    ],
+    italic: [
+      path.resolve(process.cwd(), "public/fonts/LiberationSans-Italic.ttf"),
+      "/usr/share/fonts/truetype/liberation/LiberationSans-Italic.ttf",
+      "/usr/share/fonts/truetype/dejavu/DejaVuSans-Oblique.ttf",
+    ],
+    boldItalic: [
+      path.resolve(process.cwd(), "public/fonts/LiberationSans-BoldItalic.ttf"),
+      "/usr/share/fonts/truetype/liberation/LiberationSans-BoldItalic.ttf",
+      "/usr/share/fonts/truetype/dejavu/DejaVuSans-BoldOblique.ttf",
+    ],
+  };
 
-  for (const candidate of candidates) {
+  for (const candidate of candidateMap[kind]) {
     try {
       if (fs.existsSync(candidate)) {
         const bytes = new Uint8Array(fs.readFileSync(candidate));
-        if (kind === "regular") cachedRegularFontBytes = bytes;
-        else cachedBoldFontBytes = bytes;
+        cachedFontBytes[kind] = bytes;
         return bytes;
       }
     } catch {
@@ -56,17 +66,25 @@ function loadUnicodeFontBytes(kind: "regular" | "bold"): Uint8Array | null {
 }
 
 /**
- * Fallback ASCII transliteration ONLY used if no Unicode TTF font is available on disk.
+ * Strips invisible/zero-width/bidi/control characters and normalizes NBSP & exotic Unicode spaces
+ * to regular ASCII spaces so editor text and generated PDFs never contain stray glyphs or gaps.
  */
-function toSafePdfText(text: string, hasUnicodeFont: boolean): string {
-  const normalized = String(text || "")
+function sanitizeCleanPdfInput(text: string): string {
+  return String(text || "")
     .replace(/\r\n/g, "\n")
     .replace(/\r/g, "\n")
     .replace(/\t/g, "    ")
-    .replace(/\u00A0/g, " ")
-    .replace(/[\u200B-\u200D\uFEFF]/g, "")
+    .replace(/[\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]/g, " ")
+    .replace(/[\u00AD\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/g, "")
     .replace(/[\uD800-\uDFFF]/g, "")
-    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "");
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/g, "");
+}
+
+/**
+ * Fallback ASCII transliteration ONLY used if no Unicode TTF font is available on disk.
+ */
+function toSafePdfText(text: string, hasUnicodeFont: boolean): string {
+  const normalized = sanitizeCleanPdfInput(text);
   if (hasUnicodeFont) return normalized;
   return normalized
     .replace(/[ăâ]/g, "a")
@@ -101,21 +119,24 @@ export async function parseDocxBufferToBlocks(buffer: Buffer): Promise<ContractB
   const $ = cheerio.load(html);
   const blocks: ContractBlock[] = [];
 
+  const cleanDocxLine = (raw: string) =>
+    sanitizeCleanPdfInput(raw).replace(/\s+/g, " ").trim();
+
   $("body")
     .children()
     .each((_idx, el) => {
       const tag = String((el as any).tagName || (el as any).name || "").toLowerCase();
       if (tag === "h1") {
-        const text = $(el).text().replace(/\s+/g, " ").trim();
+        const text = cleanDocxLine($(el).text());
         if (text) blocks.push({ type: "heading1", text });
       } else if (tag === "h2" || tag === "h3" || tag === "h4") {
-        const text = $(el).text().replace(/\s+/g, " ").trim();
+        const text = cleanDocxLine($(el).text());
         if (text) blocks.push({ type: "heading2", text });
       } else if (tag === "ul" || tag === "ol") {
         $(el)
           .find("li")
           .each((_liIdx, li) => {
-            const text = $(li).text().replace(/\s+/g, " ").trim();
+            const text = cleanDocxLine($(li).text());
             if (text) blocks.push({ type: "listItem", text });
           });
       } else if (tag === "table") {
@@ -126,7 +147,7 @@ export async function parseDocxBufferToBlocks(buffer: Buffer): Promise<ContractB
             $(tr)
               .find("th, td")
               .each((_cIdx, cell) => {
-                const cellText = $(cell).text().replace(/\s+/g, " ").trim();
+                const cellText = cleanDocxLine($(cell).text());
                 if (cellText) cells.push(cellText);
               });
             if (cells.length > 0) {
@@ -134,7 +155,7 @@ export async function parseDocxBufferToBlocks(buffer: Buffer): Promise<ContractB
             }
           });
       } else {
-        const text = $(el).text().replace(/\u00A0/g, " ").trim();
+        const text = sanitizeCleanPdfInput($(el).text()).trim();
         if (text) {
           blocks.push({ type: "paragraph", text });
         }
@@ -144,7 +165,7 @@ export async function parseDocxBufferToBlocks(buffer: Buffer): Promise<ContractB
   // Fallback to raw text extraction if HTML conversion produced no blocks
   if (blocks.length === 0) {
     const raw = await mammoth.extractRawText({ buffer });
-    const lines = String(raw.value || "")
+    const lines = sanitizeCleanPdfInput(raw.value || "")
       .split(/\r?\n/)
       .map((l) => l.trim())
       .filter(Boolean);
@@ -225,12 +246,42 @@ export interface PdfAuditSignerEntry {
   signerIndex: SignerSlotIndex;
   label: string;
   fullName: string;
+  isCurrentAgent?: boolean;
+  agentDisplayId?: string;
+  contactDisplayId?: string;
   status: "pending" | "signed";
   signedAt?: string;
   signedAtUtc?: string;
   ipAddress?: string;
   userAgent?: string;
   signatureDataUrl?: string;
+}
+
+export function formatSignerNameWithId(
+  signer?: Partial<ContractSigner> & { agentDisplayId?: string; contactDisplayId?: string },
+  fallbackLabel?: string
+): string {
+  const rawName = String(signer?.fullName || "").trim();
+  const baseName = rawName || String(signer?.label || fallbackLabel || "").trim() || "Semnatar";
+  // Agents must strictly show their staff ID (S...), while clients show their contact ID (C...)
+  const displayId = signer?.isCurrentAgent
+    ? String(signer?.agentDisplayId || "").trim()
+    : String(signer?.contactDisplayId || "").trim();
+  if (displayId && !baseName.includes(`(${displayId})`)) {
+    return `${baseName} (${displayId})`;
+  }
+  return baseName;
+}
+
+function fitSingleLineText(text: string, font: PDFFont, fontSize: number, maxWidth: number): string {
+  if (!text) return "";
+  if (font.widthOfTextAtSize(text, fontSize) <= maxWidth) return text;
+  const ellipsis = "...";
+  let trimmed = text;
+  while (trimmed.length > 1 && font.widthOfTextAtSize(`${trimmed}${ellipsis}`, fontSize) > maxWidth) {
+    trimmed = trimmed.slice(0, -1);
+  }
+  return `${trimmed.trimEnd()}${ellipsis}`;
 }
 
 export interface BuildContractPdfOptions {
@@ -253,6 +304,7 @@ export interface BuildContractPdfOptions {
     documentHash?: string;
     shortHash?: string;
     generatedAt?: string;
+    creatorAudit?: ContractCreatorAudit;
     signers: PdfAuditSignerEntry[];
   };
 }
@@ -277,7 +329,8 @@ function extractPngBytesFromDataUrl(dataUrl?: string): Uint8Array | null {
   return new Uint8Array(buf);
 }
 
-const INLINE_SIG_TOKEN_REGEX = /\[\s*(?:signature|semnatura|semn[aă]tur[aă])(\d)?\s*\]/gi;
+const INLINE_SIG_TOKEN_REGEX =
+  /\[\s*(?:signature|semnatura_agent|semn[aă]tur[aă]_agent|semnatura|semn[aă]tur[aă])(\d)?\s*\]/gi;
 
 function extractInlineSigSlots(text: string): SignerSlotIndex[] {
   const slots: SignerSlotIndex[] = [];
@@ -298,6 +351,8 @@ export async function buildContractPdf(options: BuildContractPdfOptions): Promis
 
   const regularBytes = loadUnicodeFontBytes("regular");
   const boldBytes = loadUnicodeFontBytes("bold");
+  const italicBytes = loadUnicodeFontBytes("italic");
+  const boldItalicBytes = loadUnicodeFontBytes("boldItalic");
   const hasUnicodeFont = Boolean(regularBytes && boldBytes);
 
   const regularFont = regularBytes
@@ -306,6 +361,23 @@ export async function buildContractPdf(options: BuildContractPdfOptions): Promis
   const boldFont = boldBytes
     ? await pdfDoc.embedFont(boldBytes, { subset: true })
     : await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+  const italicFont = italicBytes
+    ? await pdfDoc.embedFont(italicBytes, { subset: true })
+    : regularBytes
+    ? regularFont
+    : await pdfDoc.embedFont(StandardFonts.HelveticaOblique);
+  const boldItalicFont = boldItalicBytes
+    ? await pdfDoc.embedFont(boldItalicBytes, { subset: true })
+    : boldBytes
+    ? boldFont
+    : await pdfDoc.embedFont(StandardFonts.HelveticaBoldOblique);
+
+  const pickRunFont = (bold?: boolean, italic?: boolean): PDFFont => {
+    if (bold && italic) return boldItalicFont;
+    if (bold) return boldFont;
+    if (italic) return italicFont;
+    return regularFont;
+  };
 
   const navy = rgb(5 / 255, 29 / 255, 53 / 255);
   const gold = rgb(190 / 255, 150 / 255, 98 / 255);
@@ -373,27 +445,12 @@ export async function buildContractPdf(options: BuildContractPdfOptions): Promis
     }
   };
 
-  const computeAlignedX = (
-    line: string,
-    font: PDFFont,
-    fontSize: number,
-    baseX: number,
-    maxW: number,
-    align?: "left" | "center" | "right"
-  ): number => {
-    if (!align || align === "left") return baseX;
-    const lw = font.widthOfTextAtSize(line, fontSize);
-    if (align === "center") return baseX + Math.max(0, (maxW - lw) / 2);
-    if (align === "right") return baseX + Math.max(0, maxW - lw);
-    return baseX;
-  };
-
   const drawInlineSignatureRow = async (slots: SignerSlotIndex[]) => {
     if (slots.length === 0) return;
-    const boxH = 56;
+    const boxH = 62;
     const gap = 14;
     const perRow = Math.min(slots.length, 3);
-    const boxW = Math.min(200, (CONTENT_WIDTH - gap * (perRow - 1)) / perRow);
+    const boxW = Math.min(230, (CONTENT_WIDTH - gap * (perRow - 1)) / perRow);
 
     for (let start = 0; start < slots.length; start += perRow) {
       const rowSlots = slots.slice(start, start + perRow);
@@ -407,18 +464,23 @@ export async function buildContractPdf(options: BuildContractPdfOptions): Promis
         const pngBytes = extractPngBytesFromDataUrl(signer?.signatureDataUrl);
         const isHighlighted = options.highlightSignerIndex === slot;
         const slotColor = isHighlighted ? gold : parseHexColorRgb(SLOT_HEX_MAP[slot] || "#051D35");
+        const signerHeading = toSafePdfText(
+          signer ? formatSignerNameWithId(signer, `Semnatar ${slot}`) : `Semnatar ${slot}`,
+          hasUnicodeFont
+        );
 
         if (pngBytes) {
           try {
             const pngImage = await pdfDoc.embedPng(pngBytes);
-            const labelHeight = 12;
-            const availW = Math.max(20, boxW - 8);
-            const availH = Math.max(16, boxH - labelHeight - 6);
+            const headerHeight = 14;
+            const footerHeight = signer?.signedAt ? 10 : 4;
+            const availW = Math.max(20, boxW - 10);
+            const availH = Math.max(16, boxH - headerHeight - footerHeight - 4);
             const scale = Math.min(availW / pngImage.width, availH / pngImage.height);
             const drawW = pngImage.width * scale;
             const drawH = pngImage.height * scale;
             const drawX = boxX + (boxW - drawW) / 2;
-            const drawY = boxY + labelHeight + (availH - drawH) / 2;
+            const drawY = boxY + footerHeight + (availH - drawH) / 2;
 
             page.drawRectangle({
               x: boxX,
@@ -429,18 +491,24 @@ export async function buildContractPdf(options: BuildContractPdfOptions): Promis
               borderWidth: 0.75,
               color: rgb(252 / 255, 253 / 255, 255 / 255),
             });
-            page.drawImage(pngImage, { x: drawX, y: drawY, width: drawW, height: drawH });
-            const footerText = toSafePdfText(
-              `${signer?.fullName || `Semnatar ${slot}`}${signer?.signedAt ? ` • ${signer.signedAt}` : ""}`,
-              hasUnicodeFont
-            );
-            page.drawText(footerText.slice(0, 44), {
-              x: boxX + 4,
-              y: boxY + 3,
-              size: 6.5,
-              font: regularFont,
-              color: textMuted,
+            page.drawText(fitSingleLineText(signerHeading, boldFont, 7.5, boxW - 10), {
+              x: boxX + 5,
+              y: boxY + boxH - 11,
+              size: 7.5,
+              font: boldFont,
+              color: navy,
             });
+            page.drawImage(pngImage, { x: drawX, y: drawY, width: drawW, height: drawH });
+            if (signer?.signedAt) {
+              const footerText = toSafePdfText(`Semnat: ${signer.signedAt}`, hasUnicodeFont);
+              page.drawText(fitSingleLineText(footerText, regularFont, 6, boxW - 10), {
+                x: boxX + 5,
+                y: boxY + 3,
+                size: 6,
+                font: regularFont,
+                color: textMuted,
+              });
+            }
           } catch {
             // Fallback below if PNG decode fails
           }
@@ -456,11 +524,7 @@ export async function buildContractPdf(options: BuildContractPdfOptions): Promis
             color: slotColor,
             opacity: isHighlighted ? 0.1 : 0.05,
           });
-          const labelTxt = toSafePdfText(
-            signer?.label ? `${signer.label} (S${slot})` : `Semnatar ${slot}`,
-            hasUnicodeFont
-          );
-          page.drawText(labelTxt.slice(0, 36), {
+          page.drawText(fitSingleLineText(signerHeading, boldFont, 7.5, boxW - 12), {
             x: boxX + 6,
             y: boxY + boxH - 13,
             size: 7.5,
@@ -468,10 +532,14 @@ export async function buildContractPdf(options: BuildContractPdfOptions): Promis
             color: slotColor,
           });
           const hintTxt = toSafePdfText(
-            isHighlighted ? "Zona dvs. de semnătură" : "Semnătură electronică",
+            isHighlighted
+              ? "Zona dvs. de semnătură"
+              : signer?.isCurrentAgent
+              ? "Semnătură agent"
+              : "Semnătură electronică",
             hasUnicodeFont
           );
-          page.drawText(hintTxt, {
+          page.drawText(fitSingleLineText(hintTxt, regularFont, 6.5, boxW - 12), {
             x: boxX + 6,
             y: boxY + 6,
             size: 6.5,
@@ -485,80 +553,212 @@ export async function buildContractPdf(options: BuildContractPdfOptions): Promis
     }
   };
 
-  const blocks = Array.isArray(options.blocks) && options.blocks.length > 0
-    ? options.blocks
-    : [{ type: "heading1" as const, text: options.title || "Contract" }];
+  interface StyledSegment {
+    text: string;
+    font: PDFFont;
+    underline: boolean;
+    width: number;
+  }
+
+  const wrapStyledRuns = (
+    runs: ContractBlockRun[],
+    baseBold: boolean,
+    fontSize: number,
+    maxWidth: number
+  ): StyledSegment[][] => {
+    const lines: StyledSegment[][] = [];
+    let currentLine: StyledSegment[] = [];
+    let currentWidth = 0;
+
+    const finalizeLine = () => {
+      // Strip trailing whitespace segments so center/right alignment matches browser layout
+      while (currentLine.length > 0 && !currentLine[currentLine.length - 1].text.trim()) {
+        const popped = currentLine.pop()!;
+        currentWidth -= popped.width;
+      }
+      if (currentLine.length > 0) {
+        const last = currentLine[currentLine.length - 1];
+        const trimmedEnd = last.text.replace(/[ ]+$/, "");
+        if (trimmedEnd !== last.text) {
+          last.text = trimmedEnd;
+          last.width = trimmedEnd ? last.font.widthOfTextAtSize(trimmedEnd, fontSize) : 0;
+        }
+      }
+      lines.push(currentLine);
+      currentLine = [];
+      currentWidth = 0;
+    };
+
+    const appendPiece = (piece: string, font: PDFFont, underline: boolean) => {
+      if (!piece) return;
+      const pieceWidth = font.widthOfTextAtSize(piece, fontSize);
+      const prev = currentLine[currentLine.length - 1];
+      if (prev && prev.font === font && prev.underline === underline) {
+        prev.text += piece;
+        prev.width += pieceWidth;
+      } else {
+        currentLine.push({ text: piece, font, underline, width: pieceWidth });
+      }
+      currentWidth += pieceWidth;
+    };
+
+    for (const run of runs) {
+      const safe = toSafePdfText(run.text || "", hasUnicodeFont).replace(INLINE_SIG_TOKEN_REGEX, "");
+      if (!safe) continue;
+      const font = pickRunFont(baseBold || Boolean(run.bold), Boolean(run.italic));
+      const underline = Boolean(run.underline);
+
+      const hardLines = safe.split("\n");
+      for (let hl = 0; hl < hardLines.length; hl++) {
+        if (hl > 0) {
+          finalizeLine();
+        }
+        const chunk = hardLines[hl];
+        if (!chunk) continue;
+
+        const tokens = chunk.split(/( +)/);
+        for (const token of tokens) {
+          if (!token) continue;
+          const isSpaces = /^ +$/.test(token);
+          if (isSpaces) {
+            if (currentLine.length === 0) continue; // Ignore leading spaces on wrapped line
+            const singleSpace = " ";
+            const sw = font.widthOfTextAtSize(singleSpace, fontSize);
+            if (currentWidth + sw <= maxWidth) {
+              appendPiece(singleSpace, font, underline);
+            }
+            continue;
+          }
+
+          const tokenWidth = font.widthOfTextAtSize(token, fontSize);
+          if (currentWidth + tokenWidth <= maxWidth) {
+            appendPiece(token, font, underline);
+            continue;
+          }
+
+          if (currentLine.length > 0) {
+            finalizeLine();
+          }
+
+          if (tokenWidth <= maxWidth) {
+            appendPiece(token, font, underline);
+          } else {
+            // Break overly long token character-by-character
+            let part = "";
+            for (const ch of token) {
+              if (font.widthOfTextAtSize(part + ch, fontSize) <= maxWidth) {
+                part += ch;
+              } else {
+                if (part) {
+                  appendPiece(part, font, underline);
+                  finalizeLine();
+                }
+                part = ch;
+              }
+            }
+            if (part) {
+              appendPiece(part, font, underline);
+            }
+          }
+        }
+      }
+    }
+
+    finalizeLine();
+    return lines;
+  };
+
+  const drawStyledLine = (
+    segments: StyledSegment[],
+    baseX: number,
+    maxW: number,
+    fontSize: number,
+    color: ReturnType<typeof rgb>,
+    align?: "left" | "center" | "right",
+    underlineOffset = 1.5,
+    underlineThickness = 0.55
+  ) => {
+    const totalW = segments.reduce((sum, seg) => sum + seg.width, 0);
+    let x = baseX;
+    if (align === "center") {
+      x = baseX + Math.max(0, (maxW - totalW) / 2);
+    } else if (align === "right") {
+      x = baseX + Math.max(0, maxW - totalW);
+    }
+
+    for (const seg of segments) {
+      if (!seg.text) continue;
+      page.drawText(seg.text, {
+        x,
+        y: cursorY,
+        size: fontSize,
+        font: seg.font,
+        color,
+      });
+      if (seg.underline && seg.text.trim()) {
+        page.drawLine({
+          start: { x, y: cursorY - underlineOffset },
+          end: { x: x + seg.width, y: cursorY - underlineOffset },
+          thickness: underlineThickness,
+          color,
+        });
+      }
+      x += seg.width;
+    }
+  };
+
+  const blocks =
+    Array.isArray(options.blocks) && options.blocks.length > 0
+      ? options.blocks
+      : [{ type: "heading1" as const, text: options.title || "Contract" }];
+
+  // Exact 1:1 line heights matching ContractWysiwygEditor (ratio 1.4x, zero extra block margins)
+  const EMPTY_LINE_HEIGHT = 14;
 
   for (const block of blocks) {
     const rawFull = toSafePdfText(block.text || "", hasUnicodeFont);
     if (!rawFull.trim()) {
-      cursorY -= 8;
+      ensureSpace(EMPTY_LINE_HEIGHT);
+      cursorY -= EMPTY_LINE_HEIGHT;
       continue;
     }
 
     const inlineSlots = extractInlineSigSlots(rawFull);
-    const cleanedText = rawFull.replace(INLINE_SIG_TOKEN_REGEX, "").replace(/\s{2,}/g, " ").trim();
-    const isWholeBlockBold =
-      Array.isArray(block.runs) &&
-      block.runs.length > 0 &&
-      block.runs.every((r) => !r.text.trim() || Boolean(r.bold));
-    const isWholeBlockUnderline =
-      Array.isArray(block.runs) &&
-      block.runs.length > 0 &&
-      block.runs.every((r) => !r.text.trim() || Boolean(r.underline));
+    const cleanedPlain = rawFull.replace(INLINE_SIG_TOKEN_REGEX, "").trim();
 
-    if (cleanedText) {
+    if (cleanedPlain) {
+      const effectiveRuns: ContractBlockRun[] =
+        Array.isArray(block.runs) && block.runs.length > 0
+          ? block.runs
+          : [{ text: block.text || "" }];
+
       if (block.type === "heading1") {
         const fontSize = 14;
-        const lineHeight = 20;
-        const lines = wrapTextLines(cleanedText, boldFont, fontSize, CONTENT_WIDTH);
-        ensureSpace(lines.length * lineHeight + 12);
-        cursorY -= 4;
-        for (const line of lines) {
-          const x = computeAlignedX(line, boldFont, fontSize, MARGIN_X, CONTENT_WIDTH, block.align);
-          page.drawText(line, {
-            x,
-            y: cursorY,
-            size: fontSize,
-            font: boldFont,
-            color: navy,
-          });
-          if (isWholeBlockUnderline && line) {
-            const w = boldFont.widthOfTextAtSize(line, fontSize);
-            page.drawLine({ start: { x, y: cursorY - 2 }, end: { x: x + w, y: cursorY - 2 }, thickness: 0.7, color: navy });
+        const lineHeight = 19.6;
+        const lines = wrapStyledRuns(effectiveRuns, true, fontSize, CONTENT_WIDTH);
+        for (const segments of lines) {
+          ensureSpace(lineHeight);
+          if (segments.length > 0) {
+            drawStyledLine(segments, MARGIN_X, CONTENT_WIDTH, fontSize, navy, block.align, 2, 0.7);
           }
           cursorY -= lineHeight;
         }
-        cursorY -= 6;
       } else if (block.type === "heading2") {
         const fontSize = 11.5;
-        const lineHeight = 16.5;
-        const lines = wrapTextLines(cleanedText, boldFont, fontSize, CONTENT_WIDTH);
-        ensureSpace(lines.length * lineHeight + 10);
-        cursorY -= 4;
-        for (const line of lines) {
-          const x = computeAlignedX(line, boldFont, fontSize, MARGIN_X, CONTENT_WIDTH, block.align);
-          page.drawText(line, {
-            x,
-            y: cursorY,
-            size: fontSize,
-            font: boldFont,
-            color: navy,
-          });
-          if (isWholeBlockUnderline && line) {
-            const w = boldFont.widthOfTextAtSize(line, fontSize);
-            page.drawLine({ start: { x, y: cursorY - 1.5 }, end: { x: x + w, y: cursorY - 1.5 }, thickness: 0.6, color: navy });
+        const lineHeight = 16.1;
+        const lines = wrapStyledRuns(effectiveRuns, true, fontSize, CONTENT_WIDTH);
+        for (const segments of lines) {
+          ensureSpace(lineHeight);
+          if (segments.length > 0) {
+            drawStyledLine(segments, MARGIN_X, CONTENT_WIDTH, fontSize, navy, block.align, 1.5, 0.6);
           }
           cursorY -= lineHeight;
         }
-        cursorY -= 4;
       } else if (block.type === "listItem") {
         const fontSize = 10;
-        const lineHeight = 14.5;
+        const lineHeight = 14;
         const indent = 14;
-        const itemFont = isWholeBlockBold ? boldFont : regularFont;
-        const lines = wrapTextLines(cleanedText, itemFont, fontSize, CONTENT_WIDTH - indent);
-        ensureSpace(lineHeight + 4);
+        const lines = wrapStyledRuns(effectiveRuns, false, fontSize, CONTENT_WIDTH - indent);
         for (let i = 0; i < lines.length; i++) {
           ensureSpace(lineHeight);
           if (i === 0) {
@@ -570,40 +770,31 @@ export async function buildContractPdf(options: BuildContractPdfOptions): Promis
               color: gold,
             });
           }
-          page.drawText(lines[i], {
-            x: MARGIN_X + indent,
-            y: cursorY,
-            size: fontSize,
-            font: itemFont,
-            color: textDark,
-          });
-          cursorY -= lineHeight;
-        }
-        cursorY -= 3;
-      } else {
-        const fontSize = 10;
-        const lineHeight = 14.5;
-        const paraFont = isWholeBlockBold ? boldFont : regularFont;
-        const lines = wrapTextLines(cleanedText, paraFont, fontSize, CONTENT_WIDTH);
-        for (const line of lines) {
-          ensureSpace(lineHeight);
-          if (line) {
-            const x = computeAlignedX(line, paraFont, fontSize, MARGIN_X, CONTENT_WIDTH, block.align);
-            page.drawText(line, {
-              x,
-              y: cursorY,
-              size: fontSize,
-              font: paraFont,
-              color: textDark,
-            });
-            if (isWholeBlockUnderline) {
-              const w = paraFont.widthOfTextAtSize(line, fontSize);
-              page.drawLine({ start: { x, y: cursorY - 1.5 }, end: { x: x + w, y: cursorY - 1.5 }, thickness: 0.5, color: textDark });
-            }
+          if (lines[i].length > 0) {
+            drawStyledLine(
+              lines[i],
+              MARGIN_X + indent,
+              CONTENT_WIDTH - indent,
+              fontSize,
+              textDark,
+              block.align,
+              1.5,
+              0.5
+            );
           }
           cursorY -= lineHeight;
         }
-        cursorY -= 6;
+      } else {
+        const fontSize = 10;
+        const lineHeight = 14;
+        const lines = wrapStyledRuns(effectiveRuns, false, fontSize, CONTENT_WIDTH);
+        for (const segments of lines) {
+          ensureSpace(lineHeight);
+          if (segments.length > 0) {
+            drawStyledLine(segments, MARGIN_X, CONTENT_WIDTH, fontSize, textDark, block.align, 1.5, 0.5);
+          }
+          cursorY -= lineHeight;
+        }
       }
     }
 
@@ -641,18 +832,25 @@ export async function buildContractPdf(options: BuildContractPdfOptions): Promis
     const signer = signerBySlot.get(field.signerIndex);
     const pngBytes = extractPngBytesFromDataUrl(signer?.signatureDataUrl);
     const slotColor = parseHexColorRgb(SLOT_HEX_MAP[field.signerIndex] || "#051D35");
+    const positionedHeading = toSafePdfText(
+      signer
+        ? formatSignerNameWithId(signer, field.label || `Semnatar ${field.signerIndex}`)
+        : `Semnatar ${field.signerIndex}: ${field.label || `Semnatar ${field.signerIndex}`}`,
+      hasUnicodeFont
+    );
 
     if (pngBytes) {
       try {
         const pngImage = await pdfDoc.embedPng(pngBytes);
-        const labelHeight = 12;
-        const availW = Math.max(20, boxWidth - 8);
-        const availH = Math.max(16, boxHeight - labelHeight - 6);
+        const headerHeight = 14;
+        const footerHeight = signer?.signedAt ? 10 : 4;
+        const availW = Math.max(20, boxWidth - 10);
+        const availH = Math.max(16, boxHeight - headerHeight - footerHeight - 4);
         const scale = Math.min(availW / pngImage.width, availH / pngImage.height);
         const drawW = pngImage.width * scale;
         const drawH = pngImage.height * scale;
         const drawX = boxX + (boxWidth - drawW) / 2;
-        const drawY = boxY + labelHeight + (availH - drawH) / 2;
+        const drawY = boxY + footerHeight + (availH - drawH) / 2;
 
         targetPage.drawRectangle({
           x: boxX,
@@ -665,6 +863,14 @@ export async function buildContractPdf(options: BuildContractPdfOptions): Promis
           opacity: 0.85,
         });
 
+        targetPage.drawText(fitSingleLineText(positionedHeading, boldFont, 7.5, boxWidth - 10), {
+          x: boxX + 5,
+          y: boxY + boxHeight - 11,
+          size: 7.5,
+          font: boldFont,
+          color: navy,
+        });
+
         targetPage.drawImage(pngImage, {
           x: drawX,
           y: drawY,
@@ -672,17 +878,16 @@ export async function buildContractPdf(options: BuildContractPdfOptions): Promis
           height: drawH,
         });
 
-        const footerText = toSafePdfText(
-          `${signer?.fullName || field.label}${signer?.signedAt ? ` • ${signer.signedAt}` : ""}`,
-          hasUnicodeFont
-        );
-        targetPage.drawText(footerText.slice(0, 48), {
-          x: boxX + 4,
-          y: boxY + 3,
-          size: 6.5,
-          font: regularFont,
-          color: textMuted,
-        });
+        if (signer?.signedAt) {
+          const footerText = toSafePdfText(`Semnat: ${signer.signedAt}`, hasUnicodeFont);
+          targetPage.drawText(fitSingleLineText(footerText, regularFont, 6, boxWidth - 10), {
+            x: boxX + 5,
+            y: boxY + 3,
+            size: 6,
+            font: regularFont,
+            color: textMuted,
+          });
+        }
       } catch {
         // Fallback label if PNG fails to decode
       }
@@ -699,11 +904,7 @@ export async function buildContractPdf(options: BuildContractPdfOptions): Promis
         opacity: 0.06,
       });
 
-      const badgeText = toSafePdfText(
-        `Semnatar ${field.signerIndex}: ${field.label || `Semnatar ${field.signerIndex}`}`,
-        hasUnicodeFont
-      );
-      targetPage.drawText(badgeText.slice(0, 42), {
+      targetPage.drawText(fitSingleLineText(positionedHeading, boldFont, 7.5, boxWidth - 12), {
         x: boxX + 6,
         y: boxY + boxHeight - 13,
         size: 7.5,
@@ -711,8 +912,11 @@ export async function buildContractPdf(options: BuildContractPdfOptions): Promis
         color: slotColor,
       });
 
-      const hintText = toSafePdfText("Loc semnătură electronică", hasUnicodeFont);
-      targetPage.drawText(hintText, {
+      const hintText = toSafePdfText(
+        signer?.isCurrentAgent ? "Semnătură agent" : "Loc semnătură electronică",
+        hasUnicodeFont
+      );
+      targetPage.drawText(fitSingleLineText(hintText, regularFont, 6.5, boxWidth - 12), {
         x: boxX + 6,
         y: boxY + 6,
         size: 6.5,
@@ -746,10 +950,49 @@ export async function buildContractPdf(options: BuildContractPdfOptions): Promis
   }
   const shortHash = options.auditMeta?.shortHash || computedHash.slice(0, 12).toUpperCase();
 
-  // Optional final page: „Anexă de Audit Electronic”
+  // Optional final page(s): „Anexă de Audit Electronic”
   if (options.includeAuditAnnex && options.auditMeta) {
-    const annexPage = pdfDoc.addPage([A4_WIDTH, A4_HEIGHT]);
+    let annexPage = pdfDoc.addPage([A4_WIDTH, A4_HEIGHT]);
     let y = A4_HEIGHT - 54;
+
+    const addAnnexContinuationPage = () => {
+      annexPage = pdfDoc.addPage([A4_WIDTH, A4_HEIGHT]);
+      y = A4_HEIGHT - 54;
+      annexPage.drawRectangle({
+        x: MARGIN_X,
+        y: y - 18,
+        width: CONTENT_WIDTH,
+        height: 26,
+        color: navy,
+      });
+      annexPage.drawRectangle({
+        x: MARGIN_X,
+        y: y - 20,
+        width: CONTENT_WIDTH,
+        height: 2,
+        color: gold,
+      });
+      annexPage.drawText(
+        toSafePdfText(
+          `ANEXĂ DE AUDIT ELECTRONIC (CONTINUARE) — ${options.auditMeta?.contractCode || options.documentCode || ""}`,
+          hasUnicodeFont
+        ).slice(0, 82),
+        {
+          x: MARGIN_X + 12,
+          y: y - 9,
+          size: 9.5,
+          font: boldFont,
+          color: rgb(1, 1, 1),
+        }
+      );
+      y -= 36;
+    };
+
+    const ensureAnnexSpace = (needed: number) => {
+      if (y - needed < MARGIN_BOTTOM + 24) {
+        addAnnexContinuationPage();
+      }
+    };
 
     // Header band
     annexPage.drawRectangle({
@@ -776,7 +1019,7 @@ export async function buildContractPdf(options: BuildContractPdfOptions): Promis
     });
     annexPage.drawText(
       toSafePdfText(
-        "Certificat tehnic de integritate și trasabilitate a semnăturii electronice",
+        "Certificat tehnic de integritate, creare și trasabilitate a semnăturii electronice",
         hasUnicodeFont
       ),
       {
@@ -788,14 +1031,15 @@ export async function buildContractPdf(options: BuildContractPdfOptions): Promis
       }
     );
 
-    y -= 62;
+    y -= 56;
 
     // Document identification card
+    const docCardHeight = 96;
     annexPage.drawRectangle({
       x: MARGIN_X,
-      y: y - 92,
+      y: y - docCardHeight + 6,
       width: CONTENT_WIDTH,
-      height: 98,
+      height: docCardHeight,
       borderColor: borderLight,
       borderWidth: 1,
       color: rgb(249 / 255, 250 / 255, 252 / 255),
@@ -809,39 +1053,119 @@ export async function buildContractPdf(options: BuildContractPdfOptions): Promis
       ["Amprentă SHA-256:", computedHash],
     ];
 
-    let metaY = y - 12;
+    let metaY = y - 11;
     for (const [label, val] of metaRows) {
       annexPage.drawText(toSafePdfText(label, hasUnicodeFont), {
         x: MARGIN_X + 12,
         y: metaY,
-        size: 8.5,
+        size: 8,
         font: boldFont,
         color: navy,
       });
-      annexPage.drawText(toSafePdfText(val, hasUnicodeFont).slice(0, 74), {
+      annexPage.drawText(toSafePdfText(val, hasUnicodeFont).slice(0, 76), {
         x: MARGIN_X + 126,
         y: metaY,
-        size: label.includes("SHA-256") ? 7.5 : 8.5,
+        size: label.includes("SHA-256") ? 7.2 : 8,
         font: regularFont,
         color: textDark,
       });
-      metaY -= 17;
+      metaY -= 16.5;
     }
 
-    y -= 118;
+    y -= docCardHeight + 14;
 
+    // Contract creation & system audit section
+    const creator = options.auditMeta.creatorAudit;
+    const creatorIdentityParts = [
+      creator?.creatorName || "",
+      creator?.creatorEmail ? `<${creator.creatorEmail}>` : "",
+      creator?.creatorPhone ? `Tel: ${creator.creatorPhone}` : "",
+    ].filter(Boolean);
+    const creatorRoleAgencyParts = [
+      creator?.creatorRole ? `Rol: ${creator.creatorRole}` : "",
+      creator?.creatorUid ? `UID: ${creator.creatorUid}` : "",
+      creator?.agencyName || options.agencyName ? `Agenție: ${creator?.agencyName || options.agencyName}` : "",
+    ].filter(Boolean);
+    const templateOriginText = [
+      creator?.templateName || options.title || "",
+      creator?.templateCode ? `(#${creator.templateCode})` : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+    const createdTimeText = creator?.createdAt || creator?.createdAtUtc
+      ? `${creator?.createdAt || "-"} (Europe/Bucharest)  |  UTC: ${creator?.createdAtUtc || "-"}`
+      : options.auditMeta.generatedAt || "-";
+    const systemClientText = [creator?.platform, creator?.userAgent]
+      .filter(Boolean)
+      .join(" — ") || "Indisponibil";
+
+    const creatorRows: Array<[string, string]> = [
+      ["Creat de:", creatorIdentityParts.join("  |  ") || "Utilizator CRM"],
+      ["Rol / ID / Agenție:", creatorRoleAgencyParts.join("  |  ") || options.agencyName || "-"],
+      ["Șablon sursă:", templateOriginText || "-"],
+      ["Data și ora creării:", createdTimeText],
+      ["Adresă IP creare:", creator?.ipAddress || "Indisponibil"],
+      ["Sistem / Browser:", systemClientText],
+      ["Mediu sistem:", creator?.systemHost || "brokr. CRM"],
+    ];
+
+    annexPage.drawText(toSafePdfText("DATE CREARE CONTRACT ȘI INFORMAȚII SISTEM", hasUnicodeFont), {
+      x: MARGIN_X,
+      y,
+      size: 10,
+      font: boldFont,
+      color: navy,
+    });
+    y -= 14;
+
+    const creatorRowStep = 14.5;
+    const creatorCardHeight = creatorRows.length * creatorRowStep + 14;
+    ensureAnnexSpace(creatorCardHeight + 10);
+
+    annexPage.drawRectangle({
+      x: MARGIN_X,
+      y: y - creatorCardHeight + 6,
+      width: CONTENT_WIDTH,
+      height: creatorCardHeight,
+      borderColor: borderLight,
+      borderWidth: 1,
+      color: rgb(249 / 255, 250 / 255, 252 / 255),
+    });
+
+    let cy = y - 10;
+    for (const [label, val] of creatorRows) {
+      annexPage.drawText(toSafePdfText(label, hasUnicodeFont), {
+        x: MARGIN_X + 12,
+        y: cy,
+        size: 7.5,
+        font: boldFont,
+        color: textMuted,
+      });
+      annexPage.drawText(toSafePdfText(val, hasUnicodeFont).slice(0, 78), {
+        x: MARGIN_X + 134,
+        y: cy,
+        size: 7.5,
+        font: regularFont,
+        color: textDark,
+      });
+      cy -= creatorRowStep;
+    }
+
+    y -= creatorCardHeight + 16;
+
+    ensureAnnexSpace(36);
     annexPage.drawText(toSafePdfText("ISTORIC ȘI DOVEZI TEHNICE SEMNATARI", hasUnicodeFont), {
       x: MARGIN_X,
       y,
-      size: 10.5,
+      size: 10,
       font: boldFont,
       color: navy,
     });
     y -= 16;
 
     for (const entry of options.auditMeta.signers || []) {
-      const cardHeight = 96;
-      if (y - cardHeight < MARGIN_BOTTOM) break;
+      const cardHeight = 92;
+      ensureAnnexSpace(cardHeight + 12);
 
       annexPage.drawRectangle({
         x: MARGIN_X,
@@ -859,14 +1183,19 @@ export async function buildContractPdf(options: BuildContractPdfOptions): Promis
         : rgb(180 / 255, 120 / 255, 20 / 255);
 
       annexPage.drawText(
-        toSafePdfText(
-          `Semnatar ${entry.signerIndex} (${entry.label}) — ${entry.fullName || "-"}`,
-          hasUnicodeFont
-        ).slice(0, 65),
+        fitSingleLineText(
+          toSafePdfText(
+            `Semnatar ${entry.signerIndex} (${entry.label}) — ${formatSignerNameWithId(entry, "-")}`,
+            hasUnicodeFont
+          ),
+          boldFont,
+          9.2,
+          CONTENT_WIDTH - 104
+        ),
         {
           x: MARGIN_X + 12,
           y: y - 10,
-          size: 9.5,
+          size: 9.2,
           font: boldFont,
           color: navy,
         }
@@ -899,7 +1228,7 @@ export async function buildContractPdf(options: BuildContractPdfOptions): Promis
         ],
       ];
 
-      let dy = y - 28;
+      let dy = y - 27;
       for (const [k, v] of details) {
         annexPage.drawText(toSafePdfText(k, hasUnicodeFont), {
           x: MARGIN_X + 12,
@@ -915,7 +1244,7 @@ export async function buildContractPdf(options: BuildContractPdfOptions): Promis
           font: regularFont,
           color: textDark,
         });
-        dy -= 15;
+        dy -= 14.5;
       }
 
       y -= cardHeight + 10;
@@ -923,7 +1252,7 @@ export async function buildContractPdf(options: BuildContractPdfOptions): Promis
 
     // Legal footnote
     const footnote = toSafePdfText(
-      "Document generat electronic. Amprenta criptografică SHA-256 garantează integritatea conținutului și a semnăturilor aplicate la momentul confirmării.",
+      "Document generat electronic. Amprenta criptografică SHA-256 garantează integritatea conținutului, a metadatelor de creare și a semnăturilor aplicate la momentul confirmării.",
       hasUnicodeFont
     );
     const footLines = wrapTextLines(footnote, regularFont, 7.5, CONTENT_WIDTH);

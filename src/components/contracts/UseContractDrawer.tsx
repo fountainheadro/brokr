@@ -13,9 +13,10 @@ import {
   Save,
   Send,
   Download,
+  ExternalLink,
 } from "lucide-react";
 import toast from "react-hot-toast";
-import type { Contact } from "../../services/contactsService";
+import { contactsService, type Contact } from "../../services/contactsService";
 import type { Lead } from "../../services/leadsService";
 import {
   ContactTagsPicker,
@@ -29,6 +30,7 @@ import {
   applyBracketPlaceholders,
   buildWhatsAppUrl,
   getRequestedDataFieldsForSigner,
+  getRequestedGlobalFields,
   getRequiredSignerSlotsFromTemplate,
   interpolateContractBlocks,
   type ContractBlock,
@@ -37,8 +39,22 @@ import {
   type ContractSignerMode,
   type ContractTemplate,
   type GeneratedContract,
+  type RequestedSignerField,
   type SignerSlotIndex,
 } from "../../types/contracts";
+
+const STAFF_ID_PATTERN = /^S\d+$/i;
+const CONTACT_ID_PATTERN = /^C\d+$/i;
+
+function normalizeStaffDisplayId(raw?: string | null): string {
+  const clean = String(raw || "").trim();
+  return STAFF_ID_PATTERN.test(clean) ? clean.toUpperCase() : "";
+}
+
+function normalizeContactDisplayId(raw?: string | null): string {
+  const clean = String(raw || "").trim();
+  return CONTACT_ID_PATTERN.test(clean) ? clean.toUpperCase() : "";
+}
 
 export interface UseContractDrawerProps {
   isOpen: boolean;
@@ -48,6 +64,9 @@ export interface UseContractDrawerProps {
   leads: Lead[];
   agentName?: string;
   agentPhone?: string;
+  agentEmail?: string;
+  agentUid?: string;
+  agentDisplayId?: string;
   agencyName?: string;
   onClose: () => void;
   onCreatedOrUpdated?: (contract: GeneratedContract) => void;
@@ -58,6 +77,8 @@ interface SignerFormState {
   label: string;
   personType: ContractPersonType;
   mode: ContractSignerMode;
+  isCurrentAgent?: boolean;
+  agentDisplayId?: string;
   contactId: string;
   contactDisplayId: string;
   selectedContact: SelectedContactItem | null;
@@ -70,6 +91,8 @@ interface SignerFormState {
   numarCi: string;
   address: string;
   extraFieldValues: Record<string, string>;
+  /** Exact values keyed by template field tokenKey (e.g. "name1", "emitent1", "mustache_cnp") */
+  fieldValues: Record<string, string>;
 }
 
 function formatContactAddress(contact: Contact): string {
@@ -135,6 +158,7 @@ function extractBasePlaceholderValuesFromContact(c: Contact): Record<string, str
     set("cetatenie", c.identityCard?.cetatenie);
     set("data_nasterii", c.identityCard?.dataNasterii);
     set("locul_nasterii", c.identityCard?.loculNasterii);
+    set("rezidenta", formatContactAddress(c));
     set("tara", c.address?.tara);
     set("judet", c.address?.judetSector);
     set("localitate", c.address?.localitate);
@@ -149,6 +173,61 @@ function extractBasePlaceholderValuesFromContact(c: Contact): Record<string, str
   return out;
 }
 
+function mapBaseValuesToSlotTokenValues(
+  blocks: ContractBlock[],
+  signerIndex: SignerSlotIndex,
+  baseValues: Record<string, string>,
+  existingPrefilled?: Record<string, string>
+): Record<string, string> {
+  const result: Record<string, string> = {};
+  const fields = getRequestedDataFieldsForSigner(blocks, signerIndex, { isCurrentAgent: false });
+
+  for (const field of fields) {
+    if (existingPrefilled?.[field.tokenKey]) {
+      result[field.tokenKey] = existingPrefilled[field.tokenKey];
+      continue;
+    }
+    if (field.fieldKey === "serie_nr_ci") {
+      const combined = `${baseValues["serie"] || ""} ${baseValues["numar_document"] || ""}`.trim();
+      if (combined) result[field.tokenKey] = combined;
+      continue;
+    }
+    if (field.tokenKey.startsWith("mustache_") && field.fieldKey === "name") {
+      const full = `${baseValues["name"] || ""} ${baseValues["prenume"] || ""}`.trim() || baseValues["denumire"] || "";
+      if (full) result[field.tokenKey] = full;
+      continue;
+    }
+    const val = baseValues[field.fieldKey];
+    if (val) {
+      result[field.tokenKey] = val;
+    }
+  }
+
+  if (existingPrefilled) {
+    for (const [k, v] of Object.entries(existingPrefilled)) {
+      if (v && !result[k]) {
+        result[k] = v;
+      }
+    }
+  }
+
+  return result;
+}
+
+function splitAgentFullName(fullName: string): { lastName: string; firstName: string } {
+  const clean = String(fullName || "").trim();
+  if (!clean) return { lastName: "", firstName: "" };
+  const withoutEmailDomain = clean.includes("@") ? clean.split("@")[0] : clean;
+  const parts = withoutEmailDomain.split(/\s+/).filter(Boolean);
+  if (parts.length <= 1) {
+    return { lastName: parts[0] || "", firstName: "" };
+  }
+  return {
+    firstName: parts[0],
+    lastName: parts.slice(1).join(" "),
+  };
+}
+
 function buildRenderedBlocksWithSigners(
   blocks: ContractBlock[],
   signers: ContractSigner[],
@@ -157,15 +236,24 @@ function buildRenderedBlocksWithSigners(
     agentName?: string;
     agentPhone?: string;
     agencyName?: string;
+    price?: string;
+    propertyAddress?: string;
   }
 ): ContractBlock[] {
-  // 1. Interpolate {{mustache}} variables (automatically skips client_fills signers)
+  // 1. Interpolate {{mustache}} variables (automatically skips client_fills & current-agent signers)
   let rendered = interpolateContractBlocks(blocks || [], signers, meta);
 
-  // 2. Apply [bracketN] values ONLY for signers whose data was provided by agent (contact / manual)
+  // 2. Apply [bracketN] & global [pret_proprietate]/[adresa_proprietate] values
   const agentProvidedValues: Record<string, string> = {};
+  if (meta?.price && meta.price.trim()) {
+    agentProvidedValues["pret_proprietate"] = meta.price.trim();
+    agentProvidedValues["price"] = meta.price.trim();
+  }
+  if (meta?.propertyAddress && meta.propertyAddress.trim()) {
+    agentProvidedValues["adresa_proprietate"] = meta.propertyAddress.trim();
+  }
   for (const s of signers) {
-    if (s.mode === "client_fills") continue;
+    if (s.mode === "client_fills" || s.isCurrentAgent) continue;
     if (s.prefilledFieldValues) {
       Object.assign(agentProvidedValues, s.prefilledFieldValues);
     }
@@ -183,16 +271,23 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
   contacts,
   agentName = "",
   agentPhone = "",
+  agentEmail = "",
+  agentUid = "",
+  agentDisplayId = "",
   agencyName = "",
   onClose,
   onCreatedOrUpdated,
 }) => {
   const [signersForm, setSignersForm] = useState<SignerFormState[]>([]);
+  const [globalFieldValues, setGlobalFieldValues] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState<"draft" | "generate" | null>(null);
   const [generatedResult, setGeneratedResult] = useState<GeneratedContract | null>(null);
   const [copiedToken, setCopiedToken] = useState<string | null>(null);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
   const [pendingAutoEditBySlot, setPendingAutoEditBySlot] = useState<Record<number, string>>({});
+
+  const normalizedAgentDisplayId = normalizeStaffDisplayId(agentDisplayId);
+  const requestedGlobalFields = template ? getRequestedGlobalFields(template.blocks || []) : [];
 
   // Initialize form whenever drawer opens with a template (or draft)
   useEffect(() => {
@@ -200,22 +295,77 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
     setGeneratedResult(null);
     setSubmitting(null);
     setPendingAutoEditBySlot({});
+    setGlobalFieldValues({
+      ...(initialDraft?.price ? { pret_proprietate: initialDraft.price } : {}),
+      ...(initialDraft?.propertyAddress ? { adresa_proprietate: initialDraft.propertyAddress } : {}),
+    });
+
+    const buildCurrentAgentSignerState = (
+      signerIndex: SignerSlotIndex,
+      label: string
+    ): SignerFormState => {
+      const nameParts = splitAgentFullName(agentName);
+      return {
+        signerIndex,
+        label: label || "Agent imobiliar",
+        personType: template.signerPersonTypes?.[signerIndex] || "fizica",
+        mode: "manual",
+        isCurrentAgent: true,
+        agentDisplayId: normalizedAgentDisplayId,
+        contactId: "",
+        contactDisplayId: "",
+        selectedContact: null,
+        firstName: nameParts.firstName,
+        lastName: nameParts.lastName,
+        phone: agentPhone || "",
+        email: agentEmail || "",
+        cnp: "",
+        serieCi: "",
+        numarCi: "",
+        address: "",
+        extraFieldValues: {},
+        fieldValues: {},
+      };
+    };
 
     if (initialDraft && Array.isArray(initialDraft.signers) && initialDraft.signers.length > 0) {
       setSignersForm(
         initialDraft.signers.map((s) => {
-          const matchedContact = s.contactId
-            ? contacts.find((c) => c.id === s.contactId || c.contactId === s.contactDisplayId)
-            : undefined;
+          const matchedContactIdx = s.contactId || s.contactDisplayId
+            ? contacts.findIndex(
+                (c) =>
+                  (s.contactId && c.id === s.contactId) ||
+                  (s.contactDisplayId && c.contactId === s.contactDisplayId)
+              )
+            : -1;
+          const matchedContact = matchedContactIdx >= 0 ? contacts[matchedContactIdx] : undefined;
+          const resolvedContactDisplayId =
+            normalizeContactDisplayId(matchedContact?.contactId) ||
+            normalizeContactDisplayId(s.contactDisplayId) ||
+            (matchedContactIdx >= 0 ? `C${matchedContactIdx + 1}` : "");
+          const isAgentSlot = Boolean(
+            s.isCurrentAgent || (s.signerIndex === 1 && template.signer1IsCurrentAgent)
+          );
           const selectedContact: SelectedContactItem | null =
             s.mode === "contact" && (s.contactId || s.fullName)
               ? {
                   id: matchedContact?.id || s.contactId || "",
-                  code: matchedContact?.contactId || s.contactDisplayId || "",
+                  code: resolvedContactDisplayId,
                   name: s.fullName || `${s.lastName} ${s.firstName}`.trim(),
                   phone: s.phone || "",
                 }
               : null;
+          const contactBaseValues = matchedContact
+            ? extractBasePlaceholderValuesFromContact(matchedContact)
+            : {};
+          const slotFieldValues = isAgentSlot
+            ? {}
+            : mapBaseValuesToSlotTokenValues(
+                template.blocks || [],
+                s.signerIndex,
+                contactBaseValues,
+                s.prefilledFieldValues
+              );
 
           return {
             signerIndex: s.signerIndex,
@@ -225,8 +375,12 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
               template.signerPersonTypes?.[s.signerIndex] ||
               "fizica",
             mode: s.mode || "manual",
-            contactId: s.contactId || "",
-            contactDisplayId: s.contactDisplayId || "",
+            isCurrentAgent: isAgentSlot,
+            agentDisplayId: isAgentSlot
+              ? normalizeStaffDisplayId(s.agentDisplayId) || normalizedAgentDisplayId
+              : "",
+            contactId: isAgentSlot ? "" : s.contactId || "",
+            contactDisplayId: isAgentSlot ? "" : resolvedContactDisplayId,
             selectedContact,
             firstName: s.firstName || "",
             lastName: s.lastName || "",
@@ -236,9 +390,8 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
             serieCi: s.serieCi || "",
             numarCi: s.numarCi || "",
             address: s.address || "",
-            extraFieldValues: matchedContact
-              ? extractBasePlaceholderValuesFromContact(matchedContact)
-              : {},
+            extraFieldValues: contactBaseValues,
+            fieldValues: slotFieldValues,
           };
         })
       );
@@ -258,26 +411,36 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
     );
 
     setSignersForm(
-      orderedSlots.map((signerIndex) => ({
-        signerIndex,
-        label: slotLabels.get(signerIndex) || `Persoana ${signerIndex}`,
-        personType: template.signerPersonTypes?.[signerIndex] || "fizica",
-        mode: "contact",
-        contactId: "",
-        contactDisplayId: "",
-        selectedContact: null,
-        firstName: "",
-        lastName: "",
-        phone: "",
-        email: "",
-        cnp: "",
-        serieCi: "",
-        numarCi: "",
-        address: "",
-        extraFieldValues: {},
-      }))
+      orderedSlots.map((signerIndex) => {
+        if (signerIndex === 1 && template.signer1IsCurrentAgent) {
+          return buildCurrentAgentSignerState(
+            signerIndex,
+            slotLabels.get(signerIndex) || "Agent imobiliar"
+          );
+        }
+        return {
+          signerIndex,
+          label: slotLabels.get(signerIndex) || `Persoana ${signerIndex}`,
+          personType: template.signerPersonTypes?.[signerIndex] || "fizica",
+          mode: "contact",
+          isCurrentAgent: false,
+          contactId: "",
+          contactDisplayId: "",
+          selectedContact: null,
+          firstName: "",
+          lastName: "",
+          phone: "",
+          email: "",
+          cnp: "",
+          serieCi: "",
+          numarCi: "",
+          address: "",
+          extraFieldValues: {},
+          fieldValues: {},
+        };
+      })
     );
-  }, [isOpen, template, initialDraft, contacts]);
+  }, [isOpen, template, initialDraft, contacts, agentName, agentPhone, agentEmail, normalizedAgentDisplayId]);
 
   if (!isOpen || !template) return null;
 
@@ -285,8 +448,37 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
     setSignersForm((prev) => prev.map((s, i) => (i === index ? { ...s, ...patch } : s)));
   };
 
+  const updateSignerFieldValue = (
+    index: number,
+    tokenKey: string,
+    fieldKey: string,
+    value: string
+  ) => {
+    setSignersForm((prev) =>
+      prev.map((s, i) => {
+        if (i !== index) return s;
+        const nextFieldValues = { ...s.fieldValues, [tokenKey]: value };
+        const nextExtra = { ...s.extraFieldValues, [fieldKey]: value };
+        const patch: Partial<SignerFormState> = {
+          fieldValues: nextFieldValues,
+          extraFieldValues: nextExtra,
+        };
+        if (fieldKey === "name" || fieldKey === "denumire") patch.lastName = value;
+        if (fieldKey === "prenume") patch.firstName = value;
+        if (fieldKey === "telefon") patch.phone = value;
+        if (fieldKey === "email") patch.email = value;
+        if (fieldKey === "cnp") patch.cnp = value;
+        if (fieldKey === "serie") patch.serieCi = value;
+        if (fieldKey === "numar_document") patch.numarCi = value;
+        if (fieldKey === "rezidenta") patch.address = value;
+        return { ...s, ...patch };
+      })
+    );
+  };
+
   const handleContactPickerChange = (index: number, nextList: SelectedContactItem[]) => {
     const picked = nextList[nextList.length - 1] || null;
+    const currentSigner = signersForm[index];
     if (!picked) {
       updateSigner(index, {
         selectedContact: null,
@@ -301,13 +493,15 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
         numarCi: "",
         address: "",
         extraFieldValues: {},
+        fieldValues: {},
       });
       return;
     }
 
-    const matched = contacts.find(
+    const matchedIdx = contacts.findIndex(
       (c) => (picked.id && c.id === picked.id) || (picked.code && c.contactId === picked.code)
     );
+    const matched = matchedIdx >= 0 ? contacts[matchedIdx] : undefined;
 
     if (matched) {
       const isJuridica = matched.personType === "juridica";
@@ -317,10 +511,30 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
         ? companyName
         : `${matched.firstName || ""} ${matched.lastName || ""}`.trim();
       const nameEdited = Boolean(picked.name.trim() && matchedName && picked.name.trim() !== matchedName);
+      const baseValues = extractBasePlaceholderValuesFromContact(matched);
+      if (isJuridica && picked.name.trim()) {
+        baseValues["denumire"] = picked.name.trim();
+      } else if (nameEdited) {
+        if (pickedParts[0]) baseValues["prenume"] = pickedParts[0];
+        if (pickedParts.slice(1).join(" ")) baseValues["name"] = pickedParts.slice(1).join(" ");
+      }
+      if (picked.phone) baseValues["telefon"] = picked.phone;
+
+      const slotIndex = currentSigner?.signerIndex || 1;
+      const mappedFieldValues = mapBaseValuesToSlotTokenValues(
+        template.blocks || [],
+        slotIndex,
+        baseValues
+      );
+      const resolvedContactCode =
+        normalizeContactDisplayId(matched.contactId) ||
+        normalizeContactDisplayId(picked.code) ||
+        `C${matchedIdx + 1}`;
+
       updateSigner(index, {
         selectedContact: picked,
         contactId: matched.id || picked.id,
-        contactDisplayId: matched.contactId || picked.code,
+        contactDisplayId: resolvedContactCode,
         personType: isJuridica ? "juridica" : "fizica",
         firstName: isJuridica
           ? ""
@@ -338,18 +552,26 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
         serieCi: matched.identityCard?.serieCi || matched.legalRepresentative?.serieDocument || "",
         numarCi: matched.identityCard?.numarCi || matched.legalRepresentative?.numarDocument || "",
         address: formatContactAddress(matched),
-        extraFieldValues: extractBasePlaceholderValuesFromContact(matched),
+        extraFieldValues: baseValues,
+        fieldValues: mappedFieldValues,
       });
     } else {
       const parts = picked.name.trim().split(/\s+/);
+      const baseValues: Record<string, string> = {};
+      if (parts[0]) baseValues["name"] = parts[0];
+      if (parts.slice(1).join(" ")) baseValues["prenume"] = parts.slice(1).join(" ");
+      if (picked.phone) baseValues["telefon"] = picked.phone;
+      const slotIndex = currentSigner?.signerIndex || 1;
+
       updateSigner(index, {
         selectedContact: picked,
         contactId: picked.id,
-        contactDisplayId: picked.code,
+        contactDisplayId: normalizeContactDisplayId(picked.code),
         lastName: parts[0] || "",
         firstName: parts.slice(1).join(" "),
         phone: picked.phone || "",
-        extraFieldValues: {},
+        extraFieldValues: baseValues,
+        fieldValues: mapBaseValuesToSlotTokenValues(template.blocks || [], slotIndex, baseValues),
       });
     }
   };
@@ -364,11 +586,18 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
     const picked = matched.item;
     const isJuridica = contact.personType === "juridica";
     const companyName = contact.companyDetails?.denumireSocietate?.trim() || "";
+    const baseValues = extractBasePlaceholderValuesFromContact(contact);
+    const matchedIdx = contacts.findIndex((c) => c.id === contact.id);
+    const resolvedContactCode =
+      normalizeContactDisplayId(contact.contactId) ||
+      normalizeContactDisplayId(picked.code) ||
+      (matchedIdx >= 0 ? `C${matchedIdx + 1}` : "");
+
     updateSigner(index, {
       mode: "contact",
       selectedContact: picked,
       contactId: contact.id || picked.id,
-      contactDisplayId: contact.contactId || picked.code,
+      contactDisplayId: resolvedContactCode,
       personType: isJuridica ? "juridica" : "fizica",
       firstName: isJuridica ? "" : contact.identityCard?.prenume || contact.firstName || "",
       lastName: isJuridica
@@ -380,7 +609,12 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
       serieCi: contact.identityCard?.serieCi || contact.legalRepresentative?.serieDocument || "",
       numarCi: contact.identityCard?.numarCi || contact.legalRepresentative?.numarDocument || "",
       address: formatContactAddress(contact),
-      extraFieldValues: extractBasePlaceholderValuesFromContact(contact),
+      extraFieldValues: baseValues,
+      fieldValues: mapBaseValuesToSlotTokenValues(
+        template.blocks || [],
+        signerSlot as SignerSlotIndex,
+        baseValues
+      ),
     });
     setPendingAutoEditBySlot((prev) => {
       const next = { ...prev };
@@ -393,8 +627,170 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
     });
   };
 
-  const buildSignerRecords = (): ContractSigner[] => {
-    return signersForm.map((s) => {
+  /**
+   * Automatically persists any manual signer who does not yet exist in the CRM contacts collection
+   * so they receive a permanent C... contact ID (e.g. C123) saved in DB and printed on the PDF.
+   */
+  const ensureManualSignersSavedAsContacts = async (
+    sourceSigners: SignerFormState[]
+  ): Promise<SignerFormState[]> => {
+    const updatedList: SignerFormState[] = [];
+    let anyCreated = false;
+
+    for (const s of sourceSigners) {
+      if (s.isCurrentAgent || s.mode !== "manual" || (s.contactId && s.contactDisplayId)) {
+        updatedList.push(s);
+        continue;
+      }
+
+      const idx = s.signerIndex;
+      const getVal = (baseKey: string): string =>
+        String(
+          s.fieldValues[`${baseKey}${idx}`] ||
+            s.extraFieldValues[baseKey] ||
+            ""
+        ).trim();
+
+      const companyName = getVal("denumire") || (s.personType === "juridica" ? s.lastName.trim() : "");
+      const resolvedLastName =
+        s.personType === "juridica"
+          ? companyName
+          : s.lastName.trim() || getVal("name");
+      const resolvedFirstName =
+        s.personType === "juridica" ? "" : s.firstName.trim() || getVal("prenume");
+      const resolvedPhone = s.phone.trim() || getVal("telefon");
+      const resolvedEmail = s.email.trim() || getVal("email");
+
+      if (!resolvedLastName && !resolvedFirstName && !resolvedPhone) {
+        updatedList.push(s);
+        continue;
+      }
+
+      // Avoid duplicating if a contact with the exact same phone already exists (e.g. on Save Draft)
+      const existingByPhone = resolvedPhone ? findExistingContactByPhone(contacts, resolvedPhone) : null;
+      if (existingByPhone) {
+        const existingCode =
+          normalizeContactDisplayId(existingByPhone.contact.contactId) ||
+          normalizeContactDisplayId(existingByPhone.item.code);
+        updatedList.push({
+          ...s,
+          contactId: existingByPhone.contact.id || existingByPhone.item.id,
+          contactDisplayId: existingCode || s.contactDisplayId,
+        });
+        continue;
+      }
+
+      const resolvedCnp = s.cnp.trim() || getVal("cnp");
+      const resolvedSerie = s.serieCi.trim() || getVal("serie");
+      const resolvedNumar = s.numarCi.trim() || getVal("numar_document");
+      const resolvedAddress = s.address.trim() || getVal("rezidenta");
+
+      const contactPayload: Omit<Contact, "id" | "createdAt" | "updatedAt"> = {
+        personType: s.personType,
+        firstName: resolvedFirstName || (s.personType === "juridica" ? companyName : ""),
+        lastName: resolvedLastName || resolvedFirstName || "Contact",
+        type: "Buyer",
+        phone: resolvedPhone,
+        email: resolvedEmail || "",
+        company: s.personType === "juridica" ? companyName : "",
+        source: "Contract",
+        responsible: agentName || agentEmail || "",
+        status: "Noi",
+        addedDate: new Date().toLocaleDateString("ro-RO"),
+        propertyId: "",
+        ...(s.personType === "juridica"
+          ? {
+              companyDetails: {
+                denumireSocietate: companyName,
+                cuiCif: getVal("cif"),
+                nrRegCom: getVal("nr_reg_com"),
+                euid: getVal("euid"),
+                tipSocietate: "",
+                taraInregistrare: "România",
+                telefonCompanie: resolvedPhone,
+                emailCompanie: resolvedEmail,
+                website: "",
+                dataInfiintarii: "",
+                codCaenPrincipal: "",
+              },
+              fiscalBanking: {
+                platitorTva: "",
+                codTva: "",
+                banca: "",
+                iban: getVal("iban"),
+              },
+              ...(getVal("rep_nume") || getVal("rep_prenume") || getVal("rep_cnp")
+                ? {
+                    legalRepresentative: {
+                      nume: getVal("rep_nume"),
+                      prenume: getVal("rep_prenume"),
+                      functie: "",
+                      calitate: "",
+                      tipDocumentIdentitate: getVal("rep_tip_document") || "CI",
+                      serieDocument: getVal("rep_serie"),
+                      numarDocument: getVal("rep_numar_document"),
+                      serieNumarDocument: `${getVal("rep_serie")} ${getVal("rep_numar_document")}`.trim(),
+                      dataEmiterii: getVal("rep_data_emiterii"),
+                      dataExpirarii: getVal("rep_data_expirarii"),
+                      emitent: getVal("rep_emitent"),
+                      cetatenie: getVal("rep_cetatenie"),
+                      dataNasterii: getVal("rep_data_nasterii"),
+                      loculNasterii: getVal("rep_locul_nasterii"),
+                      cnp: getVal("rep_cnp"),
+                      telefon: getVal("rep_telefon"),
+                      email: getVal("rep_email"),
+                    },
+                  }
+                : {}),
+            }
+          : {
+              identityCard: {
+                nume: resolvedLastName,
+                prenume: resolvedFirstName,
+                cnp: resolvedCnp,
+                tipDocument: getVal("tip_document") || "CI",
+                serieCi: resolvedSerie,
+                numarCi: resolvedNumar,
+                dataEmiterii: getVal("data_emiterii"),
+                dataExpirarii: getVal("data_expirarii"),
+                emitent: getVal("emitent"),
+                cetatenie: getVal("cetatenie"),
+                dataNasterii: getVal("data_nasterii"),
+                loculNasterii: getVal("locul_nasterii"),
+              },
+              address: {
+                strada: getVal("strada") || resolvedAddress,
+                numar: getVal("numar_strada"),
+                bloc: getVal("bloc"),
+                scara: getVal("scara"),
+                etaj: getVal("etaj"),
+                apartament: getVal("apartament"),
+                localitate: getVal("localitate"),
+                judetSector: getVal("judet"),
+                codPostal: getVal("cod_postal"),
+                tara: getVal("tara") || "România",
+              },
+            }),
+      };
+
+      const created = await contactsService.addContact(contactPayload);
+      const assignedCode = normalizeContactDisplayId(created.contactId) || created.contactId || "";
+      anyCreated = true;
+      updatedList.push({
+        ...s,
+        contactId: created.id || "",
+        contactDisplayId: assignedCode,
+      });
+    }
+
+    if (anyCreated) {
+      setSignersForm(updatedList);
+    }
+    return updatedList;
+  };
+
+  const buildSignerRecords = (sourceSigners: SignerFormState[] = signersForm): ContractSigner[] => {
+    return sourceSigners.map((s) => {
       if (s.mode === "client_fills") {
         return {
           signerIndex: s.signerIndex,
@@ -411,35 +807,76 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
         };
       }
 
-      const fullName = `${s.lastName.trim()} ${s.firstName.trim()}`.trim() || s.label;
+      const fullName = s.isCurrentAgent
+        ? agentName.trim() ||
+          `${s.lastName.trim()} ${s.firstName.trim()}`.trim() ||
+          agentEmail.trim() ||
+          s.label ||
+          "Agent imobiliar"
+        : `${s.lastName.trim()} ${s.firstName.trim()}`.trim() || s.label;
+      const resolvedAgentCode = s.isCurrentAgent
+        ? normalizeStaffDisplayId(s.agentDisplayId) || normalizedAgentDisplayId
+        : "";
+      const resolvedContactCode = s.isCurrentAgent
+        ? ""
+        : normalizeContactDisplayId(s.contactDisplayId) || s.contactDisplayId || "";
       const idx = s.signerIndex;
       const prefilledFieldValues: Record<string, string> = {};
-      for (const [baseKey, val] of Object.entries(s.extraFieldValues || {})) {
-        if (val && val.trim()) {
-          prefilledFieldValues[`${baseKey}${idx}`] = val.trim();
+      if (!s.isCurrentAgent) {
+        // 1. Base contact values
+        for (const [baseKey, val] of Object.entries(s.extraFieldValues || {})) {
+          if (val && val.trim()) {
+            prefilledFieldValues[`${baseKey}${idx}`] = val.trim();
+          }
+        }
+        // 2. Explicit per-tag values entered/edited in the fill-in fields
+        for (const [tokenKey, val] of Object.entries(s.fieldValues || {})) {
+          if (val && val.trim()) {
+            prefilledFieldValues[tokenKey] = val.trim();
+          }
+        }
+        // 3. Core form fields fallback/override
+        if (s.personType === "juridica") {
+          if (s.lastName.trim() && !prefilledFieldValues[`denumire${idx}`]) {
+            prefilledFieldValues[`denumire${idx}`] = s.lastName.trim();
+          }
+        } else {
+          if (s.lastName.trim() && !prefilledFieldValues[`name${idx}`]) {
+            prefilledFieldValues[`name${idx}`] = s.lastName.trim();
+          }
+          if (s.firstName.trim() && !prefilledFieldValues[`prenume${idx}`]) {
+            prefilledFieldValues[`prenume${idx}`] = s.firstName.trim();
+          }
+        }
+        if (s.phone.trim() && !prefilledFieldValues[`telefon${idx}`]) {
+          prefilledFieldValues[`telefon${idx}`] = s.phone.trim();
+        }
+        if (s.email.trim() && !prefilledFieldValues[`email${idx}`]) {
+          prefilledFieldValues[`email${idx}`] = s.email.trim();
+        }
+        if (s.cnp.trim() && !prefilledFieldValues[`cnp${idx}`]) {
+          prefilledFieldValues[`cnp${idx}`] = s.cnp.trim();
+        }
+        if (s.serieCi.trim() && !prefilledFieldValues[`serie${idx}`]) {
+          prefilledFieldValues[`serie${idx}`] = s.serieCi.trim();
+        }
+        if (s.numarCi.trim() && !prefilledFieldValues[`numar_document${idx}`]) {
+          prefilledFieldValues[`numar_document${idx}`] = s.numarCi.trim();
+        }
+        if (s.address.trim() && !prefilledFieldValues[`rezidenta${idx}`]) {
+          prefilledFieldValues[`rezidenta${idx}`] = s.address.trim();
         }
       }
-      if (s.personType === "juridica") {
-        if (s.lastName.trim() && !prefilledFieldValues[`denumire${idx}`]) {
-          prefilledFieldValues[`denumire${idx}`] = s.lastName.trim();
-        }
-      } else {
-        if (s.lastName.trim()) prefilledFieldValues[`name${idx}`] = s.lastName.trim();
-        if (s.firstName.trim()) prefilledFieldValues[`prenume${idx}`] = s.firstName.trim();
-      }
-      if (s.phone.trim()) prefilledFieldValues[`telefon${idx}`] = s.phone.trim();
-      if (s.email.trim()) prefilledFieldValues[`email${idx}`] = s.email.trim();
-      if (s.cnp.trim()) prefilledFieldValues[`cnp${idx}`] = s.cnp.trim();
-      if (s.serieCi.trim()) prefilledFieldValues[`serie${idx}`] = s.serieCi.trim();
-      if (s.numarCi.trim()) prefilledFieldValues[`numar_document${idx}`] = s.numarCi.trim();
 
       return {
         signerIndex: s.signerIndex,
         label: s.label,
         personType: s.personType,
         mode: s.mode,
-        contactId: s.contactId || undefined,
-        contactDisplayId: s.contactDisplayId || undefined,
+        ...(s.isCurrentAgent ? { isCurrentAgent: true } : {}),
+        ...(resolvedAgentCode ? { agentDisplayId: resolvedAgentCode } : {}),
+        contactId: s.isCurrentAgent ? undefined : s.contactId || undefined,
+        contactDisplayId: resolvedContactCode || undefined,
         firstName: s.firstName.trim(),
         lastName: s.lastName.trim(),
         fullName,
@@ -459,12 +896,17 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
   const handleSaveDraft = async () => {
     setSubmitting("draft");
     try {
-      const signers = buildSignerRecords();
+      const persistedSignersForm = await ensureManualSignersSavedAsContacts(signersForm);
+      const signers = buildSignerRecords(persistedSignersForm);
+      const trimmedPrice = (globalFieldValues["pret_proprietate"] || "").trim();
+      const trimmedAddress = (globalFieldValues["adresa_proprietate"] || "").trim();
       const renderedBlocks = buildRenderedBlocksWithSigners(template.blocks || [], signers, {
         contractCode: initialDraft?.contractCode,
         agentName,
         agentPhone,
         agencyName,
+        price: trimmedPrice || undefined,
+        propertyAddress: trimmedAddress || undefined,
       });
 
       let saved: GeneratedContract;
@@ -475,9 +917,14 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
           renderedBlocks,
           signatureFields: template.signatureFields || [],
           pageCount: template.pageCount || 1,
+          ...(trimmedPrice ? { price: trimmedPrice } : {}),
+          ...(trimmedAddress ? { propertyAddress: trimmedAddress } : {}),
+          agentId: agentUid || undefined,
+          ...(normalizedAgentDisplayId ? { agentDisplayId: normalizedAgentDisplayId } : {}),
           agentName,
           agentPhone,
           agencyName,
+          createdBy: agentName || agentEmail || undefined,
         });
       } else {
         saved = await contractsService.createGeneratedContract({
@@ -490,9 +937,14 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
           renderedBlocks,
           signatureFields: template.signatureFields || [],
           pageCount: template.pageCount || 1,
+          ...(trimmedPrice ? { price: trimmedPrice } : {}),
+          ...(trimmedAddress ? { propertyAddress: trimmedAddress } : {}),
+          agentId: agentUid || undefined,
+          ...(normalizedAgentDisplayId ? { agentDisplayId: normalizedAgentDisplayId } : {}),
           agentName,
           agentPhone,
           agencyName,
+          createdBy: agentName || agentEmail || undefined,
         });
       }
 
@@ -511,6 +963,9 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
       if (s.mode === "client_fills") {
         continue;
       }
+      if (s.isCurrentAgent) {
+        continue;
+      }
       if (s.mode === "contact") {
         if (!s.selectedContact && !s.contactId) {
           toast.error("Te rugăm să selectezi un contact existent.");
@@ -520,7 +975,11 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
       }
       const hasName = Boolean(s.firstName.trim() || s.lastName.trim());
       if (!hasName) {
-        toast.error("Te rugăm să completezi numele.");
+        toast.error(
+          s.personType === "juridica"
+            ? "Te rugăm să completezi denumirea societății."
+            : "Te rugăm să completezi numele."
+        );
         return;
       }
       if (!s.phone.trim()) {
@@ -528,7 +987,7 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
         return;
       }
       const existingMatch = findExistingContactByPhone(contacts, s.phone);
-      if (existingMatch) {
+      if (existingMatch && existingMatch.contact.id !== s.contactId) {
         toast.error(
           `Există deja un contact cu acest număr de telefon (${existingMatch.item.name}). Folosește sau editează contactul existent.`
         );
@@ -538,12 +997,18 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
 
     setSubmitting("generate");
     try {
-      const baseSigners = buildSignerRecords();
+      // Auto-create CRM contacts for manual signers so they get permanent C... IDs in DB & PDF
+      const persistedSignersForm = await ensureManualSignersSavedAsContacts(signersForm);
+      const baseSigners = buildSignerRecords(persistedSignersForm);
+      const trimmedPrice = (globalFieldValues["pret_proprietate"] || "").trim();
+      const trimmedAddress = (globalFieldValues["adresa_proprietate"] || "").trim();
       const tempBlocks = buildRenderedBlocksWithSigners(template.blocks || [], baseSigners, {
         contractCode: initialDraft?.contractCode,
         agentName,
         agentPhone,
         agencyName,
+        price: trimmedPrice || undefined,
+        propertyAddress: trimmedAddress || undefined,
       });
 
       // 1. Create or update the generated_contracts record first so we have a permanent contractId & contractCode
@@ -555,9 +1020,14 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
           renderedBlocks: tempBlocks,
           signatureFields: template.signatureFields || [],
           pageCount: template.pageCount || 1,
+          ...(trimmedPrice ? { price: trimmedPrice } : {}),
+          ...(trimmedAddress ? { propertyAddress: trimmedAddress } : {}),
+          agentId: agentUid || undefined,
+          ...(normalizedAgentDisplayId ? { agentDisplayId: normalizedAgentDisplayId } : {}),
           agentName,
           agentPhone,
           agencyName,
+          createdBy: agentName || agentEmail || undefined,
         });
       } else {
         contractDoc = await contractsService.createGeneratedContract({
@@ -570,9 +1040,14 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
           renderedBlocks: tempBlocks,
           signatureFields: template.signatureFields || [],
           pageCount: template.pageCount || 1,
+          ...(trimmedPrice ? { price: trimmedPrice } : {}),
+          ...(trimmedAddress ? { propertyAddress: trimmedAddress } : {}),
+          agentId: agentUid || undefined,
+          ...(normalizedAgentDisplayId ? { agentDisplayId: normalizedAgentDisplayId } : {}),
           agentName,
           agentPhone,
           agencyName,
+          createdBy: agentName || agentEmail || undefined,
         });
       }
 
@@ -582,31 +1057,42 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
         agentName,
         agentPhone,
         agencyName,
+        price: trimmedPrice || undefined,
+        propertyAddress: trimmedAddress || undefined,
       });
 
-      // 2. Register cryptographic signing sessions on the backend (returns signers populated with unique tokens)
-      const signersWithTokens = await contractsService.registerSigningSessions({
-        contractId: contractDoc.id || contractDoc.contractCode,
-        contractCode: contractDoc.contractCode,
-        templateName: template.name,
-        documentType: template.documentType,
-        renderedBlocks: finalRenderedBlocks,
-        signatureFields: template.signatureFields || [],
-        pageCount: template.pageCount || 1,
-        agentName,
-        agentPhone,
-        agencyName,
-        signers: baseSigners,
-      });
+      // 2. Register cryptographic signing sessions on the backend (returns signers populated with unique tokens + server-verified creatorAudit)
+      const { signers: signersWithTokens, creatorAudit } =
+        await contractsService.registerSigningSessions({
+          contractId: contractDoc.id || contractDoc.contractCode,
+          contractCode: contractDoc.contractCode,
+          templateCode: template.templateCode,
+          templateName: template.name,
+          documentType: template.documentType,
+          renderedBlocks: finalRenderedBlocks,
+          signatureFields: template.signatureFields || [],
+          pageCount: template.pageCount || 1,
+          agentDisplayId: normalizedAgentDisplayId || undefined,
+          agentName,
+          agentPhone,
+          agencyName,
+          signers: baseSigners,
+        });
 
-      // 3. Persist tokens & finalized renderedBlocks back into generated_contracts
+      // 3. Persist tokens, finalized renderedBlocks & creatorAudit back into generated_contracts
       const finalized = contractDoc.id
         ? await contractsService.updateGeneratedContract(contractDoc.id, {
             status: "Trimis",
             signers: signersWithTokens,
             renderedBlocks: finalRenderedBlocks,
+            ...(creatorAudit ? { creatorAudit } : {}),
           })
-        : { ...contractDoc, signers: signersWithTokens, renderedBlocks: finalRenderedBlocks };
+        : {
+            ...contractDoc,
+            signers: signersWithTokens,
+            renderedBlocks: finalRenderedBlocks,
+            ...(creatorAudit ? { creatorAudit } : {}),
+          };
 
       setGeneratedResult(finalized);
       onCreatedOrUpdated?.(finalized);
@@ -643,6 +1129,8 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
         signatureFields: generatedResult.signatureFields || [],
         showSignaturePlaceholders: true,
         signers: generatedResult.signers,
+        includeAuditAnnex: Boolean(generatedResult.creatorAudit),
+        creatorAudit: generatedResult.creatorAudit,
       });
       downloadPdfFromBase64(pdf.pdfBase64, `${generatedResult.contractCode}_${generatedResult.templateName}.pdf`);
     } catch (err: any) {
@@ -719,8 +1207,18 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                       className="bg-white border border-gray-200 rounded-xl p-4 space-y-3 shadow-xs"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-semibold text-gray-900 truncate">
-                          {signer.mode === "client_fills" ? "Clientul completează" : signer.fullName}
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="text-xs font-semibold text-gray-900 truncate">
+                            {signer.mode === "client_fills" ? "Clientul completează" : signer.fullName}
+                          </span>
+                          {signer.isCurrentAgent && (
+                            <span className="px-2 py-0.5 rounded bg-[#051D35] text-white text-[10px] font-semibold shrink-0">
+                              Agent curent
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-[10px] text-gray-400 font-medium shrink-0">
+                          Persoana {signer.signerIndex}
                         </span>
                       </div>
 
@@ -733,7 +1231,9 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                       {/* Read-only link + Copy button */}
                       <div>
                         <label className="block text-[10px] font-semibold text-gray-500 uppercase tracking-wide mb-1">
-                          Link unic de semnare
+                          {signer.isCurrentAgent
+                            ? "Link separat de semnare (Agent)"
+                            : "Link unic de semnare"}
                         </label>
                         <div className="flex items-center gap-2">
                           <input
@@ -763,16 +1263,27 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                         </div>
                       </div>
 
-                      {/* Primary WhatsApp Button */}
-                      <a
-                        href={waUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="w-full h-9 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors shadow-xs"
-                      >
-                        <MessageCircle size={15} />
-                        <span>Trimite pe WhatsApp</span>
-                      </a>
+                      {signer.isCurrentAgent ? (
+                        <a
+                          href={signUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="w-full h-9 rounded-md bg-[#051D35] hover:bg-[#0a2b4a] text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors shadow-xs"
+                        >
+                          <ExternalLink size={14} className="text-[#BE9662]" />
+                          <span>Deschide și semnează ca agent</span>
+                        </a>
+                      ) : (
+                        <a
+                          href={waUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="w-full h-9 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors shadow-xs"
+                        >
+                          <MessageCircle size={15} />
+                          <span>Trimite pe WhatsApp</span>
+                        </a>
+                      )}
                     </div>
                   );
                 })}
@@ -781,254 +1292,335 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
           ) : (
             /* SIGNER INPUT FORM */
             <div className="space-y-4">
-              {signersForm.map((signer, idx) => {
-                const templateFieldsForSlot = getRequestedDataFieldsForSigner(
-                  template.blocks || [],
-                  signer.signerIndex
-                );
-
-                return (
-                  <div
-                    key={signer.signerIndex}
-                    className="bg-white border border-gray-200 rounded-xl p-4 space-y-3.5 shadow-xs"
-                  >
-                    {/* 3-Option Mode Toggle (same segmented style as Adaugă lead) */}
-                    <div className="grid grid-cols-3 gap-1 bg-gray-100 p-1 rounded-lg">
-                      <button
-                        type="button"
-                        onClick={() => updateSigner(idx, { mode: "contact" })}
-                        className={`h-7 px-2 text-[11px] font-semibold rounded-md transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                          signer.mode === "contact"
-                            ? "bg-white text-[#051D35] shadow-xs"
-                            : "text-gray-600 hover:text-[#051D35]"
-                        }`}
-                      >
-                        <Users size={12} />
-                        <span className="truncate">Contact existent</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          updateSigner(idx, {
-                            mode: "manual",
-                            contactId: "",
-                            contactDisplayId: "",
-                            selectedContact: null,
-                          })
+              {requestedGlobalFields.length > 0 && (
+                <div className="bg-white border border-gray-200 rounded-xl p-4 space-y-3 shadow-xs">
+                  {requestedGlobalFields.map((gf) => (
+                    <div key={gf.key} className="space-y-1.5">
+                      <label className="block text-xs font-semibold text-[#051D35]">{gf.label}</label>
+                      <input
+                        type={gf.inputType === "date" ? "date" : "text"}
+                        value={globalFieldValues[gf.key] || ""}
+                        onChange={(e) =>
+                          setGlobalFieldValues((prev) => ({ ...prev, [gf.key]: e.target.value }))
                         }
-                        className={`h-7 px-2 text-[11px] font-semibold rounded-md transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                          signer.mode === "manual"
-                            ? "bg-white text-[#051D35] shadow-xs"
-                            : "text-gray-600 hover:text-[#051D35]"
-                        }`}
-                      >
-                        <UserPlus size={12} />
-                        <span className="truncate">Manual</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          updateSigner(idx, {
-                            mode: "client_fills",
-                            contactId: "",
-                            contactDisplayId: "",
-                            selectedContact: null,
-                          })
-                        }
-                        className={`h-7 px-2 text-[11px] font-semibold rounded-md transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                          signer.mode === "client_fills"
-                            ? "bg-white text-[#051D35] shadow-xs"
-                            : "text-gray-600 hover:text-[#051D35]"
-                        }`}
-                      >
-                        <UserPen size={12} />
-                        <span className="truncate">Clientul completează</span>
-                      </button>
-                    </div>
-
-                    {/* Mode 1: Contact existent — ONLY the search box, identical look & feel to Adaugă lead */}
-                    {signer.mode === "contact" && (
-                      <ContactTagsPicker
-                        label="Contact"
-                        contacts={contacts}
-                        selected={signer.selectedContact ? [signer.selectedContact] : []}
-                        onChange={(nextList) => handleContactPickerChange(idx, nextList)}
-                        singleSelect
-                        allowInlineEdit
-                        autoEditContactKey={pendingAutoEditBySlot[signer.signerIndex] || null}
-                        onAutoEditHandled={() =>
-                          setPendingAutoEditBySlot((prev) => {
-                            if (!(signer.signerIndex in prev)) return prev;
-                            const next = { ...prev };
-                            delete next[signer.signerIndex];
-                            return next;
-                          })
-                        }
-                        onSwitchToManual={(pending) => {
-                          const parts = pending.trim().split(/\s+/);
-                          updateSigner(idx, {
-                            mode: "manual",
-                            contactId: "",
-                            contactDisplayId: "",
-                            selectedContact: null,
-                            lastName: parts[0] || "",
-                            firstName: parts.slice(1).join(" "),
-                          });
-                        }}
+                        placeholder={gf.placeholder || ""}
+                        className="w-full h-9 px-3 rounded-md border border-gray-200 bg-white text-xs text-gray-900 focus:outline-none focus:border-[#BE9662]"
                       />
-                    )}
+                    </div>
+                  ))}
+                </div>
+              )}
 
-                    {/* Mode 2: Manual */}
-                    {signer.mode === "manual" && (
-                      <div className="grid grid-cols-2 gap-3">
-                        <div>
-                          <label className="block text-[11px] font-medium text-gray-600 mb-1">
-                            Nume <span className="text-red-500">*</span>
-                          </label>
-                          <input
-                            type="text"
-                            value={signer.lastName}
-                            onChange={(e) => updateSigner(idx, { lastName: e.target.value })}
-                            placeholder="ex: Popescu"
-                            className="w-full h-8 px-2.5 rounded-md border border-gray-200 bg-white text-xs text-gray-900 focus:outline-none focus:border-[#BE9662]"
-                          />
+              {(() => {
+                const visibleSigners = signersForm
+                  .map((signer, idx) => ({ signer, idx }))
+                  .filter(({ signer }) => !signer.isCurrentAgent);
+
+                const renderDynamicTemplateFieldInput = (
+                  idx: number,
+                  signer: SignerFormState,
+                  field: RequestedSignerField
+                ) => {
+                  const val = signer.fieldValues[field.tokenKey] ?? "";
+                  const isFullWidth =
+                    field.fieldKey === "rezidenta" ||
+                    field.fieldKey === "denumire" ||
+                    field.fieldKey === "iban" ||
+                    field.fieldKey === "emitent" ||
+                    field.fieldKey === "rep_emitent" ||
+                    field.fieldKey === "euid";
+
+                  return (
+                    <div key={field.tokenKey} className={isFullWidth ? "col-span-2" : ""}>
+                      <label className="block text-[11px] font-medium text-gray-600 truncate mb-1">
+                        {field.label}
+                      </label>
+                      {field.inputType === "select_doc_type" ? (
+                        <select
+                          value={val}
+                          onChange={(e) =>
+                            updateSignerFieldValue(idx, field.tokenKey, field.fieldKey, e.target.value)
+                          }
+                          className="w-full h-8 px-2 rounded-md border border-gray-200 bg-white text-xs text-gray-900 focus:outline-none focus:border-[#BE9662]"
+                        >
+                          <option value="">Selectează...</option>
+                          <option value="CI">Carte de identitate (CI)</option>
+                          <option value="BI">Buletin de identitate (BI)</option>
+                          <option value="Pașaport">Pașaport</option>
+                          <option value="Permis ședere">Permis de ședere</option>
+                        </select>
+                      ) : (
+                        <input
+                          type={
+                            field.inputType === "date"
+                              ? "date"
+                              : field.inputType === "email"
+                              ? "email"
+                              : field.inputType === "tel"
+                              ? "tel"
+                              : "text"
+                          }
+                          value={val}
+                          onChange={(e) =>
+                            updateSignerFieldValue(idx, field.tokenKey, field.fieldKey, e.target.value)
+                          }
+                          placeholder={field.placeholder || ""}
+                          className="w-full h-8 px-2.5 rounded-md border border-gray-200 bg-white text-xs text-gray-900 focus:outline-none focus:border-[#BE9662]"
+                        />
+                      )}
+                    </div>
+                  );
+                };
+
+                return visibleSigners.map(({ signer, idx }) => {
+                  const templateFieldsForSlot = getRequestedDataFieldsForSigner(
+                    template.blocks || [],
+                    signer.signerIndex,
+                    { isCurrentAgent: false }
+                  );
+                  const isPj = signer.personType === "juridica";
+                  const essentialFieldKeys = isPj
+                    ? new Set(["denumire", "telefon"])
+                    : new Set(["name", "prenume", "telefon"]);
+                  const extraTemplateFieldsForManual = templateFieldsForSlot.filter(
+                    (f) => !essentialFieldKeys.has(f.fieldKey) || f.tokenKey.startsWith("mustache_")
+                  );
+
+                  return (
+                    <div
+                      key={signer.signerIndex}
+                      className="bg-white border border-gray-200 rounded-xl p-4 space-y-3.5 shadow-xs"
+                    >
+                      {visibleSigners.length > 1 && (
+                        <div className="flex items-center justify-between gap-2 pb-1 border-b border-gray-100">
+                          <span className="text-xs font-semibold text-[#051D35]">
+                            Persoana {signer.signerIndex} — {signer.label}
+                          </span>
                         </div>
-                        <div>
-                          <label className="block text-[11px] font-medium text-gray-600 mb-1">
-                            Prenume
-                          </label>
-                          <input
-                            type="text"
-                            value={signer.firstName}
-                            onChange={(e) => updateSigner(idx, { firstName: e.target.value })}
-                            placeholder="ex: Andrei"
-                            className="w-full h-8 px-2.5 rounded-md border border-gray-200 bg-white text-xs text-gray-900 focus:outline-none focus:border-[#BE9662]"
-                          />
+                      )}
+
+                      <>
+                        {/* 3-Option Mode Toggle (same segmented style as Adaugă lead) */}
+                        <div className="grid grid-cols-3 gap-1 bg-gray-100 p-1 rounded-lg">
+                          <button
+                            type="button"
+                            onClick={() => updateSigner(idx, { mode: "contact" })}
+                            className={`h-7 px-2 text-[11px] font-semibold rounded-md transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                              signer.mode === "contact"
+                                ? "bg-white text-[#051D35] shadow-xs"
+                                : "text-gray-600 hover:text-[#051D35]"
+                            }`}
+                          >
+                            <Users size={12} />
+                            <span className="truncate">Contact existent</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateSigner(idx, {
+                                mode: "manual",
+                                contactId: "",
+                                contactDisplayId: "",
+                                selectedContact: null,
+                              })
+                            }
+                            className={`h-7 px-2 text-[11px] font-semibold rounded-md transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                              signer.mode === "manual"
+                                ? "bg-white text-[#051D35] shadow-xs"
+                                : "text-gray-600 hover:text-[#051D35]"
+                            }`}
+                          >
+                            <UserPlus size={12} />
+                            <span className="truncate">Manual</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateSigner(idx, {
+                                mode: "client_fills",
+                                contactId: "",
+                                contactDisplayId: "",
+                                selectedContact: null,
+                              })
+                            }
+                            className={`h-7 px-2 text-[11px] font-semibold rounded-md transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                              signer.mode === "client_fills"
+                                ? "bg-white text-[#051D35] shadow-xs"
+                                : "text-gray-600 hover:text-[#051D35]"
+                            }`}
+                          >
+                            <UserPen size={12} />
+                            <span className="truncate">Clientul completează</span>
+                          </button>
                         </div>
-                        <div>
-                          <label className="block text-[11px] font-medium text-gray-600 mb-1">
-                            Telefon <span className="text-red-500">*</span>
-                          </label>
-                          <input
-                            type="tel"
-                            value={signer.phone}
-                            onChange={(e) => updateSigner(idx, { phone: e.target.value })}
-                            placeholder="ex: 0722 123 456"
-                            className="w-full h-8 px-2.5 rounded-md border border-gray-200 bg-white text-xs text-gray-900 focus:outline-none focus:border-[#BE9662]"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-[11px] font-medium text-gray-600 mb-1">
-                            CNP
-                          </label>
-                          <input
-                            type="text"
-                            value={signer.cnp}
-                            onChange={(e) => updateSigner(idx, { cnp: e.target.value })}
-                            placeholder="13 cifre"
-                            className="w-full h-8 px-2.5 rounded-md border border-gray-200 bg-white text-xs text-gray-900 focus:outline-none focus:border-[#BE9662]"
-                          />
-                        </div>
-                        {(() => {
-                          const duplicateMatch = findExistingContactByPhone(contacts, signer.phone);
-                          if (!duplicateMatch) return null;
-                          return (
-                            <div className="col-span-2">
-                              <DuplicateContactPhoneWarning
-                                matched={duplicateMatch}
-                                onUse={(m) =>
-                                  handleResolveDuplicateContact(idx, signer.signerIndex, m, false)
-                                }
-                                onEdit={(m) =>
-                                  handleResolveDuplicateContact(idx, signer.signerIndex, m, true)
-                                }
+
+                        {/* Mode 1: Contact existent */}
+                        {signer.mode === "contact" && (
+                          <div className="space-y-3">
+                            <ContactTagsPicker
+                              label="Contact"
+                              contacts={contacts}
+                              selected={signer.selectedContact ? [signer.selectedContact] : []}
+                              onChange={(nextList) => handleContactPickerChange(idx, nextList)}
+                              singleSelect
+                              allowInlineEdit
+                              autoEditContactKey={pendingAutoEditBySlot[signer.signerIndex] || null}
+                              onAutoEditHandled={() =>
+                                setPendingAutoEditBySlot((prev) => {
+                                  if (!(signer.signerIndex in prev)) return prev;
+                                  const next = { ...prev };
+                                  delete next[signer.signerIndex];
+                                  return next;
+                                })
+                              }
+                              onSwitchToManual={(pending) => {
+                                const parts = pending.trim().split(/\s+/);
+                                updateSigner(idx, {
+                                  mode: "manual",
+                                  contactId: "",
+                                  contactDisplayId: "",
+                                  selectedContact: null,
+                                  lastName: parts[0] || "",
+                                  firstName: parts.slice(1).join(" "),
+                                });
+                              }}
+                            />
+                          </div>
+                        )}
+
+                        {/* Mode 2: Manual — core contact fields + ALL template fields (auto-saves as C... contact on submit) */}
+                        {signer.mode === "manual" && (
+                          <div className="grid grid-cols-2 gap-3">
+                            <div className={isPj ? "col-span-2" : ""}>
+                              <label className="block text-[11px] font-medium text-gray-600 mb-1">
+                                {isPj ? "Denumire societate" : "Nume"}{" "}
+                                <span className="text-red-500">*</span>
+                              </label>
+                              <input
+                                type="text"
+                                value={signer.lastName}
+                                onChange={(e) => {
+                                  const v = e.target.value;
+                                  const key = isPj ? "denumire" : "name";
+                                  updateSignerFieldValue(idx, `${key}${signer.signerIndex}`, key, v);
+                                }}
+                                placeholder={isPj ? "ex: SC Exemplu SRL" : "ex: Popescu"}
+                                className="w-full h-8 px-2.5 rounded-md border border-gray-200 bg-white text-xs text-gray-900 focus:outline-none focus:border-[#BE9662]"
                               />
                             </div>
-                          );
-                        })()}
-                        <div>
-                          <label className="block text-[11px] font-medium text-gray-600 mb-1">
-                            Serie CI
-                          </label>
-                          <input
-                            type="text"
-                            value={signer.serieCi}
-                            onChange={(e) => updateSigner(idx, { serieCi: e.target.value })}
-                            placeholder="ex: RX"
-                            className="w-full h-8 px-2.5 rounded-md border border-gray-200 bg-white text-xs text-gray-900 focus:outline-none focus:border-[#BE9662]"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-[11px] font-medium text-gray-600 mb-1">
-                            Număr CI
-                          </label>
-                          <input
-                            type="text"
-                            value={signer.numarCi}
-                            onChange={(e) => updateSigner(idx, { numarCi: e.target.value })}
-                            placeholder="ex: 123456"
-                            className="w-full h-8 px-2.5 rounded-md border border-gray-200 bg-white text-xs text-gray-900 focus:outline-none focus:border-[#BE9662]"
-                          />
-                        </div>
-                        <div className="col-span-2">
-                          <label className="block text-[11px] font-medium text-gray-600 mb-1">
-                            Adresă domiciliu
-                          </label>
-                          <input
-                            type="text"
-                            value={signer.address}
-                            onChange={(e) => updateSigner(idx, { address: e.target.value })}
-                            placeholder="Str., nr., bl., sc., ap., localitate, județ"
-                            className="w-full h-8 px-2.5 rounded-md border border-gray-200 bg-white text-xs text-gray-900 focus:outline-none focus:border-[#BE9662]"
-                          />
-                        </div>
-                      </div>
-                    )}
 
-                    {/* Mode 3: Clientul completează */}
-                    {signer.mode === "client_fills" && (
-                      <div className="space-y-3">
-                        <div className="rounded-lg border border-gray-200 bg-gray-50/70 p-3 space-y-2">
-                          {templateFieldsForSlot.length > 0 ? (
-                            <>
-                              <p className="text-[11px] font-medium text-gray-700">
-                                Clientul va completa înainte de semnare:
-                              </p>
-                              <div className="flex flex-wrap gap-1.5">
-                                {templateFieldsForSlot.map((field) => (
-                                  <span
-                                    key={field.tokenKey}
-                                    className="px-2 py-0.5 rounded bg-white border border-gray-200 text-[11px] text-gray-700"
-                                  >
-                                    {field.label}
-                                  </span>
-                                ))}
+                            {!isPj && (
+                              <div>
+                                <label className="block text-[11px] font-medium text-gray-600 mb-1">
+                                  Prenume
+                                </label>
+                                <input
+                                  type="text"
+                                  value={signer.firstName}
+                                  onChange={(e) =>
+                                    updateSignerFieldValue(
+                                      idx,
+                                      `prenume${signer.signerIndex}`,
+                                      "prenume",
+                                      e.target.value
+                                    )
+                                  }
+                                  placeholder="ex: Andrei"
+                                  className="w-full h-8 px-2.5 rounded-md border border-gray-200 bg-white text-xs text-gray-900 focus:outline-none focus:border-[#BE9662]"
+                                />
                               </div>
-                            </>
-                          ) : (
-                            <p className="text-[11px] text-gray-600">
-                              Șablonul nu solicită câmpuri suplimentare pentru acest semnatar — clientul va citi și semna direct.
-                            </p>
-                          )}
-                        </div>
+                            )}
 
-                        <div>
-                          <label className="block text-[11px] font-medium text-gray-600 mb-1">
-                            Telefon <span className="text-gray-400 font-normal">(opțional — pentru trimitere WhatsApp)</span>
-                          </label>
-                          <input
-                            type="tel"
-                            value={signer.phone}
-                            onChange={(e) => updateSigner(idx, { phone: e.target.value })}
-                            placeholder="ex: 0722 123 456"
-                            className="w-full h-8 px-2.5 rounded-md border border-gray-200 bg-white text-xs text-gray-900 focus:outline-none focus:border-[#BE9662]"
-                          />
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
+                            <div className={isPj ? "col-span-2" : ""}>
+                              <label className="block text-[11px] font-medium text-gray-600 mb-1">
+                                Telefon <span className="text-red-500">*</span>
+                              </label>
+                              <input
+                                type="tel"
+                                value={signer.phone}
+                                onChange={(e) =>
+                                  updateSignerFieldValue(
+                                    idx,
+                                    `telefon${signer.signerIndex}`,
+                                    "telefon",
+                                    e.target.value
+                                  )
+                                }
+                                placeholder="ex: 0722 123 456"
+                                className="w-full h-8 px-2.5 rounded-md border border-gray-200 bg-white text-xs text-gray-900 focus:outline-none focus:border-[#BE9662]"
+                              />
+                            </div>
+
+                            {(() => {
+                              const duplicateMatch = findExistingContactByPhone(contacts, signer.phone);
+                              if (!duplicateMatch) return null;
+                              return (
+                                <div className="col-span-2">
+                                  <DuplicateContactPhoneWarning
+                                    matched={duplicateMatch}
+                                    onUse={(m) =>
+                                      handleResolveDuplicateContact(idx, signer.signerIndex, m, false)
+                                    }
+                                    onEdit={(m) =>
+                                      handleResolveDuplicateContact(idx, signer.signerIndex, m, true)
+                                    }
+                                  />
+                                </div>
+                              );
+                            })()}
+
+                            {extraTemplateFieldsForManual.map((field) =>
+                              renderDynamicTemplateFieldInput(idx, signer, field)
+                            )}
+                          </div>
+                        )}
+
+                        {/* Mode 3: Clientul completează */}
+                        {signer.mode === "client_fills" && (
+                          <div className="space-y-3">
+                            <div className="rounded-lg border border-gray-200 bg-gray-50/70 p-3 space-y-2">
+                              {templateFieldsForSlot.length > 0 ? (
+                                <>
+                                  <p className="text-[11px] font-medium text-gray-700">
+                                    Clientul va completa înainte de semnare:
+                                  </p>
+                                  <div className="flex flex-wrap gap-1.5">
+                                    {templateFieldsForSlot.map((field) => (
+                                      <span
+                                        key={field.tokenKey}
+                                        className="px-2 py-0.5 rounded bg-white border border-gray-200 text-[11px] text-gray-700"
+                                      >
+                                        {field.label}
+                                      </span>
+                                    ))}
+                                  </div>
+                                </>
+                              ) : (
+                                <p className="text-[11px] text-gray-600">
+                                  Șablonul nu solicită câmpuri suplimentare pentru acest semnatar — clientul va citi și semna direct.
+                                </p>
+                              )}
+                            </div>
+
+                            <div>
+                              <label className="block text-[11px] font-medium text-gray-600 mb-1">
+                                Telefon <span className="text-gray-400 font-normal">(opțional — pentru trimitere WhatsApp)</span>
+                              </label>
+                              <input
+                                type="tel"
+                                value={signer.phone}
+                                onChange={(e) => updateSigner(idx, { phone: e.target.value })}
+                                placeholder="ex: 0722 123 456"
+                                className="w-full h-8 px-2.5 rounded-md border border-gray-200 bg-white text-xs text-gray-900 focus:outline-none focus:border-[#BE9662]"
+                              />
+                            </div>
+                          </div>
+                        )}
+                      </>
+                    </div>
+                  );
+                });
+              })()}
             </div>
           )}
         </div>

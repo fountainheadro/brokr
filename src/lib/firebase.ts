@@ -3,8 +3,6 @@ import { getAuth } from 'firebase/auth';
 import {
   getFirestore,
   initializeFirestore,
-  persistentLocalCache,
-  persistentMultipleTabManager,
   memoryLocalCache,
   terminate,
   clearIndexedDbPersistence,
@@ -22,34 +20,22 @@ let resolvedCacheMode: FirestoreCacheMode = 'server';
 export const db: Firestore = (() => {
   if (typeof window !== 'undefined') {
     try {
+      // Use memoryLocalCache to avoid the @firebase/firestore 12.x multi-tab IndexedDB
+      // SharedClientState target-cleanup race (__PRIVATE_removeAndCleanupTarget / ID: b815)
+      // when multiple browser tabs or iframe previews interact with live onSnapshot listeners.
       const instance = initializeFirestore(
         app,
         {
-          localCache: persistentLocalCache({
-            tabManager: persistentMultipleTabManager(),
-          }),
+          localCache: memoryLocalCache(),
           experimentalAutoDetectLongPolling: true,
         },
         firebaseConfig.firestoreDatabaseId
       );
-      resolvedCacheMode = 'indexeddb-multi-tab';
+      resolvedCacheMode = 'memory-fallback';
       return instance;
     } catch {
-      try {
-        const fallbackInstance = initializeFirestore(
-          app,
-          {
-            localCache: memoryLocalCache(),
-            experimentalAutoDetectLongPolling: true,
-          },
-          firebaseConfig.firestoreDatabaseId
-        );
-        resolvedCacheMode = 'memory-fallback';
-        return fallbackInstance;
-      } catch {
-        resolvedCacheMode = 'memory-fallback';
-        return getFirestore(app, firebaseConfig.firestoreDatabaseId);
-      }
+      resolvedCacheMode = 'memory-fallback';
+      return getFirestore(app, firebaseConfig.firestoreDatabaseId);
     }
   }
   resolvedCacheMode = 'server';
