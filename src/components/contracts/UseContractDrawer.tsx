@@ -16,6 +16,7 @@ import {
   ExternalLink,
 } from "lucide-react";
 import toast from "react-hot-toast";
+import { copyTextToClipboard } from "../../utils/clipboardUtils";
 import { contactsService, type Contact } from "../../services/contactsService";
 import type { Lead } from "../../services/leadsService";
 import {
@@ -29,9 +30,9 @@ import { contractsService, downloadPdfFromBase64, getPublicSigningUrl } from "..
 import {
   applyBracketPlaceholders,
   buildWhatsAppUrl,
+  detectTemplatePersonsConfig,
   getRequestedDataFieldsForSigner,
   getRequestedGlobalFields,
-  getRequiredSignerSlotsFromTemplate,
   interpolateContractBlocks,
   type ContractBlock,
   type ContractPersonType,
@@ -398,30 +399,24 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
       return;
     }
 
-    // Derive unique signers ordered by signerIndex from BOTH signatureFields and inline [placeholderN] tokens
-    const slotLabels = new Map<SignerSlotIndex, string>();
-    for (const f of template.signatureFields || []) {
-      if (!slotLabels.has(f.signerIndex)) {
-        slotLabels.set(f.signerIndex, f.label || `Semnatar ${f.signerIndex}`);
-      }
-    }
-    const orderedSlots = getRequiredSignerSlotsFromTemplate(
-      template.blocks || [],
-      template.signatureFields
-    );
+    // Derive unique signers, labels (eticheta semnatar), person types, and agent slot from template
+    const detected = detectTemplatePersonsConfig(template);
+    const orderedSlots = detected.enabledSigners;
 
     setSignersForm(
       orderedSlots.map((signerIndex) => {
-        if (signerIndex === 1 && template.signer1IsCurrentAgent) {
-          return buildCurrentAgentSignerState(
-            signerIndex,
-            slotLabels.get(signerIndex) || "Agent imobiliar"
-          );
+        const resolvedLabel =
+          detected.signerLabels[signerIndex] ||
+          (signerIndex === 1 && detected.signer1IsCurrentAgent
+            ? "Agent"
+            : `Persoana ${signerIndex}`);
+        if (signerIndex === 1 && detected.signer1IsCurrentAgent) {
+          return buildCurrentAgentSignerState(signerIndex, resolvedLabel);
         }
         return {
           signerIndex,
-          label: slotLabels.get(signerIndex) || `Persoana ${signerIndex}`,
-          personType: template.signerPersonTypes?.[signerIndex] || "fizica",
+          label: resolvedLabel,
+          personType: detected.signerPersonTypes[signerIndex] || "fizica",
           mode: "contact",
           isCurrentAgent: false,
           contactId: "",
@@ -1106,12 +1101,12 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
 
   const handleCopyLink = async (token: string) => {
     const url = getPublicSigningUrl(token);
-    try {
-      await navigator.clipboard.writeText(url);
+    const copiedOk = await copyTextToClipboard(url);
+    if (copiedOk) {
       setCopiedToken(token);
       setTimeout(() => setCopiedToken(null), 2000);
       toast.success("Link-ul de semnare a fost copiat!");
-    } catch {
+    } else {
       toast.error("Nu s-a putut copia link-ul.");
     }
   };

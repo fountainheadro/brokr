@@ -1,4 +1,4 @@
-export type PropertyFilterPageContext = "Lead-uri" | "Proprietati" | "autoScan";
+export type PropertyFilterPageContext = "Lead-uri" | "Cereri" | "Proprietati" | "autoScan";
 export type LeadRoleFilterValue = "" | "Proprietari" | "Cumparatori" | "Chiriasi";
 
 export interface OlxLeadFilters {

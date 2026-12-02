@@ -40,6 +40,7 @@ interface AddLeadModalProps {
   isOpen: boolean;
   onClose: () => void;
   propertyOnly?: boolean;
+  entityKind?: "lead" | "cerere";
   showTypeTabs?: boolean;
   defaultLeadRole?: "Chirias" | "Cumparator";
   defaultPropertyTx?: "Închiriere" | "Vânzare";
@@ -98,6 +99,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
   isOpen,
   onClose,
   propertyOnly = false,
+  entityKind = "lead",
   showTypeTabs = false,
   defaultLeadRole = "Chirias",
   defaultPropertyTx = "Închiriere",
@@ -183,9 +185,13 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
     actionLabel ||
     (propertyOnly
       ? "Adaugă Proprietate"
-      : effectiveLeadRole === "Cumparator"
-        ? "Adaugă Lead Cumpărare"
-        : "Adaugă Lead Închiriere");
+      : entityKind === "cerere"
+        ? effectiveLeadRole === "Cumparator"
+          ? "Adaugă Cerere Vânzare"
+          : "Adaugă Cerere Închiriere"
+        : effectiveLeadRole === "Cumparator"
+          ? "Adaugă Lead Cumpărare"
+          : "Adaugă Lead Închiriere");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -432,7 +438,19 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
           status: "Nou",
         });
 
-        const createdLead = await leadsService.addLead(payload);
+        const finalPayload =
+          entityKind === "cerere"
+            ? {
+                ...payload,
+                entityKind: "cerere" as const,
+                transactionType:
+                  activeRole === "Cumparator"
+                    ? ("Vânzare" as const)
+                    : ("Închiriere" as const),
+              }
+            : payload;
+
+        const createdLead = await leadsService.addLead(finalPayload);
         await linkSelectedContactsToRecord(
           contactDocIdsToLink,
           createdLead?.propertyId || createdLead?.id
@@ -445,14 +463,22 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
 
         await notificationsService.addNotification({
           title:
-            activeRole === "Chirias"
-              ? "Chiriaș Nou Înregistrat"
-              : "Cumpărător Nou Înregistrat",
-          message: `${displayClientNames} caută ${payload.categoria} (${payload.transactionType === "Vânzare" ? "cumpărare" : "închiriere"}) în ${payload.zone}.`,
+            entityKind === "cerere"
+              ? activeRole === "Chirias"
+                ? "Cerere Nouă Închiriere"
+                : "Cerere Nouă Vânzare"
+              : activeRole === "Chirias"
+                ? "Chiriaș Nou Înregistrat"
+                : "Cumpărător Nou Înregistrat",
+          message: `${displayClientNames} caută ${finalPayload.categoria} (${finalPayload.transactionType === "Vânzare" ? "vânzare" : "închiriere"}) în ${finalPayload.zone}.`,
           type: "lead",
         });
 
-        toast.success("Înregistrarea a fost salvată cu succes!");
+        toast.success(
+          entityKind === "cerere"
+            ? "Cererea a fost salvată cu succes!"
+            : "Înregistrarea a fost salvată cu succes!"
+        );
       }
 
       setFormState({
@@ -538,10 +564,15 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                         );
                       })
                     : (
-                        [
-                          { id: "Chirias", label: "Închiriere (Chiriaș)" },
-                          { id: "Cumparator", label: "Cumpărare (Cumpărător)" },
-                        ] as const
+                        entityKind === "cerere"
+                          ? ([
+                              { id: "Chirias", label: "Închiriere" },
+                              { id: "Cumparator", label: "Vânzare" },
+                            ] as const)
+                          : ([
+                              { id: "Chirias", label: "Închiriere (Chiriaș)" },
+                              { id: "Cumparator", label: "Cumpărare (Cumpărător)" },
+                            ] as const)
                       ).map((tab) => {
                         const isActive = effectiveLeadRole === tab.id;
                         return (

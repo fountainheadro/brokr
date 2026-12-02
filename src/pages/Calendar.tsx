@@ -147,7 +147,7 @@ export const Calendar: React.FC = () => {
 
     return (
       <div className="flex flex-col md:grid md:grid-cols-7 border-l md:border-t border-gray-100">
-        {calendarDays.map((day, i) => {
+        {calendarDays.map((day) => {
           const dayViewings = viewings.filter(v => isSameDay(parseISO(v.date), day));
           const isCurrentMonth = isSameMonth(day, monthStart);
           const isToday = isSameDay(day, new Date());
@@ -233,6 +233,9 @@ export const Calendar: React.FC = () => {
         }}
         onSelectLeadSubTab={(leadSubTab) => {
           navigate('/', { state: { sidebarNav: { leadSubTab } } });
+        }}
+        onSelectCerereSubTab={(cerereSubTab) => {
+          navigate('/', { state: { sidebarNav: { cerereSubTab } } });
         }}
         onSelectPropertySubTab={(propertySubTab) => {
           navigate('/', { state: { sidebarNav: { propertySubTab } } });

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, useMemo } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useState, useMemo } from "react";
 import {
   User,
   onAuthStateChanged,
@@ -20,6 +20,11 @@ export interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
+/**
+ * Root Firebase Authentication provider.
+ * Synchronizes the authenticated user UID with `clientDataHub` and clears local
+ * IndexedDB Firestore caches cleanly on sign-out.
+ */
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -44,20 +49,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => unsubscribe();
   }, []);
 
-  const loginWithGoogle = async () => {
+  const loginWithGoogle = useCallback(async () => {
     try {
       setError(null);
       const provider = new GoogleAuthProvider();
       provider.setCustomParameters({ prompt: "select_account" });
       await signInWithPopup(auth, provider);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("[AuthProvider] Google Sign-In error:", err);
-      setError(err?.message || "Autentificarea cu Google a eșuat.");
+      const message = err instanceof Error ? err.message : "Autentificarea cu Google a eșuat.";
+      setError(message);
       throw err;
     }
-  };
+  }, []);
 
-  const logout = async () => {
+  const logout = useCallback(async () => {
     try {
       clientDataHub.purgeAllCaches();
       if (typeof localStorage !== "undefined") {
@@ -70,13 +76,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         // Reload once after terminating Firestore IndexedDB persistence so the next login gets a fresh runtime instance
         window.location.replace("/");
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("[AuthProvider] Sign out error:", err);
-      setError(err?.message || "Deconectarea a eșuat.");
+      const message = err instanceof Error ? err.message : "Deconectarea a eșuat.";
+      setError(message);
     }
-  };
+  }, []);
 
-  const clearError = () => setError(null);
+  const clearError = useCallback(() => setError(null), []);
 
   const value = useMemo<AuthContextValue>(
     () => ({
@@ -87,7 +94,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       logout,
       clearError,
     }),
-    [user, isLoading, error]
+    [user, isLoading, error, loginWithGoogle, logout, clearError]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

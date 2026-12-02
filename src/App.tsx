@@ -40,6 +40,7 @@ const PgAgencyAdminBoundary = lazyWithRetry(() => import("./pages/platform/pg_ag
 const PgAgencyAdminPropertyMarket = lazyWithRetry(() => import("./pages/agency/pg_agency-admin-property-market").then((m) => ({ default: m.PgAgencyAdminPropertyMarket })));
 const PgAgencyAdminSettings = lazyWithRetry(() => import("./pages/agency/pg_agency-admin-settings").then((m) => ({ default: m.PgAgencyAdminSettings })));
 const PgAgencyAdminMembers = lazyWithRetry(() => import("./pages/agency/pg_agency-admin-members").then((m) => ({ default: m.PgAgencyAdminMembers })));
+const PgAgencyAdminMemberEdit = lazyWithRetry(() => import("./pages/agency/pg_agency-admin-member-edit").then((m) => ({ default: m.PgAgencyAdminMemberEdit })));
 const PgAgencyAdminSubscription = lazyWithRetry(() => import("./pages/agency/pg_agency-admin-subscription").then((m) => ({ default: m.PgAgencyAdminSubscription })));
 const PgAgencyAdminAiConfig = lazyWithRetry(() => import("./pages/agency/pg_agency-admin-ai-config").then((m) => ({ default: m.PgAgencyAdminAiConfig })));
 const PgAgencyAdminAutomation = lazyWithRetry(() => import("./pages/agency/pg_agency-admin-automation").then((m) => ({ default: m.PgAgencyAdminAutomation })));
@@ -188,6 +189,7 @@ const AppShellRouter: React.FC = () => {
                 <Route element={<HomeRouteShell />}>
                   <Route path="/" element={null} />
                   <Route path="/leads/:id" element={null} />
+                  <Route path="/cereri/:id" element={null} />
                   <Route path="/proprietati/:id" element={null} />
                 </Route>
                 <Route path="/calendar" element={<Navigate to="/?calendar=true" replace />} />
@@ -223,6 +225,7 @@ const AppShellRouter: React.FC = () => {
                 <Route path="/agency/admin/piata-imobiliara" element={<PgAgencyAdminPropertyMarket />} />
                 <Route path="/agency/admin/settings" element={<PgAgencyAdminSettings />} />
                 <Route path="/agency/admin/members" element={<PgAgencyAdminMembers />} />
+                <Route path="/agency/admin/members/:memberId" element={<PgAgencyAdminMemberEdit />} />
                 <Route path="/agency/admin/subscription" element={<PgAgencyAdminSubscription />} />
                 <Route path="/agency/admin/ai-config" element={<PgAgencyAdminAiConfig />} />
                 <Route path="/agency/admin/automatizare" element={<PgAgencyAdminAutomation />} />

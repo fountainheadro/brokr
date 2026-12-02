@@ -281,7 +281,7 @@ const MapController = ({
     const fullAddress = queryParts.join(", ");
 
     const delayDebounceFn = setTimeout(() => {
-      const tryGoogleGeocoding = (addressStr: string): Promise<{ lat: number, lng: number } | null> => {
+      const tryGoogleGeocoding = (_addressStr: string): Promise<{ lat: number, lng: number } | null> => {
         return new Promise((resolve) => {
           // Bypassing Google Geocoding to prevent "Geocoding Service: This API is not activated" errors
           resolve(null);
@@ -3324,7 +3324,7 @@ export const ImaginiSection = ({ data, onUpdate, fullCRMData, propertyId }: { da
                     onMoveCategory={(targetCat) => handleMoveImage(imageData.original, cat.id, targetCat)}
                     onClick={() => {
                       const proxied = getCleanDisplayImageUrl(imageData.original);
-                      window.open(proxied, '_blank');
+                      window.open(proxied, '_blank', 'noopener,noreferrer');
                     }}
                     noHoverEffect
                   />

@@ -3,8 +3,8 @@ import { ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
 import { AtmSkeleton } from "../../atoms/common/atm_skeleton";
 import { MolPagination } from "../../molecules/common/mol_pagination";
 import { MolEmptyState } from "../../molecules/common/mol_empty-state";
-import { designTokens } from "../../../../design/tokens";
 
+/** Column configuration for `OrgDataTable`. */
 export interface ColumnDef<T> {
   key: string;
   header: string;
@@ -50,8 +50,7 @@ export function OrgDataTable<T>({
 }: OrgDataTableProps<T>) {
   return (
     <div
-      className={`bg-white border border-gray-200 overflow-hidden flex flex-col ${className}`}
-      style={{ borderRadius: designTokens.radius.card }}
+      className={`bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs flex flex-col ${className}`}
     >
       <div className="overflow-x-auto custom-scrollbar flex-1">
         <table className="w-full table-auto text-left text-xs border-collapse">
@@ -69,11 +68,11 @@ export function OrgDataTable<T>({
                         : col.align === "center"
                         ? "text-center"
                         : "text-left"
-                    } ${col.sortable ? "cursor-pointer hover:text-gray-900" : ""}`}
+                    } ${col.sortable ? "cursor-pointer hover:text-[#051D35]" : ""}`}
                     onClick={() => col.sortable && onSort?.(col.key)}
                   >
                     <div
-                      className={`inline-flex items-center gap-2 ${
+                      className={`inline-flex items-center gap-1.5 ${
                         col.align === "right" ? "justify-end" : ""
                       }`}
                     >
@@ -82,9 +81,9 @@ export function OrgDataTable<T>({
                         <span className="text-gray-400">
                           {isSorted ? (
                             sortDirection === "asc" ? (
-                              <ArrowUp size={11} className="text-[#051D35]" />
+                              <ArrowUp size={11} className="text-[#BE9662]" />
                             ) : (
-                              <ArrowDown size={11} className="text-[#051D35]" />
+                              <ArrowDown size={11} className="text-[#BE9662]" />
                             )
                           ) : (
                             <ArrowUpDown size={11} />
@@ -121,8 +120,8 @@ export function OrgDataTable<T>({
                 <tr
                   key={keyExtractor(row)}
                   onClick={() => onRowClick?.(row)}
-                  className={`transition-colors ${
-                    onRowClick ? "cursor-pointer hover:bg-gray-50/70" : "hover:bg-gray-50/40"
+                  className={`transition-colors group hover:bg-gray-50/70 ${
+                    onRowClick ? "cursor-pointer" : ""
                   }`}
                 >
                   {columns.map((col) => {

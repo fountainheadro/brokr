@@ -30,25 +30,27 @@ export const OrgTopBar: React.FC<OrgTopBarProps> = ({
 }) => {
   return (
     <header
-      className={`h-12 bg-white border-b border-gray-200 px-4 flex items-center justify-between gap-4 sticky top-0 z-[1100] select-none ${className}`}
+      className={`h-12 shrink-0 bg-white border-b border-gray-200 px-6 flex items-center justify-between gap-4 sticky top-0 z-20 select-none ${className}`}
     >
       {/* Left: Mobile hamburger + Title/Breadcrumb */}
-      <div className="flex items-center gap-4 min-w-0 flex-1">
+      <div className="flex items-center gap-3 min-w-0 flex-1">
         {onMobileMenuToggle && (
           <button
             type="button"
             onClick={onMobileMenuToggle}
-            className="md:hidden p-2 rounded text-gray-500 hover:text-gray-900 hover:bg-gray-100 cursor-pointer"
+            className="md:hidden p-1.5 rounded-md text-gray-500 hover:text-[#051D35] hover:bg-gray-100 cursor-pointer transition-colors"
             aria-label="Deschide meniu"
           >
-            <Menu size={18} />
+            <Menu size={17} />
           </button>
         )}
 
         {breadcrumbs ? (
           breadcrumbs
         ) : title ? (
-          <h1 className="font-title text-sm font-semibold text-gray-900 truncate tracking-tight">{title}</h1>
+          <h1 className="font-title text-[15px] font-semibold text-[#051D35] truncate tracking-tight">
+            {title}
+          </h1>
         ) : null}
       </div>
 
@@ -59,13 +61,13 @@ export const OrgTopBar: React.FC<OrgTopBarProps> = ({
             value={searchValue || ""}
             onChange={(e) => onSearchChange(e.target.value)}
             onClear={() => onSearchChange("")}
-            placeholder="Caută în agenție..."
+            placeholder="Caută..."
           />
         </div>
       )}
 
       {/* Right: Actions, Notifications, User */}
-      <div className="flex items-center gap-4 shrink-0">
+      <div className="flex items-center gap-3 shrink-0">
         {rightActions}
 
         {onNotificationClick && (
@@ -76,10 +78,10 @@ export const OrgTopBar: React.FC<OrgTopBarProps> = ({
               onClick={onNotificationClick}
               aria-label="Notificări"
             >
-              <Bell size={16} />
+              <Bell size={15} />
             </AtmButton>
             {notificationCount > 0 && (
-              <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 text-white font-mono text-[9px] font-bold flex items-center justify-center ring-2 ring-white">
+              <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 text-white font-mono text-[9px] font-bold flex items-center justify-center ring-2 ring-white tabular-nums">
                 {notificationCount > 9 ? "9+" : notificationCount}
               </span>
             )}

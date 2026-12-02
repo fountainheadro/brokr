@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { CmpPlatformLayout } from "../../ui/platform/cmp_platform-layout";
+import { sanitizeExternalHttpUrl } from "../../utils/urlUtils";
 import { useAuth } from "../../core/auth/ctx_auth";
 import { OlxLeadFilterForm } from "../../components/OlxLeadFilterPanel";
 import {
@@ -336,54 +337,54 @@ export const PgPlatformAutoCrawl: React.FC = () => {
 
   return (
     <CmpPlatformLayout title="Auto Crawl OLX.ro (Global)">
-      <div className="space-y-6 pb-8">
+      <div className="space-y-5 pb-8">
         {/* Top Summary Banner */}
-        <div className="bg-white border border-gray-200 rounded-lg p-5 shadow-2xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-lg bg-[#051D35]/5 border border-[#051D35]/15 flex items-center justify-center text-[#051D35] shrink-0">
-              <Radar size={20} className={config.scanIntervalMinutes > 0 ? "text-[#BE9662]" : "text-[#051D35]"} />
-            </div>
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-sm font-semibold text-[#051D35]">
-                  Auto Crawl Global — Distribuire automată către toate agențiile
-                </h2>
-                {config.scanIntervalMinutes > 0 ? (
-                  <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                    Activ (la {config.scanIntervalMinutes} min)
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-gray-600 bg-gray-100 border border-gray-200 px-2 py-0.5 rounded">
-                    Manual / Oprit
-                  </span>
-                )}
+        <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden hover:border-[#BE9662]/50 transition-all">
+          <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <div className="w-7 h-7 rounded-md bg-[#051D35]/5 border border-[#051D35]/10 flex items-center justify-center shrink-0">
+                <Radar size={15} className={config.scanIntervalMinutes > 0 ? "text-[#BE9662]" : "text-[#051D35]"} />
               </div>
-              <p className="text-xs text-gray-500 mt-1 max-w-2xl">
-                Toate anunțurile preluate aici sunt salvate o singură dată la nivel de platformă și apar automat, complet și identic în secțiunea <strong className="text-[#051D35]">Administrare Agenție → Piața Imobiliară</strong> pentru fiecare agenție.
-              </p>
+              <h2 className="text-xs font-semibold text-[#051D35]">
+                Auto Crawl Global — Distribuire automată către toate agențiile
+              </h2>
+              {config.scanIntervalMinutes > 0 ? (
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  Activ (la {config.scanIntervalMinutes} min)
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-gray-600 bg-gray-100 border border-gray-200 px-2 py-0.5 rounded">
+                  Manual / Oprit
+                </span>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0 flex-wrap">
+              <button
+                type="button"
+                onClick={() => void persistConfig(config, true)}
+                disabled={isSavingConfig || isLoadingConfig}
+                className="h-8 px-3 inline-flex items-center gap-1.5 text-xs font-medium text-gray-700 hover:text-[#051D35] bg-white border border-gray-200 hover:bg-gray-50 rounded-md transition-colors cursor-pointer disabled:opacity-60"
+              >
+                {isSavingConfig ? <Loader2 size={13} className="animate-spin text-[#BE9662]" /> : <Save size={13} className="text-[#BE9662]" />}
+                <span>Salvează filtrele</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => void runScan(true)}
+                disabled={isScanning || isLoadingConfig}
+                className="h-8 px-3.5 inline-flex items-center gap-2 text-xs font-semibold text-white bg-[#051D35] hover:bg-[#0a2b4a] rounded-md transition-colors cursor-pointer shadow-xs disabled:opacity-60"
+              >
+                {isScanning ? <Loader2 size={13} className="animate-spin text-[#BE9662]" /> : <Play size={13} className="text-[#BE9662]" />}
+                <span>{isScanning ? "Se scanează OLX.ro..." : "Scanează acum"}</span>
+              </button>
             </div>
           </div>
-
-          <div className="flex items-center gap-2 shrink-0 flex-wrap">
-            <button
-              type="button"
-              onClick={() => void persistConfig(config, true)}
-              disabled={isSavingConfig || isLoadingConfig}
-              className="h-9 px-3.5 inline-flex items-center gap-1.5 text-xs font-semibold text-[#051D35] bg-white border border-gray-200 hover:bg-gray-50 rounded-md transition-colors cursor-pointer disabled:opacity-60"
-            >
-              {isSavingConfig ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
-              <span>Salvează filtrele</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => void runScan(true)}
-              disabled={isScanning || isLoadingConfig}
-              className="h-9 px-4 inline-flex items-center gap-2 text-xs font-semibold text-white bg-[#051D35] hover:bg-[#0a2b4a] rounded-md transition-colors cursor-pointer shadow-2xs disabled:opacity-60"
-            >
-              {isScanning ? <Loader2 size={14} className="animate-spin text-[#BE9662]" /> : <Play size={14} className="text-[#BE9662]" />}
-              <span>{isScanning ? "Se scanează OLX.ro..." : "Scanează acum"}</span>
-            </button>
+          <div className="p-4 bg-white">
+            <p className="text-xs text-gray-500 max-w-3xl leading-relaxed">
+              Toate anunțurile preluate aici sunt salvate o singură dată la nivel de platformă și apar automat, complet și identic în secțiunea <strong className="text-[#051D35]">Administrare Agenție → Piața Imobiliară</strong> pentru fiecare agenție.
+            </p>
           </div>
         </div>
 
@@ -391,7 +392,7 @@ export const PgPlatformAutoCrawl: React.FC = () => {
         {config.lastScanNotice && (
           <div
             role={config.lastScanNotice.type === "error" ? "alert" : "status"}
-            className={`flex items-start justify-between gap-3 px-4 py-3 rounded-lg border text-xs ${
+            className={`flex items-start justify-between gap-3 px-4 py-3 rounded-xl border text-xs ${
               config.lastScanNotice.type === "error"
                 ? "bg-red-50 border-red-200 text-red-900"
                 : config.lastScanNotice.type === "success"
@@ -428,14 +429,14 @@ export const PgPlatformAutoCrawl: React.FC = () => {
         )}
 
         {/* Two-column layout: Manual URL + Schedule & Filters (left) + Imported Global Leads Feed (right) */}
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
           {/* Left column: Manual Single URL + Schedule + OLX Filters */}
-          <div className="xl:col-span-5 space-y-5">
+          <div className="xl:col-span-5 space-y-4">
             {/* Manual Single URL Import Card */}
-            <div className="bg-white border border-gray-200 rounded-lg p-5 shadow-2xs space-y-3.5">
-              <div className="flex items-center justify-between gap-2 pb-3 border-b border-gray-100">
+            <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden hover:border-[#BE9662]/50 transition-all">
+              <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <Link2 size={16} className="text-[#BE9662]" />
+                  <Link2 size={14} className="text-[#BE9662]" />
                   <h3 className="text-xs font-semibold text-[#051D35]">
                     Import Manual URL (Un singur anunț)
                   </h3>
@@ -445,89 +446,91 @@ export const PgPlatformAutoCrawl: React.FC = () => {
                   onClick={() => setShowManualHtmlFallback((prev) => !prev)}
                   className={`h-7 px-2.5 inline-flex items-center gap-1 text-[11px] font-medium rounded-md border transition-colors cursor-pointer ${
                     showManualHtmlFallback
-                      ? "text-[#051D35] bg-amber-50 border-amber-200"
-                      : "text-gray-600 hover:text-[#051D35] bg-gray-50 hover:bg-gray-100 border-gray-200"
+                      ? "text-[#051D35] bg-[#BE9662]/15 border-[#BE9662]/30"
+                      : "text-gray-600 hover:text-[#051D35] bg-white hover:bg-gray-50 border-gray-200"
                   }`}
                 >
-                  <Code2 size={12} />
+                  <Code2 size={12} className="text-[#BE9662]" />
                   <span>{showManualHtmlFallback ? "Ascunde HTML" : "Sursă HTML"}</span>
                 </button>
               </div>
 
-              <p className="text-[11px] text-gray-500 leading-relaxed">
-                Lipește link-ul direct al unui anunț (ex. OLX.ro) pentru a-l extrage cu titlul și descrierea originală și a-l distribui imediat către toate agențiile.
-              </p>
+              <div className="p-4 bg-white space-y-3">
+                <p className="text-[11px] text-gray-500 leading-relaxed">
+                  Lipește link-ul direct al unui anunț (ex. OLX.ro) pentru a-l extrage cu titlul și descrierea originală și a-l distribui imediat către toate agențiile.
+                </p>
 
-              <form onSubmit={(e) => void handleManualUrlImport(e)} className="space-y-3">
-                <div className="flex flex-col sm:flex-row gap-2">
-                  <input
-                    type="text"
-                    value={manualUrl}
-                    onChange={(e) => {
-                      setManualUrl(e.target.value);
-                      if (manualUrlError) setManualUrlError(null);
-                    }}
-                    placeholder="https://www.olx.ro/d/oferta/..."
-                    disabled={isImportingUrl}
-                    aria-label="URL anunț de importat manual"
-                    className="flex-1 h-9 px-3 text-xs bg-gray-50 border border-gray-200 rounded-md text-gray-800 placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-[#051D35] transition-colors disabled:opacity-60"
-                  />
-                  <button
-                    type="submit"
-                    disabled={isImportingUrl || !manualUrl.trim()}
-                    className="h-9 px-3.5 inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-white bg-[#051D35] hover:bg-[#0a2b4a] rounded-md transition-colors cursor-pointer shadow-2xs disabled:opacity-50 shrink-0"
-                  >
-                    {isImportingUrl ? (
-                      <>
-                        <Loader2 size={14} className="animate-spin text-[#BE9662]" />
-                        <span>Se importă...</span>
-                      </>
-                    ) : (
-                      <>
-                        <Plus size={14} className="text-[#BE9662]" />
-                        <span>Importă URL</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-
-                {showManualHtmlFallback && (
-                  <div className="space-y-1.5 pt-1">
-                    <label
-                      htmlFor="platform-manual-html-input"
-                      className="block text-[11px] font-medium text-[#051D35]"
-                    >
-                      Cod sursă HTML (opțional — util dacă site-ul blochează accesul direct)
-                    </label>
-                    <textarea
-                      id="platform-manual-html-input"
-                      rows={4}
-                      value={manualHtml}
-                      onChange={(e) => setManualHtml(e.target.value)}
+                <form onSubmit={(e) => void handleManualUrlImport(e)} className="space-y-3">
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <input
+                      type="text"
+                      value={manualUrl}
+                      onChange={(e) => {
+                        setManualUrl(e.target.value);
+                        if (manualUrlError) setManualUrlError(null);
+                      }}
+                      placeholder="https://www.olx.ro/d/oferta/..."
                       disabled={isImportingUrl}
-                      placeholder="Deschide anunțul în browser, apasă Ctrl+U (sau Inspect → Copy outerHTML) și lipește aici conținutul HTML..."
-                      className="w-full p-2.5 text-[11px] font-mono bg-gray-50 border border-gray-200 rounded-md text-gray-800 placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-[#051D35] transition-colors resize-y disabled:opacity-60"
+                      aria-label="URL anunț de importat manual"
+                      className="flex-1 h-8 px-3 text-xs bg-gray-50 border border-gray-200 rounded-md text-gray-800 placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors disabled:opacity-60"
                     />
+                    <button
+                      type="submit"
+                      disabled={isImportingUrl || !manualUrl.trim()}
+                      className="h-8 px-3.5 inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-white bg-[#051D35] hover:bg-[#0a2b4a] rounded-md transition-colors cursor-pointer shadow-xs disabled:opacity-50 shrink-0"
+                    >
+                      {isImportingUrl ? (
+                        <>
+                          <Loader2 size={13} className="animate-spin text-[#BE9662]" />
+                          <span>Se importă...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Plus size={13} className="text-[#BE9662]" />
+                          <span>Importă URL</span>
+                        </>
+                      )}
+                    </button>
                   </div>
-                )}
 
-                {manualUrlError && (
-                  <div
-                    role="alert"
-                    className="flex items-start gap-2 px-3 py-2 rounded-md bg-red-50 border border-red-200 text-[11px] text-red-800"
-                  >
-                    <AlertCircle size={14} className="text-red-600 shrink-0 mt-0.5" />
-                    <span className="leading-relaxed">{manualUrlError}</span>
-                  </div>
-                )}
-              </form>
+                  {showManualHtmlFallback && (
+                    <div className="space-y-1.5 pt-1">
+                      <label
+                        htmlFor="platform-manual-html-input"
+                        className="block text-[11px] font-medium text-[#051D35]"
+                      >
+                        Cod sursă HTML (opțional — util dacă site-ul blochează accesul direct)
+                      </label>
+                      <textarea
+                        id="platform-manual-html-input"
+                        rows={4}
+                        value={manualHtml}
+                        onChange={(e) => setManualHtml(e.target.value)}
+                        disabled={isImportingUrl}
+                        placeholder="Deschide anunțul în browser, apasă Ctrl+U (sau Inspect → Copy outerHTML) și lipește aici conținutul HTML..."
+                        className="w-full p-2.5 text-[11px] font-mono bg-gray-50 border border-gray-200 rounded-md text-gray-800 placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors resize-y disabled:opacity-60"
+                      />
+                    </div>
+                  )}
+
+                  {manualUrlError && (
+                    <div
+                      role="alert"
+                      className="flex items-start gap-2 px-3 py-2 rounded-md bg-red-50 border border-red-200 text-[11px] text-red-800"
+                    >
+                      <AlertCircle size={14} className="text-red-600 shrink-0 mt-0.5" />
+                      <span className="leading-relaxed">{manualUrlError}</span>
+                    </div>
+                  )}
+                </form>
+              </div>
             </div>
 
             {/* Schedule & Age Card */}
-            <div className="bg-white border border-gray-200 rounded-lg p-5 shadow-2xs space-y-4">
-              <div className="flex items-center justify-between gap-2 pb-3 border-b border-gray-100">
+            <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden hover:border-[#BE9662]/50 transition-all">
+              <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <Timer size={16} className="text-[#BE9662]" />
+                  <Timer size={14} className="text-[#BE9662]" />
                   <h3 className="text-xs font-semibold text-[#051D35]">
                     Programare & Limită Scanare
                   </h3>
@@ -535,126 +538,128 @@ export const PgPlatformAutoCrawl: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleReset}
-                  className="h-7 px-2.5 inline-flex items-center gap-1 text-[11px] font-medium text-gray-600 hover:text-[#051D35] bg-gray-50 hover:bg-gray-100 border border-gray-200 rounded-md transition-colors cursor-pointer"
+                  className="h-7 px-2.5 inline-flex items-center gap-1 text-[11px] font-medium text-gray-600 hover:text-[#051D35] bg-white hover:bg-gray-50 border border-gray-200 rounded-md transition-colors cursor-pointer"
                 >
-                  <RotateCcw size={12} />
+                  <RotateCcw size={12} className="text-[#BE9662]" />
                   <span>Resetează</span>
                 </button>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="sm:col-span-2 space-y-1.5">
-                  <label className="block text-[11px] font-semibold text-[#051D35]">
-                    Interval scanare automată
-                  </label>
-                  <select
-                    value={config.scanIntervalMinutes}
-                    onChange={(e) => handleIntervalChange(Number(e.target.value))}
-                    className="w-full h-9 px-2.5 text-xs bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-[#051D35] transition-colors cursor-pointer"
-                  >
-                    {OLX_SCAN_INTERVAL_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
+              <div className="p-4 bg-white space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="sm:col-span-2 space-y-1.5">
+                    <label className="block text-[11px] font-semibold text-[#051D35]">
+                      Interval scanare automată
+                    </label>
+                    <select
+                      value={config.scanIntervalMinutes}
+                      onChange={(e) => handleIntervalChange(Number(e.target.value))}
+                      className="w-full h-9 px-2.5 text-xs bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors cursor-pointer"
+                    >
+                      {OLX_SCAN_INTERVAL_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="block text-[11px] font-semibold text-[#051D35]">
+                      Anunțuri / rulare
+                    </label>
+                    <select
+                      value={config.scanLimit}
+                      onChange={(e) =>
+                        setConfig((prev) => ({ ...prev, scanLimit: Number(e.target.value) }))
+                      }
+                      className="w-full h-9 px-2.5 text-xs bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors cursor-pointer tabular-nums"
+                    >
+                      {OLX_SCAN_COUNT_OPTIONS.map((count) => (
+                        <option key={count} value={count}>
+                          {count} anunțuri
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
 
-                <div className="space-y-1.5">
-                  <label className="block text-[11px] font-semibold text-[#051D35]">
-                    Anunțuri / rulare
-                  </label>
-                  <select
-                    value={config.scanLimit}
-                    onChange={(e) =>
-                      setConfig((prev) => ({ ...prev, scanLimit: Number(e.target.value) }))
-                    }
-                    className="w-full h-9 px-2.5 text-xs bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-[#051D35] transition-colors cursor-pointer tabular-nums"
-                  >
-                    {OLX_SCAN_COUNT_OPTIONS.map((count) => (
-                      <option key={count} value={count}>
-                        {count} anunțuri
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
+                {/* Dual-Knob Ad Age Range Slider */}
+                <div className="pt-3 border-t border-gray-100 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="flex items-center gap-1.5 text-[11px] font-semibold text-[#051D35]">
+                      <Clock size={12} className="text-[#BE9662]" />
+                      <span>Vechime anunț (de la publicare)</span>
+                    </span>
+                    <span className="text-[11px] font-semibold text-[#051D35] bg-gray-50 border border-gray-200 px-2 py-0.5 rounded tabular-nums shrink-0">
+                      {minAgeStep.label} – {maxAgeStep.label}
+                    </span>
+                  </div>
 
-              {/* Dual-Knob Ad Age Range Slider */}
-              <div className="pt-3 border-t border-gray-100 space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="flex items-center gap-1.5 text-[11px] font-semibold text-[#051D35]">
-                    <Clock size={12} className="text-[#BE9662]" />
-                    <span>Vechime anunț (de la publicare)</span>
-                  </span>
-                  <span className="text-[11px] font-semibold text-[#051D35] bg-gray-50 border border-gray-200 px-2 py-0.5 rounded tabular-nums shrink-0">
-                    {minAgeStep.label} – {maxAgeStep.label}
-                  </span>
-                </div>
-
-                <div className="relative h-6 flex items-center select-none">
-                  <div className="w-full h-1.5 bg-gray-200 rounded-full relative overflow-hidden">
-                    <div
-                      className="absolute inset-y-0 bg-[#051D35] rounded-full transition-all duration-75"
-                      style={{
-                        left: `${minPct}%`,
-                        width: `${Math.max(0, maxPct - minPct)}%`,
-                      }}
+                  <div className="relative h-6 flex items-center select-none">
+                    <div className="w-full h-1.5 bg-gray-200 rounded-full relative overflow-hidden">
+                      <div
+                        className="absolute inset-y-0 bg-[#051D35] rounded-full transition-all duration-75"
+                        style={{
+                          left: `${minPct}%`,
+                          width: `${Math.max(0, maxPct - minPct)}%`,
+                        }}
+                      />
+                    </div>
+                    <input
+                      id="platform-olx-ad-age-min-slider"
+                      type="range"
+                      aria-label="Vechime minimă anunț"
+                      min={0}
+                      max={lastIdx}
+                      step={1}
+                      value={minStepIndex}
+                      onChange={(e) => handleMinIdxChange(Number(e.target.value))}
+                      className="absolute inset-0 w-full h-6 appearance-none bg-transparent pointer-events-none z-20 [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-[#051D35] [&::-webkit-slider-thumb]:shadow-sm [&::-webkit-slider-thumb]:cursor-grab [&::-webkit-slider-thumb]:hover:border-[#BE9662] [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-white [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-[#051D35] [&::-moz-range-thumb]:shadow-sm [&::-moz-range-thumb]:cursor-grab"
+                    />
+                    <input
+                      id="platform-olx-ad-age-max-slider"
+                      type="range"
+                      aria-label="Vechime maximă anunț"
+                      min={0}
+                      max={lastIdx}
+                      step={1}
+                      value={maxStepIndex}
+                      onChange={(e) => handleMaxIdxChange(Number(e.target.value))}
+                      className="absolute inset-0 w-full h-6 appearance-none bg-transparent pointer-events-none z-20 [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-[#051D35] [&::-webkit-slider-thumb]:shadow-sm [&::-webkit-slider-thumb]:cursor-grab [&::-webkit-slider-thumb]:hover:scale-110 [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-[#051D35] [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-[#BE9662] [&::-moz-range-thumb]:shadow-sm [&::-moz-range-thumb]:cursor-grab"
                     />
                   </div>
-                  <input
-                    id="platform-olx-ad-age-min-slider"
-                    type="range"
-                    aria-label="Vechime minimă anunț"
-                    min={0}
-                    max={lastIdx}
-                    step={1}
-                    value={minStepIndex}
-                    onChange={(e) => handleMinIdxChange(Number(e.target.value))}
-                    className="absolute inset-0 w-full h-6 appearance-none bg-transparent pointer-events-none z-20 [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-[#051D35] [&::-webkit-slider-thumb]:shadow-sm [&::-webkit-slider-thumb]:cursor-grab [&::-webkit-slider-thumb]:hover:border-[#BE9662] [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-white [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-[#051D35] [&::-moz-range-thumb]:shadow-sm [&::-moz-range-thumb]:cursor-grab"
-                  />
-                  <input
-                    id="platform-olx-ad-age-max-slider"
-                    type="range"
-                    aria-label="Vechime maximă anunț"
-                    min={0}
-                    max={lastIdx}
-                    step={1}
-                    value={maxStepIndex}
-                    onChange={(e) => handleMaxIdxChange(Number(e.target.value))}
-                    className="absolute inset-0 w-full h-6 appearance-none bg-transparent pointer-events-none z-20 [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-[#051D35] [&::-webkit-slider-thumb]:shadow-sm [&::-webkit-slider-thumb]:cursor-grab [&::-webkit-slider-thumb]:hover:scale-110 [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-[#051D35] [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-[#BE9662] [&::-moz-range-thumb]:shadow-sm [&::-moz-range-thumb]:cursor-grab"
-                  />
-                </div>
 
-                <div className="grid grid-cols-14 gap-0 items-center">
-                  {OLX_MAX_AGE_STEPS.map((step, idx) => {
-                    const isEndpoint = idx === minStepIndex || idx === maxStepIndex;
-                    const isInRange = idx > minStepIndex && idx < maxStepIndex;
-                    return (
-                      <button
-                        key={step.hours}
-                        type="button"
-                        onClick={() => handleStepLabelClick(idx)}
-                        title={step.label}
-                        className={`text-[9px] text-center py-0.5 rounded transition-colors cursor-pointer tabular-nums ${
-                          isEndpoint
-                            ? "font-bold text-[#051D35] bg-[#BE9662]/25"
-                            : isInRange
-                              ? "font-medium text-[#051D35]/75"
-                              : "font-normal text-gray-400 hover:text-[#051D35]"
-                        }`}
-                      >
-                        {step.shortLabel}
-                      </button>
-                    );
-                  })}
+                  <div className="grid grid-cols-14 gap-0 items-center">
+                    {OLX_MAX_AGE_STEPS.map((step, idx) => {
+                      const isEndpoint = idx === minStepIndex || idx === maxStepIndex;
+                      const isInRange = idx > minStepIndex && idx < maxStepIndex;
+                      return (
+                        <button
+                          key={step.hours}
+                          type="button"
+                          onClick={() => handleStepLabelClick(idx)}
+                          title={step.label}
+                          className={`text-[9px] text-center py-0.5 rounded transition-colors cursor-pointer tabular-nums ${
+                            isEndpoint
+                              ? "font-bold text-[#051D35] bg-[#BE9662]/25"
+                              : isInRange
+                                ? "font-medium text-[#051D35]/75"
+                                : "font-normal text-gray-400 hover:text-[#051D35]"
+                          }`}
+                        >
+                          {step.shortLabel}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
 
               {config.lastScanAt && (
-                <div className="pt-2 border-t border-gray-100 text-[11px] text-gray-500 flex items-center justify-between">
+                <div className="px-4 py-2 bg-gray-50/70 border-t border-gray-100 text-[11px] text-gray-500 flex items-center justify-between">
                   <span>Ultima scanare executată:</span>
-                  <span className="font-medium text-gray-700 tabular-nums">
+                  <span className="font-medium text-[#051D35] tabular-nums">
                     {new Date(config.lastScanAt).toLocaleString("ro-RO")}
                   </span>
                 </div>
@@ -662,32 +667,34 @@ export const PgPlatformAutoCrawl: React.FC = () => {
             </div>
 
             {/* OLX Filters Card */}
-            <div className="bg-white border border-gray-200 rounded-lg p-5 shadow-2xs space-y-4">
-              <div className="flex items-center justify-between gap-2 pb-3 border-b border-gray-100">
+            <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden hover:border-[#BE9662]/50 transition-all">
+              <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <Globe size={16} className="text-[#051D35]" />
+                  <Globe size={14} className="text-[#BE9662]" />
                   <h3 className="text-xs font-semibold text-[#051D35]">
                     Filtre de Extragere OLX.ro
                   </h3>
                 </div>
                 {activeFilterCount > 0 && (
-                  <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-[#051D35]/10 text-[#051D35] tabular-nums">
+                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30 tabular-nums">
                     {activeFilterCount} active
                   </span>
                 )}
               </div>
 
-              <OlxLeadFilterForm filters={config.filters} onChange={handleFiltersChange} />
+              <div className="p-4 bg-white">
+                <OlxLeadFilterForm filters={config.filters} onChange={handleFiltersChange} />
+              </div>
             </div>
           </div>
 
           {/* Right column: Shared Leads Feed visible to all agencies */}
-          <div className="xl:col-span-7 bg-white border border-gray-200 rounded-lg shadow-2xs overflow-hidden">
-            <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between gap-3 flex-wrap">
+          <div className="xl:col-span-7 bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden">
+            <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-3 flex-wrap">
               <div>
                 <h3 className="text-xs font-semibold text-[#051D35] flex items-center gap-2">
                   <span>Lead-uri Globale Importate</span>
-                  <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-[#051D35] text-white tabular-nums">
+                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-[#051D35] text-white tabular-nums">
                     {sharedLeads.length}
                   </span>
                 </h3>
@@ -704,7 +711,7 @@ export const PgPlatformAutoCrawl: React.FC = () => {
                         type="button"
                         onClick={() => setConfirmClearAll(false)}
                         disabled={isClearingAll}
-                        className="h-7 px-2.5 text-[11px] font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-md cursor-pointer"
+                        className="h-8 px-3 text-xs font-medium text-gray-700 bg-white border border-gray-200 hover:bg-gray-50 rounded-md cursor-pointer"
                       >
                         Anulează
                       </button>
@@ -712,7 +719,7 @@ export const PgPlatformAutoCrawl: React.FC = () => {
                         type="button"
                         onClick={() => void handleClearAllShared()}
                         disabled={isClearingAll}
-                        className="h-7 px-3 inline-flex items-center gap-1 text-[11px] font-semibold text-white bg-red-600 hover:bg-red-700 rounded-md cursor-pointer disabled:opacity-60"
+                        className="h-8 px-3 inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-md cursor-pointer disabled:opacity-60"
                       >
                         {isClearingAll ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={12} />}
                         <span>Confirmă ștergerea tuturor</span>
@@ -722,7 +729,7 @@ export const PgPlatformAutoCrawl: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setConfirmClearAll(true)}
-                      className="h-7 px-2.5 inline-flex items-center gap-1.5 text-[11px] font-medium text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 rounded-md transition-colors cursor-pointer"
+                      className="h-8 px-3 inline-flex items-center gap-1.5 text-xs font-medium text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 rounded-md transition-colors cursor-pointer"
                     >
                       <Trash2 size={12} />
                       <span>Golește lista</span>
@@ -758,7 +765,7 @@ export const PgPlatformAutoCrawl: React.FC = () => {
                   return (
                     <div
                       key={lead.id}
-                      className="p-4 hover:bg-gray-50/70 transition-colors flex items-start gap-3.5"
+                      className="p-4 hover:bg-gray-50/70 transition-colors flex items-start gap-3.5 group"
                     >
                       <div className="w-20 h-16 rounded-md bg-gray-100 border border-gray-200 overflow-hidden shrink-0 flex items-center justify-center">
                         {thumb ? (
@@ -778,16 +785,16 @@ export const PgPlatformAutoCrawl: React.FC = () => {
                           <div className="min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
                               {lead.propertyId && (
-                                <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#051D35]/10 text-[#051D35] tabular-nums">
+                                <span className="table-id-badge">
                                   #{lead.propertyId}
                                 </span>
                               )}
                               {lead.source === "platform_manual_crawl" && (
-                                <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
+                                <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-gray-100 text-gray-700 border border-gray-200">
                                   Manual
                                 </span>
                               )}
-                              <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-50 text-[#8A6736] border border-amber-200/70">
+                              <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30">
                                 {lead.transactionType}
                               </span>
                               {lead.categoria && (
@@ -835,13 +842,13 @@ export const PgPlatformAutoCrawl: React.FC = () => {
                       </div>
 
                       <div className="flex items-center gap-1 shrink-0">
-                        {lead.url && (
+                        {sanitizeExternalHttpUrl(lead.url) && (
                           <a
-                            href={lead.url}
+                            href={sanitizeExternalHttpUrl(lead.url)!}
                             target="_blank"
                             rel="noopener noreferrer"
                             title="Deschide anunțul original OLX.ro"
-                            className="p-1.5 text-gray-400 hover:text-[#051D35] hover:bg-gray-100 rounded-md transition-colors"
+                            className="p-2 text-gray-400 hover:text-[#BE9662] hover:bg-gray-100 rounded-md transition-colors"
                           >
                             <ExternalLink size={14} />
                           </a>
@@ -851,7 +858,7 @@ export const PgPlatformAutoCrawl: React.FC = () => {
                             type="button"
                             onClick={() => void handleDeleteLead(lead.id!)}
                             title="Șterge din lista globală"
-                            className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors cursor-pointer"
+                            className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors cursor-pointer"
                           >
                             <Trash2 size={14} />
                           </button>

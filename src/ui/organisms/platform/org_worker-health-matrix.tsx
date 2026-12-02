@@ -69,48 +69,48 @@ export const OrgWorkerHealthMatrix: React.FC<OrgWorkerHealthMatrixProps> = ({
   const deadLetter = outboxStats.dead_letter || 0;
 
   return (
-    <section className="bg-white border border-slate-200 rounded-lg overflow-hidden">
-      <div className="px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+    <section className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs">
+      <div className="px-5 py-3.5 bg-gray-50/70 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="font-title text-sm font-semibold text-[#051D35]">
+          <h3 className="font-title text-[13px] font-semibold text-[#051D35]">
             Sănătate Workeri & Coadă Outbox
           </h3>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-[11px] text-gray-500 mt-0.5">
             Execuții programate, lease-uri active și reluare auditată a job-urilor eșuate (Dead-Letter Queue).
           </p>
         </div>
-        <span className="text-[11px] text-slate-400">{provenanceLabel}</span>
+        <span className="text-[11px] text-gray-400">{provenanceLabel}</span>
       </div>
 
-      {/* Flat hairline summary strip (zero nested cards) */}
-      <div className="grid grid-cols-2 sm:grid-cols-6 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 border-b border-slate-200 bg-slate-50/40">
+      {/* Flat hairline summary strip */}
+      <div className="grid grid-cols-2 sm:grid-cols-6 divide-y sm:divide-y-0 sm:divide-x divide-gray-200 border-b border-gray-200 bg-gray-50/40">
         <div className="px-4 py-3">
-          <div className="text-[10px] uppercase tracking-wider text-slate-500 font-medium">Pending</div>
-          <div className="text-base font-mono tabular-nums text-[#051D35] mt-0.5">{pending}</div>
+          <div className="text-[11px] text-gray-500 font-medium">Pending</div>
+          <div className="text-base font-semibold tabular-nums text-[#051D35] mt-0.5">{pending}</div>
         </div>
         <div className="px-4 py-3">
-          <div className="text-[10px] uppercase tracking-wider text-slate-500 font-medium">Retryable</div>
-          <div className={`text-base font-mono tabular-nums mt-0.5 ${retryable > 0 ? "text-amber-700" : "text-[#051D35]"}`}>
+          <div className="text-[11px] text-gray-500 font-medium">Retryable</div>
+          <div className={`text-base font-semibold tabular-nums mt-0.5 ${retryable > 0 ? "text-amber-700" : "text-[#051D35]"}`}>
             {retryable}
           </div>
         </div>
         <div className="px-4 py-3">
-          <div className="text-[10px] uppercase tracking-wider text-slate-500 font-medium">Processing</div>
-          <div className="text-base font-mono tabular-nums text-[#051D35] mt-0.5">{processing}</div>
+          <div className="text-[11px] text-gray-500 font-medium">Processing</div>
+          <div className="text-base font-semibold tabular-nums text-[#051D35] mt-0.5">{processing}</div>
         </div>
         <div className="px-4 py-3">
-          <div className="text-[10px] uppercase tracking-wider text-slate-500 font-medium">Completed</div>
-          <div className="text-base font-mono tabular-nums text-emerald-700 mt-0.5">{completed}</div>
+          <div className="text-[11px] text-gray-500 font-medium">Completed</div>
+          <div className="text-base font-semibold tabular-nums text-emerald-700 mt-0.5">{completed}</div>
         </div>
         <div className="px-4 py-3">
-          <div className="text-[10px] uppercase tracking-wider text-slate-500 font-medium">Dead-Letter</div>
-          <div className={`text-base font-mono tabular-nums mt-0.5 ${deadLetter > 0 ? "text-rose-700 font-semibold" : "text-slate-700"}`}>
+          <div className="text-[11px] text-gray-500 font-medium">Dead-Letter</div>
+          <div className={`text-base font-semibold tabular-nums mt-0.5 ${deadLetter > 0 ? "text-rose-700" : "text-gray-700"}`}>
             {deadLetter}
           </div>
         </div>
         <div className="px-4 py-3">
-          <div className="text-[10px] uppercase tracking-wider text-slate-500 font-medium">Lease-uri Active</div>
-          <div className="text-base font-mono tabular-nums text-[#051D35] mt-0.5">{activeLeasesCount}</div>
+          <div className="text-[11px] text-gray-500 font-medium">Lease-uri active</div>
+          <div className="text-base font-semibold tabular-nums text-[#051D35] mt-0.5">{activeLeasesCount}</div>
         </div>
       </div>
 
@@ -132,75 +132,77 @@ export const OrgWorkerHealthMatrix: React.FC<OrgWorkerHealthMatrixProps> = ({
       )}
 
       {/* Dead-Letter Queue Section */}
-      <div className="border-b border-slate-200">
-        <div className="px-5 py-2.5 bg-slate-50/60 border-b border-slate-100 flex items-center justify-between">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-600">
+      <div className="border-b border-gray-200">
+        <div className="px-5 py-2.5 bg-gray-50/60 border-b border-gray-100 flex items-center justify-between">
+          <span className="font-title text-[12px] font-semibold text-[#051D35]">
             Dead-Letter Queue (Job-uri Eșuate)
           </span>
-          <span className="text-[11px] font-mono tabular-nums text-slate-500">
+          <span className="text-[11px] tabular-nums text-gray-500">
             {deadLetterEvents.length} înregistrări
           </span>
         </div>
 
         {deadLetterEvents.length === 0 ? (
-          <div className="px-5 py-6 text-xs text-slate-500">
+          <div className="px-5 py-6 text-xs text-gray-500">
             Nu există job-uri blocate în Dead-Letter Queue.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full table-auto text-left text-xs border-collapse">
               <thead>
-                <tr className="border-b border-slate-200 text-[10px] uppercase tracking-wider text-slate-500 font-semibold">
-                  <th className="py-2.5 px-4">Eveniment / ID</th>
-                  <th className="py-2.5 px-4 whitespace-nowrap w-[1%]">Agenție</th>
-                  <th className="py-2.5 px-4 text-right whitespace-nowrap w-[1%]">Încercări</th>
-                  <th className="py-2.5 px-4">Ultima Eroare</th>
-                  <th className="py-2.5 px-4 whitespace-nowrap w-[1%]">Actualizat</th>
-                  <th className="py-2.5 px-4 text-right whitespace-nowrap w-[1%]">Acțiune</th>
+                <tr className="bg-gray-50/80 border-b border-gray-200 text-[11px] text-gray-500 font-semibold">
+                  <th className="py-3 px-4">Eveniment / ID</th>
+                  <th className="py-3 px-4 whitespace-nowrap w-[1%]">Agenție</th>
+                  <th className="py-3 px-4 text-right whitespace-nowrap w-[1%]">Încercări</th>
+                  <th className="py-3 px-4">Ultima eroare</th>
+                  <th className="py-3 px-4 whitespace-nowrap w-[1%]">Actualizat</th>
+                  <th className="py-3 px-4 text-right whitespace-nowrap w-[1%]">Acțiune</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-gray-100">
                 {deadLetterEvents.map((evt) => {
                   const isReplaying = replayingEventId === evt.id;
                   return (
-                    <tr key={evt.id} className="hover:bg-slate-50/70">
-                      <td className="py-2.5 px-4">
+                    <tr key={evt.id} className="hover:bg-gray-50/70 transition-colors group">
+                      <td className="py-3 px-4">
                         <div className="max-w-[220px]">
                           <div className="font-medium text-[#051D35] truncate" title={evt.eventType}>{evt.eventType}</div>
-                          <div className="text-[11px] font-mono text-slate-400 truncate" title={evt.id}>{evt.id}</div>
+                          <div className="text-[11px] text-gray-400 truncate" title={evt.id}>{evt.id}</div>
                         </div>
                       </td>
-                      <td className="py-2.5 px-4 font-mono text-[11px] text-slate-700 whitespace-nowrap w-[1%]">{evt.tenantId}</td>
-                      <td className="py-2.5 px-4 text-right font-mono tabular-nums text-slate-700 whitespace-nowrap w-[1%]">
+                      <td className="py-3 px-4 whitespace-nowrap w-[1%]">
+                        <span className="table-id-badge">{evt.tenantId}</span>
+                      </td>
+                      <td className="py-3 px-4 text-right tabular-nums text-gray-700 whitespace-nowrap w-[1%]">
                         {evt.attempts}/{evt.maxAttempts}
                       </td>
-                      <td className="py-2.5 px-4">
+                      <td className="py-3 px-4">
                         <div className="max-w-[260px]">
                           <div className={evt.lastErrorKind ? "text-rose-700 truncate" : "text-rose-700 table-cell-clamp"} title={evt.lastError || ""}>
                             {evt.lastError || "Eroare necunoscută"}
                           </div>
                           {evt.lastErrorKind && (
-                            <div className="text-[10px] font-mono text-slate-400 truncate">
+                            <div className="text-[10px] text-gray-400 truncate">
                               {evt.lastErrorKind}
                               {evt.replayCount > 0 ? ` · reluat ${evt.replayCount}×` : ""}
                             </div>
                           )}
                         </div>
                       </td>
-                      <td className="py-2.5 px-4 font-mono tabular-nums text-[11px] text-slate-500 whitespace-nowrap w-[1%]">
+                      <td className="py-3 px-4 tabular-nums text-[11px] text-gray-500 whitespace-nowrap w-[1%]">
                         {formatShortTime(evt.updatedAt)}
                       </td>
-                      <td className="py-2.5 px-4 text-right whitespace-nowrap w-[1%] table-cell-actions">
+                      <td className="py-3 px-4 text-right whitespace-nowrap w-[1%] table-cell-actions">
                         <button
                           type="button"
                           disabled={isReplaying}
                           onClick={() => onReplayDeadLetter(evt.id)}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-slate-300 bg-white text-[#051D35] hover:bg-slate-50 text-[11px] font-medium disabled:opacity-50 cursor-pointer"
+                          className="h-7 px-2.5 inline-flex items-center gap-1.5 rounded-md border border-gray-200 bg-white text-gray-700 hover:text-[#051D35] hover:bg-gray-50 text-[11px] font-medium disabled:opacity-50 cursor-pointer transition-colors"
                         >
                           {isReplaying ? (
-                            <Loader2 size={12} className="animate-spin" />
+                            <Loader2 size={12} className="animate-spin text-[#BE9662]" />
                           ) : (
-                            <RotateCcw size={12} />
+                            <RotateCcw size={12} className="text-[#BE9662]" />
                           )}
                           <span>Reîncearcă</span>
                         </button>
@@ -216,61 +218,61 @@ export const OrgWorkerHealthMatrix: React.FC<OrgWorkerHealthMatrixProps> = ({
 
       {/* Recent Worker Runs */}
       <div>
-        <div className="px-5 py-2.5 bg-slate-50/60 border-b border-slate-100 flex items-center justify-between">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-600">
+        <div className="px-5 py-2.5 bg-gray-50/60 border-b border-gray-100 flex items-center justify-between">
+          <span className="font-title text-[12px] font-semibold text-[#051D35]">
             Ultimele Execuții Workeri
           </span>
-          <span className="text-[11px] font-mono tabular-nums text-slate-500">
+          <span className="text-[11px] tabular-nums text-gray-500">
             {recentRuns.length} rulări recente
           </span>
         </div>
 
         {recentRuns.length === 0 ? (
-          <div className="px-5 py-6 text-xs text-slate-500">
+          <div className="px-5 py-6 text-xs text-gray-500">
             Nu au fost înregistrate rulări de worker în această sesiune.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full table-auto text-left text-xs border-collapse">
               <thead>
-                <tr className="border-b border-slate-200 text-[10px] uppercase tracking-wider text-slate-500 font-semibold">
-                  <th className="py-2.5 px-4">Job</th>
-                  <th className="py-2.5 px-4 whitespace-nowrap w-[1%]">Trigger</th>
-                  <th className="py-2.5 px-4 whitespace-nowrap w-[1%]">Status</th>
-                  <th className="py-2.5 px-4 text-right whitespace-nowrap w-[1%]">Procesate</th>
-                  <th className="py-2.5 px-4 text-right whitespace-nowrap w-[1%]">Durată</th>
-                  <th className="py-2.5 px-4 whitespace-nowrap w-[1%]">Pornit</th>
+                <tr className="bg-gray-50/80 border-b border-gray-200 text-[11px] text-gray-500 font-semibold">
+                  <th className="py-3 px-4">Job</th>
+                  <th className="py-3 px-4 whitespace-nowrap w-[1%]">Trigger</th>
+                  <th className="py-3 px-4 whitespace-nowrap w-[1%]">Status</th>
+                  <th className="py-3 px-4 text-right whitespace-nowrap w-[1%]">Procesate</th>
+                  <th className="py-3 px-4 text-right whitespace-nowrap w-[1%]">Durată</th>
+                  <th className="py-3 px-4 whitespace-nowrap w-[1%]">Pornit</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-gray-100">
                 {recentRuns.slice(0, 12).map((run) => (
-                  <tr key={run.id} className="hover:bg-slate-50/70">
-                    <td className="py-2 px-4 font-mono text-[11px] text-[#051D35]">
+                  <tr key={run.id} className="hover:bg-gray-50/70 transition-colors group">
+                    <td className="py-2.5 px-4 font-medium text-[#051D35]">
                       <div className="table-cell-clamp max-w-[240px]" title={run.jobName}>
                         {run.jobName}
                       </div>
                     </td>
-                    <td className="py-2 px-4 text-[11px] text-slate-600 whitespace-nowrap w-[1%]">{run.triggeredBy}</td>
-                    <td className="py-2 px-4 text-[11px] whitespace-nowrap w-[1%]">
+                    <td className="py-2.5 px-4 text-[11px] text-gray-600 whitespace-nowrap w-[1%]">{run.triggeredBy}</td>
+                    <td className="py-2.5 px-4 text-[11px] whitespace-nowrap w-[1%]">
                       <span
-                        className={
+                        className={`inline-flex items-center px-2 py-0.5 rounded border text-[11px] ${
                           run.status === "completed"
-                            ? "text-emerald-700 font-medium"
+                            ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                             : run.status === "failed"
-                              ? "text-rose-700 font-medium"
-                              : "text-amber-700 font-medium"
-                        }
+                              ? "bg-rose-50 text-rose-700 border-rose-200"
+                              : "bg-amber-50 text-amber-700 border-amber-200"
+                        }`}
                       >
                         {run.status}
                       </span>
                     </td>
-                    <td className="py-2 px-4 text-right font-mono tabular-nums text-slate-700 whitespace-nowrap w-[1%]">
+                    <td className="py-2.5 px-4 text-right tabular-nums text-gray-700 whitespace-nowrap w-[1%]">
                       {run.processedCount ?? 0}
                     </td>
-                    <td className="py-2 px-4 text-right font-mono tabular-nums text-slate-600 whitespace-nowrap w-[1%]">
+                    <td className="py-2.5 px-4 text-right tabular-nums text-gray-600 whitespace-nowrap w-[1%]">
                       {run.durationMs !== null && run.durationMs !== undefined ? `${run.durationMs} ms` : "—"}
                     </td>
-                    <td className="py-2 px-4 font-mono tabular-nums text-[11px] text-slate-500 whitespace-nowrap w-[1%]">
+                    <td className="py-2.5 px-4 tabular-nums text-[11px] text-gray-500 whitespace-nowrap w-[1%]">
                       {formatShortTime(run.startedAt)}
                     </td>
                   </tr>

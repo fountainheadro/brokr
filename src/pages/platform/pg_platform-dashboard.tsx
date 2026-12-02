@@ -89,32 +89,37 @@ export const PgPlatformDashboard: React.FC = () => {
     <CmpPlatformLayout title="Panou de Control Platformă" metricsSlot={metricsSlot}>
       <div className="space-y-4">
         {/* Status Lifecycle Overview Banner */}
-        <div className="bg-white border border-gray-200 rounded-lg p-5 shadow-2xs">
-          <h3 className="font-title text-xs font-semibold text-gray-900 uppercase tracking-wider mb-3">
-            Distribuție Status Agenții
-          </h3>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
-            <div className="p-3 bg-emerald-50/60 border border-emerald-200 rounded-md">
+        <div className="bg-white border border-gray-200 hover:border-[#BE9662]/50 rounded-xl overflow-hidden shadow-xs transition-all">
+          <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-2">
+            <h3 className="font-title text-[12px] font-semibold text-[#051D35]">
+              Distribuție Status Agenții
+            </h3>
+            <span className="text-[11px] text-gray-500 tabular-nums">
+              {stats?.totalAgencies ?? 0} agenții total
+            </span>
+          </div>
+          <div className="p-4 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+            <div className="p-3 bg-emerald-50/60 border border-emerald-200/80 rounded-lg">
               <span className="text-[11px] text-emerald-800 font-semibold">Active (Abonate)</span>
-              <p className="text-xl font-normal text-emerald-950 mt-1 font-sans tabular-nums">
+              <p className="text-xl font-semibold text-[#051D35] mt-1 font-sans tabular-nums">
                 {stats?.activeAgencies ?? 0}
               </p>
             </div>
-            <div className="p-3 bg-amber-50/60 border border-amber-200 rounded-md">
+            <div className="p-3 bg-amber-50/60 border border-amber-200/80 rounded-lg">
               <span className="text-[11px] text-amber-800 font-semibold">În Perioadă Trial</span>
-              <p className="text-xl font-normal text-amber-950 mt-1 font-sans tabular-nums">
+              <p className="text-xl font-semibold text-[#051D35] mt-1 font-sans tabular-nums">
                 {stats?.trialAgencies ?? 0}
               </p>
             </div>
-            <div className="p-3 bg-red-50/60 border border-red-200 rounded-md">
+            <div className="p-3 bg-red-50/60 border border-red-200/80 rounded-lg">
               <span className="text-[11px] text-red-800 font-semibold">Suspendate</span>
-              <p className="text-xl font-normal text-red-950 mt-1 font-sans tabular-nums">
+              <p className="text-xl font-semibold text-[#051D35] mt-1 font-sans tabular-nums">
                 {stats?.suspendedAgencies ?? 0}
               </p>
             </div>
-            <div className="p-3 bg-gray-50 border border-gray-200 rounded-md">
+            <div className="p-3 bg-gray-50 border border-gray-200 rounded-lg">
               <span className="text-[11px] text-gray-600 font-semibold">Anulate</span>
-              <p className="text-xl font-normal text-gray-900 mt-1 font-sans tabular-nums">
+              <p className="text-xl font-semibold text-[#051D35] mt-1 font-sans tabular-nums">
                 {stats?.cancelledAgencies ?? 0}
               </p>
             </div>
@@ -125,15 +130,15 @@ export const PgPlatformDashboard: React.FC = () => {
         <div>
           <div className="flex items-center justify-between mb-3">
             <div>
-              <h3 className="font-title text-sm font-semibold text-gray-900">Agenții Înregistrate Recent</h3>
+              <h3 className="font-title text-sm font-semibold text-[#051D35]">Agenții Înregistrate Recent</h3>
               <p className="text-xs text-gray-500">Monitorizare cote și utilizare per agenție</p>
             </div>
             <Link
               to="/platform/agencies"
-              className="text-xs font-semibold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 transition-colors"
+              className="text-xs font-semibold text-[#051D35] hover:text-[#BE9662] flex items-center gap-1 transition-colors"
             >
               <span>Vezi toate agențiile ({agencies.length})</span>
-              <ArrowRight size={13} />
+              <ArrowRight size={13} className="text-[#BE9662]" />
             </Link>
           </div>
 
@@ -158,37 +163,37 @@ export const PgPlatformDashboard: React.FC = () => {
         </div>
 
         {/* Recent Audit Activities */}
-        <div className="bg-white border border-gray-200 rounded-lg p-5 shadow-2xs">
-          <div className="flex items-center justify-between mb-4">
+        <div className="bg-white border border-gray-200 hover:border-[#BE9662]/50 rounded-xl overflow-hidden shadow-xs transition-all">
+          <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-2">
             <div>
-              <h3 className="font-title text-xs font-semibold text-gray-900 uppercase tracking-wider">
+              <h3 className="font-title text-[12px] font-semibold text-[#051D35]">
                 Jurnal de Audit Recent
               </h3>
               <p className="text-[11px] text-gray-500">Acțiuni administrative înregistrate pe platformă</p>
             </div>
             <Link
               to="/platform/audit-logs"
-              className="text-xs font-semibold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 transition-colors"
+              className="text-xs font-semibold text-[#051D35] hover:text-[#BE9662] flex items-center gap-1 transition-colors"
             >
               <span>Jurnal complet</span>
-              <ArrowRight size={13} />
+              <ArrowRight size={13} className="text-[#BE9662]" />
             </Link>
           </div>
 
-          <div className="divide-y divide-gray-100">
+          <div className="divide-y divide-gray-100 px-4">
             {recentLogs.length === 0 ? (
               <div className="py-6 text-center text-xs text-gray-400">
                 Nu există activități recente înregistrate.
               </div>
             ) : (
               recentLogs.map((log) => (
-                <div key={log.id} className="py-3 flex items-start justify-between gap-4 text-xs">
+                <div key={log.id} className="py-3 flex items-start justify-between gap-4 text-xs hover:bg-gray-50/60 -mx-4 px-4 transition-colors">
                   <div className="flex items-start gap-3 min-w-0">
-                    <div className="p-1 rounded bg-indigo-50 text-indigo-600 mt-1">
+                    <div className="w-7 h-7 rounded-md bg-[#BE9662]/15 border border-[#BE9662]/30 text-[#BE9662] flex items-center justify-center shrink-0 mt-0.5">
                       <Clock size={13} />
                     </div>
                     <div className="min-w-0">
-                      <p className="font-semibold text-gray-900 truncate">
+                      <p className="font-semibold text-[#051D35] truncate">
                         {log.action.replace(/_/g, " ").toUpperCase()}
                       </p>
                       <p className="text-[11px] text-gray-500 truncate">
@@ -197,7 +202,7 @@ export const PgPlatformDashboard: React.FC = () => {
                       </p>
                     </div>
                   </div>
-                  <span className="text-[10px] text-gray-400 whitespace-nowrap font-sans font-normal tabular-nums">
+                  <span className="text-[11px] text-gray-400 whitespace-nowrap font-sans font-normal tabular-nums">
                     {new Date(log.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                   </span>
                 </div>

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import { CmpAgencyAdminLayout } from "../../ui/agency/cmp_agency-admin-layout";
 import {
@@ -9,6 +10,7 @@ import {
 } from "../../ui/atoms/common/atm_sortable-th";
 import { useTenantContext } from "../../core/tenancy/ctx_tenant";
 import { auth } from "../../lib/firebase";
+import { clientDataHub } from "../../core/crm/svc_client-data-hub";
 import {
   UserPlus,
   Shield,
@@ -20,36 +22,39 @@ import {
   AlertCircle,
   Loader2,
   Mail,
+  Pencil,
+  Phone,
+  Calendar,
 } from "lucide-react";
 import { VirtualizedTbody } from "../../components/VirtualizedList";
+import { OrgDrawerBase } from "../../ui/organisms/common/org_drawer-base";
+import {
+  ROLE_DISPLAY_LABELS,
+  STATUS_DISPLAY_LABELS,
+  formatIsoDateRo,
+  isMemberEndDateExpired,
+} from "../../utils/userProfileSync";
 
 interface MemberItem {
   id: string;
   userId: string;
   name: string;
+  firstName?: string;
+  lastName?: string;
+  phone?: string;
   email: string;
   role: "agency_owner" | "agency_admin" | "manager" | "agent" | "assistant";
   status: "active" | "invited" | "suspended" | "revoked";
+  startDate?: string;
+  endDate?: string;
   isPendingInvite?: boolean;
   invitedByEmail?: string;
   createdAt?: string;
   updatedAt?: string;
 }
 
-const ROLE_LABELS: Record<string, string> = {
-  agency_owner: "Proprietar Agenție",
-  agency_admin: "Administrator Agenție",
-  manager: "Manager Echipă",
-  agent: "Agent / Broker",
-  assistant: "Asistent Imobiliar",
-};
-
-const STATUS_LABELS: Record<string, string> = {
-  active: "Activ",
-  invited: "Invitat (în așteptare)",
-  suspended: "Suspendat",
-  revoked: "Revocat",
-};
+const ROLE_LABELS: Record<string, string> = ROLE_DISPLAY_LABELS;
+const STATUS_LABELS: Record<string, string> = STATUS_DISPLAY_LABELS;
 
 async function buildTenantAuthHeaders(): Promise<Record<string, string>> {
   const headers: Record<string, string> = {
@@ -69,7 +74,16 @@ async function buildTenantAuthHeaders(): Promise<Record<string, string>> {
   return headers;
 }
 
+function broadcastMemberChange() {
+  clientDataHub.invalidateCollection("users");
+  clientDataHub.invalidateCollection("staff");
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent("brokr:member-updated"));
+  }
+}
+
 export const PgAgencyAdminMembers: React.FC = () => {
+  const navigate = useNavigate();
   const { tenantContext } = useTenantContext();
 
   const [members, setMembers] = useState<MemberItem[]>([]);
@@ -77,16 +91,20 @@ export const PgAgencyAdminMembers: React.FC = () => {
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const [isInviteModalOpen, setIsInviteModalOpen] = useState<boolean>(false);
+  const [inviteFirstName, setInviteFirstName] = useState<string>("");
+  const [inviteLastName, setInviteLastName] = useState<string>("");
+  const [invitePhone, setInvitePhone] = useState<string>("");
   const [inviteEmail, setInviteEmail] = useState<string>("");
-  const [inviteName, setInviteName] = useState<string>("");
   const [inviteRole, setInviteRole] = useState<MemberItem["role"]>("agent");
+  const [inviteStartDate, setInviteStartDate] = useState<string>("");
+  const [inviteEndDate, setInviteEndDate] = useState<string>("");
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [busyRowId, setBusyRowId] = useState<string | null>(null);
   const [sortState, setSortState] = useState<
-    TableSortState<"name" | "email" | "role" | "status"> | null
+    TableSortState<"name" | "phone" | "email" | "role" | "period" | "status"> | null
   >(null);
 
   const sortedMembers = useMemo(() => {
@@ -96,10 +114,14 @@ export const PgAgencyAdminMembers: React.FC = () => {
       switch (key) {
         case "name":
           return compareTableValues(a.name, b.name, direction);
+        case "phone":
+          return compareTableValues(a.phone || "", b.phone || "", direction);
         case "email":
           return compareTableValues(a.email, b.email, direction);
         case "role":
           return compareTableValues(ROLE_LABELS[a.role] || a.role, ROLE_LABELS[b.role] || b.role, direction);
+        case "period":
+          return compareTableValues(a.startDate || a.endDate || "", b.startDate || b.endDate || "", direction);
         case "status":
           return compareTableValues(
             STATUS_LABELS[a.status] || a.status,
@@ -112,7 +134,7 @@ export const PgAgencyAdminMembers: React.FC = () => {
     });
   }, [members, sortState]);
 
-  const handleSort = (key: "name" | "email" | "role" | "status") => {
+  const handleSort = (key: "name" | "phone" | "email" | "role" | "period" | "status") => {
     setSortState((prev) => toggleTableSort(prev, key));
   };
 
@@ -153,10 +175,29 @@ export const PgAgencyAdminMembers: React.FC = () => {
     return () => window.removeEventListener("click", close);
   }, [openMenuId]);
 
+  const openEditPage = (member: MemberItem) => {
+    setOpenMenuId(null);
+    const targetKey = member.userId || member.email || member.id;
+    navigate(`/agency/admin/members/${encodeURIComponent(targetKey)}`, {
+      state: { member },
+    });
+  };
+
   const handleInvite = async (e: React.FormEvent) => {
     e.preventDefault();
     const email = inviteEmail.trim().toLowerCase();
     if (!email) return;
+
+    const cleanFirst = inviteFirstName.trim();
+    const cleanLast = inviteLastName.trim();
+    const cleanName = [cleanFirst, cleanLast].filter(Boolean).join(" ") || email.split("@")[0];
+
+    if (inviteStartDate && inviteEndDate && inviteEndDate < inviteStartDate) {
+      const msg = "Data de încetare nu poate fi anterioară datei de început.";
+      setSubmitError(msg);
+      toast.error(msg);
+      return;
+    }
 
     setIsSubmitting(true);
     setSubmitError(null);
@@ -167,7 +208,12 @@ export const PgAgencyAdminMembers: React.FC = () => {
         headers,
         body: JSON.stringify({
           email,
-          name: inviteName.trim() || email.split("@")[0],
+          name: cleanName,
+          firstName: cleanFirst,
+          lastName: cleanLast,
+          phone: invitePhone.trim(),
+          startDate: inviteStartDate.trim(),
+          endDate: inviteEndDate.trim(),
           role: inviteRole,
         }),
       });
@@ -177,10 +223,15 @@ export const PgAgencyAdminMembers: React.FC = () => {
       }
 
       toast.success(`Invitația pentru ${email} a fost salvată în baza de date.`);
+      setInviteFirstName("");
+      setInviteLastName("");
+      setInvitePhone("");
       setInviteEmail("");
-      setInviteName("");
+      setInviteStartDate("");
+      setInviteEndDate("");
       setInviteRole("agent");
       setIsInviteModalOpen(false);
+      broadcastMemberChange();
       await fetchMembers();
     } catch (err: any) {
       const msg = err?.message || "Eroare la trimiterea invitației.";
@@ -203,6 +254,11 @@ export const PgAgencyAdminMembers: React.FC = () => {
           body: JSON.stringify({
             email: member.email,
             name: member.name,
+            firstName: member.firstName || "",
+            lastName: member.lastName || "",
+            phone: member.phone || "",
+            startDate: member.startDate || "",
+            endDate: member.endDate || "",
             role: newRole,
           }),
         });
@@ -222,6 +278,7 @@ export const PgAgencyAdminMembers: React.FC = () => {
         }
       }
       toast.success(`Rol actualizat pentru ${member.name}.`);
+      broadcastMemberChange();
       await fetchMembers();
     } catch (err: any) {
       toast.error(err?.message || "Eroare la actualizarea rolului.");
@@ -250,6 +307,7 @@ export const PgAgencyAdminMembers: React.FC = () => {
           ? `Contul ${member.name} a fost suspendat.`
           : `Contul ${member.name} a fost reactivat.`
       );
+      broadcastMemberChange();
       await fetchMembers();
     } catch (err: any) {
       toast.error(err?.message || "Eroare la modificarea stării contului.");
@@ -272,6 +330,7 @@ export const PgAgencyAdminMembers: React.FC = () => {
         throw new Error(json?.error?.message || "Nu s-a putut anula invitația.");
       }
       toast.success(`Invitația pentru ${member.email} a fost anulată.`);
+      broadcastMemberChange();
       await fetchMembers();
     } catch (err: any) {
       toast.error(err?.message || "Eroare la anularea invitației.");
@@ -282,15 +341,15 @@ export const PgAgencyAdminMembers: React.FC = () => {
 
   return (
     <CmpAgencyAdminLayout title="Gestiune Echipă & Roluri Agenție">
-      <div className="max-w-5xl mx-auto space-y-4">
+      <div className="max-w-6xl mx-auto space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h2 className="font-title text-sm font-semibold text-gray-900">
+            <h2 className="font-title text-sm font-semibold text-[#051D35]">
               Membrii Agenției ({members.length})
             </h2>
-            <p className="text-xs text-gray-500 mt-1">
+            <p className="text-xs text-gray-500 mt-0.5">
               Configurați brokerii, asistenții și administratorii cu acces la spațiul de lucru al agenției.
-              Membrii invitați primesc acces automat la prima autentificare cu Google.
+              Datele de contact și rolurile sunt sincronizate automat în tot CRM-ul.
             </p>
           </div>
 
@@ -299,10 +358,10 @@ export const PgAgencyAdminMembers: React.FC = () => {
               type="button"
               onClick={() => void fetchMembers()}
               disabled={isLoading}
-              className="px-2.5 py-2 bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 rounded font-medium text-xs flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+              className="h-8 px-3 bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 hover:text-[#051D35] rounded-md font-medium text-xs flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
               title="Reîmprospătează lista din Firestore"
             >
-              <RefreshCw size={13} className={isLoading ? "animate-spin" : ""} />
+              <RefreshCw size={13} className={isLoading ? "animate-spin text-[#BE9662]" : ""} />
               <span>Actualizează</span>
             </button>
 
@@ -312,29 +371,31 @@ export const PgAgencyAdminMembers: React.FC = () => {
                 setSubmitError(null);
                 setIsInviteModalOpen(true);
               }}
-              className="px-3 py-2 bg-[#051D35] hover:bg-[#051D35]/90 text-white rounded font-semibold text-xs flex items-center gap-2 shadow-2xs transition-colors cursor-pointer"
+              className="h-8 px-3.5 bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md font-semibold text-xs flex items-center gap-2 shadow-xs transition-colors cursor-pointer"
             >
-              <UserPlus size={13} />
+              <UserPlus size={13} className="text-[#BE9662]" />
               <span>Invită Membru Nou</span>
             </button>
           </div>
         </div>
 
         {loadError && (
-          <div className="flex items-center gap-2 p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs">
+          <div className="flex items-center gap-2 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs">
             <AlertCircle size={14} className="shrink-0" />
             <span>{loadError}</span>
           </div>
         )}
 
-        {/* Members Table */}
-        <div className="bg-white border border-gray-200 rounded-xl overflow-visible shadow-2xs">
+        {/* Members Table (ContactsView anatomy) */}
+        <div className="bg-white border border-gray-200 rounded-xl overflow-visible shadow-xs">
           <table className="w-full table-auto text-left border-collapse text-xs">
             <thead>
               <tr className="bg-gray-50/80 border-b border-gray-200 text-[11px] font-semibold text-gray-500">
                 <AtmSortableTh label="Utilizator" sortKey="name" activeSort={sortState} onSort={handleSort} />
+                <AtmSortableTh label="Telefon" sortKey="phone" activeSort={sortState} onSort={handleSort} compact />
                 <AtmSortableTh label="Email" sortKey="email" activeSort={sortState} onSort={handleSort} />
                 <AtmSortableTh label="Rol Atribuit" sortKey="role" activeSort={sortState} onSort={handleSort} compact />
+                <AtmSortableTh label="Perioadă" sortKey="period" activeSort={sortState} onSort={handleSort} compact />
                 <AtmSortableTh label="Stare Cont" sortKey="status" activeSort={sortState} onSort={handleSort} compact />
                 <th className="py-3 px-4 text-right whitespace-nowrap w-[1%]">Acțiuni</th>
               </tr>
@@ -342,7 +403,7 @@ export const PgAgencyAdminMembers: React.FC = () => {
             {isLoading && members.length === 0 ? (
               <tbody>
                 <tr>
-                  <td colSpan={5} className="py-10 text-center text-gray-500">
+                  <td colSpan={7} className="py-10 text-center text-gray-500">
                     <span className="inline-flex items-center gap-2">
                       <Loader2 size={14} className="animate-spin" />
                       Se încarcă membrii agenției din baza de date...
@@ -353,7 +414,7 @@ export const PgAgencyAdminMembers: React.FC = () => {
             ) : members.length === 0 ? (
               <tbody>
                 <tr>
-                  <td colSpan={5} className="py-10 text-center text-gray-500">
+                  <td colSpan={7} className="py-10 text-center text-gray-500">
                     Nu există membri înregistrați încă. Folosiți butonul „Invită Membru Nou” pentru a adăuga echipa.
                   </td>
                 </tr>
@@ -361,7 +422,7 @@ export const PgAgencyAdminMembers: React.FC = () => {
             ) : (
               <VirtualizedTbody
                 items={sortedMembers}
-                colSpan={5}
+                colSpan={7}
                 estimateRowHeight={56}
                 getItemKey={(m) => `${m.id}_${m.email}`}
                 className="divide-y divide-gray-100"
@@ -369,20 +430,23 @@ export const PgAgencyAdminMembers: React.FC = () => {
                   const isSelf =
                     m.userId === currentUserId ||
                     (Boolean(currentUserEmail) && m.email.toLowerCase() === currentUserEmail);
-                  const isProtectedOwner = m.role === "agency_owner" && !isCurrentUserOwner;
+                  const isProtectedOwner = !isSelf && m.role === "agency_owner" && !isCurrentUserOwner;
+                  const canEditRow = !isProtectedOwner;
                   const canManageRow = !isSelf && !isProtectedOwner;
                   const isRowBusy = busyRowId === m.id;
                   const isPending = Boolean(m.isPendingInvite) || m.status === "invited";
+                  const endExpired = isMemberEndDateExpired(m.endDate);
+                  const effectiveStatus = endExpired && m.status !== "revoked" ? "suspended" : m.status;
 
                   return (
-                    <tr ref={rowRef} className="hover:bg-gray-50/50 transition-colors">
+                    <tr ref={rowRef} className="hover:bg-gray-50/70 transition-colors group">
                       <td className="py-3 px-4">
-                        <div className="flex items-center gap-2.5 max-w-[240px]">
-                          <div className="w-6 h-6 rounded-full bg-[#051D35]/5 border border-[#051D35]/15 flex items-center justify-center font-semibold text-[11px] text-[#051D35] uppercase shrink-0">
+                        <div className="flex items-center gap-2.5 max-w-[230px]">
+                          <div className="w-6 h-6 rounded-full bg-gray-100 border border-gray-200 flex items-center justify-center font-semibold text-[10px] text-gray-600 uppercase shrink-0">
                             {(m.name || m.email || "?").charAt(0)}
                           </div>
                           <div className="min-w-0">
-                            <div className="font-normal text-gray-900 flex items-center gap-1.5">
+                            <div className="font-medium text-gray-900 flex items-center gap-1.5">
                               <span
                                 className={isPending ? "truncate" : "table-cell-clamp"}
                                 title={m.name}
@@ -390,7 +454,7 @@ export const PgAgencyAdminMembers: React.FC = () => {
                                 {m.name}
                               </span>
                               {isSelf && (
-                                <span className="text-[10px] px-1.5 py-0.5 rounded bg-gray-100 text-gray-600 shrink-0">
+                                <span className="text-[10px] px-1.5 py-0.5 rounded bg-gray-100 text-gray-600 border border-gray-200 shrink-0">
                                   Tu
                                 </span>
                               )}
@@ -404,60 +468,116 @@ export const PgAgencyAdminMembers: React.FC = () => {
                           </div>
                         </div>
                       </td>
+                      <td className="py-3 px-4 whitespace-nowrap w-[1%] text-[11px] text-gray-600 tabular-nums">
+                        {m.phone ? (
+                          <span className="inline-flex items-center gap-1">
+                            <Phone size={10} className="text-gray-400 shrink-0" />
+                            <span>{m.phone}</span>
+                          </span>
+                        ) : (
+                          <span className="text-gray-300">—</span>
+                        )}
+                      </td>
                       <td className="py-3 px-4 font-sans font-normal text-[11px] text-gray-600">
-                        <div className="table-cell-clamp max-w-[220px]" title={m.email}>
+                        <div className="table-cell-clamp max-w-[210px]" title={m.email}>
                           {m.email}
                         </div>
                       </td>
                       <td className="py-3 px-4 whitespace-nowrap w-[1%]">
                         <span
-                          className={`inline-flex items-center gap-1 px-2 py-1 leading-none rounded text-[10px] font-normal ${
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 leading-snug rounded text-[11px] font-normal border ${
                             m.role === "agency_owner"
-                              ? "bg-amber-50 text-amber-800 border border-amber-200"
+                              ? "bg-[#BE9662]/15 text-[#051D35] border-[#BE9662]/30"
                               : m.role === "agency_admin"
-                              ? "bg-indigo-50 text-indigo-700 border border-indigo-200"
+                              ? "bg-[#051D35]/10 text-[#051D35] border-[#051D35]/20"
                               : m.role === "manager"
-                              ? "bg-sky-50 text-sky-700 border border-sky-200"
-                              : "bg-gray-100 text-gray-700 border border-gray-200"
+                              ? "bg-sky-50 text-sky-700 border-sky-200"
+                              : "bg-gray-100 text-gray-700 border-gray-200"
                           }`}
                         >
-                          <Shield size={10} className="shrink-0" />
+                          <Shield size={10} className="shrink-0 text-[#BE9662]" />
                           <span>{ROLE_LABELS[m.role] || m.role.replace("_", " ")}</span>
                         </span>
+                      </td>
+                      <td className="py-3 px-4 whitespace-nowrap w-[1%] text-[11px] tabular-nums">
+                        {m.startDate || m.endDate ? (
+                          <div className="flex flex-col gap-0.5">
+                            {m.startDate && (
+                              <span className="text-gray-600 inline-flex items-center gap-1">
+                                <Calendar size={10} className="text-gray-400 shrink-0" />
+                                <span>De la {formatIsoDateRo(m.startDate)}</span>
+                              </span>
+                            )}
+                            {m.endDate && (
+                              <span
+                                className={`inline-flex items-center gap-1 ${
+                                  endExpired ? "text-red-600 font-medium" : "text-amber-700"
+                                }`}
+                              >
+                                <Calendar size={10} className="shrink-0" />
+                                <span>Până la {formatIsoDateRo(m.endDate)}</span>
+                              </span>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-gray-300">—</span>
+                        )}
                       </td>
                       <td className="py-3 px-4 whitespace-nowrap w-[1%]">
                         <span
                           className={`inline-flex items-center gap-1.5 text-[11px] font-normal ${
-                            m.status === "active"
+                            effectiveStatus === "active"
                               ? "text-emerald-700"
-                              : isPending
+                              : effectiveStatus === "invited"
                               ? "text-amber-600"
                               : "text-red-600"
                           }`}
                         >
                           <span className="w-2 h-2 rounded-full bg-current shrink-0" />
-                          <span>{STATUS_LABELS[m.status] || m.status}</span>
+                          <span>{STATUS_LABELS[effectiveStatus] || effectiveStatus}</span>
                         </span>
                       </td>
                       <td className="py-3 px-4 text-right relative whitespace-nowrap w-[1%] table-cell-actions">
                         {isRowBusy ? (
                           <Loader2 size={14} className="inline animate-spin text-gray-400" />
-                        ) : canManageRow ? (
+                        ) : canEditRow ? (
                           <div
-                            className="inline-block relative"
+                            className="inline-flex items-center justify-end gap-1 relative"
                             onClick={(ev) => ev.stopPropagation()}
                           >
                             <button
                               type="button"
-                              onClick={() => setOpenMenuId(openMenuId === m.id ? null : m.id)}
-                              className="p-1 text-gray-400 hover:text-gray-700 rounded hover:bg-gray-100 transition-colors cursor-pointer"
-                              title="Opțiuni membru"
+                              onClick={() => openEditPage(m)}
+                              className="p-1.5 text-gray-400 hover:text-[#051D35] rounded hover:bg-[#BE9662]/15 transition-colors cursor-pointer"
+                              title="Editează membru"
                             >
-                              <MoreVertical size={14} />
+                              <Pencil size={13} />
                             </button>
 
-                            {openMenuId === m.id && (
-                              <div className="absolute right-0 mt-1 w-52 bg-white border border-gray-200 rounded-lg shadow-lg z-30 py-1 text-left">
+                            {canManageRow && (
+                              <button
+                                type="button"
+                                onClick={() => setOpenMenuId(openMenuId === m.id ? null : m.id)}
+                                className="p-1 text-gray-400 hover:text-gray-700 rounded hover:bg-gray-100 transition-colors cursor-pointer"
+                                title="Mai multe opțiuni"
+                              >
+                                <MoreVertical size={14} />
+                              </button>
+                            )}
+
+                            {canManageRow && openMenuId === m.id && (
+                              <div className="absolute right-0 top-full mt-1 w-52 bg-white border border-gray-200 rounded-lg shadow-lg z-30 py-1 text-left">
+                                <button
+                                  type="button"
+                                  onClick={() => openEditPage(m)}
+                                  className="w-full px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-50 flex items-center gap-2 cursor-pointer"
+                                >
+                                  <Pencil size={12} className="text-[#BE9662]" />
+                                  <span>Editează Profil Complet</span>
+                                </button>
+
+                                <div className="my-1 border-t border-gray-100" />
+
                                 <div className="px-3 py-1.5 text-[10px] font-semibold text-gray-400 uppercase tracking-wider">
                                   Schimbă Rol
                                 </div>
@@ -498,12 +618,12 @@ export const PgAgencyAdminMembers: React.FC = () => {
                                     type="button"
                                     onClick={() => void handleToggleStatus(m)}
                                     className={`w-full px-3 py-1.5 text-xs flex items-center gap-2 cursor-pointer ${
-                                      m.status === "suspended"
+                                      effectiveStatus === "suspended"
                                         ? "text-emerald-700 hover:bg-emerald-50"
                                         : "text-red-600 hover:bg-red-50"
                                     }`}
                                   >
-                                    {m.status === "suspended" ? (
+                                    {effectiveStatus === "suspended" ? (
                                       <>
                                         <CheckCircle2 size={12} />
                                         <span>Reactivează Cont</span>
@@ -531,93 +651,151 @@ export const PgAgencyAdminMembers: React.FC = () => {
           </table>
         </div>
 
-        {/* Invite Modal */}
-        {isInviteModalOpen && (
-          <div className="fixed inset-0 z-[350] bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
-            <div className="bg-white rounded-xl max-w-md w-full p-6 shadow-xl space-y-4 border border-gray-200 text-xs">
+        {/* Invite Drawer (CRM OrgDrawerBase) */}
+        <OrgDrawerBase
+          isOpen={isInviteModalOpen}
+          onClose={() => !isSubmitting && setIsInviteModalOpen(false)}
+          title="Invitare Membru în Echipă"
+          subtitle="Acces automat la autentificarea cu Google"
+          icon={<UserPlus size={14} />}
+          width="md"
+          footer={
+            <>
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={() => setIsInviteModalOpen(false)}
+                className="h-8 px-3 bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 hover:text-[#051D35] rounded-md font-medium text-xs transition-colors cursor-pointer disabled:opacity-50"
+              >
+                Anulează
+              </button>
+              <button
+                type="submit"
+                form="agency-invite-member-form"
+                disabled={isSubmitting}
+                className="h-8 px-3.5 bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md font-semibold text-xs transition-colors shadow-xs flex items-center gap-2 cursor-pointer disabled:opacity-60"
+              >
+                {isSubmitting ? (
+                  <Loader2 size={13} className="animate-spin text-[#BE9662]" />
+                ) : (
+                  <UserPlus size={13} className="text-[#BE9662]" />
+                )}
+                <span>{isSubmitting ? "Se salvează..." : "Trimite Invitația"}</span>
+              </button>
+            </>
+          }
+        >
+          <p className="text-[11px] text-gray-500 leading-relaxed">
+            Invitația este salvată imediat în Cloud Firestore. Membrul va primi automat rolul și datele configurate
+            la autentificarea cu acest email Google.
+          </p>
+
+          {submitError && (
+            <div className="flex items-center gap-2 p-2.5 rounded-lg bg-red-50 border border-red-200 text-red-700 text-[11px]">
+              <AlertCircle size={13} className="shrink-0" />
+              <span>{submitError}</span>
+            </div>
+          )}
+
+          <form id="agency-invite-member-form" onSubmit={handleInvite} className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <h3 className="font-title text-sm font-semibold text-gray-900">
-                  Invitare Membru în Echipă
-                </h3>
-                <p className="text-[11px] text-gray-500 mt-1">
-                  Invitația este salvată imediat în Cloud Firestore. Membrul va primi automat rolul alocat la autentificarea cu acest email Google.
-                </p>
+                <label className="font-semibold text-gray-700 block mb-1">Prenume</label>
+                <input
+                  type="text"
+                  required
+                  value={inviteFirstName}
+                  onChange={(e) => setInviteFirstName(e.target.value)}
+                  placeholder="Ex: Petru"
+                  disabled={isSubmitting}
+                  className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal focus:bg-white focus:outline-none focus:border-[#BE9662] disabled:opacity-60 transition-colors"
+                />
               </div>
 
-              {submitError && (
-                <div className="flex items-center gap-2 p-2.5 rounded-lg bg-red-50 border border-red-200 text-red-700 text-[11px]">
-                  <AlertCircle size={13} className="shrink-0" />
-                  <span>{submitError}</span>
-                </div>
-              )}
-
-              <form onSubmit={handleInvite} className="space-y-4">
-                <div>
-                  <label className="font-semibold text-gray-700 block mb-1">Nume Complet</label>
-                  <input
-                    type="text"
-                    required
-                    value={inviteName}
-                    onChange={(e) => setInviteName(e.target.value)}
-                    placeholder="Ex: Petru Buliga"
-                    disabled={isSubmitting}
-                    className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-lg text-xs font-normal focus:bg-white focus:outline-none focus:border-[#BE9662] disabled:opacity-60"
-                  />
-                </div>
-
-                <div>
-                  <label className="font-semibold text-gray-700 block mb-1">Adresă de Email (Google)</label>
-                  <input
-                    type="email"
-                    required
-                    value={inviteEmail}
-                    onChange={(e) => setInviteEmail(e.target.value)}
-                    placeholder="nume@gmail.com"
-                    disabled={isSubmitting}
-                    className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-lg text-xs font-normal focus:bg-white focus:outline-none focus:border-[#BE9662] disabled:opacity-60"
-                  />
-                </div>
-
-                <div>
-                  <label className="font-semibold text-gray-700 block mb-1">Rol Alocat</label>
-                  <select
-                    value={inviteRole}
-                    onChange={(e) => setInviteRole(e.target.value as MemberItem["role"])}
-                    disabled={isSubmitting}
-                    className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-lg text-xs font-normal focus:bg-white focus:outline-none focus:border-[#BE9662] disabled:opacity-60"
-                  >
-                    <option value="agent">Agent / Broker (Acces CRM)</option>
-                    <option value="manager">Manager Echipă</option>
-                    <option value="agency_admin">Administrator Agenție (Setări & Echipă)</option>
-                    <option value="assistant">Asistent Imobiliar</option>
-                    {isCurrentUserOwner && (
-                      <option value="agency_owner">Proprietar Agenție (Acces Complet)</option>
-                    )}
-                  </select>
-                </div>
-
-                <div className="flex justify-end gap-3 pt-3">
-                  <button
-                    type="button"
-                    disabled={isSubmitting}
-                    onClick={() => setIsInviteModalOpen(false)}
-                    className="px-3 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-semibold text-xs transition-colors cursor-pointer disabled:opacity-50"
-                  >
-                    Anulează
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={isSubmitting}
-                    className="px-4 py-2 bg-[#051D35] hover:bg-[#051D35]/90 text-white rounded font-semibold text-xs transition-colors shadow-2xs flex items-center gap-2 cursor-pointer disabled:opacity-60"
-                  >
-                    {isSubmitting && <Loader2 size={13} className="animate-spin" />}
-                    <span>{isSubmitting ? "Se salvează..." : "Trimite Invitația"}</span>
-                  </button>
-                </div>
-              </form>
+              <div>
+                <label className="font-semibold text-gray-700 block mb-1">Nume</label>
+                <input
+                  type="text"
+                  value={inviteLastName}
+                  onChange={(e) => setInviteLastName(e.target.value)}
+                  placeholder="Ex: Buliga"
+                  disabled={isSubmitting}
+                  className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal focus:bg-white focus:outline-none focus:border-[#BE9662] disabled:opacity-60 transition-colors"
+                />
+              </div>
             </div>
-          </div>
-        )}
+
+            <div>
+              <label className="font-semibold text-gray-700 block mb-1">Telefon</label>
+              <input
+                type="tel"
+                value={invitePhone}
+                onChange={(e) => setInvitePhone(e.target.value)}
+                placeholder="Ex: 0722 123 456"
+                disabled={isSubmitting}
+                className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal tabular-nums focus:bg-white focus:outline-none focus:border-[#BE9662] disabled:opacity-60 transition-colors"
+              />
+            </div>
+
+            <div>
+              <label className="font-semibold text-gray-700 block mb-1">Adresă de Email (Google)</label>
+              <input
+                type="email"
+                required
+                value={inviteEmail}
+                onChange={(e) => setInviteEmail(e.target.value)}
+                placeholder="nume@gmail.com"
+                disabled={isSubmitting}
+                className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal focus:bg-white focus:outline-none focus:border-[#BE9662] disabled:opacity-60 transition-colors"
+              />
+            </div>
+
+            <div>
+              <label className="font-semibold text-gray-700 block mb-1">Rol Alocat</label>
+              <select
+                value={inviteRole}
+                onChange={(e) => setInviteRole(e.target.value as MemberItem["role"])}
+                disabled={isSubmitting}
+                className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal focus:bg-white focus:outline-none focus:border-[#BE9662] disabled:opacity-60 transition-colors"
+              >
+                <option value="agent">Agent / Broker (Acces CRM)</option>
+                <option value="manager">Manager Echipă</option>
+                <option value="agency_admin">Administrator Agenție (Setări & Echipă)</option>
+                <option value="assistant">Asistent Imobiliar</option>
+                {isCurrentUserOwner && (
+                  <option value="agency_owner">Proprietar Agenție (Acces Complet)</option>
+                )}
+              </select>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="font-semibold text-gray-700 block mb-1">Data Început</label>
+                <input
+                  type="date"
+                  value={inviteStartDate}
+                  onChange={(e) => setInviteStartDate(e.target.value)}
+                  disabled={isSubmitting}
+                  className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal tabular-nums focus:bg-white focus:outline-none focus:border-[#BE9662] disabled:opacity-60 transition-colors"
+                />
+              </div>
+              <div>
+                <label className="font-semibold text-gray-700 block mb-1">Data Încetare</label>
+                <input
+                  type="date"
+                  value={inviteEndDate}
+                  min={inviteStartDate || undefined}
+                  onChange={(e) => setInviteEndDate(e.target.value)}
+                  disabled={isSubmitting}
+                  className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal tabular-nums focus:bg-white focus:outline-none focus:border-[#BE9662] disabled:opacity-60 transition-colors"
+                />
+              </div>
+            </div>
+            <p className="text-[10px] text-gray-400 -mt-2">
+              Dacă setați o dată de încetare, utilizatorul va fi suspendat automat după expirarea acesteia.
+            </p>
+          </form>
+        </OrgDrawerBase>
       </div>
     </CmpAgencyAdminLayout>
   );

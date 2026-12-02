@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef } from "react";
+import React, { useState, useMemo, useRef, useCallback, useEffect } from "react";
 import { 
   Users, 
   Plus,
@@ -37,6 +37,8 @@ import {
   countActiveContactFilters,
 } from "../utils/contactFilterUtils";
 import toast from "react-hot-toast";
+import { copyTextToClipboard } from "../utils/clipboardUtils";
+import { buildSafeTelHref } from "../utils/urlUtils";
 
 interface ContactsViewProps {
   contacts: Contact[];
@@ -67,7 +69,10 @@ const TYPE_COLORS: Record<ContactType, string> = {
   Agent: "bg-amber-50 text-amber-700 border-amber-200"
 };
 
-export const ContactsView: React.FC<ContactsViewProps> = ({
+/**
+ * Virtualized, sortable Contacts table view with category tabs and slide-over filter drawer.
+ */
+export const ContactsView: React.FC<ContactsViewProps> = React.memo(({
   contacts,
   staffMembers = [],
   onAddContactClick,
@@ -87,19 +92,32 @@ export const ContactsView: React.FC<ContactsViewProps> = ({
     > | null
   >(null);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const handleCopyPhone = async (phone: string, id: string) => {
-    try {
-      await navigator.clipboard.writeText(phone);
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) {
+        clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleCopyPhone = useCallback(async (phone: string, id: string) => {
+    const copied = await copyTextToClipboard(phone);
+    if (copied) {
       setCopiedPhone(id);
-      setTimeout(() => setCopiedPhone(null), 2000);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => {
+        copyTimerRef.current = null;
+        setCopiedPhone(null);
+      }, 2000);
       toast.success("Numărul de telefon a fost copiat!");
-    } catch {
+    } else {
       toast.error("Nu s-a putut copia numărul.");
     }
-  };
+  }, []);
 
-  const handleDelete = async (contactId: string) => {
+  const handleDelete = useCallback(async (contactId: string) => {
     try {
       await contactsService.deleteContact(contactId);
       setConfirmDeleteId(null);
@@ -108,7 +126,7 @@ export const ContactsView: React.FC<ContactsViewProps> = ({
       console.error(e);
       toast.error("Eroare la ștergerea contactului.");
     }
-  };
+  }, []);
 
   const activeFilterTags = useMemo(
     () => getActiveContactFilterTags(filters),
@@ -120,26 +138,35 @@ export const ContactsView: React.FC<ContactsViewProps> = ({
   );
 
   const filteredContacts = useMemo(() => {
-    const filtered = contacts
-      .map((contact, originalIdx) => ({ contact, originalIdx }))
-      .filter(({ contact: c, originalIdx: idx }) => {
-        // Submenu category tab filter
-        if (selectedType !== "Toate") {
-          const filterDef = CONTACT_FILTERS.find((f) => f.id === selectedType);
-          if (filterDef && filterDef.types) {
-            const cType = String(c.type || "");
-            if (!filterDef.types.some((t) => t.toLowerCase() === cType.toLowerCase())) {
-              return false;
-            }
-          }
-        }
-
-        // Full drawer search & parameter filters
-        return matchesContactFilters(c, filters, idx);
-      });
+    // Resolve active tab filter types once before iterating
+    const activeTabTypes =
+      selectedType !== "Toate"
+        ? CONTACT_FILTERS.find((f) => f.id === selectedType)?.types?.map((t) => t.toLowerCase()) || null
+        : null;
 
     if (!sortState) {
-      return filtered.map((item) => item.contact);
+      const result: Contact[] = [];
+      for (let idx = 0; idx < contacts.length; idx++) {
+        const c = contacts[idx];
+        if (activeTabTypes && !activeTabTypes.includes(String(c.type || "").toLowerCase())) {
+          continue;
+        }
+        if (matchesContactFilters(c, filters, idx)) {
+          result.push(c);
+        }
+      }
+      return result;
+    }
+
+    const filtered: Array<{ contact: Contact; originalIdx: number }> = [];
+    for (let idx = 0; idx < contacts.length; idx++) {
+      const c = contacts[idx];
+      if (activeTabTypes && !activeTabTypes.includes(String(c.type || "").toLowerCase())) {
+        continue;
+      }
+      if (matchesContactFilters(c, filters, idx)) {
+        filtered.push({ contact: c, originalIdx: idx });
+      }
     }
 
     const { key, direction } = sortState;
@@ -150,59 +177,60 @@ export const ContactsView: React.FC<ContactsViewProps> = ({
     const getDisplayEmail = (c: Contact) =>
       c.email?.trim() || c.companyDetails?.emailCompanie?.trim() || "";
 
-    return [...filtered]
-      .sort((a, b) => {
-        switch (key) {
-          case "id":
-            return compareTableValues(
-              a.contact.contactId || `C${a.originalIdx + 1}`,
-              b.contact.contactId || `C${b.originalIdx + 1}`,
-              direction
-            );
-          case "name":
-            return compareTableValues(getDisplayName(a.contact), getDisplayName(b.contact), direction);
-          case "contactType":
-            return compareTableValues(
-              TYPE_LABELS[a.contact.type] || a.contact.type,
-              TYPE_LABELS[b.contact.type] || b.contact.type,
-              direction
-            );
-          case "personType":
-            return compareTableValues(
-              a.contact.personType === "juridica" ? "Juridică" : "Fizică",
-              b.contact.personType === "juridica" ? "Juridică" : "Fizică",
-              direction
-            );
-          case "phone":
-            return compareTableValues(a.contact.phone, b.contact.phone, direction);
-          case "email":
-            return compareTableValues(getDisplayEmail(a.contact), getDisplayEmail(b.contact), direction);
-          case "propertyId":
-            return compareTableValues(a.contact.propertyId, b.contact.propertyId, direction);
-          case "commission": {
-            const aNum = a.contact.commissionValue
-              ? Number(String(a.contact.commissionValue).replace(/[^0-9.-]/g, ""))
-              : NaN;
-            const bNum = b.contact.commissionValue
-              ? Number(String(b.contact.commissionValue).replace(/[^0-9.-]/g, ""))
-              : NaN;
-            if (!Number.isNaN(aNum) && !Number.isNaN(bNum)) {
-              return compareTableValues(aNum, bNum, direction);
-            }
-            return compareTableValues(a.contact.commissionValue, b.contact.commissionValue, direction);
+    filtered.sort((a, b) => {
+      switch (key) {
+        case "id":
+          return compareTableValues(
+            a.contact.contactId || `C${a.originalIdx + 1}`,
+            b.contact.contactId || `C${b.originalIdx + 1}`,
+            direction
+          );
+        case "name":
+          return compareTableValues(getDisplayName(a.contact), getDisplayName(b.contact), direction);
+        case "contactType":
+          return compareTableValues(
+            TYPE_LABELS[a.contact.type] || a.contact.type,
+            TYPE_LABELS[b.contact.type] || b.contact.type,
+            direction
+          );
+        case "personType":
+          return compareTableValues(
+            a.contact.personType === "juridica" ? "Juridică" : "Fizică",
+            b.contact.personType === "juridica" ? "Juridică" : "Fizică",
+            direction
+          );
+        case "phone":
+          return compareTableValues(a.contact.phone, b.contact.phone, direction);
+        case "email":
+          return compareTableValues(getDisplayEmail(a.contact), getDisplayEmail(b.contact), direction);
+        case "propertyId":
+          return compareTableValues(a.contact.propertyId, b.contact.propertyId, direction);
+        case "commission": {
+          const aNum = a.contact.commissionValue
+            ? Number(String(a.contact.commissionValue).replace(/[^0-9.-]/g, ""))
+            : NaN;
+          const bNum = b.contact.commissionValue
+            ? Number(String(b.contact.commissionValue).replace(/[^0-9.-]/g, ""))
+            : NaN;
+          if (!Number.isNaN(aNum) && !Number.isNaN(bNum)) {
+            return compareTableValues(aNum, bNum, direction);
           }
-          default:
-            return 0;
+          return compareTableValues(a.contact.commissionValue, b.contact.commissionValue, direction);
         }
-      })
-      .map((item) => item.contact);
+        default:
+          return 0;
+      }
+    });
+
+    return filtered.map((item) => item.contact);
   }, [contacts, filters, selectedType, sortState]);
 
-  const handleSort = (
-    key: "id" | "name" | "contactType" | "personType" | "phone" | "email" | "propertyId" | "commission"
-  ) => {
-    setSortState((prev) => toggleTableSort(prev, key));
-  };
+  const handleSort = useCallback(
+    (key: "id" | "name" | "contactType" | "personType" | "phone" | "email" | "propertyId" | "commission") => {
+      setSortState((prev) => toggleTableSort(prev, key));
+    },
+    []
+  );
 
   const filterTabItems = useMemo(() => {
     const counts: Record<string, number> = {
@@ -411,7 +439,7 @@ export const ContactsView: React.FC<ContactsViewProps> = ({
                       <td className="py-3 px-4 whitespace-nowrap w-[1%]" onClick={(e) => e.stopPropagation()}>
                         <div className="flex items-center gap-2">
                           <a 
-                            href={`tel:${contact.phone}`}
+                            href={buildSafeTelHref(contact.phone) || undefined}
                             className="text-gray-700 hover:text-[#BE9662] hover:underline flex items-center gap-1 tabular-nums font-normal"
                           >
                             <Phone size={12} className="text-gray-400" />
@@ -532,4 +560,6 @@ export const ContactsView: React.FC<ContactsViewProps> = ({
       </div>
     </div>
   );
-};
+});
+
+ContactsView.displayName = "ContactsView";

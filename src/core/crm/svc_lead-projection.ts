@@ -9,7 +9,12 @@ import {
   normalizeRoText,
 } from "../../utils/olxFilterUtils";
 import { toDisplayLeadStatus } from "./svc_crm-normalizer";
-import { isAgencyLeadId, isAgencyPropertyId, isDailyLeadId } from "../../utils/leadIdUtils";
+import {
+  isAgencyCerereId,
+  isAgencyLeadId,
+  isAgencyPropertyId,
+  isDailyLeadId,
+} from "../../utils/leadIdUtils";
 
 export const LEAD_SUMMARY_COLLECTION = "leads_summary";
 export const SHARED_LEADS_SUMMARY_COLLECTION = "platform_shared_leads_summary";
@@ -28,7 +33,7 @@ export const PRIVATE_SUMMARY_EXCLUDED_FIELDS = [
   "markdownMarketing",
 ] as const;
 
-export type LeadSummaryEntityKind = "lead" | "property";
+export type LeadSummaryEntityKind = "lead" | "property" | "cerere";
 
 export interface LeadSummary {
   id: string;
@@ -36,6 +41,8 @@ export interface LeadSummary {
   propertyId: string;
   sourcePropertyId?: string;
   sharedLeadId?: string;
+  sourceLeadId?: string;
+  convertedCerereId?: string;
   url: string;
   title: string;
   zone: string;
@@ -187,6 +194,7 @@ function resolveCoverThumbUrl(canonical: Record<string, any>): string {
 
 function detectEntityKind(canonical: Record<string, any>, status: string): LeadSummaryEntityKind {
   const propId = String(canonical.propertyId || "").trim().toUpperCase();
+  if (canonical.entityKind === "cerere" || isAgencyCerereId(propId)) return "cerere";
   if (isAgencyPropertyId(propId)) return "property";
   if (isAgencyLeadId(propId)) return "lead";
 
@@ -393,12 +401,17 @@ export function projectLeadToSummary(
 
   const searchTokens = buildSearchTokens(rawSearchParts, MAX_SEARCH_TOKENS);
 
+  const sourceLeadId = clampString(canonical?.sourceLeadId, 128, "");
+  const convertedCerereId = clampString(canonical?.convertedCerereId, 128, "");
+
   const summary: LeadSummary = {
     id,
     ...(tenantId && !isSharedLead ? { tenantId } : {}),
     propertyId,
     ...(sourcePropertyId ? { sourcePropertyId } : {}),
     ...(sharedLeadId ? { sharedLeadId } : {}),
+    ...(sourceLeadId ? { sourceLeadId } : {}),
+    ...(convertedCerereId ? { convertedCerereId } : {}),
     url,
     title,
     zone,

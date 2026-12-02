@@ -1,6 +1,5 @@
 import React from "react";
 import { TrendingUp, TrendingDown } from "lucide-react";
-import { designTokens } from "../../../../design/tokens";
 
 export interface OrgMetricCardProps {
   label: string;
@@ -14,7 +13,11 @@ export interface OrgMetricCardProps {
   className?: string;
 }
 
-export const OrgMetricCard: React.FC<OrgMetricCardProps> = ({
+/**
+ * Memoized KPI metric card following the LeadCard visual grammar
+ * (subtle meta header, primary numeric body, optional trend/subtitle footer).
+ */
+export const OrgMetricCard: React.FC<OrgMetricCardProps> = React.memo(({
   label,
   value,
   trend,
@@ -24,27 +27,38 @@ export const OrgMetricCard: React.FC<OrgMetricCardProps> = ({
 }) => {
   return (
     <div
-      className={`bg-white border border-gray-200 p-4 shadow-2xs flex flex-col justify-between transition-all hover:border-gray-300 ${className}`}
-      style={{ borderRadius: designTokens.radius.card }}
+      className={`bg-white rounded-xl border border-gray-200 hover:border-[#BE9662]/50 hover:shadow-md transition-all group flex flex-col overflow-hidden shadow-xs ${className}`}
     >
-      <div className="flex items-center justify-between gap-2 mb-2">
-        <span className="text-[11px] font-semibold text-gray-500 uppercase tracking-wider truncate">
+      {/* Top Meta Header Bar (LeadCard pattern) */}
+      <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-2">
+        <span className="font-title text-[12px] font-normal text-gray-900 truncate">
           {label}
         </span>
         {icon && (
-          <div className="w-8 h-8 rounded-lg bg-gray-50 border border-gray-100 text-[#051D35] flex items-center justify-center shrink-0">
+          <span className="text-[#BE9662] shrink-0 flex items-center justify-center">
             {icon}
-          </div>
+          </span>
         )}
       </div>
 
-      <div>
-        <div className="text-xl font-normal text-gray-900 font-mono tracking-tight">{value}</div>
+      {/* Main Value Body */}
+      <div className="p-4 flex-1 flex flex-col justify-center bg-white">
+        <div className="text-xl font-semibold text-[#051D35] tabular-nums tracking-tight">
+          {value}
+        </div>
+      </div>
 
-        <div className="flex items-center gap-2 mt-1 flex-wrap">
+      {/* Bottom Footer Bar (LeadCard pattern) */}
+      {(trend || subtitle) && (
+        <div className="px-4 py-2 bg-gray-50/70 border-t border-gray-100 flex items-center justify-between gap-2 text-[11px]">
+          {subtitle ? (
+            <span className="text-gray-500 font-normal truncate">{subtitle}</span>
+          ) : (
+            <span />
+          )}
           {trend && (
             <span
-              className={`inline-flex items-center gap-1 text-[10px] font-normal px-2 py-1 rounded border ${
+              className={`font-title inline-flex items-center gap-1 text-[11px] font-normal px-2 py-0.5 leading-snug rounded border shrink-0 ${
                 trend.isPositive
                   ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                   : "bg-rose-50 text-rose-700 border-rose-200"
@@ -54,11 +68,10 @@ export const OrgMetricCard: React.FC<OrgMetricCardProps> = ({
               {trend.value}
             </span>
           )}
-          {subtitle && (
-            <span className="text-[10px] text-gray-400 font-medium truncate">{subtitle}</span>
-          )}
         </div>
-      </div>
+      )}
     </div>
   );
-};
+});
+
+OrgMetricCard.displayName = "OrgMetricCard";

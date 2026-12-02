@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useMemo, Suspense } from "react";
 import { lazyWithRetry } from "../utils/lazyWithRetry";
 import { useLocation, useNavigate, matchPath } from "react-router-dom";
 import { Header } from "../components/Header";
-import { Sidebar, NavSubItem, LeadSubTab, PropertySubTab, ContractSubTab } from "../components/Sidebar";
+import { Sidebar, NavSubItem, LeadSubTab, CerereSubTab, PropertySubTab, ContractSubTab } from "../components/Sidebar";
 import { contractsService } from "../services/contractsService";
 import type { ContractTemplate, GeneratedContract } from "../types/contracts";
 import { LeadList } from "../components/LeadList";
@@ -17,10 +17,13 @@ import {
   getLeadRole,
   isPropertyRecord,
   isClientLeadRecord,
+  isCerereRecord,
   getPropertyStage,
   getPropertyCategory,
   getLeadCategory,
+  getCerereCategory,
   getLeadPipelineStatus,
+  buildCererePayloadFromLead,
 } from "../services/leadsService";
 import { isSummaryLeadRecord } from "../core/crm/svc_lead-projection";
 import { contactsService, Contact } from "../services/contactsService";
@@ -30,7 +33,9 @@ import { notificationsService, Notification as AppNotification } from "../servic
 import { motion, AnimatePresence, Transition } from "motion/react";
 import { toast } from "react-hot-toast";
 import { automationSettingsService } from "../services/automationSettingsService";
+import { buildSyncedTitleAndDescription } from "../utils/titleAutomationEngine";
 import { getThumbnailImageUrl } from "../utils/imageUtils";
+import { copyTextToClipboard } from "../utils/clipboardUtils";
 import { 
   DetaliiGeneraleSection, 
   CaracteristiciSection, 
@@ -79,6 +84,7 @@ import {
   Users,
   Share2,
   Inbox,
+  ClipboardList,
   Building2,
   SlidersHorizontal,
   ShieldAlert
@@ -106,6 +112,10 @@ import {
   buildLeadAgentFilterOptions,
   matchesLeadAgentFilter,
 } from "../utils/leadAgentFilterUtils";
+import {
+  isMemberEndDateExpired,
+  resolveSyncedCurrentUserProfile,
+} from "../utils/userProfileSync";
 
 const PROPERTY_STAGE_TABS: Array<{ id: PropertyStage; label: string }> = [
   { id: "Disponibile", label: "Disponibile" },
@@ -123,7 +133,7 @@ const pageSlideTransition: Transition = {
 };
 
 type SortOption = 'newest' | 'oldest' | 'expensive' | 'cheap';
-type PropertyFilterSection = 'Lead-uri' | 'Proprietati';
+type PropertyFilterSection = 'Lead-uri' | 'Cereri' | 'Proprietati';
 
 const parsePrice = (priceStr: string): number => {
   if (!priceStr) return 0;
@@ -172,6 +182,8 @@ function useHasOpened(isOpen: boolean): boolean {
 export const Home: React.FC = () => {
   const [activeLeadSubTab, setActiveLeadSubTab] = useState<LeadSubTab>("Toate");
   const [activeLeadStatusTab, setActiveLeadStatusTab] = useState<LeadPipelineStatus>("Nou");
+  const [activeCerereSubTab, setActiveCerereSubTab] = useState<CerereSubTab>("Toate");
+  const [activeCerereStatusTab, setActiveCerereStatusTab] = useState<LeadPipelineStatus>("Nou");
   const [activePropertySubTab, setActivePropertySubTab] = useState<PropertySubTab>("Toate");
   const [activePropertyStageTab, setActivePropertyStageTab] = useState<PropertyStage>("Disponibile");
   const [activeContractSubTab, setActiveContractSubTab] = useState<ContractSubTab>("Toate");
@@ -223,6 +235,8 @@ export const Home: React.FC = () => {
     setActiveSidebarItem(normalized);
     if (normalized === 'Lead-uri') {
       setActiveLeadSubTab('Toate');
+    } else if (normalized === 'Cereri') {
+      setActiveCerereSubTab('Toate');
     } else if (normalized === 'Proprietati') {
       setActivePropertySubTab('Toate');
     } else if (normalized === 'Contracte') {
@@ -234,6 +248,12 @@ export const Home: React.FC = () => {
     clearDetailViewForNavigation();
     setActiveSidebarItem('Lead-uri');
     setActiveLeadSubTab(subTab);
+  };
+
+  const handleSelectCerereSubTab = (subTab: CerereSubTab) => {
+    clearDetailViewForNavigation();
+    setActiveSidebarItem('Cereri');
+    setActiveCerereSubTab(subTab);
   };
 
   const handleSelectPropertySubTab = (subTab: PropertySubTab) => {
@@ -250,9 +270,11 @@ export const Home: React.FC = () => {
 
   useEffect(() => {
     if (location.state && (location.state as any).sidebarNav) {
-      const { subItem, leadSubTab, propertySubTab, contractSubTab } = (location.state as any).sidebarNav;
+      const { subItem, leadSubTab, cerereSubTab, propertySubTab, contractSubTab } = (location.state as any).sidebarNav;
       if (leadSubTab) {
         handleSelectLeadSubTab(leadSubTab);
+      } else if (cerereSubTab) {
+        handleSelectCerereSubTab(cerereSubTab);
       } else if (propertySubTab) {
         handleSelectPropertySubTab(propertySubTab);
       } else if (contractSubTab) {
@@ -267,14 +289,20 @@ export const Home: React.FC = () => {
   const [isOlxFilterOpen, setIsOlxFilterOpen] = useState<boolean>(false);
   const [sectionViewModes, setSectionViewModes] = useState<Record<PropertyFilterSection, ListViewMode>>({
     "Lead-uri": "cards",
+    "Cereri": "cards",
     "Proprietati": "cards",
   });
   const [sectionFilters, setSectionFilters] = useState<Record<PropertyFilterSection, OlxLeadFilters>>({
     "Lead-uri": { ...DEFAULT_OLX_LEAD_FILTERS },
+    "Cereri": { ...DEFAULT_OLX_LEAD_FILTERS },
     "Proprietati": { ...DEFAULT_OLX_LEAD_FILTERS },
   });
   const currentFilterSection: PropertyFilterSection =
-    activeSidebarItem === "Lead-uri" ? "Lead-uri" : "Proprietati";
+    activeSidebarItem === "Lead-uri"
+      ? "Lead-uri"
+      : activeSidebarItem === "Cereri"
+        ? "Cereri"
+        : "Proprietati";
   const activeViewMode = sectionViewModes[currentFilterSection];
   const setActiveViewMode = React.useCallback(
     (mode: ListViewMode) => {
@@ -304,12 +332,19 @@ export const Home: React.FC = () => {
   // Compute live counts matching the sidebar definition
   const counts = useMemo(() => {
     const clientLeads = leads.filter(isClientLeadRecord);
+    const cereri = leads.filter(isCerereRecord);
     const properties = leads.filter(isPropertyRecord);
     let leadsInchiriere = 0;
     let leadsCumparare = 0;
     for (const l of clientLeads) {
       if (getLeadCategory(l) === 'Inchiriere') leadsInchiriere++;
       else leadsCumparare++;
+    }
+    let cereriInchiriere = 0;
+    let cereriVanzare = 0;
+    for (const c of cereri) {
+      if (getCerereCategory(c) === 'Inchiriere') cereriInchiriere++;
+      else cereriVanzare++;
     }
     let propInchiriere = 0;
     let propVanzare = 0;
@@ -321,6 +356,9 @@ export const Home: React.FC = () => {
       leads: clientLeads.length,
       leadsInchiriere,
       leadsCumparare,
+      cereri: cereri.length,
+      cereriInchiriere,
+      cereriVanzare,
       proprietati: properties.length,
       propInchiriere,
       propVanzare,
@@ -333,6 +371,9 @@ export const Home: React.FC = () => {
   const drawerSearchableItems = useMemo(() => {
     if (currentFilterSection === 'Lead-uri') {
       return leads.filter(isClientLeadRecord);
+    }
+    if (currentFilterSection === 'Cereri') {
+      return leads.filter(isCerereRecord);
     }
     return leads.filter(isPropertyRecord);
   }, [leads, currentFilterSection]);
@@ -360,6 +401,27 @@ export const Home: React.FC = () => {
         icon: <Inbox size={16} className="text-[#BE9662]" />
       };
     }
+    if (activeSidebarItem === 'Cereri') {
+      const title =
+        activeCerereSubTab === 'Inchiriere'
+          ? 'Cereri Închiriere'
+          : activeCerereSubTab === 'Vanzare'
+            ? 'Cereri Vânzare'
+            : 'Cereri';
+      const count =
+        activeCerereSubTab === 'Inchiriere'
+          ? counts.cereriInchiriere
+          : activeCerereSubTab === 'Vanzare'
+            ? counts.cereriVanzare
+            : counts.cereri;
+      return {
+        title,
+        count,
+        description: 'Cereri clienți pentru Închiriere și Vânzare',
+        searchPlaceholder: 'Caută în cereri (client, telefon, zonă, ID, buget)...',
+        icon: <ClipboardList size={16} className="text-[#BE9662]" />
+      };
+    }
     const title =
       activePropertySubTab === 'Inchiriere'
         ? 'Proprietăți Închiriere'
@@ -379,7 +441,7 @@ export const Home: React.FC = () => {
       searchPlaceholder: 'Caută proprietăți după titlu, zonă, ID (#P...), preț...',
       icon: <Building2 size={16} className="text-[#BE9662]" />
     };
-  }, [activeSidebarItem, activeLeadSubTab, activePropertySubTab, counts]);
+  }, [activeSidebarItem, activeLeadSubTab, activeCerereSubTab, activePropertySubTab, counts]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isContactModalOpen, setIsContactModalOpen] = useState(false);
   const [isDocumentModalOpen, setIsDocumentModalOpen] = useState(false);
@@ -415,11 +477,22 @@ export const Home: React.FC = () => {
   const quickViewModalReady = useHasOpened(isQuickViewOpen);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const { user, isLoading: authLoading, loginWithGoogle, logout } = useAuth();
-  const { tenant, tenantContext, platformRootDomain, isAccessDenied, accessDeniedReason, isLoading: isTenantLoading } = useTenantContext();
+  const { tenant, membership, tenantContext, platformRootDomain, isAccessDenied, accessDeniedReason, isLoading: isTenantLoading } = useTenantContext();
+  const syncedCurrentUserProfile = useMemo(
+    () =>
+      resolveSyncedCurrentUserProfile({
+        user,
+        tenantContext,
+        membership,
+        tenant,
+      }),
+    [user, tenantContext, membership, tenant]
+  );
   const [loginError, setLoginError] = useState<string | null>(null);
   const [copiedDomain, setCopiedDomain] = useState<string | null>(null);
   const [agencyMembers, setAgencyMembers] = useState<AgencyMemberSummary[]>([]);
   const [selectedLeadAgent, setSelectedLeadAgent] = useState<string>("all");
+  const [selectedCerereAgent, setSelectedCerereAgent] = useState<string>("all");
 
   useEffect(() => {
     if (!user || !tenantContext?.tenantId) {
@@ -427,11 +500,16 @@ export const Home: React.FC = () => {
       return;
     }
 
-    const unsubscribe = clientDataHub.subscribeCollection<AgencyMemberSummary & { status?: string }>(
+    const unsubscribe = clientDataHub.subscribeCollection<
+      AgencyMemberSummary & { status?: string; endDate?: string }
+    >(
       "users",
       (members) => {
         const activeMembers: AgencyMemberSummary[] = members
-          .filter((m) => !m.status || m.status === "active")
+          .filter(
+            (m) =>
+              (!m.status || m.status === "active") && !isMemberEndDateExpired(m.endDate)
+          )
           .map((m) => ({
             id: m.id,
             userId: m.userId || m.id,
@@ -467,11 +545,19 @@ export const Home: React.FC = () => {
     [leadAgentOptions, selectedLeadAgent]
   );
 
+  const selectedCerereAgentOption = useMemo(
+    () => leadAgentOptions.find((opt) => opt.id === selectedCerereAgent) || leadAgentOptions[0],
+    [leadAgentOptions, selectedCerereAgent]
+  );
+
   useEffect(() => {
     if (selectedLeadAgent !== "all" && !leadAgentOptions.some((opt) => opt.id === selectedLeadAgent)) {
       setSelectedLeadAgent("all");
     }
-  }, [leadAgentOptions, selectedLeadAgent]);
+    if (selectedCerereAgent !== "all" && !leadAgentOptions.some((opt) => opt.id === selectedCerereAgent)) {
+      setSelectedCerereAgent("all");
+    }
+  }, [leadAgentOptions, selectedLeadAgent, selectedCerereAgent]);
 
   useEffect(() => {
     if (location.search.includes('calendar=true')) {
@@ -481,27 +567,13 @@ export const Home: React.FC = () => {
   }, [location.search, navigate]);
 
   const handleCopyDomain = async (domain: string) => {
-    try {
-      await navigator.clipboard.writeText(domain);
+    const copiedOk = await copyTextToClipboard(domain);
+    if (copiedOk) {
       setCopiedDomain(domain);
       setTimeout(() => setCopiedDomain(null), 3000);
       toast.success("Domeniul a fost copiat în clipboard!");
-    } catch (err) {
-      // Fallback for when modern clipboard API is restricted/unsupported in iframes
-      try {
-        const tempInput = document.createElement("input");
-        tempInput.value = domain;
-        document.body.appendChild(tempInput);
-        tempInput.select();
-        document.execCommand("copy");
-        document.body.removeChild(tempInput);
-        setCopiedDomain(domain);
-        setTimeout(() => setCopiedDomain(null), 3000);
-        toast.success("Domeniul a fost copiat!");
-      } catch (fallbackErr) {
-        console.error("Nu s-a putut copia domeniul:", fallbackErr);
-        toast.error("Vă rugăm să selectați și să copiați textul manual.");
-      }
+    } else {
+      toast.error("Vă rugăm să selectați și să copiați textul manual.");
     }
   };
 
@@ -518,25 +590,13 @@ export const Home: React.FC = () => {
       agencySubdomain: tenant?.subdomain,
       rootDomain: platformRootDomain,
     });
-    try {
-      await navigator.clipboard.writeText(url);
+    const copiedOk = await copyTextToClipboard(url);
+    if (copiedOk) {
       setCopiedShareId(targetId);
       setTimeout(() => setCopiedShareId(null), 3000);
       toast.success("Linkul public fără autentificare a fost copiat!");
-    } catch (err) {
-      try {
-        const tempInput = document.createElement("input");
-        tempInput.value = url;
-        document.body.appendChild(tempInput);
-        tempInput.select();
-        document.execCommand("copy");
-        document.body.removeChild(tempInput);
-        setCopiedShareId(targetId);
-        setTimeout(() => setCopiedShareId(null), 3000);
-        toast.success("Linkul public a fost copiat!");
-      } catch (fallbackErr) {
-        toast.error("Vă rugăm să copiați linkul manual.");
-      }
+    } else {
+      toast.error("Vă rugăm să copiați linkul manual.");
     }
   };
 
@@ -619,80 +679,183 @@ export const Home: React.FC = () => {
     const now = Date.now();
     lastOptimisticUpdate.current = { id: leadId, time: now };
 
+    const isDirectTitleEdit = path === 'crmData.descriere.titlu';
+    const isDirectDescEdit = path === 'crmData.descriere.continut';
+    const baseLeadSnapshot =
+      (selectedLead?.id === leadId ? selectedLead : leads.find((l) => l.id === leadId)) || null;
+
+    let syncedTitleResult: string | null = null;
+    let syncedDescResult: string | null = null;
+    let syncedAutoSource: any = null;
+
+    const applyCrmPathToLead = (prev: any) => {
+      if (!prev) return prev;
+      const next = { ...prev };
+      const nextExtracted = next.extractedData ? { ...next.extractedData } : {};
+
+      let current = nextExtracted;
+      const parts = path.split('.');
+      for (let i = 0; i < parts.length - 1; i++) {
+        const key = parts[i];
+        current[key] = current[key] ? { ...current[key] } : {};
+        current = current[key];
+      }
+      current[parts[parts.length - 1]] = val;
+      next.extractedData = nextExtracted;
+
+      if (path === 'crmData.detaliiGenerale.categoria') {
+        next.categoria = val;
+      } else if (path === 'crmData.detaliiGenerale.tranzactie') {
+        next.transactionType = val;
+      } else if (path === 'crmData.caracteristici.detalii.etaj') {
+        next.floor = String(val ?? '');
+      } else if (path === 'crmData.caracteristici.detalii.totalEtaje') {
+        next.totalFloors = String(val ?? '');
+      } else if (path === 'crmData.caracteristici.detalii.camere') {
+        next.rooms = String(val ?? '');
+      } else if (path === 'crmData.caracteristici.detalii.bai') {
+        next.baths = String(val ?? '');
+      } else if (path === 'crmData.caracteristici.detalii.compartimentare') {
+        next.compartimentare = String(val ?? '');
+      } else if (path === 'crmData.caracteristici.suprafete.utila') {
+        const num = parseFloat(String(val ?? '').replace(',', '.'));
+        if (Number.isFinite(num) && num > 0) next.usefulArea = num;
+      } else if (path === 'crmData.pret.detalii.pret') {
+        next.price = String(val ?? '');
+      }
+
+      if (isDirectTitleEdit) {
+        next.title = val;
+        nextExtracted.originalTitle = val;
+        nextExtracted.titleManuallyEdited = true;
+        if (nextExtracted.olxMeta && typeof nextExtracted.olxMeta === 'object') {
+          nextExtracted.olxMeta = { ...nextExtracted.olxMeta, originalTitle: val };
+        }
+        if (nextExtracted.presentationSections && typeof nextExtracted.presentationSections === 'object') {
+          nextExtracted.presentationSections = {
+            ...nextExtracted.presentationSections,
+            introducere: {
+              ...(nextExtracted.presentationSections.introducere || {}),
+              titlu: val,
+            },
+          };
+        }
+        if (next.criteriiFormular && typeof next.criteriiFormular === 'object') {
+          next.criteriiFormular = { ...next.criteriiFormular, propertyTitle: val };
+        }
+      }
+
+      if (isDirectDescEdit) {
+        nextExtracted.originalDescription = val;
+        nextExtracted.markdownMarketing = val;
+        nextExtracted.descriptionManuallyEdited = true;
+        next.requirements = val;
+        if (nextExtracted.presentationSections && typeof nextExtracted.presentationSections === 'object') {
+          nextExtracted.presentationSections = {
+            ...nextExtracted.presentationSections,
+            introducere: {
+              ...(nextExtracted.presentationSections.introducere || {}),
+              summary: val,
+            },
+          };
+        }
+        if (next.criteriiFormular && typeof next.criteriiFormular === 'object') {
+          next.criteriiFormular = { ...next.criteriiFormular, requirements: val };
+        }
+      }
+
+      return next;
+    };
+
+    if (
+      path.startsWith('crmData.') &&
+      !isDirectTitleEdit &&
+      !isDirectDescEdit &&
+      baseLeadSnapshot &&
+      isPropertyRecord(baseLeadSnapshot)
+    ) {
+      const simulatedNext = applyCrmPathToLead(baseLeadSnapshot);
+      const cachedRule = automationSettingsService.getCachedTitleRule(tenant?.id);
+      const synced = buildSyncedTitleAndDescription({
+        prevLead: baseLeadSnapshot,
+        nextLead: simulatedNext,
+        titleRule: cachedRule,
+      });
+      syncedAutoSource = synced.updatedAutomationSource;
+      if (synced.titleChanged && synced.title) {
+        syncedTitleResult = synced.title;
+      }
+      if (synced.descriptionChanged) {
+        syncedDescResult = synced.description;
+      }
+    }
+
     // Optimistic update for immediate visual feedback
     if (path.startsWith('crmData.')) {
       const updateFn = (prev: any) => {
-        if (!prev) return prev;
-        // Surgical shallow clone to preserve methods/Prototypes (like Timestamps)
-        const next = { ...prev };
+        const next = applyCrmPathToLead(prev);
+        if (!next) return prev;
         const nextExtracted = next.extractedData ? { ...next.extractedData } : {};
-        
-        let current = nextExtracted;
-        const parts = path.split('.');
-        
-        // Navigate and clone each level
-        for (let i = 0; i < parts.length - 1; i++) {
-          const key = parts[i];
-          current[key] = current[key] ? { ...current[key] } : {};
-          current = current[key];
+        if (syncedAutoSource) {
+          nextExtracted.automationSource = syncedAutoSource;
         }
-        
-        // Set final value
-        current[parts[parts.length - 1]] = val;
+        if (syncedTitleResult) {
+          next.title = syncedTitleResult;
+          nextExtracted.originalTitle = syncedTitleResult;
+          nextExtracted.crmData = {
+            ...(nextExtracted.crmData || {}),
+            descriere: {
+              ...(nextExtracted.crmData?.descriere || {}),
+              titlu: syncedTitleResult,
+            },
+          };
+          if (nextExtracted.presentationSections && typeof nextExtracted.presentationSections === 'object') {
+            nextExtracted.presentationSections = {
+              ...nextExtracted.presentationSections,
+              introducere: {
+                ...(nextExtracted.presentationSections.introducere || {}),
+                titlu: syncedTitleResult,
+              },
+            };
+          }
+          if (next.criteriiFormular && typeof next.criteriiFormular === 'object') {
+            next.criteriiFormular = { ...next.criteriiFormular, propertyTitle: syncedTitleResult };
+          }
+        }
+        if (syncedDescResult !== null) {
+          next.requirements = syncedDescResult;
+          nextExtracted.originalDescription = syncedDescResult;
+          nextExtracted.markdownMarketing = syncedDescResult;
+          nextExtracted.summary = syncedDescResult.slice(0, 300);
+          nextExtracted.crmData = {
+            ...(nextExtracted.crmData || {}),
+            descriere: {
+              ...(nextExtracted.crmData?.descriere || {}),
+              continut: syncedDescResult,
+            },
+          };
+          if (nextExtracted.presentationSections && typeof nextExtracted.presentationSections === 'object') {
+            nextExtracted.presentationSections = {
+              ...nextExtracted.presentationSections,
+              introducere: {
+                ...(nextExtracted.presentationSections.introducere || {}),
+                summary: syncedDescResult,
+              },
+            };
+          }
+          if (next.criteriiFormular && typeof next.criteriiFormular === 'object') {
+            next.criteriiFormular = { ...next.criteriiFormular, requirements: syncedDescResult };
+          }
+        }
         next.extractedData = nextExtracted;
-
-        // Sync top-level categoria if crmData.detaliiGenerale.categoria is updated
-        if (path === 'crmData.detaliiGenerale.categoria') {
-          next.categoria = val;
-        }
-        
-        // Sync top-level title & extracted title fields if crmData.descriere.titlu is updated
-        if (path === 'crmData.descriere.titlu') {
-          next.title = val;
-          nextExtracted.originalTitle = val;
-          nextExtracted.titleManuallyEdited = true;
-          if (nextExtracted.olxMeta && typeof nextExtracted.olxMeta === 'object') {
-            nextExtracted.olxMeta = { ...nextExtracted.olxMeta, originalTitle: val };
-          }
-          if (nextExtracted.presentationSections && typeof nextExtracted.presentationSections === 'object') {
-            nextExtracted.presentationSections = {
-              ...nextExtracted.presentationSections,
-              introducere: {
-                ...(nextExtracted.presentationSections.introducere || {}),
-                titlu: val,
-              },
-            };
-          }
-          if (next.criteriiFormular && typeof next.criteriiFormular === 'object') {
-            next.criteriiFormular = { ...next.criteriiFormular, propertyTitle: val };
-          }
-        }
-
-        // Sync extracted description fields if crmData.descriere.continut is updated
-        if (path === 'crmData.descriere.continut') {
-          nextExtracted.originalDescription = val;
-          nextExtracted.markdownMarketing = val;
-          nextExtracted.descriptionManuallyEdited = true;
-          next.requirements = val;
-          if (nextExtracted.presentationSections && typeof nextExtracted.presentationSections === 'object') {
-            nextExtracted.presentationSections = {
-              ...nextExtracted.presentationSections,
-              introducere: {
-                ...(nextExtracted.presentationSections.introducere || {}),
-                summary: val,
-              },
-            };
-          }
-          if (next.criteriiFormular && typeof next.criteriiFormular === 'object') {
-            next.criteriiFormular = { ...next.criteriiFormular, requirements: val };
-          }
-        }
-
         return next;
       };
 
       setSelectedLead(prev => prev?.id === leadId ? updateFn(prev) : prev);
       setLeads(prev => prev.map(l => l.id === leadId ? updateFn(l) : l));
+      if (syncedTitleResult) {
+        setEditedTitle(syncedTitleResult);
+      }
     }
 
     try {
@@ -701,19 +864,61 @@ export const Home: React.FC = () => {
       };
       if (path === 'crmData.detaliiGenerale.categoria') {
         atomicPatch.categoria = val;
+      } else if (path === 'crmData.detaliiGenerale.tranzactie') {
+        atomicPatch.transactionType = val;
+      } else if (path === 'crmData.caracteristici.detalii.etaj') {
+        atomicPatch.floor = String(val ?? '');
+      } else if (path === 'crmData.caracteristici.detalii.totalEtaje') {
+        atomicPatch.totalFloors = String(val ?? '');
+      } else if (path === 'crmData.caracteristici.detalii.camere') {
+        atomicPatch.rooms = String(val ?? '');
+      } else if (path === 'crmData.caracteristici.detalii.bai') {
+        atomicPatch.baths = String(val ?? '');
+      } else if (path === 'crmData.caracteristici.detalii.compartimentare') {
+        atomicPatch.compartimentare = String(val ?? '');
+      } else if (path === 'crmData.caracteristici.suprafete.utila') {
+        const num = parseFloat(String(val ?? '').replace(',', '.'));
+        if (Number.isFinite(num) && num > 0) atomicPatch.usefulArea = num;
+      } else if (path === 'crmData.pret.detalii.pret') {
+        atomicPatch.price = String(val ?? '');
       }
-      if (path === 'crmData.descriere.titlu') {
+      if (isDirectTitleEdit) {
         atomicPatch.title = val;
         atomicPatch['extractedData.originalTitle'] = val;
         atomicPatch['extractedData.titleManuallyEdited'] = true;
         atomicPatch['extractedData.presentationSections.introducere.titlu'] = val;
       }
-      if (path === 'crmData.descriere.continut') {
+      if (isDirectDescEdit) {
         atomicPatch['extractedData.originalDescription'] = val;
         atomicPatch['extractedData.markdownMarketing'] = val;
         atomicPatch['extractedData.descriptionManuallyEdited'] = true;
         atomicPatch['extractedData.presentationSections.introducere.summary'] = val;
         atomicPatch.requirements = val;
+      }
+      if (syncedAutoSource) {
+        atomicPatch['extractedData.automationSource'] = syncedAutoSource;
+        atomicPatch['extractedData.titleManuallyEdited'] = Boolean(baseLeadSnapshot?.extractedData?.titleManuallyEdited);
+        atomicPatch['extractedData.descriptionManuallyEdited'] = Boolean(baseLeadSnapshot?.extractedData?.descriptionManuallyEdited);
+      }
+      if (syncedTitleResult) {
+        atomicPatch.title = syncedTitleResult;
+        atomicPatch['extractedData.originalTitle'] = syncedTitleResult;
+        atomicPatch['extractedData.crmData.descriere.titlu'] = syncedTitleResult;
+        atomicPatch['extractedData.presentationSections.introducere.titlu'] = syncedTitleResult;
+        if (baseLeadSnapshot?.criteriiFormular && typeof baseLeadSnapshot.criteriiFormular === 'object') {
+          atomicPatch['criteriiFormular.propertyTitle'] = syncedTitleResult;
+        }
+      }
+      if (syncedDescResult !== null) {
+        atomicPatch['extractedData.crmData.descriere.continut'] = syncedDescResult;
+        atomicPatch['extractedData.originalDescription'] = syncedDescResult;
+        atomicPatch['extractedData.markdownMarketing'] = syncedDescResult;
+        atomicPatch['extractedData.summary'] = syncedDescResult.slice(0, 300);
+        atomicPatch['extractedData.presentationSections.introducere.summary'] = syncedDescResult;
+        atomicPatch.requirements = syncedDescResult;
+        if (baseLeadSnapshot?.criteriiFormular && typeof baseLeadSnapshot.criteriiFormular === 'object') {
+          atomicPatch['criteriiFormular.requirements'] = syncedDescResult;
+        }
       }
       const persisted = await leadsService.updateLeadData(leadId, atomicPatch as Partial<Lead>);
       if (persisted) {
@@ -726,7 +931,7 @@ export const Home: React.FC = () => {
       console.error('[Home] Firestore write failed:', e);
       // Optional: Rollback if needed, but usually next Firestore sync handles it
     }
-  }, [tenant?.id]);
+  }, [tenant?.id, selectedLead, leads]);
 
   useEffect(() => {
     if (user) {
@@ -766,6 +971,39 @@ export const Home: React.FC = () => {
       hasIndicator: Boolean(hasNewByStatus[tab.id]),
     }));
   }, [leads, selectedLeadAgentOption, activeLeadSubTab, activeLeadStatusTab, lastVisitedTimes]);
+
+  // Single-pass O(N) submenu tab counts & new-item indicators for Cereri
+  const cerereStatusTabItems = useMemo(() => {
+    const countsByStatus: Record<string, number> = {};
+    const hasNewByStatus: Record<string, boolean> = {};
+
+    for (const lead of leads) {
+      if (!isCerereRecord(lead)) continue;
+      if (!matchesLeadAgentFilter(lead, selectedCerereAgentOption)) continue;
+      if (activeCerereSubTab !== "Toate" && getCerereCategory(lead) !== activeCerereSubTab) continue;
+
+      const statusId = getLeadPipelineStatus(lead);
+      countsByStatus[statusId] = (countsByStatus[statusId] || 0) + 1;
+
+      if (statusId !== activeCerereStatusTab && !hasNewByStatus[statusId]) {
+        const visitKey = `cerere:${activeCerereSubTab}:${statusId}`;
+        const itemTime =
+          getTimestampMs(lead.lastMovedAt) ||
+          getTimestampMs(lead.updatedAt) ||
+          getTimestampMs(lead.createdAt);
+        if (itemTime > (lastVisitedTimes[visitKey] || 0)) {
+          hasNewByStatus[statusId] = true;
+        }
+      }
+    }
+
+    return LEAD_PIPELINE_STATUSES.map((tab) => ({
+      id: tab.id,
+      label: tab.label,
+      count: countsByStatus[tab.id] || 0,
+      hasIndicator: Boolean(hasNewByStatus[tab.id]),
+    }));
+  }, [leads, selectedCerereAgentOption, activeCerereSubTab, activeCerereStatusTab, lastVisitedTimes]);
 
   // Single-pass O(N) submenu tab counts & new-item indicators for Proprietăți
   const propertyStageTabItems = useMemo(() => {
@@ -807,6 +1045,12 @@ export const Home: React.FC = () => {
           if (!matchesLeadAgentFilter(lead, selectedLeadAgentOption)) return false;
           if (activeLeadSubTab !== 'Toate' && getLeadCategory(lead) !== activeLeadSubTab) return false;
           return getLeadPipelineStatus(lead) === activeLeadStatusTab;
+        }
+        if (activeSidebarItem === 'Cereri') {
+          if (!isCerereRecord(lead)) return false;
+          if (!matchesLeadAgentFilter(lead, selectedCerereAgentOption)) return false;
+          if (activeCerereSubTab !== 'Toate' && getCerereCategory(lead) !== activeCerereSubTab) return false;
+          return getLeadPipelineStatus(lead) === activeCerereStatusTab;
         }
         // Proprietăți: sidebar transaction filter (Toate/Închiriere/Vânzare) + page stage tab (Disponibile/Prospectare/Portofoliu/Arhivate)
         if (!isPropertyRecord(lead)) return false;
@@ -871,10 +1115,19 @@ export const Home: React.FC = () => {
     });
 
     return groups;
-  }, [leads, activeSidebarItem, activeLeadSubTab, activeLeadStatusTab, activePropertySubTab, activePropertyStageTab, sortOption, searchQuery, activeFilters, selectedLeadAgentOption]);
+  }, [leads, activeSidebarItem, activeLeadSubTab, activeLeadStatusTab, activeCerereSubTab, activeCerereStatusTab, activePropertySubTab, activePropertyStageTab, sortOption, searchQuery, activeFilters, selectedLeadAgentOption, selectedCerereAgentOption]);
 
   const handleLeadClick = React.useCallback((lead: Lead) => {
     closingDetailRouteRef.current = false;
+
+    if (isCerereRecord(lead)) {
+      setSelectedLead(lead);
+      setIsEditingDetails(false);
+      if (lead.id) {
+        navigate(`/cereri/${lead.id}`);
+      }
+      return;
+    }
 
     if (isClientLeadRecord(lead)) {
       setSelectedLead(lead);
@@ -906,7 +1159,9 @@ export const Home: React.FC = () => {
   const activeSubTabKey =
     activeSidebarItem === "Lead-uri"
       ? `lead:${activeLeadSubTab}:${activeLeadStatusTab}`
-      : `prop:${activePropertySubTab}:${activePropertyStageTab}`;
+      : activeSidebarItem === "Cereri"
+        ? `cerere:${activeCerereSubTab}:${activeCerereStatusTab}`
+        : `prop:${activePropertySubTab}:${activePropertyStageTab}`;
 
   useEffect(() => {
     setLastVisitedTimes(prev => {
@@ -1018,8 +1273,9 @@ export const Home: React.FC = () => {
 
   useEffect(() => {
     const leadMatch = matchPath("/leads/:id", location.pathname);
+    const cerereMatch = matchPath("/cereri/:id", location.pathname);
     const propertyMatch = matchPath("/proprietati/:id", location.pathname);
-    const targetId = leadMatch?.params?.id || propertyMatch?.params?.id;
+    const targetId = leadMatch?.params?.id || cerereMatch?.params?.id || propertyMatch?.params?.id;
 
     if (targetId) {
       if (closingDetailRouteRef.current) {
@@ -1029,6 +1285,8 @@ export const Home: React.FC = () => {
 
       if (leadMatch) {
         setActiveSidebarItem("Lead-uri");
+      } else if (cerereMatch) {
+        setActiveSidebarItem("Cereri");
       } else if (propertyMatch) {
         setActiveSidebarItem("Proprietati");
       }
@@ -1057,7 +1315,9 @@ export const Home: React.FC = () => {
         skipRouteClearRef.current = false;
       } else if (
         location.pathname === "/" &&
-        (prevPathnameRef.current.startsWith("/leads/") || prevPathnameRef.current.startsWith("/proprietati/"))
+        (prevPathnameRef.current.startsWith("/leads/") ||
+          prevPathnameRef.current.startsWith("/cereri/") ||
+          prevPathnameRef.current.startsWith("/proprietati/"))
       ) {
         setSelectedLead(null);
         setIsEditingDetails(false);
@@ -1367,45 +1627,22 @@ export const Home: React.FC = () => {
         trimmedEditedTitle && trimmedEditedTitle !== String(selectedLead.title || "").trim()
       );
       let updatedExtractedData: any = undefined;
-      if (selectedLead.extractedData || titleChanged) {
+      let resolvedFinalTitle = editedTitle;
+      let resolvedFinalDescription: string | null = null;
+      if (selectedLead.extractedData || titleChanged || isPropertyRecord(selectedLead)) {
         updatedExtractedData = selectedLead.extractedData
           ? JSON.parse(JSON.stringify(selectedLead.extractedData))
           : {};
-        if (trimmedEditedTitle) {
-          updatedExtractedData.originalTitle = trimmedEditedTitle;
-          if (titleChanged) {
-            updatedExtractedData.titleManuallyEdited = true;
-          }
-          if (updatedExtractedData.olxMeta && typeof updatedExtractedData.olxMeta === "object") {
-            updatedExtractedData.olxMeta = {
-              ...updatedExtractedData.olxMeta,
-              originalTitle: trimmedEditedTitle,
-            };
-          }
-          if (updatedExtractedData.presentationSections && typeof updatedExtractedData.presentationSections === "object") {
-            updatedExtractedData.presentationSections = {
-              ...updatedExtractedData.presentationSections,
-              introducere: {
-                ...(updatedExtractedData.presentationSections.introducere || {}),
-                titlu: trimmedEditedTitle,
-              },
-            };
-          }
-          if (typeof updatedExtractedData.summary === "string" && updatedExtractedData.summary.trim()) {
-            updatedExtractedData.summary = updatedExtractedData.summary.replace(
-              /^((?:📌[^\n]*\n)?(?:🏡|🏢)\s*).+$/m,
-              `$1${trimmedEditedTitle}`
-            );
-          }
-        }
-        if (updatedExtractedData.crmData?.descriere) {
-          updatedExtractedData.crmData.descriere = {
-            ...updatedExtractedData.crmData.descriere,
-            ...(trimmedEditedTitle ? { titlu: trimmedEditedTitle } : {}),
-            continut: updateDescriptionId(updatedExtractedData.crmData.descriere.continut || "", editedPropertyId)
-          };
-        }
         if (updatedExtractedData.crmData) {
+          updatedExtractedData.crmData.detaliiGenerale = {
+            ...(updatedExtractedData.crmData.detaliiGenerale || {}),
+            tranzactie: editedTransactionType,
+            categoria: editedCategoria,
+            localizare: {
+              ...(updatedExtractedData.crmData.detaliiGenerale?.localizare || {}),
+              zona: editedZone,
+            },
+          };
           updatedExtractedData.crmData.pret = {
             ...(updatedExtractedData.crmData.pret || {}),
             detalii: {
@@ -1423,26 +1660,111 @@ export const Home: React.FC = () => {
             },
           };
         }
-        if (updatedExtractedData.markdownMarketing) {
+
+        if (isPropertyRecord(selectedLead)) {
+          const cachedRule = automationSettingsService.getCachedTitleRule(tenant?.id);
+          const simulatedNext = {
+            ...selectedLead,
+            propertyId: editedPropertyId,
+            title: trimmedEditedTitle || selectedLead.title,
+            zone: editedZone,
+            zoneList: editedZone ? [editedZone] : [],
+            price: editedPrice,
+            transactionType: editedTransactionType,
+            categoria: editedCategoria,
+            extractedData: updatedExtractedData,
+          };
+          const synced = buildSyncedTitleAndDescription({
+            prevLead: selectedLead,
+            nextLead: simulatedNext,
+            titleRule: cachedRule,
+            userEditedTitleDirectly: titleChanged,
+          });
+          updatedExtractedData.automationSource = synced.updatedAutomationSource;
+          updatedExtractedData.titleManuallyEdited = titleChanged
+            ? true
+            : Boolean(selectedLead.extractedData?.titleManuallyEdited);
+          updatedExtractedData.descriptionManuallyEdited = Boolean(
+            selectedLead.extractedData?.descriptionManuallyEdited
+          );
+          if (!titleChanged && synced.titleChanged && synced.title) {
+            resolvedFinalTitle = synced.title;
+          }
+          if (synced.descriptionChanged) {
+            resolvedFinalDescription = synced.description;
+          }
+        }
+
+        const effectiveTitle = (resolvedFinalTitle || "").trim();
+        if (effectiveTitle) {
+          updatedExtractedData.originalTitle = effectiveTitle;
+          if (titleChanged) {
+            updatedExtractedData.titleManuallyEdited = true;
+          }
+          if (updatedExtractedData.olxMeta && typeof updatedExtractedData.olxMeta === "object") {
+            updatedExtractedData.olxMeta = {
+              ...updatedExtractedData.olxMeta,
+              originalTitle: effectiveTitle,
+            };
+          }
+          if (updatedExtractedData.presentationSections && typeof updatedExtractedData.presentationSections === "object") {
+            updatedExtractedData.presentationSections = {
+              ...updatedExtractedData.presentationSections,
+              introducere: {
+                ...(updatedExtractedData.presentationSections.introducere || {}),
+                titlu: effectiveTitle,
+                ...(resolvedFinalDescription !== null ? { summary: resolvedFinalDescription } : {}),
+              },
+            };
+          }
+          if (typeof updatedExtractedData.summary === "string" && updatedExtractedData.summary.trim()) {
+            updatedExtractedData.summary =
+              resolvedFinalDescription !== null
+                ? resolvedFinalDescription.slice(0, 300)
+                : updatedExtractedData.summary.replace(
+                    /^((?:📌[^\n]*\n)?(?:🏡|🏢)\s*).+$/m,
+                    `$1${effectiveTitle}`
+                  );
+          }
+        }
+        if (updatedExtractedData.crmData?.descriere) {
+          updatedExtractedData.crmData.descriere = {
+            ...updatedExtractedData.crmData.descriere,
+            ...(effectiveTitle ? { titlu: effectiveTitle } : {}),
+            continut: updateDescriptionId(
+              resolvedFinalDescription !== null
+                ? resolvedFinalDescription
+                : updatedExtractedData.crmData.descriere.continut || "",
+              editedPropertyId
+            ),
+          };
+        }
+        if (resolvedFinalDescription !== null) {
+          updatedExtractedData.originalDescription = updateDescriptionId(resolvedFinalDescription, editedPropertyId);
+          updatedExtractedData.markdownMarketing = updateDescriptionId(resolvedFinalDescription, editedPropertyId);
+        } else if (updatedExtractedData.markdownMarketing) {
           updatedExtractedData.markdownMarketing = updateDescriptionId(updatedExtractedData.markdownMarketing, editedPropertyId);
         }
       }
 
+      const effectiveFinalTitle = (resolvedFinalTitle || editedTitle || "").trim();
       const updatePayload: any = {
         ownerName: editedName,
         ownerPhone: editedPhone,
         propertyId: editedPropertyId,
-        title: editedTitle,
+        title: effectiveFinalTitle || editedTitle,
         zone: editedZone,
         price: editedPrice,
         transactionType: editedTransactionType,
         categoria: editedCategoria,
+        ...(resolvedFinalDescription !== null ? { requirements: resolvedFinalDescription } : {}),
       };
 
-      if (trimmedEditedTitle && selectedLead.criteriiFormular && typeof selectedLead.criteriiFormular === "object") {
+      if ((effectiveFinalTitle || resolvedFinalDescription !== null) && selectedLead.criteriiFormular && typeof selectedLead.criteriiFormular === "object") {
         updatePayload.criteriiFormular = {
           ...selectedLead.criteriiFormular,
-          propertyTitle: trimmedEditedTitle,
+          ...(effectiveFinalTitle ? { propertyTitle: effectiveFinalTitle } : {}),
+          ...(resolvedFinalDescription !== null ? { requirements: resolvedFinalDescription } : {}),
         };
       }
 
@@ -1465,6 +1787,10 @@ export const Home: React.FC = () => {
         force: true,
       });
 
+      if (effectiveFinalTitle) {
+        setEditedTitle(effectiveFinalTitle);
+      }
+
       setSelectedLead(prev => {
         if (!prev) return null;
         return { 
@@ -1472,11 +1798,12 @@ export const Home: React.FC = () => {
           ownerName: editedName, 
           ownerPhone: editedPhone,
           propertyId: persisted?.propertyId || editedPropertyId,
-          title: editedTitle,
+          title: persisted?.title || effectiveFinalTitle || editedTitle,
           zone: editedZone,
           price: editedPrice,
           transactionType: editedTransactionType,
           categoria: editedCategoria,
+          ...(resolvedFinalDescription !== null ? { requirements: resolvedFinalDescription } : {}),
           ...(updatePayload.criteriiFormular ? { criteriiFormular: updatePayload.criteriiFormular } : {}),
           ...(persisted?.extractedData
             ? { extractedData: persisted.extractedData }
@@ -1493,11 +1820,12 @@ export const Home: React.FC = () => {
             ownerName: editedName, 
             ownerPhone: editedPhone,
             propertyId: persisted?.propertyId || editedPropertyId,
-            title: editedTitle,
+            title: persisted?.title || effectiveFinalTitle || editedTitle,
             zone: editedZone,
             price: editedPrice,
             transactionType: editedTransactionType,
             categoria: editedCategoria,
+            ...(resolvedFinalDescription !== null ? { requirements: resolvedFinalDescription } : {}),
             ...(updatedExtractedData ? { extractedData: updatedExtractedData } : {})
           };
         }
@@ -1521,20 +1849,91 @@ export const Home: React.FC = () => {
     }
   };
 
+  const convertingLeadIdsRef = useRef<Set<string>>(new Set());
+
   const updateStatus = async (leadId: string, newStatus: LeadStatus) => {
     try {
+      // Snapshot pre-update record so we can detect Lead -> Convertit transitions reliably
+      const prevRecord =
+        (selectedLead?.id === leadId ? selectedLead : undefined) ||
+        leads.find((l) => l.id === leadId);
+      const prevPipelineStatus = prevRecord ? getLeadPipelineStatus(prevRecord) : undefined;
+      const shouldConvertLeadToCerere =
+        Boolean(prevRecord) &&
+        isClientLeadRecord(prevRecord) &&
+        newStatus === 'Convertit' &&
+        prevPipelineStatus !== 'Convertit';
+
       // Set optimistic guard — NEVER mutate or overwrite propertyId when changing stage/status
       lastOptimisticUpdate.current = { id: leadId, time: Date.now() };
 
       setSelectedLead(prev => prev && prev.id === leadId ? { ...prev, status: newStatus } : prev);
       setLeads(prev => prev.map(l => l.id === leadId ? { ...l, status: newStatus } : l));
       await leadsService.updateLeadStatus(leadId, newStatus);
-      const target = leads.find((l) => l.id === leadId) || (selectedLead?.id === leadId ? selectedLead : undefined);
-      if (target && isPropertyRecord({ ...target, status: newStatus })) {
+
+      if (prevRecord && isPropertyRecord({ ...prevRecord, status: newStatus })) {
         void publishPublicShareSnapshot(
-          { ...target, status: newStatus, isSummary: false },
-          { tenantId: (target as any)?.tenantId || tenant?.id || getActiveCrmTenantId(), force: true }
+          { ...prevRecord, status: newStatus, isSummary: false },
+          { tenantId: (prevRecord as any)?.tenantId || tenant?.id || getActiveCrmTenantId(), force: true }
         );
+      }
+
+      // Automatically create a matching Cerere with status 'Nou' when a Lead moves to 'Convertit'
+      if (shouldConvertLeadToCerere && prevRecord) {
+        const alreadyHasActiveCerere = leads.some(
+          (item) =>
+            isCerereRecord(item) &&
+            (item.sourceLeadId === leadId ||
+              (prevRecord.convertedCerereId && item.id === prevRecord.convertedCerereId))
+        );
+
+        if (!alreadyHasActiveCerere && !convertingLeadIdsRef.current.has(leadId)) {
+          convertingLeadIdsRef.current.add(leadId);
+          try {
+            const canonicalLead = isSummaryLeadRecord(prevRecord)
+              ? (await leadsService.getLead(leadId)) || prevRecord
+              : prevRecord;
+            const cererePayload = buildCererePayloadFromLead(canonicalLead);
+            const createdCerere = await leadsService.addLead(cererePayload);
+
+            if (createdCerere) {
+              setLeads((prev) =>
+                prev.some((item) => item.id === createdCerere.id)
+                  ? prev
+                  : [createdCerere, ...prev]
+              );
+              if (createdCerere.id) {
+                try {
+                  await leadsService.updateLeadData(leadId, {
+                    convertedCerereId: createdCerere.id,
+                  });
+                  setSelectedLead((prev) =>
+                    prev && prev.id === leadId
+                      ? { ...prev, convertedCerereId: createdCerere.id }
+                      : prev
+                  );
+                  setLeads((prev) =>
+                    prev.map((l) =>
+                      l.id === leadId ? { ...l, convertedCerereId: createdCerere.id } : l
+                    )
+                  );
+                } catch {
+                  // Best-effort back-reference on source lead
+                }
+              }
+              toast.success(
+                createdCerere.propertyId
+                  ? `Lead convertit! Cererea #${createdCerere.propertyId} a fost creată cu status Noi.`
+                  : "Lead convertit! Cererea a fost creată cu status Noi."
+              );
+            }
+          } catch (convertErr) {
+            console.error("Failed to create Cerere from converted lead:", convertErr);
+            toast.error("Lead-ul a fost convertit, dar crearea cererii a eșuat.");
+          } finally {
+            convertingLeadIdsRef.current.delete(leadId);
+          }
+        }
       }
     } catch (error) {
       console.error("Failed to update status:", error);
@@ -1557,10 +1956,12 @@ export const Home: React.FC = () => {
       <Sidebar 
         activeSubItem={activeSidebarItem}
         activeLeadSubTab={activeLeadSubTab}
+        activeCerereSubTab={activeCerereSubTab}
         activePropertySubTab={activePropertySubTab}
         activeContractSubTab={activeContractSubTab}
         onSelectItem={handleSelectSidebarItem}
         onSelectLeadSubTab={handleSelectLeadSubTab}
+        onSelectCerereSubTab={handleSelectCerereSubTab}
         onSelectPropertySubTab={handleSelectPropertySubTab}
         onSelectContractSubTab={handleSelectContractSubTab}
         leads={leads}
@@ -1735,6 +2136,19 @@ export const Home: React.FC = () => {
                         />
                       )}
 
+                      {activeSidebarItem === 'Cereri' && (
+                        <AtmPrimaryActionButton
+                          label={
+                            activeCerereSubTab === 'Inchiriere'
+                              ? 'Adaugă Cerere Închiriere'
+                              : activeCerereSubTab === 'Vanzare'
+                                ? 'Adaugă Cerere Vânzare'
+                                : 'Adaugă Cerere'
+                          }
+                          onClick={() => setIsModalOpen(true)}
+                        />
+                      )}
+
                       {(activeSidebarItem === 'Proprietati' || activeSidebarItem === 'Imobile' || activeSidebarItem === 'Proprietăți') && (
                         <AtmPrimaryActionButton
                           label={
@@ -1760,6 +2174,12 @@ export const Home: React.FC = () => {
                       onSelect={setActiveLeadStatusTab}
                       tabs={leadStatusTabItems}
                     />
+                  ) : activeSidebarItem === 'Cereri' ? (
+                    <MolSubmenuTabs<LeadPipelineStatus>
+                      activeId={activeCerereStatusTab}
+                      onSelect={setActiveCerereStatusTab}
+                      tabs={cerereStatusTabItems}
+                    />
                   ) : (
                     <MolSubmenuTabs<PropertyStage>
                       activeId={activePropertyStageTab}
@@ -1782,7 +2202,9 @@ export const Home: React.FC = () => {
                       title={
                         currentFilterSection === "Proprietati"
                           ? "Filtrare proprietăți"
-                          : "Filtrare lead-uri"
+                          : currentFilterSection === "Cereri"
+                            ? "Filtrare cereri"
+                            : "Filtrare lead-uri"
                       }
                       className={`h-7 px-2.5 flex items-center justify-center gap-1.5 rounded-md border text-xs transition-colors cursor-pointer shrink-0 ${
                         isOlxFilterOpen || hasActiveOlxFilters(activeFilters)
@@ -1804,16 +2226,26 @@ export const Home: React.FC = () => {
                       onChange={setActiveViewMode}
                     />
 
-                    {activeSidebarItem === 'Lead-uri' && (
+                    {(activeSidebarItem === 'Lead-uri' || activeSidebarItem === 'Cereri') && (
                       <div className="relative shrink-0">
                         <Users size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
                         <select
                           aria-label="Filtrează după agent"
-                          title="Filtrează lead-urile după agent"
-                          value={selectedLeadAgent}
-                          onChange={(e) => setSelectedLeadAgent(e.target.value)}
+                          title={
+                            activeSidebarItem === 'Cereri'
+                              ? "Filtrează cererile după agent"
+                              : "Filtrează lead-urile după agent"
+                          }
+                          value={activeSidebarItem === 'Cereri' ? selectedCerereAgent : selectedLeadAgent}
+                          onChange={(e) => {
+                            if (activeSidebarItem === 'Cereri') {
+                              setSelectedCerereAgent(e.target.value);
+                            } else {
+                              setSelectedLeadAgent(e.target.value);
+                            }
+                          }}
                           className={`h-7 max-w-[180px] border rounded-md pl-7 pr-6 text-xs font-normal appearance-none focus:outline-none transition-colors cursor-pointer truncate ${
-                            selectedLeadAgent !== "all"
+                            (activeSidebarItem === 'Cereri' ? selectedCerereAgent : selectedLeadAgent) !== "all"
                               ? "bg-[#051D35]/8 border-[#051D35]/30 text-[#051D35] font-medium focus:bg-white focus:border-[#051D35]"
                               : "bg-gray-50 border-gray-200 text-gray-700 focus:bg-white focus:border-gray-400"
                           }`}
@@ -1870,8 +2302,8 @@ export const Home: React.FC = () => {
                   setSelectedQuickViewLead(lead);
                   setIsQuickViewOpen(true);
                 }}
-                quickViewLabel={activeSidebarItem === 'Lead-uri' ? 'Vezi rapid' : 'Detalii'}
-                compactTypography={activeSidebarItem === 'Lead-uri'}
+                quickViewLabel={activeSidebarItem === 'Lead-uri' || activeSidebarItem === 'Cereri' ? 'Vezi rapid' : 'Detalii'}
+                compactTypography={activeSidebarItem === 'Lead-uri' || activeSidebarItem === 'Cereri'}
                 viewMode={activeViewMode}
               />
             </div>
@@ -1895,6 +2327,8 @@ export const Home: React.FC = () => {
                 {/* Top Fixed Header Bar (Permanently fixed at top, never scrolls away) */}
                 {(() => {
                   const isClientLead = isClientLeadRecord(selectedLead);
+                  const isCerere = isCerereRecord(selectedLead);
+                  const isLeadOrCerere = isClientLead || isCerere;
                   const internalId = selectedLead.propertyId || (selectedLead.id ? selectedLead.id.slice(0, 5) : "");
                   const leadRole = getLeadRole(selectedLead);
 
@@ -1913,7 +2347,7 @@ export const Home: React.FC = () => {
                       entityId={internalId}
                       centerSlot={
                         <div className="flex items-center gap-3 min-w-0 flex-1 px-4">
-                          {(!isClientLead || isEditingDetails) && (
+                          {(!isLeadOrCerere || isEditingDetails) && (
                             <div className="w-8 h-8 rounded-lg bg-[#051D35]/5 border border-[#051D35]/15 text-[#051D35] flex items-center justify-center shrink-0">
                               <Building2 size={16} />
                             </div>
@@ -1923,7 +2357,7 @@ export const Home: React.FC = () => {
                             <h2 className="font-title text-[13px] font-semibold text-gray-900 truncate tracking-tight leading-tight">
                               {isEditingDetails ? `Modificare: ${selectedLead.title}` : selectedLead.title}
                             </h2>
-                            {isClientLead && !isEditingDetails && (
+                            {isLeadOrCerere && !isEditingDetails && (
                               <span
                                 className={`text-[10px] font-normal px-2 py-0.5 rounded border tracking-wide uppercase shrink-0 leading-none ${
                                   leadRole === "Chirias"
@@ -1931,7 +2365,13 @@ export const Home: React.FC = () => {
                                     : "bg-blue-50 text-blue-800 border-blue-200"
                                 }`}
                               >
-                                {leadRole === "Chirias" ? "Închiriere" : "Cumpărare"}
+                                {isCerere
+                                  ? getCerereCategory(selectedLead) === "Inchiriere"
+                                    ? "Închiriere"
+                                    : "Vânzare"
+                                  : leadRole === "Chirias"
+                                    ? "Închiriere"
+                                    : "Cumpărare"}
                               </span>
                             )}
                             {isEditingDetails && (
@@ -1943,7 +2383,7 @@ export const Home: React.FC = () => {
                         </div>
                       }
                       rightSlot={
-                        !isEditingDetails && selectedLead.id && !isClientLead ? (
+                        !isEditingDetails && selectedLead.id && !isLeadOrCerere ? (
                           <div className="flex items-center px-3 h-full shrink-0">
                             <button
                               type="button"
@@ -2102,22 +2542,34 @@ export const Home: React.FC = () => {
                   </div>
                 </div>
               </div>
-            ) : isClientLeadRecord(selectedLead) ? (
+            ) : isClientLeadRecord(selectedLead) || isCerereRecord(selectedLead) ? (
               <>
                 {/* Page Submenu Bar (same design as list pages with cards) */}
                 <MolPageSubmenuBar surface="transparent" className="select-none">
                   <MolStatusRadioGroup
-                    ariaLabel="Status lead"
+                    ariaLabel={isCerereRecord(selectedLead) ? "Status cerere" : "Status lead"}
                     value={getLeadPipelineStatus(selectedLead)}
                     options={LEAD_PIPELINE_STATUSES.map((st) => ({
                       value: st.id,
                       label: st.label,
-                      title: `Setează statusul lead-ului la ${st.label}`,
+                      title: isCerereRecord(selectedLead)
+                        ? `Setează statusul cererii la ${st.label}`
+                        : `Setează statusul lead-ului la ${st.label}`,
                     }))}
                     onChange={(nextStatus, option) => {
                       if (selectedLead.id) {
+                        const isConvertingLead =
+                          isClientLeadRecord(selectedLead) &&
+                          nextStatus === 'Convertit' &&
+                          getLeadPipelineStatus(selectedLead) !== 'Convertit';
                         void updateStatus(selectedLead.id, nextStatus);
-                        toast.success(`Statusul lead-ului a fost actualizat în ${option.label}`);
+                        if (!isConvertingLead) {
+                          toast.success(
+                            isCerereRecord(selectedLead)
+                              ? `Statusul cererii a fost actualizat în ${option.label}`
+                              : `Statusul lead-ului a fost actualizat în ${option.label}`
+                          );
+                        }
                       }
                     }}
                   />
@@ -2272,7 +2724,10 @@ export const Home: React.FC = () => {
 
               if (targetLead) {
                 closingDetailRouteRef.current = false;
-                if (isClientLeadRecord(targetLead)) {
+                if (isCerereRecord(targetLead)) {
+                  handleSelectSidebarItem('Cereri');
+                  if (targetLead.id) navigate(`/cereri/${targetLead.id}`);
+                } else if (isClientLeadRecord(targetLead)) {
                   handleSelectSidebarItem('Lead-uri');
                   if (targetLead.id) navigate(`/leads/${targetLead.id}`);
                 } else {
@@ -2302,20 +2757,31 @@ export const Home: React.FC = () => {
             currentUser={
               user
                 ? {
-                    uid: user.uid,
-                    email: user.email || "",
-                    displayName: user.displayName || "",
+                    uid: syncedCurrentUserProfile.uid || user.uid,
+                    email: syncedCurrentUserProfile.email || user.email || "",
+                    displayName: syncedCurrentUserProfile.fullName || user.displayName || "",
                   }
                 : null
             }
-            defaultLeadRole={activeLeadSubTab === "Cumparare" ? "Cumparator" : "Chirias"}
+            entityKind={activeSidebarItem === "Cereri" ? "cerere" : "lead"}
+            defaultLeadRole={
+              activeSidebarItem === "Cereri"
+                ? activeCerereSubTab === "Vanzare"
+                  ? "Cumparator"
+                  : "Chirias"
+                : activeLeadSubTab === "Cumparare"
+                  ? "Cumparator"
+                  : "Chirias"
+            }
             defaultPropertyTx={activePropertySubTab === "Vanzare" ? "Vânzare" : "Închiriere"}
             showTypeTabs={
               activeSidebarItem === "Proprietati" ||
               activeSidebarItem === "Imobile" ||
               activeSidebarItem === "Proprietăți"
                 ? activePropertySubTab === "Toate"
-                : activeLeadSubTab === "Toate"
+                : activeSidebarItem === "Cereri"
+                  ? activeCerereSubTab === "Toate"
+                  : activeLeadSubTab === "Toate"
             }
             actionLabel={
               activeSidebarItem === "Proprietati" ||
@@ -2326,11 +2792,17 @@ export const Home: React.FC = () => {
                   : activePropertySubTab === "Vanzare"
                     ? "Adaugă Proprietate Vânzare"
                     : "Adaugă Proprietate"
-                : activeLeadSubTab === "Inchiriere"
-                  ? "Adaugă Lead Închiriere"
-                  : activeLeadSubTab === "Cumparare"
-                    ? "Adaugă Lead Cumpărare"
-                    : "Adaugă Lead"
+                : activeSidebarItem === "Cereri"
+                  ? activeCerereSubTab === "Inchiriere"
+                    ? "Adaugă Cerere Închiriere"
+                    : activeCerereSubTab === "Vanzare"
+                      ? "Adaugă Cerere Vânzare"
+                      : "Adaugă Cerere"
+                  : activeLeadSubTab === "Inchiriere"
+                    ? "Adaugă Lead Închiriere"
+                    : activeLeadSubTab === "Cumparare"
+                      ? "Adaugă Lead Cumpărare"
+                      : "Adaugă Lead"
             }
             propertyOnly={
               activeSidebarItem === "Proprietati" ||
@@ -2348,7 +2820,7 @@ export const Home: React.FC = () => {
             onClose={() => setIsContactModalOpen(false)} 
             defaultPropertyId={selectedLead?.id}
             staffMembers={personal}
-            defaultResponsible={user?.displayName || user?.email || ""}
+            defaultResponsible={syncedCurrentUserProfile.fullName || user?.email || ""}
           />
         )}
         {isDocumentModalOpen && (
@@ -2359,10 +2831,13 @@ export const Home: React.FC = () => {
           />
         )}
         {activeUseTemplate && (() => {
+          const syncedEmailLower = (syncedCurrentUserProfile.email || "").toLowerCase();
+          const syncedNameLower = (syncedCurrentUserProfile.fullName || "").toLowerCase();
           const matchedStaffIndex = personal.findIndex(
             (p) =>
-              (p.email && user?.email && p.email.toLowerCase() === user.email.toLowerCase()) ||
-              (p.name && user?.displayName && p.name.toLowerCase() === user.displayName.toLowerCase())
+              (p.userId && syncedCurrentUserProfile.uid && p.userId === syncedCurrentUserProfile.uid) ||
+              (p.email && syncedEmailLower && p.email.toLowerCase() === syncedEmailLower) ||
+              (p.name && syncedNameLower && p.name.toLowerCase() === syncedNameLower)
           );
           const matchedStaff = matchedStaffIndex >= 0 ? personal[matchedStaffIndex] : undefined;
           const STAFF_ID_RE = /^S\d+$/i;
@@ -2382,12 +2857,12 @@ export const Home: React.FC = () => {
               initialDraft={activeDraftContract}
               contacts={contacts}
               leads={leads}
-              agentName={matchedStaff?.name || user?.displayName || user?.email || ""}
-              agentPhone={matchedStaff?.phone || ""}
-              agentEmail={matchedStaff?.email || user?.email || ""}
+              agentName={syncedCurrentUserProfile.fullName || matchedStaff?.name || user?.email || ""}
+              agentPhone={syncedCurrentUserProfile.phone || matchedStaff?.phone || ""}
+              agentEmail={syncedCurrentUserProfile.email || matchedStaff?.email || user?.email || ""}
               agentUid={user?.uid || ""}
               agentDisplayId={resolvedAgentDisplayId}
-              agencyName={tenant?.name || ""}
+              agencyName={syncedCurrentUserProfile.agencyName || tenant?.name || ""}
               onClose={() => {
                 setActiveUseTemplate(null);
                 setActiveDraftContract(null);
@@ -2631,7 +3106,7 @@ const SectionCard = ({ id, title, children }: { id: string, title: string, child
   </div>
 );
 
-const ExtractionViewer = ({ data, leadId, propertyId, onUpdate, basicInfoProps, status }: { data: any, leadId: string, propertyId?: string, onUpdate: (id: string, path: string, val: any) => void, basicInfoProps: any, status?: LeadStatus }) => {
+const ExtractionViewer = ({ data, leadId, propertyId, onUpdate }: { data: any, leadId: string, propertyId?: string, onUpdate: (id: string, path: string, val: any) => void, basicInfoProps: any, status?: LeadStatus }) => {
   const wrapUpdate = (path: string, val: any) => {
     onUpdate(leadId, path, val);
   };

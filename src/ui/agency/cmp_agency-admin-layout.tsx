@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { useNavigate, useLocation, Link } from "react-router-dom";
 import {
   Store,
@@ -20,17 +20,47 @@ import { OrgNavigationSidebar, NavGroup } from "../organisms/common/org_navigati
 export interface AgencyAdminLayoutProps {
   title?: string;
   subHeader?: React.ReactNode;
+  rightActions?: React.ReactNode;
   children: React.ReactNode;
 }
+
+const AGENCY_ROLE_LABELS: Record<string, string> = {
+  agency_owner: "Proprietar Agenție",
+  agency_admin: "Administrator Agenție",
+  manager: "Manager Echipă",
+  agent: "Agent / Broker",
+  assistant: "Asistent Imobiliar",
+};
 
 export const CmpAgencyAdminLayout: React.FC<AgencyAdminLayoutProps> = ({
   title = "Administrare Agenție",
   subHeader,
+  rightActions,
   children,
 }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const { tenant, tenantContext } = useTenantContext();
+
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem("brokr_agency_admin_sidebar_collapsed") === "true";
+    } catch {
+      return false;
+    }
+  });
+
+  const handleToggleSidebar = () => {
+    setIsSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("brokr_agency_admin_sidebar_collapsed", String(next));
+      } catch {
+        // Ignore storage restrictions
+      }
+      return next;
+    });
+  };
 
   const isAgent = tenantContext?.role === "agent";
 
@@ -44,69 +74,71 @@ export const CmpAgencyAdminLayout: React.FC<AgencyAdminLayoutProps> = ({
           id: "piata-imobiliara",
           label: "Piața Imobiliară",
           onClick: () => navigate("/agency/admin/piata-imobiliara"),
-          icon: <Store size={16} />,
+          icon: <Store size={17} />,
           active: location.pathname === "/agency/admin/piata-imobiliara",
         },
         {
           id: "overview",
           label: "Panou General",
           onClick: () => navigate("/agency/admin"),
-          icon: <Building size={16} />,
+          icon: <Building size={17} />,
           active: location.pathname === "/agency/admin",
         },
         {
           id: "settings",
           label: "Setări Agenție & Brand",
           onClick: () => navigate("/agency/admin/settings"),
-          icon: <Settings size={16} />,
+          icon: <Settings size={17} />,
           active: location.pathname === "/agency/admin/settings",
         },
         {
           id: "members",
           label: "Echipă & Roluri",
           onClick: () => navigate("/agency/admin/members"),
-          icon: <Users size={16} />,
-          active: location.pathname === "/agency/admin/members",
+          icon: <Users size={17} />,
+          active:
+            location.pathname === "/agency/admin/members" ||
+            location.pathname.startsWith("/agency/admin/members/"),
         },
         {
           id: "subscription",
           label: "Abonament & Cote",
           onClick: () => navigate("/agency/admin/subscription"),
-          icon: <CreditCard size={16} />,
+          icon: <CreditCard size={17} />,
           active: location.pathname === "/agency/admin/subscription",
         },
         {
           id: "ai-config",
           label: "Asistent AI Dedicat",
           onClick: () => navigate("/agency/admin/ai-config"),
-          icon: <Bot size={16} />,
+          icon: <Bot size={17} />,
           active: location.pathname === "/agency/admin/ai-config",
         },
         {
           id: "automatizare",
           label: "Automatizare",
           onClick: () => navigate("/agency/admin/automatizare"),
-          icon: <Workflow size={16} />,
+          icon: <Workflow size={17} />,
           active: location.pathname === "/agency/admin/automatizare",
         },
         {
           id: "contracte-electronice",
           label: "Contracte electronice",
           onClick: () => navigate("/agency/admin/contracte-electronice"),
-          icon: <FileSignature size={16} />,
+          icon: <FileSignature size={17} />,
           active: location.pathname === "/agency/admin/contracte-electronice",
         },
       ],
     },
     {
       id: "grp_crm_return",
-      title: "Navigare Spațiu de Lucru",
+      title: "Spațiu de Lucru",
       items: [
         {
           id: "to-crm",
           label: "Mergi la CRM Agenție",
           onClick: () => navigate("/"),
-          icon: <ArrowLeft size={16} />,
+          icon: <ArrowLeft size={17} />,
         },
       ],
     },
@@ -116,64 +148,81 @@ export const CmpAgencyAdminLayout: React.FC<AgencyAdminLayoutProps> = ({
   if (isAgent) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center p-6 font-sans">
-        <div className="max-w-md w-full bg-white border border-gray-200 rounded-xl p-6 text-center space-y-4 shadow-sm">
-          <div className="w-12 h-12 rounded-full bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center mx-auto">
-            <ShieldCheck size={24} />
+        <div className="max-w-md w-full bg-white border border-gray-200 rounded-xl overflow-hidden shadow-xs">
+          <div className="px-5 py-3.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between">
+            <span className="font-title text-xs font-semibold text-[#051D35]">Acces Restricționat</span>
+            <span className="text-[11px] font-normal px-2 py-0.5 rounded border bg-amber-50 text-amber-800 border-amber-200">
+              Administrator
+            </span>
           </div>
-          <h2 className="font-title text-base font-semibold text-gray-900">Acces Restricționat: Administrator</h2>
-          <p className="text-xs text-gray-500 leading-relaxed">
-            Rolul curent (<strong className="font-semibold text-gray-800">Agent / Broker</strong>) nu deține permisiuni
-            pentru administrarea setărilor, abonamentului sau echipei acestei agenții.
-          </p>
-          <button
-            type="button"
-            onClick={() => navigate("/")}
-            className="w-full h-9 bg-[#051D35] hover:bg-[#051D35]/90 text-white rounded font-bold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer"
-          >
-            <ArrowLeft size={14} />
-            <span>Înapoi la CRM</span>
-          </button>
+          <div className="p-6 text-center space-y-4">
+            <div className="w-11 h-11 rounded-lg bg-[#BE9662]/15 border border-[#BE9662]/30 text-[#BE9662] flex items-center justify-center mx-auto">
+              <ShieldCheck size={20} />
+            </div>
+            <p className="text-xs text-gray-600 leading-relaxed">
+              Rolul curent (<strong className="font-semibold text-[#051D35]">Agent / Broker</strong>) nu deține permisiuni
+              pentru administrarea setărilor, abonamentului sau echipei acestei agenții.
+            </p>
+            <button
+              type="button"
+              onClick={() => navigate("/")}
+              className="w-full h-9 bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md font-semibold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs"
+            >
+              <ArrowLeft size={14} className="text-[#BE9662]" />
+              <span>Înapoi la CRM</span>
+            </button>
+          </div>
         </div>
       </div>
     );
   }
 
+  const roleKey = tenantContext?.role || "agency_owner";
+  const roleLabel = AGENCY_ROLE_LABELS[roleKey] || roleKey;
+
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-gray-50 font-sans">
       {/* Agency Admin Left Sidebar */}
       <OrgNavigationSidebar
-        agencyName={tenant?.name || "Administrare Agenție"}
+        agencyName={tenant?.name || "brokr."}
         agencyLogo={tenant?.branding?.logoUrl}
         groups={navGroups}
+        isCollapsed={isSidebarCollapsed}
+        onToggleCollapse={handleToggleSidebar}
+        onBrandClick={() => navigate("/agency/admin")}
       />
 
       {/* Main Content Viewport */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        {/* Top Header */}
-        <header className="h-12 shrink-0 bg-white border-b border-gray-200 px-6 flex items-center justify-between z-10">
-          <div className="flex items-center gap-4">
+        {/* Top Header (Matches CRM h-12 white header bar) */}
+        <header className="h-12 shrink-0 bg-white border-b border-gray-200 px-6 flex items-center justify-between gap-4 z-20 select-none">
+          <div className="flex items-center gap-3 min-w-0">
             <Link
               to="/"
-              className="text-xs font-semibold text-gray-500 hover:text-gray-900 flex items-center gap-2 transition-colors"
+              className="h-7 px-2.5 rounded-md border border-gray-200 bg-gray-50 hover:bg-gray-100 text-xs font-medium text-gray-600 hover:text-[#051D35] flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
             >
-              <ArrowLeft size={14} />
+              <ArrowLeft size={13} className="text-[#BE9662]" />
               <span>Înapoi la CRM</span>
             </Link>
-            <span className="text-gray-200">|</span>
-            <span className="font-title text-xs font-semibold text-gray-900">{title}</span>
+            <span className="h-4 w-px bg-gray-200 shrink-0" aria-hidden="true" />
+            <h1 className="font-title text-[15px] font-semibold text-[#051D35] tracking-tight truncate">
+              {title}
+            </h1>
           </div>
 
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2 px-3 py-1 rounded bg-indigo-50 border border-indigo-200 text-indigo-700 text-[11px] font-normal">
-              <ShieldCheck size={13} />
-              <span><strong className="font-semibold">Rol:</strong> {tenantContext?.role || "agency_owner"}</span>
+          <div className="flex items-center gap-3 shrink-0">
+            {rightActions}
+            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#BE9662]/15 border border-[#BE9662]/30 text-[#051D35] text-[11px] font-medium whitespace-nowrap shrink-0">
+              <ShieldCheck size={13} className="text-[#BE9662] shrink-0" />
+              <span>{roleLabel}</span>
             </div>
           </div>
         </header>
+
         {subHeader}
 
         {/* Scrollable Main Area */}
-        <main className="flex-1 overflow-y-auto p-6">{children}</main>
+        <main className="flex-1 overflow-y-auto p-6 custom-scrollbar bg-gray-50">{children}</main>
       </div>
 
       <Toaster

@@ -13,6 +13,7 @@ import { auth } from "../lib/firebase";
 import { useNavigate } from "react-router-dom";
 import { useTenantContext } from "../core/tenancy/ctx_tenant";
 import { getApiAuthHeaders } from "../lib/apiAuth";
+import { resolveSyncedCurrentUserProfile } from "../utils/userProfileSync";
 
 interface ProfileDrawerProps {
   isOpen: boolean;
@@ -29,7 +30,7 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
 }) => {
   const navigate = useNavigate();
   const currentUser = auth.currentUser;
-  const { tenantContext } = useTenantContext();
+  const { tenant, membership, tenantContext } = useTenantContext();
   const [isPlatformSuperAdmin, setIsPlatformSuperAdmin] = useState(false);
 
   const isAgencyAdmin =
@@ -60,10 +61,18 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
 
   if (!isOpen) return null;
 
-  const userName = currentUser?.displayName || (currentUser?.email ? currentUser.email.split('@')[0] : 'Alexandru Radu');
-  const userEmail = currentUser?.email || 'alexandru.radu@brokr.ro';
-  const userPhoto = currentUser?.photoURL;
-  const userRole = 'Broker Principal';
+  const syncedProfile = resolveSyncedCurrentUserProfile({
+    user: currentUser,
+    tenantContext,
+    membership,
+    tenant,
+  });
+  const userName = syncedProfile.fullName;
+  const userEmail = syncedProfile.email;
+  const userPhone = syncedProfile.phone;
+  const userPhoto = syncedProfile.photoURL;
+  const userRole = syncedProfile.roleLabel;
+  const agencyName = syncedProfile.agencyName;
 
   const handleLogout = async () => {
     try {
@@ -123,11 +132,14 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
                   <div className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" title="Online" />
                 </div>
                 <p className="text-[11px] text-gray-500 truncate mt-1">{userEmail}</p>
+                {userPhone && (
+                  <p className="text-[11px] text-gray-500 truncate tabular-nums">{userPhone}</p>
+                )}
                 <div className="flex items-center gap-2 mt-2">
                   <span className="text-[9px] font-semibold text-[#051D35] bg-[#BE9662]/15 px-2 py-1 rounded border border-[#BE9662]/30">
                     {userRole}
                   </span>
-                  <span className="text-[9px] text-gray-400">Agenția brokr</span>
+                  <span className="text-[9px] text-gray-400 truncate">{agencyName}</span>
                 </div>
               </div>
             </div>

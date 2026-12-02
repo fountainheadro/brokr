@@ -99,10 +99,10 @@ export const PgPlatformUsage: React.FC = () => {
     <CmpPlatformLayout title="Monitorizare Cote & Resurse">
       <div className="space-y-4">
         {/* Header Bar */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 border border-gray-200 rounded-lg shadow-2xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 border border-gray-200 rounded-xl shadow-xs">
           <div>
-            <h2 className="font-title text-base font-semibold text-gray-900">Consum Resurse și Cote per Agenție</h2>
-            <p className="text-xs text-gray-500 mt-1">
+            <h2 className="font-title text-sm font-semibold text-[#051D35]">Consum Resurse și Cote per Agenție</h2>
+            <p className="text-xs text-gray-500 mt-0.5">
               Monitorizare reală a conturilor de brokeri, proprietăților active, tokenilor AI și stocării utilizate ·{" "}
               <span className="text-gray-400">Core API · Measured</span>
             </p>
@@ -115,13 +115,13 @@ export const PgPlatformUsage: React.FC = () => {
               placeholder="Filtrează după nume sau tenant ID..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-9 pr-3 py-2 border border-gray-200 rounded-md text-xs font-normal focus:outline-none focus:ring-1 focus:ring-indigo-500"
+              className="w-full h-8 pl-8 pr-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors"
             />
           </div>
         </div>
 
         {/* Usage Table */}
-        <div className="bg-white border border-gray-200 rounded-lg overflow-hidden shadow-2xs">
+        <div className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-xs">
           {isLoading ? (
             <div className="p-12 text-center text-xs text-gray-400">Se încarcă datele de consum...</div>
           ) : error ? (
@@ -132,34 +132,34 @@ export const PgPlatformUsage: React.FC = () => {
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="bg-gray-50 border-b border-gray-200 text-[11px] font-semibold text-gray-600 uppercase tracking-wider">
-                    <th className="py-3 px-4">Agenție / Plan</th>
-                    <th className="py-3 px-4">
-                      <span className="flex items-center gap-1">
-                        <Users size={12} /> Brokeri Activi
+                  <tr className="bg-gray-50/80 border-b border-gray-200 text-[11px] font-semibold text-gray-500">
+                    <th className="py-3 px-4 font-semibold">Agenție / Plan</th>
+                    <th className="py-3 px-4 font-semibold">
+                      <span className="flex items-center gap-1.5">
+                        <Users size={12} className="text-[#BE9662]" /> Brokeri activi
                       </span>
                     </th>
-                    <th className="py-3 px-4">
-                      <span className="flex items-center gap-1">
-                        <Home size={12} /> Proprietăți
+                    <th className="py-3 px-4 font-semibold">
+                      <span className="flex items-center gap-1.5">
+                        <Home size={12} className="text-[#BE9662]" /> Proprietăți
                       </span>
                     </th>
-                    <th className="py-3 px-4">
-                      <span className="flex items-center gap-1">
-                        <FileText size={12} /> Lead-uri
+                    <th className="py-3 px-4 font-semibold">
+                      <span className="flex items-center gap-1.5">
+                        <FileText size={12} className="text-[#BE9662]" /> Lead-uri
                       </span>
                     </th>
-                    <th className="py-3 px-4">
-                      <span className="flex items-center gap-1">
-                        <Cpu size={12} /> Tokeni AI Lunari
+                    <th className="py-3 px-4 font-semibold">
+                      <span className="flex items-center gap-1.5">
+                        <Cpu size={12} className="text-[#BE9662]" /> Tokeni AI lunari
                       </span>
                     </th>
-                    <th className="py-3 px-4">
-                      <span className="flex items-center gap-1">
-                        <HardDrive size={12} /> Stocare MB
+                    <th className="py-3 px-4 font-semibold">
+                      <span className="flex items-center gap-1.5">
+                        <HardDrive size={12} className="text-[#BE9662]" /> Stocare MB
                       </span>
                     </th>
-                    <th className="py-3 px-4">Alerte Limită</th>
+                    <th className="py-3 px-4 font-semibold">Alerte limită</th>
                   </tr>
                 </thead>
                 <VirtualizedTbody
@@ -169,11 +169,13 @@ export const PgPlatformUsage: React.FC = () => {
                   getItemKey={(row) => row.tenantId}
                   className="divide-y divide-gray-100"
                   renderRow={(row, _idx, rowRef) => (
-                    <tr ref={rowRef} className="hover:bg-gray-50/70 transition-colors">
+                    <tr ref={rowRef} className="hover:bg-gray-50/70 transition-colors group">
                       <td className="py-3 px-4">
-                        <div className="font-normal text-gray-900">{row.agencyName}</div>
-                        <div className="text-[11px] text-gray-400 font-sans font-normal">{row.tenantId}</div>
-                        <div className="text-[11px] font-normal text-indigo-600 mt-1">{row.planDisplayName}</div>
+                        <div className="font-semibold text-[#051D35]">{row.agencyName}</div>
+                        <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                          <span className="table-id-badge">{row.tenantId}</span>
+                          <span className="text-[11px] font-medium text-[#8A6736]">{row.planDisplayName}</span>
+                        </div>
                       </td>
 
                       <td className="py-3 px-4">
@@ -198,12 +200,12 @@ export const PgPlatformUsage: React.FC = () => {
 
                       <td className="py-3 px-4">
                         {row.warnings && row.warnings.length > 0 ? (
-                          <div className="flex items-center gap-1 text-[11px] text-amber-700 bg-amber-50 px-2 py-1 rounded border border-amber-200 font-normal">
+                          <div className="inline-flex items-center gap-1 text-[11px] text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200 font-medium">
                             <AlertTriangle size={12} className="shrink-0" />
                             <span>{row.warnings.length} limită apropiată</span>
                           </div>
                         ) : (
-                          <span className="text-[11px] text-emerald-700 font-normal">În limite</span>
+                          <span className="text-[11px] text-emerald-700 font-medium">În limite</span>
                         )}
                       </td>
                     </tr>

@@ -14,6 +14,8 @@ import { leadsService, Lead, isPropertyRecord, isClientLeadRecord } from "../ser
 import { contactsService, Contact } from "../services/contactsService";
 import { viewingsService, Viewing } from "../services/viewingsService";
 import { auth } from "../lib/firebase";
+import { useTenantContext } from "../core/tenancy/ctx_tenant";
+import { resolveSyncedCurrentUserProfile } from "../utils/userProfileSync";
 
 interface StatsModalProps {
   isOpen: boolean;
@@ -25,6 +27,8 @@ export const StatsModal: React.FC<StatsModalProps> = ({ isOpen, onClose, onOpenP
   const [leads, setLeads] = useState<Lead[]>([]);
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [viewings, setViewings] = useState<Viewing[]>([]);
+
+  const { tenant, membership, tenantContext } = useTenantContext();
 
   useEffect(() => {
     if (!isOpen) return;
@@ -42,7 +46,12 @@ export const StatsModal: React.FC<StatsModalProps> = ({ isOpen, onClose, onOpenP
   if (!isOpen) return null;
 
   const currentUser = auth.currentUser;
-  const userName = currentUser?.displayName || (currentUser?.email ? currentUser.email.split('@')[0] : 'Alexandru Radu');
+  const userName = resolveSyncedCurrentUserProfile({
+    user: currentUser,
+    tenantContext,
+    membership,
+    tenant,
+  }).fullName;
 
   // Compute metrics
   const propertiesCount = leads.filter(isPropertyRecord).length;

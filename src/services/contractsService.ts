@@ -1,5 +1,5 @@
 import { auth } from "../lib/firebase";
-import { crmApiClient } from "../core/crm/svc_crm-client";
+import { crmApiClient, emitCrmCollectionUpdated } from "../core/crm/svc_crm-client";
 import { entityIdService } from "./entityIdService";
 import type {
   ContractBlock,
@@ -300,18 +300,36 @@ export const contractsService = {
     };
   },
 
-  async syncSigningStatuses(): Promise<{ syncedCount: number; updatedIds: string[] }> {
+  async getLiveSignatureVersion(): Promise<number> {
+    const headers = await buildAuthHeaders();
+    const res = await fetch("/api/contracts/live-version", {
+      method: "GET",
+      headers,
+      cache: "no-store",
+    });
+    if (!res.ok) return 0;
+    const json = await res.json();
+    if (!json?.success) return 0;
+    return Number(json.data?.version || 0);
+  },
+
+  async syncSigningStatuses(): Promise<{ syncedCount: number; updatedIds: string[]; version?: number }> {
     const headers = await buildAuthHeaders();
     const res = await fetch("/api/contracts/sync-statuses", {
       method: "POST",
       headers,
       body: JSON.stringify({}),
+      cache: "no-store",
     });
     const json = await res.json();
     if (!res.ok || !json?.success) {
       return { syncedCount: 0, updatedIds: [] };
     }
-    return json.data;
+    const data = json.data as { syncedCount: number; updatedIds: string[]; version?: number };
+    if (data.syncedCount > 0) {
+      emitCrmCollectionUpdated("generated_contracts");
+    }
+    return data;
   },
 
   // --- Public Unauthenticated Signing API ---

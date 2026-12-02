@@ -48,6 +48,8 @@ import {
   getPropertyDisplayCode,
 } from "./EntityTagPickers";
 import { ZONA_OPTIONS, COMPARTIMENTARE_OPTIONS, ETAJ_OPTIONS } from "../constants";
+import { automationSettingsService } from "../services/automationSettingsService";
+import { applySyncedTitleAndDescriptionToPatch } from "../utils/titleAutomationEngine";
 import { Lead, leadsService } from "../services/leadsService";
 import type { Contact } from "../services/contactsService";
 import type { StaffMember } from "../services/staffService";
@@ -1458,15 +1460,25 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
     setOpenMultiDropdown(null);
     setSavingSection(section);
     try {
-      const patch = buildLeadUpdatePatch({
+      const rawPatch = buildLeadUpdatePatch({
         lead,
         state: draft,
         mode,
       });
+      let patch = rawPatch;
+      if (isPropertyMode) {
+        const titleRule = automationSettingsService.getCachedTitleRule(tenant?.id);
+        patch = applySyncedTitleAndDescriptionToPatch({
+          prevLead: lead,
+          patch: rawPatch,
+          titleRule,
+        });
+      }
       const persisted = await leadsService.updateLeadData(lead.id, patch);
       const mergedPatch: Partial<Lead> = {
         ...patch,
         ...(persisted?.title ? { title: persisted.title } : {}),
+        ...(persisted?.requirements !== undefined ? { requirements: persisted.requirements } : {}),
         ...(persisted?.criteriiFormular ? { criteriiFormular: persisted.criteriiFormular } : {}),
         ...(persisted?.extractedData ? { extractedData: persisted.extractedData } : {}),
         ...(persisted?.propertyId ? { propertyId: persisted.propertyId } : {}),

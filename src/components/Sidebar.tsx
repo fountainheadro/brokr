@@ -4,6 +4,7 @@ import {
   Building2, 
   Calendar,
   ChevronDown,
+  ClipboardList,
   FileSignature,
   Inbox, 
   PanelLeftClose, 
@@ -12,18 +13,22 @@ import {
 import {
   Lead,
   PropertyCategory,
+  CerereCategory,
   isClientLeadRecord,
+  isCerereRecord,
   isPropertyRecord,
   getLeadCategory,
+  getCerereCategory,
   getPropertyCategory,
 } from "../services/leadsService";
 import { Contact } from "../services/contactsService";
 import { StaffMember } from "../services/staffService";
 import { getCurrentVersion } from "../utils/versionService";
 
-export type NavSubItem = 'Lead-uri' | 'Proprietati' | 'Imobile' | 'Proprietăți' | 'Calendar' | 'Contacte' | 'Clienți' | 'Personal' | 'Contracte';
+export type NavSubItem = 'Lead-uri' | 'Cereri' | 'Proprietati' | 'Imobile' | 'Proprietăți' | 'Calendar' | 'Contacte' | 'Clienți' | 'Personal' | 'Contracte';
 export type NavTransactionType = 'Închiriere' | 'Vânzare';
 export type LeadSubTab = 'Toate' | 'Inchiriere' | 'Cumparare';
+export type CerereSubTab = 'Toate' | CerereCategory;
 export type PropertySubTab = 'Toate' | PropertyCategory;
 export type ContractSubTab = 'Toate' | 'Modele' | 'Documente generate';
 
@@ -31,10 +36,12 @@ interface SidebarProps {
   activeType?: NavTransactionType | 'Toate';
   activeSubItem?: NavSubItem;
   activeLeadSubTab?: LeadSubTab;
+  activeCerereSubTab?: CerereSubTab;
   activePropertySubTab?: PropertySubTab;
   activeContractSubTab?: ContractSubTab;
   onSelectItem?: (subItem: NavSubItem) => void;
   onSelectLeadSubTab?: (subTab: LeadSubTab) => void;
+  onSelectCerereSubTab?: (subTab: CerereSubTab) => void;
   onSelectPropertySubTab?: (subTab: PropertySubTab) => void;
   onSelectContractSubTab?: (subTab: ContractSubTab) => void;
   onSelectNav?: (type: any, subItem: NavSubItem) => void;
@@ -50,10 +57,12 @@ interface SidebarProps {
 export const Sidebar: React.FC<SidebarProps> = ({
   activeSubItem,
   activeLeadSubTab = 'Toate',
+  activeCerereSubTab = 'Toate',
   activePropertySubTab = 'Toate',
   activeContractSubTab = 'Toate',
   onSelectItem,
   onSelectLeadSubTab,
+  onSelectCerereSubTab,
   onSelectPropertySubTab,
   onSelectContractSubTab,
   onSelectNav,
@@ -73,10 +82,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
   });
   const [collapsedGroups, setCollapsedGroups] = useState<{
     leads: boolean;
+    cereri: boolean;
     proprietati: boolean;
     contracte: boolean;
   }>({
     leads: false,
+    cereri: false,
     proprietati: false,
     contracte: false,
   });
@@ -116,6 +127,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
     }
   };
 
+  const handleCerereSubTabClick = (subTab: CerereSubTab) => {
+    if (location.pathname !== '/') {
+      navigate('/');
+    }
+    if (onSelectCerereSubTab) {
+      onSelectCerereSubTab(subTab);
+    } else {
+      handleItemClick('Cereri');
+    }
+  };
+
   const handlePropertySubTabClick = (subTab: PropertySubTab) => {
     if (location.pathname !== '/') {
       navigate('/');
@@ -138,9 +160,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
     }
   };
 
-  // Compute live item counts based on leads, properties, contacts, and personal
+  // Compute live item counts based on leads, cereri, properties, contacts, and personal
   const counts = React.useMemo(() => {
     const clientLeads = leads.filter(isClientLeadRecord);
+    const cereri = leads.filter(isCerereRecord);
     const properties = leads.filter(isPropertyRecord);
 
     let leadsInchiriere = 0;
@@ -148,6 +171,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
     for (const l of clientLeads) {
       if (getLeadCategory(l) === 'Inchiriere') leadsInchiriere++;
       else leadsCumparare++;
+    }
+
+    let cereriInchiriere = 0;
+    let cereriVanzare = 0;
+    for (const c of cereri) {
+      if (getCerereCategory(c) === 'Inchiriere') cereriInchiriere++;
+      else cereriVanzare++;
     }
 
     let propInchiriere = 0;
@@ -161,6 +191,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
       leads: clientLeads.length,
       leadsInchiriere,
       leadsCumparare,
+      cereri: cereri.length,
+      cereriInchiriere,
+      cereriVanzare,
       proprietati: properties.length,
       propInchiriere,
       propVanzare,
@@ -170,6 +203,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const isLeadsActive = activeSubItem === 'Lead-uri' && location.pathname !== '/calendar';
   const isLeadsParentSelected = isLeadsActive && activeLeadSubTab === 'Toate';
+  const isCereriActive = activeSubItem === 'Cereri' && location.pathname !== '/calendar';
+  const isCereriParentSelected = isCereriActive && activeCerereSubTab === 'Toate';
   const isImobileActive = (activeSubItem === 'Proprietati' || activeSubItem === 'Imobile' || activeSubItem === 'Proprietăți') && location.pathname !== '/calendar';
   const isImobileParentSelected = isImobileActive && activePropertySubTab === 'Toate';
   const isContacteActive = (activeSubItem === 'Contacte' || activeSubItem === 'Clienți') && location.pathname !== '/calendar';
@@ -180,6 +215,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const leadSubItems: Array<{ key: LeadSubTab; label: string; count: number }> = [
     { key: 'Inchiriere', label: 'Închiriere', count: counts.leadsInchiriere },
     { key: 'Cumparare', label: 'Cumpărare', count: counts.leadsCumparare },
+  ];
+
+  const cerereSubItems: Array<{ key: CerereSubTab; label: string; count: number }> = [
+    { key: 'Inchiriere', label: 'Închiriere', count: counts.cereriInchiriere },
+    { key: 'Vanzare', label: 'Vânzare', count: counts.cereriVanzare },
   ];
 
   const propertySubItems: Array<{ key: PropertySubTab; label: string; count: number }> = [
@@ -293,6 +333,77 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         key={sub.key}
                         type="button"
                         onClick={() => handleLeadSubTabClick(sub.key)}
+                        className={`w-full h-9 pl-11 pr-[40px] flex items-center justify-between transition-colors cursor-pointer select-none text-left font-sans focus:outline-none ${
+                          isSubActive
+                            ? 'bg-white text-[#051D35] font-semibold border-l-4 border-l-[#BE9662]'
+                            : 'text-gray-600 hover:bg-gray-100/70 hover:text-[#051D35] border-l-4 border-l-transparent font-normal'
+                        }`}
+                      >
+                        <span className="text-[12px] truncate">{sub.label}</span>
+                        <span className={`text-[10px] tabular-nums px-1.5 py-0.5 rounded shrink-0 ${
+                          isSubActive ? 'bg-[#051D35]/10 text-[#051D35] font-semibold' : 'text-gray-400'
+                        }`}>
+                          {sub.count}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Cereri (selectable = Toate, collapsible group) + sub-items (Închiriere, Vânzare) */}
+            <div>
+              <div
+                className={`w-full h-12 rounded-none flex items-center transition-colors select-none font-sans ${
+                  isCereriParentSelected
+                    ? 'bg-gray-100 text-gray-900 font-semibold border-l-4 border-l-[#BE9662]'
+                    : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent'
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={() => handleCerereSubTabClick('Toate')}
+                  className="flex-1 h-full pl-5 pr-1 flex items-center justify-between gap-2 min-w-0 cursor-pointer text-left focus:outline-none"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <ClipboardList size={18} className={isCereriParentSelected ? 'text-[#BE9662]' : 'text-gray-500'} />
+                    <span className="text-[13px] font-sans font-medium truncate">Cereri</span>
+                  </div>
+                  {counts.cereri > 0 && (
+                    <span className={`text-[11px] font-sans tabular-nums px-2 py-1 rounded font-normal shrink-0 ${
+                      isCereriParentSelected ? 'bg-white border border-gray-200 text-[#051D35]' : 'bg-gray-100 text-gray-600'
+                    }`}>
+                      {counts.cereri}
+                    </span>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setCollapsedGroups((prev) => ({ ...prev, cereri: !prev.cereri }))
+                  }
+                  className="w-6 h-6 mr-3 flex items-center justify-center rounded text-gray-400 hover:text-gray-700 hover:bg-gray-200/70 transition-colors cursor-pointer shrink-0 focus:outline-none"
+                  title={collapsedGroups.cereri ? 'Extinde Cereri' : 'Restrânge Cereri'}
+                  aria-label={collapsedGroups.cereri ? 'Extinde Cereri' : 'Restrânge Cereri'}
+                  aria-expanded={!collapsedGroups.cereri}
+                >
+                  <ChevronDown
+                    size={14}
+                    className={`transition-transform duration-150 ${collapsedGroups.cereri ? '-rotate-90' : ''}`}
+                  />
+                </button>
+              </div>
+
+              {!collapsedGroups.cereri && (
+                <div className="bg-gray-50/40 border-t border-gray-100/80">
+                  {cerereSubItems.map((sub) => {
+                    const isSubActive = isCereriActive && activeCerereSubTab === sub.key;
+                    return (
+                      <button
+                        key={sub.key}
+                        type="button"
+                        onClick={() => handleCerereSubTabClick(sub.key)}
                         className={`w-full h-9 pl-11 pr-[40px] flex items-center justify-between transition-colors cursor-pointer select-none text-left font-sans focus:outline-none ${
                           isSubActive
                             ? 'bg-white text-[#051D35] font-semibold border-l-4 border-l-[#BE9662]'
@@ -507,6 +618,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
               title={`Lead-uri (${counts.leads})`}
             >
               <Inbox size={18} />
+            </button>
+            <button
+              type="button"
+              onClick={() => handleCerereSubTabClick('Toate')}
+              className={`w-full h-12 flex items-center justify-center transition-colors cursor-pointer select-none ${
+                isCereriActive
+                  ? 'bg-gray-100 text-[#051D35] border-l-4 border-l-[#BE9662]'
+                  : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent'
+              }`}
+              title={`Cereri (${counts.cereri})`}
+            >
+              <ClipboardList size={18} />
             </button>
             <button
               type="button"

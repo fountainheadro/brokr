@@ -1,7 +1,6 @@
 import "dotenv/config";
 import express from "express";
 import compression from "compression";
-import { createServer as createViteServer } from "vite";
 import path from "path";
 import { fileURLToPath } from "url";
 import fs from "fs";
@@ -117,9 +116,6 @@ import { TelemetryCollectorService } from "./src/core/telemetry/svc_telemetry-co
 
 
 import { GoogleGenAI, Type } from "@google/genai";
-import { defaultFormats, defaultPlugins } from "jimp";
-import { createJimp } from "@jimp/core";
-import webp from "@jimp/wasm-webp";
 import { generateStandardAdTitle } from "./src/utils/propertyTitleGenerator";
 import {
   buildOlxSearchUrls,
@@ -163,10 +159,22 @@ global.fetch = async function(input: any, init: any) {
   return originalFetch(input, init);
 } as any;
 
-const Jimp = createJimp({
-  formats: [...defaultFormats, webp],
-  plugins: defaultPlugins
-});
+let _lazyJimpPromise: Promise<any> | null = null;
+async function getJimpFallback(): Promise<any> {
+  if (!_lazyJimpPromise) {
+    _lazyJimpPromise = Promise.all([
+      import("jimp"),
+      import("@jimp/core"),
+      import("@jimp/wasm-webp"),
+    ]).then(([jimpMod, coreMod, webpMod]) =>
+      coreMod.createJimp({
+        formats: [...jimpMod.defaultFormats, webpMod.default],
+        plugins: jimpMod.defaultPlugins,
+      })
+    );
+  }
+  return _lazyJimpPromise;
+}
 
 const ai = new GoogleGenAI({ 
   apiKey: process.env.GEMINI_API_KEY || "",
@@ -466,12 +474,13 @@ async function cleanImageWatermarksDetailed(
     }
 
     let image: any;
+    const jimp = await getJimpFallback();
     try {
-      image = await Jimp.read(workBuffer);
+      image = await jimp.read(workBuffer);
     } catch {
       try {
         const fallbackPng = await execConvert(["-", "png:-"], buffer);
-        image = await Jimp.read(fallbackPng);
+        image = await jimp.read(fallbackPng);
       } catch (imErr: any) {
         console.warn("[Watermark Remover] Fallback conversion failed:", imErr?.message);
         return { buffer, mimeType, inpaintedBoxes: 0 };
@@ -822,15 +831,33 @@ async function preCleanCrawlImages(
 
 async function startServer() {
   const app = express();
-  const PORT = Number(process.env.PORT) || 3000;
+  const isRunningBundledServer = import.meta.url.includes('/dist/') || (typeof process !== 'undefined' && process.argv[1] && process.argv[1].includes('/dist/'));
+  const isProduction = process.env.NODE_ENV === "production" || isRunningBundledServer;
+
+  // Resolve listen port safely:
+  // 1) Explicit --port CLI flag wins.
+  // 2) In development behind an nginx reverse proxy (where PORT === NGINX_PORT, e.g. 8080),
+  //    avoid colliding with nginx and bind DEFAULT_APP_PORT (3000).
+  // 3) In production (Cloud Run), honor PORT directly.
+  const cliPortIdx = process.argv.indexOf("--port");
+  const cliPort = cliPortIdx !== -1 ? Number(process.argv[cliPortIdx + 1]) : NaN;
+  const envPort = Number(process.env.PORT);
+  const nginxPort = Number(process.env.NGINX_PORT);
+  const defaultAppPort = Number(process.env.DEFAULT_APP_PORT) || 3000;
+  const PORT =
+    Number.isFinite(cliPort) && cliPort > 0
+      ? cliPort
+      : !isProduction && Number.isFinite(nginxPort) && envPort === nginxPort
+        ? defaultAppPort
+        : Number.isFinite(envPort) && envPort > 0
+          ? envPort
+          : defaultAppPort;
+
   const lifecycle = new ServerLifecycleController("brokr-core-api");
 
   // Trust exactly 1 reverse proxy hop by default (Cloud Run Google Frontend) so req.ip cannot be spoofed via leftmost X-Forwarded-For
   const parsedTrustProxyHops = Number(process.env.TRUST_PROXY_HOPS ?? 1);
   app.set("trust proxy", Number.isFinite(parsedTrustProxyHops) && parsedTrustProxyHops >= 0 ? parsedTrustProxyHops : 1);
-
-  const isRunningBundledServer = import.meta.url.includes('/dist/') || (typeof process !== 'undefined' && process.argv[1] && process.argv[1].includes('/dist/'));
-  const isProduction = process.env.NODE_ENV === "production" || isRunningBundledServer;
 
   // Validate required environment configuration (fails fast in production if critical secrets are missing)
   assertProductionEnvironment();
@@ -854,14 +881,35 @@ async function startServer() {
     return `${finalProto}://${cleanHost}`;
   }
 
-  // Initialize Vite dev server instance early if in development mode so it is accessible to SSR routes
+  // Initialize Vite dev server asynchronously so port 3000 binds immediately without waiting on Vite/esbuild bootstrap
   let vite: any = null;
-  if (!isProduction) {
-    vite = await createViteServer({
-      server: { middlewareMode: true },
-      appType: "spa",
-    });
-  }
+  let viteInitPromise: Promise<any> | null = null;
+  const ensureVite = (): Promise<any> => {
+    if (isProduction) return Promise.resolve(null);
+    if (vite) return Promise.resolve(vite);
+    if (!viteInitPromise) {
+      const hmrDisabled = process.env.DISABLE_HMR === "true";
+      viteInitPromise = import("vite")
+        .then(({ createServer: createViteServer }) =>
+          createViteServer({
+            server: {
+              middlewareMode: true,
+              ...(hmrDisabled ? { hmr: false, ws: false } : {}),
+            },
+            appType: "spa",
+          })
+        )
+        .then((instance) => {
+          vite = instance;
+          return instance;
+        })
+        .catch((err) => {
+          viteInitPromise = null;
+          throw err;
+        });
+    }
+    return viteInitPromise;
+  };
 
   // Operational observability & latency telemetry
   app.use(mwObservability);
@@ -2783,13 +2831,16 @@ Returnează un JSON strict cu următoarele chei:
       let html = fs.readFileSync(indexInfo.path, 'utf8');
 
       // In dev mode, always use Vite's transformIndexHtml on root index.html for live module loading
-      if (!isProduction && vite) {
+      if (!isProduction) {
         try {
+          const viteServer = await ensureVite();
           const rootIndexPath = path.join(process.cwd(), 'index.html');
           if (fs.existsSync(rootIndexPath)) {
             html = fs.readFileSync(rootIndexPath, 'utf8');
           }
-          html = await vite.transformIndexHtml(req.originalUrl, html);
+          if (viteServer) {
+            html = await viteServer.transformIndexHtml(req.originalUrl, html);
+          }
         } catch (viteErr: any) {
           console.warn("[Server] vite.transformIndexHtml error:", viteErr.message);
         }
@@ -6234,8 +6285,16 @@ Returnează un JSON strict cu următoarele chei:
   }
 
   // In development, Vite handles on-the-fly compilation, module transformation, and SPA routing!
-  if (!isProduction && vite) {
-    app.use(vite.middlewares);
+  if (!isProduction) {
+    app.use(async (req, res, next) => {
+      try {
+        const viteServer = await ensureVite();
+        if (!viteServer) return next();
+        viteServer.middlewares(req, res, next);
+      } catch (err) {
+        next(err);
+      }
+    });
   } else if (distPath) {
     // In production, serve bundled static assets from dist (HTML stays no-cache, static files cached 1h)
     app.use(
@@ -6254,37 +6313,46 @@ Returnează un JSON strict cu următoarele chei:
     });
   }
 
-  try {
-    const syncSummary = await PersistentStoreService.hydrateFromFirestore([
-      "automation_configs",
-      "ai_configs",
-      "platform_settings",
-      "platform_audit_logs",
-      "tenant_memberships",
-      "subscription_plans",
-      "subscriptions",
-      "platform_cutover_config",
-      "preview_sessions",
-    ]);
-    if (syncSummary.hydratedDocs > 0 || syncSummary.seededRemoteDocs > 0) {
-      logger.info("Sincronizare Firestore la pornire finalizată", {
-        module: "server",
-        action: "firestore_startup_hydration",
-        ...syncSummary,
-      });
-    }
-  } catch (err) {
-    logger.warn("Sincronizarea Firestore la pornire a fost omisă", {
-      module: "server",
-      action: "firestore_startup_hydration",
-      reason: err instanceof Error ? err.message : String(err),
-    });
-  }
-
+  // Bind port immediately so dev server & Cloud Run readiness probes never time out
+  // waiting on Vite bootstrap or network hydration.
   const server = app.listen(PORT, "0.0.0.0", () => {
     lifecycle.markReady();
     console.log(`Server running on http://localhost:${PORT}`);
+    if (!isProduction) {
+      void ensureVite().catch((err) => {
+        console.error("[Server] Vite dev middleware initialization failed:", err);
+      });
+    }
   });
+
+  // Warm core Firestore collections concurrently in the background without blocking startup
+  void PersistentStoreService.hydrateFromFirestore([
+    "automation_configs",
+    "ai_configs",
+    "platform_settings",
+    "platform_audit_logs",
+    "tenant_memberships",
+    "subscription_plans",
+    "subscriptions",
+    "platform_cutover_config",
+    "preview_sessions",
+  ])
+    .then((syncSummary) => {
+      if (syncSummary.hydratedDocs > 0 || syncSummary.seededRemoteDocs > 0) {
+        logger.info("Sincronizare Firestore la pornire finalizată", {
+          module: "server",
+          action: "firestore_startup_hydration",
+          ...syncSummary,
+        });
+      }
+    })
+    .catch((err) => {
+      logger.warn("Sincronizarea Firestore la pornire a fost omisă", {
+        module: "server",
+        action: "firestore_startup_hydration",
+        reason: err instanceof Error ? err.message : String(err),
+      });
+    });
 
   // Setup WebSocket connections for AI phone call module
   setupWebSocket(server);
@@ -6315,12 +6383,14 @@ Returnează un JSON strict cu următoarele chei:
           }
         },
       },
-      ...(vite
+      ...(!isProduction
         ? [
             {
               name: "vite-dev-server",
               run: async () => {
-                await vite.close();
+                if (vite) {
+                  await vite.close();
+                }
               },
             },
           ]
@@ -6329,4 +6399,7 @@ Returnează un JSON strict cu următoarele chei:
   });
 }
 
-startServer();
+startServer().catch((err) => {
+  console.error("Fatal server startup error:", err);
+  process.exit(1);
+});

@@ -227,7 +227,7 @@ export class PersistentStoreService {
   private static quotaCooldownUntil = 0;
   private static lastQuotaLogAt = 0;
 
-  private static assertNotInQuotaCooldown(operation: string): void {
+  private static assertNotInQuotaCooldown(_operation: string): void {
     if (this.isTestMode()) return;
     if (Date.now() < this.quotaCooldownUntil) {
       throw new AppError({
@@ -1108,35 +1108,37 @@ export class PersistentStoreService {
     let hydratedCollections = 0;
     let hydratedDocs = 0;
 
-    for (const colName of collections) {
-      try {
-        const remoteEntries = await this.remoteListEntriesAtPath<Record<string, any>>(
-          colName,
-          300,
-          20,
-          { silentOnStatuses: [403] }
-        );
-        if (!store.collections[colName]) {
-          store.collections[colName] = {};
+    await Promise.allSettled(
+      collections.map(async (colName) => {
+        try {
+          const remoteEntries = await this.remoteListEntriesAtPath<Record<string, any>>(
+            colName,
+            300,
+            20,
+            { silentOnStatuses: [403] }
+          );
+          if (!store.collections[colName]) {
+            store.collections[colName] = {};
+          }
+          for (const { docId, data } of remoteEntries) {
+            if (!docId) continue;
+            store.collections[colName][docId] = data;
+            hydratedDocs++;
+          }
+          this.collectionHydratedAt.set(colName, Date.now());
+          this.collectionHydrateFailedUntil.delete(colName);
+          hydratedCollections++;
+        } catch (err) {
+          this.collectionHydrateFailedUntil.set(colName, Date.now() + 60_000);
+          logger.warn(`Firestore hydration skipped for ${colName}`, {
+            module: "persistent-store",
+            action: "hydrate_collection",
+            collection: colName,
+            reason: err instanceof Error ? err.message : String(err),
+          });
         }
-        for (const { docId, data } of remoteEntries) {
-          if (!docId) continue;
-          store.collections[colName][docId] = data;
-          hydratedDocs++;
-        }
-        this.collectionHydratedAt.set(colName, Date.now());
-        this.collectionHydrateFailedUntil.delete(colName);
-        hydratedCollections++;
-      } catch (err) {
-        this.collectionHydrateFailedUntil.set(colName, Date.now() + 60_000);
-        logger.warn(`Firestore hydration skipped for ${colName}`, {
-          module: "persistent-store",
-          action: "hydrate_collection",
-          collection: colName,
-          reason: err instanceof Error ? err.message : String(err),
-        });
-      }
-    }
+      })
+    );
 
     return { hydratedCollections, hydratedDocs, seededRemoteDocs: 0 };
   }

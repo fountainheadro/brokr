@@ -1,8 +1,7 @@
 import React from "react";
-import { Building2, Users, HardDrive, Cpu, ExternalLink } from "lucide-react";
+import { Building2, Users, HardDrive, Cpu, ChevronRight } from "lucide-react";
 import { AtmPlatformBadge, PlatformTenantStatus } from "../../atoms/platform/atm_platform-badge";
 import { AtmProgressBar } from "../../atoms/common/atm_progress-bar";
-import { designTokens } from "../../../../design/tokens";
 
 export interface OrgTenantStatusCardProps {
   agencyName: string;
@@ -19,7 +18,11 @@ export interface OrgTenantStatusCardProps {
   className?: string;
 }
 
-export const OrgTenantStatusCard: React.FC<OrgTenantStatusCardProps> = ({
+/**
+ * Platform-level tenant status card summarizing active agents, AI tokens,
+ * and document storage quotas in the LeadCard structural aesthetic.
+ */
+export const OrgTenantStatusCard: React.FC<OrgTenantStatusCardProps> = React.memo(({
   agencyName,
   subdomain,
   status,
@@ -35,39 +38,40 @@ export const OrgTenantStatusCard: React.FC<OrgTenantStatusCardProps> = ({
 }) => {
   return (
     <div
-      className={`bg-white border border-gray-200 p-4 shadow-2xs hover:border-indigo-300 transition-all ${className}`}
-      style={{ borderRadius: designTokens.radius.card }}
+      className={`bg-white rounded-xl border border-gray-200 hover:border-[#BE9662]/50 hover:shadow-md transition-all group flex flex-col overflow-hidden shadow-xs ${className}`}
     >
-      {/* Header */}
-      <div className="flex items-start justify-between gap-4 pb-3 border-b border-gray-100">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center shrink-0">
-            <Building2 size={16} />
+      {/* Top Meta Header Bar (LeadCard pattern) */}
+      <div className="px-4 py-3 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-7 h-7 rounded-md bg-[#051D35] text-[#BE9662] flex items-center justify-center shrink-0">
+            <Building2 size={14} />
           </div>
           <div className="min-w-0">
-            <h4 className="font-title text-xs font-semibold text-gray-900 truncate tracking-tight">{agencyName}</h4>
-            <p className="text-[10px] text-gray-400 font-mono font-normal truncate">{subdomain}.ourcrm.com</p>
+            <h4 className="font-title text-[13px] font-semibold text-gray-900 group-hover:text-[#051D35] truncate tracking-tight">
+              {agencyName}
+            </h4>
+            <p className="text-[11px] text-gray-500 truncate">{subdomain}.ourcrm.com</p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
-          <span className="text-[10px] font-normal text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-1 rounded">
+        <div className="flex items-center gap-1.5 shrink-0">
+          <span className="font-title text-[11px] font-normal text-[#051D35] bg-[#BE9662]/15 border border-[#BE9662]/30 px-2 py-0.5 leading-snug rounded">
             {planName}
           </span>
           <AtmPlatformBadge status={status} />
         </div>
       </div>
 
-      {/* Quotas & Usage Metrics */}
-      <div className="py-3 space-y-3 text-xs">
+      {/* Quotas & Usage Metrics Body */}
+      <div className="p-4 flex-1 flex flex-col gap-3 bg-white text-xs">
         {/* Agents */}
         <div>
           <div className="flex items-center justify-between text-[11px] mb-1 text-gray-600">
-            <span className="flex items-center gap-1 font-semibold">
-              <Users size={12} className="text-gray-400" />
+            <span className="flex items-center gap-1.5 font-medium">
+              <Users size={12} className="text-[#BE9662]" />
               <span>Agenți activi</span>
             </span>
-            <span className="font-mono font-normal">
+            <span className="tabular-nums font-medium text-[#051D35]">
               {agentsCount} / {maxAgents}
             </span>
           </div>
@@ -77,11 +81,11 @@ export const OrgTenantStatusCard: React.FC<OrgTenantStatusCardProps> = ({
         {/* AI Tokens */}
         <div>
           <div className="flex items-center justify-between text-[11px] mb-1 text-gray-600">
-            <span className="flex items-center gap-1 font-semibold">
-              <Cpu size={12} className="text-gray-400" />
+            <span className="flex items-center gap-1.5 font-medium">
+              <Cpu size={12} className="text-[#BE9662]" />
               <span>Tokeni AI lunari</span>
             </span>
-            <span className="font-mono font-normal">
+            <span className="tabular-nums font-medium text-[#051D35]">
               {Math.round(aiTokensUsed / 1000)}k / {Math.round(aiTokensLimit / 1000)}k
             </span>
           </div>
@@ -89,18 +93,18 @@ export const OrgTenantStatusCard: React.FC<OrgTenantStatusCardProps> = ({
             value={aiTokensUsed}
             max={aiTokensLimit}
             size="sm"
-            variant={aiTokensUsed / aiTokensLimit > 0.85 ? "danger" : "accent"}
+            variant={aiTokensLimit > 0 && aiTokensUsed / aiTokensLimit > 0.85 ? "danger" : "accent"}
           />
         </div>
 
         {/* Storage */}
         <div>
           <div className="flex items-center justify-between text-[11px] mb-1 text-gray-600">
-            <span className="flex items-center gap-1 font-semibold">
-              <HardDrive size={12} className="text-gray-400" />
+            <span className="flex items-center gap-1.5 font-medium">
+              <HardDrive size={12} className="text-[#BE9662]" />
               <span>Stocare documente</span>
             </span>
-            <span className="font-mono font-normal">
+            <span className="tabular-nums font-medium text-[#051D35]">
               {storageMbUsed} MB / {storageMbLimit} MB
             </span>
           </div>
@@ -108,19 +112,22 @@ export const OrgTenantStatusCard: React.FC<OrgTenantStatusCardProps> = ({
         </div>
       </div>
 
-      {/* Footer Action */}
+      {/* Footer Action Bar (LeadCard pattern) */}
       {onManageClick && (
-        <div className="pt-3 border-t border-gray-100 flex justify-end">
+        <div className="px-4 py-2 bg-gray-50/70 border-t border-gray-100 flex items-center justify-between gap-2 text-[11px]">
+          <span className="text-gray-400">Tenant activ</span>
           <button
             type="button"
             onClick={onManageClick}
-            className="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 transition-colors cursor-pointer"
+            className="text-[11px] font-semibold text-[#051D35] hover:text-[#BE9662] flex items-center gap-1 transition-colors cursor-pointer"
           >
             <span>Gestionează agenția</span>
-            <ExternalLink size={11} />
+            <ChevronRight size={13} className="text-[#BE9662]" />
           </button>
         </div>
       )}
     </div>
   );
-};
+});
+
+OrgTenantStatusCard.displayName = "OrgTenantStatusCard";

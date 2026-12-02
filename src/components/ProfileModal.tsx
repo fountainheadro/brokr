@@ -7,6 +7,11 @@ import {
   CheckCircle2, 
 } from "lucide-react";
 import { auth } from "../lib/firebase";
+import { useTenantContext } from "../core/tenancy/ctx_tenant";
+import {
+  formatIsoDateRo,
+  resolveSyncedCurrentUserProfile,
+} from "../utils/userProfileSync";
 
 interface ProfileModalProps {
   isOpen: boolean;
@@ -15,17 +20,33 @@ interface ProfileModalProps {
 }
 
 export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onOpenStats }) => {
+  const { tenant, membership, tenantContext } = useTenantContext();
+
   if (!isOpen) return null;
 
   const currentUser = auth.currentUser;
-  const userName = currentUser?.displayName || (currentUser?.email ? currentUser.email.split('@')[0] : 'Alexandru Radu');
-  const userEmail = currentUser?.email || 'alexandru.radu@brokr.ro';
-  const userPhoto = currentUser?.photoURL;
-  const userRole = 'Broker Principal';
-  const agencyName = 'Agenția brokr';
-  const creationTime = currentUser?.metadata?.creationTime 
-    ? new Date(currentUser.metadata.creationTime).toLocaleDateString('ro-RO', { year: 'numeric', month: 'long', day: 'numeric' })
-    : 'Octombrie 2024';
+  const syncedProfile = resolveSyncedCurrentUserProfile({
+    user: currentUser,
+    tenantContext,
+    membership,
+    tenant,
+  });
+  const userName = syncedProfile.fullName;
+  const userEmail = syncedProfile.email;
+  const userPhone = syncedProfile.phone || "Nespecificat";
+  const userPhoto = syncedProfile.photoURL;
+  const userRole = syncedProfile.roleLabel;
+  const agencyName = syncedProfile.agencyName;
+  const startDateDisplay = syncedProfile.startDate
+    ? formatIsoDateRo(syncedProfile.startDate)
+    : currentUser?.metadata?.creationTime
+      ? new Date(currentUser.metadata.creationTime).toLocaleDateString("ro-RO", {
+          year: "numeric",
+          month: "long",
+          day: "numeric",
+        })
+      : "—";
+  const endDateDisplay = syncedProfile.endDate ? formatIsoDateRo(syncedProfile.endDate) : "";
 
   const handleLogout = async () => {
     try {
@@ -113,8 +134,8 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onO
               <h4 className="font-title text-[11px] font-semibold text-gray-400 uppercase tracking-wider">Date Profesionale</h4>
               <div className="grid grid-cols-2 gap-4">
                 <div className="flex flex-col min-w-0">
-                  <span className="text-[11px] text-gray-500 font-semibold mb-1">Nivel Acces</span>
-                  <div className="text-[13px] font-normal text-gray-900">Administrator / Senior</div>
+                  <span className="text-[11px] text-gray-500 font-semibold mb-1">Rol / Nivel Acces</span>
+                  <div className="text-[13px] font-normal text-gray-900">{userRole}</div>
                 </div>
 
                 <div className="flex flex-col min-w-0">
@@ -124,13 +145,20 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onO
 
                 <div className="flex flex-col min-w-0">
                   <span className="text-[11px] text-gray-500 font-semibold mb-1">Telefon Contact</span>
-                  <div className="text-[13px] font-normal text-gray-900 tabular-nums">0722 000 000</div>
+                  <div className="text-[13px] font-normal text-gray-900 tabular-nums">{userPhone}</div>
                 </div>
 
                 <div className="flex flex-col min-w-0">
-                  <span className="text-[11px] text-gray-500 font-semibold mb-1">Membru Din</span>
-                  <div className="text-[13px] font-normal text-gray-900">{creationTime}</div>
+                  <span className="text-[11px] text-gray-500 font-semibold mb-1">Data Început</span>
+                  <div className="text-[13px] font-normal text-gray-900">{startDateDisplay}</div>
                 </div>
+
+                {endDateDisplay && (
+                  <div className="flex flex-col min-w-0 col-span-2">
+                    <span className="text-[11px] text-gray-500 font-semibold mb-1">Data Încetare</span>
+                    <div className="text-[13px] font-normal text-amber-700 tabular-nums">{endDateDisplay}</div>
+                  </div>
+                )}
               </div>
             </div>
 

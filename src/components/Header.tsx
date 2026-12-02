@@ -9,6 +9,7 @@ import {
   Users, 
   UserCheck, 
   Inbox, 
+  ClipboardList,
   FileText, 
   Compass, 
   Clock,
@@ -19,8 +20,10 @@ import {
   leadsService,
   Lead,
   isClientLeadRecord,
+  isCerereRecord,
   isPropertyRecord,
   getLeadCategory,
+  getCerereCategory,
   getPropertyStage,
 } from "../services/leadsService";
 import { contactsService, Contact } from "../services/contactsService";
@@ -30,6 +33,8 @@ import { activityService, Activity } from "../services/activityService";
 import { Tour } from "../services/tourService";
 import { auth } from "../lib/firebase";
 import { onAuthStateChanged } from "firebase/auth";
+import { useTenantContext } from "../core/tenancy/ctx_tenant";
+import { resolveSyncedCurrentUserProfile } from "../utils/userProfileSync";
 
 // Lazy-loaded header overlays to reduce initial CRM shell bundle weight
 const AICallModal = lazyWithRetry(() =>
@@ -89,8 +94,9 @@ export const Header: React.FC<HeaderProps> = ({
   const navigate = useNavigate();
   const location = useLocation();
 
-  // User Profile state
+  // User Profile state (synced with Agency Admin -> Echipă & Roluri)
   const [currentUser, setCurrentUser] = useState<any>(auth.currentUser);
+  const { tenant, membership, tenantContext } = useTenantContext();
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (u) => {
@@ -99,9 +105,15 @@ export const Header: React.FC<HeaderProps> = ({
     return () => unsub();
   }, []);
 
-  const userName = currentUser?.displayName || (currentUser?.email ? currentUser.email.split('@')[0] : 'Alexandru Radu');
-  const userRole = 'Broker Principal';
-  const userPhoto = currentUser?.photoURL;
+  const syncedProfile = resolveSyncedCurrentUserProfile({
+    user: currentUser,
+    tenantContext,
+    membership,
+    tenant,
+  });
+  const userName = syncedProfile.fullName;
+  const userRole = syncedProfile.roleLabel;
+  const userPhoto = syncedProfile.photoURL;
 
   // Profile Drawer and Modals state (with first-open readiness flags for lazy chunks)
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
@@ -202,10 +214,11 @@ export const Header: React.FC<HeaderProps> = ({
     };
   }, []);
 
-  // Compute search results categorized into: Proprietăți, Lead-uri, Contacte, Personal, Documente, Activități
+  // Compute search results categorized into: Proprietăți, Lead-uri, Cereri, Contacte, Personal, Documente, Activități
   const { 
     matchedProperties = [], 
     matchedLeads = [],
+    matchedCereri = [],
     matchedContacts = [], 
     matchedPersonal = [], 
     matchedDocuments = [], 
@@ -217,6 +230,7 @@ export const Header: React.FC<HeaderProps> = ({
       return { 
         matchedProperties: [], 
         matchedLeads: [],
+        matchedCereri: [],
         matchedContacts: [], 
         matchedPersonal: [], 
         matchedDocuments: [], 
@@ -232,6 +246,20 @@ export const Header: React.FC<HeaderProps> = ({
     // 1. Lead-uri (Închiriere / Cumpărare)
     const leadsList = allLeads.filter(l => {
       if (!isClientLeadRecord(l)) return false;
+
+      const titleMatch = (l.title || "").toLowerCase().includes(q);
+      const zoneMatch = (l.zone || "").toLowerCase().includes(q);
+      const priceMatch = (l.price || "").toLowerCase().includes(q);
+      const nameMatch = (l.ownerName || "").toLowerCase().includes(q);
+      const phoneMatch = (l.ownerPhone || "").toLowerCase().includes(q);
+      const idMatch = (l.propertyId || l.id || "").toLowerCase().includes(q);
+      const catMatch = (l.categoria || "").toLowerCase().includes(q);
+      return titleMatch || zoneMatch || priceMatch || nameMatch || phoneMatch || idMatch || catMatch;
+    }).slice(0, 5);
+
+    // 1b. Cereri (Închiriere / Vânzare)
+    const cereriList = allLeads.filter(l => {
+      if (!isCerereRecord(l)) return false;
 
       const titleMatch = (l.title || "").toLowerCase().includes(q);
       const zoneMatch = (l.zone || "").toLowerCase().includes(q);
@@ -307,11 +335,12 @@ export const Header: React.FC<HeaderProps> = ({
     return {
       matchedProperties: properties,
       matchedLeads: leadsList,
+      matchedCereri: cereriList,
       matchedContacts: contacts,
       matchedPersonal: personal,
       matchedDocuments: documents,
       matchedActivities: activities,
-      totalResults: properties.length + leadsList.length + contacts.length + personal.length + documents.length + activities.length
+      totalResults: properties.length + leadsList.length + cereriList.length + contacts.length + personal.length + documents.length + activities.length
     };
   }, [allLeads, allContacts, allPersonal, allDocuments, allActivities, localQuery]);
 
@@ -324,11 +353,15 @@ export const Header: React.FC<HeaderProps> = ({
     });
   }, [recentSearches, localQuery]);
 
-  const handleSelectProperty = (lead: Lead, kindOverride?: "property" | "lead") => {
-    const inferredKind: "property" | "lead" =
-      kindOverride || (isPropertyRecord(lead) ? "property" : "lead");
+  const handleSelectProperty = (lead: Lead, kindOverride?: "property" | "lead" | "cerere") => {
+    const inferredKind: "property" | "lead" | "cerere" =
+      kindOverride || (isCerereRecord(lead) ? "cerere" : isPropertyRecord(lead) ? "property" : "lead");
     const defaultTitle =
-      inferredKind === "lead" ? "Lead fără titlu" : "Proprietate fără titlu";
+      inferredKind === "cerere"
+        ? "Cerere fără titlu"
+        : inferredKind === "lead"
+          ? "Lead fără titlu"
+          : "Proprietate fără titlu";
     const label = lead.title?.trim() || defaultTitle;
     const subtitle = [lead.zone || "Zonă nespecificată", lead.price || ""].filter(Boolean).join(" • ");
 
@@ -440,7 +473,7 @@ export const Header: React.FC<HeaderProps> = ({
     }
 
     if (entry.entityId) {
-      if (entry.kind === "property" || entry.kind === "lead") {
+      if (entry.kind === "property" || entry.kind === "lead" || entry.kind === "cerere") {
         const found = allLeads.find((l) => l.id === entry.entityId);
         if (found) {
           handleSelectProperty(found, entry.kind);
@@ -484,6 +517,8 @@ export const Header: React.FC<HeaderProps> = ({
     switch (kind) {
       case "lead":
         return "Lead";
+      case "cerere":
+        return "Cerere";
       case "property":
         return "Proprietate";
       case "contact":
@@ -527,7 +562,7 @@ export const Header: React.FC<HeaderProps> = ({
                 setIsSearchOpen(false);
               }
             }}
-            placeholder="Caută proprietati, lead-uri, contacte, personal, documente sau vizionări..."
+            placeholder="Caută proprietati, lead-uri, cereri, contacte, personal, documente sau vizionări..."
             className="w-full h-full pl-11 pr-10 text-xs leading-[48px] text-gray-900 placeholder:text-gray-400 bg-transparent border-0 focus:outline-none focus:ring-0 font-sans cursor-text"
           />
           {localQuery && (
@@ -719,6 +754,51 @@ export const Header: React.FC<HeaderProps> = ({
                             </div>
                             <span className="text-[10px] font-normal px-2 py-1 rounded border border-emerald-200 bg-emerald-50 text-emerald-700 shrink-0">
                               {getLeadCategory(lead) === "Inchiriere" ? "Închiriere" : "Cumpărare"}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* 2b. Cereri (#RR... / #RB...) */}
+                  {matchedCereri.length > 0 && (
+                    <div>
+                      <div className="px-4 py-2 bg-emerald-50/50 text-[10px] font-semibold uppercase tracking-wider text-emerald-800 border-b border-emerald-100/60 flex items-center justify-between">
+                        <span className="flex items-center gap-2">
+                          <ClipboardList size={12} className="text-emerald-600" />
+                          Cereri ({matchedCereri.length})
+                        </span>
+                      </div>
+                      <div className="divide-y divide-gray-50">
+                        {matchedCereri.map((cerere) => (
+                          <div
+                            key={cerere.id}
+                            onClick={() => handleSelectProperty(cerere, "cerere")}
+                            className="w-full px-4 py-2 flex items-center justify-between hover:bg-emerald-50/30 transition-colors cursor-pointer text-left select-none"
+                          >
+                            <div className="flex items-center gap-3 min-w-0 pr-3">
+                              <div className="w-7 h-7 rounded-md bg-emerald-100/60 border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0">
+                                <ClipboardList size={14} />
+                              </div>
+                              <div className="min-w-0">
+                                <div className="text-xs font-semibold text-gray-900 truncate flex items-center gap-2">
+                                  <span className="truncate">{cerere.title || "Cerere fără titlu"}</span>
+                                  {cerere.propertyId && (
+                                    <span className="text-[10px] font-sans font-normal tabular-nums px-1 py-0 rounded bg-emerald-100 text-emerald-800 border border-emerald-200 shrink-0">
+                                      #{cerere.propertyId}
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="text-[11px] text-gray-500 font-normal truncate flex items-center gap-2 mt-1">
+                                  <span>{cerere.zone || "Zonă nespecificată"}</span>
+                                  <span>•</span>
+                                  <span>{cerere.price}</span>
+                                </div>
+                              </div>
+                            </div>
+                            <span className="text-[10px] font-normal px-2 py-1 rounded border border-emerald-200 bg-emerald-50 text-emerald-700 shrink-0">
+                              {getCerereCategory(cerere) === "Inchiriere" ? "Închiriere" : "Vânzare"}
                             </span>
                           </div>
                         ))}

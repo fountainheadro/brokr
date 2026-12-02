@@ -37,6 +37,7 @@ import { ContractPdfPreview } from "../../components/contracts/ContractPdfPrevie
 import { ContractWysiwygEditor } from "../../components/contracts/ContractWysiwygEditor";
 import {
   CONTRACT_DOCUMENT_TYPES,
+  detectTemplatePersonsConfig,
   extractVariablesFromBlocks,
   formatSignaturePlaceholder,
   getRequiredSignerSlotsFromTemplate,
@@ -100,7 +101,7 @@ const SELECT_CLASS =
   "w-full h-9 pl-3 pr-8 rounded-lg border border-gray-200 bg-gray-50 text-xs text-gray-900 focus:bg-white focus:outline-none focus:border-[#BE9662] appearance-none transition-colors cursor-pointer";
 
 export const PgAgencyAdminContracts: React.FC = () => {
-  const { tenant } = useTenantContext();
+  const { tenant, membership, tenantContext } = useTenantContext();
   const { user } = useAuth();
 
   const [templates, setTemplates] = useState<ContractTemplate[]>([]);
@@ -353,27 +354,21 @@ export const PgAgencyAdminContracts: React.FC = () => {
     setPdfBase64(null);
     setPdfDirty(true);
 
-    const usedSlots = getRequiredSignerSlotsFromTemplate(nextBlocks, tpl.signatureFields);
-    setEnabledSigners(usedSlots);
-    setActiveSignerSlot(1);
-
-    const nextLabels = { ...DEFAULT_SIGNER_LABELS };
-    for (const f of tpl.signatureFields || []) {
-      if (f.label) nextLabels[f.signerIndex] = f.label;
-    }
-    setSignerLabels(nextLabels);
-
-    const nextPersonTypes = { ...DEFAULT_PERSON_TYPES };
-    if (tpl.signerPersonTypes) {
-      for (const slot of [1, 2, 3, 4, 5] as SignerSlotIndex[]) {
-        const pt = tpl.signerPersonTypes[slot];
-        if (pt === "fizica" || pt === "juridica") {
-          nextPersonTypes[slot] = pt;
-        }
-      }
-    }
-    setSignerPersonTypes(nextPersonTypes);
-    setSigner1IsCurrentAgent(Boolean(tpl.signer1IsCurrentAgent));
+    const detected = detectTemplatePersonsConfig(
+      {
+        blocks: nextBlocks,
+        signatureFields: tpl.signatureFields || [],
+        signerPersonTypes: tpl.signerPersonTypes,
+        signerLabels: tpl.signerLabels,
+        signer1IsCurrentAgent: tpl.signer1IsCurrentAgent,
+      },
+      DEFAULT_SIGNER_LABELS
+    );
+    setEnabledSigners(detected.enabledSigners);
+    setActiveSignerSlot(detected.enabledSigners[0] || 1);
+    setSignerLabels(detected.signerLabels);
+    setSignerPersonTypes(detected.signerPersonTypes);
+    setSigner1IsCurrentAgent(detected.signer1IsCurrentAgent);
     wizardTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
@@ -410,6 +405,23 @@ export const PgAgencyAdminContracts: React.FC = () => {
           pageNumber: Math.min(f.pageNumber, parsed.pageCount),
         }))
       );
+      const detectedFromDocx = detectTemplatePersonsConfig(
+        {
+          blocks: parsed.blocks,
+          signatureFields,
+          signerPersonTypes,
+          signerLabels,
+          signer1IsCurrentAgent,
+        },
+        DEFAULT_SIGNER_LABELS
+      );
+      const mergedSlots = Array.from(
+        new Set<SignerSlotIndex>([...enabledSigners, ...detectedFromDocx.enabledSigners])
+      ).sort((a, b) => a - b);
+      setEnabledSigners(mergedSlots);
+      setSigner1IsCurrentAgent(detectedFromDocx.signer1IsCurrentAgent);
+      setSignerPersonTypes(detectedFromDocx.signerPersonTypes);
+      setSignerLabels(detectedFromDocx.signerLabels);
       toast.success(
         `Document încărcat (${parsed.pageCount} ${parsed.pageCount === 1 ? "pagină" : "pagini"}).`
       );
@@ -459,9 +471,9 @@ export const PgAgencyAdminContracts: React.FC = () => {
     setSigner1IsCurrentAgent(checked);
     setSignerLabels((prev) => {
       if (checked && (!prev[1] || prev[1] === DEFAULT_SIGNER_LABELS[1])) {
-        return { ...prev, 1: "Agent imobiliar" };
+        return { ...prev, 1: "Agent" };
       }
-      if (!checked && prev[1] === "Agent imobiliar") {
+      if (!checked && (prev[1] === "Agent" || prev[1] === "Agent imobiliar")) {
         return { ...prev, 1: DEFAULT_SIGNER_LABELS[1] };
       }
       return prev;
@@ -534,8 +546,13 @@ export const PgAgencyAdminContracts: React.FC = () => {
       }
 
       const persistedPersonTypes: Record<number, ContractPersonType> = {};
+      const persistedSignerLabels: Record<number, string> = {};
       for (const slot of enabledSigners) {
         persistedPersonTypes[slot] = signerPersonTypes[slot] || "fizica";
+        const lbl = signerLabels[slot]?.trim();
+        if (lbl) {
+          persistedSignerLabels[slot] = lbl;
+        }
       }
 
       const trimmedName = name.trim();
@@ -547,9 +564,16 @@ export const PgAgencyAdminContracts: React.FC = () => {
         detectedVariables,
         signatureFields,
         signerPersonTypes: persistedPersonTypes,
+        signerLabels: persistedSignerLabels,
         signer1IsCurrentAgent,
         pageCount: finalPageCount,
-        createdBy: user?.displayName || user?.email || "Administrator",
+        createdBy:
+          membership?.name ||
+          tenantContext?.userName ||
+          user?.displayName ||
+          tenantContext?.userEmail ||
+          user?.email ||
+          "Administrator",
       };
 
       const wasUpdate = Boolean(editingTemplateId);

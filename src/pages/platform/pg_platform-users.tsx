@@ -36,24 +36,26 @@ export const PgPlatformUsers: React.FC = () => {
     <CmpPlatformLayout title="Administratori Platformă">
       <div className="space-y-4">
         {/* Role Separation Notice */}
-        <div className="bg-indigo-50/70 border border-indigo-200 rounded-lg p-4 text-xs text-indigo-900 flex items-start gap-3">
-          <Info size={16} className="text-indigo-600 shrink-0 mt-1" />
+        <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-xs text-xs text-gray-700 flex items-start gap-3">
+          <div className="w-7 h-7 rounded-md bg-[#BE9662]/15 border border-[#BE9662]/30 text-[#BE9662] flex items-center justify-center shrink-0 mt-0.5">
+            <Info size={14} />
+          </div>
           <div className="leading-relaxed">
-            <span className="font-semibold">Separare Arhitecturală a Rolurilor:</span> Această pagină gestionează exclusiv{" "}
-            <strong className="font-semibold">Administratorii de Platformă (Super Admin)</strong> care au autoritate globală pe infrastructură.
+            <span className="font-semibold text-[#051D35]">Separare Arhitecturală a Rolurilor:</span> Această pagină gestionează exclusiv{" "}
+            <strong className="font-semibold text-[#051D35]">Administratorii de Platformă (Super Admin)</strong> care au autoritate globală pe infrastructură.
             Utilizatorii, brokerii și agenții independenți ai agențiilor imobiliare sunt izolați și gestionați în cadrul
             fiecărei agenții (vezi secțiunea <em>Agenții Înregistrate</em>). Rolurile de agenție nu au acces la nivel de platformă.
           </div>
         </div>
 
         {/* Admins Table */}
-        <div className="bg-white border border-gray-200 rounded-lg overflow-x-auto shadow-2xs">
+        <div className="bg-white border border-gray-200 rounded-xl overflow-x-auto shadow-xs">
           <table className="w-full table-auto text-left text-xs">
-            <thead className="bg-gray-50 border-b border-gray-200 text-gray-500 font-semibold uppercase tracking-wider text-[10px]">
+            <thead className="bg-gray-50/80 border-b border-gray-200 text-gray-500 font-semibold text-[11px]">
               <tr>
                 <th className="py-3 px-4 font-semibold">Administrator</th>
                 <th className="py-3 px-4 font-semibold">Email</th>
-                <th className="py-3 px-4 font-semibold whitespace-nowrap w-[1%]">Rol Platformă</th>
+                <th className="py-3 px-4 font-semibold whitespace-nowrap w-[1%]">Rol platformă</th>
                 <th className="py-3 px-4 font-semibold whitespace-nowrap w-[1%]">Status</th>
                 <th className="py-3 px-4 font-semibold whitespace-nowrap w-[1%]">Creat la</th>
               </tr>
@@ -82,10 +84,10 @@ export const PgPlatformUsers: React.FC = () => {
                 getItemKey={(adm) => adm.id}
                 className="divide-y divide-gray-100 text-gray-700"
                 renderRow={(adm, _idx, rowRef) => (
-                  <tr ref={rowRef} className="hover:bg-gray-50/50">
-                    <td className="py-3 px-4 font-normal text-gray-900">
-                      <div className="flex items-center gap-2 max-w-[240px]" title={adm.name}>
-                        <div className="w-7 h-7 rounded bg-indigo-100 text-indigo-800 flex items-center justify-center font-semibold text-xs shrink-0">
+                  <tr ref={rowRef} className="hover:bg-gray-50/70 transition-colors group">
+                    <td className="py-3 px-4 font-semibold text-[#051D35]">
+                      <div className="flex items-center gap-2.5 max-w-[240px]" title={adm.name}>
+                        <div className="w-7 h-7 rounded-md bg-[#051D35] text-[#BE9662] flex items-center justify-center font-semibold text-xs shrink-0">
                           <ShieldCheck size={14} />
                         </div>
                         <span className="table-cell-clamp">{adm.name}</span>
@@ -97,13 +99,13 @@ export const PgPlatformUsers: React.FC = () => {
                       </div>
                     </td>
                     <td className="py-3 px-4 whitespace-nowrap w-[1%]">
-                      <span className="px-2 py-1 leading-none rounded text-[10px] font-normal bg-indigo-50 border border-indigo-200 text-indigo-700 uppercase font-sans">
+                      <span className="px-2 py-0.5 leading-snug rounded text-[10px] font-semibold bg-[#BE9662]/15 border border-[#BE9662]/30 text-[#051D35] uppercase font-sans">
                         {adm.role.replace(/_/g, " ")}
                       </span>
                     </td>
                     <td className="py-3 px-4 whitespace-nowrap w-[1%]">
                       <span
-                        className={`px-2 py-1 leading-none rounded text-[10px] font-normal ${
+                        className={`px-2 py-0.5 leading-snug rounded text-[11px] font-medium ${
                           adm.isActive
                             ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                             : "bg-red-50 text-red-700 border border-red-200"

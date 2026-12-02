@@ -456,6 +456,24 @@ export const PublicContractSignPage: React.FC = () => {
         ...(hasStep1 ? { fieldValues } : {}),
       });
       setSignedResult(res);
+      try {
+        const pingPayload = {
+          type: "contract-signed",
+          contractCode: res.contractCode,
+          contractStatus: res.contractStatus,
+          at: Date.now(),
+        };
+        if (typeof BroadcastChannel !== "undefined") {
+          const ch = new BroadcastChannel("brokr_contracts_status_sync");
+          ch.postMessage(pingPayload);
+          ch.close();
+        }
+        if (typeof localStorage !== "undefined") {
+          localStorage.setItem("brokr_contract_signed_ping", JSON.stringify(pingPayload));
+        }
+      } catch {
+        // Ignore cross-context storage restrictions
+      }
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err: any) {
       setSubmitError(err?.message || "A apărut o eroare la salvarea semnăturii.");

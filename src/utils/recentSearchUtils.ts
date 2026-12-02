@@ -1,8 +1,9 @@
-export type RecentSearchScope = "global" | "Lead-uri" | "Proprietati" | "Contacte";
+export type RecentSearchScope = "global" | "Lead-uri" | "Cereri" | "Proprietati" | "Contacte";
 
 export type RecentSearchEntityType =
   | "text"
   | "lead"
+  | "cerere"
   | "property"
   | "contact"
   | "personal"

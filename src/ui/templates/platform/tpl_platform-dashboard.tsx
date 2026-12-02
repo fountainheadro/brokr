@@ -11,6 +11,7 @@ export interface TplPlatformDashboardProps {
   userMenu?: React.ReactNode;
   searchValue?: string;
   onSearchChange?: (val: string) => void;
+  onBrandClick?: () => void;
   className?: string;
 }
 
@@ -23,18 +24,38 @@ export const TplPlatformDashboard: React.FC<TplPlatformDashboardProps> = ({
   userMenu,
   searchValue,
   onSearchChange,
+  onBrandClick,
   className = "",
 }) => {
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = React.useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = React.useState(() => {
+    try {
+      return localStorage.getItem("brokr_platform_sidebar_collapsed") === "true";
+    } catch {
+      return false;
+    }
+  });
+
+  const handleToggleCollapse = () => {
+    setIsSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("brokr_platform_sidebar_collapsed", String(next));
+      } catch {
+        // Ignore storage restrictions
+      }
+      return next;
+    });
+  };
 
   return (
     <div className={`w-screen h-screen flex bg-gray-50 overflow-hidden font-sans ${className}`}>
       {/* Sidebar */}
       <OrgNavigationSidebar
-        agencyName="OurCRM Platform"
+        agencyName="brokr."
         groups={navGroups}
         isCollapsed={isSidebarCollapsed}
-        onToggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+        onToggleCollapse={handleToggleCollapse}
+        onBrandClick={onBrandClick}
       />
 
       {/* Main Content Area */}
@@ -47,7 +68,7 @@ export const TplPlatformDashboard: React.FC<TplPlatformDashboardProps> = ({
         />
         {subHeader}
 
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 custom-scrollbar">
+        <main className="flex-1 overflow-y-auto p-6 space-y-5 custom-scrollbar bg-gray-50">
           {metricsSlot && (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {metricsSlot}

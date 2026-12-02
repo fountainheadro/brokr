@@ -89,23 +89,16 @@ function addUnique(target: string[], value?: string | null): void {
 
 export function resolveCurrentAgentIdentity(params: {
   user?: { uid?: string | null; email?: string | null; displayName?: string | null } | null;
-  tenantContext?: { userId?: string; userEmail?: string } | null;
+  tenantContext?: { userId?: string; userEmail?: string; userName?: string } | null;
   agencyMembers?: AgencyMemberSummary[];
   personal?: PersonalMember[];
 }): CurrentAgentIdentity {
   const { user, tenantContext, agencyMembers = [], personal = [] } = params;
   const uid = String(user?.uid || tenantContext?.userId || "").trim();
-  const email = normalizeAgentEmail(user?.email || tenantContext?.userEmail);
+  const email = normalizeAgentEmail(tenantContext?.userEmail || user?.email);
+  const contextDisplayName = cleanAgentDisplayName(tenantContext?.userName);
   const authDisplayName = cleanAgentDisplayName(user?.displayName);
-  const authNormName = normalizeAgentName(authDisplayName);
-
-  const personalMatch = personal.find((m) => {
-    const mEmail = normalizeAgentEmail(m.email);
-    if (email && mEmail && mEmail === email) return true;
-    const mNorm = normalizeAgentName(m.name);
-    if (authNormName && mNorm && mNorm === authNormName) return true;
-    return false;
-  });
+  const authNormName = normalizeAgentName(contextDisplayName || authDisplayName);
 
   const memberMatch = agencyMembers.find((m) => {
     const mEmail = normalizeAgentEmail(m.email);
@@ -115,10 +108,19 @@ export function resolveCurrentAgentIdentity(params: {
     return false;
   });
 
+  const personalMatch = personal.find((m) => {
+    const mEmail = normalizeAgentEmail(m.email);
+    if (email && mEmail && mEmail === email) return true;
+    const mNorm = normalizeAgentName(m.name);
+    if (authNormName && mNorm && mNorm === authNormName) return true;
+    return false;
+  });
+
   const name =
+    cleanAgentDisplayName(memberMatch?.name) ||
+    contextDisplayName ||
     cleanAgentDisplayName(personalMatch?.name) ||
     authDisplayName ||
-    cleanAgentDisplayName(memberMatch?.name) ||
     formatEmailToDisplayName(email) ||
     "Agent curent";
 

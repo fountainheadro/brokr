@@ -48,8 +48,8 @@ const LOCAL_STATUS_LABELS: Record<string, string> = {
   Arhivate: "Arhivate",
   Arhiva: "Arhivate",
   Nou: "Noi",
-  Calificat: "Calificate",
   InLucru: "În lucru",
+  Calificat: "Calificate",
   Convertit: "Convertite",
   Pierdut: "Pierdute",
   Inactiv: "Inactive",
@@ -61,6 +61,7 @@ const LOCAL_STATUS_LABELS: Record<string, string> = {
 
 function getPagePlaceholder(pageContext: PropertyFilterPageContext): string {
   if (pageContext === "Lead-uri") return "Caută lead-uri (client, telefon, zonă, ID, buget)...";
+  if (pageContext === "Cereri") return "Caută cereri (client, telefon, zonă, ID, buget)...";
   if (pageContext === "Proprietati") return "Caută proprietăți (titlu, zonă, ID, preț)...";
   return "ex: metrou, Titan, mobilat...";
 }
@@ -83,6 +84,17 @@ function getPageEntityMeta(pageContext: PropertyFilterPageContext): {
       accentText: "text-[#BE9662]",
       accentBorder: "border-[#BE9662]/25",
       badgeBg: "bg-gray-50",
+    };
+  }
+  if (pageContext === "Cereri") {
+    return {
+      kind: "cerere",
+      sectionLabel: "Cereri",
+      emptyTitle: "Cerere fără titlu",
+      accentBg: "bg-emerald-100/60",
+      accentText: "text-emerald-700",
+      accentBorder: "border-emerald-200",
+      badgeBg: "bg-emerald-50/60",
     };
   }
   return {
@@ -147,6 +159,7 @@ export const OlxLeadFilterForm: React.FC<OlxLeadFilterFormProps> = ({
 
   const isLocalSuggestEnabled =
     pageContext === "Lead-uri" ||
+    pageContext === "Cereri" ||
     pageContext === "Proprietati";
   const recentScope: RecentSearchScope | null = isLocalSuggestEnabled ? pageContext : null;
 
@@ -243,7 +256,7 @@ export const OlxLeadFilterForm: React.FC<OlxLeadFilterFormProps> = ({
     if (recentScope) {
       const displayTitle = item.title?.trim() || entityMeta.emptyTitle;
       const subtitleParts =
-        pageContext === "Lead-uri"
+        pageContext === "Lead-uri" || pageContext === "Cereri"
           ? [item.ownerName ? `Client: ${item.ownerName}` : "", item.price ? `Buget: ${item.price}` : ""]
           : [item.zone || "Zonă nespecificată", item.price || ""];
       setRecentSearches(

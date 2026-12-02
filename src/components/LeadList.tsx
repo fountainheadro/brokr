@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Building2,
   ExternalLink,
@@ -10,15 +10,9 @@ import {
   Users,
 } from "lucide-react";
 import toast from "react-hot-toast";
-import { Lead, getLeadRole } from "../services/leadsService";
+import { Lead } from "../services/leadsService";
 import { Contact } from "../services/contactsService";
-import {
-  LeadCard,
-  WhatsAppBusinessIcon,
-  buildTelHref,
-  buildWhatsAppBusinessHref,
-  resolveCardPhone,
-} from "./LeadCard";
+import { LeadCard, WhatsAppBusinessIcon } from "./LeadCard";
 import { VirtualizedStack, VirtualizedTbody } from "./VirtualizedList";
 import {
   AtmSortableTh,
@@ -32,7 +26,12 @@ import { publishPublicShareSnapshot } from "../services/publicShareService";
 import { useTenantContext } from "../core/tenancy/ctx_tenant";
 import { getActiveCrmTenantId } from "../core/crm/svc_crm-client";
 import { getThumbnailImageUrl } from "../utils/imageUtils";
-import { resolveLeadDisplayArea } from "../utils/zoneResolutionUtils";
+import { copyTextToClipboard } from "../utils/clipboardUtils";
+import {
+  EMPTY_CONTACTS,
+  extractLeadPresentation,
+  parseNumericPrice,
+} from "../utils/leadPresentationUtils";
 
 interface LeadListProps {
   groupedLeads: { [key: string]: Lead[] };
@@ -58,138 +57,6 @@ function getGridColumnCount(): number {
   if (window.innerWidth >= 1024) return 3;
   if (window.innerWidth >= 768) return 2;
   return 1;
-}
-
-function parseNumericPrice(priceStr?: string): number {
-  if (!priceStr) return 0;
-  const cleaned = String(priceStr).replace(/[^0-9]/g, "");
-  return parseInt(cleaned, 10) || 0;
-}
-
-function extractLeadCardData(lead: Lead, matchedContacts: Contact[]) {
-  const role = getLeadRole(lead);
-  const roleLabel =
-    role === "Chirias" ? "Chiriaș" : role === "Cumparator" ? "Cumpărător" : "Proprietar";
-  const internalId = lead.propertyId || (lead.id ? lead.id.slice(0, 5) : "");
-
-  const images = lead.extractedData?.crmData?.imagini;
-  const categoria = String(
-    lead.extractedData?.crmData?.detaliiGenerale?.categoria || ""
-  ).toLowerCase();
-  const isResidential =
-    !categoria.includes("comercial") &&
-    !categoria.includes("spatiu") &&
-    !categoria.includes("depozit") &&
-    !categoria.includes("hala") &&
-    !categoria.includes("industrial") &&
-    !categoria.includes("birou");
-
-  const rawFirstImage =
-    images && typeof images === "object"
-      ? isResidential
-        ? images?.living?.[0] ||
-          images?.camera?.[0] ||
-          images?.bucatarie?.[0] ||
-          images?.baie?.[0] ||
-          images?.alteSpatii?.[0]
-        : images?.alteSpatii?.[0] ||
-          images?.living?.[0] ||
-          images?.camera?.[0] ||
-          images?.bucatarie?.[0] ||
-          images?.baie?.[0]
-      : null;
-
-  const firstImage =
-    typeof rawFirstImage === "object" && rawFirstImage !== null
-      ? rawFirstImage.original
-      : typeof rawFirstImage === "string"
-        ? rawFirstImage
-        : lead.coverImage || null;
-
-  const propertyType =
-    lead.extractedData?.crmData?.detaliiGenerale?.categoria || lead.categoria || "";
-  const rooms =
-    lead.extractedData?.crmData?.caracteristici?.detalii?.camere ||
-    (lead as any)?.rooms ||
-    (lead as any)?.camere;
-  const surfaceRaw =
-    lead.extractedData?.crmData?.caracteristici?.suprafete?.utila ||
-    (lead as any)?.suprafataUtila ||
-    (lead as any)?.surface ||
-    (lead as any)?.suprafata ||
-    (lead as any)?.area;
-
-  const roomsLabel =
-    rooms !== undefined &&
-    rooms !== null &&
-    String(rooms).trim() !== "" &&
-    String(rooms).trim() !== "-"
-      ? String(rooms).toLowerCase().includes("camer")
-        ? String(rooms).trim()
-        : `${rooms} ${Number(rooms) === 1 ? "cameră" : "camere"}`
-      : "";
-
-  const surfaceLabel =
-    surfaceRaw !== undefined &&
-    surfaceRaw !== null &&
-    String(surfaceRaw).trim() !== "" &&
-    String(surfaceRaw).trim() !== "-"
-      ? String(surfaceRaw).toLowerCase().includes("mp") ||
-        String(surfaceRaw).toLowerCase().includes("m2")
-        ? String(surfaceRaw).trim()
-        : `${surfaceRaw} mp`
-      : "";
-
-  const specsLine = [propertyType, roomsLabel, surfaceLabel].filter(Boolean).join(", ");
-  const displayZone = resolveLeadDisplayArea(lead);
-
-  const ownerContacts = matchedContacts.filter((c) => c.type === "Owner");
-  const interestedContacts = matchedContacts.filter(
-    (c) => c.type === "Renter" || c.type === "Buyer"
-  );
-  const primaryOwnerContact = ownerContacts[0];
-  const ownerDisplayName = primaryOwnerContact
-    ? `${primaryOwnerContact.firstName || ""} ${primaryOwnerContact.lastName || ""}`.trim() ||
-      (lead.ownerName && lead.ownerName !== "Nespecificat" ? lead.ownerName : "")
-    : lead.ownerName && lead.ownerName !== "Nespecificat"
-      ? lead.ownerName
-      : "";
-
-  const contactSortLabel = [
-    ownerDisplayName,
-    ...interestedContacts.map(
-      (c) => `${c.firstName || ""} ${c.lastName || ""}`.trim() || c.phone || ""
-    ),
-  ]
-    .filter(Boolean)
-    .join(", ");
-
-  const extractedPhone = resolveCardPhone(lead, matchedContacts);
-  const telHref = extractedPhone ? buildTelHref(extractedPhone) : "";
-  const whatsappBusinessHref = extractedPhone ? buildWhatsAppBusinessHref(extractedPhone) : "";
-  const externalAdUrl =
-    lead.url && lead.url.trim()
-      ? lead.url.trim().startsWith("http")
-        ? lead.url.trim()
-        : `https://${lead.url.trim()}`
-      : "";
-
-  return {
-    role,
-    roleLabel,
-    internalId,
-    firstImage,
-    specsLine,
-    displayZone,
-    primaryOwnerContact,
-    ownerDisplayName,
-    interestedContacts,
-    contactSortLabel,
-    extractedPhone,
-    telHref,
-    whatsappBusinessHref,
-    externalAdUrl,
-  };
 }
 
 /**
@@ -236,6 +103,7 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
   const groups = useMemo(() => Object.keys(groupedLeads), [groupedLeads]);
 
   const flatLeads = useMemo(() => {
+    if (viewMode !== "table") return [];
     const items: Lead[] = [];
     for (const groupTitle of groups) {
       const list = groupedLeads[groupTitle] || [];
@@ -244,17 +112,18 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
       }
     }
     return items;
-  }, [groups, groupedLeads]);
+  }, [viewMode, groups, groupedLeads]);
 
   const sortedTableRows = useMemo(() => {
+    if (viewMode !== "table") return [];
     const enriched = flatLeads.map((lead) => {
       const matchedContacts =
         (lead.id ? contactsByPropertyId.get(lead.id) : undefined) ||
         (lead.propertyId ? contactsByPropertyId.get(lead.propertyId) : undefined) ||
-        [];
+        EMPTY_CONTACTS;
       return {
         lead,
-        meta: extractLeadCardData(lead, matchedContacts),
+        meta: extractLeadPresentation(lead, matchedContacts),
       };
     });
 
@@ -284,31 +153,31 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
           return 0;
       }
     });
-  }, [flatLeads, contactsByPropertyId, sortState]);
+  }, [viewMode, flatLeads, contactsByPropertyId, sortState]);
 
-  const handleSort = (key: LeadTableSortKey) => {
+  const handleSort = useCallback((key: LeadTableSortKey) => {
     setSortState((prev) => toggleTableSort(prev, key));
-  };
+  }, []);
 
-  const handleShareLead = (e: React.MouseEvent, lead: Lead) => {
-    e.stopPropagation();
-    if (!lead.propertyId && !lead.id) return;
-    void publishPublicShareSnapshot(lead, {
-      tenantId: (lead as any)?.tenantId || tenant?.id || getActiveCrmTenantId(),
-    });
-    const shareUrl = getPublicShareUrl(lead, {
-      agencySubdomain: tenant?.subdomain,
-      rootDomain: platformRootDomain,
-    });
-    try {
-      navigator.clipboard.writeText(shareUrl);
-      toast.success("Linkul public a fost copiat!");
-    } catch {
-      toast.success("Link: " + shareUrl);
-    }
-  };
+  const handleShareLead = useCallback(
+    async (e: React.MouseEvent, lead: Lead) => {
+      e.stopPropagation();
+      if (!lead.propertyId && !lead.id) return;
+      void publishPublicShareSnapshot(lead, {
+        tenantId: (lead as { tenantId?: string })?.tenantId || tenant?.id || getActiveCrmTenantId(),
+      });
+      const shareUrl = getPublicShareUrl(lead, {
+        agencySubdomain: tenant?.subdomain,
+        rootDomain: platformRootDomain,
+      });
+      const copied = await copyTextToClipboard(shareUrl);
+      toast.success(copied ? "Linkul public a fost copiat!" : `Link: ${shareUrl}`);
+    },
+    [tenant?.id, tenant?.subdomain, platformRootDomain]
+  );
 
   const virtualRows = useMemo<LeadVirtualRow[]>(() => {
+    if (viewMode === "table") return [];
     const rows: LeadVirtualRow[] = [];
     for (const groupTitle of groups) {
       const list = groupedLeads[groupTitle] || [];
@@ -330,7 +199,7 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
       }
     }
     return rows;
-  }, [groups, groupedLeads, columns]);
+  }, [viewMode, groups, groupedLeads, columns]);
 
   if (groups.length === 0) {
     return (
@@ -675,7 +544,7 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
                 const matchedContacts =
                   (lead.id ? contactsByPropertyId.get(lead.id) : undefined) ||
                   (lead.propertyId ? contactsByPropertyId.get(lead.propertyId) : undefined) ||
-                  [];
+                  EMPTY_CONTACTS;
                 return (
                   <div key={lead.id || `lead-${idx}-${lead.title}`} className="h-full">
                     <LeadCard

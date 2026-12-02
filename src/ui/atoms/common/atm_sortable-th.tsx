@@ -1,4 +1,3 @@
-import React from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 
 export type TableSortDirection = "asc" | "desc";
@@ -8,6 +7,7 @@ export interface TableSortState<K extends string = string> {
   direction: TableSortDirection;
 }
 
+/** Toggles sort direction on the active column, or activates ascending sort on a new column. */
 export function toggleTableSort<K extends string>(
   prev: TableSortState<K> | null,
   key: K
@@ -21,6 +21,7 @@ export function toggleTableSort<K extends string>(
   return { key, direction: "asc" };
 }
 
+/** Locale-aware comparator (Romanian + natural numeric sorting) that pushes empty values last. */
 export function compareTableValues(
   a: string | number | null | undefined,
   b: string | number | null | undefined,

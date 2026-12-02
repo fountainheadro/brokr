@@ -40,6 +40,9 @@ export type CrmTenantCollection = (typeof CRM_TENANT_COLLECTIONS)[number];
 export type CrmEntityType =
   | "lead_rent"
   | "lead_buy"
+  | "cerere_rent"
+  | "cerere_buy"
+  | "cerere_sale"
   | "property_rent"
   | "property_sale"
   | "lead"
@@ -62,6 +65,9 @@ export type CrmEntityType =
 const PREFIX_MAP: Record<string, string> = {
   lead_rent: "LR",
   lead_buy: "LB",
+  cerere_rent: "RR",
+  cerere_buy: "RB",
+  cerere_sale: "RB",
   property_rent: "PR",
   property_sale: "PS",
   lead: "LR",
@@ -84,6 +90,7 @@ const PREFIX_MAP: Record<string, string> = {
 
 function normalizeCounterKey(type: CrmEntityType): string {
   if (type === "lead") return "lead_rent";
+  if (type === "cerere_sale") return "cerere_buy";
   if (type === "property" || type === "daily_lead") return "property_sale";
   if (type === "cerere") return "request";
   if (type === "contact") return "client";
@@ -910,6 +917,8 @@ export class CrmTenantStoreService {
     let regex = new RegExp(`^${prefix}(\\d+)$`, "i");
     if (key === "lead_rent") regex = /^LR(\d+)$/i;
     else if (key === "lead_buy") regex = /^LB(\d+)$/i;
+    else if (key === "cerere_rent") regex = /^RR(\d+)$/i;
+    else if (key === "cerere_buy") regex = /^RB(\d+)$/i;
     else if (key === "property_rent") regex = /^PR(\d+)$/i;
     else if (key === "property_sale") regex = /^PS(\d+)$/i;
     else if (key === "request") regex = /^(?:R|RE)(\d+)$/i;
@@ -1447,6 +1456,11 @@ export class CrmTenantStoreService {
       await TenantMembershipService.upsertInviteForStaffEmailAsync(safeTenant, {
         email: String(doc.email),
         name: String(doc.name || ""),
+        firstName: doc.firstName !== undefined ? String(doc.firstName) : undefined,
+        lastName: doc.lastName !== undefined ? String(doc.lastName) : undefined,
+        phone: doc.phone !== undefined ? String(doc.phone) : undefined,
+        startDate: doc.startDate !== undefined ? String(doc.startDate) : undefined,
+        endDate: doc.endDate !== undefined ? String(doc.endDate) : undefined,
         role: String(doc.role || "agent"),
         active: !isInactive,
       });
@@ -1758,6 +1772,11 @@ export class CrmTenantStoreService {
       await TenantMembershipService.upsertInviteForStaffEmailAsync(safeTenant, {
         email: String(updated.email),
         name: String(updated.name || ""),
+        firstName: updated.firstName !== undefined ? String(updated.firstName) : undefined,
+        lastName: updated.lastName !== undefined ? String(updated.lastName) : undefined,
+        phone: updated.phone !== undefined ? String(updated.phone) : undefined,
+        startDate: updated.startDate !== undefined ? String(updated.startDate) : undefined,
+        endDate: updated.endDate !== undefined ? String(updated.endDate) : undefined,
         role: String(updated.role || "agent"),
         active: !isInactive,
       });

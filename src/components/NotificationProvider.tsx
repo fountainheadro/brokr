@@ -1,14 +1,16 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { 
   Bell, Check, Sparkles, AlertTriangle, 
   Info, Copy, Play, X, CheckSquare, Volume2, VolumeX 
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import toast from 'react-hot-toast';
 import { onMessage } from 'firebase/messaging';
 import { getFCM, auth } from '../lib/firebase';
 import { nativeNotificationService, NotificationPreferences } from '../services/nativeNotificationService';
 import { notificationsService, Notification } from '../services/notificationsService';
 import { viewingsService } from '../services/viewingsService';
+import { copyTextToClipboard } from '../utils/clipboardUtils';
 
 // Context definition for notifications controller
 interface NotificationContextType {
@@ -41,8 +43,12 @@ export const useNotifications = () => {
 };
 
 export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [preferences, setPreferences] = useState<NotificationPreferences>(nativeNotificationService.getPreferences());
-  const [permission, setPermission] = useState<NotificationPermission>(nativeNotificationService.getNotificationPermission());
+  const [preferences, setPreferences] = useState<NotificationPreferences>(() =>
+    nativeNotificationService.getPreferences()
+  );
+  const [permission, setPermission] = useState<NotificationPermission>(() =>
+    nativeNotificationService.getNotificationPermission()
+  );
   const [fcmToken, setFcmToken] = useState<string | null>(null);
   const [registrationError, setRegistrationError] = useState<string | null>(null);
   const [unreadCount, setUnreadCount] = useState<number>(0);
@@ -51,106 +57,120 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const [inAppToasts, setInAppToasts] = useState<Array<{ id: string; title: string; body: string }>>([]);
   const swRegistrationRef = useRef<ServiceWorkerRegistration | null>(null);
   const unsubOnMessageRef = useRef<(() => void) | null>(null);
+  const toastTimersRef = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
 
-  const openSettings = () => setIsSettingsOpen(true);
-  const closeSettings = () => setIsSettingsOpen(false);
+  // Ensure any pending toast auto-dismiss timers are cleared on unmount
+  useEffect(() => {
+    const timers = toastTimersRef.current;
+    return () => {
+      timers.forEach((timerId) => clearTimeout(timerId));
+      timers.clear();
+    };
+  }, []);
 
-  // Toggle categories permissions
-  const togglePreference = (category: keyof NotificationPreferences) => {
-    const nextPrefs = { ...preferences, [category]: !preferences[category] };
-    setPreferences(nextPrefs);
-    nativeNotificationService.savePreferences(nextPrefs);
-  };
+  const pushInAppToast = useCallback((title: string, body: string) => {
+    const toastId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`;
+    setInAppToasts((prev) => [...prev, { id: toastId, title, body }]);
+    const timerId = setTimeout(() => {
+      toastTimersRef.current.delete(timerId);
+      setInAppToasts((prev) => prev.filter((t) => t.id !== toastId));
+    }, 5000);
+    toastTimersRef.current.add(timerId);
+  }, []);
 
-  // Mark in-app list as read
-  const markRead = async (id: string) => {
+  const openSettings = useCallback(() => setIsSettingsOpen(true), []);
+  const closeSettings = useCallback(() => setIsSettingsOpen(false), []);
+
+  // Toggle categories permissions using functional state update to avoid stale closures
+  const togglePreference = useCallback((category: keyof NotificationPreferences) => {
+    setPreferences((prev) => {
+      const nextPrefs = { ...prev, [category]: !prev[category] };
+      nativeNotificationService.savePreferences(nextPrefs);
+      return nextPrefs;
+    });
+  }, []);
+
+  // Mark in-app notification as read
+  const markRead = useCallback(async (id: string) => {
     await notificationsService.markAsRead(id);
-  };
+  }, []);
 
-  // Sync notification lists and calculate unread counts for native badges
+  // Unified Auth listener: syncs in-app notifications, PWA dock badge, and background viewings cache
   useEffect(() => {
     let unsubNotifications: (() => void) | null = null;
+    let unsubViewings: (() => void) | null = null;
+    let lastSyncedSignature = "";
 
-    const unsubAuth = auth.onAuthStateChanged((user) => {
+    const cleanupSubscriptions = () => {
       if (unsubNotifications) {
         unsubNotifications();
         unsubNotifications = null;
       }
-
-      if (user) {
-        unsubNotifications = notificationsService.getNotifications((list) => {
-          setNotificationsList(list);
-          const unread = list.filter(n => !n.read).length;
-          setUnreadCount(unread);
-
-          // Native operating system icon dock badge synchronization
-          if ('setAppBadge' in navigator) {
-            if (unread > 0) {
-              navigator.setAppBadge(unread).catch(e => console.warn('[PWA Badge] Failed to set badge:', e));
-            } else {
-              navigator.clearAppBadge().catch(e => console.warn('[PWA Badge] Failed to clear badge:', e));
-            }
-          }
-        });
-      } else {
-        setNotificationsList([]);
-        setUnreadCount(0);
-      }
-    });
-
-    return () => {
-      unsubAuth();
-      if (unsubNotifications) {
-        unsubNotifications();
-      }
-    };
-  }, []);
-
-  // Register automated synchronization to back-end cache for offline push execution
-  useEffect(() => {
-    let unsubViewings: (() => void) | null = null;
-    let lastSyncedSignature = "";
-
-    const unsubAuth = auth.onAuthStateChanged((user) => {
       if (unsubViewings) {
         unsubViewings();
         unsubViewings = null;
       }
       lastSyncedSignature = "";
+    };
 
-      if (user) {
-        unsubViewings = viewingsService.subscribeToAllViewings((vList) => {
-          const dedupedById = new Map<
-            string,
-            { id: string; date: string; hour: string; agentId: string; contactName: string }
-          >();
-          for (const v of vList) {
-            if (!v?.id || !v.date || !v.hour) continue;
-            dedupedById.set(String(v.id), {
-              id: String(v.id),
-              date: String(v.date),
-              hour: String(v.hour),
-              agentId: v.agentId || user.uid,
-              contactName: v.contactName || 'clientul',
-            });
+    const unsubAuth = auth.onAuthStateChanged((user) => {
+      cleanupSubscriptions();
+
+      if (!user) {
+        setNotificationsList([]);
+        setUnreadCount(0);
+        return;
+      }
+
+      unsubNotifications = notificationsService.getNotifications((list) => {
+        setNotificationsList(list);
+        const unread = list.filter((n) => !n.read).length;
+        setUnreadCount(unread);
+
+        // Native operating system icon dock badge synchronization
+        if ('setAppBadge' in navigator) {
+          if (unread > 0) {
+            navigator.setAppBadge(unread).catch((e) => console.warn('[PWA Badge] Failed to set badge:', e));
+          } else {
+            navigator.clearAppBadge().catch((e) => console.warn('[PWA Badge] Failed to clear badge:', e));
           }
+        }
+      });
 
-          const normalizedViewings = Array.from(dedupedById.values()).sort((a, b) =>
-            a.id.localeCompare(b.id)
-          );
-          const signature = JSON.stringify({ userId: user.uid, viewings: normalizedViewings });
-          if (signature === lastSyncedSignature || signature === lastGlobalViewingsSyncSignature) {
-            return;
-          }
-          lastSyncedSignature = signature;
-          lastGlobalViewingsSyncSignature = signature;
+      unsubViewings = viewingsService.subscribeToAllViewings((vList) => {
+        const dedupedById = new Map<
+          string,
+          { id: string; date: string; hour: string; agentId: string; contactName: string }
+        >();
+        for (const v of vList) {
+          if (!v?.id || !v.date || !v.hour) continue;
+          dedupedById.set(String(v.id), {
+            id: String(v.id),
+            date: String(v.date),
+            hour: String(v.hour),
+            agentId: v.agentId || user.uid,
+            contactName: v.contactName || 'clientul',
+          });
+        }
 
-          const syncPayload = {
-            userId: user.uid,
-            viewings: normalizedViewings,
-          };
+        const normalizedViewings = Array.from(dedupedById.values()).sort((a, b) =>
+          a.id.localeCompare(b.id)
+        );
+        const signature = JSON.stringify({ userId: user.uid, viewings: normalizedViewings });
+        if (signature === lastSyncedSignature || signature === lastGlobalViewingsSyncSignature) {
+          return;
+        }
+        lastSyncedSignature = signature;
+        lastGlobalViewingsSyncSignature = signature;
 
-          user.getIdToken().then((idToken) => {
+        const syncPayload = {
+          userId: user.uid,
+          viewings: normalizedViewings,
+        };
+
+        user
+          .getIdToken()
+          .then((idToken) => {
             const pToken = localStorage.getItem('brokr_preview_token');
             return fetch('/api/notifications/sync-viewings', {
               method: 'POST',
@@ -159,7 +179,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
                 Authorization: `Bearer ${idToken}`,
                 ...(pToken ? { 'x-preview-token': pToken } : {}),
               },
-              body: JSON.stringify(syncPayload)
+              body: JSON.stringify(syncPayload),
             });
           })
           .then(async (res) => {
@@ -170,18 +190,17 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
             }
             return res.json();
           })
-          .catch(err => {
+          .catch((err) => {
             lastSyncedSignature = "";
             lastGlobalViewingsSyncSignature = "";
             console.warn('[PWA Sync] Failed to synchronize viewings to local cache server:', err);
           });
-        });
-      }
+      });
     });
 
     return () => {
       unsubAuth();
-      if (unsubViewings) unsubViewings();
+      cleanupSubscriptions();
     };
   }, []);
 
@@ -299,87 +318,97 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
   }, [fcmToken]);
 
   // Handle active inbound notification trigger (determines visible state vs hidden native alerts)
-  const handleInboundNotification = useCallback((title: string, body: string, urlPath: string = '/') => {
-    const isFocused = document.visibilityState === 'visible';
-    const prefs = nativeNotificationService.getPreferences();
+  const handleInboundNotification = useCallback(
+    (title: string, body: string, urlPath: string = '/') => {
+      const isFocused = document.visibilityState === 'visible';
+      const prefs = nativeNotificationService.getPreferences();
 
-    if (prefs.muteAll) return;
+      if (prefs.muteAll) return;
 
-    if (isFocused) {
-      // If client tab is focused/visible, show in-app premium slide-in alert
-      const toastId = Math.random().toString(36).substr(2, 9);
-      setInAppToasts((prev) => [...prev, { id: toastId, title, body }]);
-      
-      // Auto dismiss after 5 seconds
-      setTimeout(() => {
-        setInAppToasts((prev) => prev.filter(t => t.id !== toastId));
-      }, 5000);
-    }
+      if (isFocused) {
+        pushInAppToast(title, body);
+      }
 
-    // Always attempt to trigger the physical native OS notification as requested by user
-    nativeNotificationService.showNativeOSNotification(title, body, urlPath);
-  }, []);
+      // Always attempt to trigger the physical native OS notification as requested by user
+      nativeNotificationService.showNativeOSNotification(title, body, urlPath);
+    },
+    [pushInAppToast]
+  );
 
   // Trigger permission flows dynamically
-  const requestSystemPermission = async () => {
+  const requestSystemPermission = useCallback(async () => {
     const response = await nativeNotificationService.requestPermission();
     setPermission(response);
     if (response === 'granted') {
       await initializeFCM();
     }
-  };
+  }, []);
 
-  // Simulate a delay native operating-system push alert
-  const triggerTestPush = (category: 'leads' | 'viewings' | 'system') => {
-    let title = '';
-    let body = '';
-    let link = '/';
+  // Simulate a delayed native operating-system push alert
+  const triggerTestPush = useCallback(
+    (category: 'leads' | 'viewings' | 'system') => {
+      let title = '';
+      let body = '';
+      let link = '/';
 
-    if (category === 'leads') {
-      title = 'Nou Lead Imobiliar';
-      body = 'Clientul Andrei Popa dorește programarea unei vizionări pentru Apartamentul 3 Camere.';
-      link = '/';
-    } else if (category === 'viewings') {
-      title = 'Vizionare Confirmată';
-      body = 'A fost adăugat un nou eveniment în calendar: Apartament Titan - Ora 17:30.';
-      link = '/calendar';
-    } else {
-      title = 'Mentenanță Bază Date';
-      body = 'Procesul administrativ de sincronizare date CRM s-a finalizat cu succes!';
-      link = '/';
-    }
+      if (category === 'leads') {
+        title = 'Nou Lead Imobiliar';
+        body = 'Clientul Andrei Popa dorește programarea unei vizionări pentru Apartamentul 3 Camere.';
+        link = '/';
+      } else if (category === 'viewings') {
+        title = 'Vizionare Confirmată';
+        body = 'A fost adăugat un nou eveniment în calendar: Apartament Titan - Ora 17:30.';
+        link = '/calendar';
+      } else {
+        title = 'Mentenanță Bază Date';
+        body = 'Procesul administrativ de sincronizare date CRM s-a finalizat cu succes!';
+        link = '/';
+      }
 
-    if (permission !== 'granted') {
-      // Use local in-app trigger if permission blocked to demonstrate capability
-      const toastId = Math.random().toString(36).substr(2, 9);
-      setInAppToasts((prev) => [...prev, { id: toastId, title: `[Simulare In-App] ${title}`, body }]);
-      setTimeout(() => {
-        setInAppToasts((prev) => prev.filter(t => t.id !== toastId));
-      }, 5000);
-    } else {
-      // Standard native delayed alarm simulator
-      nativeNotificationService.simulateNotification(title, body, category, 3, link);
-    }
-  };
+      if (permission !== 'granted') {
+        pushInAppToast(`[Simulare In-App] ${title}`, body);
+      } else {
+        nativeNotificationService.simulateNotification(title, body, category, 3, link);
+      }
+    },
+    [permission, pushInAppToast]
+  );
+
+  const contextValue = useMemo<NotificationContextType>(
+    () => ({
+      preferences,
+      permission,
+      fcmToken,
+      registrationError,
+      unreadCount,
+      notificationsList,
+      isSettingsOpen,
+      openSettings,
+      closeSettings,
+      togglePreference,
+      requestSystemPermission,
+      triggerTestPush,
+      markRead,
+    }),
+    [
+      preferences,
+      permission,
+      fcmToken,
+      registrationError,
+      unreadCount,
+      notificationsList,
+      isSettingsOpen,
+      openSettings,
+      closeSettings,
+      togglePreference,
+      requestSystemPermission,
+      triggerTestPush,
+      markRead,
+    ]
+  );
 
   return (
-    <NotificationContext.Provider
-      value={{
-        preferences,
-        permission,
-        fcmToken,
-        registrationError,
-        unreadCount,
-        notificationsList,
-        isSettingsOpen,
-        openSettings,
-        closeSettings,
-        togglePreference,
-        requestSystemPermission,
-        triggerTestPush,
-        markRead
-      }}
-    >
+    <NotificationContext.Provider value={contextValue}>
       {children}
 
       {/* 1. Slide-in In-App Notifications Queue and Banner Layout */}
@@ -591,9 +620,14 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
                       <div className="flex items-center justify-between">
                         <span className="text-[10px] font-semibold uppercase text-gray-400 tracking-wider">Identificator Unic Dispozitiv Push (FCM Token)</span>
                         <button
-                          onClick={() => {
-                            navigator.clipboard.writeText(fcmToken);
-                            alert('Token copiat în clipboard!');
+                          type="button"
+                          onClick={async () => {
+                            const copied = await copyTextToClipboard(fcmToken);
+                            if (copied) {
+                              toast.success('Token copiat în clipboard!');
+                            } else {
+                              toast.error('Nu s-a putut copia tokenul.');
+                            }
                           }}
                           className="text-[10px] text-[--color-accent] hover:underline font-semibold flex items-center gap-1 cursor-pointer"
                         >

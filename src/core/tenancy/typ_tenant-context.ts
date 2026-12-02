@@ -34,6 +34,11 @@ export interface TenantMembershipRecord {
   userId: string;
   email: string;
   name: string;
+  firstName?: string;
+  lastName?: string;
+  phone?: string;
+  startDate?: string;
+  endDate?: string;
   role: UserRole;
   status: TenantMembershipStatus;
   permissions: string[];
@@ -50,6 +55,12 @@ export interface TenantContext {
   tenantDomain: string;
   userId: string;
   userEmail: string;
+  userName?: string;
+  userFirstName?: string;
+  userLastName?: string;
+  userPhone?: string;
+  userStartDate?: string;
+  userEndDate?: string;
   membershipId: string;
   membershipStatus: TenantMembershipStatus;
   role: UserRole;

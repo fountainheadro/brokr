@@ -1,9 +1,11 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Save, CheckCircle2, Workflow, ArrowRight } from "lucide-react";
+import toast from "react-hot-toast";
 import { CmpPlatformLayout } from "../../ui/platform/cmp_platform-layout";
 import { PlatformSettingsRecord } from "../../core/platform/typ_platform-admin";
 import { useAuth } from "../../core/auth/ctx_auth";
+import { apiFetchJson } from "../../lib/apiAuth";
 
 export const PgPlatformSettings: React.FC = () => {
   const { user } = useAuth();
@@ -14,32 +16,43 @@ export const PgPlatformSettings: React.FC = () => {
   const [maintenanceMode, setMaintenanceMode] = useState<boolean>(false);
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [saveSuccess, setSaveSuccess] = useState<boolean>(false);
+  const saveSuccessTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    return () => {
+      if (saveSuccessTimerRef.current) {
+        clearTimeout(saveSuccessTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!user) return;
+    const controller = new AbortController();
+
     async function loadSettings() {
-      if (!user) return;
       try {
-        const token = await user.getIdToken();
-        const res = await fetch("/api/platform/settings", {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (res.ok) {
-          const json = await res.json();
-          if (json.success) {
-            const s: PlatformSettingsRecord = json.data;
-            setSettings(s);
-            setPlatformName(s.platformName);
-            setSupportEmail(s.supportEmail);
-            setDefaultTrialDurationDays(s.defaultTrialDurationDays);
-            setMaintenanceMode(s.maintenanceMode);
-          }
+        const json = await apiFetchJson<{ success?: boolean; data?: PlatformSettingsRecord }>(
+          "/api/platform/settings",
+          { signal: controller.signal }
+        );
+        if (controller.signal.aborted || !json.success || !json.data) return;
+        const s = json.data;
+        setSettings(s);
+        setPlatformName(s.platformName);
+        setSupportEmail(s.supportEmail);
+        setDefaultTrialDurationDays(s.defaultTrialDurationDays);
+        setMaintenanceMode(s.maintenanceMode);
+      } catch (err: unknown) {
+        if (controller.signal.aborted || (err instanceof DOMException && err.name === "AbortError")) {
+          return;
         }
-      } catch (err) {
         console.error("Failed to load platform settings:", err);
       }
     }
 
-    loadSettings();
+    void loadSettings();
+    return () => controller.abort();
   }, [user]);
 
   const handleSave = async (e: React.FormEvent) => {
@@ -49,34 +62,31 @@ export const PgPlatformSettings: React.FC = () => {
     setSaveSuccess(false);
 
     try {
-      const token = await user.getIdToken();
-      const res = await fetch("/api/platform/settings", {
-        method: "PUT",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          platformName,
-          supportEmail,
-          defaultTrialDurationDays,
-          maintenanceMode,
-        }),
-      });
-
-      if (res.ok) {
-        const json = await res.json();
-        if (json.success) {
-          setSettings(json.data);
-          setSaveSuccess(true);
-          setTimeout(() => setSaveSuccess(false), 3000);
+      const json = await apiFetchJson<{ success?: boolean; data?: PlatformSettingsRecord }>(
+        "/api/platform/settings",
+        {
+          method: "PUT",
+          body: {
+            platformName,
+            supportEmail,
+            defaultTrialDurationDays,
+            maintenanceMode,
+          },
         }
-      } else {
-        const err = await res.json().catch(() => ({}));
-        alert(err?.error?.message || "Eroare la salvarea setărilor.");
+      );
+
+      if (json.success && json.data) {
+        setSettings(json.data);
+        setSaveSuccess(true);
+        toast.success("Setările platformei au fost salvate.");
+        if (saveSuccessTimerRef.current) clearTimeout(saveSuccessTimerRef.current);
+        saveSuccessTimerRef.current = setTimeout(() => {
+          saveSuccessTimerRef.current = null;
+          setSaveSuccess(false);
+        }, 3000);
       }
-    } catch (err: any) {
-      alert(err?.message || "Eroare de comunicare.");
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Eroare la salvarea setărilor.");
     } finally {
       setIsSaving(false);
     }
@@ -86,123 +96,125 @@ export const PgPlatformSettings: React.FC = () => {
     <CmpPlatformLayout title="Setări Globale Platformă">
       <div className="max-w-2xl space-y-4">
         {saveSuccess && (
-          <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg text-xs flex items-center gap-2">
+          <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs flex items-center gap-2">
             <CheckCircle2 size={15} className="text-emerald-600 shrink-0" />
             <span>Setările platformei au fost actualizate și salvate cu succes în jurnalul de audit.</span>
           </div>
         )}
 
-        <form onSubmit={handleSave} className="bg-white border border-gray-200 rounded-lg p-6 shadow-2xs space-y-4 text-xs">
-          <div>
-            <h3 className="font-title text-xs font-semibold text-gray-900 uppercase tracking-wider mb-1">
+        <form onSubmit={handleSave} className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden text-xs hover:border-[#BE9662]/50 transition-all">
+          <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100">
+            <h3 className="font-title text-xs font-semibold text-[#051D35]">
               Parametri Generali Platformă
             </h3>
-            <p className="text-[11px] text-gray-500">Configurație globală partajată pe toate agențiile.</p>
+            <p className="text-[11px] text-gray-500 mt-0.5">Configurație globală partajată pe toate agențiile.</p>
           </div>
 
-          <div>
-            <label className="block font-semibold text-gray-800 mb-1">Numele Oficial al Platformei:</label>
-            <input
-              type="text"
-              value={platformName}
-              onChange={(e) => setPlatformName(e.target.value)}
-              required
-              className="w-full p-2 border border-gray-200 rounded-md focus:outline-none focus:border-indigo-500 font-sans font-normal text-xs"
-            />
-          </div>
-
-          <div>
-            <label className="block font-semibold text-gray-800 mb-1">Email Suport Tehnic & Notificări:</label>
-            <input
-              type="email"
-              value={supportEmail}
-              onChange={(e) => setSupportEmail(e.target.value)}
-              required
-              className="w-full p-2 border border-gray-200 rounded-md focus:outline-none focus:border-indigo-500 font-sans font-normal text-xs"
-            />
-          </div>
-
-          <div>
-            <label className="block font-semibold text-gray-800 mb-1">Durată Implicită Perioadă Trial (zile):</label>
-            <input
-              type="number"
-              min={1}
-              max={90}
-              value={defaultTrialDurationDays}
-              onChange={(e) => setDefaultTrialDurationDays(parseInt(e.target.value) || 14)}
-              required
-              className="w-full p-2 border border-gray-200 rounded-md focus:outline-none focus:border-indigo-500 font-sans font-normal tabular-nums text-xs"
-            />
-          </div>
-
-          {/* Maintenance Mode Toggle */}
-          <div className="pt-2 border-t border-gray-100 flex items-center justify-between gap-4">
+          <div className="p-4 bg-white space-y-4">
             <div>
-              <span className="font-semibold text-gray-900 block">Mod Mentenanță Platformă</span>
-              <span className="text-[11px] text-gray-500">
-                Afișează un ecran informativ de mentenanță pentru toate agențiile.
-              </span>
+              <label className="block font-semibold text-[#051D35] mb-1">Numele Oficial al Platformei:</label>
+              <input
+                type="text"
+                value={platformName}
+                onChange={(e) => setPlatformName(e.target.value)}
+                required
+                className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors font-sans font-normal text-xs"
+              />
             </div>
-            <input
-              type="checkbox"
-              checked={maintenanceMode}
-              onChange={(e) => setMaintenanceMode(e.target.checked)}
-              className="h-4 w-4 text-indigo-600 rounded border-gray-300 cursor-pointer"
-            />
-          </div>
 
-          {/* Read-only infrastructure configuration info */}
-          <div className="pt-4 border-t border-gray-100 space-y-2">
-            <h4 className="font-title text-[11px] font-semibold text-gray-700 uppercase tracking-wider">
-              Infrastructură Domenii (Configurată prin Mediu):
-            </h4>
-            <div className="grid grid-cols-2 gap-4 font-sans text-[11px]">
-              <div className="p-3 bg-gray-50 rounded border border-gray-200">
-                <span className="text-[10px] font-semibold text-gray-500 block">Domeniu Rădăcină (PLATFORM_ROOT_DOMAIN):</span>
-                <span className="font-normal text-gray-800">
-                  {settings?.configuredRootDomain || "Neconfigurat (opțional)"}
+            <div>
+              <label className="block font-semibold text-[#051D35] mb-1">Email Suport Tehnic & Notificări:</label>
+              <input
+                type="email"
+                value={supportEmail}
+                onChange={(e) => setSupportEmail(e.target.value)}
+                required
+                className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors font-sans font-normal text-xs"
+              />
+            </div>
+
+            <div>
+              <label className="block font-semibold text-[#051D35] mb-1">Durată Implicită Perioadă Trial (zile):</label>
+              <input
+                type="number"
+                min={1}
+                max={90}
+                value={defaultTrialDurationDays}
+                onChange={(e) => setDefaultTrialDurationDays(parseInt(e.target.value) || 14)}
+                required
+                className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors font-sans font-normal tabular-nums text-xs"
+              />
+            </div>
+
+            {/* Maintenance Mode Toggle */}
+            <div className="pt-3 border-t border-gray-100 flex items-center justify-between gap-4">
+              <div>
+                <span className="font-semibold text-[#051D35] block">Mod Mentenanță Platformă</span>
+                <span className="text-[11px] text-gray-500">
+                  Afișează un ecran informativ de mentenanță pentru toate agențiile.
                 </span>
               </div>
-              <div className="p-3 bg-gray-50 rounded border border-gray-200">
-                <span className="text-[10px] font-semibold text-gray-500 block">Subdomeniu Admin (PLATFORM_ADMIN_SUBDOMAIN):</span>
-                <span className="font-normal text-gray-800">{settings?.adminSubdomain || "admin"}</span>
+              <input
+                type="checkbox"
+                checked={maintenanceMode}
+                onChange={(e) => setMaintenanceMode(e.target.checked)}
+                className="h-4 w-4 accent-[#051D35] rounded border-gray-300 cursor-pointer"
+              />
+            </div>
+
+            {/* Read-only infrastructure configuration info */}
+            <div className="pt-4 border-t border-gray-100 space-y-2">
+              <h4 className="font-title text-[11px] font-semibold text-gray-500">
+                Infrastructură Domenii (Configurată prin Mediu):
+              </h4>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 font-sans text-[11px]">
+                <div className="p-3 bg-gray-50 rounded-lg border border-gray-200">
+                  <span className="text-[10px] font-semibold text-gray-500 block">Domeniu Rădăcină (PLATFORM_ROOT_DOMAIN):</span>
+                  <span className="font-normal text-[#051D35] mt-0.5 block">
+                    {settings?.configuredRootDomain || "Neconfigurat (opțional)"}
+                  </span>
+                </div>
+                <div className="p-3 bg-gray-50 rounded-lg border border-gray-200">
+                  <span className="text-[10px] font-semibold text-gray-500 block">Subdomeniu Admin (PLATFORM_ADMIN_SUBDOMAIN):</span>
+                  <span className="font-normal text-[#051D35] mt-0.5 block">{settings?.adminSubdomain || "admin"}</span>
+                </div>
               </div>
             </div>
           </div>
 
-          <div className="flex justify-end pt-2">
+          <div className="px-4 py-2.5 bg-gray-50/70 border-t border-gray-100 flex justify-end">
             <button
               type="submit"
               disabled={isSaving}
-              className="px-4 py-2 bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md text-xs font-semibold flex items-center gap-2 cursor-pointer shadow-2xs"
+              className="h-8 px-3.5 bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md text-xs font-semibold flex items-center gap-2 cursor-pointer shadow-xs transition-colors disabled:opacity-50"
             >
-              <Save size={14} />
+              <Save size={13} className="text-[#BE9662]" />
               <span>{isSaving ? "Se salvează..." : "Salvează Modificările"}</span>
             </button>
           </div>
         </form>
 
-        <div className="bg-white border border-gray-200 rounded-lg p-5 shadow-2xs flex items-center justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <div className="w-9 h-9 rounded-lg bg-[#051D35]/5 border border-[#051D35]/15 text-[#051D35] flex items-center justify-center shrink-0">
-              <Workflow size={17} />
-            </div>
-            <div>
-              <h3 className="font-title text-xs font-semibold text-gray-900">
+        <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden hover:border-[#BE9662]/50 hover:shadow-md transition-all">
+          <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Workflow size={14} className="text-[#BE9662]" />
+              <h3 className="font-title text-xs font-semibold text-[#051D35]">
                 Automatizare Implicită Globală (Titluri Anunțuri Externe)
               </h3>
-              <p className="text-[11px] text-gray-500 mt-0.5">
-                Configurați șablonul implicit de titluri (Vânzare / Închiriere) moștenit automat de agențiile fără regulă personalizată.
-              </p>
             </div>
+            <Link
+              to="/platform/automatizare"
+              className="shrink-0 h-8 px-3.5 bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md text-xs font-semibold inline-flex items-center gap-1.5 transition-colors shadow-xs"
+            >
+              <span>Configurează</span>
+              <ArrowRight size={13} className="text-[#BE9662]" />
+            </Link>
           </div>
-          <Link
-            to="/platform/automatizare"
-            className="shrink-0 px-3.5 py-2 bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md text-xs font-semibold flex items-center gap-1.5 transition-colors"
-          >
-            <span>Configurează</span>
-            <ArrowRight size={13} />
-          </Link>
+          <div className="p-4 bg-white">
+            <p className="text-xs text-gray-500">
+              Configurați șablonul implicit de titluri (Vânzare / Închiriere) moștenit automat de agențiile fără regulă personalizată.
+            </p>
+          </div>
         </div>
       </div>
     </CmpPlatformLayout>

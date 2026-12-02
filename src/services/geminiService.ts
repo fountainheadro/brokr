@@ -161,6 +161,7 @@ export interface ExtractionResult {
   crawledOriginalTitle?: string;
   crawledOriginalDescription?: string;
   titleManuallyEdited?: boolean;
+  descriptionManuallyEdited?: boolean;
   text?: string;
 }
 

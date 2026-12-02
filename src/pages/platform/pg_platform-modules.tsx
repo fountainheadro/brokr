@@ -80,9 +80,9 @@ export const PgPlatformModules: React.FC = () => {
       <div className="space-y-6">
         {/* Modules Section */}
         <div className="space-y-4">
-          <div className="bg-white p-5 border border-gray-200 rounded-lg shadow-2xs">
-            <h2 className="font-title text-base font-semibold text-gray-900">Catalog Module Funcționale CRM</h2>
-            <p className="text-xs text-gray-500 mt-1">
+          <div className="bg-white p-4 border border-gray-200 rounded-xl shadow-xs">
+            <h2 className="font-title text-sm font-semibold text-[#051D35]">Catalog Module Funcționale CRM</h2>
+            <p className="text-xs text-gray-500 mt-0.5">
               Activează sau restricționează disponibilitatea modulelor la nivel de platformă și verifică planurile tarifare în care sunt incluse.
             </p>
           </div>
@@ -90,76 +90,81 @@ export const PgPlatformModules: React.FC = () => {
           {isLoading ? (
             <div className="p-12 text-center text-xs text-gray-400">Se încarcă catalogul...</div>
           ) : error ? (
-            <div className="p-4 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded">{error}</div>
+            <div className="p-4 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl">{error}</div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {modules.map((m) => (
                 <div
                   key={m.id}
-                  className={`bg-white border rounded-lg p-4 flex flex-col justify-between shadow-2xs ${
-                    m.isActive ? "border-gray-200" : "border-gray-200 bg-gray-50/50 opacity-60"
+                  className={`bg-white border border-gray-200 hover:border-[#BE9662]/50 hover:shadow-md rounded-xl overflow-hidden flex flex-col shadow-xs transition-all group ${
+                    m.isActive ? "" : "opacity-70"
                   }`}
                 >
-                  <div>
-                    <div className="flex items-start justify-between mb-2">
-                      <span className="font-sans text-[10px] text-gray-400 font-normal">{m.id}</span>
-                      <span
-                        className={`px-2 py-1 leading-none rounded text-[10px] font-normal ${
-                          m.isActive
-                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                            : "bg-gray-100 text-gray-600"
-                        }`}
-                      >
-                        {m.isActive ? "Disponibil" : "Dezactivat"}
-                      </span>
-                    </div>
-
-                    <h3 className="font-title text-sm font-semibold text-gray-900 mb-1">{m.name}</h3>
-                    <p className="text-xs text-gray-500 leading-relaxed mb-3">{m.description}</p>
+                  {/* LeadCard Header Bar */}
+                  <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-2">
+                    <span className="table-id-badge truncate max-w-[160px]">{m.id}</span>
+                    <span
+                      className={`font-title text-[11px] px-2 py-0.5 leading-snug rounded border ${
+                        m.isActive
+                          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                          : "bg-gray-100 text-gray-600 border-gray-200"
+                      }`}
+                    >
+                      {m.isActive ? "Disponibil" : "Dezactivat"}
+                    </span>
                   </div>
 
-                  <div className="space-y-2 pt-3 border-t border-gray-100 text-xs">
-                    {/* Dependencies */}
-                    {m.dependencies && m.dependencies.length > 0 && (
-                      <div className="text-[11px] text-gray-500">
-                        <span className="font-semibold text-gray-700">Necesită:</span>{" "}
-                        <span className="font-sans font-normal text-gray-600">{m.dependencies.join(", ")}</span>
-                      </div>
-                    )}
-
-                    {/* Included in Plans */}
-                    <div className="text-[11px]">
-                      <span className="font-semibold text-gray-700 block mb-1">Inclus în planurile:</span>
-                      <div className="flex flex-wrap gap-2">
-                        {m.includedInPlans.length > 0 ? (
-                          m.includedInPlans.map((p) => (
-                            <span
-                              key={p.id}
-                              className="px-2 py-1 leading-none rounded text-[10px] font-normal bg-indigo-50 border border-indigo-200 text-indigo-700"
-                            >
-                              {p.displayName}
-                            </span>
-                          ))
-                        ) : (
-                          <span className="text-gray-400 italic">Doar ca add-on separat</span>
-                        )}
-                      </div>
+                  {/* Body */}
+                  <div className="p-4 flex-1 flex flex-col justify-between space-y-3">
+                    <div>
+                      <h3 className="font-title text-sm font-semibold text-[#051D35] mb-1">{m.name}</h3>
+                      <p className="text-xs text-gray-500 leading-relaxed">{m.description}</p>
                     </div>
 
-                    {/* Action Button */}
-                    <div className="pt-2 flex items-center justify-between">
-                      <span className="text-[10px] text-gray-400">
-                        {m.canBePurchasedAsAddon ? "Eligibil ca add-on" : "Inclus exclusiv în plan"}
-                      </span>
-                      <button
-                        onClick={() => handleToggleModule(m.id, m.isActive)}
-                        className={`text-xs font-semibold ${
-                          m.isActive ? "text-rose-600 hover:text-rose-800" : "text-emerald-600 hover:text-emerald-800"
-                        }`}
-                      >
-                        {m.isActive ? "Dezactivează" : "Activează"}
-                      </button>
+                    <div className="space-y-2 text-xs">
+                      {/* Dependencies */}
+                      {m.dependencies && m.dependencies.length > 0 && (
+                        <div className="text-[11px] text-gray-500">
+                          <span className="font-semibold text-[#051D35]">Necesită:</span>{" "}
+                          <span className="font-sans font-normal text-gray-600">{m.dependencies.join(", ")}</span>
+                        </div>
+                      )}
+
+                      {/* Included in Plans */}
+                      <div className="text-[11px]">
+                        <span className="font-semibold text-[#051D35] block mb-1.5">Inclus în planurile:</span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {m.includedInPlans.length > 0 ? (
+                            m.includedInPlans.map((p) => (
+                              <span
+                                key={p.id}
+                                className="px-2 py-0.5 leading-snug rounded text-[10px] font-medium bg-[#BE9662]/15 border border-[#BE9662]/30 text-[#051D35]"
+                              >
+                                {p.displayName}
+                              </span>
+                            ))
+                          ) : (
+                            <span className="text-gray-400 italic">Doar ca add-on separat</span>
+                          )}
+                        </div>
+                      </div>
                     </div>
+                  </div>
+
+                  {/* LeadCard Footer Bar */}
+                  <div className="px-4 py-2.5 bg-gray-50/70 border-t border-gray-100 flex items-center justify-between gap-2 text-xs">
+                    <span className="text-[11px] text-gray-500">
+                      {m.canBePurchasedAsAddon ? "Eligibil ca add-on" : "Inclus exclusiv în plan"}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleToggleModule(m.id, m.isActive)}
+                      className={`text-xs font-semibold cursor-pointer transition-colors ${
+                        m.isActive ? "text-rose-600 hover:text-rose-800" : "text-emerald-600 hover:text-emerald-800"
+                      }`}
+                    >
+                      {m.isActive ? "Dezactivează" : "Activează"}
+                    </button>
                   </div>
                 </div>
               ))}
@@ -169,28 +174,34 @@ export const PgPlatformModules: React.FC = () => {
 
         {/* Addons Section */}
         <div className="space-y-4">
-          <div className="bg-white p-5 border border-gray-200 rounded-lg shadow-2xs">
-            <h2 className="font-title text-base font-semibold text-gray-900">Pachete Add-on Disponibile pentru Agenții</h2>
-            <p className="text-xs text-gray-500 mt-1">
+          <div className="bg-white p-4 border border-gray-200 rounded-xl shadow-xs">
+            <h2 className="font-title text-sm font-semibold text-[#051D35]">Pachete Add-on Disponibile pentru Agenții</h2>
+            <p className="text-xs text-gray-500 mt-0.5">
               Extensii de resurse (brokeri suplimentari, proprietăți, tokeni AI, stocare cloud) ce pot fi achiziționate independent de planul de bază.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             {addons.map((a) => (
-              <div key={a.id} className="bg-white border border-gray-200 rounded-lg p-4 shadow-2xs flex flex-col justify-between">
-                <div>
-                  <span className="font-sans text-[10px] text-gray-400 font-normal block mb-1">{a.id}</span>
-                  <h4 className="font-title text-sm font-semibold text-gray-900 mb-1">{a.name}</h4>
-                  <p className="text-xs text-gray-500 mb-3">{a.description}</p>
+              <div
+                key={a.id}
+                className="bg-white border border-gray-200 hover:border-[#BE9662]/50 hover:shadow-md rounded-xl overflow-hidden shadow-xs flex flex-col transition-all group"
+              >
+                <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-2">
+                  <span className="table-id-badge truncate max-w-[140px]">{a.id}</span>
+                  <span className="font-title text-[11px] px-2 py-0.5 leading-snug rounded border bg-emerald-50 text-emerald-700 border-emerald-200">
+                    Disponibil
+                  </span>
                 </div>
 
-                <div className="pt-3 border-t border-gray-100 flex items-center justify-between">
-                  <span className="text-sm font-normal tabular-nums text-gray-900">
+                <div className="p-4 flex-1">
+                  <h4 className="font-title text-sm font-semibold text-[#051D35] mb-1">{a.name}</h4>
+                  <p className="text-xs text-gray-500 leading-relaxed">{a.description}</p>
+                </div>
+
+                <div className="px-4 py-2.5 bg-gray-50/70 border-t border-gray-100 flex items-center justify-between">
+                  <span className="text-sm font-semibold tabular-nums text-[#051D35]">
                     {a.priceMonthly} {a.currency} <span className="text-xs font-normal text-gray-500">/ lună</span>
-                  </span>
-                  <span className="px-2 py-1 leading-none rounded text-[10px] font-normal bg-emerald-50 text-emerald-700 border border-emerald-200">
-                    Disponibil
                   </span>
                 </div>
               </div>

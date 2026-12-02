@@ -6,4 +6,5 @@ export * from "./org_drawer-base";
 export * from "./org_metric-card";
 export * from "./org_timeline";
 export * from "./org_portal-publishing-panel";
+export * from "./org_section-card";
 

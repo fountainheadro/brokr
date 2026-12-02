@@ -131,6 +131,12 @@ service cloud.firestore {
             request.auth.uid != userId &&
             request.resource.data.role in ['agency_owner', 'agency_admin', 'manager', 'agent', 'assistant'] &&
             request.resource.data.status in ['invited', 'active', 'suspended', 'revoked']
+          ) || (
+            isTenantAdmin(tenantId) &&
+            request.auth.uid == userId &&
+            !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+              'id', 'tenantId', 'userId', 'role', 'status', 'permissions', 'authVersion'
+            ])
           )
         );
         allow delete: if isValidId(tenantId) && (
@@ -483,7 +489,10 @@ service cloud.firestore {
         next.documentType == prev.documentType &&
         next.signerIndex == prev.signerIndex &&
         next.signerLabel == prev.signerLabel &&
-        next.signerName == prev.signerName &&
+        next.signerName is string &&
+        next.signerName.size() >= 1 &&
+        next.signerName.size() <= 200 &&
+        (!('contactDisplayId' in next) || (next.contactDisplayId is string && next.contactDisplayId.size() <= 64)) &&
         next.renderedBlocks == prev.renderedBlocks &&
         next.signatureFields == prev.signatureFields &&
         next.pageCount == prev.pageCount &&
@@ -498,7 +507,7 @@ service cloud.firestore {
         next.diff(prev).affectedKeys().hasOnly([
           'status', 'acceptedTerms', 'signatureDataUrl', 'signedAt', 'signedAtUtc',
           'ipAddress', 'userAgent', 'documentHash', 'shortHash', 'allSignersSummary',
-          'submittedFieldValues', 'updatedAt'
+          'submittedFieldValues', 'signerName', 'contactDisplayId', 'updatedAt'
         ]);
     }
 

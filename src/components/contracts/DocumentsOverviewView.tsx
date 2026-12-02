@@ -17,6 +17,7 @@ import toast from "react-hot-toast";
 import { MolPageHeaderBar } from "../../ui/molecules/common/mol_page-header-bar";
 import { ContractPdfPreview } from "./ContractPdfPreview";
 import { GeneratedContractsTable } from "./GeneratedContractsView";
+import { useLiveContractStatusSync } from "./useLiveContractStatusSync";
 import {
   contractsService,
   downloadPdfFromBase64,
@@ -67,7 +68,7 @@ export const DocumentsOverviewView: React.FC<DocumentsOverviewViewProps> = ({
   const [previewPdfBase64, setPreviewPdfBase64] = useState<string | null>(null);
   const [loadingPreview, setLoadingPreview] = useState(false);
   const [busyActionId, setBusyActionId] = useState<string | null>(null);
-  const [syncing, setSyncing] = useState(false);
+  const { syncing, syncNow } = useLiveContractStatusSync(contracts);
 
   const visibleTemplates = useMemo(() => templates.slice(0, 3), [templates]);
 
@@ -168,20 +169,8 @@ export const DocumentsOverviewView: React.FC<DocumentsOverviewViewProps> = ({
     }
   };
 
-  const handleSyncStatuses = async () => {
-    setSyncing(true);
-    try {
-      const res = await contractsService.syncSigningStatuses();
-      if (res.syncedCount > 0) {
-        toast.success(`S-au actualizat ${res.syncedCount} documente semnate.`);
-      } else {
-        toast.success("Statusurile documentelor sunt la zi.");
-      }
-    } catch {
-      toast.error("Nu s-au putut verifica statusurile.");
-    } finally {
-      setSyncing(false);
-    }
+  const handleSyncStatuses = () => {
+    void syncNow(false);
   };
 
   return (

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { 
   X, 
@@ -24,6 +24,8 @@ import { getPublicShareUrl } from "../utils/shareUtils";
 import { publishPublicShareSnapshot } from "../services/publicShareService";
 import { useTenantContext } from "../core/tenancy/ctx_tenant";
 import { getThumbnailImageUrl } from "../utils/imageUtils";
+import { copyTextToClipboard } from "../utils/clipboardUtils";
+import { sanitizeExternalHttpUrl } from "../utils/urlUtils";
 
 const formatWhatsAppLink = (phone: string) => {
   const cleanPhone = phone.replace(/\D/g, "");
@@ -51,6 +53,15 @@ export const PropertyQuickViewModal: React.FC<PropertyQuickViewModalProps> = ({
   const { tenant, platformRootDomain } = useTenantContext();
   const [copiedShare, setCopiedShare] = useState(false);
   const [copiedPhone, setCopiedPhone] = useState(false);
+  const shareTimerRef = useRef<number | null>(null);
+  const phoneTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (shareTimerRef.current !== null) window.clearTimeout(shareTimerRef.current);
+      if (phoneTimerRef.current !== null) window.clearTimeout(phoneTimerRef.current);
+    };
+  }, []);
 
   if (!isOpen || !lead) return null;
 
@@ -77,23 +88,31 @@ export const PropertyQuickViewModal: React.FC<PropertyQuickViewModalProps> = ({
     } else {
       void publishPublicShareSnapshot(lead, { tenantId: tenant?.id, force: true });
     }
-    try {
-      await navigator.clipboard.writeText(publicShareUrl);
+    const copiedOk = await copyTextToClipboard(publicShareUrl);
+    if (copiedOk) {
       setCopiedShare(true);
-      setTimeout(() => setCopiedShare(false), 2000);
+      if (shareTimerRef.current !== null) window.clearTimeout(shareTimerRef.current);
+      shareTimerRef.current = window.setTimeout(() => {
+        setCopiedShare(false);
+        shareTimerRef.current = null;
+      }, 2000);
       toast.success("Linkul public de prezentare a fost copiat!");
-    } catch {
+    } else {
       toast.success("Link: " + publicShareUrl);
     }
   };
 
   const handleCopyPhone = async (phone: string) => {
-    try {
-      await navigator.clipboard.writeText(phone);
+    const copiedOk = await copyTextToClipboard(phone);
+    if (copiedOk) {
       setCopiedPhone(true);
-      setTimeout(() => setCopiedPhone(false), 2000);
+      if (phoneTimerRef.current !== null) window.clearTimeout(phoneTimerRef.current);
+      phoneTimerRef.current = window.setTimeout(() => {
+        setCopiedPhone(false);
+        phoneTimerRef.current = null;
+      }, 2000);
       toast.success("Numărul de telefon a fost copiat!");
-    } catch {
+    } else {
       toast.error("Nu s-a putut copia numărul.");
     }
   };
@@ -186,9 +205,9 @@ export const PropertyQuickViewModal: React.FC<PropertyQuickViewModalProps> = ({
                 </a>
               )}
 
-              {lead.url && (
+              {sanitizeExternalHttpUrl(lead.url) && (
                 <a
-                  href={lead.url}
+                  href={sanitizeExternalHttpUrl(lead.url)!}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="w-8 h-8 flex items-center justify-center rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-500 hover:text-gray-900 transition-colors shadow-2xs"

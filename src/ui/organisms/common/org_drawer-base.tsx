@@ -6,6 +6,7 @@ export interface OrgDrawerBaseProps {
   onClose: () => void;
   title?: string;
   subtitle?: string;
+  icon?: React.ReactNode;
   width?: "sm" | "md" | "lg";
   children: React.ReactNode;
   footer?: React.ReactNode;
@@ -17,6 +18,7 @@ export const OrgDrawerBase: React.FC<OrgDrawerBaseProps> = ({
   onClose,
   title,
   subtitle,
+  icon,
   width = "md",
   children,
   footer,
@@ -57,20 +59,29 @@ export const OrgDrawerBase: React.FC<OrgDrawerBaseProps> = ({
       >
         {/* Drawer Header */}
         {(title || subtitle) && (
-          <div className="h-12 px-5 border-b border-gray-100 flex items-center justify-between gap-4 bg-white select-none">
-            <div className="min-w-0 flex-1">
-              {title && (
-                <h3 className="font-title text-sm font-semibold text-gray-900 truncate tracking-tight">{title}</h3>
+          <div className="h-12 px-5 border-b border-gray-100 flex items-center justify-between gap-3 bg-white shrink-0 select-none">
+            <div className="flex items-center gap-2.5 min-w-0 flex-1">
+              {icon && (
+                <div className="w-7 h-7 rounded-md bg-[#051D35]/5 border border-[#051D35]/15 text-[#BE9662] flex items-center justify-center shrink-0">
+                  {icon}
+                </div>
               )}
-              {subtitle && (
-                <p className="text-[11px] text-gray-500 font-medium truncate">{subtitle}</p>
-              )}
+              <div className="min-w-0 flex-1">
+                {title && (
+                  <h3 className="font-title text-[13px] font-semibold text-[#051D35] truncate tracking-tight">
+                    {title}
+                  </h3>
+                )}
+                {subtitle && (
+                  <p className="text-[11px] text-gray-500 font-normal truncate">{subtitle}</p>
+                )}
+              </div>
             </div>
 
             <button
               type="button"
               onClick={onClose}
-              className="p-1 rounded text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer"
+              className="p-1.5 rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer shrink-0"
               aria-label="Închide"
             >
               <X size={16} />
@@ -79,13 +90,13 @@ export const OrgDrawerBase: React.FC<OrgDrawerBaseProps> = ({
         )}
 
         {/* Drawer Body */}
-        <div className="p-5 overflow-y-auto flex-1 custom-scrollbar text-xs text-gray-700">
+        <div className="p-5 space-y-4 overflow-y-auto flex-1 custom-scrollbar text-xs text-gray-700">
           {children}
         </div>
 
         {/* Drawer Footer */}
         {footer && (
-          <div className="px-5 py-3 bg-gray-50/70 border-t border-gray-100 flex items-center justify-end gap-4">
+          <div className="px-5 py-3 bg-gray-50/70 border-t border-gray-100 flex items-center justify-end gap-2.5 shrink-0">
             {footer}
           </div>
         )}

@@ -1,4 +1,4 @@
-export type ContractBlockType = "heading1" | "heading2" | "paragraph" | "listItem";
+export type ContractBlockType = "heading1" | "heading2" | "paragraph" | "listItem" | "table";
 
 export interface ContractBlockRun {
   text: string;
@@ -7,11 +7,27 @@ export interface ContractBlockRun {
   underline?: boolean;
 }
 
+export interface ContractTableCell {
+  text: string;
+  align?: "left" | "center" | "right";
+  runs?: ContractBlockRun[];
+}
+
+export interface ContractTableRow {
+  cells: ContractTableCell[];
+}
+
+export interface ContractTableData {
+  bordered: boolean;
+  rows: ContractTableRow[];
+}
+
 export interface ContractBlock {
   type: ContractBlockType;
   text: string;
   align?: "left" | "center" | "right";
   runs?: ContractBlockRun[];
+  tableData?: ContractTableData;
 }
 
 export type SignerSlotIndex = 1 | 2 | 3 | 4 | 5;
@@ -257,6 +273,8 @@ export interface ContractTemplate {
   detectedVariables: string[];
   signatureFields: ContractSignatureField[];
   signerPersonTypes?: Record<number, ContractPersonType>;
+  /** Saved human-readable signer role labels (eticheta semnatar) per slot 1..5 */
+  signerLabels?: Record<number, string>;
   /** When true, Persoana 1 uses the current logged-in agent's information and gets a separate signing link */
   signer1IsCurrentAgent?: boolean;
   pageCount: number;
@@ -266,6 +284,71 @@ export interface ContractTemplate {
 }
 
 export type GeneratedContractStatus = "Draft" | "Trimis" | "Parțial semnat" | "Semnat";
+
+export function getContractSigningProgress(
+  contract: Pick<GeneratedContract, "status" | "signers">
+): {
+  signedCount: number;
+  totalCount: number;
+  category: GeneratedContractStatus;
+  displayLabel: string;
+} {
+  const signers = Array.isArray(contract.signers) ? contract.signers : [];
+  const totalCount = signers.length;
+
+  if (contract.status === "Draft") {
+    return {
+      signedCount: 0,
+      totalCount,
+      category: "Draft",
+      displayLabel: "Draft",
+    };
+  }
+
+  const rawSignedCount = signers.filter((s) => s.status === "signed").length;
+  const signedCount =
+    rawSignedCount > 0
+      ? rawSignedCount
+      : contract.status === "Semnat" && totalCount > 0
+      ? totalCount
+      : 0;
+
+  if (totalCount === 0) {
+    const category: GeneratedContractStatus =
+      contract.status === "Semnat" ? "Semnat" : "Trimis";
+    return {
+      signedCount: 0,
+      totalCount: 0,
+      category,
+      displayLabel: category,
+    };
+  }
+
+  if (signedCount === 0) {
+    return {
+      signedCount: 0,
+      totalCount,
+      category: "Trimis",
+      displayLabel: "Trimis",
+    };
+  }
+
+  if (signedCount >= totalCount) {
+    return {
+      signedCount: totalCount,
+      totalCount,
+      category: "Semnat",
+      displayLabel: `Semnat ${totalCount}/${totalCount}`,
+    };
+  }
+
+  return {
+    signedCount,
+    totalCount,
+    category: "Parțial semnat",
+    displayLabel: `Semnat ${signedCount}/${totalCount}`,
+  };
+}
 
 export type ContractSignerMode = "contact" | "manual" | "client_fills";
 
@@ -735,16 +818,155 @@ export function getRequiredSignerSlotsFromTemplate(
 ): SignerSlotIndex[] {
   const slots = new Set<SignerSlotIndex>();
   for (const f of signatureFields || []) {
-    slots.add(f.signerIndex);
+    if (f.signerIndex >= 1 && f.signerIndex <= 5) {
+      slots.add(f.signerIndex);
+    }
   }
   for (const p of parseBracketPlaceholders(blocks)) {
     if (p.isGlobal) continue;
     slots.add(p.signerIndex);
   }
+  for (const block of blocks || []) {
+    const text = block.text || "";
+    let match: RegExpExecArray | null;
+    MUSTACHE_TOKEN_REGEX.lastIndex = 0;
+    while ((match = MUSTACHE_TOKEN_REGEX.exec(text)) !== null) {
+      if (!match[1]) continue;
+      const mField = parseMustacheKey(match[1]);
+      if (mField) {
+        slots.add(mField.signerIndex);
+      }
+    }
+  }
   if (slots.size === 0) {
     slots.add(1);
   }
   return Array.from(slots).sort((a, b) => a - b);
+}
+
+const PJ_ONLY_FIELD_KEYS = new Set<string>(
+  CONTRACT_PLACEHOLDER_FIELDS_PJ.filter(
+    (f) => f.personTypes.length === 1 && f.personTypes[0] === "juridica"
+  ).map((f) => f.key)
+);
+
+export interface DetectedTemplatePersonsConfig {
+  enabledSigners: SignerSlotIndex[];
+  signer1IsCurrentAgent: boolean;
+  signerPersonTypes: Record<SignerSlotIndex, ContractPersonType>;
+  signerLabels: Record<SignerSlotIndex, string>;
+}
+
+/**
+ * Inspects a template's content blocks, signature fields, and persisted signer metadata
+ * to auto-detect and populate every person present in the contract (including current agent
+ * and other persons, their PF/PJ type, and their signer label).
+ */
+export function detectTemplatePersonsConfig(
+  template: Pick<
+    ContractTemplate,
+    "blocks" | "signatureFields" | "signerPersonTypes" | "signerLabels" | "signer1IsCurrentAgent"
+  >,
+  defaultLabels?: Partial<Record<SignerSlotIndex, string>>
+): DetectedTemplatePersonsConfig {
+  const blocks = template.blocks || [];
+  const signatureFields = template.signatureFields || [];
+  const parsedBracket = parseBracketPlaceholders(blocks);
+
+  const slots = new Set<SignerSlotIndex>();
+  for (const slot of getRequiredSignerSlotsFromTemplate(blocks, signatureFields)) {
+    slots.add(slot);
+  }
+
+  for (const rawKey of Object.keys(template.signerPersonTypes || {})) {
+    const num = Number(rawKey);
+    if (num >= 1 && num <= 5) {
+      slots.add(num as SignerSlotIndex);
+    }
+  }
+  for (const rawKey of Object.keys(template.signerLabels || {})) {
+    const num = Number(rawKey);
+    const val = template.signerLabels?.[num];
+    if (num >= 1 && num <= 5 && typeof val === "string" && val.trim() !== "") {
+      slots.add(num as SignerSlotIndex);
+    }
+  }
+
+  const hasAgentSignatureToken = parsedBracket.some(
+    (p) => p.isSignature && p.tokenKey === "semnatura_agent1"
+  );
+  const slot1LabelHint =
+    template.signerLabels?.[1] ||
+    signatureFields.find((f) => f.signerIndex === 1)?.label ||
+    "";
+  const hasSlot1NonSigDataTokens = parsedBracket.some(
+    (p) => !p.isGlobal && !p.isSignature && p.signerIndex === 1
+  );
+  const labelIndicatesAgent =
+    !hasSlot1NonSigDataTokens && /\bagent\b/i.test(slot1LabelHint);
+
+  const signer1IsCurrentAgent = Boolean(
+    template.signer1IsCurrentAgent || hasAgentSignatureToken || labelIndicatesAgent
+  );
+  if (signer1IsCurrentAgent) {
+    slots.add(1);
+  }
+
+  if (slots.size === 0) {
+    slots.add(1);
+  }
+  const enabledSigners = Array.from(slots).sort((a, b) => a - b);
+
+  const signerPersonTypes: Record<SignerSlotIndex, ContractPersonType> = {
+    1: "fizica",
+    2: "fizica",
+    3: "fizica",
+    4: "fizica",
+    5: "fizica",
+  };
+  for (const slot of [1, 2, 3, 4, 5] as SignerSlotIndex[]) {
+    const savedType = template.signerPersonTypes?.[slot];
+    if (savedType === "fizica" || savedType === "juridica") {
+      signerPersonTypes[slot] = savedType;
+    } else if (
+      parsedBracket.some(
+        (p) => !p.isGlobal && !p.isSignature && p.signerIndex === slot && PJ_ONLY_FIELD_KEYS.has(p.fieldKey)
+      )
+    ) {
+      signerPersonTypes[slot] = "juridica";
+    }
+  }
+
+  const fallbackDefaults: Record<SignerSlotIndex, string> = {
+    1: defaultLabels?.[1] || "Beneficiar 1",
+    2: defaultLabels?.[2] || "Beneficiar 2",
+    3: defaultLabels?.[3] || "Semnatar 3",
+    4: defaultLabels?.[4] || "Semnatar 4",
+    5: defaultLabels?.[5] || "Semnatar 5",
+  };
+
+  const signerLabels: Record<SignerSlotIndex, string> = { ...fallbackDefaults };
+  for (const f of signatureFields) {
+    if (f.signerIndex >= 1 && f.signerIndex <= 5 && f.label?.trim()) {
+      signerLabels[f.signerIndex] = f.label.trim();
+    }
+  }
+  for (const slot of [1, 2, 3, 4, 5] as SignerSlotIndex[]) {
+    const savedLabel = template.signerLabels?.[slot];
+    if (typeof savedLabel === "string" && savedLabel.trim() !== "") {
+      signerLabels[slot] = savedLabel.trim();
+    }
+  }
+  if (signer1IsCurrentAgent && (!signerLabels[1] || signerLabels[1] === fallbackDefaults[1])) {
+    signerLabels[1] = "Agent";
+  }
+
+  return {
+    enabledSigners,
+    signer1IsCurrentAgent,
+    signerPersonTypes,
+    signerLabels,
+  };
 }
 
 export function templateUsesGlobalField(
@@ -816,18 +1038,48 @@ export function applyBracketPlaceholders(
     return result;
   };
 
-  return (blocks || []).map((block) => ({
-    ...block,
-    text: replaceInText(block.text || ""),
-    ...(Array.isArray(block.runs) && block.runs.length > 0
-      ? {
-          runs: block.runs.map((r) => ({
-            ...r,
-            text: replaceInText(r.text || ""),
-          })),
-        }
-      : {}),
-  }));
+  return (blocks || []).map((block) => {
+    if (block.type === "table" && block.tableData && Array.isArray(block.tableData.rows)) {
+      const nextRows = block.tableData.rows.map((row) => ({
+        cells: (row.cells || []).map((cell) => ({
+          ...cell,
+          text: replaceInText(cell.text || ""),
+          ...(Array.isArray(cell.runs) && cell.runs.length > 0
+            ? {
+                runs: cell.runs.map((r) => ({
+                  ...r,
+                  text: replaceInText(r.text || ""),
+                })),
+              }
+            : {}),
+        })),
+      }));
+      const combinedText = nextRows
+        .map((r) => r.cells.map((c) => c.text).join(" | "))
+        .join("\n");
+      return {
+        ...block,
+        text: combinedText,
+        tableData: {
+          bordered: Boolean(block.tableData.bordered),
+          rows: nextRows,
+        },
+      };
+    }
+
+    return {
+      ...block,
+      text: replaceInText(block.text || ""),
+      ...(Array.isArray(block.runs) && block.runs.length > 0
+        ? {
+            runs: block.runs.map((r) => ({
+              ...r,
+              text: replaceInText(r.text || ""),
+            })),
+          }
+        : {}),
+    };
+  });
 }
 
 export function extractVariablesFromBlocks(
@@ -1031,18 +1283,48 @@ export function interpolateContractBlocks(
       return raw;
     });
 
-  return (blocks || []).map((block) => ({
-    ...block,
-    text: replaceMustache(block.text || ""),
-    ...(Array.isArray(block.runs) && block.runs.length > 0
-      ? {
-          runs: block.runs.map((r) => ({
-            ...r,
-            text: replaceMustache(r.text || ""),
-          })),
-        }
-      : {}),
-  }));
+  return (blocks || []).map((block) => {
+    if (block.type === "table" && block.tableData && Array.isArray(block.tableData.rows)) {
+      const nextRows = block.tableData.rows.map((row) => ({
+        cells: (row.cells || []).map((cell) => ({
+          ...cell,
+          text: replaceMustache(cell.text || ""),
+          ...(Array.isArray(cell.runs) && cell.runs.length > 0
+            ? {
+                runs: cell.runs.map((r) => ({
+                  ...r,
+                  text: replaceMustache(r.text || ""),
+                })),
+              }
+            : {}),
+        })),
+      }));
+      const combinedText = nextRows
+        .map((r) => r.cells.map((c) => c.text).join(" | "))
+        .join("\n");
+      return {
+        ...block,
+        text: combinedText,
+        tableData: {
+          bordered: Boolean(block.tableData.bordered),
+          rows: nextRows,
+        },
+      };
+    }
+
+    return {
+      ...block,
+      text: replaceMustache(block.text || ""),
+      ...(Array.isArray(block.runs) && block.runs.length > 0
+        ? {
+            runs: block.runs.map((r) => ({
+              ...r,
+              text: replaceMustache(r.text || ""),
+            })),
+          }
+        : {}),
+    };
+  });
 }
 
 export function normalizeWhatsAppPhone(phone?: string): string {

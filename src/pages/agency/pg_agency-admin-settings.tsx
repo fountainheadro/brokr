@@ -85,124 +85,142 @@ export const PgAgencyAdminSettings: React.FC = () => {
 
   return (
     <CmpAgencyAdminLayout title="Setări Agenție & Identitate Brand">
-      <div className="max-w-4xl mx-auto space-y-4">
-        <form onSubmit={handleSave} className="bg-white border border-gray-200 rounded-xl p-6 shadow-2xs space-y-4">
-          <div className="flex items-center justify-between pb-4 border-b border-gray-100">
-            <div>
-              <h2 className="font-title text-sm font-semibold text-gray-900">Informații Generale & Brand</h2>
-              <p className="text-xs text-gray-500 mt-1">
-                Personalizați denumirea, datele de contact și paleta vizuală a agenției dumneavoastră.
-              </p>
+      <div className="max-w-4xl mx-auto space-y-5">
+        <form
+          onSubmit={handleSave}
+          className="bg-white rounded-xl border border-gray-200 shadow-xs overflow-hidden"
+        >
+          {/* Top Header Bar (LeadCard pattern) */}
+          <div className="px-5 py-3.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-7 h-7 rounded-md bg-[#051D35] text-[#BE9662] flex items-center justify-center shrink-0">
+                <Building2 size={14} />
+              </div>
+              <div className="min-w-0">
+                <h2 className="font-title text-[13px] font-semibold text-[#051D35] truncate">
+                  Informații Generale & Brand
+                </h2>
+                <p className="text-[11px] text-gray-500 truncate">
+                  Personalizați denumirea, datele de contact și paleta vizuală a agenției dumneavoastră.
+                </p>
+              </div>
             </div>
             {isSaved && (
-              <span className="flex items-center gap-1 text-xs font-normal text-emerald-600 bg-emerald-50 px-3 py-1 rounded border border-emerald-200">
-                <Check size={13} />
-                <span>Modificări salvate permanent!</span>
+              <span className="font-title flex items-center gap-1 text-[11px] font-normal text-emerald-700 bg-emerald-50 px-2.5 py-0.5 leading-snug rounded border border-emerald-200 shrink-0">
+                <Check size={12} />
+                <span>Modificări salvate</span>
               </span>
             )}
           </div>
 
-          {saveError && (
-            <div className="flex items-center gap-2 text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
-              <AlertCircle size={14} className="shrink-0" />
-              <span>{saveError}</span>
-            </div>
-          )}
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-            <div className="space-y-2">
-              <label className="font-semibold text-gray-700 block">Nume Agenție</label>
-              <div className="relative">
-                <Building2 size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                <input
-                  type="text"
-                  required
-                  value={agencyName}
-                  onChange={(e) => setAgencyName(e.target.value)}
-                  className="w-full h-9 pl-9 pr-3 bg-gray-50 border border-gray-200 rounded-lg text-xs font-normal focus:bg-white focus:outline-none focus:border-[#BE9662]"
-                />
+          <div className="p-5 space-y-5">
+            {saveError && (
+              <div className="flex items-center gap-2 text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+                <AlertCircle size={14} className="shrink-0" />
+                <span>{saveError}</span>
               </div>
-            </div>
-
-            <div className="space-y-2">
-              <label className="font-semibold text-gray-700 block">Identificator Unic (Tenant ID)</label>
-              <input
-                type="text"
-                disabled
-                value={tenant?.id || "ten_brokr_default"}
-                className="w-full h-9 px-3 bg-gray-100 border border-gray-200 rounded-lg text-xs font-sans font-normal text-gray-500 cursor-not-allowed"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <label className="font-semibold text-gray-700 block">Email Oficial Contact</label>
-              <div className="relative">
-                <Mail size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                <input
-                  type="email"
-                  value={contactEmail}
-                  onChange={(e) => setContactEmail(e.target.value)}
-                  className="w-full h-9 pl-9 pr-3 bg-gray-50 border border-gray-200 rounded-lg text-xs font-normal focus:bg-white focus:outline-none focus:border-[#BE9662]"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <label className="font-semibold text-gray-700 block">Telefon Asistență / Contact</label>
-              <div className="relative">
-                <Phone size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                <input
-                  type="text"
-                  value={contactPhone}
-                  onChange={(e) => setContactPhone(e.target.value)}
-                  className="w-full h-9 pl-9 pr-3 bg-gray-50 border border-gray-200 rounded-lg text-xs font-normal focus:bg-white focus:outline-none focus:border-[#BE9662]"
-                />
-              </div>
-            </div>
-          </div>
-
-          <div className="pt-4 border-t border-gray-100">
-            <h3 className="font-title text-xs font-semibold text-gray-900 mb-3 flex items-center gap-2">
-              <Palette size={14} className="text-[#BE9662]" />
-              <span>Culori de Brand & Accente Vizuale</span>
-            </h3>
+            )}
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-              <div className="flex items-center gap-3 p-3 bg-gray-50 border border-gray-200 rounded-lg">
-                <input
-                  type="color"
-                  value={primaryColor}
-                  onChange={(e) => setPrimaryColor(e.target.value)}
-                  className="w-9 h-9 rounded cursor-pointer border border-gray-300"
-                />
-                <div>
-                  <span className="font-semibold text-gray-800 block">Culoare Primară</span>
-                  <span className="font-sans font-normal text-gray-500 text-[11px]">{primaryColor}</span>
+              <div className="space-y-1.5">
+                <label className="font-semibold text-gray-700 block">Nume Agenție</label>
+                <div className="relative">
+                  <Building2 size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#BE9662]" />
+                  <input
+                    type="text"
+                    required
+                    value={agencyName}
+                    onChange={(e) => setAgencyName(e.target.value)}
+                    className="w-full h-9 pl-9 pr-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal focus:bg-white focus:outline-none focus:border-[#BE9662] transition-colors"
+                  />
                 </div>
               </div>
 
-              <div className="flex items-center gap-3 p-3 bg-gray-50 border border-gray-200 rounded-lg">
+              <div className="space-y-1.5">
+                <label className="font-semibold text-gray-700 block">Identificator Unic (Tenant ID)</label>
                 <input
-                  type="color"
-                  value={accentColor}
-                  onChange={(e) => setAccentColor(e.target.value)}
-                  className="w-9 h-9 rounded cursor-pointer border border-gray-300"
+                  type="text"
+                  disabled
+                  value={tenant?.id || "ten_brokr_default"}
+                  className="w-full h-9 px-3 bg-gray-100 border border-gray-200 rounded-md text-xs font-sans font-normal text-gray-500 cursor-not-allowed"
                 />
-                <div>
-                  <span className="font-semibold text-gray-800 block">Culoare Accent</span>
-                  <span className="font-sans font-normal text-gray-500 text-[11px]">{accentColor}</span>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="font-semibold text-gray-700 block">Email Oficial Contact</label>
+                <div className="relative">
+                  <Mail size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#BE9662]" />
+                  <input
+                    type="email"
+                    value={contactEmail}
+                    onChange={(e) => setContactEmail(e.target.value)}
+                    className="w-full h-9 pl-9 pr-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal focus:bg-white focus:outline-none focus:border-[#BE9662] transition-colors"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="font-semibold text-gray-700 block">Telefon Asistență / Contact</label>
+                <div className="relative">
+                  <Phone size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#BE9662]" />
+                  <input
+                    type="text"
+                    value={contactPhone}
+                    onChange={(e) => setContactPhone(e.target.value)}
+                    className="w-full h-9 pl-9 pr-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal focus:bg-white focus:outline-none focus:border-[#BE9662] transition-colors"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="pt-4 border-t border-gray-100">
+              <h3 className="font-title text-[12px] font-semibold text-[#051D35] mb-3 flex items-center gap-2">
+                <Palette size={14} className="text-[#BE9662]" />
+                <span>Culori de Brand & Accente Vizuale</span>
+              </h3>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                <div className="flex items-center gap-3 p-3 bg-gray-50/70 border border-gray-200 rounded-lg">
+                  <input
+                    type="color"
+                    value={primaryColor}
+                    onChange={(e) => setPrimaryColor(e.target.value)}
+                    className="w-9 h-9 rounded-md cursor-pointer border border-gray-300"
+                  />
+                  <div>
+                    <span className="font-semibold text-[#051D35] block">Culoare Primară</span>
+                    <span className="font-sans font-normal text-gray-500 text-[11px] tabular-nums">{primaryColor}</span>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3 p-3 bg-gray-50/70 border border-gray-200 rounded-lg">
+                  <input
+                    type="color"
+                    value={accentColor}
+                    onChange={(e) => setAccentColor(e.target.value)}
+                    className="w-9 h-9 rounded-md cursor-pointer border border-gray-300"
+                  />
+                  <div>
+                    <span className="font-semibold text-[#051D35] block">Culoare Accent</span>
+                    <span className="font-sans font-normal text-gray-500 text-[11px] tabular-nums">{accentColor}</span>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
 
-          <div className="pt-4 flex justify-end">
+          {/* Footer Action Bar */}
+          <div className="px-5 py-3 bg-gray-50/70 border-t border-gray-100 flex justify-end">
             <button
               type="submit"
               disabled={isSaving}
-              className="px-4 py-2 bg-[#051D35] hover:bg-[#051D35]/90 disabled:opacity-60 text-white rounded font-semibold text-xs flex items-center gap-2 shadow-2xs transition-colors cursor-pointer"
+              className="h-8 px-3.5 bg-[#051D35] hover:bg-[#0a2b4a] disabled:opacity-60 text-white rounded-md font-semibold text-xs flex items-center gap-2 shadow-xs transition-colors cursor-pointer"
             >
-              {isSaving ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />}
+              {isSaving ? (
+                <Loader2 size={13} className="animate-spin text-[#BE9662]" />
+              ) : (
+                <Save size={13} className="text-[#BE9662]" />
+              )}
               <span>{isSaving ? "Se salvează..." : "Salvează Setările"}</span>
             </button>
           </div>

@@ -56,64 +56,69 @@ export const PgPlatformBilling: React.FC = () => {
     <CmpPlatformLayout title="Facturare & Furnizori de Plată">
       <div className="space-y-4">
         {/* Top Info Banner */}
-        <div className="bg-white p-5 border border-gray-200 rounded-lg shadow-2xs space-y-2">
-          <div className="flex items-center justify-between">
-            <h2 className="font-title text-base font-semibold text-gray-900">Arhitectură Furnizori de Plată (SaaS Billing)</h2>
+        <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden hover:border-[#BE9662]/50 transition-all">
+          <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-3">
+            <h2 className="font-title text-xs font-semibold text-[#051D35]">Arhitectură Furnizori de Plată (SaaS Billing)</h2>
             <button
+              type="button"
               onClick={fetchBillingStatus}
-              className="inline-flex items-center gap-2 px-3 py-1 text-xs font-semibold text-gray-600 bg-gray-100 hover:bg-gray-200 rounded transition-colors"
+              className="h-8 px-3 bg-white hover:bg-gray-50 text-gray-700 hover:text-[#051D35] border border-gray-200 rounded-md text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
             >
-              <RefreshCw size={12} />
+              <RefreshCw size={13} className="text-[#BE9662]" />
               <span>Actualizează</span>
             </button>
           </div>
-          <p className="text-xs text-gray-500 leading-relaxed">
-            Sistemul utilizează un model decuplat de tip Provider Adapter. Plățile recurente pentru abonamentele agențiilor
-            sunt gestionate prin checkout extern și webhook-uri securizate cu verificare a semnăturii HMAC și protecție la re-procesare (idempotency).
-          </p>
+          <div className="p-4 bg-white">
+            <p className="text-xs text-gray-500 leading-relaxed">
+              Sistemul utilizează un model decuplat de tip Provider Adapter. Plățile recurente pentru abonamentele agențiilor
+              sunt gestionate prin checkout extern și webhook-uri securizate cu verificare a semnăturii HMAC și protecție la re-procesare (idempotency).
+            </p>
+          </div>
         </div>
 
         {/* Provider Status Cards */}
         {data && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Active Provider Card */}
-            <div className="bg-white border border-gray-200 rounded-lg p-5 shadow-2xs space-y-3">
-              <span className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider block">
-                Furnizor Activ În Sistem
-              </span>
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="font-title text-lg font-semibold text-gray-900 capitalize">
-                    {data.providerStatus.activeProvider === "mock"
-                      ? "Simulator Plăți (Mock Billing Adapter)"
-                      : "Stripe Billing (Producție)"}
-                  </h3>
-                  <span className="text-xs text-gray-500 font-normal">
-                    {data.providerStatus.isDevelopmentMode
-                      ? "Mediu de simulare sigur (nu se efectuează tranzacții bancare reale)"
-                      : "Tranzacționare activă securizată"}
-                  </span>
-                </div>
+            <div className="bg-white rounded-xl border border-gray-200 hover:border-[#BE9662]/50 hover:shadow-md transition-all flex flex-col overflow-hidden shadow-xs">
+              <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between">
+                <span className="text-[11px] font-semibold text-gray-500">
+                  Furnizor Activ În Sistem
+                </span>
                 <span
-                  className={`px-3 py-1 rounded text-xs font-normal ${
+                  className={`px-2 py-0.5 rounded text-[10px] font-medium ${
                     data.providerStatus.isDevelopmentMode
-                      ? "bg-amber-50 text-amber-800 border border-amber-200"
-                      : "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                      ? "bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30"
+                      : "bg-emerald-50 text-emerald-700 border border-emerald-200"
                   }`}
                 >
                   {data.providerStatus.isDevelopmentMode ? "Mock / Dev" : "Producție"}
                 </span>
               </div>
+              <div className="p-4 flex-1 bg-white">
+                <h3 className="font-title text-base font-semibold text-[#051D35] capitalize">
+                  {data.providerStatus.activeProvider === "mock"
+                    ? "Simulator Plăți (Mock Billing Adapter)"
+                    : "Stripe Billing (Producție)"}
+                </h3>
+                <p className="text-xs text-gray-500 font-normal mt-1">
+                  {data.providerStatus.isDevelopmentMode
+                    ? "Mediu de simulare sigur (nu se efectuează tranzacții bancare reale)"
+                    : "Tranzacționare activă securizată"}
+                </p>
+              </div>
             </div>
 
             {/* Provider Readiness Card */}
-            <div className="bg-white border border-gray-200 rounded-lg p-5 shadow-2xs space-y-3">
-              <span className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider block">
-                Stare Conectori & Secrete
-              </span>
-              <div className="space-y-2 text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold text-gray-600">Adaptor Stripe Billing:</span>
+            <div className="bg-white rounded-xl border border-gray-200 hover:border-[#BE9662]/50 hover:shadow-md transition-all flex flex-col overflow-hidden shadow-xs">
+              <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100">
+                <span className="text-[11px] font-semibold text-gray-500">
+                  Stare Conectori & Secrete
+                </span>
+              </div>
+              <div className="p-4 flex-1 bg-white space-y-2.5 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-medium text-gray-600">Adaptor Stripe Billing:</span>
                   <span
                     className={`font-normal flex items-center gap-1 ${
                       data.providerStatus.stripeConfigured ? "text-emerald-700" : "text-gray-400"
@@ -128,14 +133,14 @@ export const PgPlatformBilling: React.FC = () => {
                     )}
                   </span>
                 </div>
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold text-gray-600">Endpoint Webhook:</span>
-                  <span className="font-sans font-normal text-[11px] text-gray-800 bg-gray-100 px-2 py-1 leading-none rounded">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-medium text-gray-600">Endpoint Webhook:</span>
+                  <span className="table-id-badge">
                     POST /api/billing/webhook
                   </span>
                 </div>
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold text-gray-600">Idempotență & Replay Protection:</span>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-medium text-gray-600">Idempotență & Replay Protection:</span>
                   <span className="text-emerald-700 font-normal flex items-center gap-1">
                     <CheckCircle2 size={13} /> Activă (filtrare evenimente duplicate)
                   </span>
@@ -146,27 +151,27 @@ export const PgPlatformBilling: React.FC = () => {
         )}
 
         {/* Webhook Events History */}
-        <div className="bg-white border border-gray-200 rounded-lg overflow-hidden shadow-2xs space-y-3">
-          <div className="p-4 border-b border-gray-100 flex items-center justify-between">
-            <h3 className="font-title text-sm font-semibold text-gray-900">Jurnal Evenimente Facturare & Webhook-uri</h3>
-            <span className="text-xs text-gray-400 font-sans font-normal tabular-nums">
-              <span className="font-semibold">Total recepționate:</span> {data?.eventLogs?.length ?? 0}
+        <div className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-xs">
+          <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between">
+            <h3 className="font-title text-xs font-semibold text-[#051D35]">Jurnal Evenimente Facturare & Webhook-uri</h3>
+            <span className="text-[11px] text-gray-500 font-sans font-medium tabular-nums">
+              Total recepționate: <span className="text-[#051D35] font-semibold">{data?.eventLogs?.length ?? 0}</span>
             </span>
           </div>
 
           {isLoading ? (
-            <div className="p-12 text-center text-xs text-gray-400">Se încarcă istoricul...</div>
+            <div className="p-10 text-center text-xs text-gray-400">Se încarcă istoricul...</div>
           ) : error ? (
-            <div className="p-4 bg-rose-50 border border-rose-200 text-rose-700 text-xs">{error}</div>
+            <div className="p-4 bg-rose-50 border-t border-rose-200 text-rose-700 text-xs">{error}</div>
           ) : !data || data.eventLogs.length === 0 ? (
-            <div className="p-8 text-center text-xs text-gray-400">
+            <div className="p-10 text-center text-xs text-gray-400">
               Nu s-au înregistrat încă evenimente de facturare sau webhook-uri primite.
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="bg-gray-50 border-b border-gray-200 text-[11px] font-semibold text-gray-600 uppercase tracking-wider">
+                  <tr className="bg-gray-50/80 border-b border-gray-200 text-[11px] font-semibold text-gray-500">
                     <th className="py-3 px-4">ID Eveniment</th>
                     <th className="py-3 px-4">Tip Eveniment</th>
                     <th className="py-3 px-4">Furnizor</th>
@@ -182,9 +187,11 @@ export const PgPlatformBilling: React.FC = () => {
                   getItemKey={(evt, idx) => `${evt.id}_${idx}`}
                   className="divide-y divide-gray-100 font-sans font-normal"
                   renderRow={(evt, _idx, rowRef) => (
-                    <tr ref={rowRef} className="hover:bg-gray-50/70">
-                      <td className="py-3 px-4 font-sans text-[11px] text-gray-600">{evt.id}</td>
-                      <td className="py-3 px-4 font-normal text-gray-900">{evt.eventType}</td>
+                    <tr ref={rowRef} className="hover:bg-gray-50/70 transition-colors group">
+                      <td className="py-3 px-4">
+                        <span className="table-id-badge">{evt.id}</span>
+                      </td>
+                      <td className="py-3 px-4 font-semibold text-[#051D35]">{evt.eventType}</td>
                       <td className="py-3 px-4 uppercase font-normal text-[10px] text-gray-500">
                         {evt.provider}
                       </td>
@@ -193,7 +200,7 @@ export const PgPlatformBilling: React.FC = () => {
                       </td>
                       <td className="py-3 px-4">
                         <span
-                          className={`px-2 py-1 leading-none rounded text-[10px] font-normal ${
+                          className={`px-2 py-0.5 leading-none rounded text-[10px] font-medium ${
                             evt.status === "processed"
                               ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                               : evt.status === "duplicate"

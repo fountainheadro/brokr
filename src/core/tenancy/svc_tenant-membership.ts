@@ -1,15 +1,91 @@
 import { AppError, ForbiddenError, TenantError, NotFoundError } from "../errors/app_error";
 import { TenantMembershipRecord, TenantRecord, UserRole, TenantMembershipStatus } from "./typ_tenant-context";
+import { InviteTenantMemberInput, UpdateMembershipProfileInput } from "./sch_tenant-membership";
 import { TenantResolutionService } from "./svc_tenant-resolution";
 import { PersistentStoreService } from "../database/svc_persistent-store";
 import { CustomClaimsService } from "../auth/svc_custom-claims";
 
 const COL_MEMBERSHIPS = "tenant_memberships";
 const COL_INVITES = "tenant_invites";
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export interface TenantMemberListEntry extends TenantMembershipRecord {
   isPendingInvite?: boolean;
   invitedByEmail?: string;
+}
+
+export function splitFullName(fullName?: string): { firstName: string; lastName: string } {
+  const cleaned = String(fullName || "").trim().replace(/\s+/g, " ");
+  if (!cleaned) return { firstName: "", lastName: "" };
+  const parts = cleaned.split(" ");
+  if (parts.length === 1) {
+    return { firstName: parts[0], lastName: "" };
+  }
+  return {
+    firstName: parts[0],
+    lastName: parts.slice(1).join(" "),
+  };
+}
+
+export function joinFullName(firstName?: string, lastName?: string, fallback?: string): string {
+  const combined = [String(firstName || "").trim(), String(lastName || "").trim()]
+    .filter(Boolean)
+    .join(" ");
+  return combined || String(fallback || "").trim();
+}
+
+export function getTodayIsoDate(): string {
+  try {
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Europe/Bucharest",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date());
+  } catch {
+    return new Date().toISOString().slice(0, 10);
+  }
+}
+
+export function isEndDatePassed(endDate?: string | null, todayIso?: string): boolean {
+  const trimmed = String(endDate || "").trim();
+  if (!trimmed || !ISO_DATE_RE.test(trimmed)) return false;
+  const referenceDay = todayIso || getTodayIsoDate();
+  return referenceDay > trimmed;
+}
+
+export function normalizeMemberProfileFields<T extends TenantMembershipRecord>(record: T): T {
+  const existingFirst = String(record.firstName || "").trim();
+  const existingLast = String(record.lastName || "").trim();
+  const derivedFromName = splitFullName(record.name || record.email?.split("@")[0] || "");
+  const firstName = existingFirst || derivedFromName.firstName;
+  const lastName = existingFirst || existingLast ? existingLast : derivedFromName.lastName;
+  const name = joinFullName(firstName, lastName, record.name || record.email || "");
+  return {
+    ...record,
+    name,
+    firstName,
+    lastName,
+    phone: String(record.phone || "").trim(),
+    startDate: String(record.startDate || "").trim(),
+    endDate: String(record.endDate || "").trim(),
+  };
+}
+
+export function mapTenantRoleToStaffLabel(role: UserRole): string {
+  switch (role) {
+    case "agency_owner":
+      return "Proprietar Agenție";
+    case "agency_admin":
+      return "Admin Agenție";
+    case "manager":
+      return "Manager";
+    case "assistant":
+      return "Asistent";
+    case "agent":
+    default:
+      return "Agent Imobiliar";
+  }
 }
 
 function getMembershipKey(tenantId: string, userId: string): string {
@@ -193,16 +269,33 @@ export function mapStaffRoleToTenantRole(rawRole?: string): UserRole {
   const normalized = String(rawRole || "")
     .trim()
     .toLowerCase();
-  if (normalized === "agency_owner" || normalized === "owner" || normalized === "proprietar") {
+  if (
+    normalized === "agency_owner" ||
+    normalized === "owner" ||
+    normalized.includes("proprietar")
+  ) {
     return "agency_owner";
   }
-  if (normalized === "agency_admin" || normalized === "admin" || normalized === "administrator") {
+  if (
+    normalized === "agency_admin" ||
+    normalized === "admin" ||
+    normalized.includes("admin")
+  ) {
     return "agency_admin";
   }
-  if (normalized === "manager" || normalized === "director" || normalized === "team lead") {
+  if (
+    normalized === "manager" ||
+    normalized.includes("manager") ||
+    normalized.includes("director") ||
+    normalized.includes("team lead")
+  ) {
     return "manager";
   }
-  if (normalized === "assistant" || normalized === "asistent" || normalized === "secretariat") {
+  if (
+    normalized === "assistant" ||
+    normalized.includes("asistent") ||
+    normalized.includes("secretariat")
+  ) {
     return "assistant";
   }
   return "agent";
@@ -235,6 +328,11 @@ function assertMembershipStatusAllowed(membership: TenantMembershipRecord): void
   if (membership.status === "suspended") {
     throw new ForbiddenError("Contul dumneavoastră de utilizator în această agenție este suspendat.");
   }
+  if (isEndDatePassed(membership.endDate)) {
+    throw new ForbiddenError(
+      "Contul dumneavoastră a fost suspendat automat deoarece data de încetare a colaborării a expirat."
+    );
+  }
   if (membership.status === "revoked") {
     throw new ForbiddenError("Accesul dumneavoastră în această agenție a fost revocat.");
   }
@@ -264,6 +362,201 @@ const PROVISIONED_SEED_INVITES: Array<{
 
 export class TenantMembershipService {
   private static syncedSeedInvites = new Set<string>();
+
+  /**
+   * Synchronizes an Agency Admin member record into `/tenants/{tenantId}/staff`
+   * (or local test store) so that names, phones, emails, roles, dates, and active/inactive
+   * status are immediately reflected across Personal, agent pickers, contracts, and CRM forms.
+   */
+  public static async syncMemberToStaffCollectionAsync(
+    tenantId: string,
+    member: TenantMembershipRecord,
+    previousEmail?: string
+  ): Promise<void> {
+    if (!tenantId || !member) return;
+    const normalized = normalizeMemberProfileFields(member);
+    const now = new Date().toISOString();
+    const targetEmail = (normalized.email || "").toLowerCase().trim();
+    const prevEmail = (previousEmail || "").toLowerCase().trim();
+    const staffStatus =
+      normalized.status === "active" || normalized.status === "invited" ? "Activ" : "Inactiv";
+    const staffRoleLabel = mapTenantRoleToStaffLabel(normalized.role);
+    const useRemote =
+      process.env.NODE_ENV !== "test" && PersistentStoreService.isRemoteFirestoreConfigured();
+
+    if (useRemote) {
+      try {
+        const existingStaff = await PersistentStoreService.remoteListAtPath<Record<string, any>>(
+          `tenants/${tenantId}/staff`,
+          300,
+          10,
+          { silentOnStatuses: [403] }
+        );
+        const matched = existingStaff.find((s) => {
+          const sUid = String(s?.userId || "").trim();
+          const sEmail = String(s?.email || "").toLowerCase().trim();
+          return (
+            (normalized.userId && sUid && sUid === normalized.userId) ||
+            (prevEmail && sEmail && sEmail === prevEmail) ||
+            (targetEmail && sEmail && sEmail === targetEmail)
+          );
+        });
+
+        const safeSlug = (normalized.userId || targetEmail || normalized.id || "member")
+          .toLowerCase()
+          .replace(/[^a-z0-9]/g, "_")
+          .slice(0, 64);
+        const staffDocId = matched?.id || `stf_${safeSlug}`;
+        const staffDisplayId = matched?.staffId || matched?.personalId || staffDocId;
+
+        const staffPayload: Record<string, any> = {
+          ...(matched || {}),
+          id: staffDocId,
+          staffId: staffDisplayId,
+          personalId: staffDisplayId,
+          tenantId,
+          userId: normalized.userId,
+          name: normalized.name || targetEmail,
+          firstName: normalized.firstName || "",
+          lastName: normalized.lastName || "",
+          role: staffRoleLabel,
+          phone: normalized.phone || "",
+          email: targetEmail,
+          status: staffStatus,
+          startDate: normalized.startDate || "",
+          endDate: normalized.endDate || "",
+          createdAt: matched?.createdAt || normalized.createdAt || now,
+          updatedAt: now,
+        };
+        delete staffPayload.tenant_id;
+
+        await PersistentStoreService.remoteSetAtPath(
+          `tenants/${tenantId}/staff/${staffDocId}`,
+          staffPayload
+        );
+      } catch {
+        // Non-fatal: membership document itself is already persisted
+      }
+      return;
+    }
+
+    // Local / unit-test store mirror (`crm:${tenantId}:staff`)
+    const storeKey = `crm:${tenantId}:staff`;
+    const allLocalStaff = PersistentStoreService.getAll<Record<string, any>>(storeKey);
+    const matchedLocal = Object.values(allLocalStaff).find((s) => {
+      const sUid = String(s?.userId || "").trim();
+      const sEmail = String(s?.email || "").toLowerCase().trim();
+      return (
+        (normalized.userId && sUid && sUid === normalized.userId) ||
+        (prevEmail && sEmail && sEmail === prevEmail) ||
+        (targetEmail && sEmail && sEmail === targetEmail)
+      );
+    });
+    const safeSlug = (normalized.userId || targetEmail || normalized.id || "member")
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, "_")
+      .slice(0, 64);
+    const staffDocId = matchedLocal?.id || `stf_${safeSlug}`;
+    const staffDisplayId = matchedLocal?.staffId || matchedLocal?.personalId || staffDocId;
+    const localPayload: Record<string, any> = {
+      ...(matchedLocal || {}),
+      id: staffDocId,
+      staffId: staffDisplayId,
+      personalId: staffDisplayId,
+      tenantId,
+      userId: normalized.userId,
+      name: normalized.name || targetEmail,
+      firstName: normalized.firstName || "",
+      lastName: normalized.lastName || "",
+      role: staffRoleLabel,
+      phone: normalized.phone || "",
+      email: targetEmail,
+      status: staffStatus,
+      startDate: normalized.startDate || "",
+      endDate: normalized.endDate || "",
+      createdAt: matchedLocal?.createdAt || normalized.createdAt || now,
+      updatedAt: now,
+    };
+    PersistentStoreService.set(storeKey, staffDocId, localPayload);
+  }
+
+  /**
+   * Automatically suspends a member in the database (and synced staff record) once their
+   * configured `endDate` has passed (`today > endDate`).
+   */
+  private static async enforceEndDateSuspensionIfExpiredAsync<T extends TenantMembershipRecord>(
+    membership: T,
+    options?: { isInviteDoc?: boolean; skipPersist?: boolean }
+  ): Promise<T> {
+    const normalized = normalizeMemberProfileFields(membership);
+    if (
+      normalized.status === "suspended" ||
+      normalized.status === "revoked" ||
+      !isEndDatePassed(normalized.endDate)
+    ) {
+      return normalized;
+    }
+
+    const now = new Date().toISOString();
+    const suspended: T = {
+      ...normalized,
+      status: "suspended",
+      authVersion: (normalized.authVersion ?? 1) + 1,
+      updatedAt: now,
+    };
+
+    if (!options?.skipPersist) {
+      const tenantId = suspended.tenantId;
+      const isRemote =
+        process.env.NODE_ENV !== "test" && PersistentStoreService.isRemoteFirestoreConfigured();
+      try {
+        if (options?.isInviteDoc) {
+          const emailKey = (suspended.email || suspended.id || "").toLowerCase().trim();
+          if (emailKey) {
+            if (isRemote) {
+              await PersistentStoreService.remoteSetAtPath(
+                `tenants/${tenantId}/invites/${emailKey}`,
+                suspended
+              );
+            } else {
+              PersistentStoreService.set(COL_INVITES, getInviteKey(tenantId, emailKey), suspended);
+            }
+            PersistentStoreService.setCacheOnly(
+              COL_INVITES,
+              getInviteKey(tenantId, emailKey),
+              suspended
+            );
+          }
+        } else {
+          const memKey = getMembershipKey(tenantId, suspended.userId);
+          PersistentStoreService.setCacheOnly(COL_MEMBERSHIPS, memKey, suspended);
+          this.membershipVerifiedAt.delete(memKey);
+          if (isRemote) {
+            await PersistentStoreService.remoteSetAtPath(
+              `tenants/${tenantId}/users/${suspended.userId}`,
+              suspended
+            );
+          } else {
+            PersistentStoreService.set(COL_MEMBERSHIPS, memKey, suspended);
+          }
+          const tenantRec = TenantResolutionService.getTenantById(tenantId);
+          void CustomClaimsService.syncUserClaims(suspended.userId, {
+            tenantId,
+            role: suspended.role,
+            tenantStatus: tenantRec?.status || "active",
+            userAuthVersion: suspended.authVersion ?? 1,
+            tenantAuthVersion: tenantRec?.authVersion ?? 1,
+            revokeRefreshTokens: true,
+          }).catch(() => {});
+        }
+        await this.syncMemberToStaffCollectionAsync(tenantId, suspended);
+      } catch {
+        // Even if write fails due to non-admin caller permissions, returned status is suspended
+      }
+    }
+
+    return suspended;
+  }
 
   /**
    * Idempotently ensures provisioned seed invites (and matching staff cards) exist in Cloud
@@ -475,13 +768,14 @@ export class TenantMembershipService {
               { silentOnStatuses: [403] }
             );
             if (remoteDoc && remoteDoc.role && remoteDoc.status) {
-              const resolved: TenantMembershipRecord = {
+              const resolvedRaw: TenantMembershipRecord = normalizeMemberProfileFields({
                 ...remoteDoc,
                 id: remoteDoc.id || userId,
                 tenantId,
                 userId,
                 authVersion: remoteDoc.authVersion ?? 1,
-              };
+              });
+              const resolved = await this.enforceEndDateSuspensionIfExpiredAsync(resolvedRaw);
               PersistentStoreService.setCacheOnly(
                 COL_MEMBERSHIPS,
                 membershipCacheKey,
@@ -589,24 +883,30 @@ export class TenantMembershipService {
         }
 
         if (candidate) {
-          assertMembershipStatusAllowed(candidate);
+          const normalizedCandidate = normalizeMemberProfileFields(candidate);
+          assertMembershipStatusAllowed(normalizedCandidate);
           const now = new Date().toISOString();
-          const boundRecord: TenantMembershipRecord = {
+          const boundRecord: TenantMembershipRecord = normalizeMemberProfileFields({
             id: userId,
             tenantId,
             userId,
             email: normalizedEmail,
-            name: candidate.name || normalizedEmail,
-            role: candidate.role,
-            status: candidate.status,
-            authVersion: candidate.authVersion ?? 1,
+            name: normalizedCandidate.name || normalizedEmail,
+            firstName: normalizedCandidate.firstName || "",
+            lastName: normalizedCandidate.lastName || "",
+            phone: normalizedCandidate.phone || "",
+            startDate: normalizedCandidate.startDate || "",
+            endDate: normalizedCandidate.endDate || "",
+            role: normalizedCandidate.role,
+            status: normalizedCandidate.status,
+            authVersion: normalizedCandidate.authVersion ?? 1,
             permissions:
-              Array.isArray(candidate.permissions) && candidate.permissions.length > 0
-                ? candidate.permissions
-                : defaultPermissionsForRole(candidate.role),
-            createdAt: candidate.createdAt || now,
+              Array.isArray(normalizedCandidate.permissions) && normalizedCandidate.permissions.length > 0
+                ? normalizedCandidate.permissions
+                : defaultPermissionsForRole(normalizedCandidate.role),
+            createdAt: normalizedCandidate.createdAt || now,
             updatedAt: now,
-          };
+          });
 
           // Auto-provision /tenants/{tenantId}/users/{uid} in Firestore so subsequent Firestore Rules
           // & client SDK onSnapshot subscriptions work seamlessly for this user.
@@ -698,8 +998,9 @@ export class TenantMembershipService {
       throw new ForbiddenError("Utilizatorul nu are acces sau nu este membru al acestei agenții.");
     }
 
-    assertMembershipStatusAllowed(membership);
-    return membership;
+    const normalized = normalizeMemberProfileFields(membership);
+    assertMembershipStatusAllowed(normalized);
+    return normalized;
   }
 
   public static getMembership(tenantId: string, userId: string): TenantMembershipRecord | null {
@@ -774,7 +1075,7 @@ export class TenantMembershipService {
     } else {
       this.membershipVerifiedAt.delete(key);
     }
-    if (process.env.NODE_ENV !== "test" || PersistentStoreService.isRemoteFirestoreConfigured()) {
+    if (process.env.NODE_ENV !== "test" && PersistentStoreService.isRemoteFirestoreConfigured()) {
       await PersistentStoreService.remoteSetAtPath(
         `tenants/${membership.tenantId}/users/${membership.userId}`,
         membership
@@ -793,7 +1094,17 @@ export class TenantMembershipService {
    */
   public static async upsertInviteForStaffEmailAsync(
     tenantId: string,
-    params: { email: string; name?: string; role?: string; active?: boolean }
+    params: {
+      email: string;
+      name?: string;
+      firstName?: string;
+      lastName?: string;
+      phone?: string;
+      startDate?: string;
+      endDate?: string;
+      role?: string;
+      active?: boolean;
+    }
   ): Promise<void> {
     const normalizedEmail = String(params.email || "").toLowerCase().trim();
     if (!normalizedEmail || !normalizedEmail.includes("@")) return;
@@ -804,20 +1115,29 @@ export class TenantMembershipService {
 
     const now = new Date().toISOString();
     const mappedRole = mapStaffRoleToTenantRole(params.role);
-    const status: TenantMembershipStatus = params.active === false ? "suspended" : "active";
+    const expired = isEndDatePassed(params.endDate);
+    const status: TenantMembershipStatus =
+      params.active === false || expired ? "suspended" : "active";
+    const resolvedName = joinFullName(params.firstName, params.lastName, params.name || normalizedEmail);
+    const split = splitFullName(resolvedName);
 
-    const inviteRecord: TenantMembershipRecord = {
+    const inviteRecord: TenantMembershipRecord = normalizeMemberProfileFields({
       id: normalizedEmail,
       tenantId,
       userId: normalizedEmail,
       email: normalizedEmail,
-      name: params.name || normalizedEmail,
+      name: resolvedName,
+      firstName: params.firstName ?? split.firstName,
+      lastName: params.lastName ?? split.lastName,
+      phone: params.phone ?? "",
+      startDate: params.startDate ?? "",
+      endDate: params.endDate ?? "",
       role: mappedRole,
       status,
       permissions: defaultPermissionsForRole(mappedRole),
       createdAt: now,
       updatedAt: now,
-    };
+    });
 
     try {
       await PersistentStoreService.remoteSetAtPath(
@@ -850,19 +1170,24 @@ export class TenantMembershipService {
           ? (data.authVersion ?? 1) + 1
           : (data.authVersion ?? 1);
 
-        const updatedUser: TenantMembershipRecord = {
+        const updatedUser: TenantMembershipRecord = normalizeMemberProfileFields({
           ...data,
           id: docId,
           tenantId,
           userId: data.userId || docId,
           email: normalizedEmail,
-          name: params.name || data.name || normalizedEmail,
+          name: resolvedName || data.name || normalizedEmail,
+          firstName: params.firstName !== undefined ? params.firstName : data.firstName,
+          lastName: params.lastName !== undefined ? params.lastName : data.lastName,
+          phone: params.phone !== undefined ? params.phone : data.phone,
+          startDate: params.startDate !== undefined ? params.startDate : data.startDate,
+          endDate: params.endDate !== undefined ? params.endDate : data.endDate,
           role: effectiveRole,
           status: effectiveStatus,
           authVersion: nextAuthVersion,
           permissions: defaultPermissionsForRole(effectiveRole),
           updatedAt: now,
-        };
+        });
         await PersistentStoreService.remoteSetAtPath(
           `tenants/${tenantId}/users/${docId}`,
           updatedUser
@@ -959,7 +1284,8 @@ export class TenantMembershipService {
     target.permissions = defaultPermissionsForRole(newRole);
     target.authVersion = roleChanged ? (target.authVersion ?? 1) + 1 : (target.authVersion ?? 1);
     target.updatedAt = new Date().toISOString();
-    const saved = await this.setMembershipAsync(target);
+    const saved = await this.setMembershipAsync(normalizeMemberProfileFields(target));
+    await this.syncMemberToStaffCollectionAsync(actorMembership.tenantId, saved);
 
     if (roleChanged) {
       const tenantRec = TenantResolutionService.getTenantById(actorMembership.tenantId);
@@ -1036,7 +1362,8 @@ export class TenantMembershipService {
     target.status = newStatus;
     target.authVersion = statusChanged ? (target.authVersion ?? 1) + 1 : (target.authVersion ?? 1);
     target.updatedAt = new Date().toISOString();
-    const saved = await this.setMembershipAsync(target);
+    const saved = await this.setMembershipAsync(normalizeMemberProfileFields(target));
+    await this.syncMemberToStaffCollectionAsync(actorMembership.tenantId, saved);
 
     if (statusChanged) {
       const tenantRec = TenantResolutionService.getTenantById(actorMembership.tenantId);
@@ -1058,7 +1385,16 @@ export class TenantMembershipService {
     const list: TenantMembershipRecord[] = [];
     for (const [key, mem] of Object.entries(all)) {
       if (key.startsWith(`${tenantId}::`)) {
-        list.push(mem);
+        const normalized = normalizeMemberProfileFields(mem);
+        if (
+          normalized.status !== "suspended" &&
+          normalized.status !== "revoked" &&
+          isEndDatePassed(normalized.endDate)
+        ) {
+          list.push({ ...normalized, status: "suspended" });
+        } else {
+          list.push(normalized);
+        }
       }
     }
     return list;
@@ -1066,7 +1402,8 @@ export class TenantMembershipService {
 
   public static async listTenantMembersAsync(tenantId: string): Promise<TenantMembershipRecord[]> {
     if (process.env.NODE_ENV === "test" && !PersistentStoreService.isRemoteFirestoreConfigured()) {
-      return this.listTenantMembers(tenantId);
+      const localList = this.listTenantMembers(tenantId);
+      return Promise.all(localList.map((m) => this.enforceEndDateSuspensionIfExpiredAsync(m)));
     }
 
     if (PersistentStoreService.isRemoteFirestoreConfigured()) {
@@ -1080,12 +1417,13 @@ export class TenantMembershipService {
         const byEmail = new Map<string, TenantMembershipRecord>();
         for (const u of remoteUsers) {
           if (u && u.userId) {
+            const checked = await this.enforceEndDateSuspensionIfExpiredAsync(u);
             PersistentStoreService.setCacheOnly(
               COL_MEMBERSHIPS,
-              getMembershipKey(tenantId, u.userId),
-              u
+              getMembershipKey(tenantId, checked.userId),
+              checked
             );
-            byEmail.set((u.email || u.userId).toLowerCase(), u);
+            byEmail.set((checked.email || checked.userId).toLowerCase(), checked);
           }
         }
         // Include any seed defaults not yet present in Firestore
@@ -1093,7 +1431,7 @@ export class TenantMembershipService {
           if (seed.tenantId === tenantId) {
             const key = seed.email.toLowerCase();
             if (!byEmail.has(key)) {
-              byEmail.set(key, seed);
+              byEmail.set(key, normalizeMemberProfileFields(seed));
             }
           }
         }
@@ -1118,19 +1456,26 @@ export class TenantMembershipService {
 
     if (process.env.NODE_ENV === "test" && !PersistentStoreService.isRemoteFirestoreConfigured()) {
       for (const mem of this.listTenantMembers(tenantId)) {
-        const key = (mem.email || mem.userId).toLowerCase().trim();
-        byEmail.set(key, { ...mem, isPendingInvite: false });
+        const checked = await this.enforceEndDateSuspensionIfExpiredAsync(mem);
+        const key = (checked.email || checked.userId).toLowerCase().trim();
+        byEmail.set(key, { ...checked, isPendingInvite: false });
       }
       const cachedInvites = PersistentStoreService.getAll<TenantMembershipRecord>(COL_INVITES);
       for (const [k, inv] of Object.entries(cachedInvites)) {
         if (!k.startsWith(`${tenantId}::`) || !inv?.email) continue;
         const emailKey = inv.email.toLowerCase().trim();
         if (!byEmail.has(emailKey)) {
+          const checkedInv = await this.enforceEndDateSuspensionIfExpiredAsync(inv, {
+            isInviteDoc: true,
+          });
           byEmail.set(emailKey, {
-            ...inv,
+            ...checkedInv,
             id: emailKey,
             userId: emailKey,
-            status: "invited",
+            status:
+              checkedInv.status === "suspended" || checkedInv.status === "revoked"
+                ? checkedInv.status
+                : "invited",
             isPendingInvite: true,
           });
         }
@@ -1155,14 +1500,15 @@ export class TenantMembershipService {
 
       for (const u of remoteUsers) {
         if (u && u.userId) {
+          const checked = await this.enforceEndDateSuspensionIfExpiredAsync(u);
           PersistentStoreService.setCacheOnly(
             COL_MEMBERSHIPS,
-            getMembershipKey(tenantId, u.userId),
-            u
+            getMembershipKey(tenantId, checked.userId),
+            checked
           );
-          const emailKey = (u.email || u.userId).toLowerCase().trim();
+          const emailKey = (checked.email || checked.userId).toLowerCase().trim();
           byEmail.set(emailKey, {
-            ...u,
+            ...checked,
             isPendingInvite: false,
           });
         }
@@ -1172,9 +1518,8 @@ export class TenantMembershipService {
         const rawEmail = inv?.email || inv?.id || inv?.userId || "";
         const emailKey = rawEmail.toLowerCase().trim();
         if (!emailKey || !emailKey.includes("@")) continue;
-        PersistentStoreService.setCacheOnly(COL_INVITES, getInviteKey(tenantId, emailKey), inv);
-        if (!byEmail.has(emailKey)) {
-          byEmail.set(emailKey, {
+        const checkedInv = await this.enforceEndDateSuspensionIfExpiredAsync(
+          {
             ...inv,
             id: emailKey,
             tenantId,
@@ -1182,7 +1527,21 @@ export class TenantMembershipService {
             email: emailKey,
             name: inv.name || emailKey.split("@")[0],
             role: inv.role || "agent",
-            status: inv.status === "suspended" || inv.status === "revoked" ? inv.status : "invited",
+          },
+          { isInviteDoc: true }
+        );
+        PersistentStoreService.setCacheOnly(COL_INVITES, getInviteKey(tenantId, emailKey), checkedInv);
+        if (!byEmail.has(emailKey)) {
+          byEmail.set(emailKey, {
+            ...checkedInv,
+            id: emailKey,
+            tenantId,
+            userId: emailKey,
+            email: emailKey,
+            status:
+              checkedInv.status === "suspended" || checkedInv.status === "revoked"
+                ? checkedInv.status
+                : "invited",
             isPendingInvite: true,
             invitedByEmail: inv.invitedByEmail,
           });
@@ -1195,7 +1554,7 @@ export class TenantMembershipService {
           const emailKey = seed.email.toLowerCase().trim();
           if (!byEmail.has(emailKey)) {
             byEmail.set(emailKey, {
-              ...seed,
+              ...normalizeMemberProfileFields(seed),
               isPendingInvite: false,
             });
           }
@@ -1206,6 +1565,288 @@ export class TenantMembershipService {
     }
 
     return this.listTenantMembers(tenantId).map((m) => ({ ...m, isPendingInvite: false }));
+  }
+
+  /**
+   * Resolves a single agency member (bound user, pending invite, or seeded member) by userId or email.
+   */
+  public static async getMemberByIdentifierAsync(
+    tenantId: string,
+    identifier: string
+  ): Promise<TenantMemberListEntry | null> {
+    const decoded = decodeURIComponent(String(identifier || "")).trim();
+    if (!decoded) return null;
+    const lowered = decoded.toLowerCase();
+    const all = await this.listTenantMembersWithInvitesAsync(tenantId);
+    const match = all.find(
+      (m) =>
+        m.userId === decoded ||
+        m.id === decoded ||
+        (m.email && m.email.toLowerCase().trim() === lowered)
+    );
+    return match ? normalizeMemberProfileFields(match) : null;
+  }
+
+  /**
+   * Updates an agency member's complete profile (firstName, lastName, phone, email, role,
+   * status, startDate, endDate), automatically suspends them if `endDate` has passed,
+   * persists to Firestore/store, syncs `/tenants/{tenantId}/staff`, and revokes tokens if suspended.
+   */
+  public static async updateMemberProfileAsync(
+    actorMembership: TenantMembershipRecord,
+    targetIdentifier: string,
+    input: UpdateMembershipProfileInput
+  ): Promise<TenantMemberListEntry> {
+    if (actorMembership.role !== "agency_owner" && actorMembership.role !== "agency_admin") {
+      throw new ForbiddenError(
+        "Doar proprietarul sau administratorul agenției pot modifica profilul membrilor."
+      );
+    }
+
+    const tenantId = actorMembership.tenantId;
+    const target = await this.getMemberByIdentifierAsync(tenantId, targetIdentifier);
+    if (!target) {
+      throw new NotFoundError("Membrul agenției", targetIdentifier);
+    }
+
+    const isSelf =
+      target.userId === actorMembership.userId ||
+      (Boolean(actorMembership.email) &&
+        target.email.toLowerCase().trim() === actorMembership.email.toLowerCase().trim());
+
+    if (!isSelf && target.role === "agency_owner" && actorMembership.role !== "agency_owner") {
+      throw new ForbiddenError("Doar proprietarul agenției poate modifica un alt proprietar.");
+    }
+    if (!isSelf && input.role === "agency_owner" && actorMembership.role !== "agency_owner") {
+      throw new ForbiddenError("Doar proprietarul agenției poate atribui rolul de proprietar.");
+    }
+
+    const cleanFirstName = String(input.firstName || "").trim();
+    const cleanLastName = String(input.lastName || "").trim();
+    const cleanPhone = String(input.phone || "").trim();
+    const cleanEmail = String(input.email || "").trim().toLowerCase();
+    const cleanStartDate = String(input.startDate || "").trim();
+    const cleanEndDate = String(input.endDate || "").trim();
+
+    if (!cleanFirstName) {
+      throw new AppError({
+        message: "Prenumele este obligatoriu.",
+        code: "VALIDATION_ERROR",
+        statusCode: 400,
+      });
+    }
+    if (!cleanEmail || !cleanEmail.includes("@") || cleanEmail.includes("/")) {
+      throw new AppError({
+        message: "Adresa de email introdusă nu este validă.",
+        code: "VALIDATION_ERROR",
+        statusCode: 400,
+      });
+    }
+    if (cleanStartDate && cleanEndDate && cleanEndDate < cleanStartDate) {
+      throw new AppError({
+        message: "Data de încetare nu poate fi anterioară datei de început.",
+        code: "VALIDATION_ERROR",
+        statusCode: 400,
+      });
+    }
+
+    if (isSelf) {
+      if (input.role !== target.role) {
+        throw new ForbiddenError("Nu vă puteți modifica propriul rol sau nivel de permisiune.");
+      }
+      if (input.status && input.status !== target.status) {
+        throw new ForbiddenError("Nu vă puteți modifica propriul status de membru.");
+      }
+      if (isEndDatePassed(cleanEndDate)) {
+        throw new ForbiddenError(
+          "Nu puteți seta o dată de încetare expirată pentru propriul cont."
+        );
+      }
+    }
+
+    const previousEmail = (target.email || "").toLowerCase().trim();
+    if (cleanEmail !== previousEmail) {
+      const existingMembers = await this.listTenantMembersWithInvitesAsync(tenantId);
+      const conflict = existingMembers.find(
+        (m) =>
+          m.userId !== target.userId &&
+          m.id !== target.id &&
+          (m.email || "").toLowerCase().trim() === cleanEmail
+      );
+      if (conflict) {
+        throw new AppError({
+          message: `Există deja un membru în agenție cu adresa de email ${cleanEmail}.`,
+          code: "CONFLICT",
+          statusCode: 409,
+        });
+      }
+    }
+
+    const fullName = joinFullName(cleanFirstName, cleanLastName, cleanEmail.split("@")[0]);
+    const nextRole: UserRole = isSelf ? target.role : input.role;
+    const requestedStatus: TenantMembershipStatus = isSelf
+      ? target.status
+      : input.status || target.status;
+    const endDateExpired = isEndDatePassed(cleanEndDate);
+    const effectiveStatus: TenantMembershipStatus =
+      endDateExpired && requestedStatus !== "revoked" ? "suspended" : requestedStatus;
+    const now = new Date().toISOString();
+    const isRemote =
+      process.env.NODE_ENV !== "test" && PersistentStoreService.isRemoteFirestoreConfigured();
+
+    if (target.isPendingInvite) {
+      const storedInviteStatus: TenantMembershipStatus =
+        effectiveStatus === "suspended" || effectiveStatus === "revoked"
+          ? effectiveStatus
+          : "active";
+      const updatedInvite: TenantMembershipRecord & {
+        invitePending?: boolean;
+        invitedBy?: string;
+        invitedByEmail?: string;
+      } = normalizeMemberProfileFields({
+        ...target,
+        id: cleanEmail,
+        tenantId,
+        userId: cleanEmail,
+        email: cleanEmail,
+        name: fullName,
+        firstName: cleanFirstName,
+        lastName: cleanLastName,
+        phone: cleanPhone,
+        startDate: cleanStartDate,
+        endDate: cleanEndDate,
+        role: nextRole,
+        status: storedInviteStatus,
+        permissions: defaultPermissionsForRole(nextRole),
+        authVersion: target.authVersion ?? 1,
+        createdAt: target.createdAt || now,
+        updatedAt: now,
+      });
+
+      if (isRemote) {
+        await PersistentStoreService.remoteSetAtPath(
+          `tenants/${tenantId}/invites/${cleanEmail}`,
+          updatedInvite
+        );
+        if (previousEmail && previousEmail !== cleanEmail) {
+          await PersistentStoreService.remoteDeleteAtPath(
+            `tenants/${tenantId}/invites/${previousEmail}`
+          ).catch(() => {});
+        }
+      } else {
+        PersistentStoreService.set(COL_INVITES, getInviteKey(tenantId, cleanEmail), updatedInvite);
+        if (previousEmail && previousEmail !== cleanEmail) {
+          PersistentStoreService.delete(COL_INVITES, getInviteKey(tenantId, previousEmail));
+        }
+      }
+      PersistentStoreService.setCacheOnly(
+        COL_INVITES,
+        getInviteKey(tenantId, cleanEmail),
+        updatedInvite
+      );
+      if (previousEmail && previousEmail !== cleanEmail) {
+        PersistentStoreService.deleteCacheOnly(
+          COL_INVITES,
+          getInviteKey(tenantId, previousEmail)
+        );
+      }
+
+      const returnedEntry: TenantMemberListEntry = {
+        ...updatedInvite,
+        status:
+          storedInviteStatus === "suspended" || storedInviteStatus === "revoked"
+            ? storedInviteStatus
+            : "invited",
+        isPendingInvite: true,
+        invitedByEmail: target.invitedByEmail,
+      };
+      await this.syncMemberToStaffCollectionAsync(tenantId, returnedEntry, previousEmail);
+      return returnedEntry;
+    }
+
+    const privilegeChanged =
+      !isSelf && (nextRole !== target.role || effectiveStatus !== target.status);
+    const nextAuthVersion = privilegeChanged
+      ? (target.authVersion ?? 1) + 1
+      : (target.authVersion ?? 1);
+
+    const updatedUser: TenantMembershipRecord = normalizeMemberProfileFields({
+      id: target.id || target.userId,
+      tenantId,
+      userId: target.userId,
+      email: cleanEmail,
+      name: fullName,
+      firstName: cleanFirstName,
+      lastName: cleanLastName,
+      phone: cleanPhone,
+      startDate: cleanStartDate,
+      endDate: cleanEndDate,
+      role: nextRole,
+      status: effectiveStatus,
+      permissions: isSelf ? target.permissions : defaultPermissionsForRole(nextRole),
+      authVersion: nextAuthVersion,
+      createdAt: target.createdAt || now,
+      updatedAt: now,
+    });
+
+    const saved = await this.setMembershipAsync(updatedUser);
+
+    // Keep any matching invite document aligned (best effort)
+    if (isRemote && (previousEmail || cleanEmail)) {
+      try {
+        const existingInvite = await PersistentStoreService.remoteGetAtPath<TenantMembershipRecord>(
+          `tenants/${tenantId}/invites/${previousEmail || cleanEmail}`,
+          { silentOnStatuses: [403] }
+        );
+        if (existingInvite) {
+          await PersistentStoreService.remoteSetAtPath(
+            `tenants/${tenantId}/invites/${cleanEmail}`,
+            {
+              ...existingInvite,
+              id: cleanEmail,
+              tenantId,
+              userId: cleanEmail,
+              email: cleanEmail,
+              name: saved.name,
+              firstName: saved.firstName,
+              lastName: saved.lastName,
+              phone: saved.phone,
+              startDate: saved.startDate,
+              endDate: saved.endDate,
+              role: saved.role,
+              status: saved.status,
+              permissions: saved.permissions,
+              updatedAt: now,
+            }
+          );
+          if (previousEmail && previousEmail !== cleanEmail) {
+            await PersistentStoreService.remoteDeleteAtPath(
+              `tenants/${tenantId}/invites/${previousEmail}`
+            ).catch(() => {});
+          }
+        }
+      } catch {
+        // Non-fatal
+      }
+    }
+
+    if (privilegeChanged) {
+      const tenantRec = TenantResolutionService.getTenantById(tenantId);
+      void CustomClaimsService.syncUserClaims(saved.userId, {
+        tenantId,
+        role: saved.role,
+        tenantStatus: tenantRec?.status || "active",
+        userAuthVersion: saved.authVersion ?? 1,
+        tenantAuthVersion: tenantRec?.authVersion ?? 1,
+        revokeRefreshTokens: effectiveStatus === "suspended" || effectiveStatus === "revoked",
+      }).catch(() => {});
+    }
+
+    await this.syncMemberToStaffCollectionAsync(tenantId, saved, previousEmail);
+    return {
+      ...saved,
+      isPendingInvite: false,
+    };
   }
 
   /**
@@ -1220,7 +1861,7 @@ export class TenantMembershipService {
    */
   public static async inviteMemberAsync(
     actorMembership: TenantMembershipRecord,
-    input: { email: string; name: string; role: UserRole }
+    input: InviteTenantMemberInput
   ): Promise<TenantMemberListEntry> {
     if (actorMembership.role !== "agency_owner" && actorMembership.role !== "agency_admin") {
       throw new ForbiddenError("Doar proprietarul sau administratorul agenției pot invita membri noi.");
@@ -1243,11 +1884,35 @@ export class TenantMembershipService {
       throw new ForbiddenError("Nu vă puteți invita sau modifica propriul cont prin invitație.");
     }
 
+    const cleanStartDate = String(input.startDate || "").trim();
+    const cleanEndDate = String(input.endDate || "").trim();
+    if (cleanStartDate && cleanEndDate && cleanEndDate < cleanStartDate) {
+      throw new AppError({
+        message: "Data de încetare nu poate fi anterioară datei de început.",
+        code: "VALIDATION_ERROR",
+        statusCode: 400,
+      });
+    }
+
     const tenantId = actorMembership.tenantId;
-    const cleanName = String(input.name || "").trim() || normalizedEmail.split("@")[0];
+    const cleanName = joinFullName(
+      input.firstName,
+      input.lastName,
+      String(input.name || "").trim() || normalizedEmail.split("@")[0]
+    );
+    const split = splitFullName(cleanName);
+    const cleanFirstName = String(input.firstName || "").trim() || split.firstName;
+    const cleanLastName =
+      String(input.firstName || "").trim() || String(input.lastName || "").trim()
+        ? String(input.lastName || "").trim()
+        : split.lastName;
+    const cleanPhone = String(input.phone || "").trim();
+    const initialStatus: TenantMembershipStatus = isEndDatePassed(cleanEndDate)
+      ? "suspended"
+      : "active";
     const now = new Date().toISOString();
     const isRemote =
-      process.env.NODE_ENV !== "test" || PersistentStoreService.isRemoteFirestoreConfigured();
+      process.env.NODE_ENV !== "test" && PersistentStoreService.isRemoteFirestoreConfigured();
 
     // Check if this email already belongs to a bound member in /tenants/{tenantId}/users
     if (isRemote) {
@@ -1277,24 +1942,29 @@ export class TenantMembershipService {
           );
         }
 
-        const roleChanged = existing.role !== input.role || existing.status !== "active";
+        const roleChanged = existing.role !== input.role || existing.status !== initialStatus;
         const nextAuthVersion = roleChanged
           ? (existing.authVersion ?? 1) + 1
           : (existing.authVersion ?? 1);
 
-        const updatedUser: TenantMembershipRecord = {
+        const updatedUser: TenantMembershipRecord = normalizeMemberProfileFields({
           ...existing,
           id: docId,
           tenantId,
           userId: existing.userId || docId,
           email: normalizedEmail,
           name: cleanName || existing.name,
+          firstName: cleanFirstName,
+          lastName: cleanLastName,
+          phone: cleanPhone || existing.phone || "",
+          startDate: cleanStartDate || existing.startDate || "",
+          endDate: cleanEndDate || existing.endDate || "",
           role: input.role,
-          status: "active",
+          status: initialStatus,
           authVersion: nextAuthVersion,
           permissions: defaultPermissionsForRole(input.role),
           updatedAt: now,
-        };
+        });
 
         await PersistentStoreService.remoteSetAtPath(
           `tenants/${tenantId}/users/${docId}`,
@@ -1305,6 +1975,7 @@ export class TenantMembershipService {
           getMembershipKey(tenantId, updatedUser.userId),
           updatedUser
         );
+        await this.syncMemberToStaffCollectionAsync(tenantId, updatedUser);
 
         if (roleChanged) {
           const tenantRec = TenantResolutionService.getTenantById(tenantId);
@@ -1314,6 +1985,7 @@ export class TenantMembershipService {
             tenantStatus: tenantRec?.status || "active",
             userAuthVersion: nextAuthVersion,
             tenantAuthVersion: tenantRec?.authVersion ?? 1,
+            revokeRefreshTokens: initialStatus === "suspended",
           }).catch(() => {});
         }
 
@@ -1333,14 +2005,19 @@ export class TenantMembershipService {
         invitePending: boolean;
         invitedBy: string;
         invitedByEmail: string;
-      } = {
+      } = normalizeMemberProfileFields({
         id: normalizedEmail,
         tenantId,
         userId: normalizedEmail,
         email: normalizedEmail,
         name: cleanName,
+        firstName: cleanFirstName,
+        lastName: cleanLastName,
+        phone: cleanPhone,
+        startDate: cleanStartDate,
+        endDate: cleanEndDate,
         role: input.role,
-        status: "active",
+        status: initialStatus,
         invitePending: true,
         invitedBy: actorMembership.userId,
         invitedByEmail: actorMembership.email || "",
@@ -1348,7 +2025,7 @@ export class TenantMembershipService {
         permissions: defaultPermissionsForRole(input.role),
         createdAt: existingInvite?.createdAt || now,
         updatedAt: now,
-      };
+      });
 
       await PersistentStoreService.remoteSetAtPath(
         `tenants/${tenantId}/invites/${normalizedEmail}`,
@@ -1360,41 +2037,11 @@ export class TenantMembershipService {
         inviteRecord
       );
 
-      // Best-effort sync to /tenants/{tenantId}/staff so the invited member also appears in Personal
-      try {
-        const existingStaff = await PersistentStoreService.remoteListAtPath<Record<string, any>>(
-          `tenants/${tenantId}/staff`,
-          200,
-          5,
-          { silentOnStatuses: [403] }
-        );
-        const alreadyInStaff = existingStaff.some(
-          (s) => String(s?.email || "").toLowerCase().trim() === normalizedEmail
-        );
-        if (!alreadyInStaff) {
-          const staffDocId = `stf_${normalizedEmail.replace(/[^a-z0-9]/g, "_").slice(0, 64)}`;
-          await PersistentStoreService.remoteSetAtPath(`tenants/${tenantId}/staff/${staffDocId}`, {
-            id: staffDocId,
-            staffId: staffDocId,
-            personalId: staffDocId,
-            tenantId,
-            tenant_id: tenantId,
-            name: cleanName,
-            role: input.role,
-            phone: "",
-            email: normalizedEmail,
-            status: "Activ",
-            createdAt: now,
-            updatedAt: now,
-          });
-        }
-      } catch {
-        // Non-fatal: invite document itself is already persisted in Firestore
-      }
+      await this.syncMemberToStaffCollectionAsync(tenantId, inviteRecord);
 
       return {
         ...inviteRecord,
-        status: "invited",
+        status: initialStatus === "suspended" ? "suspended" : "invited",
         isPendingInvite: true,
       };
     }
@@ -1409,15 +2056,21 @@ export class TenantMembershipService {
           "Doar proprietarul agenției poate modifica un membru cu rol de proprietar."
         );
       }
-      const updatedLocal: TenantMembershipRecord = {
+      const updatedLocal: TenantMembershipRecord = normalizeMemberProfileFields({
         ...existingLocal,
         name: cleanName || existingLocal.name,
+        firstName: cleanFirstName,
+        lastName: cleanLastName,
+        phone: cleanPhone || existingLocal.phone || "",
+        startDate: cleanStartDate || existingLocal.startDate || "",
+        endDate: cleanEndDate || existingLocal.endDate || "",
         role: input.role,
-        status: "active",
+        status: initialStatus,
         permissions: defaultPermissionsForRole(input.role),
         updatedAt: now,
-      };
+      });
       this.setMembership(updatedLocal);
+      await this.syncMemberToStaffCollectionAsync(tenantId, updatedLocal);
       return { ...updatedLocal, isPendingInvite: false };
     }
 
@@ -1425,14 +2078,19 @@ export class TenantMembershipService {
       invitePending: boolean;
       invitedBy: string;
       invitedByEmail: string;
-    } = {
+    } = normalizeMemberProfileFields({
       id: normalizedEmail,
       tenantId,
       userId: normalizedEmail,
       email: normalizedEmail,
       name: cleanName,
+      firstName: cleanFirstName,
+      lastName: cleanLastName,
+      phone: cleanPhone,
+      startDate: cleanStartDate,
+      endDate: cleanEndDate,
       role: input.role,
-      status: "active",
+      status: initialStatus,
       invitePending: true,
       invitedBy: actorMembership.userId,
       invitedByEmail: actorMembership.email || "",
@@ -1440,11 +2098,12 @@ export class TenantMembershipService {
       permissions: defaultPermissionsForRole(input.role),
       createdAt: now,
       updatedAt: now,
-    };
+    });
     PersistentStoreService.set(COL_INVITES, getInviteKey(tenantId, normalizedEmail), localInvite);
+    await this.syncMemberToStaffCollectionAsync(tenantId, localInvite);
     return {
       ...localInvite,
-      status: "invited",
+      status: initialStatus === "suspended" ? "suspended" : "invited",
       isPendingInvite: true,
     };
   }

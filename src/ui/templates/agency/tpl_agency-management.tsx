@@ -19,22 +19,22 @@ export const TplAgencyManagement: React.FC<TplAgencyManagementProps> = ({
 }) => {
   return (
     <TplAgencyDashboard {...dashboardProps} headerTitle={pageTitle}>
-      <div className="p-4 sm:p-6 space-y-4 flex-1 flex flex-col">
+      <div className="p-6 space-y-5 flex-1 flex flex-col">
         {/* Title & Toolbar Row */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h2 className="font-title text-base font-semibold text-gray-900 tracking-tight">{pageTitle}</h2>
-            {pageSubtitle && <p className="text-xs text-gray-500 mt-1">{pageSubtitle}</p>}
+            <h2 className="font-title text-base font-semibold text-[#051D35] tracking-tight">{pageTitle}</h2>
+            {pageSubtitle && <p className="text-xs text-gray-500 mt-0.5">{pageSubtitle}</p>}
           </div>
 
           {toolbarActions && (
-            <div className="flex items-center gap-4 flex-wrap">{toolbarActions}</div>
+            <div className="flex items-center gap-2.5 flex-wrap">{toolbarActions}</div>
           )}
         </div>
 
         {/* Filters Row */}
         {filterSlot && (
-          <div className="p-3 bg-white border border-gray-200 rounded-lg shadow-2xs flex items-center gap-4 flex-wrap">
+          <div className="p-3 bg-white border border-gray-200 rounded-xl shadow-xs flex items-center gap-3 flex-wrap">
             {filterSlot}
           </div>
         )}

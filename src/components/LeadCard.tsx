@@ -1,17 +1,25 @@
-import React from "react";
+import React, { useCallback, useMemo } from "react";
 import { MapPin, Users, ChevronRight, Share2, ExternalLink, Building2, User, Phone } from "lucide-react";
-import { Lead, getLeadRole } from "../services/leadsService";
+import { Lead } from "../services/leadsService";
 import { Contact } from "../services/contactsService";
-import { motion } from "motion/react";
 import toast from "react-hot-toast";
 import { getPublicShareUrl } from "../utils/shareUtils";
 import { publishPublicShareSnapshot } from "../services/publicShareService";
 import { useTenantContext } from "../core/tenancy/ctx_tenant";
 import { getActiveCrmTenantId } from "../core/crm/svc_crm-client";
 import { getThumbnailImageUrl } from "../utils/imageUtils";
-import { resolveLeadDisplayArea } from "../utils/zoneResolutionUtils";
+import { copyTextToClipboard } from "../utils/clipboardUtils";
+import {
+  EMPTY_CONTACTS,
+  buildTelHref,
+  buildWhatsAppBusinessHref,
+  extractLeadPresentation,
+  resolveCardPhone,
+} from "../utils/leadPresentationUtils";
 
-export const WhatsAppBusinessIcon: React.FC<{ size?: number; className?: string }> = ({
+export { resolveCardPhone, buildTelHref, buildWhatsAppBusinessHref };
+
+export const WhatsAppBusinessIcon: React.FC<{ size?: number; className?: string }> = React.memo(({
   size = 13,
   className = "",
 }) => (
@@ -31,84 +39,9 @@ export const WhatsAppBusinessIcon: React.FC<{ size?: number; className?: string 
     <path d="M9.75 8.5h2.6a1.75 1.75 0 0 1 0 3.5h-2.6V8.5z" />
     <path d="M9.75 12h3a1.75 1.75 0 0 1 0 3.5h-3V12z" />
   </svg>
-);
+));
 
-const PLACEHOLDER_CARD_PHONES = new Set([
-  "0722123456",
-  "0712345678",
-  "0700000000",
-  "0722000000",
-  "0700123456",
-  "0722111222",
-  "0733444555",
-  "0700000001",
-]);
-
-function extractCleanPhoneCandidate(raw: unknown): string {
-  if (typeof raw !== "string") return "";
-  const trimmed = raw.trim();
-  if (!trimmed) return "";
-  const lower = trimmed.toLowerCase();
-  if (lower === "nespecificat" || lower === "n/a" || lower === "-") return "";
-  const digits = trimmed.replace(/\D/g, "");
-  if (digits.length < 9) return "";
-  const normalizedRo = digits.startsWith("40") && digits.length === 11 ? `0${digits.slice(2)}` : digits;
-  if (PLACEHOLDER_CARD_PHONES.has(normalizedRo) || /^070{8}$/.test(normalizedRo)) return "";
-  return trimmed;
-}
-
-export function resolveCardPhone(lead: Lead, contacts: Contact[]): string {
-  // 1. Extracted phone directly from the original ad link / lead record
-  const directCandidates: unknown[] = [
-    lead.ownerPhone,
-    lead.extractedData?.crmData?.detaliiGenerale?.contacteAditionale,
-    (lead.extractedData as any)?.ownerPhone,
-  ];
-  for (const cand of directCandidates) {
-    const valid = extractCleanPhoneCandidate(cand);
-    if (valid) return valid;
-  }
-
-  // 2. Fallback strict-boundary extraction from original seller description / notes
-  const textPool = [
-    lead.extractedData?.originalDescription,
-    lead.extractedData?.crmData?.descriere?.continut,
-    lead.notes,
-  ]
-    .filter((v): v is string => typeof v === "string" && v.length > 0)
-    .join("\n");
-  const phoneMatch = textPool.match(/(?<![0-9A-Za-z])(?:\+?40|0)[\s.-]*7\d{2}[\s.-]?\d{3}[\s.-]?\d{3}(?![0-9A-Za-z])/);
-  if (phoneMatch) {
-    const valid = extractCleanPhoneCandidate(phoneMatch[0]);
-    if (valid) return valid;
-  }
-
-  // 3. Fallback to linked contact phone (for Cumpărător / Chiriaș / Owner contacts)
-  for (const c of contacts) {
-    const valid = extractCleanPhoneCandidate(c.phone);
-    if (valid) return valid;
-  }
-
-  return "";
-}
-
-export function buildTelHref(phone: string): string {
-  const cleaned = phone.replace(/[^0-9+]/g, "");
-  return cleaned ? `tel:${cleaned}` : "";
-}
-
-export function buildWhatsAppBusinessHref(phone: string): string {
-  let digits = phone.replace(/\D/g, "");
-  if (!digits) return "";
-  if (digits.startsWith("00")) {
-    digits = digits.slice(2);
-  } else if (digits.startsWith("0") && digits.length === 10) {
-    digits = `40${digits.slice(1)}`;
-  } else if (digits.length === 9 && digits.startsWith("7")) {
-    digits = `40${digits}`;
-  }
-  return `https://wa.me/${digits}`;
-}
+WhatsAppBusinessIcon.displayName = "WhatsAppBusinessIcon";
 
 interface LeadCardProps {
   lead: Lead;
@@ -127,7 +60,7 @@ interface LeadCardProps {
  */
 export const LeadCard: React.FC<LeadCardProps> = React.memo(({ 
   lead, 
-  contacts = [], 
+  contacts = EMPTY_CONTACTS, 
   onClick, 
   onContactClick,
   onQuickViewClick,
@@ -135,115 +68,42 @@ export const LeadCard: React.FC<LeadCardProps> = React.memo(({
   compactTypography = false
 }) => {
   const { tenant, platformRootDomain } = useTenantContext();
-  const role = getLeadRole(lead);
-  const images = lead.extractedData?.crmData?.imagini;
-  const categoria = String(lead.extractedData?.crmData?.detaliiGenerale?.categoria || '').toLowerCase();
-  const isResidential = !categoria.includes('comercial') && 
-                         !categoria.includes('spatiu') && 
-                         !categoria.includes('depozit') && 
-                         !categoria.includes('hala') && 
-                         !categoria.includes('industrial') && 
-                         !categoria.includes('birou');
 
-  const rawFirstImage = (images && typeof images === 'object') ? (
-    isResidential ? (
-      (images?.living?.[0]) || 
-      (images?.camera?.[0]) || 
-      (images?.bucatarie?.[0]) || 
-      (images?.baie?.[0]) || 
-      (images?.alteSpatii?.[0])
-    ) : (
-      (images?.alteSpatii?.[0]) || 
-      (images?.living?.[0]) || 
-      (images?.camera?.[0]) || 
-      (images?.bucatarie?.[0]) || 
-      (images?.baie?.[0])
-    )
-  ) : null;
+  const {
+    role,
+    internalId,
+    firstImage,
+    specsLine,
+    displayZone,
+    primaryOwnerContact,
+    ownerDisplayName,
+    interestedContacts,
+    extractedPhone,
+    telHref,
+    whatsappBusinessHref,
+    externalAdUrl,
+  } = useMemo(() => extractLeadPresentation(lead, contacts), [lead, contacts]);
 
-  const firstImage = typeof rawFirstImage === 'object' && rawFirstImage !== null
-    ? rawFirstImage.original
-    : (typeof rawFirstImage === 'string' ? rawFirstImage : (lead.coverImage || null));
-
-  const externalAdUrl =
-    lead.url && lead.url.trim()
-      ? lead.url.trim().startsWith("http")
-        ? lead.url.trim()
-        : `https://${lead.url.trim()}`
-      : "";
-
-  const handleShare = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (!lead.propertyId && !lead.id) return;
-    void publishPublicShareSnapshot(lead, {
-      tenantId: (lead as any)?.tenantId || tenant?.id || getActiveCrmTenantId(),
-    });
-    const shareUrl = getPublicShareUrl(lead, {
-      agencySubdomain: tenant?.subdomain,
-      rootDomain: platformRootDomain,
-    });
-    try {
-      navigator.clipboard.writeText(shareUrl);
-      toast.success("Linkul public a fost copiat!");
-    } catch {
-      toast.success("Link: " + shareUrl);
-    }
-  };
-
-  const internalId = lead.propertyId || (lead.id ? lead.id.slice(0, 5) : "");
-
-  const propertyType =
-    lead.extractedData?.crmData?.detaliiGenerale?.categoria ||
-    lead.categoria ||
-    "";
-  const rooms =
-    lead.extractedData?.crmData?.caracteristici?.detalii?.camere ||
-    (lead as any)?.rooms ||
-    (lead as any)?.camere;
-  const surfaceRaw =
-    lead.extractedData?.crmData?.caracteristici?.suprafete?.utila ||
-    (lead as any)?.suprafataUtila ||
-    (lead as any)?.surface ||
-    (lead as any)?.suprafata ||
-    (lead as any)?.area;
-
-  const roomsLabel =
-    rooms !== undefined && rooms !== null && String(rooms).trim() !== "" && String(rooms).trim() !== "-"
-      ? String(rooms).toLowerCase().includes("camer")
-        ? String(rooms).trim()
-        : `${rooms} ${Number(rooms) === 1 ? "cameră" : "camere"}`
-      : "";
-
-  const surfaceLabel =
-    surfaceRaw !== undefined && surfaceRaw !== null && String(surfaceRaw).trim() !== "" && String(surfaceRaw).trim() !== "-"
-      ? String(surfaceRaw).toLowerCase().includes("mp") || String(surfaceRaw).toLowerCase().includes("m2")
-        ? String(surfaceRaw).trim()
-        : `${surfaceRaw} mp`
-      : "";
-
-  const specsLine = [propertyType, roomsLabel, surfaceLabel].filter(Boolean).join(", ");
-
-  const ownerContacts = contacts.filter((c) => c.type === "Owner");
-  const interestedContacts = contacts.filter((c) => c.type === "Renter" || c.type === "Buyer");
-
-  const primaryOwnerContact = ownerContacts[0];
-  const ownerDisplayName = primaryOwnerContact
-    ? `${primaryOwnerContact.firstName || ""} ${primaryOwnerContact.lastName || ""}`.trim() ||
-      (lead.ownerName && lead.ownerName !== "Nespecificat" ? lead.ownerName : "")
-    : lead.ownerName && lead.ownerName !== "Nespecificat"
-      ? lead.ownerName
-      : "";
-
-  const displayZone = resolveLeadDisplayArea(lead);
-  const extractedPhone = resolveCardPhone(lead, contacts);
-  const telHref = extractedPhone ? buildTelHref(extractedPhone) : "";
-  const whatsappBusinessHref = extractedPhone ? buildWhatsAppBusinessHref(extractedPhone) : "";
+  const handleShare = useCallback(
+    async (e: React.MouseEvent) => {
+      e.stopPropagation();
+      if (!lead.propertyId && !lead.id) return;
+      void publishPublicShareSnapshot(lead, {
+        tenantId: (lead as { tenantId?: string })?.tenantId || tenant?.id || getActiveCrmTenantId(),
+      });
+      const shareUrl = getPublicShareUrl(lead, {
+        agencySubdomain: tenant?.subdomain,
+        rootDomain: platformRootDomain,
+      });
+      const copied = await copyTextToClipboard(shareUrl);
+      toast.success(copied ? "Linkul public a fost copiat!" : `Link: ${shareUrl}`);
+    },
+    [lead, tenant?.id, tenant?.subdomain, platformRootDomain]
+  );
 
   return (
-    <motion.div
-      whileHover={{ y: -1 }}
-      transition={{ duration: 0.15 }}
-      className="bg-white rounded-xl border border-gray-200 hover:border-[#BE9662]/50 hover:shadow-md transition-all cursor-pointer group h-full flex flex-col overflow-hidden shadow-xs"
+    <div
+      className="bg-white rounded-xl border border-gray-200 hover:border-[#BE9662]/50 hover:shadow-md hover:-translate-y-[1px] transition-all duration-150 cursor-pointer group h-full flex flex-col overflow-hidden shadow-xs"
     >
       {/* Top Meta Bar */}
       <div
@@ -466,7 +326,7 @@ export const LeadCard: React.FC<LeadCardProps> = React.memo(({
           <ChevronRight size={13} className="text-[#BE9662]" />
         </div>
       </div>
-    </motion.div>
+    </div>
   );
 });
 

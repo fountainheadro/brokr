@@ -35,26 +35,28 @@ export const PgPlatformDomains: React.FC = () => {
     <CmpPlatformLayout title="Domenii & Mapare Infrastructură">
       <div className="space-y-4">
         {/* Domain Independence Notice */}
-        <div className="bg-amber-50/70 border border-amber-200 rounded-lg p-4 text-xs text-amber-900 flex items-start gap-3">
-          <Info size={16} className="text-amber-700 shrink-0 mt-1" />
+        <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-xs text-xs text-gray-700 flex items-start gap-3">
+          <div className="w-7 h-7 rounded-md bg-[#BE9662]/15 border border-[#BE9662]/30 text-[#BE9662] flex items-center justify-center shrink-0 mt-0.5">
+            <Info size={14} />
+          </div>
           <div className="leading-relaxed">
-            <span className="font-semibold">Notă Arhitecturală privind Domeniul Rădăcină:</span> Platforma este proiectată
+            <span className="font-semibold text-[#051D35]">Notă Arhitecturală privind Domeniul Rădăcină:</span> Platforma este proiectată
             decuplat de orice domeniu specific. Nu există o dependență fixă față de vreun domeniu cumpărat anterior.
             Configurația domeniului de bază se setează opțional prin variabila de mediu{" "}
-            <code className="bg-white/80 px-1 py-1 rounded font-sans font-normal text-[11px]">PLATFORM_ROOT_DOMAIN</code>.
+            <code className="table-id-badge">PLATFORM_ROOT_DOMAIN</code>.
             În medii de dezvoltare și preview (Cloud Run / Localhost), rezoluția funcționează independent.
           </div>
         </div>
 
         {/* Domains Table */}
-        <div className="bg-white border border-gray-200 rounded-lg overflow-x-auto shadow-2xs">
+        <div className="bg-white border border-gray-200 rounded-xl overflow-x-auto shadow-xs">
           <table className="w-full table-auto text-left text-xs">
-            <thead className="bg-gray-50 border-b border-gray-200 text-gray-500 font-semibold uppercase tracking-wider text-[10px]">
+            <thead className="bg-gray-50/80 border-b border-gray-200 text-gray-500 font-semibold text-[11px]">
               <tr>
                 <th className="py-3 px-4 font-semibold">Domeniu / Hostname</th>
-                <th className="py-3 px-4 font-semibold whitespace-nowrap w-[1%]">Tip Domeniu</th>
+                <th className="py-3 px-4 font-semibold whitespace-nowrap w-[1%]">Tip domeniu</th>
                 <th className="py-3 px-4 font-semibold">Destinație / Agenție</th>
-                <th className="py-3 px-4 font-semibold whitespace-nowrap w-[1%]">Status Mapare</th>
+                <th className="py-3 px-4 font-semibold whitespace-nowrap w-[1%]">Status mapare</th>
               </tr>
             </thead>
             {isLoading ? (
@@ -81,15 +83,15 @@ export const PgPlatformDomains: React.FC = () => {
                 getItemKey={(d, idx) => `${d.domain}-${idx}`}
                 className="divide-y divide-gray-100 text-gray-700"
                 renderRow={(d, _idx, rowRef) => (
-                  <tr ref={rowRef} className="hover:bg-gray-50/50">
-                    <td className="py-3 px-4 font-sans font-normal text-gray-900">
+                  <tr ref={rowRef} className="hover:bg-gray-50/70 transition-colors group">
+                    <td className="py-3 px-4 font-sans font-semibold text-[#051D35]">
                       <div className="flex items-center gap-2 max-w-[260px]" title={d.domain}>
-                        <Globe size={14} className="text-gray-400 shrink-0" />
+                        <Globe size={14} className="text-[#BE9662] shrink-0" />
                         <span className="table-cell-clamp">{d.domain}</span>
                       </div>
                     </td>
                     <td className="py-3 px-4 whitespace-nowrap w-[1%]">
-                      <span className="px-2 py-1 leading-none rounded text-[10px] font-normal bg-gray-100 text-gray-700 capitalize">
+                      <span className="px-2 py-0.5 leading-snug rounded text-[11px] font-medium bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30 capitalize">
                         {d.type.replace(/_/g, " ")}
                       </span>
                     </td>
@@ -100,7 +102,7 @@ export const PgPlatformDomains: React.FC = () => {
                     </td>
                     <td className="py-3 px-4 whitespace-nowrap w-[1%]">
                       <span
-                        className={`inline-flex items-center gap-1 px-2 py-1 leading-none rounded text-[10px] font-normal ${
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 leading-snug rounded text-[11px] font-medium ${
                           d.status === "active" || d.status === "verified"
                             ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                             : d.status === "pending_configuration"

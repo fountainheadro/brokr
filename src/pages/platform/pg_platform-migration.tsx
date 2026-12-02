@@ -348,109 +348,113 @@ export const PgPlatformMigration: React.FC = () => {
     <CmpPlatformLayout title="Centru Migrare Date CRM & Cutover Tenant">
       <div className="max-w-6xl mx-auto space-y-4 font-sans">
         {/* Safety Header Notice */}
-        <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-indigo-200/80 rounded-xl p-5 shadow-2xs">
-          <div className="flex items-start justify-between gap-4">
-            <div className="flex items-start gap-4">
-              <div className="w-11 h-11 rounded-lg bg-indigo-500/10 border border-indigo-500/20 text-indigo-700 flex items-center justify-center shrink-0">
-                <Database size={22} />
+        <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden hover:border-[#BE9662]/50 transition-all">
+          <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <div className="w-7 h-7 rounded-md bg-[#051D35]/5 border border-[#051D35]/10 text-[#BE9662] flex items-center justify-center shrink-0">
+                <Database size={15} />
               </div>
-              <div className="space-y-1">
-                <h2 className="font-title text-sm font-semibold text-gray-900 flex items-center gap-2">
-                  <span>Migrare Date Interne & Cutover Multi-Tenant</span>
-                  <span className="text-[10px] font-sans px-2 py-1 leading-none rounded bg-indigo-100 text-indigo-800 font-normal">
-                    Faza 11 • Super Admin
-                  </span>
-                </h2>
-                <p className="text-xs text-gray-600 leading-relaxed max-w-3xl">
-                  Verifică infrastructura reală GCP/Firestore/GCS, impune existența unui backup recuperabil verificat înaintea oricărei migrări live și oferă control complet pentru rezolvarea manuală a înregistrărilor ambigue. Procesul este strict <strong className="text-gray-900 font-semibold">non-distructiv</strong>.
-                </p>
-              </div>
+              <h2 className="font-title text-xs font-semibold text-[#051D35] flex items-center gap-2">
+                <span>Migrare Date Interne & Cutover Multi-Tenant</span>
+                <span className="text-[10px] font-sans px-2 py-0.5 leading-none rounded bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30 font-medium">
+                  Faza 11 · Super Admin
+                </span>
+              </h2>
             </div>
-            <div className="flex items-center gap-4 shrink-0">
+            <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => void fetchAllMigrationTelemetry(true)}
-                className="px-3 py-2 bg-indigo-600 text-white rounded text-xs font-semibold hover:bg-indigo-700 flex items-center gap-2 cursor-pointer"
+                className="h-8 px-3.5 bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
               >
-                <ShieldCheck size={12} />
+                <ShieldCheck size={13} className="text-[#BE9662]" />
                 <span>Test Izolat Scriere/Citire</span>
               </button>
               <button
                 type="button"
                 onClick={() => void fetchAllMigrationTelemetry(false)}
-                className="px-3 py-2 bg-white border border-gray-200 rounded text-xs font-semibold text-gray-700 hover:bg-gray-50 flex items-center gap-2 cursor-pointer"
+                className="h-8 px-3 bg-white border border-gray-200 rounded-md text-xs font-medium text-gray-700 hover:text-[#051D35] hover:bg-gray-50 flex items-center gap-1.5 transition-colors cursor-pointer"
               >
-                <RefreshCw size={12} />
+                <RefreshCw size={13} className="text-[#BE9662]" />
                 <span>Reîmprospătează</span>
               </button>
             </div>
+          </div>
+          <div className="p-4 bg-white">
+            <p className="text-xs text-gray-600 leading-relaxed max-w-3xl">
+              Verifică infrastructura reală GCP/Firestore/GCS, impune existența unui backup recuperabil verificat înaintea oricărei migrări live și oferă control complet pentru rezolvarea manuală a înregistrărilor ambigue. Procesul este strict <strong className="text-[#051D35] font-semibold">non-distructiv</strong>.
+            </p>
           </div>
         </div>
 
         {/* Real Infrastructure & Backup Verification Status */}
         {infraStatus && (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-            <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-2xs space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="font-semibold text-gray-800 flex items-center gap-2">
-                  <Server size={14} className="text-indigo-600" />
+            <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden hover:border-[#BE9662]/50 hover:shadow-md transition-all flex flex-col">
+              <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-2">
+                <span className="font-semibold text-[#051D35] flex items-center gap-2">
+                  <Server size={14} className="text-[#BE9662]" />
                   <span>Firestore Live</span>
                 </span>
                 <span
-                  className={`px-2 py-1 leading-none rounded-full text-[10px] font-normal ${
+                  className={`px-2 py-0.5 leading-none rounded text-[10px] font-medium border ${
                     infraStatus.firestore.status === "verified"
-                      ? "bg-emerald-50 text-emerald-700"
+                      ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                       : infraStatus.firestore.status === "permission_denied"
-                      ? "bg-rose-50 text-rose-700"
-                      : "bg-amber-50 text-amber-800"
+                      ? "bg-rose-50 text-rose-700 border-rose-200"
+                      : "bg-amber-50 text-amber-800 border-amber-200"
                   }`}
                 >
                   {infraStatus.firestore.status}
                 </span>
               </div>
-              <p className="text-[11px] font-normal text-gray-500">{infraStatus.firestore.details}</p>
-              <div className="text-[10px] font-sans tabular-nums font-normal text-gray-400">
+              <div className="p-4 flex-1 bg-white">
+                <p className="text-[11px] font-normal text-gray-600 leading-relaxed">{infraStatus.firestore.details}</p>
+              </div>
+              <div className="px-4 py-2 bg-gray-50/70 border-t border-gray-100 text-[10px] font-sans tabular-nums font-normal text-gray-500">
                 {infraStatus.firebaseProjectId} / {infraStatus.firestoreDatabaseId} ({infraStatus.authMethod || "none"})
               </div>
             </div>
 
-            <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-2xs space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="font-semibold text-gray-800 flex items-center gap-2">
-                  <HardDrive size={14} className="text-indigo-600" />
+            <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden hover:border-[#BE9662]/50 hover:shadow-md transition-all flex flex-col">
+              <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-2">
+                <span className="font-semibold text-[#051D35] flex items-center gap-2">
+                  <HardDrive size={14} className="text-[#BE9662]" />
                   <span>Cloud Storage ({infraStatus.cloudStorage.activeBackend})</span>
                 </span>
                 <span
-                  className={`px-2 py-1 leading-none rounded-full text-[10px] font-normal ${
+                  className={`px-2 py-0.5 leading-none rounded text-[10px] font-medium border ${
                     infraStatus.cloudStorage.status === "verified"
-                      ? "bg-emerald-50 text-emerald-700"
+                      ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                       : infraStatus.cloudStorage.status === "permission_denied"
-                      ? "bg-rose-50 text-rose-700"
-                      : "bg-amber-50 text-amber-800"
+                      ? "bg-rose-50 text-rose-700 border-rose-200"
+                      : "bg-amber-50 text-amber-800 border-amber-200"
                   }`}
                 >
                   {infraStatus.cloudStorage.status}
                 </span>
               </div>
-              <p className="text-[11px] font-normal text-gray-500">{infraStatus.cloudStorage.details}</p>
-              <div className="text-[10px] font-sans tabular-nums font-normal text-gray-400">
-                Bucket: {infraStatus.storageBucket} • /uploads local: {infraStatus.localUploadsDirFileCount} fișiere
+              <div className="p-4 flex-1 bg-white">
+                <p className="text-[11px] font-normal text-gray-600 leading-relaxed">{infraStatus.cloudStorage.details}</p>
+              </div>
+              <div className="px-4 py-2 bg-gray-50/70 border-t border-gray-100 text-[10px] font-sans tabular-nums font-normal text-gray-500">
+                Bucket: {infraStatus.storageBucket} · /uploads local: {infraStatus.localUploadsDirFileCount} fișiere
               </div>
             </div>
 
-            <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-2xs space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="font-semibold text-gray-800 flex items-center gap-2">
-                  <Lock size={14} className="text-indigo-600" />
+            <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden hover:border-[#BE9662]/50 hover:shadow-md transition-all flex flex-col">
+              <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-2">
+                <span className="font-semibold text-[#051D35] flex items-center gap-2">
+                  <Lock size={14} className="text-[#BE9662]" />
                   <span>Poartă Backup & Cutover</span>
                 </span>
                 <span
-                  className={`px-2 py-1 leading-none rounded-full text-[10px] font-normal ${
+                  className={`px-2 py-0.5 leading-none rounded text-[10px] font-medium border ${
                     cutoverReadiness?.liveGcpBackupVerified
-                      ? "bg-emerald-50 text-emerald-700"
+                      ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                       : cutoverReadiness?.backupVerified
-                      ? "bg-amber-50 text-amber-800"
-                      : "bg-rose-50 text-rose-700"
+                      ? "bg-amber-50 text-amber-800 border-amber-200"
+                      : "bg-rose-50 text-rose-700 border-rose-200"
                   }`}
                 >
                   {cutoverReadiness?.liveGcpBackupVerified
@@ -460,10 +464,12 @@ export const PgPlatformMigration: React.FC = () => {
                     : "BACKUP NEVERIFICAT"}
                 </span>
               </div>
-              <p className="text-[11px] font-normal text-gray-500">
-                Regulile legacy firestore.rules rămân {cutoverReadiness?.legacyRootRulesStillRequired ? "active (protejate)" : "dezactivate"}.
-              </p>
-              <div className="text-[10px] font-sans tabular-nums font-normal text-gray-400">
+              <div className="p-4 flex-1 bg-white">
+                <p className="text-[11px] font-normal text-gray-600 leading-relaxed">
+                  Regulile legacy firestore.rules rămân {cutoverReadiness?.legacyRootRulesStillRequired ? "active (protejate)" : "dezactivate"}.
+                </p>
+              </div>
+              <div className="px-4 py-2 bg-gray-50/70 border-t border-gray-100 text-[10px] font-sans tabular-nums font-normal text-gray-500">
                 Mod activ: {cutoverReadiness?.cutoverMode?.mode || "tenant_scoped"}
               </div>
             </div>
@@ -471,23 +477,23 @@ export const PgPlatformMigration: React.FC = () => {
         )}
 
         {/* Action Panel & Settings */}
-        <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-2xs space-y-4">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-gray-100">
+        <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden hover:border-[#BE9662]/50 transition-all">
+          <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div>
-              <h3 className="font-title text-sm font-semibold text-gray-900">Configurare Operațiune Migrare</h3>
-              <p className="text-xs text-gray-500 mt-1">
+              <h3 className="font-title text-xs font-semibold text-[#051D35]">Configurare Operațiune Migrare</h3>
+              <p className="text-[11px] text-gray-500 mt-0.5">
                 Selectați tenantul destinație și rulați inspecția preliminară pentru confirmarea integrității relațiilor.
               </p>
             </div>
 
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2 shrink-0 flex-wrap">
               <button
                 type="button"
                 onClick={handleRunDryRun}
                 disabled={isRunningDryRun || isExecutingLive}
-                className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded font-semibold text-xs flex items-center gap-2 shadow-2xs transition-colors cursor-pointer disabled:opacity-50"
+                className="h-8 px-3 bg-white hover:bg-gray-50 text-gray-700 hover:text-[#051D35] border border-gray-200 rounded-md font-medium text-xs flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
               >
-                {isRunningDryRun ? <Loader2 size={13} className="animate-spin" /> : <ShieldCheck size={14} />}
+                {isRunningDryRun ? <Loader2 size={13} className="animate-spin text-[#BE9662]" /> : <ShieldCheck size={13} className="text-[#BE9662]" />}
                 <span>Rulează Verificare (Dry-Run)</span>
               </button>
 
@@ -501,7 +507,7 @@ export const PgPlatformMigration: React.FC = () => {
                   latestReport.mode === "live" ||
                   !latestReport.summary.isSafeToMigrate
                 }
-                className="px-4 py-2 bg-[#051D35] hover:bg-[#051D35]/90 text-white rounded font-semibold text-xs flex items-center gap-2 shadow-2xs transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                className="h-8 px-3.5 bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md font-semibold text-xs flex items-center gap-2 shadow-xs transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                 title={
                   !latestReport
                     ? "Rulați mai întâi un Dry-Run!"
@@ -511,7 +517,7 @@ export const PgPlatformMigration: React.FC = () => {
                 }
               >
                 {isExecutingLive ? (
-                  <Loader2 size={13} className="animate-spin" />
+                  <Loader2 size={13} className="animate-spin text-[#BE9662]" />
                 ) : (
                   <Play size={13} className="text-[#BE9662]" />
                 )}
@@ -520,164 +526,171 @@ export const PgPlatformMigration: React.FC = () => {
             </div>
           </div>
 
-          {isConfirmingExecute && (
-            <div className="p-4 bg-amber-50 border border-amber-300 rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
-              <div className="text-amber-900">
-                <strong className="font-semibold block">Confirmare migrare în tenantul inițial:</strong>
-                <span>Datele originale din colecțiile root NU vor fi șterse sau modificate.</span>
+          <div className="p-4 bg-white space-y-4">
+            {isConfirmingExecute && (
+              <div className="p-3.5 bg-amber-50 border border-amber-300 rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                <div className="text-amber-900">
+                  <strong className="font-semibold block">Confirmare migrare în tenantul inițial:</strong>
+                  <span>Datele originale din colecțiile root NU vor fi șterse sau modificate.</span>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setIsConfirmingExecute(false)}
+                    className="h-8 px-3 border border-gray-200 bg-white text-gray-700 rounded-md font-medium hover:bg-gray-50 cursor-pointer"
+                  >
+                    Anulează
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleExecuteLive}
+                    className="h-8 px-3.5 bg-[#051D35] text-white rounded-md font-semibold hover:bg-[#0a2b4a] cursor-pointer shadow-xs"
+                  >
+                    Confirmă și Execută
+                  </button>
+                </div>
               </div>
-              <div className="flex items-center gap-4 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setIsConfirmingExecute(false)}
-                  className="px-3 py-2 border border-gray-300 bg-white text-gray-700 rounded font-semibold hover:bg-gray-50 cursor-pointer"
-                >
-                  Anulează
-                </button>
-                <button
-                  type="button"
-                  onClick={handleExecuteLive}
-                  className="px-3 py-2 bg-[#051D35] text-white rounded font-semibold hover:bg-[#051D35]/90 cursor-pointer"
-                >
-                  Confirmă și Execută
-                </button>
+            )}
+
+            {actionNotice && (
+              <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs rounded-lg flex items-center gap-2">
+                <CheckCircle2 size={15} className="shrink-0" />
+                <span>{actionNotice}</span>
               </div>
-            </div>
-          )}
+            )}
 
-          {actionNotice && (
-            <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs rounded-lg flex items-center gap-2">
-              <CheckCircle2 size={15} className="shrink-0" />
-              <span>{actionNotice}</span>
-            </div>
-          )}
+            {error && (
+              <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-lg flex items-center gap-2">
+                <AlertCircle size={15} className="shrink-0" />
+                <span>{error}</span>
+              </div>
+            )}
 
-          {error && (
-            <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-lg flex items-center gap-2">
-              <AlertCircle size={15} className="shrink-0" />
-              <span>{error}</span>
-            </div>
-          )}
+            {/* Target Tenant Info + Cutover Rollback Controls */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+              <div className="p-3.5 bg-gray-50 border border-gray-200 rounded-lg">
+                <span className="text-gray-500 font-semibold block text-[11px]">Tenant Destinație Implicit</span>
+                <input
+                  type="text"
+                  value={targetTenantId}
+                  onChange={(e) => setTargetTenantId(e.target.value)}
+                  className="font-sans font-normal text-[#051D35] text-xs bg-white border border-gray-200 rounded-md px-2.5 h-8 mt-1.5 w-full focus:outline-none focus:border-[#BE9662] transition-colors"
+                />
+              </div>
 
-          {/* Target Tenant Info + Cutover Rollback Controls */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-            <div className="p-4 bg-gray-50 border border-gray-200 rounded-lg">
-              <span className="text-gray-500 font-semibold block text-[11px]">Tenant Destinație Implicit</span>
-              <input
-                type="text"
-                value={targetTenantId}
-                onChange={(e) => setTargetTenantId(e.target.value)}
-                className="font-sans font-normal text-gray-900 text-xs bg-white border border-gray-200 rounded px-2 py-1 mt-1 w-full"
-              />
-            </div>
+              <div className="p-3.5 bg-gray-50 border border-gray-200 rounded-lg">
+                <span className="text-gray-500 font-semibold block text-[11px]">Garanție de Siguranță</span>
+                <span className="font-medium text-emerald-700 text-xs flex items-center gap-1.5 mt-1.5">
+                  <CheckCircle2 size={14} />
+                  <span>Non-distructiv (Fără ștergeri)</span>
+                </span>
+                <span className="text-gray-500 text-[11px] block mt-1">Colecțiile root rămân 100% conservate</span>
+              </div>
 
-            <div className="p-4 bg-gray-50 border border-gray-200 rounded-lg">
-              <span className="text-gray-500 font-semibold block text-[11px]">Garanție de Siguranță</span>
-              <span className="font-normal text-emerald-700 text-sm flex items-center gap-2 mt-1">
-                <CheckCircle2 size={15} />
-                <span>Non-distructiv (Fără ștergeri)</span>
-              </span>
-              <span className="text-gray-500 text-[11px] block mt-1">Colecțiile root rămân 100% conservate</span>
-            </div>
-
-            <div className="p-4 bg-gray-50 border border-gray-200 rounded-lg space-y-2">
-              <span className="text-gray-500 font-semibold block text-[11px]">Comutator Cutover / Rollback</span>
-              <div className="flex items-center gap-4">
-                <button
-                  type="button"
-                  onClick={() => void handleToggleCutoverMode("tenant_scoped")}
-                  className={`px-3 py-1 rounded text-[11px] font-semibold cursor-pointer ${
-                    cutoverReadiness?.cutoverMode?.mode !== "legacy_rollback_standby"
-                      ? "bg-[#051D35] text-white"
-                      : "bg-white border border-gray-200 text-gray-700"
-                  }`}
-                >
-                  Tenant-Scoped
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void handleToggleCutoverMode("legacy_rollback_standby")}
-                  className={`px-3 py-1 rounded text-[11px] font-semibold cursor-pointer ${
-                    cutoverReadiness?.cutoverMode?.mode === "legacy_rollback_standby"
-                      ? "bg-amber-600 text-white"
-                      : "bg-white border border-gray-200 text-gray-700"
-                  }`}
-                >
-                  Rollback Standby
-                </button>
+              <div className="p-3.5 bg-gray-50 border border-gray-200 rounded-lg space-y-2">
+                <span className="text-gray-500 font-semibold block text-[11px]">Comutator Cutover / Rollback</span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void handleToggleCutoverMode("tenant_scoped")}
+                    className={`h-8 px-3 rounded-md text-xs font-semibold cursor-pointer transition-colors ${
+                      cutoverReadiness?.cutoverMode?.mode !== "legacy_rollback_standby"
+                        ? "bg-[#051D35] text-white shadow-xs"
+                        : "bg-white border border-gray-200 text-gray-700 hover:bg-gray-100"
+                    }`}
+                  >
+                    Tenant-Scoped
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleToggleCutoverMode("legacy_rollback_standby")}
+                    className={`h-8 px-3 rounded-md text-xs font-semibold cursor-pointer transition-colors ${
+                      cutoverReadiness?.cutoverMode?.mode === "legacy_rollback_standby"
+                        ? "bg-amber-600 text-white shadow-xs"
+                        : "bg-white border border-gray-200 text-gray-700 hover:bg-gray-100"
+                    }`}
+                  >
+                    Rollback Standby
+                  </button>
+                </div>
               </div>
             </div>
           </div>
         </div>
 
         {/* Backup Verification Registration Card */}
-        <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-2xs space-y-4 text-xs">
-          <h3 className="font-title text-sm font-semibold text-gray-900">Înregistrare & Verificare Backup Recuperabil</h3>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div>
-              <label className="block text-[11px] font-semibold text-gray-600 mb-1">Tip Backup</label>
-              <select
-                value={backupType}
-                onChange={(e) => setBackupType(e.target.value as any)}
-                className="w-full border border-gray-200 rounded px-3 py-2 bg-white font-normal"
-              >
-                <option value="firestore_gcs_export">Export Firestore în Cloud Storage (gs://)</option>
-                <option value="firestore_pitr">Point-In-Time Recovery (PITR Timestamp)</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-[11px] font-semibold text-gray-600 mb-1">
-                {backupType === "firestore_gcs_export" ? "URI Export GCS" : "Timestamp PITR"}
-              </label>
-              {backupType === "firestore_gcs_export" ? (
+        <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden hover:border-[#BE9662]/50 transition-all text-xs">
+          <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100">
+            <h3 className="font-title text-xs font-semibold text-[#051D35]">Înregistrare & Verificare Backup Recuperabil</h3>
+          </div>
+          <div className="p-4 bg-white space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label className="block text-[11px] font-semibold text-gray-600 mb-1">Tip Backup</label>
+                <select
+                  value={backupType}
+                  onChange={(e) => setBackupType(e.target.value as any)}
+                  className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md font-normal focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors"
+                >
+                  <option value="firestore_gcs_export">Export Firestore în Cloud Storage (gs://)</option>
+                  <option value="firestore_pitr">Point-In-Time Recovery (PITR Timestamp)</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-gray-600 mb-1">
+                  {backupType === "firestore_gcs_export" ? "URI Export GCS" : "Timestamp PITR"}
+                </label>
+                {backupType === "firestore_gcs_export" ? (
+                  <input
+                    type="text"
+                    value={backupUri}
+                    onChange={(e) => setBackupUri(e.target.value)}
+                    className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md font-sans font-normal focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors"
+                  />
+                ) : (
+                  <input
+                    type="text"
+                    placeholder="2026-11-13T12:00:00Z"
+                    value={backupPitrTs}
+                    onChange={(e) => setBackupPitrTs(e.target.value)}
+                    className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md font-sans font-normal focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors"
+                  />
+                )}
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-gray-600 mb-1">Notițe verificare restaurare</label>
                 <input
                   type="text"
-                  value={backupUri}
-                  onChange={(e) => setBackupUri(e.target.value)}
-                  className="w-full border border-gray-200 rounded px-3 py-2 font-sans font-normal"
+                  value={backupNotes}
+                  onChange={(e) => setBackupNotes(e.target.value)}
+                  placeholder="ex: Export verificat înainte de migrarea live"
+                  className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md font-sans font-normal focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors"
                 />
-              ) : (
-                <input
-                  type="text"
-                  placeholder="2026-11-13T12:00:00Z"
-                  value={backupPitrTs}
-                  onChange={(e) => setBackupPitrTs(e.target.value)}
-                  className="w-full border border-gray-200 rounded px-3 py-2 font-sans font-normal"
-                />
-              )}
-            </div>
-            <div>
-              <label className="block text-[11px] font-semibold text-gray-600 mb-1">Notițe verificare restaurare</label>
-              <input
-                type="text"
-                value={backupNotes}
-                onChange={(e) => setBackupNotes(e.target.value)}
-                placeholder="ex: Export verificat înainte de migrarea live"
-                className="w-full border border-gray-200 rounded px-3 py-2 font-sans font-normal"
-              />
+              </div>
             </div>
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
-            <label className="flex items-center gap-2 font-semibold text-gray-700 cursor-pointer">
+          <div className="px-4 py-2.5 bg-gray-50/70 border-t border-gray-100 flex flex-wrap items-center justify-between gap-3">
+            <label className="flex items-center gap-2 font-medium text-gray-700 cursor-pointer">
               <input
                 type="checkbox"
                 checked={backupConfirmed}
                 onChange={(e) => setBackupConfirmed(e.target.checked)}
+                className="accent-[#051D35] cursor-pointer"
               />
               <span>Confirm existența backup-ului (pentru testare locală; migrarea live necesită verificare directă GCP)</span>
             </label>
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => void handleVerifyBackup()}
-                className="px-3 py-2 bg-white border border-gray-300 hover:bg-gray-50 text-gray-800 rounded font-semibold cursor-pointer"
+                className="h-8 px-3 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 hover:text-[#051D35] rounded-md font-medium transition-colors cursor-pointer"
               >
                 Înregistrează Atestare
               </button>
               <button
                 type="button"
                 onClick={() => void handleVerifyLiveBackup()}
-                className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded font-semibold cursor-pointer"
+                className="h-8 px-3.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-md font-semibold transition-colors cursor-pointer shadow-xs"
               >
                 Verifică Real în GCP (PITR / Export)
               </button>
@@ -687,23 +700,25 @@ export const PgPlatformMigration: React.FC = () => {
 
         {/* Manual Ownership Resolution Queue */}
         {pendingReviews.length > 0 && (
-          <div className="bg-white border border-amber-300 rounded-xl p-6 shadow-2xs space-y-4 text-xs">
-            <h3 className="font-title text-sm font-semibold text-amber-900 flex items-center gap-2">
-              <UserCheck size={16} />
-              <span>Coadă Revizie Manuală Proprietate ({pendingReviews.length} înregistrări)</span>
-            </h3>
-            <p className="text-gray-600 text-[11px]">
-              Înregistrările fără apartenență sigură sunt excluse automat de la migrarea live până la atribuirea explicită de către Super Admin.
-            </p>
-            <div className="border border-gray-200 rounded-lg overflow-hidden">
+          <div className="bg-white border border-amber-300 rounded-xl shadow-xs overflow-hidden text-xs">
+            <div className="px-4 py-2.5 bg-amber-50/70 border-b border-amber-200">
+              <h3 className="font-title text-xs font-semibold text-amber-900 flex items-center gap-2">
+                <UserCheck size={15} />
+                <span>Coadă Revizie Manuală Proprietate ({pendingReviews.length} înregistrări)</span>
+              </h3>
+              <p className="text-amber-800/80 text-[11px] mt-0.5">
+                Înregistrările fără apartenență sigură sunt excluse automat de la migrarea live până la atribuirea explicită de către Super Admin.
+              </p>
+            </div>
+            <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-gray-50 border-b border-gray-200 text-[11px] font-semibold text-gray-500 uppercase">
-                    <th className="py-2 px-3">Colecție / ID</th>
-                    <th className="py-2 px-3">Motiv</th>
-                    <th className="py-2 px-3">Tenant Țintă</th>
-                    <th className="py-2 px-3">Confirmare</th>
-                    <th className="py-2 px-3">Acțiune</th>
+                  <tr className="bg-gray-50/80 border-b border-gray-200 text-[11px] font-semibold text-gray-500">
+                    <th className="py-3 px-4">Colecție / ID</th>
+                    <th className="py-3 px-4">Motiv</th>
+                    <th className="py-3 px-4">Tenant Țintă</th>
+                    <th className="py-3 px-4">Confirmare</th>
+                    <th className="py-3 px-4">Acțiune</th>
                   </tr>
                 </thead>
                 <VirtualizedTbody
@@ -715,38 +730,39 @@ export const PgPlatformMigration: React.FC = () => {
                   renderRow={(rec, _idx, rowRef) => {
                     const key = `${rec.collectionName}::${rec.recordId}`;
                     return (
-                      <tr ref={rowRef}>
-                        <td className="py-2 px-3 font-sans font-normal">
-                          {rec.collectionName}/{rec.recordId}
+                      <tr ref={rowRef} className="hover:bg-gray-50/70 transition-colors">
+                        <td className="py-3 px-4 font-sans font-normal">
+                          <span className="table-id-badge">{rec.collectionName}/{rec.recordId}</span>
                         </td>
-                        <td className="py-2 px-3 font-normal text-gray-600">{rec.reason}</td>
-                        <td className="py-2 px-3">
+                        <td className="py-3 px-4 font-normal text-gray-600">{rec.reason}</td>
+                        <td className="py-3 px-4">
                           <input
                             type="text"
                             value={reviewTenants[key] || rec.candidateTenantIds?.[0] || "ten_brokr_default"}
                             onChange={(e) =>
                               setReviewTenants((prev) => ({ ...prev, [key]: e.target.value }))
                             }
-                            className="border border-gray-200 rounded px-2 py-1 font-sans font-normal text-[11px] w-40"
+                            className="bg-gray-50 border border-gray-200 rounded-md px-2.5 h-8 font-sans font-normal text-[11px] w-40 focus:outline-none focus:bg-white focus:border-[#BE9662]"
                           />
                         </td>
-                        <td className="py-2 px-3">
-                          <label className="flex items-center gap-2 font-semibold text-[11px] cursor-pointer">
+                        <td className="py-3 px-4">
+                          <label className="flex items-center gap-2 font-medium text-[11px] cursor-pointer text-gray-700">
                             <input
                               type="checkbox"
                               checked={Boolean(reviewConfirmed[key])}
                               onChange={(e) =>
                                 setReviewConfirmed((prev) => ({ ...prev, [key]: e.target.checked }))
                               }
+                              className="accent-[#051D35] cursor-pointer"
                             />
                             <span>Confirm</span>
                           </label>
                         </td>
-                        <td className="py-2 px-3">
+                        <td className="py-3 px-4">
                           <button
                             type="button"
                             onClick={() => void handleAssignManualReview(rec)}
-                            className="px-3 py-1 bg-[#051D35] text-white rounded font-semibold text-[11px] cursor-pointer"
+                            className="h-8 px-3 bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md font-semibold text-xs cursor-pointer transition-colors"
                           >
                             Atribuie
                           </button>
@@ -762,26 +778,26 @@ export const PgPlatformMigration: React.FC = () => {
 
         {/* Latest Report Diagnostic Breakdown */}
         {latestReport && (
-          <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-2xs space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gray-100">
+          <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden hover:border-[#BE9662]/50 transition-all">
+            <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div
-                  className={`w-9 h-9 rounded-lg flex items-center justify-center font-normal text-xs ${
+                  className={`px-2.5 py-1 rounded-md flex items-center justify-center font-semibold text-[10px] border ${
                     latestReport.mode === "live"
-                      ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                      : "bg-indigo-50 text-indigo-700 border border-indigo-200"
+                      ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                      : "bg-[#BE9662]/15 text-[#051D35] border-[#BE9662]/30"
                   }`}
                 >
                   {latestReport.mode === "live" ? "LIVE" : "TEST"}
                 </div>
                 <div>
-                  <h3 className="font-title text-sm font-semibold text-gray-900 flex items-center gap-2">
+                  <h3 className="font-title text-xs font-semibold text-[#051D35] flex items-center gap-2">
                     <span>
                       Raport Migrare: {latestReport.mode === "live" ? "Executare Încheiată" : "Verificare Preliminară"}
                     </span>
-                    <span className="text-[10px] font-sans tabular-nums text-gray-400 font-normal">({latestReport.id})</span>
+                    <span className="table-id-badge">{latestReport.id}</span>
                   </h3>
-                  <div className="text-xs text-gray-500 mt-1">
+                  <div className="text-[11px] text-gray-500 mt-0.5">
                     Data: {new Date(latestReport.completedAt).toLocaleString("ro-RO")} · Operator:{" "}
                     {latestReport.executedBy}
                   </div>
@@ -790,111 +806,129 @@ export const PgPlatformMigration: React.FC = () => {
 
               <div className="flex items-center gap-2">
                 <span
-                  className={`px-3 py-1 rounded-full text-xs font-normal ${
+                  className={`px-2.5 py-1 rounded text-[11px] font-medium border ${
                     latestReport.summary.isSafeToMigrate
-                      ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                      : "bg-rose-50 text-rose-700 border border-rose-200"
+                      ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                      : "bg-rose-50 text-rose-700 border-rose-200"
                   }`}
                 >
                   {latestReport.summary.isSafeToMigrate
-                    ? "✓ Siguranță Validată"
-                    : "⚠️ Erori Identificate"}
+                    ? "Siguranță Validată"
+                    : "Erori Identificate"}
                 </span>
               </div>
             </div>
 
-            {/* Metric Summary Cards */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
-              <div className="p-3 bg-gray-50 border border-gray-200 rounded-lg">
-                <span className="text-gray-500 font-semibold block text-[11px]">Total Găsite</span>
-                <span className="text-lg font-normal tabular-nums text-gray-900">{latestReport.summary.totalRecordsFound}</span>
+            <div className="p-4 bg-white space-y-4">
+              {/* Metric Summary Cards */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
+                <div className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-xs">
+                  <div className="px-3 py-1.5 bg-gray-50/70 border-b border-gray-100 text-[11px] font-semibold text-gray-500">
+                    Total Găsite
+                  </div>
+                  <div className="p-3 text-lg font-semibold tabular-nums text-[#051D35]">
+                    {latestReport.summary.totalRecordsFound}
+                  </div>
+                </div>
+                <div className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-xs">
+                  <div className="px-3 py-1.5 bg-gray-50/70 border-b border-gray-100 text-[11px] font-semibold text-[#051D35]">
+                    Valide pentru Migrare
+                  </div>
+                  <div className="p-3 text-lg font-semibold tabular-nums text-[#051D35]">
+                    {latestReport.summary.totalValidRecords}
+                  </div>
+                </div>
+                <div className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-xs">
+                  <div className="px-3 py-1.5 bg-gray-50/70 border-b border-gray-100 text-[11px] font-semibold text-emerald-700">
+                    Migrate în Subcolecții
+                  </div>
+                  <div className="p-3 text-lg font-semibold tabular-nums text-emerald-700">
+                    {latestReport.summary.totalMigrated}
+                  </div>
+                </div>
+                <div className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-xs">
+                  <div className="px-3 py-1.5 bg-gray-50/70 border-b border-gray-100 text-[11px] font-semibold text-amber-700">
+                    Duplicate Evitate
+                  </div>
+                  <div className="p-3 text-lg font-semibold tabular-nums text-amber-700">
+                    {latestReport.summary.totalSkippedDuplicates}
+                  </div>
+                </div>
               </div>
-              <div className="p-3 bg-indigo-50/60 border border-indigo-200 rounded-lg">
-                <span className="text-indigo-700 font-semibold block text-[11px]">Valide pentru Migrare</span>
-                <span className="text-lg font-normal tabular-nums text-indigo-900">{latestReport.summary.totalValidRecords}</span>
-              </div>
-              <div className="p-3 bg-emerald-50/60 border border-emerald-200 rounded-lg">
-                <span className="text-emerald-700 font-semibold block text-[11px]">Migrate în Subcolecții</span>
-                <span className="text-lg font-normal tabular-nums text-emerald-900">{latestReport.summary.totalMigrated}</span>
-              </div>
-              <div className="p-3 bg-amber-50/60 border border-amber-200 rounded-lg">
-                <span className="text-amber-700 font-semibold block text-[11px]">Duplicate Evitate</span>
-                <span className="text-lg font-normal tabular-nums text-amber-900">
-                  {latestReport.summary.totalSkippedDuplicates}
-                </span>
-              </div>
-            </div>
 
-            {/* Collection Detail Breakdown */}
-            <div className="space-y-3">
-              <h4 className="font-title text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                Defalcare pe Colecții CRM
-              </h4>
+              {/* Collection Detail Breakdown */}
+              <div className="space-y-2.5">
+                <h4 className="font-title text-xs font-semibold text-[#051D35]">
+                  Defalcare pe Colecții CRM
+                </h4>
 
-              <div className="border border-gray-200 rounded-lg overflow-hidden text-xs">
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="bg-gray-50/80 border-b border-gray-200 text-[11px] font-semibold text-gray-500 uppercase">
-                      <th className="py-3 px-4">Colecție</th>
-                      <th className="py-3 px-4">Găsite</th>
-                      <th className="py-3 px-4">Valide</th>
-                      <th className="py-3 px-4">Migrate</th>
-                      <th className="py-3 px-4">Duplicate</th>
-                      <th className="py-3 px-4">Erori</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-100">
-                    {Object.values(latestReport.collections).map((col) => (
-                      <tr key={col.collectionName} className="hover:bg-gray-50/50">
-                        <td className="py-3 px-4 font-sans font-normal text-gray-900">{col.collectionName}</td>
-                        <td className="py-3 px-4 font-normal tabular-nums text-gray-700">{col.totalFound}</td>
-                        <td className="py-3 px-4 text-indigo-700 font-normal tabular-nums">{col.validRecords}</td>
-                        <td className="py-3 px-4 text-emerald-700 font-normal tabular-nums">{col.migrated}</td>
-                        <td className="py-3 px-4 text-amber-700 font-normal tabular-nums">{col.skippedDuplicates}</td>
-                        <td className="py-3 px-4">
-                          {col.failed > 0 ? (
-                            <span className="text-rose-600 font-normal tabular-nums">{col.failed}</span>
-                          ) : (
-                            <span className="text-gray-400 font-normal tabular-nums">0</span>
-                          )}
-                        </td>
+                <div className="border border-gray-200 rounded-xl overflow-x-auto text-xs">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="bg-gray-50/80 border-b border-gray-200 text-[11px] font-semibold text-gray-500">
+                        <th className="py-3 px-4">Colecție</th>
+                        <th className="py-3 px-4">Găsite</th>
+                        <th className="py-3 px-4">Valide</th>
+                        <th className="py-3 px-4">Migrate</th>
+                        <th className="py-3 px-4">Duplicate</th>
+                        <th className="py-3 px-4">Erori</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100">
+                      {Object.values(latestReport.collections).map((col) => (
+                        <tr key={col.collectionName} className="hover:bg-gray-50/70 transition-colors">
+                          <td className="py-3 px-4 font-sans font-semibold text-[#051D35]">{col.collectionName}</td>
+                          <td className="py-3 px-4 font-normal tabular-nums text-gray-700">{col.totalFound}</td>
+                          <td className="py-3 px-4 text-[#051D35] font-medium tabular-nums">{col.validRecords}</td>
+                          <td className="py-3 px-4 text-emerald-700 font-medium tabular-nums">{col.migrated}</td>
+                          <td className="py-3 px-4 text-amber-700 font-medium tabular-nums">{col.skippedDuplicates}</td>
+                          <td className="py-3 px-4">
+                            {col.failed > 0 ? (
+                              <span className="text-rose-600 font-medium tabular-nums">{col.failed}</span>
+                            ) : (
+                              <span className="text-gray-400 font-normal tabular-nums">0</span>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
-            </div>
 
-            {latestReport.warnings.length > 0 && (
-              <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg space-y-1 text-xs text-amber-800">
-                <span className="font-semibold flex items-center gap-2">
-                  <AlertTriangle size={14} />
-                  <span>Avertizări Integritate Relațională ({latestReport.warnings.length}):</span>
-                </span>
-                <ul className="list-disc pl-5 space-y-1 text-[11px]">
-                  {latestReport.warnings.map((w, idx) => (
-                    <li key={`warn-${idx}`}>{w}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
+              {latestReport.warnings.length > 0 && (
+                <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg space-y-1 text-xs text-amber-800">
+                  <span className="font-semibold flex items-center gap-2">
+                    <AlertTriangle size={14} />
+                    <span>Avertizări Integritate Relațională ({latestReport.warnings.length}):</span>
+                  </span>
+                  <ul className="list-disc pl-5 space-y-1 text-[11px]">
+                    {latestReport.warnings.map((w, idx) => (
+                      <li key={`warn-${idx}`}>{w}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
           </div>
         )}
 
         {/* Inventory & Checkpoints Overview */}
         {inventory.length > 0 && (
-          <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-2xs space-y-3 text-xs">
-            <h3 className="font-title text-xs font-semibold text-gray-700 uppercase tracking-wider">
-              Inventar Colecții Legacy & Status Refactorizare Servicii CRM
-            </h3>
-            <div className="border border-gray-200 rounded-lg overflow-hidden">
+          <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden text-xs">
+            <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100">
+              <h3 className="font-title text-xs font-semibold text-[#051D35]">
+                Inventar Colecții Legacy & Status Refactorizare Servicii CRM
+              </h3>
+            </div>
+            <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-gray-50 border-b border-gray-200 text-[11px] font-semibold text-gray-500 uppercase">
-                    <th className="py-2 px-3">Colecție Sursă</th>
-                    <th className="py-2 px-3">Destinație Tenant</th>
-                    <th className="py-2 px-3">Documente Live</th>
-                    <th className="py-2 px-3">Checkpoints</th>
+                  <tr className="bg-gray-50/80 border-b border-gray-200 text-[11px] font-semibold text-gray-500">
+                    <th className="py-3 px-4">Colecție Sursă</th>
+                    <th className="py-3 px-4">Destinație Tenant</th>
+                    <th className="py-3 px-4">Documente Live</th>
+                    <th className="py-3 px-4">Checkpoints</th>
                   </tr>
                 </thead>
                 <VirtualizedTbody
@@ -904,17 +938,17 @@ export const PgPlatformMigration: React.FC = () => {
                   getItemKey={(item) => item.collectionName}
                   className="divide-y divide-gray-100"
                   renderRow={(item, _idx, rowRef) => (
-                    <tr ref={rowRef}>
-                      <td className="py-2 px-3 font-sans font-normal text-gray-900">{item.currentLocation}</td>
-                      <td className="py-2 px-3 font-sans font-normal text-gray-600">{item.expectedDestination}</td>
-                      <td className="py-2 px-3">
+                    <tr ref={rowRef} className="hover:bg-gray-50/70 transition-colors">
+                      <td className="py-3 px-4 font-sans font-semibold text-[#051D35]">{item.currentLocation}</td>
+                      <td className="py-3 px-4 font-sans font-normal text-gray-600">{item.expectedDestination}</td>
+                      <td className="py-3 px-4">
                         {item.recordCount !== null ? (
-                          <span className="font-normal tabular-nums text-gray-900">{item.recordCount}</span>
+                          <span className="font-normal tabular-nums text-[#051D35]">{item.recordCount}</span>
                         ) : (
                           <span className="font-normal text-amber-700">Necesită credențiale server GCP</span>
                         )}
                       </td>
-                      <td className="py-2 px-3 font-normal tabular-nums text-gray-500">
+                      <td className="py-3 px-4 font-normal tabular-nums text-gray-500">
                         {checkpoints.length > 0 ? `${checkpoints.length} salvate` : "0"}
                       </td>
                     </tr>
@@ -927,10 +961,12 @@ export const PgPlatformMigration: React.FC = () => {
 
         {/* Historical Runs */}
         {reports.length > 1 && (
-          <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-2xs space-y-3">
-            <h3 className="font-title text-xs font-semibold text-gray-700 uppercase tracking-wider">
-              Istoric Rulări Migrare
-            </h3>
+          <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden">
+            <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100">
+              <h3 className="font-title text-xs font-semibold text-[#051D35]">
+                Istoric Rulări Migrare
+              </h3>
+            </div>
             <VirtualizedStack
               items={reports}
               getItemKey={(rep) => rep.id}
@@ -941,20 +977,20 @@ export const PgPlatformMigration: React.FC = () => {
                 <div
                   ref={itemRef}
                   onClick={() => setLatestReport(rep)}
-                  className="py-3 flex items-center justify-between cursor-pointer hover:bg-gray-50/80 px-2 rounded transition-colors"
+                  className="py-3 px-4 flex items-center justify-between cursor-pointer hover:bg-gray-50/70 transition-colors"
                 >
                   <div className="flex items-center gap-3">
                     <span
-                      className={`px-2 py-1 leading-none rounded text-[10px] font-normal ${
+                      className={`px-2 py-0.5 leading-none rounded text-[10px] font-medium border ${
                         rep.mode === "live"
-                          ? "bg-emerald-100 text-emerald-800"
-                          : "bg-indigo-100 text-indigo-800"
+                          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                          : "bg-[#BE9662]/15 text-[#051D35] border-[#BE9662]/30"
                       }`}
                     >
                       {rep.mode.toUpperCase()}
                     </span>
-                    <span className="font-sans font-normal text-gray-900">{rep.id}</span>
-                    <span className="text-gray-400 font-normal text-[11px]">
+                    <span className="table-id-badge">{rep.id}</span>
+                    <span className="text-gray-400 font-normal text-[11px] tabular-nums">
                       {new Date(rep.completedAt).toLocaleString("ro-RO")}
                     </span>
                   </div>
@@ -962,7 +998,7 @@ export const PgPlatformMigration: React.FC = () => {
                   <div className="flex items-center gap-4 text-gray-500 font-normal text-[11px] tabular-nums">
                     <span>Total găsite: {rep.summary.totalRecordsFound}</span>
                     <span>Migrate: {rep.summary.totalMigrated}</span>
-                    <ArrowRight size={13} className="text-gray-400" />
+                    <ArrowRight size={13} className="text-[#BE9662]" />
                   </div>
                 </div>
               )}

@@ -1,6 +1,7 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { X, Sliders, Check, Globe, HelpCircle, Sparkles, Cpu } from "lucide-react";
+import { copyTextToClipboard } from "../utils/clipboardUtils";
 
 interface ExtractionRulesModalProps {
   isOpen: boolean;
@@ -55,11 +56,27 @@ export const ExtractionRulesModal: React.FC<ExtractionRulesModalProps> = ({ isOp
   const [newSource, setNewSource] = useState("");
   const [newSelector, setNewSelector] = useState("");
   const [newDesc, setNewDesc] = useState("");
+  const copyTimerRef = useRef<number | null>(null);
 
-  const handleCopy = (text: string, id: string) => {
-    navigator.clipboard.writeText(text);
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleCopy = async (text: string, id: string) => {
+    const copiedOk = await copyTextToClipboard(text);
+    if (!copiedOk) return;
     setCopiedId(id);
-    setTimeout(() => setCopiedId(null), 2500);
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+    copyTimerRef.current = window.setTimeout(() => {
+      setCopiedId(null);
+      copyTimerRef.current = null;
+    }, 2500);
   };
 
   const handleAddCustomRule = (e: React.FormEvent) => {

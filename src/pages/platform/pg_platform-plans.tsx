@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   Plus,
   Edit2,
@@ -7,68 +7,84 @@ import {
   FileText,
   Cpu,
   HardDrive,
-  X,
   Layers,
 } from "lucide-react";
+import toast from "react-hot-toast";
 import { CmpPlatformLayout } from "../../ui/platform/cmp_platform-layout";
+import { OrgDrawerBase } from "../../ui/organisms/common/org_drawer-base";
+import { MolSubmenuTabs, type SubmenuTabItem } from "../../ui/molecules/common/mol_submenu-tabs";
 import { SubscriptionPlanRecord } from "../../core/subscription/typ_subscription";
 import { useAuth } from "../../core/auth/ctx_auth";
+import { apiFetchJson } from "../../lib/apiAuth";
+
+type PlanFilter = "all" | "active" | "inactive";
+
+const PLAN_TABS: ReadonlyArray<SubmenuTabItem<PlanFilter>> = [
+  { id: "all", label: "Toate" },
+  { id: "active", label: "Active" },
+  { id: "inactive", label: "Inactive" },
+];
 
 export const PgPlatformPlans: React.FC = () => {
   const { user } = useAuth();
   const [plans, setPlans] = useState<SubscriptionPlanRecord[]>([]);
-  const [filter, setFilter] = useState<string>("all");
+  const [filter, setFilter] = useState<PlanFilter>("all");
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Edit / Create Modal State
+  // Edit / Create Drawer State
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [editingPlan, setEditingPlan] = useState<Partial<SubscriptionPlanRecord> | null>(null);
   const [isSaving, setIsSaving] = useState<boolean>(false);
 
-  async function fetchPlans() {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const token = await user?.getIdToken();
-      const url = filter === "all" ? "/api/platform/plans" : `/api/platform/plans?status=${filter}`;
-      const res = await fetch(url, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const json = await res.json();
-      if (json.success) {
-        setPlans(json.data);
-      } else {
-        setError(json.error?.message || "Eroare la încărcarea planurilor tarifare.");
+  const fetchPlans = useCallback(
+    async (signal?: AbortSignal) => {
+      if (!user) return;
+      setIsLoading(true);
+      setError(null);
+      try {
+        const url = filter === "all" ? "/api/platform/plans" : `/api/platform/plans?status=${filter}`;
+        const json = await apiFetchJson<{
+          success?: boolean;
+          data?: SubscriptionPlanRecord[];
+          error?: { message?: string };
+        }>(url, { signal });
+
+        if (signal?.aborted) return;
+        if (json.success && Array.isArray(json.data)) {
+          setPlans(json.data);
+        } else {
+          setError(json.error?.message || "Eroare la încărcarea planurilor tarifare.");
+        }
+      } catch (err: unknown) {
+        if (signal?.aborted || (err instanceof DOMException && err.name === "AbortError")) return;
+        setError(err instanceof Error ? err.message : "Eroare la conectarea cu serverul.");
+      } finally {
+        if (!signal?.aborted) {
+          setIsLoading(false);
+        }
       }
-    } catch (err: any) {
-      setError(err?.message || "Eroare la conectarea cu serverul.");
-    } finally {
-      setIsLoading(false);
-    }
-  }
+    },
+    [filter, user]
+  );
 
   useEffect(() => {
-    fetchPlans();
-  }, [filter, user]);
+    const controller = new AbortController();
+    void fetchPlans(controller.signal);
+    return () => controller.abort();
+  }, [fetchPlans]);
 
   async function handleToggleStatus(planId: string, currentStatus: string) {
     const nextStatus = currentStatus === "active" ? "inactive" : "active";
     try {
-      const token = await user?.getIdToken();
-      const res = await fetch(`/api/platform/plans/${planId}/status`, {
+      await apiFetchJson(`/api/platform/plans/${planId}/status`, {
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ status: nextStatus }),
+        body: { status: nextStatus },
       });
-      if (res.ok) {
-        fetchPlans();
-      }
-    } catch (err) {
-      console.error("Eroare la comutarea stării planului:", err);
+      toast.success(nextStatus === "active" ? "Planul a fost activat." : "Planul a fost dezactivat.");
+      void fetchPlans();
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Eroare la comutarea stării planului.");
     }
   }
 
@@ -78,30 +94,17 @@ export const PgPlatformPlans: React.FC = () => {
 
     setIsSaving(true);
     try {
-      const token = await user?.getIdToken();
       const isNew = !plans.some((p) => p.id === editingPlan.id);
       const url = isNew ? "/api/platform/plans" : `/api/platform/plans/${editingPlan.id}`;
       const method = isNew ? "POST" : "PUT";
 
-      const res = await fetch(url, {
-        method,
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(editingPlan),
-      });
-
-      if (res.ok) {
-        setIsModalOpen(false);
-        setEditingPlan(null);
-        fetchPlans();
-      } else {
-        const errJson = await res.json().catch(() => ({}));
-        alert(errJson.error?.message || "Eroare la salvarea planului.");
-      }
-    } catch (err: any) {
-      alert(err?.message || "Eroare de conexiune.");
+      await apiFetchJson(url, { method, body: editingPlan });
+      setIsModalOpen(false);
+      setEditingPlan(null);
+      toast.success(isNew ? "Planul tarifar a fost creat." : "Planul tarifar a fost actualizat.");
+      void fetchPlans();
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Eroare la salvarea planului.");
     } finally {
       setIsSaving(false);
     }
@@ -111,36 +114,29 @@ export const PgPlatformPlans: React.FC = () => {
     <CmpPlatformLayout title="Planuri Tarifare & Abonamente">
       <div className="space-y-4">
         {/* Header & Actions */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 border border-gray-200 rounded-lg shadow-2xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 border border-gray-200 rounded-xl shadow-xs">
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="font-title text-base font-semibold text-gray-900">Catalog Planuri Tarifare</h2>
-              <span className="px-2 py-1 leading-none rounded text-[10px] font-normal bg-amber-50 text-amber-800 border border-amber-200">
+              <h2 className="font-title text-sm font-semibold text-[#051D35]">Catalog Planuri Tarifare</h2>
+              <span className="px-2 py-0.5 leading-snug rounded text-[10px] font-medium bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30">
                 Date de testare provizorii
               </span>
             </div>
-            <p className="text-xs text-gray-500 mt-1">
+            <p className="text-xs text-gray-500 mt-0.5">
               Configurarea pachetelor, a limitelor de brokeri, proprietăți, tokeni AI și a modulelor incluse.
             </p>
           </div>
 
-          <div className="flex items-center gap-4">
-            {/* Filter buttons */}
-            <div className="flex items-center bg-gray-100 p-1 rounded-md text-xs font-semibold">
-              {(["all", "active", "inactive"] as const).map((st) => (
-                <button
-                  key={st}
-                  onClick={() => setFilter(st)}
-                  className={`px-3 py-1 rounded transition-colors ${
-                    filter === st ? "bg-white text-gray-900 shadow-2xs" : "text-gray-500 hover:text-gray-800"
-                  }`}
-                >
-                  {st === "all" ? "Toate" : st === "active" ? "Active" : "Inactive"}
-                </button>
-              ))}
-            </div>
+          <div className="flex items-center gap-3 flex-wrap">
+            <MolSubmenuTabs<PlanFilter>
+              tabs={PLAN_TABS}
+              activeId={filter}
+              onSelect={setFilter}
+              className="flex items-center gap-1"
+            />
 
             <button
+              type="button"
               onClick={() => {
                 setEditingPlan({
                   id: `plan_custom_${Date.now()}`,
@@ -168,9 +164,9 @@ export const PgPlatformPlans: React.FC = () => {
                 });
                 setIsModalOpen(true);
               }}
-              className="inline-flex items-center gap-2 px-3 py-2 bg-[#051D35] hover:bg-[#051D35]/90 text-white text-xs font-semibold rounded shadow-2xs transition-colors"
+              className="h-8 px-3.5 inline-flex items-center gap-2 bg-[#051D35] hover:bg-[#0a2b4a] text-white text-xs font-semibold rounded-md shadow-xs transition-colors cursor-pointer"
             >
-              <Plus size={14} />
+              <Plus size={14} className="text-[#BE9662]" />
               <span>Adaugă Plan</span>
             </button>
           </div>
@@ -180,9 +176,9 @@ export const PgPlatformPlans: React.FC = () => {
         {isLoading ? (
           <div className="p-12 text-center text-xs text-gray-400">Se încarcă catalogul de planuri...</div>
         ) : error ? (
-          <div className="p-4 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-lg">{error}</div>
+          <div className="p-4 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl">{error}</div>
         ) : plans.length === 0 ? (
-          <div className="p-8 text-center bg-white border border-gray-200 rounded-lg text-xs text-gray-500">
+          <div className="p-8 text-center bg-white border border-gray-200 rounded-xl shadow-xs text-xs text-gray-500">
             Nu s-au găsit planuri tarifare conform filtrului selectat.
           </div>
         ) : (
@@ -190,125 +186,126 @@ export const PgPlatformPlans: React.FC = () => {
             {plans.map((plan) => (
               <div
                 key={plan.id}
-                className={`bg-white border rounded-lg p-5 flex flex-col justify-between shadow-2xs relative ${
-                  plan.status === "active" ? "border-gray-200" : "border-gray-200 opacity-60 bg-gray-50/50"
+                className={`bg-white border border-gray-200 hover:border-[#BE9662]/50 hover:shadow-md rounded-xl overflow-hidden flex flex-col shadow-xs transition-all group ${
+                  plan.status === "active" ? "" : "opacity-70"
                 }`}
               >
-                {/* Status Badge */}
-                <div className="flex items-start justify-between mb-3">
-                  <div>
-                    <span className="text-[10px] font-sans font-normal text-gray-400 block mb-1">
-                      {plan.id}
-                    </span>
-                    <h3 className="font-title text-sm font-semibold text-gray-900">{plan.displayName}</h3>
-                  </div>
+                {/* LeadCard Header Bar */}
+                <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-2">
+                  <span className="table-id-badge truncate max-w-[160px]">{plan.id}</span>
                   <span
-                    className={`px-2 py-1 leading-none rounded text-[10px] font-normal ${
+                    className={`font-title text-[11px] px-2 py-0.5 leading-snug rounded border ${
                       plan.status === "active"
-                        ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                        : "bg-gray-100 text-gray-600 border border-gray-200"
+                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                        : "bg-gray-100 text-gray-600 border-gray-200"
                     }`}
                   >
                     {plan.status === "active" ? "Activ" : "Inactiv"}
                   </span>
                 </div>
 
-                <p className="text-xs text-gray-500 min-h-[32px] line-clamp-2 mb-4 leading-relaxed">
-                  {plan.description}
-                </p>
+                {/* Body */}
+                <div className="p-4 flex-1 flex flex-col">
+                  <h3 className="font-title text-sm font-semibold text-[#051D35]">{plan.displayName}</h3>
+                  <p className="text-xs text-gray-500 min-h-[32px] line-clamp-2 mt-1 mb-3 leading-relaxed">
+                    {plan.description}
+                  </p>
 
-                {/* Price */}
-                <div className="pb-4 mb-4 border-b border-gray-100">
-                  <div className="flex items-baseline gap-1">
-                    <span className="text-2xl font-normal tabular-nums text-gray-900">{plan.priceMonthly}</span>
-                    <span className="text-xs font-normal text-gray-600">{plan.currency} / lună</span>
+                  {/* Price */}
+                  <div className="pb-3 mb-3 border-b border-gray-100">
+                    <div className="flex items-baseline gap-1">
+                      <span className="text-2xl font-semibold tabular-nums text-[#051D35]">{plan.priceMonthly}</span>
+                      <span className="text-xs font-normal text-gray-600">{plan.currency} / lună</span>
+                    </div>
+                    <span className="text-[11px] font-normal tabular-nums text-gray-400 block mt-0.5">
+                      {plan.priceAnnual} {plan.currency} / an (facturare anuală)
+                    </span>
                   </div>
-                  <span className="text-[11px] font-normal tabular-nums text-gray-400 block mt-1">
-                    {plan.priceAnnual} {plan.currency} / an (facturare anuală)
-                  </span>
+
+                  {/* Resource Quotas Breakdown */}
+                  <div className="space-y-2 text-xs flex-1">
+                    <div className="flex items-center justify-between text-gray-600">
+                      <span className="flex items-center gap-2 font-medium text-gray-600">
+                        <Users size={13} className="text-[#BE9662]" />
+                        Brokeri / Agenți
+                      </span>
+                      <span className="font-semibold tabular-nums text-[#051D35]">
+                        {plan.quotas.maxAgents === -1 ? "Nelimitați" : plan.quotas.maxAgents}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between text-gray-600">
+                      <span className="flex items-center gap-2 font-medium text-gray-600">
+                        <Home size={13} className="text-[#BE9662]" />
+                        Proprietăți portofoliu
+                      </span>
+                      <span className="font-semibold tabular-nums text-[#051D35]">
+                        {plan.quotas.maxProperties === -1 ? "Nelimitate" : plan.quotas.maxProperties}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between text-gray-600">
+                      <span className="flex items-center gap-2 font-medium text-gray-600">
+                        <FileText size={13} className="text-[#BE9662]" />
+                        Lead-uri & Cereri
+                      </span>
+                      <span className="font-semibold tabular-nums text-[#051D35]">
+                        {plan.quotas.maxLeads === -1 ? "Nelimitate" : plan.quotas.maxLeads}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between text-gray-600">
+                      <span className="flex items-center gap-2 font-medium text-gray-600">
+                        <Cpu size={13} className="text-[#BE9662]" />
+                        Alocare tokeni AI
+                      </span>
+                      <span className="font-semibold tabular-nums text-[#051D35]">
+                        {plan.quotas.monthlyAiTokens.toLocaleString()} / lună
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between text-gray-600">
+                      <span className="flex items-center gap-2 font-medium text-gray-600">
+                        <HardDrive size={13} className="text-[#BE9662]" />
+                        Stocare documente
+                      </span>
+                      <span className="font-semibold tabular-nums text-[#051D35]">
+                        {plan.quotas.storageMb >= 1024
+                          ? `${(plan.quotas.storageMb / 1024).toFixed(0)} GB`
+                          : `${plan.quotas.storageMb} MB`}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between text-gray-600 pt-1">
+                      <span className="flex items-center gap-2 font-medium text-gray-600">
+                        <Layers size={13} className="text-[#BE9662]" />
+                        Module incluse
+                      </span>
+                      <span className="font-semibold text-[#8A6736] font-sans tabular-nums text-[11px]">
+                        {plan.includedModules.length} module
+                      </span>
+                    </div>
+                  </div>
                 </div>
 
-                {/* Resource Quotas Breakdown */}
-                <div className="space-y-2 text-xs mb-5">
-                  <div className="flex items-center justify-between text-gray-600">
-                    <span className="flex items-center gap-2 font-semibold text-gray-600">
-                      <Users size={13} className="text-gray-400" />
-                      Brokeri / Agenți:
-                    </span>
-                    <span className="font-normal tabular-nums text-gray-900">
-                      {plan.quotas.maxAgents === -1 ? "Nelimitați" : plan.quotas.maxAgents}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between text-gray-600">
-                    <span className="flex items-center gap-2 font-semibold text-gray-600">
-                      <Home size={13} className="text-gray-400" />
-                      Proprietăți Portofoliu:
-                    </span>
-                    <span className="font-normal tabular-nums text-gray-900">
-                      {plan.quotas.maxProperties === -1 ? "Nelimitate" : plan.quotas.maxProperties}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between text-gray-600">
-                    <span className="flex items-center gap-2 font-semibold text-gray-600">
-                      <FileText size={13} className="text-gray-400" />
-                      Lead-uri & Cereri:
-                    </span>
-                    <span className="font-normal tabular-nums text-gray-900">
-                      {plan.quotas.maxLeads === -1 ? "Nelimitate" : plan.quotas.maxLeads}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between text-gray-600">
-                    <span className="flex items-center gap-2 font-semibold text-gray-600">
-                      <Cpu size={13} className="text-gray-400" />
-                      Alocare Tokeni AI:
-                    </span>
-                    <span className="font-normal tabular-nums text-gray-900">
-                      {plan.quotas.monthlyAiTokens.toLocaleString()} / lună
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between text-gray-600">
-                    <span className="flex items-center gap-2 font-semibold text-gray-600">
-                      <HardDrive size={13} className="text-gray-400" />
-                      Stocare Documente:
-                    </span>
-                    <span className="font-normal tabular-nums text-gray-900">
-                      {plan.quotas.storageMb >= 1024
-                        ? `${(plan.quotas.storageMb / 1024).toFixed(0)} GB`
-                        : `${plan.quotas.storageMb} MB`}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between text-gray-600 pt-1">
-                    <span className="flex items-center gap-2 font-semibold text-gray-600">
-                      <Layers size={13} className="text-gray-400" />
-                      Module Incluse:
-                    </span>
-                    <span className="font-normal text-indigo-600 font-sans tabular-nums text-[11px]">
-                      {plan.includedModules.length} module
-                    </span>
-                  </div>
-                </div>
-
-                {/* Card Actions */}
-                <div className="flex items-center justify-between pt-3 border-t border-gray-100 text-xs">
+                {/* LeadCard Footer Bar */}
+                <div className="px-4 py-2.5 bg-gray-50/70 border-t border-gray-100 flex items-center justify-between text-xs">
                   <button
+                    type="button"
                     onClick={() => {
                       setEditingPlan({ ...plan });
                       setIsModalOpen(true);
                     }}
-                    className="inline-flex items-center gap-1 font-semibold text-gray-600 hover:text-gray-900"
+                    className="inline-flex items-center gap-1.5 font-semibold text-[#051D35] hover:text-[#BE9662] transition-colors cursor-pointer"
                   >
-                    <Edit2 size={12} />
+                    <Edit2 size={12} className="text-[#BE9662]" />
                     <span>Editează</span>
                   </button>
 
                   <button
+                    type="button"
                     onClick={() => handleToggleStatus(plan.id, plan.status)}
-                    className={`font-semibold ${
+                    className={`font-semibold cursor-pointer transition-colors ${
                       plan.status === "active"
                         ? "text-rose-600 hover:text-rose-800"
                         : "text-emerald-600 hover:text-emerald-800"
@@ -322,145 +319,139 @@ export const PgPlatformPlans: React.FC = () => {
           </div>
         )}
 
-        {/* Edit / Create Modal */}
+        {/* Edit / Create Drawer */}
         {isModalOpen && editingPlan && (
-          <div className="fixed inset-0 z-[350] bg-black/40 backdrop-blur-2xs flex items-center justify-center p-4">
-            <div className="bg-white rounded-lg shadow-xl max-w-lg w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
-              <div className="flex items-center justify-between pb-3 border-b border-gray-200">
-                <h3 className="font-title text-sm font-semibold text-gray-900">
-                  {plans.some((p) => p.id === editingPlan.id) ? "Editare Plan Tarifar" : "Creare Plan Nou"}
-                </h3>
+          <OrgDrawerBase
+            isOpen={true}
+            onClose={() => setIsModalOpen(false)}
+            title={plans.some((p) => p.id === editingPlan.id) ? "Editare Plan Tarifar" : "Creare Plan Nou"}
+            icon={<Layers size={15} />}
+            width="lg"
+            footer={
+              <>
                 <button
+                  type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="text-gray-400 hover:text-gray-600 p-1"
+                  className="h-8 px-3 bg-white hover:bg-gray-50 text-gray-700 hover:text-[#051D35] border border-gray-200 rounded-md text-xs font-medium transition-colors cursor-pointer"
                 >
-                  <X size={16} />
+                  Anulează
                 </button>
+                <button
+                  type="submit"
+                  form="platform-plan-editor-form"
+                  disabled={isSaving}
+                  className="h-8 px-3.5 bg-[#051D35] hover:bg-[#0a2b4a] text-white text-xs font-semibold rounded-md shadow-xs disabled:opacity-50 transition-colors cursor-pointer"
+                >
+                  {isSaving ? "Se salvează..." : "Salvează Plan"}
+                </button>
+              </>
+            }
+          >
+            <form id="platform-plan-editor-form" onSubmit={handleSavePlan} className="space-y-4 text-xs font-sans">
+              <div>
+                <label className="block font-semibold text-[#051D35] mb-1.5">Identificator Plan (ID)</label>
+                <input
+                  type="text"
+                  disabled={plans.some((p) => p.id === editingPlan.id)}
+                  value={editingPlan.id || ""}
+                  onChange={(e) => setEditingPlan({ ...editingPlan, id: e.target.value })}
+                  className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md font-sans font-normal text-xs focus:outline-none focus:bg-white focus:border-[#BE9662] disabled:opacity-60 transition-colors"
+                  required
+                />
               </div>
 
-              <form onSubmit={handleSavePlan} className="space-y-4 text-xs font-sans">
+              <div>
+                <label className="block font-semibold text-[#051D35] mb-1.5">Denumire Publică</label>
+                <input
+                  type="text"
+                  value={editingPlan.displayName || ""}
+                  onChange={(e) => setEditingPlan({ ...editingPlan, displayName: e.target.value })}
+                  className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block font-semibold text-[#051D35] mb-1.5">Descriere Pachet</label>
+                <textarea
+                  rows={2}
+                  value={editingPlan.description || ""}
+                  onChange={(e) => setEditingPlan({ ...editingPlan, description: e.target.value })}
+                  className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block font-semibold text-gray-700 mb-1">Identificator Plan (ID)</label>
+                  <label className="block font-semibold text-[#051D35] mb-1.5">Preț Lunar (RON)</label>
                   <input
-                    type="text"
-                    disabled={plans.some((p) => p.id === editingPlan.id)}
-                    value={editingPlan.id || ""}
-                    onChange={(e) => setEditingPlan({ ...editingPlan, id: e.target.value })}
-                    className="w-full px-3 py-2 border border-gray-300 rounded font-sans font-normal text-xs focus:ring-1 focus:ring-indigo-500"
+                    type="number"
+                    min={0}
+                    value={editingPlan.priceMonthly ?? 0}
+                    onChange={(e) => setEditingPlan({ ...editingPlan, priceMonthly: Number(e.target.value) })}
+                    className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal tabular-nums focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors"
                     required
                   />
                 </div>
-
                 <div>
-                  <label className="block font-semibold text-gray-700 mb-1">Denumire Publică</label>
+                  <label className="block font-semibold text-[#051D35] mb-1.5">Preț Anual (RON)</label>
                   <input
-                    type="text"
-                    value={editingPlan.displayName || ""}
-                    onChange={(e) => setEditingPlan({ ...editingPlan, displayName: e.target.value })}
-                    className="w-full px-3 py-2 border border-gray-300 rounded text-xs font-normal focus:ring-1 focus:ring-indigo-500"
+                    type="number"
+                    min={0}
+                    value={editingPlan.priceAnnual ?? 0}
+                    onChange={(e) => setEditingPlan({ ...editingPlan, priceAnnual: Number(e.target.value) })}
+                    className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal tabular-nums focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors"
                     required
                   />
                 </div>
+              </div>
 
+              <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="block font-semibold text-gray-700 mb-1">Descriere Pachet</label>
-                  <textarea
-                    rows={2}
-                    value={editingPlan.description || ""}
-                    onChange={(e) => setEditingPlan({ ...editingPlan, description: e.target.value })}
-                    className="w-full px-3 py-2 border border-gray-300 rounded text-xs font-normal focus:ring-1 focus:ring-indigo-500"
+                  <label className="block font-semibold text-[#051D35] mb-1.5">Max Brokeri (-1)</label>
+                  <input
+                    type="number"
+                    value={editingPlan.quotas?.maxAgents ?? 5}
+                    onChange={(e) =>
+                      setEditingPlan({
+                        ...editingPlan,
+                        quotas: { ...editingPlan.quotas!, maxAgents: Number(e.target.value) },
+                      })
+                    }
+                    className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal tabular-nums focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors"
                   />
                 </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block font-semibold text-gray-700 mb-1">Preț Lunar (RON)</label>
-                    <input
-                      type="number"
-                      min={0}
-                      value={editingPlan.priceMonthly ?? 0}
-                      onChange={(e) => setEditingPlan({ ...editingPlan, priceMonthly: Number(e.target.value) })}
-                      className="w-full px-3 py-2 border border-gray-300 rounded text-xs font-normal tabular-nums"
-                      required
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-semibold text-gray-700 mb-1">Preț Anual (RON)</label>
-                    <input
-                      type="number"
-                      min={0}
-                      value={editingPlan.priceAnnual ?? 0}
-                      onChange={(e) => setEditingPlan({ ...editingPlan, priceAnnual: Number(e.target.value) })}
-                      className="w-full px-3 py-2 border border-gray-300 rounded text-xs font-normal tabular-nums"
-                      required
-                    />
-                  </div>
+                <div>
+                  <label className="block font-semibold text-[#051D35] mb-1.5">Max Proprietăți (-1)</label>
+                  <input
+                    type="number"
+                    value={editingPlan.quotas?.maxProperties ?? 200}
+                    onChange={(e) =>
+                      setEditingPlan({
+                        ...editingPlan,
+                        quotas: { ...editingPlan.quotas!, maxProperties: Number(e.target.value) },
+                      })
+                    }
+                    className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal tabular-nums focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors"
+                  />
                 </div>
-
-                <div className="grid grid-cols-3 gap-4">
-                  <div>
-                    <label className="block font-semibold text-gray-700 mb-1">Max Brokeri (-1 nelimitat)</label>
-                    <input
-                      type="number"
-                      value={editingPlan.quotas?.maxAgents ?? 5}
-                      onChange={(e) =>
-                        setEditingPlan({
-                          ...editingPlan,
-                          quotas: { ...editingPlan.quotas!, maxAgents: Number(e.target.value) },
-                        })
-                      }
-                      className="w-full px-3 py-2 border border-gray-300 rounded text-xs font-normal tabular-nums"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-semibold text-gray-700 mb-1">Max Proprietăți (-1)</label>
-                    <input
-                      type="number"
-                      value={editingPlan.quotas?.maxProperties ?? 200}
-                      onChange={(e) =>
-                        setEditingPlan({
-                          ...editingPlan,
-                          quotas: { ...editingPlan.quotas!, maxProperties: Number(e.target.value) },
-                        })
-                      }
-                      className="w-full px-3 py-2 border border-gray-300 rounded text-xs font-normal tabular-nums"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-semibold text-gray-700 mb-1">Tokeni AI Lunar</label>
-                    <input
-                      type="number"
-                      value={editingPlan.quotas?.monthlyAiTokens ?? 500000}
-                      onChange={(e) =>
-                        setEditingPlan({
-                          ...editingPlan,
-                          quotas: { ...editingPlan.quotas!, monthlyAiTokens: Number(e.target.value) },
-                        })
-                      }
-                      className="w-full px-3 py-2 border border-gray-300 rounded text-xs font-normal tabular-nums"
-                    />
-                  </div>
+                <div>
+                  <label className="block font-semibold text-[#051D35] mb-1.5">Tokeni AI Lunar</label>
+                  <input
+                    type="number"
+                    value={editingPlan.quotas?.monthlyAiTokens ?? 500000}
+                    onChange={(e) =>
+                      setEditingPlan({
+                        ...editingPlan,
+                        quotas: { ...editingPlan.quotas!, monthlyAiTokens: Number(e.target.value) },
+                      })
+                    }
+                    className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal tabular-nums focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors"
+                  />
                 </div>
-
-                <div className="flex items-center justify-end gap-4 pt-4 border-t border-gray-200">
-                  <button
-                    type="button"
-                    onClick={() => setIsModalOpen(false)}
-                    className="px-3 py-2 border border-gray-300 text-gray-700 font-semibold rounded hover:bg-gray-50"
-                  >
-                    Anulează
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={isSaving}
-                    className="px-4 py-2 bg-[#051D35] text-white font-semibold rounded hover:bg-[#051D35]/90 disabled:opacity-50"
-                  >
-                    {isSaving ? "Se salvează..." : "Salvează Plan"}
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
+              </div>
+            </form>
+          </OrgDrawerBase>
         )}
       </div>
     </CmpPlatformLayout>

@@ -37,6 +37,15 @@ export interface ViewportWindowResult<T> {
   measureItemRef: (key: string | number) => (el: HTMLElement | null) => void;
 }
 
+/**
+ * Viewport-aware virtualization hook supporting dynamically sized items via a shared ResizeObserver.
+ *
+ * Performance guarantees:
+ * - Ref callbacks are cached per item key (`refCallbacksRef`) so React does NOT detach and
+ *   re-attach ResizeObserver handles or trigger forced `getBoundingClientRect()` reflows on
+ *   every scroll tick.
+ * - Visible window bounds (`startIndex` / `endIndex`) are located in O(log n) using binary search.
+ */
 export function useViewportWindow<T>({
   items,
   getItemKey,
@@ -49,6 +58,7 @@ export function useViewportWindow<T>({
   const measuredHeightsRef = useRef<Map<string | number, number>>(new Map());
   const observedElsRef = useRef<Map<HTMLElement, string | number>>(new Map());
   const keyToElRef = useRef<Map<string | number, HTMLElement>>(new Map());
+  const refCallbacksRef = useRef<Map<string | number, (el: HTMLElement | null) => void>>(new Map());
   const resizeObserverRef = useRef<ResizeObserver | null>(null);
   const rafIdRef = useRef<number | null>(null);
 
@@ -160,29 +170,41 @@ export function useViewportWindow<T>({
     };
   }, [flushMeasureVersion]);
 
-  const measureItemRef = useCallback((key: string | number) => {
-    return (el: HTMLElement | null) => {
-      const prevEl = keyToElRef.current.get(key);
-      if (prevEl && prevEl !== el) {
-        observedElsRef.current.delete(prevEl);
-        resizeObserverRef.current?.unobserve(prevEl);
-        keyToElRef.current.delete(key);
-      }
-      if (el) {
-        keyToElRef.current.set(key, el);
-        observedElsRef.current.set(el, key);
-        resizeObserverRef.current?.observe(el);
-        const h = el.getBoundingClientRect().height;
-        if (h > 0) {
-          const prevHeight = measuredHeightsRef.current.get(key);
-          if (prevHeight === undefined || Math.abs(prevHeight - h) >= 1) {
-            measuredHeightsRef.current.set(key, h);
-            flushMeasureVersion();
+  /**
+   * Returns a referentially stable ref callback per item key to prevent React from
+   * detaching/re-attaching ResizeObserver targets on every scroll frame.
+   */
+  const measureItemRef = useCallback(
+    (key: string | number) => {
+      let cached = refCallbacksRef.current.get(key);
+      if (!cached) {
+        cached = (el: HTMLElement | null) => {
+          const prevEl = keyToElRef.current.get(key);
+          if (prevEl && prevEl !== el) {
+            observedElsRef.current.delete(prevEl);
+            resizeObserverRef.current?.unobserve(prevEl);
+            keyToElRef.current.delete(key);
           }
-        }
+          if (el && el !== prevEl) {
+            keyToElRef.current.set(key, el);
+            observedElsRef.current.set(el, key);
+            resizeObserverRef.current?.observe(el);
+            const h = el.getBoundingClientRect().height;
+            if (h > 0) {
+              const prevHeight = measuredHeightsRef.current.get(key);
+              if (prevHeight === undefined || Math.abs(prevHeight - h) >= 1) {
+                measuredHeightsRef.current.set(key, h);
+                flushMeasureVersion();
+              }
+            }
+          }
+        };
+        refCallbacksRef.current.set(key, cached);
       }
-    };
-  }, [flushMeasureVersion]);
+      return cached;
+    },
+    [flushMeasureVersion]
+  );
 
   // Attach scroll & resize listeners to resolved scroll container
   useLayoutEffect(() => {
@@ -227,7 +249,7 @@ export function useViewportWindow<T>({
     }
   }, [scrollContainerRef, scheduleMeasureUpdate, items.length]);
 
-  // Clean up stale cached measurements when item set shrinks/changes
+  // Clean up stale cached measurements & ref callbacks when item set shrinks/changes
   useEffect(() => {
     const activeKeys = new Set<string | number>();
     for (let i = 0; i < items.length; i++) {
@@ -236,6 +258,11 @@ export function useViewportWindow<T>({
     measuredHeightsRef.current.forEach((_, k) => {
       if (!activeKeys.has(k)) {
         measuredHeightsRef.current.delete(k);
+      }
+    });
+    refCallbacksRef.current.forEach((_, k) => {
+      if (!activeKeys.has(k)) {
+        refCallbacksRef.current.delete(k);
       }
     });
     scheduleMeasureUpdate();
@@ -276,11 +303,18 @@ export function useViewportWindow<T>({
     const windowStart = Math.max(0, relativeScrollTop);
     const windowEnd = Math.max(0, relativeScrollTop + layoutMetrics.viewportHeight * (1 + overscanRatio));
 
-    // Find first item whose bottom extends into the visible viewport area
-    let startIndex = 0;
-    while (startIndex < count && bottoms[startIndex] <= windowStart) {
-      startIndex++;
+    // Binary search: first item whose bottom extends into the visible viewport
+    let low = 0;
+    let high = count;
+    while (low < high) {
+      const mid = (low + high) >>> 1;
+      if (bottoms[mid] <= windowStart) {
+        low = mid + 1;
+      } else {
+        high = mid;
+      }
     }
+    const startIndex = low;
 
     if (startIndex >= count) {
       return {
@@ -293,12 +327,18 @@ export function useViewportWindow<T>({
       };
     }
 
-    // Find last item whose top starts before viewport + 50% beyond the fold
-    let endIndex = startIndex;
-    while (endIndex < count && tops[endIndex] < windowEnd) {
-      endIndex++;
+    // Binary search: first item whose top starts at or past windowEnd
+    let endLow = startIndex;
+    let endHigh = count;
+    while (endLow < endHigh) {
+      const mid = (endLow + endHigh) >>> 1;
+      if (tops[mid] < windowEnd) {
+        endLow = mid + 1;
+      } else {
+        endHigh = mid;
+      }
     }
-    endIndex = endIndex - 1;
+    const endIndex = endLow - 1;
 
     if (endIndex < startIndex) {
       return {

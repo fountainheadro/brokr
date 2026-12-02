@@ -224,13 +224,13 @@ export const PgPlatformPerformance: React.FC = () => {
     return (
       <CmpPlatformLayout title="Performanță & Trafic">
         <div className="space-y-4">
-          <div className="h-16 bg-white border border-slate-200 rounded-lg animate-pulse" />
+          <div className="h-16 bg-white border border-gray-200 rounded-xl animate-pulse" />
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {Array.from({ length: 8 }).map((_, i) => (
-              <div key={i} className="h-28 bg-white border border-slate-200 rounded-lg animate-pulse" />
+              <div key={i} className="h-28 bg-white border border-gray-200 rounded-xl animate-pulse" />
             ))}
           </div>
-          <div className="h-64 bg-white border border-slate-200 rounded-lg animate-pulse" />
+          <div className="h-64 bg-white border border-gray-200 rounded-xl animate-pulse" />
         </div>
       </CmpPlatformLayout>
     );
@@ -239,7 +239,7 @@ export const PgPlatformPerformance: React.FC = () => {
   if (error) {
     return (
       <CmpPlatformLayout title="Performanță & Trafic">
-        <div className="bg-white border border-rose-200 rounded-lg p-5 flex items-start justify-between gap-4">
+        <div className="bg-white border border-rose-200 rounded-xl p-5 shadow-xs flex items-start justify-between gap-4">
           <div className="flex items-start gap-3">
             <AlertCircle size={18} className="text-rose-700 shrink-0 mt-0.5" />
             <div>
@@ -250,7 +250,7 @@ export const PgPlatformPerformance: React.FC = () => {
           <button
             type="button"
             onClick={() => loadSnapshot(false)}
-            className="px-3 py-1.5 rounded border border-slate-300 bg-white text-xs font-medium text-[#051D35] hover:bg-slate-50 cursor-pointer"
+            className="h-8 px-3 rounded-md border border-gray-200 bg-white text-xs font-medium text-gray-700 hover:text-[#051D35] hover:bg-gray-50 cursor-pointer"
           >
             Reîncearcă
           </button>
@@ -262,14 +262,18 @@ export const PgPlatformPerformance: React.FC = () => {
   if (!data || !data.dashboardEnabled || !data.summary || !data.workers || !data.rollups) {
     return (
       <CmpPlatformLayout title="Performanță & Trafic">
-        <div className="bg-white border border-slate-200 rounded-lg p-6">
-          <h2 className="font-title text-sm font-semibold text-[#051D35]">
-            Tablou de Bord Dezactivat
-          </h2>
-          <p className="text-xs text-slate-600 mt-1.5">
-            {data?.message ||
-              "Setați ENABLE_PLATFORM_PERFORMANCE_DASHBOARD=true pe server pentru a activa monitorizarea pilot."}
-          </p>
+        <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden">
+          <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100">
+            <h2 className="font-title text-xs font-semibold text-[#051D35]">
+              Tablou de Bord Dezactivat
+            </h2>
+          </div>
+          <div className="p-4 bg-white">
+            <p className="text-xs text-gray-600">
+              {data?.message ||
+                "Setați ENABLE_PLATFORM_PERFORMANCE_DASHBOARD=true pe server pentru a activa monitorizarea pilot."}
+            </p>
+          </div>
         </div>
       </CmpPlatformLayout>
     );
@@ -285,42 +289,46 @@ export const PgPlatformPerformance: React.FC = () => {
     <CmpPlatformLayout title="Performanță & Trafic">
       <TplPlatformTelemetryDashboard
         headerSlot={
-          <div className="bg-white border border-slate-200 rounded-lg px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
+          <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden hover:border-[#BE9662]/50 transition-all">
+            <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="font-title text-base font-semibold text-[#051D35]">
+                <h2 className="font-title text-xs font-semibold text-[#051D35]">
                   Monitorizare Pilot & Atribuire Consum
                 </h2>
-                <span className="text-xs text-slate-400">· {summary.provenanceLabel}</span>
+                <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30">
+                  {summary.provenanceLabel}
+                </span>
               </div>
-              <p className="text-xs text-slate-500 mt-0.5">
+
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  disabled={isFlushing}
+                  onClick={handleManualFlush}
+                  className="h-8 px-3 inline-flex items-center gap-1.5 rounded-md border border-gray-200 bg-white text-xs font-medium text-gray-700 hover:text-[#051D35] hover:bg-gray-50 disabled:opacity-50 transition-colors cursor-pointer"
+                >
+                  <DatabaseZap size={13} className="text-[#BE9662]" />
+                  <span>{isFlushing ? "Se salvează..." : "Salvează Rollup"}</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={isRefreshing}
+                  onClick={() => loadSnapshot(true)}
+                  className="h-8 px-3.5 inline-flex items-center gap-1.5 rounded-md bg-[#051D35] text-white text-xs font-semibold hover:bg-[#0a2b4a] disabled:opacity-50 transition-colors shadow-xs cursor-pointer"
+                >
+                  <RefreshCw size={13} className={`text-[#BE9662] ${isRefreshing ? "animate-spin" : ""}`} />
+                  <span>Reîncarcă</span>
+                </button>
+              </div>
+            </div>
+            <div className="px-4 py-3 bg-white">
+              <p className="text-xs text-gray-500">
                 Telemetrie fără PII, agregată la 5 minute (0 scrieri Firestore în repaus) · Actualizat:{" "}
-                <span className="font-mono tabular-nums text-slate-700">{formatTimestamp(data.collectedAt)}</span>
+                <span className="font-mono tabular-nums text-[#051D35]">{formatTimestamp(data.collectedAt)}</span>
               </p>
               {flushNotice && (
                 <p className="text-xs text-emerald-800 mt-1.5 font-mono">{flushNotice}</p>
               )}
-            </div>
-
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                disabled={isFlushing}
-                onClick={handleManualFlush}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-slate-300 bg-white text-xs font-medium text-[#051D35] hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
-              >
-                <DatabaseZap size={13} />
-                <span>{isFlushing ? "Se salvează..." : "Salvează Rollup"}</span>
-              </button>
-              <button
-                type="button"
-                disabled={isRefreshing}
-                onClick={() => loadSnapshot(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#051D35] text-white text-xs font-medium hover:bg-[#0a2b4a] disabled:opacity-50 cursor-pointer"
-              >
-                <RefreshCw size={13} className={isRefreshing ? "animate-spin" : ""} />
-                <span>Reîncarcă</span>
-              </button>
             </div>
           </div>
         }
@@ -385,56 +393,56 @@ export const PgPlatformPerformance: React.FC = () => {
         provenanceStripSlot={
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {/* Client Heartbeat Estimated — strictly separated from measured server metrics */}
-            <div className="bg-white border border-slate-200 rounded-lg p-4">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="font-title text-xs font-semibold uppercase tracking-wider text-[#051D35]">
+            <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden hover:border-[#BE9662]/50 hover:shadow-md transition-all flex flex-col">
+              <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-2">
+                <h3 className="font-title text-xs font-semibold text-[#051D35]">
                   Activitate Client Browser (Eșantionat)
                 </h3>
-                <span className="text-[11px] font-medium text-amber-700">
+                <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200">
                   {clientHeartbeat?.provenanceLabel || "Client Heartbeat · Estimated"}
                 </span>
               </div>
-              <div className="grid grid-cols-3 gap-4 mt-3">
+              <div className="p-4 flex-1 bg-white grid grid-cols-3 gap-4">
                 <div>
-                  <div className="text-[10px] uppercase tracking-wider text-slate-500">Listeneri Est.</div>
-                  <div className="text-lg font-mono tabular-nums text-[#051D35] mt-0.5">
+                  <div className="text-[11px] font-medium text-gray-500">Listeneri Est.</div>
+                  <div className="text-lg font-semibold font-mono tabular-nums text-[#051D35] mt-0.5">
                     {clientHeartbeat?.activeListenersEstimated ?? 0}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[10px] uppercase tracking-wider text-slate-500">Citiri Client Est.</div>
-                  <div className="text-lg font-mono tabular-nums text-[#051D35] mt-0.5">
+                  <div className="text-[11px] font-medium text-gray-500">Citiri Client Est.</div>
+                  <div className="text-lg font-semibold font-mono tabular-nums text-[#051D35] mt-0.5">
                     {(clientHeartbeat?.clientReadsEstimated ?? 0).toLocaleString("ro-RO")}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[10px] uppercase tracking-wider text-slate-500">Tab-uri Active</div>
-                  <div className="text-lg font-mono tabular-nums text-[#051D35] mt-0.5">
+                  <div className="text-[11px] font-medium text-gray-500">Tab-uri Active</div>
+                  <div className="text-lg font-semibold font-mono tabular-nums text-[#051D35] mt-0.5">
                     {clientHeartbeat?.activeTabsEstimated ?? 0}
                   </div>
                 </div>
               </div>
-              <p className="text-[11px] text-slate-500 mt-3 pt-2 border-t border-slate-100">
+              <div className="px-4 py-2 bg-gray-50/70 border-t border-gray-100 text-[11px] text-gray-500">
                 {clientHeartbeat?.note}
-              </p>
+              </div>
             </div>
 
             {/* Cloud Monitoring Exact + Privacy Guard */}
-            <div className="bg-white border border-slate-200 rounded-lg p-4 flex flex-col justify-between">
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="font-title text-xs font-semibold uppercase tracking-wider text-[#051D35]">
-                    Cloud Monitoring & Confidențialitate
-                  </h3>
-                  <span className="text-[11px] font-medium text-slate-500">
-                    {cloudMonitoring?.provenanceLabel || "Cloud Monitoring · Exact"}
-                  </span>
-                </div>
-                <p className="text-xs text-slate-600 mt-2 leading-relaxed">
+            <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden hover:border-[#BE9662]/50 hover:shadow-md transition-all flex flex-col">
+              <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-2">
+                <h3 className="font-title text-xs font-semibold text-[#051D35]">
+                  Cloud Monitoring & Confidențialitate
+                </h3>
+                <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30">
+                  {cloudMonitoring?.provenanceLabel || "Cloud Monitoring · Exact"}
+                </span>
+              </div>
+              <div className="p-4 flex-1 bg-white">
+                <p className="text-xs text-gray-600 leading-relaxed">
                   {cloudMonitoring?.note}
                 </p>
               </div>
-              <div className="mt-3 pt-2 border-t border-slate-100 flex items-center gap-2 text-[11px] text-emerald-800">
+              <div className="px-4 py-2 bg-gray-50/70 border-t border-gray-100 flex items-center gap-2 text-[11px] text-emerald-800">
                 <ShieldCheck size={14} className="shrink-0 text-emerald-700" />
                 <span>
                   Zero PII în rollup-uri (`/platform_telemetry_rollups` & `/platform_agency_usage_rollups` blocate strict Super Admin).
@@ -462,55 +470,59 @@ export const PgPlatformPerformance: React.FC = () => {
           />
         }
         rollupFooterSlot={
-          <section className="bg-white border border-slate-200 rounded-lg overflow-hidden">
-            <div className="px-5 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <section className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden">
+            <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 className="font-title text-xs font-semibold uppercase tracking-wider text-[#051D35]">
+                <h3 className="font-title text-xs font-semibold text-[#051D35]">
                   Istoric Rollup-uri 5 Minute (Firestore TTL {rollups.retentionDays} zile)
                 </h3>
-                <p className="text-[11px] text-slate-500 mt-0.5">
-                  Ultima salvare: <span className="font-mono tabular-nums">{formatTimestamp(rollups.lastFlushedAt)}</span>
+                <p className="text-[11px] text-gray-500 mt-0.5">
+                  Ultima salvare: <span className="font-mono tabular-nums text-[#051D35]">{formatTimestamp(rollups.lastFlushedAt)}</span>
                 </p>
               </div>
-              <span className="text-[11px] text-slate-400">{rollups.provenanceLabel}</span>
+              <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-gray-100 text-gray-600 border border-gray-200">
+                {rollups.provenanceLabel}
+              </span>
             </div>
 
             {rollups.recentBuckets.length === 0 ? (
-              <div className="px-5 py-6 text-xs text-slate-500">
+              <div className="px-4 py-8 text-center text-xs text-gray-400">
                 Nu există încă bucket-uri salvate în această sesiune. Folosiți „Salvează Rollup” sau așteptați următorul ciclu de 5 minute.
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
-                    <tr className="bg-slate-50/70 border-b border-slate-200 text-[10px] uppercase tracking-wider text-slate-500 font-semibold">
-                      <th className="py-2 px-4">Bucket UTC</th>
-                      <th className="py-2 px-3 text-right">Cereri API</th>
-                      <th className="py-2 px-3 text-right">4xx / 5xx</th>
-                      <th className="py-2 px-3 text-right">p50 / p95 ms</th>
-                      <th className="py-2 px-3 text-right">Tokeni AI</th>
-                      <th className="py-2 px-3 text-right">Cost AI</th>
-                      <th className="py-2 px-4 text-right">Expiră (TTL)</th>
+                    <tr className="bg-gray-50/80 border-b border-gray-200 text-[11px] font-semibold text-gray-500">
+                      <th className="py-3 px-4">Bucket UTC</th>
+                      <th className="py-3 px-4 text-right">Cereri API</th>
+                      <th className="py-3 px-4 text-right">4xx / 5xx</th>
+                      <th className="py-3 px-4 text-right">p50 / p95 ms</th>
+                      <th className="py-3 px-4 text-right">Tokeni AI</th>
+                      <th className="py-3 px-4 text-right">Cost AI</th>
+                      <th className="py-3 px-4 text-right">Expiră (TTL)</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-gray-100">
                     {rollups.recentBuckets.slice(0, 12).map((b) => (
-                      <tr key={b.id} className="hover:bg-slate-50/60">
-                        <td className="py-2 px-4 font-mono text-[11px] text-[#051D35]">{b.id}</td>
-                        <td className="py-2 px-3 text-right font-mono tabular-nums text-slate-700">{b.apiRequests}</td>
-                        <td className="py-2 px-3 text-right font-mono tabular-nums text-slate-600">
-                          {b.api4xx} / <span className={b.api5xx > 0 ? "text-rose-700" : ""}>{b.api5xx}</span>
+                      <tr key={b.id} className="hover:bg-gray-50/70 transition-colors">
+                        <td className="py-3 px-4">
+                          <span className="table-id-badge">{b.id}</span>
                         </td>
-                        <td className="py-2 px-3 text-right font-mono tabular-nums text-slate-700">
+                        <td className="py-3 px-4 text-right font-mono tabular-nums text-gray-700">{b.apiRequests}</td>
+                        <td className="py-3 px-4 text-right font-mono tabular-nums text-gray-600">
+                          {b.api4xx} / <span className={b.api5xx > 0 ? "text-rose-700 font-semibold" : ""}>{b.api5xx}</span>
+                        </td>
+                        <td className="py-3 px-4 text-right font-mono tabular-nums text-gray-700">
                           {b.latencyP50Ms} / {b.latencyP95Ms} ms
                         </td>
-                        <td className="py-2 px-3 text-right font-mono tabular-nums text-slate-700">
+                        <td className="py-3 px-4 text-right font-mono tabular-nums text-gray-700">
                           {formatCompactTokens(b.aiTotalTokens)}
                         </td>
-                        <td className="py-2 px-3 text-right font-mono tabular-nums text-emerald-700">
+                        <td className="py-3 px-4 text-right font-mono tabular-nums text-emerald-700">
                           {b.estimatedAiCostEur.toFixed(4)} €
                         </td>
-                        <td className="py-2 px-4 text-right font-mono tabular-nums text-[11px] text-slate-400">
+                        <td className="py-3 px-4 text-right font-mono tabular-nums text-[11px] text-gray-400">
                           {b.expiresAt.slice(0, 10)}
                         </td>
                       </tr>

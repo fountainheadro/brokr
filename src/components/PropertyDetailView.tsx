@@ -8,7 +8,6 @@ import {
   Building2, 
   Compass, 
   Bus, 
-  Car, 
   BadgePercent, 
   Phone, 
   Printer, 
@@ -65,25 +64,19 @@ import {
 import { DashedAccordionDivider, ReadOnlyEntityTags } from "./EntityTagPickers";
 import { automationSettingsService } from "../services/automationSettingsService";
 import {
-  buildTitleFromAutomationRule,
-  extractTitleInputFromLead,
-  hasMissingTitleTagPlaceholder,
+  buildSyncedTitleAndDescription,
 } from "../utils/titleAutomationEngine";
 import {
   DescriptionAutomationRule,
-  DescriptionGridRow,
   DescriptionPatternConfig,
-  DescriptionSectionId,
   normalizeDescriptionAutomationRule,
 } from "../core/automation/typ_title-automation";
 import {
   getDescriptionSectionLayout,
-  getGridColsClass,
-  getItemKey,
   hasCustomDescriptionRows,
-  isDescriptionSectionEnabled,
-  isDividerOnlyRow,
 } from "../utils/descriptionLayoutUtils";
+import { copyTextToClipboard } from "../utils/clipboardUtils";
+import { sanitizeExternalHttpUrl } from "../utils/urlUtils";
 
 export interface PropertyDetailViewProps {
   lead: Lead;
@@ -117,9 +110,6 @@ const NAV_SECTIONS: NavSection[] = [
   { id: "transport", label: "Informații Transport", icon: Bus },
 ];
 
-const COMPARTIMENTARE_OPTIONS = ["Decomandat", "Semidecomandat", "Nedecomandat", "Circular", "Open Space"];
-const CONDITII_CONTRACTUALE_OPTIONS = ["6 luni", "12 luni", "24 luni", "36 luni", "48 luni", "60 luni"];
-const AVANS_GARANTIE_OPTIONS = ["1 luna", "2 luni", "3 luni", "4 luni", "5 luni", "6 luni"];
 
 interface AttributeRowProps {
   label: string;
@@ -150,7 +140,16 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
   const inputRef = useRef<HTMLInputElement>(null);
   const selectRef = useRef<HTMLSelectElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const copyTimerRef = useRef<number | null>(null);
   const textToCopy = copyValue || (typeof value === "string" ? value : "");
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
 
   const rawEdit = editValue ?? (typeof value === "string" ? value : "");
   const displayStr = typeof value === "string" ? value : "";
@@ -170,12 +169,22 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
     }
   }
 
-  const handleCopy = (e: React.MouseEvent) => {
+  const handleCopy = async (e: React.MouseEvent) => {
     e.stopPropagation();
     if (!textToCopy) return;
-    navigator.clipboard.writeText(textToCopy);
+    const copiedOk = await copyTextToClipboard(textToCopy);
+    if (!copiedOk) {
+      toast.error(`Nu s-a putut copia: ${label}`);
+      return;
+    }
     setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+    copyTimerRef.current = window.setTimeout(() => {
+      setCopied(false);
+      copyTimerRef.current = null;
+    }, 2000);
     toast.success(`Copiat: ${label}`);
   };
 
@@ -285,28 +294,6 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
   );
 };
 
-interface SubCategoryHeaderProps {
-  title: string;
-  count?: string;
-  actions?: React.ReactNode;
-  isPublicShared?: boolean;
-}
-
-const SubCategoryHeader: React.FC<SubCategoryHeaderProps> = ({ title, count, actions }) => (
-  <div className="min-h-10 py-2 px-5 bg-gray-50/60 border-b border-gray-100 flex items-center justify-between gap-2 select-none">
-    <div className="flex items-center gap-2">
-      <span className="font-title text-[12px] font-semibold text-[#051D35]">
-        {title}
-      </span>
-      {count && (
-        <span className="text-[10px] text-gray-400 font-normal ml-1 tabular-nums">
-          {count}
-        </span>
-      )}
-    </div>
-    {actions && <div className="flex items-center gap-2">{actions}</div>}
-  </div>
-);
 
 interface SectionEditButtonProps {
   isEditing: boolean;
@@ -386,7 +373,6 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
   allContacts,
   staffMembers = [],
   allProperties = [],
-  onOpenEditForm,
   showTopNavbar = false,
   onDelete,
   onAddActivity,
@@ -734,12 +720,12 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
       }
     }
 
-    try {
-      await navigator.clipboard.writeText(currentUrl);
+    const copiedOk = await copyTextToClipboard(currentUrl);
+    if (copiedOk) {
       setIsCopied(true);
       setTimeout(() => setIsCopied(false), 2500);
       toast.success("Linkul public al proprietății a fost copiat în clipboard!");
-    } catch {
+    } else {
       toast.error("Vă rugăm să copiați linkul manual.");
     }
   };
@@ -749,12 +735,12 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
       void publishPublicShareSnapshot(lead, { tenantId: tenant?.id, force: true });
     }
     const currentUrl = publicShareUrl || window.location.href;
-    try {
-      await navigator.clipboard.writeText(currentUrl);
+    const copiedOk = await copyTextToClipboard(currentUrl);
+    if (copiedOk) {
       setIsCopied(true);
       setTimeout(() => setIsCopied(false), 2500);
       toast.success("Linkul public al proprietății a fost copiat!");
-    } catch {
+    } else {
       toast.error("Vă rugăm să copiați linkul manual.");
     }
   };
@@ -765,12 +751,12 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
 
   const handleCopyOwnerPhone = async () => {
     if (!lead.ownerPhone) return;
-    try {
-      await navigator.clipboard.writeText(lead.ownerPhone);
+    const copiedOk = await copyTextToClipboard(lead.ownerPhone);
+    if (copiedOk) {
       setCopiedOwnerPhone(true);
       setTimeout(() => setCopiedOwnerPhone(false), 2000);
       toast.success("Telefonul proprietarului a fost copiat!");
-    } catch {
+    } else {
       toast.error("Nu s-a putut copia telefonul.");
     }
   };
@@ -1148,15 +1134,6 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
       : "") ||
     "-";
 
-  // Bedroom and Bathroom dynamic counts for row filtering
-  const rawDormitoare = crmData?.caracteristici?.detalii?.dormitoare || (lead as any)?.bedrooms || (lead as any)?.dormitoare;
-  const explicitDormitoare = rawDormitoare ? parseInt(String(rawDormitoare).match(/\d+/)?.[0] || "0", 10) : 0;
-  const parsedCamere = parseInt(String(camereGeneral || "").match(/\d+/)?.[0] || "0", 10);
-  const bedroomCount = explicitDormitoare > 0 
-    ? explicitDormitoare 
-    : (parsedCamere >= 2 ? Math.min(4, parsedCamere - 1) : 0);
-  const parsedBai = parseInt(String(baiGeneral || "").match(/\d+/)?.[0] || "0", 10);
-  const baiCount = Math.max(1, parsedBai || 1);
 
   // Default agency commission per user rules:
   // - Sale: 0%
@@ -1983,46 +1960,104 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
         }
       }
 
-      // Auto-rebuild property title when user fills/updates Transport, Împrejurimi, Parcare, Bloc, Configurație, etc.
+      // Auto-sync property title & description tags whenever user updates Preț & Condiții, Configurație, Transport, Împrejurimi, Parcare, Bloc, etc.
       let autoRebuiltTitle = "";
+      let autoSyncedDescription: string | null = null;
       if (sectionId !== "introducere") {
-        const currentTitle = String(lead.title || lead.extractedData?.crmData?.descriere?.titlu || "").trim();
-        const isRawUnprocessed = Boolean(lead.isSharedLead);
-        const canRebuild =
-          !lead.extractedData?.titleManuallyEdited &&
-          (!isRawUnprocessed || !currentTitle || hasMissingTitleTagPlaceholder(currentTitle));
         const cachedTitleRule = automationSettingsService.getCachedTitleRule(tenant?.id);
-        if (canRebuild && cachedTitleRule?.enabled) {
-          const simulatedLead = {
-            ...lead,
-            extractedData: {
-              ...(lead.extractedData || {}),
-              presentationSections: nextSectionData,
+        const simulatedNextLead: any = {
+          ...lead,
+          ...(updates["price"] ? { price: updates["price"] } : {}),
+          ...(sectionId === "configuratie" && updatedSec["Etaj"] ? { floor: updatedSec["Etaj"] } : {}),
+          ...(sectionId === "configuratie" && updatedSec["Număr camere"] ? { rooms: updatedSec["Număr camere"] } : {}),
+          ...(sectionId === "configuratie" && updatedSec["Număr băi"] ? { baths: updatedSec["Număr băi"] } : {}),
+          ...(sectionId === "configuratie" && updatedSec["Compartimentare"] ? { compartimentare: updatedSec["Compartimentare"] } : {}),
+          ...(sectionId === "configuratie" && updatedSec["An construcție"] ? { constructionYear: updatedSec["An construcție"] } : {}),
+          extractedData: {
+            ...(lead.extractedData || {}),
+            presentationSections: nextSectionData,
+            crmData: {
+              ...(lead.extractedData?.crmData || {}),
+              caracteristici: {
+                ...(lead.extractedData?.crmData?.caracteristici || {}),
+                suprafete: {
+                  ...(lead.extractedData?.crmData?.caracteristici?.suprafete || {}),
+                  ...(sectionId === "configuratie" && updatedSec["Suprafață utilă"]
+                    ? { utila: updatedSec["Suprafață utilă"] }
+                    : {}),
+                },
+                detalii: {
+                  ...(lead.extractedData?.crmData?.caracteristici?.detalii || {}),
+                  ...(sectionId === "configuratie" && updatedSec["Etaj"] ? { etaj: updatedSec["Etaj"] } : {}),
+                  ...(sectionId === "configuratie" && updatedSec["Număr camere"] ? { camere: updatedSec["Număr camere"] } : {}),
+                  ...(sectionId === "configuratie" && updatedSec["Număr băi"] ? { bai: updatedSec["Număr băi"] } : {}),
+                  ...(sectionId === "configuratie" && updatedSec["Compartimentare"] ? { compartimentare: updatedSec["Compartimentare"] } : {}),
+                },
+                alteDetalii: {
+                  ...(lead.extractedData?.crmData?.caracteristici?.alteDetalii || {}),
+                  ...(sectionId === "configuratie" && updatedSec["An construcție"] ? { anConstructie: updatedSec["An construcție"] } : {}),
+                },
+              },
+              pret: {
+                ...(lead.extractedData?.crmData?.pret || {}),
+                detalii: {
+                  ...(lead.extractedData?.crmData?.pret?.detalii || {}),
+                  ...(updates["extractedData.crmData.pret.detalii.pret"] !== undefined ? { pret: updates["extractedData.crmData.pret.detalii.pret"] } : {}),
+                  ...(updates["extractedData.crmData.pret.detalii.tva"] !== undefined ? { tva: updates["extractedData.crmData.pret.detalii.tva"] } : {}),
+                  ...(updates["extractedData.crmData.pret.detalii.comision"] !== undefined ? { comision: updates["extractedData.crmData.pret.detalii.comision"] } : {}),
+                  ...(updates["extractedData.crmData.pret.detalii.avans"] !== undefined ? { avans: updates["extractedData.crmData.pret.detalii.avans"] } : {}),
+                  ...(updates["extractedData.crmData.pret.detalii.garantie"] !== undefined ? { garantie: updates["extractedData.crmData.pret.detalii.garantie"] } : {}),
+                  ...(updates["extractedData.crmData.pret.detalii.disponibilitate"] !== undefined ? { disponibilitate: updates["extractedData.crmData.pret.detalii.disponibilitate"] } : {}),
+                },
+              },
             },
+          },
+        };
+
+        const synced = buildSyncedTitleAndDescription({
+          prevLead: lead,
+          nextLead: simulatedNextLead,
+          titleRule: cachedTitleRule,
+        });
+
+        updates["extractedData.automationSource"] = synced.updatedAutomationSource;
+        updates["extractedData.titleManuallyEdited"] = Boolean(lead.extractedData?.titleManuallyEdited);
+        updates["extractedData.descriptionManuallyEdited"] = Boolean(lead.extractedData?.descriptionManuallyEdited);
+
+        if (synced.titleChanged && synced.title) {
+          autoRebuiltTitle = synced.title;
+          nextSectionData.introducere = {
+            ...(nextSectionData.introducere || {}),
+            titlu: autoRebuiltTitle,
           };
-          const candidateTitle = buildTitleFromAutomationRule(
-            cachedTitleRule,
-            extractTitleInputFromLead(simulatedLead)
-          );
-          const trimmedCandidate = candidateTitle ? candidateTitle.trim() : "";
-          const wouldIntroducePlaceholder =
-            Boolean(currentTitle) &&
-            !hasMissingTitleTagPlaceholder(currentTitle) &&
-            hasMissingTitleTagPlaceholder(trimmedCandidate);
-          if (trimmedCandidate && trimmedCandidate !== currentTitle && !wouldIntroducePlaceholder) {
-            autoRebuiltTitle = trimmedCandidate;
-            nextSectionData.introducere = {
-              ...(nextSectionData.introducere || {}),
-              titlu: autoRebuiltTitle,
-            };
-            updates["extractedData.presentationSections"] = nextSectionData;
-            updates["title"] = autoRebuiltTitle;
-            updates["extractedData.originalTitle"] = autoRebuiltTitle;
-            updates["extractedData.crmData.descriere.titlu"] = autoRebuiltTitle;
-            if (lead.criteriiFormular && typeof lead.criteriiFormular === "object") {
-              updates["criteriiFormular.propertyTitle"] = autoRebuiltTitle;
-            }
+          updates["extractedData.presentationSections"] = nextSectionData;
+          updates["title"] = autoRebuiltTitle;
+          updates["extractedData.originalTitle"] = autoRebuiltTitle;
+          updates["extractedData.crmData.descriere.titlu"] = autoRebuiltTitle;
+          if (lead.criteriiFormular && typeof lead.criteriiFormular === "object") {
+            updates["criteriiFormular.propertyTitle"] = autoRebuiltTitle;
           }
+        }
+
+        if (synced.descriptionChanged) {
+          autoSyncedDescription = synced.description;
+          nextSectionData.introducere = {
+            ...(nextSectionData.introducere || {}),
+            summary: autoSyncedDescription,
+          };
+          updates["extractedData.presentationSections"] = nextSectionData;
+          updates["extractedData.crmData.descriere.continut"] = autoSyncedDescription;
+          updates["extractedData.originalDescription"] = autoSyncedDescription;
+          updates["extractedData.markdownMarketing"] = autoSyncedDescription;
+          updates["extractedData.summary"] = autoSyncedDescription.slice(0, 300);
+          updates["requirements"] = autoSyncedDescription;
+          if (lead.criteriiFormular && typeof lead.criteriiFormular === "object") {
+            updates["criteriiFormular.requirements"] = autoSyncedDescription;
+          }
+        }
+
+        if (autoRebuiltTitle || autoSyncedDescription !== null) {
+          setSectionData(nextSectionData);
         }
       }
 
@@ -2036,14 +2071,22 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
         const patchedExtracted = (persisted?.extractedData || {
           ...(lead.extractedData || {}),
           ...(autoRebuiltTitle ? { originalTitle: autoRebuiltTitle } : {}),
+          ...(autoSyncedDescription !== null
+            ? {
+                originalDescription: autoSyncedDescription,
+                markdownMarketing: autoSyncedDescription,
+                summary: autoSyncedDescription.slice(0, 300),
+              }
+            : {}),
           presentationSections: nextSectionData,
           crmData: {
             ...(lead.extractedData?.crmData || {}),
-            ...(autoRebuiltTitle
+            ...(autoRebuiltTitle || autoSyncedDescription !== null
               ? {
                   descriere: {
                     ...(lead.extractedData?.crmData?.descriere || {}),
-                    titlu: autoRebuiltTitle,
+                    ...(autoRebuiltTitle ? { titlu: autoRebuiltTitle } : {}),
+                    ...(autoSyncedDescription !== null ? { continut: autoSyncedDescription } : {}),
                   },
                 }
               : {}),
@@ -2064,10 +2107,13 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
         localPatch = {
           ...(nextPrice ? { price: nextPrice } : {}),
           ...(autoRebuiltTitle ? { title: autoRebuiltTitle } : {}),
+          ...(autoSyncedDescription !== null ? { requirements: autoSyncedDescription } : {}),
           ...(lead.criteriiFormular && typeof lead.criteriiFormular === "object"
             ? {
                 criteriiFormular: {
                   ...lead.criteriiFormular,
+                  ...(autoRebuiltTitle ? { propertyTitle: autoRebuiltTitle } : {}),
+                  ...(autoSyncedDescription !== null ? { requirements: autoSyncedDescription } : {}),
                   ...(updatedSec["TVA"] !== undefined ? { tva: updatedSec["TVA"] } : {}),
                   ...(updatedSec["Comision"] !== undefined ? { comision: updatedSec["Comision"] } : {}),
                   ...(updatedSec["Situație juridică"] !== undefined ? { situatieJuridica: updatedSec["Situație juridică"] } : {}),
@@ -2120,25 +2166,35 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
       } else {
         localPatch = {
           ...(autoRebuiltTitle ? { title: autoRebuiltTitle } : {}),
-          ...(autoRebuiltTitle && lead.criteriiFormular && typeof lead.criteriiFormular === "object"
+          ...(autoSyncedDescription !== null ? { requirements: autoSyncedDescription } : {}),
+          ...((autoRebuiltTitle || autoSyncedDescription !== null) && lead.criteriiFormular && typeof lead.criteriiFormular === "object"
             ? {
                 criteriiFormular: {
                   ...lead.criteriiFormular,
-                  propertyTitle: autoRebuiltTitle,
+                  ...(autoRebuiltTitle ? { propertyTitle: autoRebuiltTitle } : {}),
+                  ...(autoSyncedDescription !== null ? { requirements: autoSyncedDescription } : {}),
                 },
               }
             : {}),
           extractedData: (persisted?.extractedData || {
             ...(lead.extractedData || {}),
             ...(autoRebuiltTitle ? { originalTitle: autoRebuiltTitle } : {}),
+            ...(autoSyncedDescription !== null
+              ? {
+                  originalDescription: autoSyncedDescription,
+                  markdownMarketing: autoSyncedDescription,
+                  summary: autoSyncedDescription.slice(0, 300),
+                }
+              : {}),
             presentationSections: nextSectionData,
-            ...(autoRebuiltTitle
+            ...(autoRebuiltTitle || autoSyncedDescription !== null
               ? {
                   crmData: {
                     ...(lead.extractedData?.crmData || {}),
                     descriere: {
                       ...(lead.extractedData?.crmData?.descriere || {}),
-                      titlu: autoRebuiltTitle,
+                      ...(autoRebuiltTitle ? { titlu: autoRebuiltTitle } : {}),
+                      ...(autoSyncedDescription !== null ? { continut: autoSyncedDescription } : {}),
                     },
                   },
                 }
@@ -2201,336 +2257,6 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
         options={options}
         isPublicShared={isPublicShared}
       />
-    );
-  };
-
-  const renderCustomDescriptionGrid = (
-    rows: DescriptionGridRow[],
-    renderSubsection: (tagId: string) => React.ReactNode,
-    options?: {
-      wrapperClassName?: string;
-      dividedSubsections?: boolean;
-    }
-  ) => {
-    if (options?.dividedSubsections) {
-      return (
-        <div className="font-sans divide-y divide-gray-200">
-          {rows.map((row, rowIdx) => {
-            if (isDividerOnlyRow(row)) {
-              return <div key={row.id || `div-${rowIdx}`} className="border-t border-gray-200" />;
-            }
-            const cols = row.columns || [];
-            const gridClass = getGridColsClass(cols.length);
-            return (
-              <div
-                key={row.id || `row-${rowIdx}`}
-                className={`grid ${gridClass} divide-y md:divide-y-0 md:divide-x divide-gray-200`}
-              >
-                {cols.map((item, colIdx) => {
-                  const key = getItemKey(item, rowIdx, colIdx);
-                  if (item.kind === "filler") {
-                    return <div key={key} className="min-h-[36px] p-5" aria-hidden="true" />;
-                  }
-                  if (item.kind === "divider") {
-                    return (
-                      <div key={key} className="p-5 flex items-center">
-                        <div className="w-full border-t border-gray-200" />
-                      </div>
-                    );
-                  }
-                  if (item.kind === "custom_text") {
-                    const txt = (item.customText || "").trim();
-                    return (
-                      <div key={key} className="p-5 text-[12px] text-gray-700 leading-relaxed whitespace-pre-line font-sans">
-                        {txt || <span className="text-gray-400">—</span>}
-                      </div>
-                    );
-                  }
-                  return (
-                    <div key={key} className="flex flex-col min-w-0">
-                      {item.tagId ? renderSubsection(item.tagId) : null}
-                    </div>
-                  );
-                })}
-              </div>
-            );
-          })}
-        </div>
-      );
-    }
-
-    return (
-      <div className={options?.wrapperClassName ?? "p-5 space-y-4 font-sans"}>
-        {rows.map((row, rowIdx) => {
-          if (isDividerOnlyRow(row)) {
-            return <div key={row.id || `div-${rowIdx}`} className="border-t border-gray-200 my-1" />;
-          }
-          const cols = row.columns || [];
-          const gridClass = getGridColsClass(cols.length);
-          return (
-            <div key={row.id || `row-${rowIdx}`} className={`grid ${gridClass} gap-4 md:gap-5`}>
-              {cols.map((item, colIdx) => {
-                const key = getItemKey(item, rowIdx, colIdx);
-                if (item.kind === "filler") {
-                  return <div key={key} className="min-h-[28px]" aria-hidden="true" />;
-                }
-                if (item.kind === "divider") {
-                  return (
-                    <div key={key} className="flex items-center py-2">
-                      <div className="w-full border-t border-gray-200" />
-                    </div>
-                  );
-                }
-                if (item.kind === "custom_text") {
-                  const txt = (item.customText || "").trim();
-                  return (
-                    <div key={key} className="px-2 py-1 text-[12px] text-gray-700 leading-relaxed whitespace-pre-line font-sans">
-                      {txt}
-                    </div>
-                  );
-                }
-                return (
-                  <div key={key} className="min-w-0">
-                    {item.tagId ? renderSubsection(item.tagId) : null}
-                  </div>
-                );
-              })}
-            </div>
-          );
-        })}
-      </div>
-    );
-  };
-
-  const renderAdditionalPresentationCards = () => {
-    const blocLayout = getDescriptionSectionLayout(activeDescriptionPattern, "bloc");
-    const imprejurimiLayout = getDescriptionSectionLayout(activeDescriptionPattern, "imprejurimi");
-    const transportLayout = getDescriptionSectionLayout(activeDescriptionPattern, "transport");
-    const parcareLayout = getDescriptionSectionLayout(activeDescriptionPattern, "parcare");
-
-    const renderBlocField = (tagId: string) => {
-      switch (tagId) {
-        case "lift":
-          return renderRow("bloc", "Lift", liftGeneral);
-        case "gradina":
-          return renderRow("bloc", "Grădină", gradinaGeneral);
-        case "balcoane_terase_logii":
-          return renderRow("bloc", "Balcoane, terase, logii", balcoaneTeraseGeneral);
-        case "utilitati":
-          return renderRow("bloc", "Utilități", utilitatiGeneral);
-        case "servicii_imobil":
-          return renderRow("bloc", "Servicii imobil", serviciiImobilGeneral);
-        case "acces":
-          return renderRow("bloc", "Acces", "Tag magnetic, interfon");
-        case "spatii":
-          return renderRow("bloc", "Spații", "-");
-        case "dotari_bloc":
-          return renderRow("bloc", "Dotări", "Lift, supraveghere video");
-        case "servicii":
-          return renderRow("bloc", "Servicii", "Administrație, curățenie spații comune", true);
-        default:
-          return null;
-      }
-    };
-
-    const renderImprejurimiField = (tagId: string) => {
-      switch (tagId) {
-        case "educatie":
-          return renderRow("imprejurimi", "Educație", "Grădinițe de stat și private, școli gimnaziale, licee în apropiere");
-        case "comert":
-          return renderRow("imprejurimi", "Comerț", "Numeroase magazine de proximitate.");
-        case "benzinarii":
-          return renderRow("imprejurimi", "Benzinării", "Multiple statii de alimentare.");
-        case "sanatate":
-          return renderRow("imprejurimi", "Sănătate", "Diverse farmacii.");
-        case "relaxare":
-          return renderRow("imprejurimi", "Relaxare", "Spatii verzi in apropiere.");
-        case "divertisment":
-          return renderRow("imprejurimi", "Divertisment", "Restaurante, baruri si cafenele in zona.");
-        case "obiective":
-          return renderRow("imprejurimi", "Obiective", "Diverse puncte de atracie din sector.", true);
-        default:
-          return null;
-      }
-    };
-
-    const renderTransportField = (tagId: string) => {
-      switch (tagId) {
-        case "metrou":
-          return renderRow("transport", "Metrou", "Stație de metrou în proximitate");
-        case "tramvai":
-          return renderRow("transport", "Tramvai", "Linii tramvai în zonă");
-        case "troleibuz":
-          return renderRow("transport", "Troleibuz", "Linii troleibuz în apropiere");
-        case "autobuz":
-          return renderRow("transport", "Autobuz", "Multiple linii STB în apropiere", true);
-        default:
-          return null;
-      }
-    };
-
-    const renderParcareField = (tagId: string) => {
-      switch (tagId) {
-        case "parcare_info":
-          return renderRow("parcare", "Parcare", "Publica in zona", true, true);
-        default:
-          return null;
-      }
-    };
-
-    const cardBorderShadow = isPublicShared ? "shadow-xs" : "shadow-2xs";
-
-    return (
-      <>
-        {/* #CARD "BLOC" (Public shared page only — internal CRM uses CriteriaDetailSections Informații Bloc) */}
-        {isPublicShared && isDescriptionSectionEnabled(activeDescriptionPattern, "bloc") && (
-          <div id="bloc" className={`bg-white rounded-xl border border-gray-200 overflow-hidden ${cardBorderShadow} scroll-mt-[104px] font-sans`}>
-            <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center justify-between select-none">
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-[#051D35]/5 text-[#051D35] flex items-center justify-center font-semibold">
-                  <Building2 size={16} />
-                </div>
-                <h2 className="font-title text-[12px] font-semibold text-[#051D35]">
-                  Bloc
-                </h2>
-              </div>
-
-              <SectionEditButton
-                isEditing={editingSection === "bloc"}
-                isDirty={isSectionDirty("bloc")}
-                onStartEdit={() => handleStartEditSection("bloc")}
-                onCancel={() => handleCancelEditSection("bloc")}
-                onSave={() => handleSaveSection("bloc")}
-                disabled={isPublicShared}
-              />
-            </div>
-
-            {hasCustomDescriptionRows(blocLayout) ? (
-              renderCustomDescriptionGrid(blocLayout!.rows, renderBlocField)
-            ) : (
-              <div className={`p-5 grid grid-cols-1 md:grid-cols-2 ${isPublicShared ? "gap-[20px]" : (editingSection === "bloc" ? "gap-[16px]" : "gap-4")} font-sans`}>
-                {renderRow("bloc", "Lift", liftGeneral)}
-                {renderRow("bloc", "Grădină", gradinaGeneral)}
-                {renderRow("bloc", "Balcoane, terase, logii", balcoaneTeraseGeneral)}
-                {renderRow("bloc", "Utilități", utilitatiGeneral)}
-                {renderRow("bloc", "Servicii imobil", serviciiImobilGeneral)}
-                {renderRow("bloc", "Acces", "Tag magnetic, interfon")}
-                {renderRow("bloc", "Spații", "-")}
-                {renderRow("bloc", "Dotări", "Lift, supraveghere video")}
-                {renderRow("bloc", "Servicii", "Administrație, curățenie spații comune", true)}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* #CARD "IMPREJURIMI" (Public shared page only — internal CRM uses CriteriaDetailSections Informații Împrejurimi) */}
-        {isPublicShared && isDescriptionSectionEnabled(activeDescriptionPattern, "imprejurimi") && (
-          <div id="imprejurimi" className={`bg-white rounded-xl border border-gray-200 overflow-hidden ${cardBorderShadow} scroll-mt-[104px] font-sans`}>
-            <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center justify-between select-none">
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-[#051D35]/5 text-[#051D35] flex items-center justify-center font-semibold">
-                  <Compass size={16} />
-                </div>
-                <h2 className="font-title text-[12px] font-semibold text-[#051D35]">
-                  Împrejurimi
-                </h2>
-              </div>
-
-              <SectionEditButton
-                isEditing={editingSection === "imprejurimi"}
-                isDirty={isSectionDirty("imprejurimi")}
-                onStartEdit={() => handleStartEditSection("imprejurimi")}
-                onCancel={() => handleCancelEditSection("imprejurimi")}
-                onSave={() => handleSaveSection("imprejurimi")}
-                disabled={isPublicShared}
-              />
-            </div>
-
-            {hasCustomDescriptionRows(imprejurimiLayout) ? (
-              renderCustomDescriptionGrid(imprejurimiLayout!.rows, renderImprejurimiField)
-            ) : (
-              <div className={`p-5 grid grid-cols-1 md:grid-cols-2 ${isPublicShared ? "gap-[20px]" : (editingSection === "imprejurimi" ? "gap-[16px]" : "gap-4")} font-sans`}>
-                {renderRow("imprejurimi", "Educație", "Grădinițe de stat și private, școli gimnaziale, licee în apropiere")}
-                {renderRow("imprejurimi", "Comerț", "Numeroase magazine de proximitate.")}
-                {renderRow("imprejurimi", "Benzinării", "Multiple statii de alimentare.")}
-                {renderRow("imprejurimi", "Sănătate", "Diverse farmacii.")}
-                {renderRow("imprejurimi", "Relaxare", "Spatii verzi in apropiere.")}
-                {renderRow("imprejurimi", "Divertisment", "Restaurante, baruri si cafenele in zona.")}
-                {renderRow("imprejurimi", "Obiective", "Diverse puncte de atracie din sector.", true)}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* #CARD "TRANSPORT" */}
-        {isDescriptionSectionEnabled(activeDescriptionPattern, "transport") && (
-          <div id="transport" className={`bg-white rounded-xl border border-gray-200 overflow-hidden ${cardBorderShadow} scroll-mt-[104px] font-sans`}>
-            <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center justify-between select-none">
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-[#051D35]/5 text-[#051D35] flex items-center justify-center font-semibold">
-                  <Bus size={16} />
-                </div>
-                <h2 className="font-title text-[12px] font-semibold text-[#051D35]">
-                  Transport
-                </h2>
-              </div>
-
-              <SectionEditButton
-                isEditing={editingSection === "transport"}
-                isDirty={isSectionDirty("transport")}
-                onStartEdit={() => handleStartEditSection("transport")}
-                onCancel={() => handleCancelEditSection("transport")}
-                onSave={() => handleSaveSection("transport")}
-                disabled={isPublicShared}
-              />
-            </div>
-
-            {hasCustomDescriptionRows(transportLayout) ? (
-              renderCustomDescriptionGrid(transportLayout!.rows, renderTransportField)
-            ) : (
-              <div className={`p-5 grid grid-cols-1 md:grid-cols-2 ${isPublicShared ? "gap-[20px]" : (editingSection === "transport" ? "gap-[16px]" : "gap-4")} font-sans`}>
-                {renderRow("transport", "Metrou", "Stație de metrou în proximitate")}
-                {renderRow("transport", "Tramvai", "Linii tramvai în zonă")}
-                {renderRow("transport", "Troleibuz", "Linii troleibuz în apropiere")}
-                {renderRow("transport", "Autobuz", "Multiple linii STB în apropiere", true)}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* #CARD "PARCARE" */}
-        {isDescriptionSectionEnabled(activeDescriptionPattern, "parcare") && (
-          <div id="parcare" className={`bg-white rounded-xl border border-gray-200 overflow-hidden ${cardBorderShadow} scroll-mt-[104px] font-sans`}>
-            <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center justify-between select-none">
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-[#051D35]/5 text-[#051D35] flex items-center justify-center font-semibold">
-                  <Car size={16} />
-                </div>
-                <h2 className="font-title text-[12px] font-semibold text-[#051D35]">
-                  Parcare
-                </h2>
-              </div>
-
-              <SectionEditButton
-                isEditing={editingSection === "parcare"}
-                isDirty={isSectionDirty("parcare")}
-                onStartEdit={() => handleStartEditSection("parcare")}
-                onCancel={() => handleCancelEditSection("parcare")}
-                onSave={() => handleSaveSection("parcare")}
-                disabled={isPublicShared}
-              />
-            </div>
-
-            {hasCustomDescriptionRows(parcareLayout) ? (
-              renderCustomDescriptionGrid(parcareLayout!.rows, renderParcareField)
-            ) : (
-              <div className="p-5 font-sans">
-                {renderRow("parcare", "Parcare", "Publica in zona", true, true)}
-              </div>
-            )}
-          </div>
-        )}
-      </>
     );
   };
 
@@ -2680,9 +2406,9 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
                   </a>
                 )}
 
-                {lead?.url ? (
+                {sanitizeExternalHttpUrl(lead?.url) ? (
                   <a
-                    href={lead.url}
+                    href={sanitizeExternalHttpUrl(lead?.url)!}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="h-7 w-7 flex items-center justify-center rounded-md border border-gray-200 bg-white hover:bg-gray-50 hover:border-gray-300 text-gray-600 hover:text-[#051D35] transition-colors shrink-0 cursor-pointer shadow-2xs group"
@@ -2780,9 +2506,10 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
                         {(sectionData.introducere?.titlu || displayTitle) && (
                           <button
                             type="button"
-                            onClick={() => {
-                              navigator.clipboard.writeText(sectionData.introducere?.titlu || displayTitle);
-                              toast.success("Copiat: Titlu proprietate");
+                            onClick={async () => {
+                              const ok = await copyTextToClipboard(sectionData.introducere?.titlu || displayTitle);
+                              if (ok) toast.success("Copiat: Titlu proprietate");
+                              else toast.error("Nu s-a putut copia titlul.");
                             }}
                             className="opacity-0 group-hover/row:opacity-100 flex items-center justify-center w-6 h-6 rounded-md bg-white border border-gray-200 text-gray-400 hover:text-[#051D35] hover:border-gray-300 shadow-2xs transition-all absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer z-10"
                             title="Copiază Titlu proprietate"
@@ -2831,9 +2558,10 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
                         {sectionData.introducere?.summary?.trim() && (
                           <button
                             type="button"
-                            onClick={() => {
-                              navigator.clipboard.writeText(sectionData.introducere.summary);
-                              toast.success("Copiat: Descriere");
+                            onClick={async () => {
+                              const ok = await copyTextToClipboard(sectionData.introducere.summary);
+                              if (ok) toast.success("Copiat: Descriere");
+                              else toast.error("Nu s-a putut copia descrierea.");
                             }}
                             className="opacity-0 group-hover/row:opacity-100 flex items-center justify-center w-6 h-6 rounded-md bg-white border border-gray-200 text-gray-400 hover:text-[#051D35] hover:border-gray-300 shadow-2xs transition-all absolute right-2 top-2 cursor-pointer z-10"
                             title="Copiază Descriere"

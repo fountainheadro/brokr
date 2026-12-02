@@ -1,0 +1,594 @@
+import React, { useState, useEffect, useCallback, useMemo } from "react";
+import { useNavigate, useParams, useLocation } from "react-router-dom";
+import toast from "react-hot-toast";
+import {
+  AlertCircle,
+  Calendar,
+  Check,
+  Loader2,
+  Mail,
+  Phone,
+  Shield,
+  UserCheck,
+  X,
+  AlertTriangle,
+} from "lucide-react";
+import { CmpAgencyAdminLayout } from "../../ui/agency/cmp_agency-admin-layout";
+import { MolDetailHeaderBar } from "../../ui/molecules/common/mol_detail-header-bar";
+import { useTenantContext } from "../../core/tenancy/ctx_tenant";
+import { auth } from "../../lib/firebase";
+import { clientDataHub } from "../../core/crm/svc_client-data-hub";
+import type { TenantMembershipStatus, UserRole } from "../../core/tenancy/typ_tenant-context";
+import {
+  ROLE_DISPLAY_LABELS,
+  STATUS_DISPLAY_LABELS,
+  formatIsoDateRo,
+  isMemberEndDateExpired,
+  splitMemberFullName,
+} from "../../utils/userProfileSync";
+
+export interface EditableMemberRecord {
+  id: string;
+  userId: string;
+  name: string;
+  firstName?: string;
+  lastName?: string;
+  phone?: string;
+  email: string;
+  role: UserRole;
+  status: TenantMembershipStatus;
+  startDate?: string;
+  endDate?: string;
+  isPendingInvite?: boolean;
+  invitedByEmail?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+const INPUT_CLASS =
+  "w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal text-gray-900 focus:bg-white focus:outline-none focus:border-[#BE9662] disabled:opacity-60 disabled:cursor-not-allowed transition-colors";
+
+async function buildTenantAuthHeaders(): Promise<Record<string, string>> {
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+  };
+  const currentUser = auth.currentUser;
+  if (currentUser) {
+    const idToken = await currentUser.getIdToken();
+    headers.Authorization = `Bearer ${idToken}`;
+  }
+  if (typeof localStorage !== "undefined") {
+    const previewToken = localStorage.getItem("brokr_preview_token");
+    if (previewToken) {
+      headers["x-preview-token"] = previewToken;
+    }
+  }
+  return headers;
+}
+
+export const PgAgencyAdminMemberEdit: React.FC = () => {
+  const navigate = useNavigate();
+  const { memberId } = useParams<{ memberId: string }>();
+  const location = useLocation();
+  const stateMember = (location.state as { member?: EditableMemberRecord } | null)?.member || null;
+
+  const { tenantContext, refreshTenant } = useTenantContext();
+
+  const [member, setMember] = useState<EditableMemberRecord | null>(stateMember);
+  const [isLoading, setIsLoading] = useState<boolean>(!stateMember);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState<boolean>(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+
+  // Editable form drafts
+  const [firstName, setFirstName] = useState<string>("");
+  const [lastName, setLastName] = useState<string>("");
+  const [phone, setPhone] = useState<string>("");
+  const [email, setEmail] = useState<string>("");
+  const [role, setRole] = useState<UserRole>("agent");
+  const [status, setStatus] = useState<TenantMembershipStatus>("active");
+  const [startDate, setStartDate] = useState<string>("");
+  const [endDate, setEndDate] = useState<string>("");
+
+  const hydrateFormFromMember = useCallback((rec: EditableMemberRecord) => {
+    const split = splitMemberFullName(rec.name || "");
+    const resolvedFirst = (rec.firstName ?? "").trim() || split.firstName;
+    const resolvedLast =
+      (rec.firstName ?? "").trim() || (rec.lastName ?? "").trim()
+        ? (rec.lastName ?? "").trim()
+        : split.lastName;
+    setFirstName(resolvedFirst);
+    setLastName(resolvedLast);
+    setPhone((rec.phone || "").trim());
+    setEmail((rec.email || "").trim());
+    setRole(rec.role || "agent");
+    setStatus(rec.status || "active");
+    setStartDate((rec.startDate || "").trim());
+    setEndDate((rec.endDate || "").trim());
+  }, []);
+
+  useEffect(() => {
+    if (stateMember) {
+      hydrateFormFromMember(stateMember);
+    }
+  }, [stateMember, hydrateFormFromMember]);
+
+  const fetchMember = useCallback(async () => {
+    if (!memberId) return;
+    setIsLoading((prev) => (member ? prev : true));
+    setLoadError(null);
+    try {
+      const headers = await buildTenantAuthHeaders();
+      const res = await fetch(`/api/tenant/members/${encodeURIComponent(memberId)}`, {
+        headers,
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success || !json.data) {
+        throw new Error(json?.error?.message || "Nu s-au putut încărca datele membrului.");
+      }
+      const fetched: EditableMemberRecord = json.data;
+      setMember(fetched);
+      hydrateFormFromMember(fetched);
+    } catch (err: any) {
+      setLoadError(err?.message || "Eroare la încărcarea membrului din baza de date.");
+    } finally {
+      setIsLoading(false);
+    }
+  }, [memberId, hydrateFormFromMember]);
+
+  useEffect(() => {
+    if (tenantContext?.tenantId && memberId) {
+      void fetchMember();
+    }
+  }, [tenantContext?.tenantId, memberId, fetchMember]);
+
+  const isCurrentUserOwner = tenantContext?.role === "agency_owner";
+  const currentUserId = tenantContext?.userId || auth.currentUser?.uid || "";
+  const currentUserEmail = (tenantContext?.userEmail || auth.currentUser?.email || "").toLowerCase();
+
+  const isSelf = useMemo(() => {
+    if (!member) return false;
+    return (
+      member.userId === currentUserId ||
+      (Boolean(currentUserEmail) && member.email.toLowerCase() === currentUserEmail)
+    );
+  }, [member, currentUserId, currentUserEmail]);
+
+  const isProtectedOwner = Boolean(member && !isSelf && member.role === "agency_owner" && !isCurrentUserOwner);
+  const endDateExpired = isMemberEndDateExpired(endDate);
+  const displayFullName =
+    [firstName.trim(), lastName.trim()].filter(Boolean).join(" ") ||
+    member?.name ||
+    email ||
+    "Editare Membru";
+  const effectivePreviewStatus: TenantMembershipStatus =
+    endDateExpired && status !== "revoked" ? "suspended" : status;
+
+  const handleSave = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (!member || !memberId || isProtectedOwner) return;
+
+    const cleanFirst = firstName.trim();
+    const cleanLast = lastName.trim();
+    const cleanEmail = email.trim().toLowerCase();
+    const cleanPhone = phone.trim();
+    const cleanStart = startDate.trim();
+    const cleanEnd = endDate.trim();
+
+    if (!cleanFirst) {
+      setSaveError("Prenumele este obligatoriu.");
+      toast.error("Prenumele este obligatoriu.");
+      return;
+    }
+    if (!cleanEmail || !cleanEmail.includes("@")) {
+      setSaveError("Adresa de email introdusă nu este validă.");
+      toast.error("Adresa de email introdusă nu este validă.");
+      return;
+    }
+    if (cleanStart && cleanEnd && cleanEnd < cleanStart) {
+      setSaveError("Data de încetare nu poate fi anterioară datei de început.");
+      toast.error("Data de încetare nu poate fi anterioară datei de început.");
+      return;
+    }
+    if (isSelf && isMemberEndDateExpired(cleanEnd)) {
+      setSaveError("Nu puteți seta o dată de încetare expirată pentru propriul cont.");
+      toast.error("Nu puteți seta o dată de încetare expirată pentru propriul cont.");
+      return;
+    }
+
+    setIsSaving(true);
+    setSaveError(null);
+
+    try {
+      const headers = await buildTenantAuthHeaders();
+      const targetKey = member.userId || member.email || memberId;
+      const res = await fetch(`/api/tenant/members/${encodeURIComponent(targetKey)}`, {
+        method: "PUT",
+        headers,
+        body: JSON.stringify({
+          firstName: cleanFirst,
+          lastName: cleanLast,
+          phone: cleanPhone,
+          email: cleanEmail,
+          role: isSelf ? member.role : role,
+          status: isSelf ? member.status : status,
+          startDate: cleanStart,
+          endDate: cleanEnd,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        throw new Error(json?.error?.message || "Nu s-au putut salva modificările membrului.");
+      }
+
+      const updated: EditableMemberRecord = json.data;
+      setMember(updated);
+      hydrateFormFromMember(updated);
+
+      // Immediately propagate changes across CRM UI caches & tenant context
+      clientDataHub.invalidateCollection("users");
+      clientDataHub.invalidateCollection("staff");
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("brokr:member-updated", { detail: updated }));
+      }
+      await refreshTenant();
+
+      toast.success(
+        updated.status === "suspended" && isMemberEndDateExpired(updated.endDate)
+          ? `Modificările au fost salvate. Contul ${updated.name} a fost suspendat automat (data de încetare expirată).`
+          : `Modificările pentru ${updated.name} au fost salvate și sincronizate.`
+      );
+      navigate("/agency/admin/members");
+    } catch (err: any) {
+      const msg = err?.message || "Eroare la salvarea modificărilor.";
+      setSaveError(msg);
+      toast.error(msg);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const detailHeaderBar = (
+    <MolDetailHeaderBar
+      sticky={false}
+      onBack={() => navigate("/agency/admin/members")}
+      backTitle="Înapoi la Echipă & Roluri"
+      centerSlot={
+        <div className="flex-1 min-w-0 px-4 flex items-center gap-2.5">
+          <h2 className="font-title text-[14px] font-semibold text-[#051D35] truncate tracking-tight leading-tight">
+            {displayFullName}
+          </h2>
+          {isSelf && (
+            <span className="text-[10px] px-1.5 py-0.5 rounded bg-gray-100 text-gray-600 border border-gray-200 shrink-0">
+              Tu
+            </span>
+          )}
+          {member && (
+            <span
+              className={`inline-flex items-center gap-1.5 text-[11px] font-normal px-2 py-0.5 rounded border shrink-0 ${
+                effectivePreviewStatus === "active"
+                  ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                  : effectivePreviewStatus === "invited"
+                    ? "bg-amber-50 text-amber-700 border-amber-200"
+                    : "bg-red-50 text-red-700 border-red-200"
+              }`}
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-current shrink-0" />
+              <span>{STATUS_DISPLAY_LABELS[effectivePreviewStatus] || effectivePreviewStatus}</span>
+            </span>
+          )}
+        </div>
+      }
+      trailingSlot={
+        member && !isProtectedOwner ? (
+          <div className="flex items-center gap-2 px-4 border-l border-gray-200 h-full">
+            <button
+              type="button"
+              disabled={isSaving}
+              onClick={() => navigate("/agency/admin/members")}
+              className="h-7 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 text-[11px] font-medium flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
+            >
+              <X size={12} />
+              <span>Anulează</span>
+            </button>
+            <button
+              type="submit"
+              form="agency-edit-member-form"
+              disabled={isSaving}
+              className="h-7 px-3 rounded-md bg-[#051D35] hover:bg-[#0a2b4a] text-white text-[11px] font-semibold flex items-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer shadow-2xs"
+            >
+              {isSaving ? (
+                <Loader2 size={12} className="animate-spin text-[#BE9662]" />
+              ) : (
+                <Check size={12} className="text-[#BE9662]" />
+              )}
+              <span>{isSaving ? "Se salvează..." : "Salvează"}</span>
+            </button>
+          </div>
+        ) : undefined
+      }
+    />
+  );
+
+  return (
+    <CmpAgencyAdminLayout title="Editare Membru Echipă" subHeader={detailHeaderBar}>
+      <div className="max-w-4xl mx-auto space-y-4">
+        {isLoading && !member ? (
+          <div className="p-10 bg-white border border-gray-200 rounded-xl shadow-2xs text-center text-xs text-gray-500">
+            <span className="inline-flex items-center gap-2">
+              <Loader2 size={14} className="animate-spin text-[#BE9662]" />
+              Se încarcă profilul membrului...
+            </span>
+          </div>
+        ) : loadError && !member ? (
+          <div className="p-6 bg-white border border-red-200 rounded-xl shadow-2xs space-y-3">
+            <div className="flex items-center gap-2 text-red-700 text-xs font-medium">
+              <AlertCircle size={15} className="shrink-0" />
+              <span>{loadError}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate("/agency/admin/members")}
+              className="h-8 px-3 rounded-md bg-[#051D35] text-white text-xs font-semibold cursor-pointer"
+            >
+              Înapoi la Echipă & Roluri
+            </button>
+          </div>
+        ) : member ? (
+          <form id="agency-edit-member-form" onSubmit={handleSave} className="space-y-4">
+            {saveError && (
+              <div className="flex items-center gap-2 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs">
+                <AlertCircle size={14} className="shrink-0" />
+                <span>{saveError}</span>
+              </div>
+            )}
+
+            {isProtectedOwner && (
+              <div className="flex items-center gap-2 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs">
+                <AlertTriangle size={14} className="shrink-0" />
+                <span>Doar un Proprietar al Agenției poate modifica profilul unui alt proprietar.</span>
+              </div>
+            )}
+
+            {/* Section 1: Date Personale & Contact */}
+            <div className="p-5 sm:p-6 bg-white border border-gray-200 rounded-xl shadow-2xs space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-gray-100">
+                <div className="flex items-center gap-2">
+                  <UserCheck size={14} className="text-[#BE9662]" />
+                  <h3 className="font-title text-[12px] font-semibold text-[#051D35]">
+                    Date Personale & Contact
+                  </h3>
+                </div>
+                <span className="text-[11px] text-gray-400">
+                  Sincronizat automat în întregul CRM
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="text-[11px] font-semibold text-gray-600 block mb-1.5">
+                    Prenume <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={firstName}
+                    onChange={(e) => setFirstName(e.target.value)}
+                    disabled={isSaving || isProtectedOwner}
+                    placeholder="Ex: Alexandru"
+                    className={INPUT_CLASS}
+                  />
+                </div>
+
+                <div>
+                  <label className="text-[11px] font-semibold text-gray-600 block mb-1.5">
+                    Nume
+                  </label>
+                  <input
+                    type="text"
+                    value={lastName}
+                    onChange={(e) => setLastName(e.target.value)}
+                    disabled={isSaving || isProtectedOwner}
+                    placeholder="Ex: Popescu"
+                    className={INPUT_CLASS}
+                  />
+                </div>
+
+                <div>
+                  <label className="text-[11px] font-semibold text-gray-600 flex items-center gap-1.5 mb-1.5">
+                    <Phone size={11} className="text-[#BE9662]" />
+                    <span>Telefon</span>
+                  </label>
+                  <input
+                    type="tel"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    disabled={isSaving || isProtectedOwner}
+                    placeholder="Ex: 0722 123 456"
+                    className={`${INPUT_CLASS} tabular-nums`}
+                  />
+                </div>
+
+                <div>
+                  <label className="text-[11px] font-semibold text-gray-600 flex items-center gap-1.5 mb-1.5">
+                    <Mail size={11} className="text-[#BE9662]" />
+                    <span>Email <span className="text-red-500">*</span></span>
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    disabled={isSaving || isProtectedOwner}
+                    placeholder="nume@agentie.ro"
+                    className={INPUT_CLASS}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Section 2: Rol, Stare Cont & Perioadă Colaborare */}
+            <div className="p-5 sm:p-6 bg-white border border-gray-200 rounded-xl shadow-2xs space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-gray-100">
+                <div className="flex items-center gap-2">
+                  <Shield size={14} className="text-[#BE9662]" />
+                  <h3 className="font-title text-[12px] font-semibold text-[#051D35]">
+                    Rol, Acces & Perioadă Colaborare
+                  </h3>
+                </div>
+                {member.isPendingInvite && (
+                  <span className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded">
+                    Invitație în așteptare
+                  </span>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="text-[11px] font-semibold text-gray-600 block mb-1.5">
+                    Rol Atribuit
+                  </label>
+                  <select
+                    value={role}
+                    onChange={(e) => setRole(e.target.value as UserRole)}
+                    disabled={isSaving || isProtectedOwner || isSelf}
+                    className={INPUT_CLASS}
+                  >
+                    <option value="agent">{ROLE_DISPLAY_LABELS.agent}</option>
+                    <option value="manager">{ROLE_DISPLAY_LABELS.manager}</option>
+                    <option value="agency_admin">{ROLE_DISPLAY_LABELS.agency_admin}</option>
+                    <option value="assistant">{ROLE_DISPLAY_LABELS.assistant}</option>
+                    {(isCurrentUserOwner || role === "agency_owner") && (
+                      <option value="agency_owner">{ROLE_DISPLAY_LABELS.agency_owner}</option>
+                    )}
+                  </select>
+                  {isSelf && (
+                    <p className="text-[10px] text-gray-400 mt-1">
+                      Propriul rol nu poate fi modificat din motive de securitate.
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <label className="text-[11px] font-semibold text-gray-600 block mb-1.5">
+                    Stare Cont
+                  </label>
+                  <select
+                    value={effectivePreviewStatus}
+                    onChange={(e) => setStatus(e.target.value as TenantMembershipStatus)}
+                    disabled={isSaving || isProtectedOwner || isSelf || endDateExpired}
+                    className={INPUT_CLASS}
+                  >
+                    {member.isPendingInvite && (
+                      <option value="invited">{STATUS_DISPLAY_LABELS.invited}</option>
+                    )}
+                    <option value="active">{STATUS_DISPLAY_LABELS.active}</option>
+                    <option value="suspended">{STATUS_DISPLAY_LABELS.suspended}</option>
+                    <option value="revoked">{STATUS_DISPLAY_LABELS.revoked}</option>
+                  </select>
+                  {isSelf && (
+                    <p className="text-[10px] text-gray-400 mt-1">
+                      Nu vă puteți suspenda sau revoca propriul cont.
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <label className="text-[11px] font-semibold text-gray-600 flex items-center gap-1.5 mb-1.5">
+                    <Calendar size={11} className="text-[#BE9662]" />
+                    <span>Data Început</span>
+                  </label>
+                  <input
+                    type="date"
+                    value={startDate}
+                    onChange={(e) => setStartDate(e.target.value)}
+                    disabled={isSaving || isProtectedOwner}
+                    className={`${INPUT_CLASS} tabular-nums`}
+                  />
+                </div>
+
+                <div>
+                  <label className="text-[11px] font-semibold text-gray-600 flex items-center gap-1.5 mb-1.5">
+                    <Calendar size={11} className="text-[#BE9662]" />
+                    <span>Data Încetare (Suspendare Automată)</span>
+                  </label>
+                  <input
+                    type="date"
+                    value={endDate}
+                    min={startDate || undefined}
+                    onChange={(e) => setEndDate(e.target.value)}
+                    disabled={isSaving || isProtectedOwner}
+                    className={`${INPUT_CLASS} tabular-nums`}
+                  />
+                  <p className="text-[10px] text-gray-400 mt-1">
+                    Opțional. După expirarea datei de încetare, accesul utilizatorului este suspendat automat.
+                  </p>
+                </div>
+              </div>
+
+              {endDate && (
+                <div
+                  className={`flex items-start gap-2.5 p-3 rounded-lg border text-xs ${
+                    endDateExpired
+                      ? "bg-red-50 border-red-200 text-red-700"
+                      : "bg-amber-50/70 border-amber-200 text-amber-800"
+                  }`}
+                >
+                  <AlertTriangle size={14} className="shrink-0 mt-0.5" />
+                  <div className="leading-relaxed">
+                    {endDateExpired ? (
+                      isSelf ? (
+                        <span>
+                          Data de încetare ({formatIsoDateRo(endDate)}) este în trecut. Nu puteți seta o dată
+                          expirată pentru propriul cont.
+                        </span>
+                      ) : (
+                        <span>
+                          Data de încetare (<strong>{formatIsoDateRo(endDate)}</strong>) a trecut. La salvare,
+                          contul acestui utilizator va fi trecut automat în starea <strong>Suspendat</strong>, iar
+                          accesul său va fi blocat imediat.
+                        </span>
+                      )
+                    ) : (
+                      <span>
+                        Contul va rămâne activ până inclusiv pe{" "}
+                        <strong>{formatIsoDateRo(endDate)}</strong>, urmând să fie suspendat automat după această
+                        dată.
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Bottom Action Bar */}
+            {!isProtectedOwner && (
+              <div className="flex items-center justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  disabled={isSaving}
+                  onClick={() => navigate("/agency/admin/members")}
+                  className="h-8 px-3.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  Anulează
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSaving}
+                  className="h-8 px-4 rounded-md bg-[#051D35] hover:bg-[#0a2b4a] text-white text-xs font-semibold flex items-center gap-2 transition-colors shadow-xs cursor-pointer disabled:opacity-60"
+                >
+                  {isSaving ? (
+                    <Loader2 size={13} className="animate-spin text-[#BE9662]" />
+                  ) : (
+                    <Check size={13} className="text-[#BE9662]" />
+                  )}
+                  <span>{isSaving ? "Se salvează..." : "Salvează Modificările"}</span>
+                </button>
+              </div>
+            )}
+          </form>
+        ) : null}
+      </div>
+    </CmpAgencyAdminLayout>
+  );
+};

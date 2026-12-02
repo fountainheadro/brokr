@@ -10,6 +10,7 @@ import { CrmTenantStoreService } from "../../src/core/crm/svc_crm-tenant-store";
 import { createSuccessResponse, createErrorResponse } from "../../src/core/api/api_response";
 import {
   inviteTenantMemberValidator,
+  updateMembershipProfileValidator,
   updateMembershipRoleValidator,
   updateMembershipStatusValidator,
 } from "../../src/core/tenancy/sch_tenant-membership";
@@ -96,6 +97,7 @@ tenantRouter.get("/me", requireTenantContext, (req: Request, res: Response) => {
     createSuccessResponse({
       ...req.tenantContext!,
       tenant,
+      membership: req.membership || null,
     })
   );
 });
@@ -219,9 +221,14 @@ tenantRouter.get("/members", requireTenantContext, async (req: Request, res: Res
         id: m.id,
         userId: m.userId,
         name: m.name,
+        firstName: m.firstName || "",
+        lastName: m.lastName || "",
+        phone: m.phone || "",
         email: m.email,
         role: m.role,
         status: m.status,
+        startDate: m.startDate || "",
+        endDate: m.endDate || "",
         isPendingInvite: Boolean(m.isPendingInvite),
         invitedByEmail: m.invitedByEmail,
         createdAt: m.createdAt,
@@ -237,9 +244,14 @@ tenantRouter.get("/members", requireTenantContext, async (req: Request, res: Res
         id: m.id,
         userId: m.userId,
         name: m.name,
+        firstName: m.firstName || "",
+        lastName: m.lastName || "",
+        phone: m.phone || "",
         email: m.email,
         role: m.role,
         status: m.status,
+        startDate: m.startDate || "",
+        endDate: m.endDate || "",
       }));
     res.json(createSuccessResponse(members));
   } catch (err: any) {
@@ -266,11 +278,29 @@ tenantRouter.post(
     try {
       const actor = req.membership!;
       const email = String(req.body?.email || "").trim().toLowerCase();
-      const name = String(req.body?.name || "").trim() || (email.includes("@") ? email.split("@")[0] : "");
+      const firstName = String(req.body?.firstName || "").trim();
+      const lastName = String(req.body?.lastName || "").trim();
+      const combinedName = [firstName, lastName].filter(Boolean).join(" ");
+      const name =
+        combinedName ||
+        String(req.body?.name || "").trim() ||
+        (email.includes("@") ? email.split("@")[0] : "");
+      const phone = String(req.body?.phone || "").trim();
+      const startDate = String(req.body?.startDate || "").trim();
+      const endDate = String(req.body?.endDate || "").trim();
       const role = String(req.body?.role || "agent").trim();
 
       const validator = inviteTenantMemberValidator();
-      const validation = validator.validate({ email, name, role: role as any });
+      const validation = validator.validate({
+        email,
+        name,
+        firstName,
+        lastName,
+        phone,
+        startDate,
+        endDate,
+        role: role as any,
+      });
       if (!validation.isValid) {
         res
           .status(400)
@@ -287,6 +317,11 @@ tenantRouter.post(
       const invited = await TenantMembershipService.inviteMemberAsync(actor, {
         email,
         name,
+        firstName,
+        lastName,
+        phone,
+        startDate,
+        endDate,
         role: role as any,
       });
 
@@ -295,9 +330,14 @@ tenantRouter.post(
           id: invited.id,
           userId: invited.userId,
           name: invited.name,
+          firstName: invited.firstName || "",
+          lastName: invited.lastName || "",
+          phone: invited.phone || "",
           email: invited.email,
           role: invited.role,
           status: invited.status,
+          startDate: invited.startDate || "",
+          endDate: invited.endDate || "",
           isPendingInvite: Boolean(invited.isPendingInvite),
           invitedByEmail: invited.invitedByEmail,
           createdAt: invited.createdAt,
@@ -312,6 +352,129 @@ tenantRouter.post(
       res
         .status(500)
         .json(createErrorResponse("INTERNAL_ERROR", error?.message || "Eroare la salvarea invitației în baza de date."));
+    }
+  }
+);
+
+/**
+ * Protected: Fetches a single member's complete profile for the Agency Admin edit page.
+ */
+tenantRouter.get(
+  "/members/:memberId",
+  requireTenantContext,
+  requireRole(["agency_owner", "agency_admin"]),
+  async (req: Request, res: Response) => {
+    try {
+      const tenantId = req.tenantContext!.tenantId;
+      const member = await TenantMembershipService.getMemberByIdentifierAsync(
+        tenantId,
+        req.params.memberId
+      );
+      if (!member) {
+        res.status(404).json(createErrorResponse("NOT_FOUND", "Membrul solicitat nu a fost găsit în agenție."));
+        return;
+      }
+      res.json(
+        createSuccessResponse({
+          id: member.id,
+          userId: member.userId,
+          name: member.name,
+          firstName: member.firstName || "",
+          lastName: member.lastName || "",
+          phone: member.phone || "",
+          email: member.email,
+          role: member.role,
+          status: member.status,
+          startDate: member.startDate || "",
+          endDate: member.endDate || "",
+          isPendingInvite: Boolean(member.isPendingInvite),
+          invitedByEmail: member.invitedByEmail,
+          createdAt: member.createdAt,
+          updatedAt: member.updatedAt,
+        })
+      );
+    } catch (error: any) {
+      if (error instanceof AppError) {
+        res.status(error.statusCode).json(createErrorResponse(error.code, error.message));
+        return;
+      }
+      res
+        .status(500)
+        .json(createErrorResponse("INTERNAL_ERROR", error?.message || "Eroare la încărcarea membrului."));
+    }
+  }
+);
+
+/**
+ * Protected: Updates a member's full profile (firstName, lastName, phone, email, role,
+ * status, startDate, endDate), automatically suspends past endDate, and syncs Personal/staff.
+ */
+tenantRouter.put(
+  "/members/:memberId",
+  requireTenantContext,
+  requireRole(["agency_owner", "agency_admin"]),
+  async (req: Request, res: Response) => {
+    try {
+      const actor = req.membership!;
+      const payload = {
+        firstName: String(req.body?.firstName || "").trim(),
+        lastName: String(req.body?.lastName || "").trim(),
+        email: String(req.body?.email || "").trim().toLowerCase(),
+        phone: String(req.body?.phone || "").trim(),
+        role: String(req.body?.role || "agent").trim() as any,
+        status: req.body?.status ? (String(req.body.status).trim() as any) : undefined,
+        startDate: String(req.body?.startDate || "").trim(),
+        endDate: String(req.body?.endDate || "").trim(),
+      };
+
+      const validator = updateMembershipProfileValidator();
+      const validation = validator.validate(payload);
+      if (!validation.isValid) {
+        res
+          .status(400)
+          .json(
+            createErrorResponse(
+              "VALIDATION_ERROR",
+              validation.errors[0]?.message || "Date de profil invalide.",
+              validation.errors
+            )
+          );
+        return;
+      }
+
+      const updated = await TenantMembershipService.updateMemberProfileAsync(
+        actor,
+        req.params.memberId,
+        payload
+      );
+
+      res.json(
+        createSuccessResponse({
+          id: updated.id,
+          userId: updated.userId,
+          name: updated.name,
+          firstName: updated.firstName || "",
+          lastName: updated.lastName || "",
+          phone: updated.phone || "",
+          email: updated.email,
+          role: updated.role,
+          status: updated.status,
+          startDate: updated.startDate || "",
+          endDate: updated.endDate || "",
+          isPendingInvite: Boolean(updated.isPendingInvite),
+          invitedByEmail: updated.invitedByEmail,
+          createdAt: updated.createdAt,
+          updatedAt: updated.updatedAt,
+        })
+      );
+    } catch (error: any) {
+      if (error instanceof AppError) {
+        res.status(error.statusCode).json(createErrorResponse(error.code, error.message));
+        return;
+      }
+      res
+        .status(500)
+        .json(createErrorResponse("INTERNAL_ERROR", error?.message || "Eroare la actualizarea membrului."));
     }
   }
 );

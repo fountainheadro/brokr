@@ -1,16 +1,30 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Search,
-  Filter,
   CheckCircle2,
   AlertTriangle,
   Clock,
   XCircle,
-  X,
+  CreditCard,
 } from "lucide-react";
+import toast from "react-hot-toast";
 import { CmpPlatformLayout } from "../../ui/platform/cmp_platform-layout";
+import { OrgDrawerBase } from "../../ui/organisms/common/org_drawer-base";
+import { MolSubmenuTabs, type SubmenuTabItem } from "../../ui/molecules/common/mol_submenu-tabs";
 import { useAuth } from "../../core/auth/ctx_auth";
+import { apiFetchJson } from "../../lib/apiAuth";
 import { VirtualizedTbody } from "../../components/VirtualizedList";
+
+type SubscriptionStatusFilter = "all" | "active" | "trialing" | "past_due" | "suspended" | "cancelled";
+
+const SUB_STATUS_TABS: ReadonlyArray<SubmenuTabItem<SubscriptionStatusFilter>> = [
+  { id: "all", label: "Toate" },
+  { id: "active", label: "Active" },
+  { id: "trialing", label: "Trial" },
+  { id: "past_due", label: "Restante" },
+  { id: "suspended", label: "Suspendate" },
+  { id: "cancelled", label: "Anulate" },
+];
 
 interface SubscriptionRow {
   id: string;
@@ -38,11 +52,11 @@ export const PgPlatformSubscriptions: React.FC = () => {
   const { user } = useAuth();
   const [subscriptions, setSubscriptions] = useState<SubscriptionRow[]>([]);
   const [search, setSearch] = useState<string>("");
-  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [statusFilter, setStatusFilter] = useState<SubscriptionStatusFilter>("all");
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Administrative action modal
+  // Administrative action drawer
   const [selectedSub, setSelectedSub] = useState<SubscriptionRow | null>(null);
   const [actionType, setActionType] = useState<"change_plan" | "change_status" | "add_addon" | null>(null);
   const [selectedPlanId, setSelectedPlanId] = useState<string>("plan_professional");
@@ -52,55 +66,67 @@ export const PgPlatformSubscriptions: React.FC = () => {
   const [addonQuantity, setAddonQuantity] = useState<number>(1);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
-  async function fetchSubscriptions() {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const token = await user?.getIdToken();
-      let url = "/api/platform/subscriptions";
-      if (statusFilter !== "all") {
-        url += `?status=${statusFilter}`;
+  const fetchSubscriptions = useCallback(
+    async (signal?: AbortSignal) => {
+      if (!user) return;
+      setIsLoading(true);
+      setError(null);
+      try {
+        const url =
+          statusFilter !== "all"
+            ? `/api/platform/subscriptions?status=${encodeURIComponent(statusFilter)}`
+            : "/api/platform/subscriptions";
+        const json = await apiFetchJson<{
+          success?: boolean;
+          data?: SubscriptionRow[];
+          error?: { message?: string };
+        }>(url, { signal });
+
+        if (signal?.aborted) return;
+        if (json.success && Array.isArray(json.data)) {
+          setSubscriptions(json.data);
+        } else {
+          setError(json.error?.message || "Eroare la încărcarea abonamentelor.");
+        }
+      } catch (err: unknown) {
+        if (signal?.aborted || (err instanceof DOMException && err.name === "AbortError")) return;
+        setError(err instanceof Error ? err.message : "Eroare la conectare.");
+      } finally {
+        if (!signal?.aborted) {
+          setIsLoading(false);
+        }
       }
-      const res = await fetch(url, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const json = await res.json();
-      if (json.success) {
-        setSubscriptions(json.data);
-      } else {
-        setError(json.error?.message || "Eroare la încărcarea abonamentelor.");
-      }
-    } catch (err: any) {
-      setError(err?.message || "Eroare la conectare.");
-    } finally {
-      setIsLoading(false);
-    }
-  }
+    },
+    [statusFilter, user]
+  );
 
   useEffect(() => {
-    fetchSubscriptions();
-  }, [statusFilter, user]);
+    const controller = new AbortController();
+    void fetchSubscriptions(controller.signal);
+    return () => controller.abort();
+  }, [fetchSubscriptions]);
 
-  const filtered = subscriptions.filter((sub) => {
-    const q = search.toLowerCase();
-    return (
-      sub.agencyName.toLowerCase().includes(q) ||
-      sub.tenantId.toLowerCase().includes(q) ||
-      sub.subdomain.toLowerCase().includes(q) ||
-      sub.planDisplayName.toLowerCase().includes(q)
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return subscriptions;
+    return subscriptions.filter(
+      (sub) =>
+        sub.agencyName.toLowerCase().includes(q) ||
+        sub.tenantId.toLowerCase().includes(q) ||
+        sub.subdomain.toLowerCase().includes(q) ||
+        sub.planDisplayName.toLowerCase().includes(q)
     );
-  });
+  }, [subscriptions, search]);
 
   async function handleExecuteAction(e: React.FormEvent) {
     e.preventDefault();
-    if (!selectedSub) return;
+    if (!selectedSub || !actionType) return;
 
     setIsSubmitting(true);
     try {
-      const token = await user?.getIdToken();
       let url = "";
-      let method = "PATCH";
-      let body: any = {};
+      let method: "PATCH" | "POST" = "PATCH";
+      let body: Record<string, unknown> = {};
 
       if (actionType === "change_plan") {
         url = `/api/platform/subscriptions/${selectedSub.tenantId}/plan`;
@@ -114,25 +140,13 @@ export const PgPlatformSubscriptions: React.FC = () => {
         body = { addonId: selectedAddonId, quantity: addonQuantity };
       }
 
-      const res = await fetch(url, {
-        method,
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(body),
-      });
-
-      if (res.ok) {
-        setActionType(null);
-        setSelectedSub(null);
-        fetchSubscriptions();
-      } else {
-        const errJson = await res.json().catch(() => ({}));
-        alert(errJson.error?.message || "Eroare la executarea acțiunii.");
-      }
-    } catch (err: any) {
-      alert(err?.message || "Eroare de conexiune.");
+      await apiFetchJson(url, { method, body });
+      setActionType(null);
+      setSelectedSub(null);
+      toast.success("Modificarea abonamentului a fost aplicată.");
+      void fetchSubscriptions();
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Eroare la executarea acțiunii.");
     } finally {
       setIsSubmitting(false);
     }
@@ -142,40 +156,28 @@ export const PgPlatformSubscriptions: React.FC = () => {
     <CmpPlatformLayout title="Abonamente Agenții">
       <div className="space-y-4">
         {/* Controls Bar */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 border border-gray-200 rounded-lg shadow-2xs">
-          <div className="flex-1 max-w-md relative">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white px-4 py-3 border border-gray-200 rounded-xl shadow-xs">
+          <div className="w-full lg:w-80 relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={14} />
             <input
               type="text"
               placeholder="Caută după nume agenție, tenant ID sau plan..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-9 pr-3 py-2 border border-gray-200 rounded-md text-xs font-normal placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+              className="w-full h-8 pl-8 pr-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors"
             />
           </div>
 
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-gray-500 font-semibold flex items-center gap-1">
-              <Filter size={13} />
-              Status:
-            </span>
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="px-3 py-2 border border-gray-200 rounded-md text-xs text-gray-700 font-normal bg-white focus:outline-none"
-            >
-              <option value="all">Toate stările</option>
-              <option value="active">Active</option>
-              <option value="trialing">În perioadă de probă (Trial)</option>
-              <option value="past_due">Plată restantă (Past Due)</option>
-              <option value="suspended">Suspendate</option>
-              <option value="cancelled">Anulate</option>
-            </select>
-          </div>
+          <MolSubmenuTabs<SubscriptionStatusFilter>
+            tabs={SUB_STATUS_TABS}
+            activeId={statusFilter}
+            onSelect={setStatusFilter}
+            className="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0"
+          />
         </div>
 
         {/* Subscriptions Table */}
-        <div className="bg-white border border-gray-200 rounded-lg overflow-hidden shadow-2xs">
+        <div className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-xs">
           {isLoading ? (
             <div className="p-12 text-center text-xs text-gray-400">Se încarcă abonamentele agențiilor...</div>
           ) : error ? (
@@ -186,11 +188,11 @@ export const PgPlatformSubscriptions: React.FC = () => {
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="bg-gray-50 border-b border-gray-200 text-[11px] font-semibold text-gray-600 uppercase tracking-wider">
+                  <tr className="bg-gray-50/80 border-b border-gray-200 text-[11px] font-semibold text-gray-500">
                     <th className="py-3 px-4 font-semibold">Agenție / Tenant</th>
-                    <th className="py-3 px-4 font-semibold">Plan Curent</th>
-                    <th className="py-3 px-4 font-semibold">Status Abonament</th>
-                    <th className="py-3 px-4 font-semibold">Utilizare Resurse</th>
+                    <th className="py-3 px-4 font-semibold">Plan curent</th>
+                    <th className="py-3 px-4 font-semibold">Status abonament</th>
+                    <th className="py-3 px-4 font-semibold">Utilizare resurse</th>
                     <th className="py-3 px-4 font-semibold">Scadență / Reînnoire</th>
                     <th className="py-3 px-4 text-right font-semibold">Acțiuni Super Admin</th>
                   </tr>
@@ -202,14 +204,14 @@ export const PgPlatformSubscriptions: React.FC = () => {
                   getItemKey={(sub) => sub.id}
                   className="divide-y divide-gray-100"
                   renderRow={(sub, _idx, rowRef) => (
-                    <tr ref={rowRef} className="hover:bg-gray-50/70 transition-colors">
+                    <tr ref={rowRef} className="hover:bg-gray-50/70 transition-colors group">
                       <td className="py-3 px-4">
-                        <div className="font-normal text-gray-900">{sub.agencyName}</div>
-                        <div className="text-[11px] font-sans font-normal text-gray-400">{sub.tenantId}</div>
+                        <div className="font-semibold text-[#051D35]">{sub.agencyName}</div>
+                        <span className="table-id-badge mt-0.5 inline-block">{sub.tenantId}</span>
                       </td>
 
                       <td className="py-3 px-4">
-                        <span className="font-normal text-gray-900 block">{sub.planDisplayName}</span>
+                        <span className="font-medium text-[#051D35] block">{sub.planDisplayName}</span>
                         <span className="text-[11px] font-normal tabular-nums text-gray-500">
                           {sub.priceMonthly} {sub.currency} / {sub.billingInterval === "year" ? "an" : "lună"}
                         </span>
@@ -217,30 +219,30 @@ export const PgPlatformSubscriptions: React.FC = () => {
 
                       <td className="py-3 px-4">
                         <span
-                          className={`inline-flex items-center gap-1 px-2 py-1 leading-none rounded text-[10px] font-normal ${
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 leading-snug rounded text-[11px] font-medium ${
                             sub.status === "active"
                               ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                               : sub.status === "trialing"
-                              ? "bg-blue-50 text-blue-700 border border-blue-200"
+                              ? "bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30"
                               : sub.status === "past_due"
                               ? "bg-amber-50 text-amber-700 border border-amber-200"
                               : "bg-rose-50 text-rose-700 border border-rose-200"
                           }`}
                         >
                           {sub.status === "active" && <CheckCircle2 size={11} />}
-                          {sub.status === "trialing" && <Clock size={11} />}
+                          {sub.status === "trialing" && <Clock size={11} className="text-[#BE9662]" />}
                           {sub.status === "past_due" && <AlertTriangle size={11} />}
                           {sub.status === "suspended" && <XCircle size={11} />}
                           <span className="capitalize">{sub.status}</span>
                         </span>
                         {sub.activeAddons.length > 0 && (
-                          <div className="text-[10px] text-indigo-600 font-normal tabular-nums mt-1">
+                          <div className="text-[10px] text-[#8A6736] font-medium tabular-nums mt-1">
                             +{sub.activeAddons.length} pachete add-on
                           </div>
                         )}
                       </td>
 
-                      <td className="py-3 px-4 font-sans font-normal tabular-nums text-[11px] text-gray-600 space-y-1">
+                      <td className="py-3 px-4 font-sans font-normal tabular-nums text-[11px] text-gray-600 space-y-0.5">
                         <div>Brokeri: {sub.usage?.agents ?? 0}</div>
                         <div>Proprietăți: {sub.usage?.properties ?? 0}</div>
                         <div>Tokeni AI: {(sub.usage?.aiTokens ?? 0).toLocaleString()}</div>
@@ -249,43 +251,46 @@ export const PgPlatformSubscriptions: React.FC = () => {
                       <td className="py-3 px-4 text-gray-600 font-normal tabular-nums text-[11px]">
                         <div>{new Date(sub.currentPeriodEnd).toLocaleDateString("ro-RO")}</div>
                         {sub.trialEnd && sub.status === "trialing" && (
-                          <span className="text-[10px] text-blue-600 font-normal block">
+                          <span className="text-[10px] text-[#8A6736] font-medium block">
                             Trial până: {new Date(sub.trialEnd).toLocaleDateString("ro-RO")}
                           </span>
                         )}
                       </td>
 
                       <td className="py-3 px-4 text-right">
-                        <div className="inline-flex items-center gap-2">
+                        <div className="inline-flex items-center gap-1.5">
                           <button
+                            type="button"
                             onClick={() => {
                               setSelectedSub(sub);
                               setSelectedPlanId(sub.planId);
                               setActionType("change_plan");
                             }}
-                            className="px-2 py-1 text-[11px] font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded"
+                            className="h-7 px-2.5 text-[11px] font-medium text-gray-700 hover:text-[#051D35] bg-white hover:bg-gray-50 border border-gray-200 rounded-md transition-colors cursor-pointer"
                           >
                             Schimbă Plan
                           </button>
                           <button
+                            type="button"
                             onClick={() => {
                               setSelectedSub(sub);
                               setSelectedStatus(sub.status);
                               setStatusReason("");
                               setActionType("change_status");
                             }}
-                            className="px-2 py-1 text-[11px] font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded"
+                            className="h-7 px-2.5 text-[11px] font-medium text-gray-700 hover:text-[#051D35] bg-white hover:bg-gray-50 border border-gray-200 rounded-md transition-colors cursor-pointer"
                           >
                             Stare
                           </button>
                           <button
+                            type="button"
                             onClick={() => {
                               setSelectedSub(sub);
                               setSelectedAddonId("addon_agents_5");
                               setAddonQuantity(1);
                               setActionType("add_addon");
                             }}
-                            className="px-2 py-1 text-[11px] font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded"
+                            className="h-7 px-2.5 text-[11px] font-semibold text-[#051D35] bg-[#BE9662]/15 hover:bg-[#BE9662]/25 border border-[#BE9662]/30 rounded-md transition-colors cursor-pointer"
                           >
                             + Add-on
                           </button>
@@ -299,41 +304,63 @@ export const PgPlatformSubscriptions: React.FC = () => {
           )}
         </div>
 
-        {/* Modal for Super Admin Actions */}
+        {/* Drawer for Super Admin Actions */}
         {actionType && selectedSub && (
-          <div className="fixed inset-0 z-[350] bg-black/40 backdrop-blur-2xs flex items-center justify-center p-4">
-            <div className="bg-white rounded-lg shadow-xl max-w-md w-full p-6 space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-gray-200">
-                <h3 className="font-title text-sm font-semibold text-gray-900">
-                  {actionType === "change_plan" && "Modificare Plan Abonament"}
-                  {actionType === "change_status" && "Modificare Stare Abonament"}
-                  {actionType === "add_addon" && "Adăugare Pachet Add-on"}
-                </h3>
-                <button onClick={() => setActionType(null)} className="text-gray-400 hover:text-gray-600 p-1">
-                  <X size={16} />
+          <OrgDrawerBase
+            isOpen={true}
+            onClose={() => setActionType(null)}
+            title={
+              actionType === "change_plan"
+                ? "Modificare Plan Abonament"
+                : actionType === "change_status"
+                ? "Modificare Stare Abonament"
+                : "Adăugare Pachet Add-on"
+            }
+            icon={<CreditCard size={15} />}
+            width="md"
+            footer={
+              <>
+                <button
+                  type="button"
+                  onClick={() => setActionType(null)}
+                  className="h-8 px-3 bg-white hover:bg-gray-50 text-gray-700 hover:text-[#051D35] border border-gray-200 rounded-md text-xs font-medium transition-colors cursor-pointer"
+                >
+                  Anulează
                 </button>
+                <button
+                  type="submit"
+                  form="platform-subscription-action-form"
+                  disabled={isSubmitting}
+                  className="h-8 px-3.5 bg-[#051D35] hover:bg-[#0a2b4a] text-white text-xs font-semibold rounded-md shadow-xs disabled:opacity-50 transition-colors cursor-pointer"
+                >
+                  {isSubmitting ? "Se execută..." : "Aplică Modificarea"}
+                </button>
+              </>
+            }
+          >
+            <div className="space-y-4 text-xs">
+              <div className="bg-gray-50 p-3 rounded-lg border border-gray-200 flex items-center justify-between gap-2">
+                <div>
+                  <span className="text-[11px] text-gray-500 block">Agenție țintă</span>
+                  <span className="font-semibold text-[#051D35]">{selectedSub.agencyName}</span>
+                </div>
+                <span className="table-id-badge">{selectedSub.tenantId}</span>
               </div>
 
-              <div className="text-xs text-gray-500 bg-gray-50 p-3 rounded border border-gray-200">
-                <span className="font-semibold">Agenție țintă:</span>{" "}
-                <span className="font-normal text-gray-900">{selectedSub.agencyName}</span> (
-                <span className="font-sans font-normal text-[11px]">{selectedSub.tenantId}</span>)
-              </div>
-
-              <form onSubmit={handleExecuteAction} className="space-y-4 text-xs">
+              <form id="platform-subscription-action-form" onSubmit={handleExecuteAction} className="space-y-4">
                 {actionType === "change_plan" && (
                   <div>
-                    <label className="block font-semibold text-gray-700 mb-1">Alege Noul Plan Tarifar</label>
+                    <label className="block font-semibold text-[#051D35] mb-1.5">Alege Noul Plan Tarifar</label>
                     <select
                       value={selectedPlanId}
                       onChange={(e) => setSelectedPlanId(e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded text-xs font-normal bg-white"
+                      className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors"
                     >
                       <option value="plan_starter">Starter Agency (199 RON/lună)</option>
                       <option value="plan_professional">Professional Agency (499 RON/lună)</option>
                       <option value="plan_enterprise">Enterprise Cloud (999 RON/lună)</option>
                     </select>
-                    <p className="text-[11px] text-gray-400 mt-1">
+                    <p className="text-[11px] text-gray-400 mt-1.5">
                       Datele existente sunt protejate și nu vor fi șterse nici în caz de downgrade.
                     </p>
                   </div>
@@ -342,11 +369,11 @@ export const PgPlatformSubscriptions: React.FC = () => {
                 {actionType === "change_status" && (
                   <div className="space-y-4">
                     <div>
-                      <label className="block font-semibold text-gray-700 mb-1">Stare Abonament</label>
+                      <label className="block font-semibold text-[#051D35] mb-1.5">Stare Abonament</label>
                       <select
                         value={selectedStatus}
                         onChange={(e) => setSelectedStatus(e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-300 rounded text-xs font-normal bg-white"
+                        className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors"
                       >
                         <option value="active">Active (Activ)</option>
                         <option value="past_due">Past Due (Plată Restantă - 7 zile grație)</option>
@@ -355,14 +382,14 @@ export const PgPlatformSubscriptions: React.FC = () => {
                       </select>
                     </div>
                     <div>
-                      <label className="block font-semibold text-gray-700 mb-1">Motiv Administrativ (Audit)</label>
+                      <label className="block font-semibold text-[#051D35] mb-1.5">Motiv Administrativ (Audit)</label>
                       <input
                         type="text"
                         required
                         placeholder="Ex: Cerere scrisă agenție / reactivare manuală..."
                         value={statusReason}
                         onChange={(e) => setStatusReason(e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-300 rounded text-xs font-normal"
+                        className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors"
                       />
                     </div>
                   </div>
@@ -371,11 +398,11 @@ export const PgPlatformSubscriptions: React.FC = () => {
                 {actionType === "add_addon" && (
                   <div className="space-y-4">
                     <div>
-                      <label className="block font-semibold text-gray-700 mb-1">Pachet Add-on</label>
+                      <label className="block font-semibold text-[#051D35] mb-1.5">Pachet Add-on</label>
                       <select
                         value={selectedAddonId}
                         onChange={(e) => setSelectedAddonId(e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-300 rounded text-xs font-normal bg-white"
+                        className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors"
                       >
                         <option value="addon_agents_5">+5 Brokeri / Agenți (149 RON/lună)</option>
                         <option value="addon_properties_250">+250 Proprietăți Active (199 RON/lună)</option>
@@ -384,38 +411,21 @@ export const PgPlatformSubscriptions: React.FC = () => {
                       </select>
                     </div>
                     <div>
-                      <label className="block font-semibold text-gray-700 mb-1">Cantitate Pachete</label>
+                      <label className="block font-semibold text-[#051D35] mb-1.5">Cantitate Pachete</label>
                       <input
                         type="number"
                         min={1}
                         max={10}
                         value={addonQuantity}
                         onChange={(e) => setAddonQuantity(Number(e.target.value))}
-                        className="w-full px-3 py-2 border border-gray-300 rounded text-xs font-normal tabular-nums"
+                        className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal tabular-nums focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors"
                       />
                     </div>
                   </div>
                 )}
-
-                <div className="flex items-center justify-end gap-4 pt-3 border-t border-gray-200">
-                  <button
-                    type="button"
-                    onClick={() => setActionType(null)}
-                    className="px-3 py-2 border border-gray-300 text-gray-700 font-semibold rounded hover:bg-gray-50"
-                  >
-                    Anulează
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={isSubmitting}
-                    className="px-4 py-2 bg-[#051D35] text-white font-semibold rounded hover:bg-[#051D35]/90 disabled:opacity-50"
-                  >
-                    {isSubmitting ? "Se execută..." : "Aplică Modificarea"}
-                  </button>
-                </div>
               </form>
             </div>
-          </div>
+          </OrgDrawerBase>
         )}
       </div>
     </CmpPlatformLayout>

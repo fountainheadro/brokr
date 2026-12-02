@@ -259,18 +259,34 @@ export interface PdfAuditSignerEntry {
 
 export function formatSignerNameWithId(
   signer?: Partial<ContractSigner> & { agentDisplayId?: string; contactDisplayId?: string },
-  fallbackLabel?: string
+  fallbackLabel?: string,
+  options?: { includeLabel?: boolean }
 ): string {
+  const includeLabel = options?.includeLabel !== false;
+  const rawLabel = String(
+    signer?.label || fallbackLabel || (signer?.isCurrentAgent ? "Agent" : "")
+  ).trim();
   const rawName = String(signer?.fullName || "").trim();
-  const baseName = rawName || String(signer?.label || fallbackLabel || "").trim() || "Semnatar";
+  const baseName = rawName || rawLabel || "Semnatar";
   // Agents must strictly show their staff ID (S...), while clients show their contact ID (C...)
   const displayId = signer?.isCurrentAgent
     ? String(signer?.agentDisplayId || "").trim()
     : String(signer?.contactDisplayId || "").trim();
-  if (displayId && !baseName.includes(`(${displayId})`)) {
-    return `${baseName} (${displayId})`;
+  const nameWithId =
+    displayId && !baseName.includes(`(${displayId})`)
+      ? `${baseName} (${displayId})`
+      : baseName;
+
+  if (!includeLabel || !rawLabel || !rawName) {
+    return nameWithId;
   }
-  return baseName;
+  if (
+    rawName.toLowerCase() === rawLabel.toLowerCase() ||
+    rawName.toLowerCase().startsWith(`${rawLabel.toLowerCase()}:`)
+  ) {
+    return nameWithId;
+  }
+  return `${rawLabel}: ${nameWithId}`;
 }
 
 function fitSingleLineText(text: string, font: PDFFont, fontSize: number, maxWidth: number): string {
@@ -715,7 +731,326 @@ export async function buildContractPdf(options: BuildContractPdfOptions): Promis
   // Exact 1:1 line heights matching ContractWysiwygEditor (ratio 1.4x, zero extra block margins)
   const EMPTY_LINE_HEIGHT = 14;
 
+  const drawSingleSignatureBoxAt = async (
+    slot: SignerSlotIndex,
+    boxX: number,
+    boxY: number,
+    boxW: number,
+    boxH: number
+  ) => {
+    const signer = signerBySlot.get(slot);
+    const pngBytes = extractPngBytesFromDataUrl(signer?.signatureDataUrl);
+    const isHighlighted = options.highlightSignerIndex === slot;
+    const slotColor = isHighlighted ? gold : parseHexColorRgb(SLOT_HEX_MAP[slot] || "#051D35");
+    const signerHeading = toSafePdfText(
+      signer ? formatSignerNameWithId(signer, `Semnatar ${slot}`) : `Semnatar ${slot}`,
+      hasUnicodeFont
+    );
+
+    if (pngBytes) {
+      try {
+        const pngImage = await pdfDoc.embedPng(pngBytes);
+        const headerHeight = 14;
+        const footerHeight = signer?.signedAt ? 10 : 4;
+        const availW = Math.max(20, boxW - 10);
+        const availH = Math.max(16, boxH - headerHeight - footerHeight - 4);
+        const scale = Math.min(availW / pngImage.width, availH / pngImage.height);
+        const drawW = pngImage.width * scale;
+        const drawH = pngImage.height * scale;
+        const drawX = boxX + (boxW - drawW) / 2;
+        const drawY = boxY + footerHeight + (availH - drawH) / 2;
+
+        page.drawRectangle({
+          x: boxX,
+          y: boxY,
+          width: boxW,
+          height: boxH,
+          borderColor: borderLight,
+          borderWidth: 0.75,
+          color: rgb(252 / 255, 253 / 255, 255 / 255),
+        });
+        page.drawText(fitSingleLineText(signerHeading, boldFont, 7.5, boxW - 10), {
+          x: boxX + 5,
+          y: boxY + boxH - 11,
+          size: 7.5,
+          font: boldFont,
+          color: navy,
+        });
+        page.drawImage(pngImage, {
+          x: drawX,
+          y: drawY,
+          width: drawW,
+          height: drawH,
+        });
+        if (signer?.signedAt) {
+          page.drawText(
+            fitSingleLineText(
+              toSafePdfText(`Semnat electronic • ${signer.signedAt}`, hasUnicodeFont),
+              regularFont,
+              6.3,
+              boxW - 10
+            ),
+            {
+              x: boxX + 5,
+              y: boxY + 3,
+              size: 6.3,
+              font: regularFont,
+              color: textMuted,
+            }
+          );
+        }
+        return;
+      } catch {
+        // Fallback to placeholder below
+      }
+    }
+
+    if (options.showSignaturePlaceholders || signer) {
+      page.drawRectangle({
+        x: boxX,
+        y: boxY,
+        width: boxW,
+        height: boxH,
+        borderColor: slotColor,
+        borderWidth: isHighlighted ? 1.5 : 0.9,
+        borderDashArray: [4, 3],
+        color: slotColor,
+        opacity: isHighlighted ? 0.1 : 0.05,
+      });
+      page.drawText(fitSingleLineText(signerHeading, boldFont, 7.5, boxW - 12), {
+        x: boxX + 6,
+        y: boxY + boxH - 13,
+        size: 7.5,
+        font: boldFont,
+        color: slotColor,
+      });
+      const hintTxt = toSafePdfText(
+        isHighlighted
+          ? "Zona dvs. de semnătură"
+          : signer?.isCurrentAgent
+          ? "Semnătură agent"
+          : "Semnătură electronică",
+        hasUnicodeFont
+      );
+      page.drawText(fitSingleLineText(hintTxt, regularFont, 6.5, boxW - 12), {
+        x: boxX + 6,
+        y: boxY + 6,
+        size: 6.5,
+        font: regularFont,
+        color: textMuted,
+      });
+    }
+  };
+
   for (const block of blocks) {
+    if (block.type === "table" && block.tableData && Array.isArray(block.tableData.rows) && block.tableData.rows.length > 0) {
+      const tableRows = block.tableData.rows;
+      const bordered = Boolean(block.tableData.bordered);
+      const colCount = Math.max(
+        1,
+        ...tableRows.map((r) => (Array.isArray(r.cells) ? r.cells.length : 0))
+      );
+      const colW = CONTENT_WIDTH / colCount;
+      const padX = 6;
+      const padY = 5;
+      const cellFontSize = 10;
+      const cellLineHeight = 14;
+      const sigBoxH = 54;
+      const tableBorderColor = rgb(203 / 255, 213 / 255, 225 / 255);
+
+      type TableCellItem =
+        | { kind: "line"; segments: StyledSegment[] }
+        | { kind: "sig"; slot: SignerSlotIndex };
+
+      for (const row of tableRows) {
+        const cells = Array.isArray(row.cells) ? row.cells : [];
+        const preparedCells = Array.from({ length: colCount }, (_, colIdx) => {
+          const cell = cells[colIdx] || { text: "", align: "left" as const };
+          const rawCellText = toSafePdfText(cell.text || "", hasUnicodeFont);
+          const cellSigSlots = extractInlineSigSlots(rawCellText);
+          const cleanedCellPlain = rawCellText.replace(INLINE_SIG_TOKEN_REGEX, "").trim();
+          const effectiveCellRuns: ContractBlockRun[] =
+            Array.isArray(cell.runs) && cell.runs.length > 0
+              ? cell.runs
+              : [{ text: cell.text || "" }];
+          const lines = cleanedCellPlain
+            ? wrapStyledRuns(effectiveCellRuns, false, cellFontSize, Math.max(20, colW - padX * 2))
+            : [];
+          const items: TableCellItem[] = [
+            ...lines.map((segments): TableCellItem => ({ kind: "line", segments })),
+            ...cellSigSlots.map((slot): TableCellItem => ({ kind: "sig", slot })),
+          ];
+          return {
+            align: cell.align || "left",
+            items,
+          };
+        });
+
+        const rowHasAnyItems = preparedCells.some((c) => c.items.length > 0);
+        if (!rowHasAnyItems) {
+          const emptyRowH = cellLineHeight + padY * 2;
+          if (cursorY + 10 - emptyRowH < MARGIN_BOTTOM) {
+            const next = createContentPage();
+            page = next.page;
+            cursorY = next.cursorY;
+          }
+          const rowTopY = cursorY + 10;
+          const rowBottomY = rowTopY - emptyRowH;
+          if (bordered) {
+            for (let colIdx = 0; colIdx < colCount; colIdx++) {
+              const cellX = MARGIN_X + colIdx * colW;
+              page.drawRectangle({
+                x: cellX,
+                y: rowBottomY,
+                width: colW,
+                height: emptyRowH,
+                borderColor: tableBorderColor,
+                borderWidth: 0.75,
+              });
+            }
+          }
+          cursorY = rowBottomY - 10;
+          continue;
+        }
+
+        const colCursors = new Array<number>(colCount).fill(0);
+
+        while (preparedCells.some((c, i) => colCursors[i] < c.items.length)) {
+          const rowTopY = cursorY + 10; // Align visually with text baseline / previous row bottom
+          const availHeight = rowTopY - MARGIN_BOTTOM;
+          const maxSliceContentH = availHeight - padY * 2;
+
+          const sliceTaken: Array<Array<{ item: TableCellItem; yOffset: number }>> = [];
+          const sliceUsedH: number[] = [];
+
+          for (let colIdx = 0; colIdx < colCount; colIdx++) {
+            const items = preparedCells[colIdx].items;
+            let idx = colCursors[colIdx];
+            let usedH = 0;
+            const taken: Array<{ item: TableCellItem; yOffset: number }> = [];
+
+            while (idx < items.length) {
+              const item = items[idx];
+              if (item.kind === "line") {
+                const needed = cellLineHeight;
+                if (usedH + needed <= maxSliceContentH) {
+                  taken.push({ item, yOffset: usedH });
+                  usedH += needed;
+                  idx++;
+                } else {
+                  break;
+                }
+              } else {
+                const topGap =
+                  taken.length === 0
+                    ? 0
+                    : taken[taken.length - 1].item.kind === "line"
+                    ? 4
+                    : 6;
+                const needed = topGap + sigBoxH;
+                if (usedH + needed <= maxSliceContentH) {
+                  taken.push({ item, yOffset: usedH + topGap });
+                  usedH += needed;
+                  idx++;
+                } else {
+                  break;
+                }
+              }
+            }
+
+            sliceTaken.push(taken);
+            sliceUsedH.push(usedH);
+          }
+
+          let totalTaken = sliceTaken.reduce((sum, list) => sum + list.length, 0);
+          if (totalTaken === 0) {
+            const isAtTopOfFreshPage = cursorY >= A4_HEIGHT - MARGIN_TOP - 1;
+            if (!isAtTopOfFreshPage) {
+              const next = createContentPage();
+              page = next.page;
+              cursorY = next.cursorY;
+              continue;
+            }
+            // Defensive guard: force-consume one item on a fresh page so loop always progresses
+            for (let colIdx = 0; colIdx < colCount; colIdx++) {
+              const idx = colCursors[colIdx];
+              if (idx < preparedCells[colIdx].items.length) {
+                const item = preparedCells[colIdx].items[idx];
+                const h = item.kind === "line" ? cellLineHeight : sigBoxH;
+                sliceTaken[colIdx].push({ item, yOffset: 0 });
+                sliceUsedH[colIdx] = h;
+                totalTaken = 1;
+                break;
+              }
+            }
+          }
+
+          const sliceContentH = Math.max(cellLineHeight, ...sliceUsedH);
+          const sliceH = sliceContentH + padY * 2;
+          const rowBottomY = rowTopY - sliceH;
+
+          for (let colIdx = 0; colIdx < colCount; colIdx++) {
+            const cellX = MARGIN_X + colIdx * colW;
+            const prepared = preparedCells[colIdx];
+
+            if (bordered) {
+              page.drawRectangle({
+                x: cellX,
+                y: rowBottomY,
+                width: colW,
+                height: sliceH,
+                borderColor: tableBorderColor,
+                borderWidth: 0.75,
+              });
+            }
+
+            for (const entry of sliceTaken[colIdx]) {
+              if (entry.item.kind === "line") {
+                if (entry.item.segments.length > 0) {
+                  const savedCursorY = cursorY;
+                  cursorY = rowTopY - padY - 10 - entry.yOffset;
+                  drawStyledLine(
+                    entry.item.segments,
+                    cellX + padX,
+                    Math.max(20, colW - padX * 2),
+                    cellFontSize,
+                    textDark,
+                    prepared.align,
+                    1.5,
+                    0.5
+                  );
+                  cursorY = savedCursorY;
+                }
+              } else {
+                const sigY = rowTopY - padY - entry.yOffset - sigBoxH;
+                await drawSingleSignatureBoxAt(
+                  entry.item.slot,
+                  cellX + padX,
+                  sigY,
+                  Math.max(40, colW - padX * 2),
+                  sigBoxH
+                );
+              }
+            }
+
+            colCursors[colIdx] += sliceTaken[colIdx].length;
+          }
+
+          cursorY = rowBottomY - 10;
+
+          const hasMoreInRow = preparedCells.some((c, i) => colCursors[i] < c.items.length);
+          if (hasMoreInRow) {
+            const next = createContentPage();
+            page = next.page;
+            cursorY = next.cursorY;
+          }
+        }
+      }
+
+      cursorY -= 4;
+      continue;
+    }
+
     const rawFull = toSafePdfText(block.text || "", hasUnicodeFont);
     if (!rawFull.trim()) {
       ensureSpace(EMPTY_LINE_HEIGHT);
@@ -1185,7 +1520,7 @@ export async function buildContractPdf(options: BuildContractPdfOptions): Promis
       annexPage.drawText(
         fitSingleLineText(
           toSafePdfText(
-            `Semnatar ${entry.signerIndex} (${entry.label}) — ${formatSignerNameWithId(entry, "-")}`,
+            `Semnatar ${entry.signerIndex} (${entry.label}) — ${formatSignerNameWithId(entry, "-", { includeLabel: false })}`,
             hasUnicodeFont
           ),
           boldFont,

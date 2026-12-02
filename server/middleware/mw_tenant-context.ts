@@ -4,6 +4,7 @@ import { mwAuthentication } from "./mw_authentication";
 import { mwTenantResolution } from "./mw_tenant-resolution";
 import { mwTenantMembership } from "./mw_tenant-membership";
 import { createErrorResponse } from "../../src/core/api/api_response";
+import { normalizeMemberProfileFields } from "../../src/core/tenancy/svc_tenant-membership";
 
 declare global {
   namespace Express {
@@ -29,18 +30,27 @@ export function mwTenantContext(req: Request, res: Response, next: NextFunction)
     return;
   }
 
+  const normalizedMembership = normalizeMemberProfileFields(req.membership);
+  req.membership = normalizedMembership;
+
   req.tenantContext = {
     tenantId: req.resolvedTenant.id,
     tenantStatus: req.resolvedTenant.status,
     tenantName: req.resolvedTenant.name,
     tenantDomain: req.resolvedTenant.subdomain,
     userId: req.authUser.uid,
-    userEmail: req.authUser.email,
-    membershipId: req.membership.id,
-    membershipStatus: req.membership.status,
-    role: req.membership.role,
-    permissions: req.membership.permissions,
-    userAuthVersion: req.membership.authVersion ?? 1,
+    userEmail: normalizedMembership.email || req.authUser.email,
+    userName: normalizedMembership.name || "",
+    userFirstName: normalizedMembership.firstName || "",
+    userLastName: normalizedMembership.lastName || "",
+    userPhone: normalizedMembership.phone || "",
+    userStartDate: normalizedMembership.startDate || "",
+    userEndDate: normalizedMembership.endDate || "",
+    membershipId: normalizedMembership.id,
+    membershipStatus: normalizedMembership.status,
+    role: normalizedMembership.role,
+    permissions: normalizedMembership.permissions,
+    userAuthVersion: normalizedMembership.authVersion ?? 1,
     tenantAuthVersion: req.resolvedTenant.authVersion ?? 1,
   };
 

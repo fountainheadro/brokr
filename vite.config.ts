@@ -29,7 +29,16 @@ export default defineConfig(({mode}) => {
         output: {
           manualChunks(id) {
             if (!id.includes('node_modules')) return undefined;
+            if (id.includes('/react-dom/') || id.includes('/react/') || id.includes('/scheduler/')) {
+              return 'vendor-react';
+            }
             if (id.includes('firebase')) return 'vendor-firebase';
+            if (id.includes('pdf-lib') || id.includes('@pdf-lib') || id.includes('pdfjs-dist')) {
+              return 'vendor-pdf';
+            }
+            if (id.includes('mammoth') || id.includes('jszip')) return 'vendor-docx';
+            if (id.includes('google-maps') || id.includes('@vis.gl')) return 'vendor-maps';
+            if (id.includes('@google/genai')) return 'vendor-ai';
             if (id.includes('motion')) return 'vendor-motion';
             if (id.includes('lucide-react')) return 'vendor-icons';
             if (id.includes('date-fns')) return 'vendor-dates';

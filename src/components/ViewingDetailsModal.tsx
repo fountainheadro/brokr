@@ -76,7 +76,11 @@ export const ViewingDetailsModal: React.FC<ViewingDetailsModalProps> = ({ isOpen
       .filter(p => p && p !== "-")
       .join(", ");
     if (!addressParts) return;
-    window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addressParts)}`, '_blank');
+    window.open(
+      `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addressParts)}`,
+      '_blank',
+      'noopener,noreferrer'
+    );
   };
 
   const getWhatsAppLink = (phone: string) => {

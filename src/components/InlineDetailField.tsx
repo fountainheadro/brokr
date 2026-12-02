@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Check, ChevronDown, Copy } from "lucide-react";
 import toast from "react-hot-toast";
+import { copyTextToClipboard } from "../utils/clipboardUtils";
 
 export interface InlineDetailFieldProps {
   label: string;
@@ -52,6 +53,15 @@ export const InlineDetailField: React.FC<InlineDetailFieldProps> = ({
   const inputRef = useRef<HTMLInputElement>(null);
   const selectRef = useRef<HTMLSelectElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
 
   const rawStringVal =
     editValue !== undefined
@@ -102,12 +112,16 @@ export const InlineDetailField: React.FC<InlineDetailFieldProps> = ({
   const handleCopy = async (e: React.MouseEvent) => {
     e.stopPropagation();
     if (!textToCopy) return;
-    try {
-      await navigator.clipboard.writeText(textToCopy);
+    const copiedOk = await copyTextToClipboard(textToCopy);
+    if (copiedOk) {
       setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopied(false);
+        copyTimerRef.current = null;
+      }, 1800);
       toast.success(`Copiat: ${label}`);
-    } catch {
+    } else {
       toast.error("Nu s-a putut copia.");
     }
   };

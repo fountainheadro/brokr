@@ -23,6 +23,8 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { CmpAgencyAdminLayout } from "../../ui/agency/cmp_agency-admin-layout";
+import { sanitizeExternalHttpUrl } from "../../utils/urlUtils";
+import { MolSubmenuTabs } from "../../ui/molecules/common/mol_submenu-tabs";
 import { useAuth } from "../../core/auth/ctx_auth";
 import { useTenantContext } from "../../core/tenancy/ctx_tenant";
 import { OlxLeadFilterForm } from "../../components/OlxLeadFilterPanel";
@@ -86,14 +88,22 @@ export const PgAgencyAdminPropertyMarket: React.FC = () => {
   }, [agencyLeads]);
 
   const actor = useMemo(() => {
-    const email = (user?.email || tenantContext?.userEmail || "").trim().toLowerCase();
+    const email = (tenantContext?.userEmail || user?.email || "").trim().toLowerCase();
     const uid = (user?.uid || tenantContext?.userId || "").trim();
     const name =
+      tenantContext?.userName?.trim() ||
       user?.displayName?.trim() ||
       formatEmailToDisplayName(email) ||
       "Administrator Agenție";
     return { name, email, uid };
-  }, [user?.displayName, user?.email, user?.uid, tenantContext?.userEmail, tenantContext?.userId]);
+  }, [
+    tenantContext?.userName,
+    tenantContext?.userEmail,
+    tenantContext?.userId,
+    user?.displayName,
+    user?.email,
+    user?.uid,
+  ]);
 
   // Load persisted per-agency auto-match configuration
   useEffect(() => {
@@ -383,27 +393,24 @@ export const PgAgencyAdminPropertyMarket: React.FC = () => {
   return (
     <CmpAgencyAdminLayout title="Piața Imobiliară">
       <div className="space-y-6 pb-8">
-        {/* Top Summary Banner */}
-        <div className="bg-white border border-gray-200 rounded-lg p-5 shadow-2xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        {/* Top Summary Banner (LeadCard container) */}
+        <div className="bg-white border border-gray-200 rounded-xl p-5 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-lg bg-[#051D35]/5 border border-[#051D35]/15 flex items-center justify-center text-[#051D35] shrink-0">
-              <Store
-                size={20}
-                className={config.matchIntervalMinutes > 0 ? "text-[#BE9662]" : "text-[#051D35]"}
-              />
+            <div className="w-9 h-9 rounded-lg bg-[#051D35] text-[#BE9662] flex items-center justify-center shrink-0">
+              <Store size={18} />
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-sm font-semibold text-[#051D35]">
+                <h2 className="font-title text-[13px] font-semibold text-[#051D35]">
                   Piața Imobiliară — Repositoriu Comun & Import Automat în Proprietăți → Disponibile
                 </h2>
                 {config.matchIntervalMinutes > 0 ? (
-                  <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">
+                  <span className="font-title inline-flex items-center gap-1.5 text-[11px] font-normal text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 leading-snug rounded">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                     Auto-import activ (la {config.matchIntervalMinutes} min)
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-gray-600 bg-gray-100 border border-gray-200 px-2 py-0.5 rounded">
+                  <span className="font-title inline-flex items-center gap-1 text-[11px] font-normal text-gray-600 bg-gray-100 border border-gray-200 px-2 py-0.5 leading-snug rounded">
                     Manual / Oprit
                   </span>
                 )}
@@ -420,21 +427,21 @@ export const PgAgencyAdminPropertyMarket: React.FC = () => {
               type="button"
               onClick={() => void persistConfig(config, true)}
               disabled={isSavingConfig || isLoadingConfig}
-              className="h-9 px-3.5 inline-flex items-center gap-1.5 text-xs font-semibold text-[#051D35] bg-white border border-gray-200 hover:bg-gray-50 rounded-md transition-colors cursor-pointer disabled:opacity-60"
+              className="h-8 px-3 inline-flex items-center gap-1.5 text-xs font-medium text-gray-700 hover:text-[#051D35] bg-white border border-gray-200 hover:bg-gray-50 rounded-md transition-colors cursor-pointer disabled:opacity-60"
             >
-              {isSavingConfig ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
+              {isSavingConfig ? <Loader2 size={13} className="animate-spin text-[#BE9662]" /> : <Save size={13} className="text-[#BE9662]" />}
               <span>Salvează filtrele</span>
             </button>
             <button
               type="button"
               onClick={() => void runAutoMatch(true)}
               disabled={isRunningAutoMatch || isLoadingConfig}
-              className="h-9 px-4 inline-flex items-center gap-2 text-xs font-semibold text-white bg-[#051D35] hover:bg-[#0a2b4a] rounded-md transition-colors cursor-pointer shadow-2xs disabled:opacity-60"
+              className="h-8 px-3.5 inline-flex items-center gap-2 text-xs font-semibold text-white bg-[#051D35] hover:bg-[#0a2b4a] rounded-md transition-colors cursor-pointer shadow-xs disabled:opacity-60"
             >
               {isRunningAutoMatch ? (
-                <Loader2 size={14} className="animate-spin text-[#BE9662]" />
+                <Loader2 size={13} className="animate-spin text-[#BE9662]" />
               ) : (
-                <Play size={14} className="text-[#BE9662]" />
+                <Play size={13} className="text-[#BE9662]" />
               )}
               <span>
                 {isRunningAutoMatch
@@ -490,23 +497,24 @@ export const PgAgencyAdminPropertyMarket: React.FC = () => {
           {/* Left column: Schedule + Matching Filters */}
           <div className="xl:col-span-5 space-y-5">
             {/* Schedule & Limit Card */}
-            <div className="bg-white border border-gray-200 rounded-lg p-5 shadow-2xs space-y-4">
-              <div className="flex items-center justify-between gap-2 pb-3 border-b border-gray-100">
+            <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden">
+              <div className="px-5 py-3 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <Timer size={16} className="text-[#BE9662]" />
-                  <h3 className="text-xs font-semibold text-[#051D35]">
+                  <Timer size={15} className="text-[#BE9662]" />
+                  <h3 className="font-title text-[13px] font-semibold text-[#051D35]">
                     Programare & Limită Auto-Match
                   </h3>
                 </div>
                 <button
                   type="button"
                   onClick={handleReset}
-                  className="h-7 px-2.5 inline-flex items-center gap-1 text-[11px] font-medium text-gray-600 hover:text-[#051D35] bg-gray-50 hover:bg-gray-100 border border-gray-200 rounded-md transition-colors cursor-pointer"
+                  className="h-7 px-2.5 inline-flex items-center gap-1 text-[11px] font-medium text-gray-600 hover:text-[#051D35] bg-white hover:bg-gray-50 border border-gray-200 rounded-md transition-colors cursor-pointer"
                 >
                   <RotateCcw size={12} />
                   <span>Resetează</span>
                 </button>
               </div>
+              <div className="p-5 space-y-4">
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="sm:col-span-2 space-y-1.5">
@@ -516,7 +524,7 @@ export const PgAgencyAdminPropertyMarket: React.FC = () => {
                   <select
                     value={config.matchIntervalMinutes}
                     onChange={(e) => handleIntervalChange(Number(e.target.value))}
-                    className="w-full h-9 px-2.5 text-xs bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-[#051D35] transition-colors cursor-pointer"
+                    className="w-full h-9 px-2.5 text-xs bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors cursor-pointer"
                   >
                     {OLX_SCAN_INTERVAL_OPTIONS.map((opt) => (
                       <option key={opt.value} value={opt.value}>
@@ -535,7 +543,7 @@ export const PgAgencyAdminPropertyMarket: React.FC = () => {
                     onChange={(e) =>
                       setConfig((prev) => ({ ...prev, matchLimit: Number(e.target.value) }))
                     }
-                    className="w-full h-9 px-2.5 text-xs bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-[#051D35] transition-colors cursor-pointer tabular-nums"
+                    className="w-full h-9 px-2.5 text-xs bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors cursor-pointer tabular-nums"
                   >
                     {OLX_SCAN_COUNT_OPTIONS.map((count) => (
                       <option key={count} value={count}>
@@ -588,7 +596,7 @@ export const PgAgencyAdminPropertyMarket: React.FC = () => {
                     step={1}
                     value={maxStepIndex}
                     onChange={(e) => handleMaxIdxChange(Number(e.target.value))}
-                    className="absolute inset-0 w-full h-6 appearance-none bg-transparent pointer-events-none z-20 [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-[#051D35] [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-[#BE9662] [&::-webkit-slider-thumb]:shadow-sm [&::-webkit-slider-thumb]:cursor-grab [&::-webkit-slider-thumb]:hover:scale-110 [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-[#051D35] [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-[#BE9662] [&::-moz-range-thumb]:shadow-sm [&::-moz-range-thumb]:cursor-grab"
+                    className="absolute inset-0 w-full h-6 appearance-none bg-transparent pointer-events-none z-20 [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-[#BE9662] [&::-webkit-slider-thumb]:shadow-sm [&::-webkit-slider-thumb]:cursor-grab [&::-webkit-slider-thumb]:hover:scale-110 [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-[#051D35] [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-[#BE9662] [&::-moz-range-thumb]:shadow-sm [&::-moz-range-thumb]:cursor-grab"
                   />
                 </div>
 
@@ -636,14 +644,15 @@ export const PgAgencyAdminPropertyMarket: React.FC = () => {
                   </span>
                 </div>
               )}
+              </div>
             </div>
 
             {/* Matching Filters Card */}
-            <div className="bg-white border border-gray-200 rounded-lg p-5 shadow-2xs space-y-4">
-              <div className="flex items-center justify-between gap-2 pb-3 border-b border-gray-100">
+            <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden">
+              <div className="px-5 py-3 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <SlidersHorizontal size={16} className="text-[#051D35]" />
-                  <h3 className="text-xs font-semibold text-[#051D35]">
+                  <SlidersHorizontal size={15} className="text-[#BE9662]" />
+                  <h3 className="font-title text-[13px] font-semibold text-[#051D35]">
                     Filtre de Potrivire (Piața Imobiliară)
                   </h3>
                 </div>
@@ -654,20 +663,22 @@ export const PgAgencyAdminPropertyMarket: React.FC = () => {
                 )}
               </div>
 
-              <OlxLeadFilterForm
-                filters={config.filters}
-                onChange={handleFiltersChange}
-                pageContext="autoScan"
-              />
+              <div className="p-5">
+                <OlxLeadFilterForm
+                  filters={config.filters}
+                  onChange={handleFiltersChange}
+                  pageContext="autoScan"
+                />
+              </div>
             </div>
           </div>
 
           {/* Right column: Shared Market Repository Feed */}
-          <div className="xl:col-span-7 bg-white border border-gray-200 rounded-lg shadow-2xs overflow-hidden">
-            <div className="px-5 py-4 border-b border-gray-100 space-y-3">
+          <div className="xl:col-span-7 bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden">
+            <div className="px-5 py-3.5 bg-gray-50/70 border-b border-gray-100 space-y-3">
               <div className="flex items-center justify-between gap-3 flex-wrap">
                 <div>
-                  <h3 className="text-xs font-semibold text-[#051D35] flex items-center gap-2">
+                  <h3 className="font-title text-[13px] font-semibold text-[#051D35] flex items-center gap-2">
                     <span>Repositoriu Comun — Piața Imobiliară</span>
                     <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-[#051D35] text-white tabular-nums">
                       {counts.all}
@@ -679,40 +690,18 @@ export const PgAgencyAdminPropertyMarket: React.FC = () => {
                 </div>
               </div>
 
-              {/* View Filter Tabs */}
-              <div className="flex items-center gap-1.5 flex-wrap">
-                {(
-                  [
-                    { id: "all", label: "Toate", count: counts.all },
-                    { id: "available", label: "Disponibile în piață", count: counts.available },
-                    { id: "matched", label: "Potrivite filtrelor", count: counts.matched },
-                    { id: "copied", label: "Adăugate în Disponibile", count: counts.copied },
-                  ] as const
-                ).map((tab) => {
-                  const isActive = feedTab === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => setFeedTab(tab.id)}
-                      className={`h-7 px-2.5 inline-flex items-center gap-1.5 text-[11px] rounded-md transition-colors cursor-pointer ${
-                        isActive
-                          ? "bg-[#051D35] text-white font-semibold"
-                          : "bg-gray-100 text-gray-600 hover:bg-gray-200/70 hover:text-[#051D35] font-medium"
-                      }`}
-                    >
-                      <span>{tab.label}</span>
-                      <span
-                        className={`text-[10px] px-1 rounded tabular-nums ${
-                          isActive ? "bg-white/15 text-[#BE9662]" : "bg-white text-gray-500"
-                        }`}
-                      >
-                        {tab.count}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+              {/* View Filter Tabs (CRM MolSubmenuTabs) */}
+              <MolSubmenuTabs<FeedFilterTab>
+                tabs={[
+                  { id: "all", label: "Toate", count: counts.all },
+                  { id: "available", label: "Disponibile în piață", count: counts.available },
+                  { id: "matched", label: "Potrivite filtrelor", count: counts.matched },
+                  { id: "copied", label: "Adăugate în Disponibile", count: counts.copied },
+                ]}
+                activeId={feedTab}
+                onSelect={setFeedTab}
+                className="flex items-center gap-1.5 flex-wrap"
+              />
             </div>
 
             {displayedSharedLeads.length === 0 ? (
@@ -836,9 +825,9 @@ export const PgAgencyAdminPropertyMarket: React.FC = () => {
                           </div>
 
                           <div className="flex items-center gap-1.5 shrink-0">
-                            {lead.url && (
+                            {sanitizeExternalHttpUrl(lead.url) && (
                               <a
-                                href={lead.url}
+                                href={sanitizeExternalHttpUrl(lead.url)!}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 title="Deschide anunțul original"

@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef } from "react";
+import React, { useState, useMemo, useRef, useEffect } from "react";
 import { 
   UserCheck, 
   Plus,
@@ -27,6 +27,7 @@ import { MolPageSubmenuBar } from "../ui/molecules/common/mol_page-submenu-bar";
 import { MolSubmenuTabs } from "../ui/molecules/common/mol_submenu-tabs";
 import { motion, AnimatePresence, type Transition } from "motion/react";
 import toast from "react-hot-toast";
+import { copyTextToClipboard } from "../utils/clipboardUtils";
 
 const staffSlideTransition: Transition = {
   type: "tween",
@@ -81,14 +82,25 @@ export const StaffView: React.FC<StaffViewProps> = ({
   const [formStatus, setFormStatus] = useState<StaffStatus>("Activ");
   const [formNotes, setFormNotes] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    };
+  }, []);
 
   const handleCopy = async (text: string, id: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
+    const copiedOk = await copyTextToClipboard(text);
+    if (copiedOk) {
       setCopiedField(id);
-      setTimeout(() => setCopiedField(null), 2000);
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopiedField(null);
+        copyTimerRef.current = null;
+      }, 2000);
       toast.success("Copiat în clipboard!");
-    } catch {
+    } else {
       toast.error("Nu s-a putut copia.");
     }
   };

@@ -10,6 +10,7 @@ import { automationSettingsService } from './automationSettingsService';
 import { buildTitleFromAutomationRule } from '../utils/titleAutomationEngine';
 import { platformAutoCrawlService } from './platformAutoCrawlService';
 import {
+  isAgencyCerereId,
   isAgencyLeadId,
   isAgencyPropertyId,
   isDailyLeadId,
@@ -61,10 +62,11 @@ export type PropertyStage =
   | 'Arhivate';
 export type PropertyCategory = 'Inchiriere' | 'Vanzare';
 export type LeadCategory = 'Inchiriere' | 'Cumparare';
+export type CerereCategory = 'Inchiriere' | 'Vanzare';
 export type LeadPipelineStatus =
   | 'Nou'
-  | 'Calificat'
   | 'InLucru'
+  | 'Calificat'
   | 'Convertit'
   | 'Pierdut'
   | 'Inactiv';
@@ -80,8 +82,8 @@ export const PROPRIETATI_STATUSES: PropertyStage[] = [
 
 export const LEAD_PIPELINE_STATUSES: Array<{ id: LeadPipelineStatus; label: string }> = [
   { id: 'Nou', label: 'Noi' },
-  { id: 'Calificat', label: 'Calificate' },
   { id: 'InLucru', label: 'În lucru' },
+  { id: 'Calificat', label: 'Calificate' },
   { id: 'Convertit', label: 'Convertite' },
   { id: 'Pierdut', label: 'Pierdute' },
   { id: 'Inactiv', label: 'Inactive' },
@@ -117,14 +119,15 @@ const LEGACY_REMOVED_CERERE_STATUSES = new Set<string>([
   'Matching',
 ]);
 
-function isLegacyCerereRecord(l?: { status?: string; title?: string; propertyId?: string } | null): boolean {
+export const isCerereRecord = (l?: Partial<Lead> | null): boolean => {
   if (!l) return false;
+  if (l.status === 'Sterse' || l.isSharedLead) return false;
+  if (l.entityKind === 'cerere') return true;
   const code = String(l.propertyId || '').trim().toUpperCase();
-  if (code.startsWith('R') || code.startsWith('C')) return true;
+  if (isAgencyCerereId(code)) return true;
   if (l.status && LEGACY_REMOVED_CERERE_STATUSES.has(l.status)) return true;
-  if (l.title && l.title.trim().toLowerCase().startsWith('cerere')) return true;
   return false;
-}
+};
 
 export const mapStatus = (status: string): LeadStatus => {
   if (status === 'Disponibile' || status === 'Publicare') return 'Disponibile';
@@ -170,7 +173,7 @@ export const getLeadRole = (lead: Partial<Lead> | null | undefined): LeadRole =>
 export const isPropertyRecord = (l?: Partial<Lead> | null): boolean => {
   if (!l) return false;
   if (l.status === 'Sterse' || l.isSharedLead) return false;
-  if (isLegacyCerereRecord(l)) return false;
+  if (isCerereRecord(l)) return false;
 
   const explicitType = String(l.leadType || '').toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   if (explicitType.includes('chirias') || explicitType.includes('cumparator')) {
@@ -205,7 +208,7 @@ export const isPropertyRecord = (l?: Partial<Lead> | null): boolean => {
 export const isClientLeadRecord = (l?: Partial<Lead> | null): boolean => {
   if (!l) return false;
   if (l.status === 'Sterse' || l.isSharedLead) return false;
-  if (isLegacyCerereRecord(l)) return false;
+  if (isCerereRecord(l)) return false;
   return !isPropertyRecord(l);
 };
 
@@ -240,6 +243,17 @@ export const getLeadCategory = (l?: Partial<Lead> | null): LeadCategory => {
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "");
   return txNorm.includes('inchir') ? 'Inchiriere' : 'Cumparare';
+};
+
+export const getCerereCategory = (l?: Partial<Lead> | null): CerereCategory => {
+  const role = getLeadRole(l);
+  if (role === 'Chirias') return 'Inchiriere';
+  if (role === 'Cumparator') return 'Vanzare';
+  const txNorm = String(l?.transactionType || '')
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+  return txNorm.includes('inchir') ? 'Inchiriere' : 'Vanzare';
 };
 
 export const getLeadPipelineStatus = (l?: Partial<Lead> | null): LeadPipelineStatus => {
@@ -358,6 +372,9 @@ export interface PropertyCriteriaData {
 export interface Lead {
   id?: string;
   propertyId?: string;
+  entityKind?: 'lead' | 'property' | 'cerere';
+  sourceLeadId?: string;
+  convertedCerereId?: string;
   contactId?: string;
   contactIds?: string[];
   url: string;
@@ -530,6 +547,41 @@ async function updateOrForkSharedLead(leadId: string, patch: Record<string, any>
 
     return await crmApiClient.create<Lead>(LEADS_COLLECTION, forkPayload);
   }
+}
+
+/**
+ * Builds a clean new Cerere creation payload cloning all details from a converted Lead,
+ * stripping source-only identifiers/timestamps and placing the new Cerere in status `Nou`.
+ */
+export function buildCererePayloadFromLead(
+  sourceLead: Lead
+): Omit<Lead, 'id' | 'createdAt' | 'updatedAt' | 'lastMovedAt'> {
+  const {
+    id: sourceId,
+    propertyId: _sourcePropertyId,
+    createdAt: _createdAt,
+    updatedAt: _updatedAt,
+    lastMovedAt: _lastMovedAt,
+    convertedCerereId: _convertedCerereId,
+    isSummary: _isSummary,
+    docVersion: _docVersion,
+    deletedAt: _deletedAt,
+    isSharedLead: _isSharedLead,
+    sharedLeadId: _sharedLeadId,
+    sourcePropertyId: _origSourcePropertyId,
+    ...clonedFields
+  } = sourceLead as Lead & Record<string, any>;
+
+  const resolvedTransactionType: "Vânzare" | "Închiriere" =
+    getLeadCategory(sourceLead) === 'Inchiriere' ? 'Închiriere' : 'Vânzare';
+
+  return {
+    ...clonedFields,
+    entityKind: 'cerere',
+    status: 'Nou',
+    transactionType: resolvedTransactionType,
+    ...(sourceId ? { sourceLeadId: sourceId } : {}),
+  };
 }
 
 export const leadsService = {

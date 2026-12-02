@@ -7,6 +7,7 @@ import { DEFAULT_PLATFORM_ROOT_DOMAIN, extractRootDomainFromHost } from "./svc_t
 import { setShareDomainContext } from "../../utils/shareUtils";
 import { setActiveCrmTenantContext } from "../crm/svc_crm-client";
 import { clientDataHub } from "../crm/svc_client-data-hub";
+import { isMemberEndDateExpired, splitMemberFullName } from "../../utils/userProfileSync";
 
 export interface ActivePreviewInfo {
   token: string;
@@ -41,7 +42,7 @@ const TenantReactContext = createContext<TenantContextState | undefined>(undefin
 export function TenantProvider({ children }: { children: React.ReactNode }) {
   const { user, isLoading: isAuthLoading } = useAuth();
   const [tenant, setTenant] = useState<TenantRecord | null>(null);
-  const [membership, _setMembership] = useState<TenantMembershipRecord | null>(null);
+  const [membership, setMembership] = useState<TenantMembershipRecord | null>(null);
   const [tenantContext, setTenantContext] = useState<TenantContext | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isAccessDenied, setIsAccessDenied] = useState<boolean>(false);
@@ -211,8 +212,17 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
           } else {
             const meJson = await meRes.json();
             if (meJson.success && meJson.data) {
-              const { tenant: hydratedTenant, ...verifiedContext } = meJson.data;
+              const {
+                tenant: hydratedTenant,
+                membership: hydratedMembership,
+                ...verifiedContext
+              } = meJson.data;
               setTenantContext(verifiedContext);
+              setMembership(
+                hydratedMembership && typeof hydratedMembership === "object"
+                  ? (hydratedMembership as TenantMembershipRecord)
+                  : null
+              );
               if (hydratedTenant && typeof hydratedTenant === "object" && hydratedTenant.id) {
                 setTenant(hydratedTenant);
               }
@@ -369,8 +379,22 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
     );
   }, [tenantContext?.tenantId, previewSession, user?.uid]);
 
+  // Re-sync tenant/user profile immediately when an Agency Admin edits any team member
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const handleMemberUpdated = () => {
+      clientDataHub.invalidateCollection("users");
+      clientDataHub.invalidateCollection("staff");
+      void resolveTenant();
+    };
+    window.addEventListener("brokr:member-updated", handleMemberUpdated);
+    return () => {
+      window.removeEventListener("brokr:member-updated", handleMemberUpdated);
+    };
+  }, [resolveTenant]);
+
   // Lightweight live listener on the authenticated user's single membership doc
-  // (/tenants/{tid}/users/{uid}) to propagate revocations, suspensions, or authVersion bumps immediately.
+  // (/tenants/{tid}/users/{uid}) to propagate profile updates, revocations, suspensions, or authVersion bumps immediately.
   const lastObservedAuthVersionRef = useRef<number | null>(null);
   useEffect(() => {
     const activeTenantId = tenantContext?.tenantId;
@@ -388,17 +412,81 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
         if (!snap.exists()) return;
         const data = snap.data() as Partial<TenantMembershipRecord>;
         const nextStatus = data.status;
-        if (nextStatus === "suspended" || nextStatus === "revoked") {
+        const expiredByEndDate = isMemberEndDateExpired(data.endDate);
+        if (nextStatus === "suspended" || nextStatus === "revoked" || expiredByEndDate) {
           clientDataHub.purgeAllCaches();
+          setMembership(null);
           setTenantContext(null);
           setIsAccessDenied(true);
           setAccessDeniedReason(
             nextStatus === "revoked"
               ? "Accesul dumneavoastră în această agenție a fost revocat."
-              : "Contul dumneavoastră de utilizator în această agenție a fost suspendat."
+              : expiredByEndDate
+                ? "Contul dumneavoastră a fost suspendat automat deoarece data de încetare a colaborării a expirat."
+                : "Contul dumneavoastră de utilizator în această agenție a fost suspendat."
           );
           return;
         }
+
+        // Immediately propagate profile changes (name, firstName, lastName, phone, email, dates) into UI state
+        const split = splitMemberFullName(data.name || "");
+        const nextFirst = (data.firstName ?? split.firstName ?? "").trim();
+        const nextLast =
+          data.firstName !== undefined || data.lastName !== undefined
+            ? (data.lastName ?? "").trim()
+            : split.lastName;
+        const nextFullName =
+          [nextFirst, nextLast].filter(Boolean).join(" ") ||
+          (data.name || "").trim() ||
+          (data.email || "").trim();
+        const nextPhone = String(data.phone || "").trim();
+        const nextEmail = String(data.email || "").trim();
+        const nextStartDate = String(data.startDate || "").trim();
+        const nextEndDate = String(data.endDate || "").trim();
+
+        setMembership((prev) => ({
+          id: data.id || prev?.id || user.uid,
+          tenantId: activeTenantId,
+          userId: data.userId || prev?.userId || user.uid,
+          email: nextEmail || prev?.email || user.email || "",
+          name: nextFullName || prev?.name || "",
+          firstName: nextFirst,
+          lastName: nextLast,
+          phone: nextPhone,
+          startDate: nextStartDate,
+          endDate: nextEndDate,
+          role: (data.role as UserRole) || prev?.role || tenantContext.role,
+          status: (data.status as TenantMembershipRecord["status"]) || prev?.status || "active",
+          permissions: Array.isArray(data.permissions)
+            ? data.permissions
+            : prev?.permissions || tenantContext.permissions,
+          authVersion: typeof data.authVersion === "number" ? data.authVersion : prev?.authVersion ?? 1,
+          createdAt: data.createdAt || prev?.createdAt || new Date().toISOString(),
+          updatedAt: data.updatedAt || new Date().toISOString(),
+        }));
+
+        setTenantContext((prev) => {
+          if (!prev) return prev;
+          const changed =
+            prev.userName !== nextFullName ||
+            prev.userFirstName !== nextFirst ||
+            prev.userLastName !== nextLast ||
+            prev.userPhone !== nextPhone ||
+            prev.userEmail !== (nextEmail || prev.userEmail) ||
+            prev.userStartDate !== nextStartDate ||
+            prev.userEndDate !== nextEndDate;
+          if (!changed) return prev;
+          return {
+            ...prev,
+            userName: nextFullName || prev.userName,
+            userFirstName: nextFirst,
+            userLastName: nextLast,
+            userPhone: nextPhone,
+            userEmail: nextEmail || prev.userEmail,
+            userStartDate: nextStartDate,
+            userEndDate: nextEndDate,
+          };
+        });
 
         const nextAuthVersion = typeof data.authVersion === "number" ? data.authVersion : 1;
         const roleChanged = Boolean(data.role && tenantContext?.role && data.role !== tenantContext.role);

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Bold,
   Italic,
@@ -12,7 +12,10 @@ import {
   Redo2,
   PenTool,
   Plus,
+  Minus,
   ChevronDown,
+  Table2,
+  Trash2,
 } from "lucide-react";
 import {
   CONTRACT_GLOBAL_PLACEHOLDER_FIELDS,
@@ -23,6 +26,8 @@ import {
   type ContractBlock,
   type ContractBlockRun,
   type ContractPersonType,
+  type ContractTableCell,
+  type ContractTableRow,
   type SignerSlotIndex,
 } from "../../types/contracts";
 
@@ -76,6 +81,22 @@ function renderRunsHtml(block: ContractBlock): string {
   return escapeHtml(block.text || "");
 }
 
+function renderCellRunsHtml(cell: ContractTableCell): string {
+  if (Array.isArray(cell.runs) && cell.runs.length > 0) {
+    return cell.runs
+      .map((run) => {
+        let content = escapeHtml(run.text || "");
+        if (!content) return "";
+        if (run.underline) content = `<u>${content}</u>`;
+        if (run.italic) content = `<em>${content}</em>`;
+        if (run.bold) content = `<strong>${content}</strong>`;
+        return content;
+      })
+      .join("");
+  }
+  return escapeHtml(cell.text || "");
+}
+
 function blocksToEditorHtml(blocks: ContractBlock[]): string {
   if (!blocks || blocks.length === 0) {
     return "<p><br></p>";
@@ -91,6 +112,26 @@ function blocksToEditorHtml(blocks: ContractBlock[]): string {
   };
 
   for (const block of blocks) {
+    if (block.type === "table" && block.tableData && Array.isArray(block.tableData.rows)) {
+      closeList();
+      const borderedAttr = block.tableData.bordered ? "true" : "false";
+      const rowsHtml = block.tableData.rows
+        .map((row) => {
+          const cellsHtml = (row.cells || [])
+            .map((cell) => {
+              const inner = renderCellRunsHtml(cell) || "<br>";
+              const alignAttr =
+                cell.align && cell.align !== "left" ? ` style="text-align:${cell.align}"` : "";
+              return `<td${alignAttr}>${inner}</td>`;
+            })
+            .join("");
+          return `<tr>${cellsHtml}</tr>`;
+        })
+        .join("");
+      parts.push(`<table data-bordered="${borderedAttr}"><tbody>${rowsHtml}</tbody></table>`);
+      continue;
+    }
+
     const inner = renderRunsHtml(block) || "<br>";
     const alignAttr =
       block.align && block.align !== "left" ? ` style="text-align:${block.align}"` : "";
@@ -227,6 +268,79 @@ function domToContractBlocks(root: HTMLElement): ContractBlock[] {
     });
   };
 
+  const extractCellData = (cellEl: HTMLElement): ContractTableCell => {
+    const align = getAlignFromElement(cellEl);
+    const childBlocks = Array.from(cellEl.childNodes);
+    const cellRuns: ContractBlockRun[] = [];
+    const blockTags = new Set(["p", "div", "h1", "h2", "h3", "h4", "li"]);
+
+    let hasEmittedLine = false;
+    for (let i = 0; i < childBlocks.length; i++) {
+      const node = childBlocks[i];
+      if (node.nodeType === Node.ELEMENT_NODE) {
+        const tag = (node as HTMLElement).tagName.toLowerCase();
+        if (tag === "br" && i === childBlocks.length - 1 && !hasEmittedLine) {
+          continue;
+        }
+        if (blockTags.has(tag)) {
+          if (hasEmittedLine) {
+            cellRuns.push({ text: "\n" });
+          }
+          const subRuns = extractRunsFromNode(node);
+          cellRuns.push(...subRuns);
+          hasEmittedLine = true;
+          continue;
+        }
+      }
+      const subRuns = extractRunsFromNode(node);
+      if (subRuns.length > 0) {
+        cellRuns.push(...subRuns);
+        hasEmittedLine = true;
+      }
+    }
+
+    const normalizedRuns = mergeAdjacentRuns(cellRuns);
+    const rawText = sanitizeCleanText(normalizedRuns.map((r) => r.text).join("")).replace(/\n+$/, "");
+    const hasInlineStyle = normalizedRuns.some((r) => r.bold || r.italic || r.underline);
+
+    return {
+      text: rawText,
+      align,
+      ...(hasInlineStyle && rawText ? { runs: normalizedRuns } : {}),
+    };
+  };
+
+  const pushTableBlock = (tableEl: HTMLTableElement) => {
+    const bordered = tableEl.getAttribute("data-bordered") !== "false";
+    const trList = Array.from(tableEl.querySelectorAll("tr"));
+    const rows: ContractTableRow[] = [];
+    for (const tr of trList) {
+      const tdList = Array.from(tr.children).filter((c) => {
+        const t = c.tagName.toLowerCase();
+        return t === "td" || t === "th";
+      }) as HTMLElement[];
+      if (tdList.length === 0) continue;
+      rows.push({
+        cells: tdList.map((td) => extractCellData(td)),
+      });
+    }
+    if (rows.length === 0) return;
+
+    const combinedText = rows
+      .map((r) => r.cells.map((c) => c.text).join(" | "))
+      .join("\n");
+
+    blocks.push({
+      type: "table",
+      text: combinedText,
+      align: "left",
+      tableData: {
+        bordered,
+        rows,
+      },
+    });
+  };
+
   const walk = (parent: HTMLElement) => {
     parent.childNodes.forEach((child) => {
       if (child.nodeType === Node.TEXT_NODE) {
@@ -241,7 +355,9 @@ function domToContractBlocks(root: HTMLElement): ContractBlock[] {
       const el = child as HTMLElement;
       const tag = el.tagName.toLowerCase();
 
-      if (tag === "br") {
+      if (tag === "table") {
+        pushTableBlock(el as HTMLTableElement);
+      } else if (tag === "br") {
         blocks.push({ type: "paragraph", text: "", align: "left" });
       } else if (tag === "h1") {
         pushElementBlock(el, "heading1");
@@ -261,7 +377,7 @@ function domToContractBlocks(root: HTMLElement): ContractBlock[] {
         pushElementBlock(el, "listItem");
       } else if (tag === "p" || tag === "div" || tag === "blockquote") {
         const hasBlockChild = Array.from(el.children).some((c) =>
-          ["p", "div", "h1", "h2", "h3", "ul", "ol"].includes(c.tagName.toLowerCase())
+          ["p", "div", "h1", "h2", "h3", "ul", "ol", "table"].includes(c.tagName.toLowerCase())
         );
         if (hasBlockChild) {
           walk(el);
@@ -276,8 +392,12 @@ function domToContractBlocks(root: HTMLElement): ContractBlock[] {
 
   walk(root);
 
-  // Strip ghost trailing empty blocks so empty end-of-editor placeholders don't add blank PDF pages
-  while (blocks.length > 0 && blocks[blocks.length - 1].text === "") {
+  // Strip ghost trailing empty blocks (never strip table blocks)
+  while (
+    blocks.length > 0 &&
+    blocks[blocks.length - 1].type !== "table" &&
+    blocks[blocks.length - 1].text === ""
+  ) {
     blocks.pop();
   }
   return blocks;
@@ -298,6 +418,18 @@ export const ContractWysiwygEditor: React.FC<ContractWysiwygEditorProps> = ({
 }) => {
   const editorRef = useRef<HTMLDivElement | null>(null);
   const savedRangeRef = useRef<Range | null>(null);
+  const activeCellRef = useRef<HTMLTableCellElement | null>(null);
+  const tableMenuRef = useRef<HTMLDivElement | null>(null);
+
+  const [showTableMenu, setShowTableMenu] = useState(false);
+  const [newTableRows, setNewTableRows] = useState(2);
+  const [newTableCols, setNewTableCols] = useState(2);
+  const [newTableBordered, setNewTableBordered] = useState(true);
+  const [activeTableInfo, setActiveTableInfo] = useState<{
+    rows: number;
+    cols: number;
+    bordered: boolean;
+  } | null>(null);
 
   const currentPersonType: ContractPersonType =
     signerPersonTypes[activeSignerSlot] || "fizica";
@@ -330,7 +462,21 @@ export const ContractWysiwygEditor: React.FC<ContractWysiwygEditorProps> = ({
   useEffect(() => {
     if (!editorRef.current) return;
     editorRef.current.innerHTML = blocksToEditorHtml(blocks);
+    activeCellRef.current = null;
+    setActiveTableInfo(null);
   }, [syncKey]);
+
+  // Close insert-table popover on outside click
+  useEffect(() => {
+    if (!showTableMenu) return;
+    const onDocMouseDown = (e: MouseEvent) => {
+      if (tableMenuRef.current && !tableMenuRef.current.contains(e.target as Node)) {
+        setShowTableMenu(false);
+      }
+    };
+    document.addEventListener("mousedown", onDocMouseDown);
+    return () => document.removeEventListener("mousedown", onDocMouseDown);
+  }, [showTableMenu]);
 
   // Ensure Enter always creates clean <p> elements instead of inconsistent <div>/<br>
   useEffect(() => {
@@ -347,12 +493,61 @@ export const ContractWysiwygEditor: React.FC<ContractWysiwygEditorProps> = ({
     onChangeBlocks(next);
   };
 
+  const findAncestorCell = (node: Node | null): HTMLTableCellElement | null => {
+    if (!node || !editorRef.current) return null;
+    let curr: Node | null = node.nodeType === Node.ELEMENT_NODE ? node : node.parentNode;
+    while (curr && curr !== editorRef.current) {
+      if (curr.nodeType === Node.ELEMENT_NODE) {
+        const tag = (curr as HTMLElement).tagName.toLowerCase();
+        if (tag === "td" || tag === "th") {
+          return curr as HTMLTableCellElement;
+        }
+      }
+      curr = curr.parentNode;
+    }
+    return null;
+  };
+
+  const syncActiveTableInfoFromCell = (cell: HTMLTableCellElement | null) => {
+    activeCellRef.current = cell;
+    if (!cell) {
+      setActiveTableInfo(null);
+      return;
+    }
+    const table = cell.closest("table");
+    if (!table || !editorRef.current?.contains(table)) {
+      activeCellRef.current = null;
+      setActiveTableInfo(null);
+      return;
+    }
+    const rowCount = table.rows.length;
+    const colCount = table.rows[0]?.cells.length || 0;
+    const bordered = table.getAttribute("data-bordered") !== "false";
+    setActiveTableInfo({ rows: rowCount, cols: colCount, bordered });
+  };
+
+  const focusCell = (cell: HTMLTableCellElement) => {
+    if (!editorRef.current) return;
+    editorRef.current.focus();
+    const range = document.createRange();
+    range.selectNodeContents(cell);
+    range.collapse(true);
+    const sel = window.getSelection();
+    if (sel) {
+      sel.removeAllRanges();
+      sel.addRange(range);
+    }
+    savedRangeRef.current = range.cloneRange();
+    syncActiveTableInfoFromCell(cell);
+  };
+
   const saveSelection = () => {
     const sel = window.getSelection();
     if (!sel || sel.rangeCount === 0 || !editorRef.current) return;
     const range = sel.getRangeAt(0);
     if (editorRef.current.contains(range.commonAncestorContainer)) {
       savedRangeRef.current = range.cloneRange();
+      syncActiveTableInfoFromCell(findAncestorCell(range.startContainer));
     }
   };
 
@@ -375,6 +570,174 @@ export const ContractWysiwygEditor: React.FC<ContractWysiwygEditorProps> = ({
     emitBlocksFromEditor();
   };
 
+  const handleInsertTable = () => {
+    if (!editorRef.current) return;
+    const rows = Math.max(1, Math.min(20, newTableRows));
+    const cols = Math.max(1, Math.min(8, newTableCols));
+
+    const table = document.createElement("table");
+    table.setAttribute("data-bordered", newTableBordered ? "true" : "false");
+    const tbody = document.createElement("tbody");
+    let firstCell: HTMLTableCellElement | null = null;
+
+    for (let r = 0; r < rows; r++) {
+      const tr = document.createElement("tr");
+      for (let c = 0; c < cols; c++) {
+        const td = document.createElement("td");
+        td.innerHTML = "<br>";
+        if (!firstCell) firstCell = td;
+        tr.appendChild(td);
+      }
+      tbody.appendChild(tr);
+    }
+    table.appendChild(tbody);
+
+    const trailingP = document.createElement("p");
+    trailingP.innerHTML = "<br>";
+
+    // Insert cleanly at top-level block boundary right after the current cursor block
+    const range = savedRangeRef.current;
+    let anchorBlock: ChildNode | null = null;
+    if (range && editorRef.current.contains(range.startContainer)) {
+      let node: Node | null = range.startContainer;
+      while (node && node.parentNode !== editorRef.current) {
+        node = node.parentNode;
+      }
+      if (node && node.parentNode === editorRef.current) {
+        anchorBlock = node as ChildNode;
+      }
+    }
+
+    if (anchorBlock && anchorBlock.nextSibling) {
+      editorRef.current.insertBefore(table, anchorBlock.nextSibling);
+      editorRef.current.insertBefore(trailingP, table.nextSibling);
+    } else {
+      editorRef.current.appendChild(table);
+      editorRef.current.appendChild(trailingP);
+    }
+
+    setShowTableMenu(false);
+    if (firstCell) {
+      focusCell(firstCell);
+    }
+    emitBlocksFromEditor();
+  };
+
+  const getActiveTableContext = () => {
+    const cell = activeCellRef.current;
+    if (!cell || !editorRef.current?.contains(cell)) return null;
+    const row = cell.closest("tr") as HTMLTableRowElement | null;
+    const table = cell.closest("table") as HTMLTableElement | null;
+    if (!row || !table || !editorRef.current.contains(table)) return null;
+    const rowIndex = Array.from(table.rows).indexOf(row);
+    const colIndex = Array.from(row.cells).indexOf(cell);
+    return { cell, row, table, rowIndex, colIndex };
+  };
+
+  const handleAddTableRow = () => {
+    const ctx = getActiveTableContext();
+    if (!ctx || ctx.table.rows.length >= 20) return;
+    const colCount = Math.max(1, ctx.table.rows[0]?.cells.length || ctx.row.cells.length);
+    const newRow = ctx.table.insertRow(ctx.rowIndex + 1);
+    for (let c = 0; c < colCount; c++) {
+      const td = newRow.insertCell(c);
+      td.innerHTML = "<br>";
+    }
+    const targetCell = newRow.cells[Math.min(ctx.colIndex, colCount - 1)] || newRow.cells[0];
+    if (targetCell) focusCell(targetCell);
+    emitBlocksFromEditor();
+  };
+
+  const handleRemoveTableRow = () => {
+    const ctx = getActiveTableContext();
+    if (!ctx) return;
+    if (ctx.table.rows.length <= 1) {
+      ctx.table.remove();
+      syncActiveTableInfoFromCell(null);
+      emitBlocksFromEditor();
+      return;
+    }
+    ctx.table.deleteRow(ctx.rowIndex);
+    const nextRow = ctx.table.rows[Math.min(ctx.rowIndex, ctx.table.rows.length - 1)];
+    const nextCell = nextRow?.cells[Math.min(ctx.colIndex, nextRow.cells.length - 1)] || null;
+    if (nextCell) focusCell(nextCell);
+    else syncActiveTableInfoFromCell(null);
+    emitBlocksFromEditor();
+  };
+
+  const handleAddTableColumn = () => {
+    const ctx = getActiveTableContext();
+    if (!ctx) return;
+    const currentCols = ctx.table.rows[0]?.cells.length || 1;
+    if (currentCols >= 8) return;
+    const insertAt = ctx.colIndex + 1;
+    let targetCell: HTMLTableCellElement | null = null;
+    Array.from(ctx.table.rows).forEach((tr, rIdx) => {
+      const td = tr.insertCell(Math.min(insertAt, tr.cells.length));
+      td.innerHTML = "<br>";
+      if (rIdx === ctx.rowIndex) targetCell = td;
+    });
+    if (targetCell) focusCell(targetCell);
+    emitBlocksFromEditor();
+  };
+
+  const handleRemoveTableColumn = () => {
+    const ctx = getActiveTableContext();
+    if (!ctx) return;
+    const currentCols = ctx.table.rows[0]?.cells.length || 1;
+    if (currentCols <= 1) {
+      ctx.table.remove();
+      syncActiveTableInfoFromCell(null);
+      emitBlocksFromEditor();
+      return;
+    }
+    Array.from(ctx.table.rows).forEach((tr) => {
+      if (ctx.colIndex < tr.cells.length) {
+        tr.deleteCell(ctx.colIndex);
+      }
+    });
+    const nextRow = ctx.table.rows[ctx.rowIndex];
+    const nextCell =
+      nextRow?.cells[Math.min(ctx.colIndex, Math.max(0, nextRow.cells.length - 1))] || null;
+    if (nextCell) focusCell(nextCell);
+    else syncActiveTableInfoFromCell(null);
+    emitBlocksFromEditor();
+  };
+
+  const handleToggleTableBorders = () => {
+    const ctx = getActiveTableContext();
+    if (!ctx) return;
+    const nextBordered = ctx.table.getAttribute("data-bordered") === "false";
+    ctx.table.setAttribute("data-bordered", nextBordered ? "true" : "false");
+    syncActiveTableInfoFromCell(ctx.cell);
+    emitBlocksFromEditor();
+  };
+
+  const handleDeleteTable = () => {
+    const ctx = getActiveTableContext();
+    if (!ctx) return;
+    ctx.table.remove();
+    syncActiveTableInfoFromCell(null);
+    emitBlocksFromEditor();
+  };
+
+  const handleEditorKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === "Tab") {
+      const ctx = getActiveTableContext();
+      if (ctx) {
+        e.preventDefault();
+        const allCells = Array.from(ctx.table.querySelectorAll("td, th")) as HTMLTableCellElement[];
+        const idx = allCells.indexOf(ctx.cell);
+        if (idx >= 0) {
+          const nextIdx = e.shiftKey ? idx - 1 : idx + 1;
+          if (nextIdx >= 0 && nextIdx < allCells.length) {
+            focusCell(allCells[nextIdx]);
+          }
+        }
+      }
+    }
+  };
+
   const handlePaste = (e: React.ClipboardEvent<HTMLDivElement>) => {
     e.preventDefault();
     const raw = e.clipboardData.getData("text/plain") || "";
@@ -382,8 +745,8 @@ export const ContractWysiwygEditor: React.FC<ContractWysiwygEditorProps> = ({
     if (!clean) return;
 
     const lines = clean.split("\n");
-    if (lines.length === 1) {
-      document.execCommand("insertText", false, lines[0]);
+    if (lines.length === 1 || activeCellRef.current) {
+      document.execCommand("insertText", false, clean);
     } else {
       const html = lines
         .map((line) => (line ? `<p>${escapeHtml(line)}</p>` : "<p><br></p>"))
@@ -532,6 +895,191 @@ export const ContractWysiwygEditor: React.FC<ContractWysiwygEditorProps> = ({
         >
           <ListOrdered size={13} />
         </button>
+
+        <span className="w-px h-4 bg-gray-200 mx-1" />
+
+        {/* Insert Table Dropdown */}
+        <div ref={tableMenuRef} className="relative">
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => setShowTableMenu((v) => !v)}
+            title="Inserează tabel"
+            className={`${toolbarBtnClass} ${
+              showTableMenu ? "bg-gray-200/80 text-[#051D35]" : ""
+            }`}
+          >
+            <Table2 size={13} />
+            <span>Tabel</span>
+            <ChevronDown size={11} className="text-gray-400" />
+          </button>
+
+          {showTableMenu && (
+            <div className="absolute left-0 top-full mt-1.5 z-40 w-64 rounded-lg border border-gray-200 bg-white shadow-lg p-3 space-y-3">
+              <div className="text-[11px] font-semibold text-[#051D35]">Inserează tabel</div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="space-y-1">
+                  <span className="block text-[10px] font-medium text-gray-500">Rânduri</span>
+                  <div className="flex items-center justify-between h-7 rounded-md border border-gray-200 bg-gray-50 px-1">
+                    <button
+                      type="button"
+                      onClick={() => setNewTableRows((r) => Math.max(1, r - 1))}
+                      disabled={newTableRows <= 1}
+                      className="w-5 h-5 rounded flex items-center justify-center text-gray-600 hover:bg-gray-200 disabled:opacity-40 cursor-pointer"
+                    >
+                      <Minus size={11} />
+                    </button>
+                    <span className="text-xs font-semibold text-gray-900 tabular-nums">
+                      {newTableRows}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setNewTableRows((r) => Math.min(20, r + 1))}
+                      disabled={newTableRows >= 20}
+                      className="w-5 h-5 rounded flex items-center justify-center text-gray-600 hover:bg-gray-200 disabled:opacity-40 cursor-pointer"
+                    >
+                      <Plus size={11} />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <span className="block text-[10px] font-medium text-gray-500">Coloane</span>
+                  <div className="flex items-center justify-between h-7 rounded-md border border-gray-200 bg-gray-50 px-1">
+                    <button
+                      type="button"
+                      onClick={() => setNewTableCols((c) => Math.max(1, c - 1))}
+                      disabled={newTableCols <= 1}
+                      className="w-5 h-5 rounded flex items-center justify-center text-gray-600 hover:bg-gray-200 disabled:opacity-40 cursor-pointer"
+                    >
+                      <Minus size={11} />
+                    </button>
+                    <span className="text-xs font-semibold text-gray-900 tabular-nums">
+                      {newTableCols}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setNewTableCols((c) => Math.min(8, c + 1))}
+                      disabled={newTableCols >= 8}
+                      className="w-5 h-5 rounded flex items-center justify-center text-gray-600 hover:bg-gray-200 disabled:opacity-40 cursor-pointer"
+                    >
+                      <Plus size={11} />
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <span className="block text-[10px] font-medium text-gray-500">Borduri tabel</span>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setNewTableBordered(true)}
+                    className={`h-7 rounded-md text-[11px] font-medium border transition-colors cursor-pointer ${
+                      newTableBordered
+                        ? "bg-[#051D35] text-white border-[#051D35]"
+                        : "bg-white text-gray-700 border-gray-200 hover:bg-gray-50"
+                    }`}
+                  >
+                    Cu borduri
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setNewTableBordered(false)}
+                    className={`h-7 rounded-md text-[11px] font-medium border transition-colors cursor-pointer ${
+                      !newTableBordered
+                        ? "bg-[#051D35] text-white border-[#051D35]"
+                        : "bg-white text-gray-700 border-gray-200 hover:bg-gray-50"
+                    }`}
+                  >
+                    Fără borduri
+                  </button>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={handleInsertTable}
+                className="w-full h-8 rounded-md bg-[#051D35] hover:bg-[#0a2b4a] text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <Plus size={13} className="text-[#BE9662]" />
+                <span>Inserează tabel</span>
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Contextual Controls when cursor is inside a Table */}
+        {activeTableInfo && (
+          <>
+            <span className="w-px h-4 bg-gray-200 mx-1" />
+            <div className="flex flex-wrap items-center gap-1 px-1.5 py-0.5 rounded-md bg-[#051D35]/5 border border-[#051D35]/15">
+              <span className="text-[10px] font-semibold text-[#051D35] px-1 tabular-nums">
+                {activeTableInfo.rows}×{activeTableInfo.cols}
+              </span>
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={handleAddTableRow}
+                disabled={activeTableInfo.rows >= 20}
+                title="Adaugă rând"
+                className="h-6 px-1.5 rounded text-[10px] font-semibold text-[#051D35] hover:bg-white disabled:opacity-40 transition-colors cursor-pointer"
+              >
+                + Rând
+              </button>
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={handleRemoveTableRow}
+                title="Elimină rândul curent"
+                className="h-6 px-1.5 rounded text-[10px] font-semibold text-gray-600 hover:text-red-600 hover:bg-white transition-colors cursor-pointer"
+              >
+                − Rând
+              </button>
+              <span className="w-px h-3.5 bg-gray-300/80" />
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={handleAddTableColumn}
+                disabled={activeTableInfo.cols >= 8}
+                title="Adaugă coloană"
+                className="h-6 px-1.5 rounded text-[10px] font-semibold text-[#051D35] hover:bg-white disabled:opacity-40 transition-colors cursor-pointer"
+              >
+                + Col
+              </button>
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={handleRemoveTableColumn}
+                title="Elimină coloana curentă"
+                className="h-6 px-1.5 rounded text-[10px] font-semibold text-gray-600 hover:text-red-600 hover:bg-white transition-colors cursor-pointer"
+              >
+                − Col
+              </button>
+              <span className="w-px h-3.5 bg-gray-300/80" />
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={handleToggleTableBorders}
+                title="Comută bordurile tabelului"
+                className="h-6 px-1.5 rounded text-[10px] font-semibold text-[#8B6B3F] hover:bg-white transition-colors cursor-pointer"
+              >
+                {activeTableInfo.bordered ? "Cu borduri" : "Fără borduri"}
+              </button>
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={handleDeleteTable}
+                title="Șterge tabelul"
+                className="h-6 w-6 rounded flex items-center justify-center text-gray-500 hover:text-red-600 hover:bg-white transition-colors cursor-pointer"
+              >
+                <Trash2 size={11} />
+              </button>
+            </div>
+          </>
+        )}
 
         <span className="w-px h-4 bg-gray-200 mx-1" />
 
@@ -703,18 +1251,20 @@ export const ContractWysiwygEditor: React.FC<ContractWysiwygEditorProps> = ({
               }
             }}
             onPaste={handlePaste}
+            onKeyDown={handleEditorKeyDown}
             onInput={() => {
               saveSelection();
               emitBlocksFromEditor();
             }}
             onKeyUp={saveSelection}
             onMouseUp={saveSelection}
+            onClick={saveSelection}
             onBlur={() => {
               saveSelection();
               emitBlocksFromEditor();
             }}
             data-placeholder="Scrie sau editează textul contractului aici..."
-            className="outline-none font-sans text-[13.333px] leading-[18.667px] text-[#181C24] break-words [&_p]:m-0 [&_p]:p-0 [&_p]:min-h-[18.667px] [&_div]:m-0 [&_div]:p-0 [&_div]:min-h-[18.667px] [&_h1]:m-0 [&_h1]:p-0 [&_h1]:text-[18.667px] [&_h1]:leading-[26.133px] [&_h1]:font-bold [&_h1]:text-[#051D35] [&_h2]:m-0 [&_h2]:p-0 [&_h2]:text-[15.333px] [&_h2]:leading-[21.467px] [&_h2]:font-bold [&_h2]:text-[#051D35] [&_ul]:m-0 [&_ul]:p-0 [&_ul]:list-disc [&_ul]:pl-[19px] [&_ol]:m-0 [&_ol]:p-0 [&_ol]:list-decimal [&_ol]:pl-[19px] [&_li]:m-0 [&_li]:p-0 [&_li]:leading-[18.667px] empty:before:content-[attr(data-placeholder)] empty:before:text-gray-300"
+            className="outline-none font-sans text-[13.333px] leading-[18.667px] text-[#181C24] break-words [&_p]:m-0 [&_p]:p-0 [&_p]:min-h-[18.667px] [&_div]:m-0 [&_div]:p-0 [&_div]:min-h-[18.667px] [&_h1]:m-0 [&_h1]:p-0 [&_h1]:text-[18.667px] [&_h1]:leading-[26.133px] [&_h1]:font-bold [&_h1]:text-[#051D35] [&_h2]:m-0 [&_h2]:p-0 [&_h2]:text-[15.333px] [&_h2]:leading-[21.467px] [&_h2]:font-bold [&_h2]:text-[#051D35] [&_ul]:m-0 [&_ul]:p-0 [&_ul]:list-disc [&_ul]:pl-[19px] [&_ol]:m-0 [&_ol]:p-0 [&_ol]:list-decimal [&_ol]:pl-[19px] [&_li]:m-0 [&_li]:p-0 [&_li]:leading-[18.667px] [&_table]:w-full [&_table]:table-fixed [&_table]:border-collapse [&_table]:my-1.5 [&_td]:align-top [&_td]:px-2 [&_td]:py-1.5 [&_td]:min-h-[26px] [&_td]:break-words [&_table[data-bordered='true']_td]:border [&_table[data-bordered='true']_td]:border-slate-300 [&_table[data-bordered='false']_td]:border [&_table[data-bordered='false']_td]:border-dashed [&_table[data-bordered='false']_td]:border-slate-200/90 empty:before:content-[attr(data-placeholder)] empty:before:text-gray-300"
           />
         </div>
       </div>

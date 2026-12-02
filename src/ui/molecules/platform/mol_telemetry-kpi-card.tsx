@@ -19,7 +19,7 @@ const VALUE_TONE_CLASSES: Record<NonNullable<TelemetryKpiCardProps["tone"]>, str
  * Single-elevation telemetry KPI card with JetBrains Mono tabular numerals
  * and an unboxed provenance metadata footer (`Core API · Measured`, etc.).
  */
-export const MolTelemetryKpiCard: React.FC<TelemetryKpiCardProps> = ({
+export const MolTelemetryKpiCard: React.FC<TelemetryKpiCardProps> = React.memo(({
   label,
   value,
   subtext,
@@ -27,27 +27,29 @@ export const MolTelemetryKpiCard: React.FC<TelemetryKpiCardProps> = ({
   tone = "default",
 }) => {
   return (
-    <div className="bg-white border border-slate-200 rounded-lg p-4 flex flex-col justify-between min-h-[112px]">
-      <div className="flex items-start justify-between gap-2">
-        <span className="text-[11px] font-medium uppercase tracking-wider text-slate-500">
+    <div className="bg-white rounded-xl border border-gray-200 hover:border-[#BE9662]/50 hover:shadow-md transition-all group flex flex-col overflow-hidden shadow-xs">
+      <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-2">
+        <span className="font-title text-[12px] font-normal text-gray-900 truncate">
           {label}
         </span>
       </div>
 
-      <div className="mt-2">
-        <p className={`text-2xl font-medium font-mono tabular-nums tracking-tight ${VALUE_TONE_CLASSES[tone]}`}>
+      <div className="p-4 flex-1 flex flex-col justify-center bg-white">
+        <p className={`text-2xl font-semibold tabular-nums tracking-tight ${VALUE_TONE_CLASSES[tone]}`}>
           {value}
         </p>
         {subtext && (
-          <p className="text-xs text-slate-500 mt-1 font-mono tabular-nums truncate" title={subtext}>
+          <p className="text-[11px] text-gray-500 mt-1 tabular-nums truncate" title={subtext}>
             {subtext}
           </p>
         )}
       </div>
 
-      <div className="mt-3 pt-2 border-t border-slate-100 text-[11px] text-slate-400 font-normal">
+      <div className="px-4 py-2 bg-gray-50/70 border-t border-gray-100 text-[11px] text-gray-500 font-normal truncate">
         {provenanceLabel}
       </div>
     </div>
   );
-};
+});
+
+MolTelemetryKpiCard.displayName = "MolTelemetryKpiCard";

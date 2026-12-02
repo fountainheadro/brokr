@@ -7,11 +7,16 @@ export interface StaffMember {
   id?: string;
   staffId?: string; // S1, S2, S1026...
   personalId?: string; // Legacy alias
+  userId?: string; // Linked Firebase UID when bound to agency membership
   name: string;
+  firstName?: string;
+  lastName?: string;
   role: string;
   phone: string;
   email?: string;
   status: StaffStatus;
+  startDate?: string;
+  endDate?: string;
   zone?: string;
   notes?: string;
   createdAt?: any;

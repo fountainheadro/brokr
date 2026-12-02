@@ -1040,7 +1040,6 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
   const isApartament = state.buildingType === "Apartament";
   const isCasaVila = state.buildingType === "Casa/Vila";
   const isTeren = state.buildingType === "Teren";
-  const isComercial = state.buildingType === "Spatiu Comercial";
 
   const personAccordionTitle = isPropertyMode
     ? isCumparator

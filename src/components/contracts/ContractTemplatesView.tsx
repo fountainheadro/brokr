@@ -28,6 +28,7 @@ import {
   printPdfFromBase64,
 } from "../../services/contractsService";
 import {
+  detectTemplatePersonsConfig,
   getRequiredSignerSlotsFromTemplate,
   getTemplateDynamicFields,
   SIGNER_SLOT_COLORS,
@@ -189,16 +190,17 @@ export const ContractTemplatesView: React.FC<ContractTemplatesViewProps> = ({
 
   // Dedicated Template Detail / Preview Page
   if (selectedDetailTemplate) {
-    const detailSlots = getRequiredSignerSlotsFromTemplate(
-      selectedDetailTemplate.blocks || [],
-      selectedDetailTemplate.signatureFields
-    );
+    const detectedDetail = detectTemplatePersonsConfig(selectedDetailTemplate);
+    const detailSlots = detectedDetail.enabledSigners;
     const fieldBySlot = new Map(
       (selectedDetailTemplate.signatureFields || []).map((f) => [f.signerIndex, f])
     );
     const uniqueSigners = detailSlots.map((signerIndex) => ({
       signerIndex,
-      label: fieldBySlot.get(signerIndex)?.label || `Persoana ${signerIndex}`,
+      label:
+        detectedDetail.signerLabels[signerIndex] ||
+        fieldBySlot.get(signerIndex)?.label ||
+        `Persoana ${signerIndex}`,
       pageNumber: fieldBySlot.get(signerIndex)?.pageNumber,
     }));
     const detailDynamicFields = getTemplateDynamicFields(selectedDetailTemplate);

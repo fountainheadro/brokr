@@ -12,12 +12,15 @@ import { TenantResolutionService } from "../../src/core/tenancy/svc_tenant-resol
 import { createErrorResponse, createSuccessResponse } from "../../src/core/api/api_response";
 import { AppError } from "../../src/core/errors/app_error";
 import { logger } from "../../src/core/logger/logger";
-import {
-  buildContractPdf,
-  formatSignerNameWithId,
-  parseDocxBufferToBlocks,
-  type PdfAuditSignerEntry,
-} from "./pdfBuilder";
+import type { PdfAuditSignerEntry } from "./pdfBuilder";
+
+let _pdfBuilderPromise: Promise<typeof import("./pdfBuilder")> | null = null;
+function loadPdfBuilder() {
+  if (!_pdfBuilderPromise) {
+    _pdfBuilderPromise = import("./pdfBuilder");
+  }
+  return _pdfBuilderPromise;
+}
 import {
   applyBracketPlaceholders,
   deriveSignerNameFromFieldValues,
@@ -402,6 +405,8 @@ function getPublicSigningRestUrl(token: string): string {
 }
 
 async function readPublicSigningSession(token: string): Promise<PublicSigningSession | null> {
+  const localCached = localSessionMap.get(token) || null;
+
   // 1. Direct Firestore REST single-doc GET (with request bearer token if authenticated, or public rule access)
   try {
     const reqAuth = PersistentStoreService.getRequestAuth();
@@ -415,6 +420,10 @@ async function readPublicSigningSession(token: string): Promise<PublicSigningSes
     const resp = await axios.get(getPublicSigningRestUrl(token), { headers, timeout: 6000 });
     const decoded = decodeFirestoreDoc(resp.data) as PublicSigningSession | null;
     if (decoded && decoded.token === token) {
+      // NEVER downgrade a locally known signed session back to pending if Firestore lagged or rejected an unauth PATCH
+      if (localCached?.status === "signed" && decoded.status !== "signed") {
+        return localCached;
+      }
       localSessionMap.set(token, decoded);
       saveLocalSessionCache();
       return decoded;
@@ -423,8 +432,25 @@ async function readPublicSigningSession(token: string): Promise<PublicSigningSes
     // Fallback to local mirror cache
   }
 
-  return localSessionMap.get(token) || null;
+  return localCached;
 }
+
+const PUBLIC_SIGN_PATCH_KEYS: ReadonlyArray<keyof PublicSigningSession> = [
+  "status",
+  "acceptedTerms",
+  "signatureDataUrl",
+  "signedAt",
+  "signedAtUtc",
+  "ipAddress",
+  "userAgent",
+  "documentHash",
+  "shortHash",
+  "allSignersSummary",
+  "submittedFieldValues",
+  "signerName",
+  "contactDisplayId",
+  "updatedAt",
+];
 
 async function writePublicSigningSession(
   token: string,
@@ -434,28 +460,36 @@ async function writePublicSigningSession(
   localSessionMap.set(token, session);
   saveLocalSessionCache();
 
-  // 1. If authenticated / ADC is available, use PersistentStoreService.setAsync directly
-  if (PersistentStoreService.isRemoteFirestoreConfigured()) {
+  // 1. Authenticated create / auth_update (or server ADC): write full document via PersistentStoreService
+  if (mode !== "public_sign" && PersistentStoreService.isRemoteFirestoreConfigured()) {
     try {
       await PersistentStoreService.setAsync("public_contract_signings", token, session as any);
       return;
     } catch {
-      // Fallback to REST if public_sign
+      // Fall through
     }
   }
 
-  // 2. Unauthenticated public_sign transition: PATCH public_contract_signings/{token} directly via Firestore REST
+  // 2. Unauthenticated public_sign transition: PATCH ONLY the allowed transition fields via explicit updateMask
+  // so immutable fields (renderedBlocks, signatureFields, pageCount, etc.) remain untouched in Firestore rules.
   if (mode === "public_sign") {
     try {
       const fields: Record<string, any> = {};
-      for (const [k, v] of Object.entries(session)) {
-        if (v !== undefined) {
-          fields[k] = encodeFirestoreValue(v);
+      const fieldPaths: string[] = [];
+      for (const key of PUBLIC_SIGN_PATCH_KEYS) {
+        const val = session[key];
+        if (val !== undefined) {
+          fields[key] = encodeFirestoreValue(val);
+          fieldPaths.push(String(key));
         }
       }
-      await axios.patch(getPublicSigningRestUrl(token), { fields }, { timeout: 8000 });
+      const maskQuery = fieldPaths
+        .map((fp) => `updateMask.fieldPaths=${encodeURIComponent(fp)}`)
+        .join("&");
+      const patchUrl = `${getPublicSigningRestUrl(token)}?${maskQuery}`;
+      await axios.patch(patchUrl, { fields }, { timeout: 8000 });
     } catch (err: any) {
-      // Local mirror cache still holds the signed session so flow never breaks even if offline
+      // Local mirror cache still holds the signed session so authenticated sync-statuses reconciles immediately
       console.warn(
         "[Contracts] Direct Firestore REST patch for public_contract_signings failed:",
         err?.response?.data?.error?.message || err?.message
@@ -485,30 +519,65 @@ function validateSignatureFieldArray(raw: unknown): ContractSignatureField[] {
   return out;
 }
 
+function sanitizeRunsArray(raw: unknown): ContractBlockRun[] | undefined {
+  if (!Array.isArray(raw) || raw.length === 0) return undefined;
+  const runs = raw
+    .slice(0, 600)
+    .filter((r: any) => r && typeof r === "object")
+    .map((r: any) => ({
+      text: String(r.text || "").slice(0, 24000),
+      ...(r.bold ? { bold: true } : {}),
+      ...(r.italic ? { italic: true } : {}),
+      ...(r.underline ? { underline: true } : {}),
+    }));
+  return runs.length > 0 ? runs : undefined;
+}
+
 function validateBlocksArray(raw: unknown): ContractBlock[] {
   if (!Array.isArray(raw)) return [];
-  const allowedTypes = new Set(["heading1", "heading2", "paragraph", "listItem"]);
+  const allowedTypes = new Set(["heading1", "heading2", "paragraph", "listItem", "table"]);
   return raw
     .slice(0, 1200)
     .filter((b) => b && typeof b === "object")
     .map((b: any) => {
-      let runs: ContractBlockRun[] | undefined;
-      if (Array.isArray(b.runs) && b.runs.length > 0) {
-        runs = b.runs
-          .slice(0, 200)
-          .filter((r: any) => r && typeof r === "object")
-          .map((r: any) => ({
-            text: String(r.text || "").slice(0, 4000),
-            ...(r.bold ? { bold: true } : {}),
-            ...(r.italic ? { italic: true } : {}),
-            ...(r.underline ? { underline: true } : {}),
-          }));
+      if (b.type === "table" && b.tableData && Array.isArray(b.tableData.rows)) {
+        const rows = b.tableData.rows
+          .slice(0, 60)
+          .filter((row: any) => row && typeof row === "object" && Array.isArray(row.cells))
+          .map((row: any) => ({
+            cells: row.cells.slice(0, 10).map((cell: any) => {
+              const cellRuns = sanitizeRunsArray(cell?.runs);
+              return {
+                text: String(cell?.text || "").slice(0, 24000),
+                align: cell?.align === "center" || cell?.align === "right" ? cell.align : ("left" as const),
+                ...(cellRuns ? { runs: cellRuns } : {}),
+              };
+            }),
+          }))
+          .filter((row: { cells: any[] }) => row.cells.length > 0);
+
+        const combinedText = rows
+          .map((r: { cells: Array<{ text: string }> }) => r.cells.map((c) => c.text).join(" | "))
+          .join("\n")
+          .slice(0, 60000);
+
+        return {
+          type: "table" as const,
+          text: combinedText,
+          align: "left" as const,
+          tableData: {
+            bordered: Boolean(b.tableData.bordered),
+            rows,
+          },
+        };
       }
+
+      const runs = sanitizeRunsArray(b.runs);
       return {
-        type: allowedTypes.has(b.type) ? b.type : "paragraph",
+        type: allowedTypes.has(b.type) && b.type !== "table" ? b.type : "paragraph",
         text: String(b.text || "").slice(0, 12000),
         align: b.align === "center" || b.align === "right" ? b.align : "left",
-        ...(runs && runs.length > 0 ? { runs } : {}),
+        ...(runs ? { runs } : {}),
       };
     });
 }
@@ -584,6 +653,7 @@ contractsAuthRouter.post("/parse-docx", async (req: Request, res: Response) => {
 
     const cleanB64 = fileBase64.replace(/^data:[^;]+;base64,/, "");
     const buffer = Buffer.from(cleanB64, "base64");
+    const { parseDocxBufferToBlocks, buildContractPdf } = await loadPdfBuilder();
     const blocks = await parseDocxBufferToBlocks(buffer);
     const detectedVariables = extractVariablesFromBlocks(blocks);
 
@@ -688,6 +758,7 @@ contractsAuthRouter.post("/render-pdf", async (req: Request, res: Response) => {
 
     const shouldRenderAnnex = includeAuditAnnex && (auditSigners.some((s) => s.status === "signed") || Boolean(creatorAudit));
 
+    const { buildContractPdf } = await loadPdfBuilder();
     const pdf = await buildContractPdf({
       title,
       documentType,
@@ -913,6 +984,29 @@ contractsAuthRouter.post("/register-sessions", async (req: Request, res: Respons
 // Coalesce concurrent status sync calls per tenant (e.g. StrictMode double-mount or multiple tabs)
 const inFlightSyncByTenant = new Map<string, Promise<{ syncedCount: number; updatedIds: string[]; skipped?: boolean }>>();
 
+const tenantSignatureVersion = new Map<string, number>();
+
+function bumpTenantSignatureVersion(tenantId: string): number {
+  const next = (tenantSignatureVersion.get(tenantId) || 0) + 1;
+  tenantSignatureVersion.set(tenantId, next);
+  return next;
+}
+
+/**
+ * GET /api/contracts/live-version
+ * Zero-Firestore-read in-memory version counter incremented immediately on every public signature
+ * for the authenticated tenant, enabling instant CRM status synchronization.
+ */
+contractsAuthRouter.get("/live-version", (req: Request, res: Response) => {
+  const tenantId = req.tenantContext!.tenantId;
+  res.setHeader("Cache-Control", "no-store");
+  res.json(
+    createSuccessResponse({
+      version: tenantSignatureVersion.get(tenantId) || 0,
+    })
+  );
+});
+
 /**
  * POST /api/contracts/sync-statuses
  * Reconciles public signing sessions back into the tenant's generated_contracts records.
@@ -943,7 +1037,12 @@ contractsAuthRouter.post("/sync-statuses", async (req: Request, res: Response) =
     }
   }
 
-  const runSync = async (): Promise<{ syncedCount: number; updatedIds: string[]; skipped?: boolean }> => {
+  const runSync = async (): Promise<{
+    syncedCount: number;
+    updatedIds: string[];
+    version: number;
+    skipped?: boolean;
+  }> => {
     let contracts: GeneratedContract[];
     try {
       contracts = (await CrmTenantStoreService.list(
@@ -958,7 +1057,12 @@ contractsAuthRouter.post("/sync-statuses", async (req: Request, res: Response) =
           tenantId,
           meta: { statusCode: status, message: listErr?.message },
         });
-        return { syncedCount: 0, updatedIds: [], skipped: true };
+        return {
+          syncedCount: 0,
+          updatedIds: [],
+          version: tenantSignatureVersion.get(tenantId) || 0,
+          skipped: true,
+        };
       }
       throw listErr;
     }
@@ -981,9 +1085,27 @@ contractsAuthRouter.post("/sync-statuses", async (req: Request, res: Response) =
           nextSigners.push(signer);
           continue;
         }
-        const liveSession = await readPublicSigningSession(signer.token);
+        let liveSession = await readPublicSigningSession(signer.token);
+        if (!liveSession || liveSession.status !== "signed") {
+          // Safety net: inspect localSessionMap by (contractId, tenantId, signerIndex) in case token cache differed
+          for (const cached of localSessionMap.values()) {
+            if (
+              cached.tenantId === tenantId &&
+              cached.contractId === contract.id &&
+              cached.signerIndex === signer.signerIndex &&
+              cached.status === "signed"
+            ) {
+              liveSession = cached;
+              break;
+            }
+          }
+        }
         if (liveSession && liveSession.status === "signed") {
           changed = true;
+          // Best-effort authenticated repair of public_contract_signings/{token} so Firestore stays durably synced
+          void writePublicSigningSession(signer.token, { ...liveSession, token: signer.token }, "auth_update").catch(
+            () => {}
+          );
           if (liveSession.submittedFieldValues) {
             Object.assign(mergedSubmittedValues, liveSession.submittedFieldValues);
           }
@@ -1034,8 +1156,13 @@ contractsAuthRouter.post("/sync-statuses", async (req: Request, res: Response) =
         }
       }
 
+      const computedStatus = computeContractStatusFromSigners(nextSigners);
+      if (computedStatus !== contract.status) {
+        changed = true;
+      }
+
       if (changed) {
-        const nextStatus = computeContractStatusFromSigners(nextSigners);
+        const nextStatus = computedStatus;
         const lastSigned = [...nextSigners]
           .filter((s) => s.status === "signed" && s.signedAtUtc)
           .sort((a, b) => Date.parse(b.signedAtUtc || "") - Date.parse(a.signedAtUtc || ""))[0];
@@ -1050,6 +1177,7 @@ contractsAuthRouter.post("/sync-statuses", async (req: Request, res: Response) =
         let finalShortHash = lastSigned?.shortHash || contract.shortHash;
         if (nextStatus === "Semnat") {
           try {
+            const { buildContractPdf } = await loadPdfBuilder();
             const pdf = await buildContractPdf({
               title: contract.templateName,
               documentType: contract.documentType,
@@ -1108,7 +1236,11 @@ contractsAuthRouter.post("/sync-statuses", async (req: Request, res: Response) =
       }
     }
 
-    return { syncedCount: updatedIds.length, updatedIds };
+    return {
+      syncedCount: updatedIds.length,
+      updatedIds,
+      version: tenantSignatureVersion.get(tenantId) || 0,
+    };
   };
 
   const job = runSync().finally(() => {
@@ -1253,6 +1385,7 @@ contractsPublicRouter.get("/sign/:token", async (req: Request, res: Response) =>
     const mergedSubmitted = mergeSubmittedFieldValuesForSession(session);
     const effectiveBlocks = applyBracketPlaceholders(session.renderedBlocks || [], mergedSubmitted);
 
+    const { buildContractPdf, formatSignerNameWithId } = await loadPdfBuilder();
     const pdf = await buildContractPdf({
       title: session.templateName,
       documentType: session.documentType,
@@ -1364,6 +1497,7 @@ contractsPublicRouter.post("/sign/:token/preview", async (req: Request, res: Res
     }));
     const effectiveBlocks = applyBracketPlaceholders(session.renderedBlocks || [], mergedValues);
 
+    const { buildContractPdf } = await loadPdfBuilder();
     const pdf = await buildContractPdf({
       title: session.templateName,
       documentType: session.documentType,
@@ -1511,6 +1645,7 @@ contractsPublicRouter.post("/sign/:token", async (req: Request, res: Response) =
         : s
     );
 
+    const { buildContractPdf } = await loadPdfBuilder();
     const pdf = await buildContractPdf({
       title: session.templateName,
       documentType: session.documentType,
@@ -1568,6 +1703,9 @@ contractsPublicRouter.post("/sign/:token", async (req: Request, res: Response) =
       }
     }
     saveLocalSessionCache();
+
+    // Immediately notify connected CRM clients for this tenant that a signature was recorded
+    bumpTenantSignatureVersion(session.tenantId);
 
     const overallStatus = computeContractStatusFromSigners(updatedSigners);
 
@@ -1670,6 +1808,7 @@ contractsPublicRouter.get("/sign/:token/pdf", async (req: Request, res: Response
     const mergedSubmitted = mergeSubmittedFieldValuesForSession(session);
     const effectiveBlocks = applyBracketPlaceholders(session.renderedBlocks || [], mergedSubmitted);
 
+    const { buildContractPdf } = await loadPdfBuilder();
     const pdf = await buildContractPdf({
       title: session.templateName,
       documentType: session.documentType,

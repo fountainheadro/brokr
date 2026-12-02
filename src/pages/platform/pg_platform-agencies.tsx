@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Search,
@@ -6,81 +6,100 @@ import {
   Lock,
   Unlock,
 } from "lucide-react";
+import toast from "react-hot-toast";
 import { CmpPlatformLayout } from "../../ui/platform/cmp_platform-layout";
 import { AtmPlatformBadge, PlatformTenantStatus } from "../../ui/atoms/platform/atm_platform-badge";
-import { OrgModalBase } from "../../ui/organisms/common/org_modal-base";
+import { OrgDrawerBase } from "../../ui/organisms/common/org_drawer-base";
+import { MolSubmenuTabs, type SubmenuTabItem } from "../../ui/molecules/common/mol_submenu-tabs";
 import { useAuth } from "../../core/auth/ctx_auth";
+import { apiFetchJson } from "../../lib/apiAuth";
 import { VirtualizedTbody } from "../../components/VirtualizedList";
+
+type AgencyStatusFilter = "all" | "active" | "trial" | "suspended";
+
+const STATUS_TABS: ReadonlyArray<SubmenuTabItem<AgencyStatusFilter>> = [
+  { id: "all", label: "Toate" },
+  { id: "active", label: "Active" },
+  { id: "trial", label: "Trial" },
+  { id: "suspended", label: "Suspendate" },
+];
 
 export const PgPlatformAgencies: React.FC = () => {
   const { user } = useAuth();
   const [agencies, setAgencies] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState<string>("");
-  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [statusFilter, setStatusFilter] = useState<AgencyStatusFilter>("all");
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
-  // Status mutation modal state
+  // Status mutation drawer state
   const [selectedAgency, setSelectedAgency] = useState<any | null>(null);
   const [statusAction, setStatusAction] = useState<"suspend" | "activate" | null>(null);
   const [statusReason, setStatusReason] = useState<string>("");
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
-  async function loadAgencies() {
-    if (!user) return;
-    try {
-      const token = await user.getIdToken();
-      let url = "/api/platform/agencies?";
-      if (searchQuery) url += `q=${encodeURIComponent(searchQuery)}&`;
-      if (statusFilter !== "all") url += `status=${encodeURIComponent(statusFilter)}`;
+  const loadAgencies = useCallback(
+    async (signal?: AbortSignal) => {
+      if (!user) return;
+      try {
+        const params = new URLSearchParams();
+        if (searchQuery.trim()) params.set("q", searchQuery.trim());
+        if (statusFilter !== "all") params.set("status", statusFilter);
+        const queryString = params.toString();
+        const url = queryString ? `/api/platform/agencies?${queryString}` : "/api/platform/agencies";
 
-      const res = await fetch(url, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (res.ok) {
-        const json = await res.json();
-        if (json.success) setAgencies(json.data);
+        const json = await apiFetchJson<{ success?: boolean; data?: any[] }>(url, { signal });
+        if (signal?.aborted) return;
+        if (json.success && Array.isArray(json.data)) {
+          setAgencies(json.data);
+        }
+      } catch (err: unknown) {
+        if (signal?.aborted || (err instanceof DOMException && err.name === "AbortError")) return;
+        console.error("Error loading agencies:", err);
+      } finally {
+        if (!signal?.aborted) {
+          setIsLoading(false);
+        }
       }
-    } catch (err) {
-      console.error("Error loading agencies:", err);
-    } finally {
-      setIsLoading(false);
-    }
-  }
+    },
+    [user, searchQuery, statusFilter]
+  );
 
+  // Debounce search input slightly to avoid firing a network request on every keystroke
   useEffect(() => {
-    loadAgencies();
-  }, [user, searchQuery, statusFilter]);
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      void loadAgencies(controller.signal);
+    }, searchQuery ? 200 : 0);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [loadAgencies, searchQuery]);
 
   const handleUpdateStatus = async () => {
     if (!selectedAgency || !statusAction || !user) return;
     setIsSubmitting(true);
     try {
-      const token = await user.getIdToken();
       const targetStatus: PlatformTenantStatus = statusAction === "suspend" ? "suspended" : "active";
 
-      const res = await fetch(`/api/platform/agencies/${selectedAgency.id}/status`, {
+      await apiFetchJson(`/api/platform/agencies/${selectedAgency.id}/status`, {
         method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
+        body: {
           status: targetStatus,
           reason: statusReason || `Acțiune executată din panoul Super Admin de ${user.email}`,
-        }),
+        },
       });
 
-      if (res.ok) {
-        await loadAgencies();
-        setSelectedAgency(null);
-        setStatusAction(null);
-        setStatusReason("");
-      } else {
-        const err = await res.json().catch(() => ({}));
-        alert(err?.error?.message || "Eroare la modificarea statusului agenției.");
-      }
-    } catch (err: any) {
-      alert(err?.message || "Eroare de comunicare.");
+      toast.success(
+        statusAction === "suspend" ? "Agenția a fost suspendată." : "Agenția a fost reactivată."
+      );
+      await loadAgencies();
+      setSelectedAgency(null);
+      setStatusAction(null);
+      setStatusReason("");
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Eroare la modificarea statusului agenției.");
     } finally {
       setIsSubmitting(false);
     }
@@ -90,7 +109,7 @@ export const PgPlatformAgencies: React.FC = () => {
     <CmpPlatformLayout title="Gestiune Agenții Platformă">
       <div className="space-y-4">
         {/* Filters and Search Bar */}
-        <div className="bg-white border border-gray-200 rounded-lg p-4 shadow-2xs flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+        <div className="bg-white border border-gray-200 rounded-xl px-4 py-3 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
           <div className="relative w-full sm:w-80">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
             <input
@@ -98,38 +117,28 @@ export const PgPlatformAgencies: React.FC = () => {
               placeholder="Caută după nume, subdomeniu sau ID..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-8 pr-3 py-2 border border-gray-200 rounded-md focus:outline-none focus:border-indigo-500 font-sans font-normal text-xs"
+              className="w-full h-8 pl-8 pr-3 bg-gray-50 border border-gray-200 rounded-md focus:outline-none focus:bg-white focus:border-[#BE9662] font-sans font-normal text-xs transition-colors"
             />
           </div>
 
-          <div className="flex items-center gap-2 w-full sm:w-auto overflow-x-auto pb-1 sm:pb-0">
-            {["all", "active", "trial", "suspended"].map((st) => (
-              <button
-                key={st}
-                type="button"
-                onClick={() => setStatusFilter(st)}
-                className={`px-3 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer capitalize ${
-                  statusFilter === st
-                    ? "bg-[#051D35] text-white"
-                    : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-                }`}
-              >
-                {st === "all" ? "Toate" : st}
-              </button>
-            ))}
-          </div>
+          <MolSubmenuTabs<AgencyStatusFilter>
+            tabs={STATUS_TABS}
+            activeId={statusFilter}
+            onSelect={setStatusFilter}
+            className="flex items-center gap-1.5 w-full sm:w-auto overflow-x-auto pb-1 sm:pb-0"
+          />
         </div>
 
         {/* Agencies Table */}
-        <div className="bg-white border border-gray-200 rounded-lg overflow-hidden shadow-2xs">
+        <div className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-xs">
           <div className="overflow-x-auto">
             <table className="w-full table-auto text-left text-xs">
-              <thead className="bg-gray-50 border-b border-gray-200 text-gray-500 font-semibold uppercase tracking-wider text-[10px] select-none">
+              <thead className="bg-gray-50/80 border-b border-gray-200 text-gray-500 font-semibold text-[11px] select-none">
                 <tr>
                   <th className="py-3 px-4 font-semibold">Agenție</th>
                   <th className="py-3 px-4 font-semibold">Subdomeniu / Domeniu</th>
                   <th className="py-3 px-4 font-semibold whitespace-nowrap w-[1%]">Status</th>
-                  <th className="py-3 px-4 font-semibold whitespace-nowrap w-[1%]">Plan Tarifar</th>
+                  <th className="py-3 px-4 font-semibold whitespace-nowrap w-[1%]">Plan tarifar</th>
                   <th className="py-3 px-4 font-semibold whitespace-nowrap w-[1%]">Utilizatori</th>
                   <th className="py-3 px-4 font-semibold whitespace-nowrap w-[1%]">Note</th>
                   <th className="py-3 px-4 text-right font-semibold whitespace-nowrap w-[1%]">Acțiuni</th>
@@ -159,15 +168,15 @@ export const PgPlatformAgencies: React.FC = () => {
                   getItemKey={(agency) => agency.id}
                   className="divide-y divide-gray-100 text-gray-700"
                   renderRow={(agency, _idx, rowRef) => (
-                    <tr ref={rowRef} className="hover:bg-gray-50/70 transition-colors">
+                    <tr ref={rowRef} className="hover:bg-gray-50/70 transition-colors group">
                       <td className="py-3 px-4 font-normal text-gray-900">
-                        <div className="flex items-center gap-2 max-w-[240px]">
-                          <div className="w-7 h-7 rounded bg-[#051D35] text-white flex items-center justify-center font-semibold text-xs shrink-0">
+                        <div className="flex items-center gap-2.5 max-w-[260px]">
+                          <div className="w-7 h-7 rounded-md bg-[#051D35] text-[#BE9662] flex items-center justify-center font-semibold text-xs shrink-0">
                             {agency.name.charAt(0)}
                           </div>
                           <div className="min-w-0">
-                            <p className="truncate font-normal" title={agency.name}>{agency.name}</p>
-                            <span className="text-[10px] text-gray-400 font-sans font-normal block truncate">{agency.id}</span>
+                            <p className="truncate font-semibold text-[#051D35]" title={agency.name}>{agency.name}</p>
+                            <span className="table-id-badge mt-0.5 inline-block truncate max-w-[180px]">{agency.id}</span>
                           </div>
                         </div>
                       </td>
@@ -176,7 +185,7 @@ export const PgPlatformAgencies: React.FC = () => {
                         <div className="max-w-[220px]">
                           <span className="block truncate">{agency.subdomain}.[subdomeniu]</span>
                           {agency.customDomain && (
-                            <span className="block text-[10px] text-indigo-600 truncate">{agency.customDomain}</span>
+                            <span className="block text-[10px] text-[#8A6736] truncate">{agency.customDomain}</span>
                           )}
                         </div>
                       </td>
@@ -186,7 +195,7 @@ export const PgPlatformAgencies: React.FC = () => {
                       </td>
 
                       <td className="py-3 px-4 whitespace-nowrap w-[1%]">
-                        <span className="inline-block px-2 py-1 leading-none rounded text-[10px] font-normal bg-gray-100 text-gray-700">
+                        <span className="inline-block px-2 py-0.5 leading-snug rounded text-[11px] font-medium bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30">
                           {agency.planId === "plan_enterprise"
                             ? "Enterprise"
                             : agency.planId === "plan_professional"
@@ -201,17 +210,17 @@ export const PgPlatformAgencies: React.FC = () => {
 
                       <td className="py-3 px-4 text-gray-500 font-normal tabular-nums whitespace-nowrap w-[1%]">
                         {agency.notesCount > 0 ? (
-                          <span className="text-amber-700 font-normal">{agency.notesCount} note</span>
+                          <span className="text-[#8A6736] font-medium">{agency.notesCount} note</span>
                         ) : (
                           "—"
                         )}
                       </td>
 
                       <td className="py-3 px-4 text-right whitespace-nowrap w-[1%] table-cell-actions">
-                        <div className="flex items-center justify-end gap-2">
+                        <div className="flex items-center justify-end gap-1">
                           <Link
                             to={`/platform/agencies/${agency.id}`}
-                            className="p-2 text-gray-500 hover:text-indigo-600 hover:bg-indigo-50 rounded transition-colors"
+                            className="p-2 text-gray-400 hover:text-[#BE9662] hover:bg-gray-100 rounded-md transition-colors"
                             title="Inspectează detalii"
                           >
                             <Eye size={15} />
@@ -224,7 +233,7 @@ export const PgPlatformAgencies: React.FC = () => {
                                 setSelectedAgency(agency);
                                 setStatusAction("activate");
                               }}
-                              className="p-2 text-emerald-600 hover:bg-emerald-50 rounded transition-colors"
+                              className="p-2 text-emerald-600 hover:bg-emerald-50 rounded-md transition-colors cursor-pointer"
                               title="Reactivează agenția"
                             >
                               <Unlock size={15} />
@@ -236,7 +245,7 @@ export const PgPlatformAgencies: React.FC = () => {
                                 setSelectedAgency(agency);
                                 setStatusAction("suspend");
                               }}
-                              className="p-2 text-red-500 hover:bg-red-50 rounded transition-colors"
+                              className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors cursor-pointer"
                               title="Suspendă agenția"
                             >
                               <Lock size={15} />
@@ -253,18 +262,19 @@ export const PgPlatformAgencies: React.FC = () => {
         </div>
       </div>
 
-      {/* Confirmation Modal for Status Updates */}
+      {/* Confirmation Drawer for Status Updates */}
       {selectedAgency && statusAction && (
-        <OrgModalBase
+        <OrgDrawerBase
           isOpen={true}
           onClose={() => {
             setSelectedAgency(null);
             setStatusAction(null);
           }}
           title={statusAction === "suspend" ? "Suspendare Agenție" : "Reactivare Agenție"}
-          size="md"
+          icon={statusAction === "suspend" ? <Lock size={15} /> : <Unlock size={15} />}
+          width="md"
           footer={
-            <div className="flex items-center justify-end gap-4 w-full">
+            <>
               <button
                 type="button"
                 onClick={() => {
@@ -272,7 +282,7 @@ export const PgPlatformAgencies: React.FC = () => {
                   setStatusAction(null);
                 }}
                 disabled={isSubmitting}
-                className="px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-100 rounded-md transition-colors"
+                className="h-8 px-3 bg-white hover:bg-gray-50 text-gray-700 hover:text-[#051D35] border border-gray-200 rounded-md text-xs font-medium transition-colors cursor-pointer"
               >
                 Anulează
               </button>
@@ -280,10 +290,10 @@ export const PgPlatformAgencies: React.FC = () => {
                 type="button"
                 onClick={handleUpdateStatus}
                 disabled={isSubmitting}
-                className={`px-3 py-2 text-xs font-semibold text-white rounded-md transition-colors ${
+                className={`h-8 px-3.5 text-xs font-semibold text-white rounded-md transition-colors shadow-xs cursor-pointer disabled:opacity-50 ${
                   statusAction === "suspend"
                     ? "bg-red-600 hover:bg-red-700"
-                    : "bg-emerald-600 hover:bg-emerald-700"
+                    : "bg-[#051D35] hover:bg-[#0a2b4a]"
                 }`}
               >
                 {isSubmitting
@@ -292,36 +302,37 @@ export const PgPlatformAgencies: React.FC = () => {
                   ? "Confirmă Suspendarea"
                   : "Confirmă Reactivarea"}
               </button>
-            </div>
+            </>
           }
         >
           <div className="space-y-4 text-xs">
             <p className="text-gray-600 leading-relaxed">
               Sunteți pe cale să {statusAction === "suspend" ? "suspendați" : "reactivați"} agenția{" "}
-              <strong className="font-semibold text-gray-900">{selectedAgency.name}</strong> ({selectedAgency.id}).
+              <strong className="font-semibold text-[#051D35]">{selectedAgency.name}</strong>{" "}
+              <span className="table-id-badge">{selectedAgency.id}</span>.
             </p>
 
             {statusAction === "suspend" && (
-              <div className="p-3 bg-red-50 border border-red-200 rounded-md text-red-800 text-[11px] leading-relaxed">
+              <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-800 text-[11px] leading-relaxed">
                 Suspendarea va bloca accesul imediat la CRM pentru toți membrii acestei agenții. Datele
                 operaționale ale agenției <strong className="font-semibold">nu vor fi șterse</strong>.
               </div>
             )}
 
             <div>
-              <label className="block font-semibold text-gray-800 mb-1">
+              <label className="block font-semibold text-[#051D35] mb-1.5">
                 Motivul modificării (obligatoriu pentru jurnalul de audit):
               </label>
               <textarea
-                rows={3}
+                rows={4}
                 placeholder="Specificați motivul administrativ..."
                 value={statusReason}
                 onChange={(e) => setStatusReason(e.target.value)}
-                className="w-full p-2 border border-gray-200 rounded-md focus:outline-none focus:border-indigo-500 font-sans font-normal text-xs"
+                className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-md focus:outline-none focus:bg-white focus:border-[#BE9662] font-sans font-normal text-xs transition-colors"
               />
             </div>
           </div>
-        </OrgModalBase>
+        </OrgDrawerBase>
       )}
     </CmpPlatformLayout>
   );

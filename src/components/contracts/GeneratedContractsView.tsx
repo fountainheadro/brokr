@@ -14,6 +14,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import toast from "react-hot-toast";
+import { copyTextToClipboard } from "../../utils/clipboardUtils";
 import { MolPageHeaderBar } from "../../ui/molecules/common/mol_page-header-bar";
 import { MolPageSubmenuBar } from "../../ui/molecules/common/mol_page-submenu-bar";
 import { MolSubmenuTabs } from "../../ui/molecules/common/mol_submenu-tabs";
@@ -29,9 +30,11 @@ import {
   getPublicSigningUrl,
   printPdfFromBase64,
 } from "../../services/contractsService";
+import { useLiveContractStatusSync } from "./useLiveContractStatusSync";
 import {
   buildWhatsAppUrl,
   formatRoDateTime,
+  getContractSigningProgress,
   type ContractCreatorAudit,
   type ContractSigner,
   type GeneratedContract,
@@ -68,15 +71,32 @@ const STATUS_TABS = [
   { id: "Semnat", label: "Semnat" },
 ];
 
-let lastAutoContractSyncAt = 0;
-let autoContractSyncInFlight = false;
-
 type ContractTableSortKey = "id" | "name" | "type" | "contact" | "status" | "signedAt";
 
+function getSignedAtDisplay(contract: GeneratedContract): string | null {
+  const progress = getContractSigningProgress(contract);
+  if (progress.signedCount === 0 && progress.category !== "Semnat") return null;
+  if (progress.category === "Semnat" && contract.signedAt) {
+    return contract.signedAt;
+  }
+  const latestSigned = [...(contract.signers || [])]
+    .filter((s) => s.status === "signed" && (s.signedAt || s.signedAtUtc))
+    .sort((a, b) => Date.parse(b.signedAtUtc || "") - Date.parse(a.signedAtUtc || ""))[0];
+  return latestSigned?.signedAt || contract.signedAt || null;
+}
+
 function getSignedAtTimestamp(contract: GeneratedContract): number {
-  if (contract.status !== "Semnat") return 0;
+  const progress = getContractSigningProgress(contract);
+  if (progress.signedCount === 0 && progress.category !== "Semnat") return 0;
   if (contract.signedAtUtc) {
     const ms = Date.parse(contract.signedAtUtc);
+    if (!Number.isNaN(ms)) return ms;
+  }
+  const latestSigned = [...(contract.signers || [])]
+    .filter((s) => s.status === "signed" && s.signedAtUtc)
+    .sort((a, b) => Date.parse(b.signedAtUtc || "") - Date.parse(a.signedAtUtc || ""))[0];
+  if (latestSigned?.signedAtUtc) {
+    const ms = Date.parse(latestSigned.signedAtUtc);
     if (!Number.isNaN(ms)) return ms;
   }
   if (contract.signedAt) {
@@ -120,7 +140,11 @@ export const GeneratedContractsTable: React.FC<GeneratedContractsTableProps> = (
           return compareTableValues(aNames, bNames, direction);
         }
         case "status":
-          return compareTableValues(a.status, b.status, direction);
+          return compareTableValues(
+            getContractSigningProgress(a).displayLabel,
+            getContractSigningProgress(b).displayLabel,
+            direction
+          );
         case "signedAt": {
           const aTs = getSignedAtTimestamp(a);
           const bTs = getSignedAtTimestamp(b);
@@ -159,13 +183,13 @@ export const GeneratedContractsTable: React.FC<GeneratedContractsTableProps> = (
       toast.error("Acest contract nu are încă un link generat.");
       return;
     }
-    try {
-      await navigator.clipboard.writeText(getPublicSigningUrl(signer.token));
+    const copiedOk = await copyTextToClipboard(getPublicSigningUrl(signer.token));
+    if (copiedOk) {
       setCopiedKey(key);
       setTimeout(() => setCopiedKey(null), 2000);
       setOpenPopover(null);
       toast.success(`Link-ul pentru ${signer.fullName} a fost copiat!`);
-    } catch {
+    } else {
       toast.error("Nu s-a putut copia link-ul.");
     }
   };
@@ -319,8 +343,10 @@ export const GeneratedContractsTable: React.FC<GeneratedContractsTableProps> = (
           {sortedContracts.map((contract) => {
             const rowId = contract.id || contract.contractCode;
             const signers = contract.signers || [];
+            const progress = getContractSigningProgress(contract);
             const activeLinkSigners = signers.filter((s) => Boolean(s.token));
-            const isDraft = contract.status === "Draft";
+            const isDraft = progress.category === "Draft";
+            const signedAtDisplay = getSignedAtDisplay(contract);
             const isConfirmingDelete = confirmDeleteId === contract.id;
             const isDownloading = busyKey === `download-${rowId}`;
             const isPrinting = busyKey === `print-${rowId}`;
@@ -391,19 +417,19 @@ export const GeneratedContractsTable: React.FC<GeneratedContractsTableProps> = (
                 {/* Status badge */}
                 <td className="py-3 px-4 whitespace-nowrap w-[1%]">
                   <span
-                    className={`inline-flex items-center px-2 py-1 rounded text-[11px] font-normal border ${
-                      STATUS_BADGE_STYLES[contract.status] ||
+                    className={`inline-flex items-center px-2 py-1 rounded text-[11px] font-normal border tabular-nums ${
+                      STATUS_BADGE_STYLES[progress.category] ||
                       "bg-gray-100 text-gray-700 border-gray-200"
                     }`}
                   >
-                    {contract.status}
+                    {progress.displayLabel}
                   </span>
                 </td>
 
                 {/* Data și ora semnării */}
                 <td className="py-3 px-4 font-normal tabular-nums text-gray-700 whitespace-nowrap w-[1%]">
-                  {contract.status === "Semnat" && contract.signedAt ? (
-                    <span>{contract.signedAt}</span>
+                  {signedAtDisplay ? (
+                    <span>{signedAtDisplay}</span>
                   ) : (
                     <span className="text-gray-400 italic text-[11px]">-</span>
                   )}
@@ -612,41 +638,11 @@ export const GeneratedContractsView: React.FC<GeneratedContractsViewProps> = ({
   onGoToTemplates,
 }) => {
   const [selectedStatus, setSelectedStatus] = useState<string>("Toate");
-  const [syncing, setSyncing] = useState(false);
+  const { syncing, syncNow } = useLiveContractStatusSync(contracts);
 
-  // Sync any newly signed public sessions on mount (deduplicated against StrictMode double-mount)
-  const handleSync = async (silent = false) => {
-    if (silent) {
-      const now = Date.now();
-      if (autoContractSyncInFlight || now - lastAutoContractSyncAt < 3000) {
-        return;
-      }
-      autoContractSyncInFlight = true;
-      lastAutoContractSyncAt = now;
-    }
-    setSyncing(true);
-    try {
-      const res = await contractsService.syncSigningStatuses();
-      if (!silent) {
-        if (res.syncedCount > 0) {
-          toast.success(`S-au actualizat ${res.syncedCount} documente semnate.`);
-        } else {
-          toast.success("Statusurile documentelor sunt la zi.");
-        }
-      }
-    } catch {
-      if (!silent) toast.error("Nu s-au putut verifica statusurile.");
-    } finally {
-      if (silent) {
-        autoContractSyncInFlight = false;
-      }
-      setSyncing(false);
-    }
+  const handleSync = (silent = false) => {
+    void syncNow(silent);
   };
-
-  useEffect(() => {
-    handleSync(true);
-  }, []);
 
   const tabItems = useMemo(() => {
     const counts: Record<string, number> = {
@@ -657,7 +653,8 @@ export const GeneratedContractsView: React.FC<GeneratedContractsViewProps> = ({
       Semnat: 0,
     };
     for (const c of contracts) {
-      if (counts[c.status] !== undefined) counts[c.status]++;
+      const cat = getContractSigningProgress(c).category;
+      if (counts[cat] !== undefined) counts[cat]++;
     }
     return STATUS_TABS.map((t) => ({
       id: t.id,
@@ -668,7 +665,7 @@ export const GeneratedContractsView: React.FC<GeneratedContractsViewProps> = ({
 
   const filteredContracts = useMemo(() => {
     if (selectedStatus === "Toate") return contracts;
-    return contracts.filter((c) => c.status === selectedStatus);
+    return contracts.filter((c) => getContractSigningProgress(c).category === selectedStatus);
   }, [contracts, selectedStatus]);
 
   return (
