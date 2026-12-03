@@ -911,6 +911,13 @@ async function startServer() {
     return viteInitPromise;
   };
 
+  // Start warming Vite in parallel with route registration so the first pre-warm GET / answers immediately
+  if (!isProduction) {
+    void ensureVite().catch((err) => {
+      console.error("[Server] Early Vite dev middleware initialization failed:", err);
+    });
+  }
+
   // Operational observability & latency telemetry
   app.use(mwObservability);
 
@@ -6325,6 +6332,23 @@ Returnează un JSON strict cu următoarele chei:
     }
   });
 
+  // Prevent premature TCP RST ("connection reset by peer") with reverse proxies (nginx / Cloud Run / Go HTTP clients)
+  // whose idle keep-alive pools outlive Node's default 5-second keepAliveTimeout.
+  server.keepAliveTimeout = 65_000;
+  server.headersTimeout = 66_000;
+  server.requestTimeout = 300_000;
+
+  server.on("clientError", (err: NodeJS.ErrnoException, socket) => {
+    if (err?.code === "ECONNRESET" || !socket.writable) {
+      return;
+    }
+    try {
+      socket.end("HTTP/1.1 400 Bad Request\r\n\r\n");
+    } catch {
+      // ignore closed socket
+    }
+  });
+
   // Warm core Firestore collections concurrently in the background without blocking startup
   void PersistentStoreService.hydrateFromFirestore([
     "automation_configs",
@@ -6398,6 +6422,13 @@ Returnează un JSON strict cu următoarele chei:
     ],
   });
 }
+
+process.on("unhandledRejection", (reason) => {
+  logger.error("Unhandled promise rejection caught by process guard", reason, {
+    module: "server",
+    action: "unhandled_rejection",
+  });
+});
 
 startServer().catch((err) => {
   console.error("Fatal server startup error:", err);

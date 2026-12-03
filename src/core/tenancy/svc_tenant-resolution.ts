@@ -235,6 +235,8 @@ const CUSTOM_DOMAINS = new Map<string, string>([
   ["agency.highline.ro", DEFAULT_DEV_TENANT.id],
   ["app.highline.ro", DEFAULT_DEV_TENANT.id],
   ["crm.brokr.ro", DEFAULT_DEV_TENANT.id],
+  ["brokr-42038.web.app", DEFAULT_DEV_TENANT.id],
+  ["brokr-42038.firebaseapp.com", DEFAULT_DEV_TENANT.id],
   ["crm.agency-alpha.ro", "ten_agency_a"],
   ["crm.agency-beta.ro", "ten_agency_b"],
   ["crm.suspended-agency.ro", "ten_suspended_agency"],
@@ -259,6 +261,8 @@ export class TenantResolutionService {
       host === "localhost" ||
       host === "127.0.0.1" ||
       host.endsWith(".run.app") ||
+      host.endsWith(".web.app") ||
+      host.endsWith(".firebaseapp.com") ||
       host.endsWith(".local");
 
     if (isDevHost && !isProductionEnv) {
@@ -373,7 +377,7 @@ export class TenantResolutionService {
         return tenant;
       }
     }
-    if (clean === "brokr") {
+    if (clean === "brokr" || clean === "app") {
       return KNOWN_TENANTS.get(DEFAULT_DEV_TENANT.id) || null;
     }
     return null;
