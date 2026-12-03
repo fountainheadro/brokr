@@ -186,7 +186,7 @@ export const PgPlatformAgencyTesting: React.FC = () => {
 
                     <button
                       type="button"
-                      onClick={() => handleStartTest(agency, "agency_admin", "crm")}
+                      onClick={() => handleStartTest(agency, "administrator", "crm")}
                       disabled={startingTenantId === agency.id}
                       className="h-8 px-3 bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md font-semibold text-xs flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer shadow-xs"
                       title="Testează ca Administrator în CRM"
@@ -311,7 +311,7 @@ export const PgPlatformAgencyTesting: React.FC = () => {
                     {/* Launch into CRM as Administrator */}
                     <button
                       type="button"
-                      onClick={() => handleStartTest(agency, "agency_admin", "crm")}
+                      onClick={() => handleStartTest(agency, "administrator", "crm")}
                       disabled={startingTenantId === agency.id}
                       className="h-8 px-3.5 bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md font-semibold text-xs flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
                       title="Deschide CRM-ul agenției cu rol de Administrator"
@@ -330,7 +330,7 @@ export const PgPlatformAgencyTesting: React.FC = () => {
                       onClick={() => handleStartTest(agency, "agent", "crm")}
                       disabled={startingTenantId === agency.id}
                       className="h-8 px-3 bg-white hover:bg-gray-50 text-gray-700 hover:text-[#051D35] border border-gray-200 rounded-md font-medium text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
-                      title="Deschide CRM-ul agenției cu rol de Agent / Broker"
+                      title="Deschide CRM-ul agenției cu rol de Agent"
                     >
                       <Briefcase size={13} className="text-[#BE9662]" />
                       <span>Testează ca Agent</span>
@@ -339,7 +339,7 @@ export const PgPlatformAgencyTesting: React.FC = () => {
                     {/* Direct to Agency Admin */}
                     <button
                       type="button"
-                      onClick={() => handleStartTest(agency, "agency_admin", "admin")}
+                      onClick={() => handleStartTest(agency, "administrator", "admin")}
                       disabled={startingTenantId === agency.id}
                       className="p-2 text-gray-400 hover:text-[#BE9662] hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
                       title="Deschide direct Administrarea Agenției"

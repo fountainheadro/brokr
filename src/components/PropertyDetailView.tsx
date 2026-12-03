@@ -1861,14 +1861,54 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
       };
 
       if (sectionId === "configuratie") {
-        if (updatedSec["Suprafață utilă"]) updates["extractedData.crmData.caracteristici.suprafete.utila"] = updatedSec["Suprafață utilă"];
-        if (updatedSec["Compartimentare"]) updates["extractedData.crmData.caracteristici.detalii.compartimentare"] = updatedSec["Compartimentare"];
-        if (updatedSec["Etaj"]) updates["extractedData.crmData.caracteristici.detalii.etaj"] = updatedSec["Etaj"];
-        if (updatedSec["An construcție"]) updates["extractedData.crmData.caracteristici.alteDetalii.anConstructie"] = updatedSec["An construcție"];
-        if (updatedSec["Număr camere"]) updates["extractedData.crmData.caracteristici.detalii.camere"] = updatedSec["Număr camere"];
-        if (updatedSec["Număr băi"]) updates["extractedData.crmData.caracteristici.detalii.bai"] = updatedSec["Număr băi"];
-        if (updatedSec["Balcon"]) updates["extractedData.crmData.caracteristici.suprafete.balcoane"] = updatedSec["Balcon"];
-        if (updatedSec["Stare"]) updates["extractedData.crmData.caracteristici.alteDetalii.stadiuConstructie"] = updatedSec["Stare"];
+        if (updatedSec["Suprafață utilă"] !== undefined) updates["extractedData.crmData.caracteristici.suprafete.utila"] = updatedSec["Suprafață utilă"];
+        if (updatedSec["Compartimentare"] !== undefined) updates["extractedData.crmData.caracteristici.detalii.compartimentare"] = updatedSec["Compartimentare"];
+        if (updatedSec["Etaj"] !== undefined) updates["extractedData.crmData.caracteristici.detalii.etaj"] = updatedSec["Etaj"];
+        if (updatedSec["Etaje bloc"] !== undefined || updatedSec["Etaje total bloc"] !== undefined) {
+          const tf = updatedSec["Etaje bloc"] ?? updatedSec["Etaje total bloc"] ?? "";
+          updates["totalFloors"] = tf;
+          updates["extractedData.crmData.caracteristici.detalii.totalEtaje"] = tf;
+        }
+        if (updatedSec["An construcție"] !== undefined) updates["extractedData.crmData.caracteristici.alteDetalii.anConstructie"] = updatedSec["An construcție"];
+        if (updatedSec["Număr camere"] !== undefined) updates["extractedData.crmData.caracteristici.detalii.camere"] = updatedSec["Număr camere"];
+        if (updatedSec["Număr băi"] !== undefined) updates["extractedData.crmData.caracteristici.detalii.bai"] = updatedSec["Număr băi"];
+        if (updatedSec["Balcon"] !== undefined) updates["extractedData.crmData.caracteristici.suprafete.balcoane"] = updatedSec["Balcon"];
+        if (updatedSec["Stare"] !== undefined) updates["extractedData.crmData.caracteristici.alteDetalii.stadiuConstructie"] = updatedSec["Stare"];
+        if (updatedSec["Mobilare"] !== undefined) {
+          updates["mobilare"] = updatedSec["Mobilare"];
+          updates["extractedData.crmData.dotari.mobilat"] = updatedSec["Mobilare"] ? [updatedSec["Mobilare"]] : [];
+          if (lead.criteriiFormular && typeof lead.criteriiFormular === "object") {
+            updates["criteriiFormular.mobilare"] = updatedSec["Mobilare"];
+          }
+        }
+        if (updatedSec["Utilare"] !== undefined) {
+          updates["utilare"] = updatedSec["Utilare"];
+          updates["extractedData.crmData.dotari.utilare"] = updatedSec["Utilare"];
+          if (lead.criteriiFormular && typeof lead.criteriiFormular === "object") {
+            updates["criteriiFormular.utilare"] = updatedSec["Utilare"];
+          }
+        }
+        if (updatedSec["Tip parcare"] !== undefined) {
+          updates["tipParcare"] = updatedSec["Tip parcare"];
+          updates["parcare"] = updatedSec["Tip parcare"];
+          updates["extractedData.crmData.dotari.tipParcare"] = updatedSec["Tip parcare"];
+          updates["extractedData.crmData.dotari.parcare"] = updatedSec["Tip parcare"];
+          if (lead.criteriiFormular && typeof lead.criteriiFormular === "object") {
+            updates["criteriiFormular.tipParcare"] = updatedSec["Tip parcare"];
+          }
+        }
+        if (updatedSec["Zonă"] !== undefined) {
+          updates["zone"] = updatedSec["Zonă"];
+        }
+      } else if (sectionId === "parcare") {
+        const nextParcareVal = updatedSec["Parcare"] ?? updatedSec["Tip parcare"] ?? "";
+        updates["parcare"] = nextParcareVal;
+        updates["tipParcare"] = nextParcareVal;
+        updates["extractedData.crmData.dotari.parcare"] = nextParcareVal;
+        updates["extractedData.crmData.dotari.tipParcare"] = nextParcareVal;
+        if (lead.criteriiFormular && typeof lead.criteriiFormular === "object") {
+          updates["criteriiFormular.tipParcare"] = nextParcareVal;
+        }
       } else if (sectionId === "pret_conditii" || sectionId === "tranzactie") {
         const rawNextPrice = String(updatedSec["Preț"] ?? "").trim();
         let normalizedPrice = rawNextPrice;
@@ -1967,12 +2007,28 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
         const cachedTitleRule = automationSettingsService.getCachedTitleRule(tenant?.id);
         const simulatedNextLead: any = {
           ...lead,
-          ...(updates["price"] ? { price: updates["price"] } : {}),
-          ...(sectionId === "configuratie" && updatedSec["Etaj"] ? { floor: updatedSec["Etaj"] } : {}),
-          ...(sectionId === "configuratie" && updatedSec["Număr camere"] ? { rooms: updatedSec["Număr camere"] } : {}),
-          ...(sectionId === "configuratie" && updatedSec["Număr băi"] ? { baths: updatedSec["Număr băi"] } : {}),
-          ...(sectionId === "configuratie" && updatedSec["Compartimentare"] ? { compartimentare: updatedSec["Compartimentare"] } : {}),
-          ...(sectionId === "configuratie" && updatedSec["An construcție"] ? { constructionYear: updatedSec["An construcție"] } : {}),
+          ...(updates["price"] !== undefined ? { price: updates["price"] } : {}),
+          ...(updates["zone"] !== undefined ? { zone: updates["zone"] } : {}),
+          ...(updates["totalFloors"] !== undefined ? { totalFloors: updates["totalFloors"] } : {}),
+          ...(updates["mobilare"] !== undefined ? { mobilare: updates["mobilare"] } : {}),
+          ...(updates["utilare"] !== undefined ? { utilare: updates["utilare"] } : {}),
+          ...(updates["parcare"] !== undefined ? { parcare: updates["parcare"] } : {}),
+          ...(updates["tipParcare"] !== undefined ? { tipParcare: updates["tipParcare"] } : {}),
+          ...(sectionId === "configuratie" && updatedSec["Etaj"] !== undefined ? { floor: updatedSec["Etaj"] } : {}),
+          ...(sectionId === "configuratie" && updatedSec["Număr camere"] !== undefined ? { rooms: updatedSec["Număr camere"] } : {}),
+          ...(sectionId === "configuratie" && updatedSec["Număr băi"] !== undefined ? { baths: updatedSec["Număr băi"] } : {}),
+          ...(sectionId === "configuratie" && updatedSec["Compartimentare"] !== undefined ? { compartimentare: updatedSec["Compartimentare"] } : {}),
+          ...(sectionId === "configuratie" && updatedSec["An construcție"] !== undefined ? { constructionYear: updatedSec["An construcție"] } : {}),
+          ...(lead.criteriiFormular && typeof lead.criteriiFormular === "object"
+            ? {
+                criteriiFormular: {
+                  ...lead.criteriiFormular,
+                  ...(updates["criteriiFormular.mobilare"] !== undefined ? { mobilare: updates["criteriiFormular.mobilare"] } : {}),
+                  ...(updates["criteriiFormular.utilare"] !== undefined ? { utilare: updates["criteriiFormular.utilare"] } : {}),
+                  ...(updates["criteriiFormular.tipParcare"] !== undefined ? { tipParcare: updates["criteriiFormular.tipParcare"] } : {}),
+                },
+              }
+            : {}),
           extractedData: {
             ...(lead.extractedData || {}),
             presentationSections: nextSectionData,
@@ -1982,21 +2038,29 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
                 ...(lead.extractedData?.crmData?.caracteristici || {}),
                 suprafete: {
                   ...(lead.extractedData?.crmData?.caracteristici?.suprafete || {}),
-                  ...(sectionId === "configuratie" && updatedSec["Suprafață utilă"]
+                  ...(sectionId === "configuratie" && updatedSec["Suprafață utilă"] !== undefined
                     ? { utila: updatedSec["Suprafață utilă"] }
                     : {}),
                 },
                 detalii: {
                   ...(lead.extractedData?.crmData?.caracteristici?.detalii || {}),
-                  ...(sectionId === "configuratie" && updatedSec["Etaj"] ? { etaj: updatedSec["Etaj"] } : {}),
-                  ...(sectionId === "configuratie" && updatedSec["Număr camere"] ? { camere: updatedSec["Număr camere"] } : {}),
-                  ...(sectionId === "configuratie" && updatedSec["Număr băi"] ? { bai: updatedSec["Număr băi"] } : {}),
-                  ...(sectionId === "configuratie" && updatedSec["Compartimentare"] ? { compartimentare: updatedSec["Compartimentare"] } : {}),
+                  ...(sectionId === "configuratie" && updatedSec["Etaj"] !== undefined ? { etaj: updatedSec["Etaj"] } : {}),
+                  ...(updates["totalFloors"] !== undefined ? { totalEtaje: updates["totalFloors"] } : {}),
+                  ...(sectionId === "configuratie" && updatedSec["Număr camere"] !== undefined ? { camere: updatedSec["Număr camere"] } : {}),
+                  ...(sectionId === "configuratie" && updatedSec["Număr băi"] !== undefined ? { bai: updatedSec["Număr băi"] } : {}),
+                  ...(sectionId === "configuratie" && updatedSec["Compartimentare"] !== undefined ? { compartimentare: updatedSec["Compartimentare"] } : {}),
                 },
                 alteDetalii: {
                   ...(lead.extractedData?.crmData?.caracteristici?.alteDetalii || {}),
-                  ...(sectionId === "configuratie" && updatedSec["An construcție"] ? { anConstructie: updatedSec["An construcție"] } : {}),
+                  ...(sectionId === "configuratie" && updatedSec["An construcție"] !== undefined ? { anConstructie: updatedSec["An construcție"] } : {}),
                 },
+              },
+              dotari: {
+                ...((lead.extractedData?.crmData as any)?.dotari || {}),
+                ...(updates["extractedData.crmData.dotari.mobilat"] !== undefined ? { mobilat: updates["extractedData.crmData.dotari.mobilat"] } : {}),
+                ...(updates["extractedData.crmData.dotari.utilare"] !== undefined ? { utilare: updates["extractedData.crmData.dotari.utilare"] } : {}),
+                ...(updates["extractedData.crmData.dotari.parcare"] !== undefined ? { parcare: updates["extractedData.crmData.dotari.parcare"] } : {}),
+                ...(updates["extractedData.crmData.dotari.tipParcare"] !== undefined ? { tipParcare: updates["extractedData.crmData.dotari.tipParcare"] } : {}),
               },
               pret: {
                 ...(lead.extractedData?.crmData?.pret || {}),

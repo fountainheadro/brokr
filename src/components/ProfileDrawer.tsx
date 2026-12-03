@@ -14,6 +14,7 @@ import { useNavigate } from "react-router-dom";
 import { useTenantContext } from "../core/tenancy/ctx_tenant";
 import { getApiAuthHeaders } from "../lib/apiAuth";
 import { resolveSyncedCurrentUserProfile } from "../utils/userProfileSync";
+import { canAccessAnyAgencyAdminPage } from "../core/tenancy/svc_rbac";
 
 interface ProfileDrawerProps {
   isOpen: boolean;
@@ -33,8 +34,7 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
   const { tenant, membership, tenantContext } = useTenantContext();
   const [isPlatformSuperAdmin, setIsPlatformSuperAdmin] = useState(false);
 
-  const isAgencyAdmin =
-    tenantContext?.role === "agency_owner" || tenantContext?.role === "agency_admin";
+  const canOpenAgencyAdmin = canAccessAnyAgencyAdminPage(tenantContext?.role);
 
   useEffect(() => {
     let active = true;
@@ -201,8 +201,8 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
               <ChevronRight size={15} className="text-gray-400 group-hover:text-[#051D35] group-hover:translate-x-1 transition-all" />
             </button>
 
-            {/* Administrare Agenție (Visible to Agency Admins/Owners & Preview) */}
-            {isAgencyAdmin && (
+            {/* Administrare Agenție (Visible to Administrator, Manager & Back Office) */}
+            {canOpenAgencyAdmin && (
               <button
                 type="button"
                 onClick={() => {

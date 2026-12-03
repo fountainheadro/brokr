@@ -22,8 +22,8 @@ import {
   isClientLeadRecord,
   isCerereRecord,
   isPropertyRecord,
-  getLeadCategory,
-  getCerereCategory,
+  getLeadRole,
+  getRecordTransactionSection,
   getPropertyStage,
 } from "../services/leadsService";
 import { contactsService, Contact } from "../services/contactsService";
@@ -716,7 +716,7 @@ export const Header: React.FC<HeaderProps> = ({
                     </div>
                   )}
 
-                  {/* 2. Lead-uri (#L...) */}
+                  {/* 2. Lead-uri (#RL... / #SL...) */}
                   {matchedLeads.length > 0 && (
                     <div>
                       <div className="px-4 py-2 bg-emerald-50/50 text-[10px] font-semibold uppercase tracking-wider text-emerald-800 border-b border-emerald-100/60 flex items-center justify-between">
@@ -753,7 +753,8 @@ export const Header: React.FC<HeaderProps> = ({
                               </div>
                             </div>
                             <span className="text-[10px] font-normal px-2 py-1 rounded border border-emerald-200 bg-emerald-50 text-emerald-700 shrink-0">
-                              {getLeadCategory(lead) === "Inchiriere" ? "Închiriere" : "Cumpărare"}
+                              {getRecordTransactionSection(lead) === "Inchiriere" ? "Închirieri" : "Vânzări"}
+                              {getLeadRole(lead) === "Proprietar" ? " · Proprietar" : ""}
                             </span>
                           </div>
                         ))}
@@ -761,7 +762,7 @@ export const Header: React.FC<HeaderProps> = ({
                     </div>
                   )}
 
-                  {/* 2b. Cereri (#RR... / #RB...) */}
+                  {/* 2b. Cereri (#RR... / #SR...) */}
                   {matchedCereri.length > 0 && (
                     <div>
                       <div className="px-4 py-2 bg-emerald-50/50 text-[10px] font-semibold uppercase tracking-wider text-emerald-800 border-b border-emerald-100/60 flex items-center justify-between">
@@ -798,7 +799,8 @@ export const Header: React.FC<HeaderProps> = ({
                               </div>
                             </div>
                             <span className="text-[10px] font-normal px-2 py-1 rounded border border-emerald-200 bg-emerald-50 text-emerald-700 shrink-0">
-                              {getCerereCategory(cerere) === "Inchiriere" ? "Închiriere" : "Vânzare"}
+                              {getRecordTransactionSection(cerere) === "Inchiriere" ? "Închirieri" : "Vânzări"}
+                              {getLeadRole(cerere) === "Proprietar" ? " · Proprietar" : ""}
                             </span>
                           </div>
                         ))}

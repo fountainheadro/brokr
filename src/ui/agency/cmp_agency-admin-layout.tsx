@@ -16,6 +16,14 @@ import {
 import { toast, Toaster, ToastBar } from "react-hot-toast";
 import { useTenantContext } from "../../core/tenancy/ctx_tenant";
 import { OrgNavigationSidebar, NavGroup } from "../organisms/common/org_navigation-sidebar";
+import {
+  ROLE_DISPLAY_LABELS,
+  normalizeUserRole,
+  canAccessAgencyAdminPage,
+  canAccessAgencyAdminPath,
+  canAccessAnyAgencyAdminPage,
+  type AgencyAdminPageKey,
+} from "../../core/tenancy/svc_rbac";
 
 export interface AgencyAdminLayoutProps {
   title?: string;
@@ -23,14 +31,6 @@ export interface AgencyAdminLayoutProps {
   rightActions?: React.ReactNode;
   children: React.ReactNode;
 }
-
-const AGENCY_ROLE_LABELS: Record<string, string> = {
-  agency_owner: "Proprietar Agenție",
-  agency_admin: "Administrator Agenție",
-  manager: "Manager Echipă",
-  agent: "Agent / Broker",
-  assistant: "Asistent Imobiliar",
-};
 
 export const CmpAgencyAdminLayout: React.FC<AgencyAdminLayoutProps> = ({
   title = "Administrare Agenție",
@@ -62,73 +62,78 @@ export const CmpAgencyAdminLayout: React.FC<AgencyAdminLayoutProps> = ({
     });
   };
 
-  const isAgent = tenantContext?.role === "agent";
+  const roleKey = normalizeUserRole(tenantContext?.role);
+  const roleLabel = ROLE_DISPLAY_LABELS[roleKey] || roleKey;
+  const hasAnyAdminAccess = canAccessAnyAgencyAdminPage(roleKey);
+  const hasCurrentRouteAccess = canAccessAgencyAdminPath(roleKey, location.pathname);
 
-  // Navigation definition for Agency Administration
+  const allAdminItems: Array<NavGroup["items"][number] & { id: AgencyAdminPageKey }> = [
+    {
+      id: "piata-imobiliara",
+      label: "Piața Imobiliară",
+      onClick: () => navigate("/agency/admin/piata-imobiliara"),
+      icon: <Store size={17} />,
+      active: location.pathname === "/agency/admin/piata-imobiliara",
+    },
+    {
+      id: "overview",
+      label: "Panou General",
+      onClick: () => navigate("/agency/admin"),
+      icon: <Building size={17} />,
+      active: location.pathname === "/agency/admin",
+    },
+    {
+      id: "settings",
+      label: "Setări Agenție & Brand",
+      onClick: () => navigate("/agency/admin/settings"),
+      icon: <Settings size={17} />,
+      active: location.pathname === "/agency/admin/settings",
+    },
+    {
+      id: "members",
+      label: "Echipă & Roluri",
+      onClick: () => navigate("/agency/admin/members"),
+      icon: <Users size={17} />,
+      active:
+        location.pathname === "/agency/admin/members" ||
+        location.pathname.startsWith("/agency/admin/members/"),
+    },
+    {
+      id: "subscription",
+      label: "Abonament & Cote",
+      onClick: () => navigate("/agency/admin/subscription"),
+      icon: <CreditCard size={17} />,
+      active: location.pathname === "/agency/admin/subscription",
+    },
+    {
+      id: "ai-config",
+      label: "Asistent AI Dedicat",
+      onClick: () => navigate("/agency/admin/ai-config"),
+      icon: <Bot size={17} />,
+      active: location.pathname === "/agency/admin/ai-config",
+    },
+    {
+      id: "automatizare",
+      label: "Automatizare",
+      onClick: () => navigate("/agency/admin/automatizare"),
+      icon: <Workflow size={17} />,
+      active: location.pathname === "/agency/admin/automatizare",
+    },
+    {
+      id: "contracte-electronice",
+      label: "Contracte electronice",
+      onClick: () => navigate("/agency/admin/contracte-electronice"),
+      icon: <FileSignature size={17} />,
+      active: location.pathname === "/agency/admin/contracte-electronice",
+    },
+  ];
+
+  // Navigation definition for Agency Administration filtered by role permissions
   const navGroups: NavGroup[] = [
     {
       id: "grp_admin_core",
       title: "Administrare Agenție",
-      items: [
-        {
-          id: "piata-imobiliara",
-          label: "Piața Imobiliară",
-          onClick: () => navigate("/agency/admin/piata-imobiliara"),
-          icon: <Store size={17} />,
-          active: location.pathname === "/agency/admin/piata-imobiliara",
-        },
-        {
-          id: "overview",
-          label: "Panou General",
-          onClick: () => navigate("/agency/admin"),
-          icon: <Building size={17} />,
-          active: location.pathname === "/agency/admin",
-        },
-        {
-          id: "settings",
-          label: "Setări Agenție & Brand",
-          onClick: () => navigate("/agency/admin/settings"),
-          icon: <Settings size={17} />,
-          active: location.pathname === "/agency/admin/settings",
-        },
-        {
-          id: "members",
-          label: "Echipă & Roluri",
-          onClick: () => navigate("/agency/admin/members"),
-          icon: <Users size={17} />,
-          active:
-            location.pathname === "/agency/admin/members" ||
-            location.pathname.startsWith("/agency/admin/members/"),
-        },
-        {
-          id: "subscription",
-          label: "Abonament & Cote",
-          onClick: () => navigate("/agency/admin/subscription"),
-          icon: <CreditCard size={17} />,
-          active: location.pathname === "/agency/admin/subscription",
-        },
-        {
-          id: "ai-config",
-          label: "Asistent AI Dedicat",
-          onClick: () => navigate("/agency/admin/ai-config"),
-          icon: <Bot size={17} />,
-          active: location.pathname === "/agency/admin/ai-config",
-        },
-        {
-          id: "automatizare",
-          label: "Automatizare",
-          onClick: () => navigate("/agency/admin/automatizare"),
-          icon: <Workflow size={17} />,
-          active: location.pathname === "/agency/admin/automatizare",
-        },
-        {
-          id: "contracte-electronice",
-          label: "Contracte electronice",
-          onClick: () => navigate("/agency/admin/contracte-electronice"),
-          icon: <FileSignature size={17} />,
-          active: location.pathname === "/agency/admin/contracte-electronice",
-        },
-      ],
+      items: allAdminItems.filter((item) => canAccessAgencyAdminPage(roleKey, item.id)),
     },
     {
       id: "grp_crm_return",
@@ -144,15 +149,15 @@ export const CmpAgencyAdminLayout: React.FC<AgencyAdminLayoutProps> = ({
     },
   ];
 
-  // If role is Agent and somehow lands on admin page, show access denied
-  if (isAgent) {
+  // Block unauthorized roles from viewing restricted Agency Admin pages
+  if (!hasCurrentRouteAccess) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center p-6 font-sans">
         <div className="max-w-md w-full bg-white border border-gray-200 rounded-xl overflow-hidden shadow-xs">
           <div className="px-5 py-3.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between">
             <span className="font-title text-xs font-semibold text-[#051D35]">Acces Restricționat</span>
             <span className="text-[11px] font-normal px-2 py-0.5 rounded border bg-amber-50 text-amber-800 border-amber-200">
-              Administrator
+              {hasAnyAdminAccess ? "Doar Administrator" : "Administrare Agenție"}
             </span>
           </div>
           <div className="p-6 text-center space-y-4">
@@ -160,25 +165,22 @@ export const CmpAgencyAdminLayout: React.FC<AgencyAdminLayoutProps> = ({
               <ShieldCheck size={20} />
             </div>
             <p className="text-xs text-gray-600 leading-relaxed">
-              Rolul curent (<strong className="font-semibold text-[#051D35]">Agent / Broker</strong>) nu deține permisiuni
-              pentru administrarea setărilor, abonamentului sau echipei acestei agenții.
+              Rolul curent (<strong className="font-semibold text-[#051D35]">{roleLabel}</strong>) nu deține permisiuni
+              pentru accesarea acestei pagini din zona de administrare a agenției.
             </p>
             <button
               type="button"
-              onClick={() => navigate("/")}
+              onClick={() => navigate(hasAnyAdminAccess ? "/agency/admin" : "/")}
               className="w-full h-9 bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md font-semibold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs"
             >
               <ArrowLeft size={14} className="text-[#BE9662]" />
-              <span>Înapoi la CRM</span>
+              <span>{hasAnyAdminAccess ? "Înapoi la Panou General" : "Înapoi la CRM"}</span>
             </button>
           </div>
         </div>
       </div>
     );
   }
-
-  const roleKey = tenantContext?.role || "agency_owner";
-  const roleLabel = AGENCY_ROLE_LABELS[roleKey] || roleKey;
 
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-gray-50 font-sans">

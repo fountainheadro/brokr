@@ -33,7 +33,13 @@ export interface UpdateMembershipProfileInput {
   endDate?: string;
 }
 
-const ALLOWED_ROLES: UserRole[] = ["agency_owner", "agency_admin", "manager", "agent", "assistant"];
+const ALLOWED_ROLES: UserRole[] = [
+  "administrator",
+  "manager",
+  "agent",
+  "call_center",
+  "back_office",
+];
 const ALLOWED_STATUSES: TenantMembershipStatus[] = ["invited", "active", "suspended", "revoked"];
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 

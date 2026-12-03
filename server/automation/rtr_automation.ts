@@ -4,6 +4,7 @@ import { requireRole } from "../middleware/mw_authorization";
 import { AutomationConfigRepository } from "../../src/core/automation/repo_automation-config";
 import { createSuccessResponse, createErrorResponse } from "../../src/core/api/api_response";
 import { AppError } from "../../src/core/errors/app_error";
+import { ADMIN_OPS_ROLES } from "../../src/core/tenancy/svc_rbac";
 
 export const automationRouter = Router();
 
@@ -34,11 +35,11 @@ automationRouter.get("/title-rule", async (req: Request, res: Response) => {
 
 /**
  * PUT /api/tenant/automation/title-rule
- * Updates the agency's external ad title rule permanently in Firestore (agency_owner or agency_admin only).
+ * Updates the agency's external ad title rule permanently in Firestore (Administrator, Manager, or Back Office).
  */
 automationRouter.put(
   "/title-rule",
-  requireRole(["agency_owner", "agency_admin"]),
+  requireRole(ADMIN_OPS_ROLES),
   async (req: Request, res: Response) => {
     try {
       const tenantContext = req.tenantContext!;
@@ -70,7 +71,7 @@ automationRouter.put(
  */
 automationRouter.post(
   "/title-rule/reset",
-  requireRole(["agency_owner", "agency_admin"]),
+  requireRole(ADMIN_OPS_ROLES),
   async (req: Request, res: Response) => {
     try {
       const tenantContext = req.tenantContext!;

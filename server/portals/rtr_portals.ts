@@ -6,7 +6,7 @@ import { PortalCredentialsService } from "../../src/core/portals/svc_portal-cred
 import { PortalPublishingOrchestrator } from "../../src/core/portals/svc_portal-orchestrator";
 import type { PortalCredentialsPayload } from "../../src/core/portals/typ_portal-provider";
 
-const PORTAL_ADMIN_ROLES = new Set(["agency_owner", "agency_admin", "platform_admin"]);
+const PORTAL_ADMIN_ROLES = new Set(["administrator", "agency_owner", "agency_admin", "platform_admin"]);
 
 function isPortalAdmin(req: Request): boolean {
   const role = String(req.tenantContext?.role || "").toLowerCase();

@@ -6,6 +6,11 @@ import {
   resolveEffectiveRootDomain,
 } from "../../src/core/tenancy/svc_tenant-resolution";
 import { TenantMembershipService } from "../../src/core/tenancy/svc_tenant-membership";
+import {
+  ADMIN_OPS_ROLES,
+  FULL_ADMIN_ROLES,
+  canManageAgencyMembersRole,
+} from "../../src/core/tenancy/svc_rbac";
 import { CrmTenantStoreService } from "../../src/core/crm/svc_crm-tenant-store";
 import { createSuccessResponse, createErrorResponse } from "../../src/core/api/api_response";
 import {
@@ -106,12 +111,12 @@ const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 
 /**
  * Protected: Persists agency general settings & brand identity permanently in Cloud Firestore
- * (`/tenants/{tenantId}`). Restricted strictly to agency_owner or agency_admin.
+ * (`/tenants/{tenantId}`). Restricted strictly to Administrator.
  */
 tenantRouter.put(
   "/settings",
   requireTenantContext,
-  requireRole(["agency_owner", "agency_admin"]),
+  requireRole(FULL_ADMIN_ROLES),
   async (req: Request, res: Response) => {
     try {
       const tenantId = req.tenantContext!.tenantId;
@@ -206,14 +211,14 @@ tenantRouter.put(
 /**
  * Protected: Lists members of the authenticated user's agency directly from Firestore.
  * - Default: returns active members (used by CRM agent pickers).
- * - `?includeAll=true` (agency_owner / agency_admin only): returns all bound members AND pending invitations.
+ * - `?includeAll=true` (Administrator / Manager / Back Office): returns all bound members AND pending invitations.
  */
 tenantRouter.get("/members", requireTenantContext, async (req: Request, res: Response) => {
   try {
     const tenantId = req.tenantContext!.tenantId;
     const includeAll =
       String(req.query.includeAll || "").toLowerCase() === "true" &&
-      (req.membership?.role === "agency_owner" || req.membership?.role === "agency_admin");
+      canManageAgencyMembersRole(req.membership?.role || req.tenantContext?.role);
 
     if (includeAll) {
       const allEntries = await TenantMembershipService.listTenantMembersWithInvitesAsync(tenantId);
@@ -268,12 +273,12 @@ tenantRouter.get("/members", requireTenantContext, async (req: Request, res: Res
 
 /**
  * Protected: Persists a new member invitation directly into Cloud Firestore (`/tenants/{tenantId}/invites/{email}`).
- * Restricted to agency_owner or agency_admin.
+ * Restricted to Administrator, Manager, or Back Office.
  */
 tenantRouter.post(
   "/members/invite",
   requireTenantContext,
-  requireRole(["agency_owner", "agency_admin"]),
+  requireRole(ADMIN_OPS_ROLES),
   async (req: Request, res: Response) => {
     try {
       const actor = req.membership!;
@@ -362,7 +367,7 @@ tenantRouter.post(
 tenantRouter.get(
   "/members/:memberId",
   requireTenantContext,
-  requireRole(["agency_owner", "agency_admin"]),
+  requireRole(ADMIN_OPS_ROLES),
   async (req: Request, res: Response) => {
     try {
       const tenantId = req.tenantContext!.tenantId;
@@ -412,7 +417,7 @@ tenantRouter.get(
 tenantRouter.put(
   "/members/:memberId",
   requireTenantContext,
-  requireRole(["agency_owner", "agency_admin"]),
+  requireRole(ADMIN_OPS_ROLES),
   async (req: Request, res: Response) => {
     try {
       const actor = req.membership!;
@@ -485,7 +490,7 @@ tenantRouter.put(
 tenantRouter.delete(
   "/members/invites/:email",
   requireTenantContext,
-  requireRole(["agency_owner", "agency_admin"]),
+  requireRole(ADMIN_OPS_ROLES),
   async (req: Request, res: Response) => {
     try {
       const actor = req.membership!;
@@ -583,7 +588,7 @@ tenantRouter.get("/leads/:id", requireTenantContext, async (req: Request, res: R
 tenantRouter.post(
   "/members/:userId/role",
   requireTenantContext,
-  requireRole(["agency_owner", "agency_admin"]),
+  requireRole(ADMIN_OPS_ROLES),
   async (req: Request, res: Response) => {
     try {
       const actor = req.membership!;
@@ -619,7 +624,7 @@ tenantRouter.post(
 tenantRouter.post(
   "/members/:userId/status",
   requireTenantContext,
-  requireRole(["agency_owner", "agency_admin"]),
+  requireRole(ADMIN_OPS_ROLES),
   async (req: Request, res: Response) => {
     try {
       const actor = req.membership!;
@@ -670,12 +675,12 @@ tenantRouter.get("/subscription", requireTenantContext, async (req: Request, res
 
 /**
  * Protected: Initiates a checkout session for upgrading or changing the agency subscription.
- * Restricted to agency_owner or agency_admin.
+ * Restricted strictly to Administrator.
  */
 tenantRouter.post(
   "/subscription/checkout",
   requireTenantContext,
-  requireRole(["agency_owner", "agency_admin"]),
+  requireRole(FULL_ADMIN_ROLES),
   async (req: Request, res: Response) => {
     try {
       const tenantContext = req.tenantContext!;
@@ -723,7 +728,7 @@ tenantRouter.post(
 tenantRouter.post(
   "/subscription/portal",
   requireTenantContext,
-  requireRole(["agency_owner", "agency_admin"]),
+  requireRole(FULL_ADMIN_ROLES),
   async (req: Request, res: Response) => {
     try {
       const tenantContext = req.tenantContext!;

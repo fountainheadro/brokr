@@ -10,6 +10,11 @@ import { automationSettingsService } from './automationSettingsService';
 import { buildTitleFromAutomationRule } from '../utils/titleAutomationEngine';
 import { platformAutoCrawlService } from './platformAutoCrawlService';
 import {
+  CERERE_BUY_ID_REGEX,
+  CERERE_RENT_ID_REGEX,
+  LEAD_BUY_ID_REGEX,
+  LEAD_RENT_ID_REGEX,
+  PROPERTY_RENT_ID_REGEX,
   isAgencyCerereId,
   isAgencyLeadId,
   isAgencyPropertyId,
@@ -60,9 +65,10 @@ export type PropertyStage =
   | 'Convertite'
   | 'Pierdute'
   | 'Arhivate';
+export type TransactionSection = 'Inchiriere' | 'Vanzare';
 export type PropertyCategory = 'Inchiriere' | 'Vanzare';
-export type LeadCategory = 'Inchiriere' | 'Cumparare';
-export type CerereCategory = 'Inchiriere' | 'Vanzare';
+export type LeadCategory = 'Proprietari' | 'Inchiriere' | 'Cumparare';
+export type CerereCategory = 'Proprietari' | 'Inchiriere' | 'Vanzare';
 export type LeadPipelineStatus =
   | 'Nou'
   | 'InLucru'
@@ -166,6 +172,15 @@ export const getLeadRole = (lead: Partial<Lead> | null | undefined): LeadRole =>
     return 'Cumparator';
   }
 
+  // Infer from permanent Lead/Cerere IDs if legacy records have no explicit leadType
+  const code = String(lead.propertyId || '').trim().toUpperCase();
+  if (LEAD_RENT_ID_REGEX.test(code) || CERERE_RENT_ID_REGEX.test(code)) {
+    return 'Chirias';
+  }
+  if (LEAD_BUY_ID_REGEX.test(code) || CERERE_BUY_ID_REGEX.test(code)) {
+    return 'Cumparator';
+  }
+
   // Default for property records (scraped ads, owners)
   return 'Proprietar';
 };
@@ -174,6 +189,8 @@ export const isPropertyRecord = (l?: Partial<Lead> | null): boolean => {
   if (!l) return false;
   if (l.status === 'Sterse' || l.isSharedLead) return false;
   if (isCerereRecord(l)) return false;
+  if (l.entityKind === 'lead') return false;
+  if (l.entityKind === 'property') return true;
 
   const explicitType = String(l.leadType || '').toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   if (explicitType.includes('chirias') || explicitType.includes('cumparator')) {
@@ -222,20 +239,42 @@ export const getPropertyStage = (l?: Partial<Lead> | null): PropertyStage => {
   return 'Disponibile';
 };
 
-export const getPropertyCategory = (l?: Partial<Lead> | null): PropertyCategory => {
+export const getRecordTransactionSection = (l?: Partial<Lead> | null): TransactionSection => {
+  if (!l) return 'Vanzare';
+
+  const role = getLeadRole(l);
+  if (role === 'Chirias') return 'Inchiriere';
+  if (role === 'Cumparator') return 'Vanzare';
+
   const txRaw =
-    l?.transactionType ||
-    l?.extractedData?.crmData?.detaliiGenerale?.tranzactie ||
+    l.transactionType ||
+    l.extractedData?.crmData?.detaliiGenerale?.tranzactie ||
     '';
   const txNorm = String(txRaw)
     .toLowerCase()
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "");
-  return txNorm.includes('inchir') ? 'Inchiriere' : 'Vanzare';
+  if (txNorm.includes('inchir')) return 'Inchiriere';
+  if (txNorm.includes('vanz') || txNorm.includes('cump')) return 'Vanzare';
+
+  const code = String(l.propertyId || '').trim().toUpperCase();
+  if (
+    LEAD_RENT_ID_REGEX.test(code) ||
+    CERERE_RENT_ID_REGEX.test(code) ||
+    PROPERTY_RENT_ID_REGEX.test(code)
+  ) {
+    return 'Inchiriere';
+  }
+  return 'Vanzare';
+};
+
+export const getPropertyCategory = (l?: Partial<Lead> | null): PropertyCategory => {
+  return getRecordTransactionSection(l);
 };
 
 export const getLeadCategory = (l?: Partial<Lead> | null): LeadCategory => {
   const role = getLeadRole(l);
+  if (role === 'Proprietar') return 'Proprietari';
   if (role === 'Chirias') return 'Inchiriere';
   if (role === 'Cumparator') return 'Cumparare';
   const txNorm = String(l?.transactionType || '')
@@ -247,6 +286,7 @@ export const getLeadCategory = (l?: Partial<Lead> | null): LeadCategory => {
 
 export const getCerereCategory = (l?: Partial<Lead> | null): CerereCategory => {
   const role = getLeadRole(l);
+  if (role === 'Proprietar') return 'Proprietari';
   if (role === 'Chirias') return 'Inchiriere';
   if (role === 'Cumparator') return 'Vanzare';
   const txNorm = String(l?.transactionType || '')
@@ -573,7 +613,7 @@ export function buildCererePayloadFromLead(
   } = sourceLead as Lead & Record<string, any>;
 
   const resolvedTransactionType: "Vânzare" | "Închiriere" =
-    getLeadCategory(sourceLead) === 'Inchiriere' ? 'Închiriere' : 'Vânzare';
+    getRecordTransactionSection(sourceLead) === 'Inchiriere' ? 'Închiriere' : 'Vânzare';
 
   return {
     ...clonedFields,

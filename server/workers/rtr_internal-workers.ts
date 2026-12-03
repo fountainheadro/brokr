@@ -12,6 +12,7 @@ import { ScrapeWorkerService } from "../scraping/svc_scrape-worker";
 import { runViewingRemindersTick } from "../background-notifications";
 import { createSuccessResponse, createErrorResponse } from "../../src/core/api/api_response";
 import { AppError } from "../../src/core/errors/app_error";
+import { isFullAgencyAdminRole } from "../../src/core/tenancy/svc_rbac";
 
 /**
  * Internal worker endpoints invoked exclusively by Google Cloud Scheduler and Cloud Tasks.
@@ -288,14 +289,13 @@ workerAdminRouter.post(
   ...requireTenantContext,
   async (req, res) => {
     const ctx = req.tenantContext!;
-    const role = ctx.role;
-    if (role !== "agency_owner" && role !== "agency_admin") {
+    if (!isFullAgencyAdminRole(ctx.role)) {
       res
         .status(403)
         .json(
           createErrorResponse(
             "FORBIDDEN",
-            "Doar proprietarul sau administratorul agenției poate declanșa manual auto-importul."
+            "Doar Administratorul agenției poate declanșa manual auto-importul din Piața Imobiliară."
           )
         );
       return;
@@ -304,7 +304,7 @@ workerAdminRouter.post(
     try {
       const result = await ScrapeWorkerService.executeAgencyMarketAutoImportJob({
         tenantId: ctx.tenantId,
-        triggeredBy: req.authUser?.email || req.authUser?.uid || "agency_admin",
+        triggeredBy: req.authUser?.email || req.authUser?.uid || "administrator",
         force: true,
       });
       res.json(createSuccessResponse(result));

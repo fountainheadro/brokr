@@ -12,6 +12,7 @@ import {
   schedulePublicShareImagePrewarm,
   schedulePublicSharePrewarmFromRecord,
 } from "../cache/svc_share-cache-invalidator";
+import { isFullAgencyAdminRole } from "../../src/core/tenancy/svc_rbac";
 
 export const crmRouter = Router();
 
@@ -126,7 +127,7 @@ crmRouter.delete("/leads", async (req: Request, res: Response) => {
   if (!assertNoTenantSpoofing(req, res)) return;
   try {
     const ctx = req.tenantContext!;
-    if (ctx.role !== "agency_owner" && ctx.role !== "agency_admin") {
+    if (!isFullAgencyAdminRole(ctx.role)) {
       res
         .status(403)
         .json(
@@ -227,7 +228,7 @@ crmRouter.all("/leads_summary/:id", (_req: Request, res: Response) => {
 crmRouter.post("/admin/backfill-summaries", async (req: Request, res: Response) => {
   if (!assertNoTenantSpoofing(req, res)) return;
   const ctx = req.tenantContext!;
-  if (ctx.role !== "agency_owner" && ctx.role !== "agency_admin") {
+  if (!isFullAgencyAdminRole(ctx.role)) {
     res
       .status(403)
       .json(createErrorResponse("FORBIDDEN", "Doar administratorii agenției pot rula backfill-ul."));
@@ -252,7 +253,7 @@ crmRouter.post("/admin/backfill-summaries", async (req: Request, res: Response) 
 crmRouter.get("/admin/reconcile-summaries", async (req: Request, res: Response) => {
   if (!assertNoTenantSpoofing(req, res)) return;
   const ctx = req.tenantContext!;
-  if (ctx.role !== "agency_owner" && ctx.role !== "agency_admin") {
+  if (!isFullAgencyAdminRole(ctx.role)) {
     res
       .status(403)
       .json(createErrorResponse("FORBIDDEN", "Doar administratorii agenției pot verifica paritatea."));

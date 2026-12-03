@@ -298,7 +298,7 @@ export const agencyMarketService = {
       canonicalSharedLead.propertyId ||
       (isDailyLeadId(canonicalSharedLead.id) ? canonicalSharedLead.id : undefined);
 
-    // Allocate a permanent agency property ID (PR... for Închiriere, PS... for Vânzare) at import time.
+    // Allocate a permanent agency property ID (RP... for Închiriere, SP... for Vânzare) at import time.
     // This ID is immutable from birth to deletion across all status/stage changes.
     const propertyCategory = getPropertyCategory(canonicalSharedLead);
     const agencyPropertyId = await entityIdService.getNextId(
@@ -428,7 +428,7 @@ export const agencyMarketService = {
       notice = {
         type: "success",
         title: "Import automat din Piața Imobiliară finalizat",
-        message: `${copiedCount} ${copiedCount === 1 ? "proprietate potrivită a fost procesată și adăugată" : "proprietăți potrivite au fost procesate și adăugate"} automat în Proprietăți → Disponibile (cu ID unic #PR... / #PS...).`,
+        message: `${copiedCount} ${copiedCount === 1 ? "proprietate potrivită a fost procesată și adăugată" : "proprietăți potrivite au fost procesate și adăugate"} automat în Proprietăți → Disponibile (cu ID unic #RP... / #SP...).`,
         timestamp: Date.now(),
       };
     } else if (copiedCount > 0 && errors.length > 0) {

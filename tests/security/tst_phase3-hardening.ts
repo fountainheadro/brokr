@@ -482,7 +482,7 @@ async function runTests() {
     // Compact Custom Claims payload size (< 300 bytes) & safe opt-in no-op
     const builtClaims = CustomClaimsService.buildCompactClaims({
       tenantId: "ten_agency_a",
-      role: "agency_admin",
+      role: "administrator",
       tenantStatus: "active",
       userAuthVersion: 3,
       tenantAuthVersion: 2,
@@ -492,7 +492,7 @@ async function runTests() {
     delete process.env.ENABLE_FIREBASE_CUSTOM_CLAIMS;
     const syncNoop = await CustomClaimsService.syncUserClaims("usr_alpha_owner", {
       tenantId: "ten_agency_a",
-      role: "agency_admin",
+      role: "administrator",
       tenantStatus: "active",
       userAuthVersion: 3,
       tenantAuthVersion: 2,

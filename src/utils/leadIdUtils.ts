@@ -1,20 +1,23 @@
 export const DAILY_LEAD_ID_REGEX = /^(\d{4}-\d{2}-\d{2})-(\d+)$/;
 
 // Canonical sequential agency entity ID formats (each sequence starts at 1, incrementing by +1)
-export const LEAD_RENT_ID_REGEX = /^LR(\d+)$/i;
-export const LEAD_BUY_ID_REGEX = /^LB(\d+)$/i;
+// Închirieri: Lead-uri -> RL, Cereri -> RR, Proprietăți -> RP
+// Vânzări:    Lead-uri -> SL, Cereri -> SR, Proprietăți -> SP
+// (Also matches legacy LR/LB/RB/PR/PS prefixes so existing records stay classified correctly.)
+export const LEAD_RENT_ID_REGEX = /^(?:RL|LR)(\d+)$/i;
+export const LEAD_BUY_ID_REGEX = /^(?:SL|LB)(\d+)$/i;
 export const CERERE_RENT_ID_REGEX = /^RR(\d+)$/i;
-export const CERERE_BUY_ID_REGEX = /^RB(\d+)$/i;
-export const PROPERTY_RENT_ID_REGEX = /^PR(\d+)$/i;
-export const PROPERTY_SALE_ID_REGEX = /^PS(\d+)$/i;
+export const CERERE_BUY_ID_REGEX = /^(?:SR|RB)(\d+)$/i;
+export const PROPERTY_RENT_ID_REGEX = /^(?:RP|PR)(\d+)$/i;
+export const PROPERTY_SALE_ID_REGEX = /^(?:SP|PS)(\d+)$/i;
 export const CONTACT_ID_REGEX = /^C(\d+)$/i;
 export const STAFF_ID_REGEX = /^S(\d+)$/i;
 export const ACTIVITY_ID_REGEX = /^A(\d+)$/i;
 
-// Matches current (LR*/LB*, RR*/RB*, PR*/PS*) as well as legacy (L*, RS*/R*/RE*, P*) permanent agency IDs
-export const AGENCY_LEAD_ID_REGEX = /^(?:LR|LB|L)(\d+)$/i;
-export const AGENCY_CERERE_ID_REGEX = /^(?:RR|RB|RS|RE|R)(\d+)$/i;
-export const AGENCY_PROPERTY_ID_REGEX = /^(?:PR|PS|P)(\d+)$/i;
+// Matches current (RL*/SL*, RR*/SR*, RP*/SP*) as well as legacy (LR*/LB*/L*, RB*/RS*/RE*/R*, PR*/PS*/P*) permanent agency IDs
+export const AGENCY_LEAD_ID_REGEX = /^(?:RL|SL|LR|LB|L)(\d+)$/i;
+export const AGENCY_CERERE_ID_REGEX = /^(?:RR|SR|RB|RS|RE|R)(\d+)$/i;
+export const AGENCY_PROPERTY_ID_REGEX = /^(?:RP|SP|PR|PS|P)(\d+)$/i;
 
 export type LeadOrPropertyEntityIdType =
   | "lead_rent"
@@ -115,12 +118,14 @@ export function isPermanentLeadOrPropertyId(value?: unknown): boolean {
 
 /**
  * Deterministically resolves the exact permanent entity ID sequence for a lead, cerere, or property record:
- * - Leads Închiriere (Chiriaș): `lead_rent` -> `LR1`, `LR2`, ...
- * - Leads Cumpărare (Cumpărător): `lead_buy` -> `LB1`, `LB2`, ...
- * - Cereri Închiriere: `cerere_rent` -> `RR1`, `RR2`, ...
- * - Cereri Cumpărare / Vânzare: `cerere_buy` -> `RB1`, `RB2`, ...
- * - Proprietăți Închiriere: `property_rent` -> `PR1`, `PR2`, ...
- * - Proprietăți Vânzare: `property_sale` -> `PS1`, `PS2`, ...
+ * - Închirieri:
+ *   - Lead-uri: `lead_rent` -> `RL1`, `RL2`, ...
+ *   - Cereri: `cerere_rent` -> `RR1`, `RR2`, ...
+ *   - Proprietăți: `property_rent` -> `RP1`, `RP2`, ...
+ * - Vânzări:
+ *   - Lead-uri: `lead_buy` -> `SL1`, `SL2`, ...
+ *   - Cereri: `cerere_buy` -> `SR1`, `SR2`, ...
+ *   - Proprietăți: `property_sale` -> `SP1`, `SP2`, ...
  */
 export function resolveLeadOrPropertyEntityType(
   record?: Record<string, any> | null
@@ -156,6 +161,7 @@ export function resolveLeadOrPropertyEntityType(
 
   // Explicit client-lead classification
   const isClientLead =
+    record.entityKind === "lead" ||
     LEAD_RENT_ID_REGEX.test(propCode) ||
     LEAD_BUY_ID_REGEX.test(propCode) ||
     roleNorm.includes("chirias") ||

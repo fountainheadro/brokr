@@ -42,7 +42,7 @@ interface AddLeadModalProps {
   propertyOnly?: boolean;
   entityKind?: "lead" | "cerere";
   showTypeTabs?: boolean;
-  defaultLeadRole?: "Chirias" | "Cumparator";
+  defaultLeadRole?: "Proprietar" | "Chirias" | "Cumparator";
   defaultPropertyTx?: "Închiriere" | "Vânzare";
   actionLabel?: string;
   contacts?: Contact[];
@@ -101,7 +101,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
   propertyOnly = false,
   entityKind = "lead",
   showTypeTabs = false,
-  defaultLeadRole = "Chirias",
+  defaultLeadRole = "Proprietar",
   defaultPropertyTx = "Închiriere",
   actionLabel,
   contacts = [],
@@ -113,7 +113,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
   const [pastedHtml, setPastedHtml] = useState("");
   const [showHtmlFallback, setShowHtmlFallback] = useState(false);
   const [wasBlocked, setWasBlocked] = useState(false);
-  const [leadRole, setLeadRole] = useState<"Chirias" | "Cumparator">(defaultLeadRole);
+  const [leadRole, setLeadRole] = useState<"Proprietar" | "Chirias" | "Cumparator">(defaultLeadRole);
   const [propertyInputMode, setPropertyInputMode] = useState<"url" | "manual">("url");
   const [manualPropertyTx, setManualPropertyTx] = useState<"Închiriere" | "Vânzare">(defaultPropertyTx);
   const defaultAgent = useMemo(
@@ -181,17 +181,23 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
   const manualAccordionRole: "Chirias" | "Cumparator" =
     manualPropertyTx === "Închiriere" ? "Chirias" : "Cumparator";
 
+  const targetEntityKind: "property" | "lead" | "cerere" = propertyOnly ? "property" : entityKind;
+
   const resolvedActionLabel =
     actionLabel ||
     (propertyOnly
       ? "Adaugă Proprietate"
       : entityKind === "cerere"
-        ? effectiveLeadRole === "Cumparator"
-          ? "Adaugă Cerere Vânzare"
-          : "Adaugă Cerere Închiriere"
-        : effectiveLeadRole === "Cumparator"
-          ? "Adaugă Lead Cumpărare"
-          : "Adaugă Lead Închiriere");
+        ? effectiveLeadRole === "Proprietar"
+          ? "Adaugă Cerere Proprietar"
+          : effectiveLeadRole === "Cumparator"
+            ? "Adaugă Cerere Vânzare"
+            : "Adaugă Cerere Închiriere"
+        : effectiveLeadRole === "Proprietar"
+          ? "Adaugă Lead Proprietar"
+          : effectiveLeadRole === "Cumparator"
+            ? "Adaugă Lead Cumpărare"
+            : "Adaugă Lead Închiriere");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -205,6 +211,8 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
         await importPropertyFromCrawl({
           url: url.trim(),
           html: pastedHtml.trim() || undefined,
+          targetEntityKind,
+          defaultTransactionType: defaultPropertyTx,
           onStatus: setStatus,
         });
 
@@ -213,7 +221,13 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
         setWasBlocked(false);
         setShowHtmlFallback(false);
         onClose();
-        toast.success("Proprietatea a fost adăugată cu succes!");
+        toast.success(
+          targetEntityKind === "lead"
+            ? "Lead-ul proprietar a fost adăugat cu succes!"
+            : targetEntityKind === "cerere"
+              ? "Cererea proprietar a fost adăugată cu succes!"
+              : "Proprietatea a fost adăugată cu succes!"
+        );
       } catch (error: any) {
         console.warn("[AddLeadModal] Add lead error:", error?.message || error);
         setStatus("Eroare la adăugare");
@@ -412,22 +426,44 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
           state: effectiveFormState,
           role: manualAccordionRole,
           mode: "property",
-          status: "Disponibile",
+          status: targetEntityKind === "property" ? "Disponibile" : "Nou",
         });
 
-        const created = await leadsService.addLead(payload);
+        const finalManualPayload = {
+          ...payload,
+          entityKind: targetEntityKind,
+          leadType: "Proprietar" as const,
+        };
+
+        const created = await leadsService.addLead(finalManualPayload);
         await linkSelectedContactsToRecord(
           contactDocIdsToLink,
           created?.propertyId || created?.id
         );
 
         await notificationsService.addNotification({
-          title: "Proprietate Nouă Adăugată Manual",
-          message: `${created?.title || payload.title} (${payload.price}) a fost înregistrată în Disponibile.`,
+          title:
+            targetEntityKind === "lead"
+              ? "Lead Proprietar Nou Adăugat Manual"
+              : targetEntityKind === "cerere"
+                ? "Cerere Proprietar Nouă Adăugată Manual"
+                : "Proprietate Nouă Adăugată Manual",
+          message:
+            targetEntityKind === "lead"
+              ? `${created?.title || payload.title} (${payload.price}) a fost înregistrat în Lead-uri Proprietari.`
+              : targetEntityKind === "cerere"
+                ? `${created?.title || payload.title} (${payload.price}) a fost înregistrată în Cereri Proprietari.`
+                : `${created?.title || payload.title} (${payload.price}) a fost înregistrată în Disponibile.`,
           type: "lead",
         });
 
-        toast.success("Proprietatea a fost adăugată în Disponibile!");
+        toast.success(
+          targetEntityKind === "lead"
+            ? "Lead-ul proprietar a fost salvat cu succes!"
+            : targetEntityKind === "cerere"
+              ? "Cererea proprietar a fost salvată cu succes!"
+              : "Proprietatea a fost adăugată în Disponibile!"
+        );
       } else {
         const activeRole: "Chirias" | "Cumparator" =
           effectiveLeadRole === "Cumparator" ? "Cumparator" : "Chirias";
@@ -448,7 +484,10 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                     ? ("Vânzare" as const)
                     : ("Închiriere" as const),
               }
-            : payload;
+            : {
+                ...payload,
+                entityKind: "lead" as const,
+              };
 
         const createdLead = await leadsService.addLead(finalPayload);
         await linkSelectedContactsToRecord(
@@ -535,7 +574,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
               </button>
             </div>
 
-            {/* Horizontal Tabs right under the header — shown ONLY on parent Lead-uri / Proprietăți pages */}
+            {/* Horizontal Tabs right under the header — Proprietari first, scoped to active Închirieri/Vânzări section */}
             {showTypeTabs && (
               <div className="h-10 border-b border-gray-200 bg-white flex items-stretch shrink-0 overflow-x-auto no-scrollbar">
                 <div className="flex items-stretch h-full divide-x divide-gray-100 border-r border-gray-100 font-sans">
@@ -564,14 +603,14 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                         );
                       })
                     : (
-                        entityKind === "cerere"
+                        defaultPropertyTx === "Închiriere"
                           ? ([
-                              { id: "Chirias", label: "Închiriere" },
-                              { id: "Cumparator", label: "Vânzare" },
+                              { id: "Proprietar", label: "Proprietari" },
+                              { id: "Chirias", label: "Chiriași" },
                             ] as const)
                           : ([
-                              { id: "Chirias", label: "Închiriere (Chiriaș)" },
-                              { id: "Cumparator", label: "Cumpărare (Cumpărător)" },
+                              { id: "Proprietar", label: "Proprietari" },
+                              { id: "Cumparator", label: "Cumpărători" },
                             ] as const)
                       ).map((tab) => {
                         const isActive = effectiveLeadRole === tab.id;
@@ -631,6 +670,8 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                           <span>Introducere manuală</span>
                         </button>
                       </div>
+
+                      {/* Manual property transaction type is bound to the active Închirieri / Vânzări section */}
 
                       {propertyInputMode === "url" ? (
                         <>

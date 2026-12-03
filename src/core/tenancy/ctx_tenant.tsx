@@ -8,6 +8,7 @@ import { setShareDomainContext } from "../../utils/shareUtils";
 import { setActiveCrmTenantContext } from "../crm/svc_crm-client";
 import { clientDataHub } from "../crm/svc_client-data-hub";
 import { isMemberEndDateExpired, splitMemberFullName } from "../../utils/userProfileSync";
+import { normalizeUserRole } from "./svc_rbac";
 
 export interface ActivePreviewInfo {
   token: string;
@@ -79,12 +80,13 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
           const previewJson = await previewStatusRes.json();
           if (previewJson.success && previewJson.data?.isActive && previewJson.data.session) {
             const s = previewJson.data.session;
+            const normalizedSimRole = normalizeUserRole(s.simulatedRole, "administrator");
             const previewInfo: ActivePreviewInfo = {
               token: s.token,
               tenantId: s.tenantId,
               tenantName: s.tenantName,
               subdomain: s.subdomain,
-              simulatedRole: s.simulatedRole,
+              simulatedRole: normalizedSimRole,
               effectivePermissions: s.effectivePermissions || ["*"],
               effectiveModules: s.effectiveModules || [],
               superAdminEmail: s.superAdminEmail,
@@ -123,7 +125,7 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
               userEmail: user?.email || s.superAdminEmail || "superadmin@ourcrm.com",
               membershipId: `prev_mem_${s.tenantId}`,
               membershipStatus: "active",
-              role: s.simulatedRole,
+              role: normalizedSimRole,
               permissions: s.effectivePermissions || ["*"],
             };
             setTenantContext(simContext);
@@ -217,10 +219,17 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
                 membership: hydratedMembership,
                 ...verifiedContext
               } = meJson.data;
-              setTenantContext(verifiedContext);
+              const normalizedRole = normalizeUserRole(verifiedContext.role);
+              setTenantContext({
+                ...verifiedContext,
+                role: normalizedRole,
+              });
               setMembership(
                 hydratedMembership && typeof hydratedMembership === "object"
-                  ? (hydratedMembership as TenantMembershipRecord)
+                  ? {
+                      ...(hydratedMembership as TenantMembershipRecord),
+                      role: normalizeUserRole((hydratedMembership as TenantMembershipRecord).role, normalizedRole),
+                    }
                   : null
               );
               if (hydratedTenant && typeof hydratedTenant === "object" && hydratedTenant.id) {
@@ -244,7 +253,8 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
   }, [user]);
 
   const startPreview = useCallback(
-    async (tenantId: string, simulatedRole: UserRole = "agency_admin"): Promise<ActivePreviewInfo> => {
+    async (tenantId: string, simulatedRole: UserRole = "administrator"): Promise<ActivePreviewInfo> => {
+      const normalizedTargetRole = normalizeUserRole(simulatedRole, "administrator");
       let authToken = "";
       if (user) {
         authToken = await user.getIdToken();
@@ -256,7 +266,7 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
           "Content-Type": "application/json",
           Authorization: `Bearer ${authToken}`,
         },
-        body: JSON.stringify({ tenantId, simulatedRole }),
+        body: JSON.stringify({ tenantId, simulatedRole: normalizedTargetRole }),
       });
 
       if (!res.ok) {
@@ -273,7 +283,7 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
         tenantId: s.tenantId,
         tenantName: s.tenantName,
         subdomain: s.subdomain,
-        simulatedRole: s.simulatedRole,
+        simulatedRole: normalizeUserRole(s.simulatedRole, normalizedTargetRole),
         effectivePermissions: s.effectivePermissions,
         effectiveModules: s.effectiveModules,
         superAdminEmail: user?.email || "superadmin@ourcrm.com",
@@ -294,6 +304,7 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
     async (newRole: UserRole) => {
       const storedToken = localStorage.getItem("brokr_preview_token");
       if (!storedToken) return;
+      const normalizedNewRole = normalizeUserRole(newRole, "administrator");
 
       const authToken = user ? await user.getIdToken() : "";
       const res = await fetch("/api/platform/preview/switch-role", {
@@ -302,7 +313,7 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
           "Content-Type": "application/json",
           ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
         },
-        body: JSON.stringify({ previewToken: storedToken, newRole }),
+        body: JSON.stringify({ previewToken: storedToken, newRole: normalizedNewRole }),
       });
 
       if (!res.ok) {
@@ -312,11 +323,12 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
 
       const json = await res.json();
       const s = json.data;
+      const effectiveRole = normalizeUserRole(s.simulatedRole, normalizedNewRole);
 
       if (previewSession) {
         setPreviewSession({
           ...previewSession,
-          simulatedRole: s.simulatedRole,
+          simulatedRole: effectiveRole,
           effectivePermissions: s.effectivePermissions,
           effectiveModules: s.effectiveModules,
         });
@@ -325,7 +337,7 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
       if (tenantContext) {
         setTenantContext({
           ...tenantContext,
-          role: s.simulatedRole,
+          role: effectiveRole,
           permissions: s.effectivePermissions,
         });
       }
@@ -444,6 +456,10 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
         const nextStartDate = String(data.startDate || "").trim();
         const nextEndDate = String(data.endDate || "").trim();
 
+        const normalizedDocRole = data.role
+          ? normalizeUserRole(data.role, tenantContext.role)
+          : tenantContext.role;
+
         setMembership((prev) => ({
           id: data.id || prev?.id || user.uid,
           tenantId: activeTenantId,
@@ -455,7 +471,7 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
           phone: nextPhone,
           startDate: nextStartDate,
           endDate: nextEndDate,
-          role: (data.role as UserRole) || prev?.role || tenantContext.role,
+          role: normalizedDocRole,
           status: (data.status as TenantMembershipRecord["status"]) || prev?.status || "active",
           permissions: Array.isArray(data.permissions)
             ? data.permissions
@@ -474,10 +490,12 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
             prev.userPhone !== nextPhone ||
             prev.userEmail !== (nextEmail || prev.userEmail) ||
             prev.userStartDate !== nextStartDate ||
-            prev.userEndDate !== nextEndDate;
+            prev.userEndDate !== nextEndDate ||
+            prev.role !== normalizedDocRole;
           if (!changed) return prev;
           return {
             ...prev,
+            role: normalizedDocRole,
             userName: nextFullName || prev.userName,
             userFirstName: nextFirst,
             userLastName: nextLast,
@@ -489,7 +507,7 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
         });
 
         const nextAuthVersion = typeof data.authVersion === "number" ? data.authVersion : 1;
-        const roleChanged = Boolean(data.role && tenantContext?.role && data.role !== tenantContext.role);
+        const roleChanged = Boolean(data.role && tenantContext?.role && normalizedDocRole !== tenantContext.role);
         if (
           (lastObservedAuthVersionRef.current !== null && nextAuthVersion > lastObservedAuthVersionRef.current) ||
           roleChanged

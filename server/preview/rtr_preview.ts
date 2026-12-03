@@ -10,6 +10,7 @@ import { TenantMembershipService } from "../../src/core/tenancy/svc_tenant-membe
 import { QuotaService } from "../../src/core/subscription/svc_quota";
 import { createSuccessResponse, createErrorResponse } from "../../src/core/api/api_response";
 import { UserRole } from "../../src/core/tenancy/typ_tenant-context";
+import { normalizeUserRole } from "../../src/core/tenancy/svc_rbac";
 import { AppError } from "../../src/core/errors/app_error";
 
 export const previewRouter = Router();
@@ -60,7 +61,7 @@ previewRouter.get("/targets", async (_req: Request, res: Response) => {
  */
 previewRouter.post("/start", async (req: Request, res: Response) => {
   try {
-    const { tenantId, simulatedRole = "agency_admin" } = req.body;
+    const { tenantId, simulatedRole = "administrator" } = req.body;
 
     if (!tenantId) {
       res.status(400).json(createErrorResponse("VALIDATION_ERROR", "ID-ul agenției este obligatoriu."));
@@ -75,7 +76,7 @@ previewRouter.post("/start", async (req: Request, res: Response) => {
       tenantId,
       superAdminUid: superAdminUser.uid,
       superAdminEmail: superAdminUser.email,
-      simulatedRole: simulatedRole as UserRole,
+      simulatedRole: normalizeUserRole(simulatedRole) as UserRole,
       environment: process.env.NODE_ENV === "production" ? "production" : "development",
     });
 
@@ -134,7 +135,10 @@ previewRouter.post("/switch-role", async (req: Request, res: Response) => {
       return;
     }
 
-    const session = await PreviewSessionService.switchRoleAsync(effectiveToken, newRole as UserRole);
+    const session = await PreviewSessionService.switchRoleAsync(
+      effectiveToken,
+      normalizeUserRole(newRole) as UserRole
+    );
 
     res.json(
       createSuccessResponse({

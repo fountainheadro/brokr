@@ -57,9 +57,26 @@ service cloud.firestore {
         hasValidTokenAuthVersion(tenantId, getTenantDoc(tenantId), getTenantMembership(tenantId));
     }
 
+    function isValidAgencyRole(role) {
+      return role in ['administrator', 'manager', 'agent', 'call_center', 'back_office'];
+    }
+
+    function isNonAdminAgencyRole(role) {
+      return role in ['manager', 'agent', 'call_center', 'back_office'];
+    }
+
+    function isAdminRoleValue(role) {
+      return role in ['administrator', 'agency_owner', 'agency_admin'];
+    }
+
     function isTenantAdmin(tenantId) {
       return isActiveTenantMember(tenantId) &&
-        getTenantMembership(tenantId).role in ['agency_owner', 'agency_admin'];
+        isAdminRoleValue(getTenantMembership(tenantId).role);
+    }
+
+    function isTenantAdminOps(tenantId) {
+      return isActiveTenantMember(tenantId) &&
+        getTenantMembership(tenantId).role in ['administrator', 'agency_owner', 'agency_admin', 'manager', 'back_office'];
     }
 
     function hasMatchingTenantId(tenantId) {
@@ -77,12 +94,12 @@ service cloud.firestore {
         request.resource.data.email is string &&
         request.resource.data.email.size() >= 3 &&
         request.resource.data.email.size() <= 254 &&
-        request.resource.data.role in ['agency_owner', 'agency_admin', 'manager', 'agent', 'assistant'] &&
+        isValidAgencyRole(request.resource.data.role) &&
         request.resource.data.status in ['invited', 'active', 'suspended', 'revoked'];
     }
 
-    // Allows an invited agency agent/manager/admin to auto-bind their real Firebase UID on first login
-    // strictly matching the role & active status configured by their Agency Admin in /invites/{email}.
+    // Allows an invited agency member to auto-bind their real Firebase UID on first login
+    // strictly matching the role & active status configured in /invites/{email}.
     function isSelfBindingFromActiveInvite(tenantId, userId) {
       return isSignedIn() &&
         request.auth.uid == userId &&
@@ -94,8 +111,11 @@ service cloud.firestore {
         request.resource.data.userId == request.auth.uid &&
         request.resource.data.email is string &&
         request.resource.data.email.lower() == request.auth.token.email.lower() &&
-        request.resource.data.status == 'active' &&
-        request.resource.data.role == get(/databases/$(database)/documents/tenants/$(tenantId)/invites/$(request.auth.token.email.lower())).data.role;
+        request.resource.data.status == 'active' && (
+          request.resource.data.role == get(/databases/$(database)/documents/tenants/$(tenantId)/invites/$(request.auth.token.email.lower())).data.role ||
+          (isAdminRoleValue(get(/databases/$(database)/documents/tenants/$(tenantId)/invites/$(request.auth.token.email.lower())).data.role) && request.resource.data.role == 'administrator') ||
+          (get(/databases/$(database)/documents/tenants/$(tenantId)/invites/$(request.auth.token.email.lower())).data.role == 'assistant' && request.resource.data.role == 'back_office')
+        );
     }
 
     // --- Multi-Tenant Data Boundaries ---
@@ -123,16 +143,23 @@ service cloud.firestore {
         allow create: if isValidId(tenantId) && isValidTenantUserCreate(tenantId, userId) && (
           isPlatformAdmin() ||
           isSelfBindingFromActiveInvite(tenantId, userId) ||
-          isTenantAdmin(tenantId)
+          isTenantAdmin(tenantId) ||
+          (isTenantAdminOps(tenantId) && isNonAdminAgencyRole(request.resource.data.role))
         );
         allow update: if isValidId(tenantId) && preservesTenantId(tenantId) && (
           isPlatformAdmin() || (
             isTenantAdmin(tenantId) &&
             request.auth.uid != userId &&
-            request.resource.data.role in ['agency_owner', 'agency_admin', 'manager', 'agent', 'assistant'] &&
+            isValidAgencyRole(request.resource.data.role) &&
             request.resource.data.status in ['invited', 'active', 'suspended', 'revoked']
           ) || (
-            isTenantAdmin(tenantId) &&
+            isTenantAdminOps(tenantId) &&
+            request.auth.uid != userId &&
+            !isAdminRoleValue(resource.data.role) &&
+            isNonAdminAgencyRole(request.resource.data.role) &&
+            request.resource.data.status in ['invited', 'active', 'suspended', 'revoked']
+          ) || (
+            isTenantAdminOps(tenantId) &&
             request.auth.uid == userId &&
             !request.resource.data.diff(resource.data).affectedKeys().hasAny([
               'id', 'tenantId', 'userId', 'role', 'status', 'permissions', 'authVersion'
@@ -140,7 +167,9 @@ service cloud.firestore {
           )
         );
         allow delete: if isValidId(tenantId) && (
-          isPlatformAdmin() || (isTenantAdmin(tenantId) && request.auth.uid != userId)
+          isPlatformAdmin() ||
+          (isTenantAdmin(tenantId) && request.auth.uid != userId) ||
+          (isTenantAdminOps(tenantId) && request.auth.uid != userId && !isAdminRoleValue(resource.data.role))
         );
       }
 
@@ -149,16 +178,27 @@ service cloud.firestore {
         allow get: if isValidId(tenantId) && isValidEmailDocId(inviteEmail) && (
           isPlatformAdmin() ||
           (isSignedIn() && request.auth.token.email is string && request.auth.token.email.lower() == inviteEmail.lower()) ||
-          isTenantAdmin(tenantId)
+          isTenantAdminOps(tenantId)
         );
-        allow list: if isValidId(tenantId) && (isPlatformAdmin() || isTenantAdmin(tenantId));
-        allow create, update: if isValidId(tenantId) && isValidEmailDocId(inviteEmail) &&
+        allow list: if isValidId(tenantId) && (isPlatformAdmin() || isTenantAdminOps(tenantId));
+        allow create: if isValidId(tenantId) && isValidEmailDocId(inviteEmail) &&
           hasMatchingTenantId(tenantId) &&
-          request.resource.data.role in ['agency_owner', 'agency_admin', 'manager', 'agent', 'assistant'] &&
-          request.resource.data.status in ['invited', 'active', 'suspended', 'revoked'] &&
-          (isPlatformAdmin() || isTenantAdmin(tenantId));
+          request.resource.data.status in ['invited', 'active', 'suspended', 'revoked'] && (
+            (isPlatformAdmin() && isValidAgencyRole(request.resource.data.role)) ||
+            (isTenantAdmin(tenantId) && isValidAgencyRole(request.resource.data.role)) ||
+            (isTenantAdminOps(tenantId) && isNonAdminAgencyRole(request.resource.data.role))
+          );
+        allow update: if isValidId(tenantId) && isValidEmailDocId(inviteEmail) &&
+          hasMatchingTenantId(tenantId) &&
+          request.resource.data.status in ['invited', 'active', 'suspended', 'revoked'] && (
+            (isPlatformAdmin() && isValidAgencyRole(request.resource.data.role)) ||
+            (isTenantAdmin(tenantId) && isValidAgencyRole(request.resource.data.role)) ||
+            (isTenantAdminOps(tenantId) && !isAdminRoleValue(resource.data.role) && isNonAdminAgencyRole(request.resource.data.role))
+          );
         allow delete: if isValidId(tenantId) && isValidEmailDocId(inviteEmail) && (
-          isPlatformAdmin() || isTenantAdmin(tenantId)
+          isPlatformAdmin() ||
+          isTenantAdmin(tenantId) ||
+          (isTenantAdminOps(tenantId) && !isAdminRoleValue(resource.data.role))
         );
       }
 
@@ -226,11 +266,11 @@ service cloud.firestore {
       match /staff/{staffId} {
         allow get, list: if isValidId(tenantId) && (isPlatformAdmin() || isActiveTenantMember(tenantId));
         allow create: if isValidId(tenantId) && isValidId(staffId) && hasMatchingTenantId(tenantId) &&
-          (isPlatformAdmin() || isTenantAdmin(tenantId) || isActiveTenantMember(tenantId));
+          (isPlatformAdmin() || isTenantAdminOps(tenantId) || isActiveTenantMember(tenantId));
         allow update: if isValidId(tenantId) && isValidId(staffId) && preservesTenantId(tenantId) &&
-          (isPlatformAdmin() || isTenantAdmin(tenantId) || isActiveTenantMember(tenantId));
+          (isPlatformAdmin() || isTenantAdminOps(tenantId) || isActiveTenantMember(tenantId));
         allow delete: if isValidId(tenantId) && isValidId(staffId) && (
-          isPlatformAdmin() || isTenantAdmin(tenantId)
+          isPlatformAdmin() || isTenantAdminOps(tenantId)
         );
       }
 
@@ -241,7 +281,7 @@ service cloud.firestore {
         allow update: if isValidId(tenantId) && isValidId(personalId) && preservesTenantId(tenantId) &&
           (isPlatformAdmin() || isActiveTenantMember(tenantId));
         allow delete: if isValidId(tenantId) && isValidId(personalId) && (
-          isPlatformAdmin() || isTenantAdmin(tenantId)
+          isPlatformAdmin() || isTenantAdminOps(tenantId)
         );
       }
 
@@ -257,15 +297,15 @@ service cloud.firestore {
         );
       }
 
-      // 9b. Electronic Contract Templates (Admin-managed, readable by active agency members)
+      // 9b. Electronic Contract Templates (Admin/Manager/Back Office managed, readable by active agency members)
       match /contract_templates/{templateId} {
         allow get, list: if isValidId(tenantId) && (isPlatformAdmin() || isActiveTenantMember(tenantId));
         allow create: if isValidId(tenantId) && isValidId(templateId) && hasMatchingTenantId(tenantId) &&
-          (isPlatformAdmin() || isTenantAdmin(tenantId));
+          (isPlatformAdmin() || isTenantAdminOps(tenantId));
         allow update: if isValidId(tenantId) && isValidId(templateId) && preservesTenantId(tenantId) &&
-          (isPlatformAdmin() || isTenantAdmin(tenantId));
+          (isPlatformAdmin() || isTenantAdminOps(tenantId));
         allow delete: if isValidId(tenantId) && isValidId(templateId) && (
-          isPlatformAdmin() || isTenantAdmin(tenantId)
+          isPlatformAdmin() || isTenantAdminOps(tenantId)
         );
       }
 
@@ -616,7 +656,7 @@ service cloud.firestore {
       allow list: if isPlatformAdmin();
       allow create, update: if isValidId(configId) && (
         isPlatformAdmin() ||
-        (configId != 'platform_default' && isTenantAdmin(configId))
+        (configId != 'platform_default' && isTenantAdminOps(configId))
       );
       allow delete: if isPlatformAdmin() && isValidId(configId);
     }
@@ -657,7 +697,7 @@ service cloud.firestore {
     match /ai_configs/{tenantId} {
       allow get: if isValidId(tenantId) && (isPlatformAdmin() || isActiveTenantMember(tenantId));
       allow list: if isPlatformAdmin();
-      allow create, update: if isValidId(tenantId) && (isPlatformAdmin() || isTenantAdmin(tenantId));
+      allow create, update: if isValidId(tenantId) && (isPlatformAdmin() || isTenantAdminOps(tenantId));
       allow delete: if isPlatformAdmin() && isValidId(tenantId);
     }
 

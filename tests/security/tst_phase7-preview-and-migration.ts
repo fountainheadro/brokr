@@ -32,7 +32,7 @@ async function runPhase7Tests() {
       tenantId: "ten_agency_a",
       superAdminUid: SUPER_ADMIN_UID,
       superAdminEmail: SUPER_ADMIN_EMAIL,
-      simulatedRole: "agency_admin",
+      simulatedRole: "administrator",
     });
 
     assert(
@@ -70,14 +70,14 @@ async function runPhase7Tests() {
       tenantId: "ten_agency_a",
       superAdminUid: SUPER_ADMIN_UID,
       superAdminEmail: SUPER_ADMIN_EMAIL,
-      simulatedRole: "agency_admin",
+      simulatedRole: "administrator",
     });
 
     const sessionB = PreviewSessionService.startSession({
       tenantId: "ten_agency_b",
       superAdminUid: SUPER_ADMIN_UID,
       superAdminEmail: SUPER_ADMIN_EMAIL,
-      simulatedRole: "agency_admin",
+      simulatedRole: "administrator",
     });
 
     assert(
@@ -98,7 +98,7 @@ async function runPhase7Tests() {
       tenantId: "ten_agency_a",
       superAdminUid: SUPER_ADMIN_UID,
       superAdminEmail: SUPER_ADMIN_EMAIL,
-      simulatedRole: "agency_admin",
+      simulatedRole: "administrator",
     });
 
     assert(
@@ -138,10 +138,10 @@ async function runPhase7Tests() {
       "TEST 5a: Sesiunea pornită ca Agent nu are drepturi de administrare"
     );
 
-    const switchedBack = PreviewSessionService.switchRole(session.token, "agency_admin");
+    const switchedBack = PreviewSessionService.switchRole(session.token, "administrator");
     assert(
       switchedBack.effectivePermissions.includes("agency.admin") &&
-        switchedBack.simulatedRole === "agency_admin",
+        switchedBack.simulatedRole === "administrator",
       "TEST 5b: Recomutarea în rolul Administrator restaurează imediat accesul administrativ"
     );
   } catch (err: any) {
@@ -156,7 +156,7 @@ async function runPhase7Tests() {
       tenantId: "ten_agency_a",
       superAdminUid: SUPER_ADMIN_UID,
       superAdminEmail: SUPER_ADMIN_EMAIL,
-      simulatedRole: "agency_admin",
+      simulatedRole: "administrator",
     });
 
     const token = session.token;
@@ -182,7 +182,7 @@ async function runPhase7Tests() {
       tenantId: "ten_agency_a",
       superAdminUid: SUPER_ADMIN_UID,
       superAdminEmail: SUPER_ADMIN_EMAIL,
-      simulatedRole: "agency_admin",
+      simulatedRole: "administrator",
     });
 
     PreviewSessionService.switchRole(session.token, "agent");

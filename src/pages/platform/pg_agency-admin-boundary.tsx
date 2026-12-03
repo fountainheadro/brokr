@@ -3,9 +3,11 @@ import { Link } from "react-router-dom";
 import { ShieldCheck, ChevronRight, Building2, Sparkles, CreditCard } from "lucide-react";
 import { useTenantContext } from "../../core/tenancy/ctx_tenant";
 import { CmpAgencyAdminLayout } from "../../ui/agency/cmp_agency-admin-layout";
+import { canAccessAgencyAdminPage } from "../../core/tenancy/svc_rbac";
 
 export const PgAgencyAdminBoundary: React.FC = () => {
-  const { tenant } = useTenantContext();
+  const { tenant, tenantContext } = useTenantContext();
+  const canViewSubscription = canAccessAgencyAdminPage(tenantContext?.role, "subscription");
 
   return (
     <CmpAgencyAdminLayout title="Panou Administrare Agenție">
@@ -135,13 +137,15 @@ export const PgAgencyAdminBoundary: React.FC = () => {
               Gestiune pachet comercial, cote resurse și configurare asistent AI dedicat agenției.
             </span>
             <div className="flex items-center gap-2.5">
-              <Link
-                to="/agency/admin/subscription"
-                className="h-8 px-3 bg-white hover:bg-gray-50 text-gray-700 hover:text-[#051D35] border border-gray-200 rounded-md font-medium text-xs inline-flex items-center gap-1.5 transition-colors"
-              >
-                <CreditCard size={13} className="text-[#BE9662]" />
-                <span>Abonament & Cote</span>
-              </Link>
+              {canViewSubscription && (
+                <Link
+                  to="/agency/admin/subscription"
+                  className="h-8 px-3 bg-white hover:bg-gray-50 text-gray-700 hover:text-[#051D35] border border-gray-200 rounded-md font-medium text-xs inline-flex items-center gap-1.5 transition-colors"
+                >
+                  <CreditCard size={13} className="text-[#BE9662]" />
+                  <span>Abonament & Cote</span>
+                </Link>
+              )}
               <Link
                 to="/agency/admin/ai-config"
                 className="h-8 px-3.5 bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md font-semibold text-xs inline-flex items-center gap-2 shadow-xs transition-colors"

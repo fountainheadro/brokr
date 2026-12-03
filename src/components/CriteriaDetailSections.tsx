@@ -49,7 +49,10 @@ import {
 } from "./EntityTagPickers";
 import { ZONA_OPTIONS, COMPARTIMENTARE_OPTIONS, ETAJ_OPTIONS } from "../constants";
 import { automationSettingsService } from "../services/automationSettingsService";
-import { applySyncedTitleAndDescriptionToPatch } from "../utils/titleAutomationEngine";
+import {
+  applySyncedTitleAndDescriptionToPatch,
+  isNegativePropertyValue,
+} from "../utils/titleAutomationEngine";
 import { Lead, leadsService } from "../services/leadsService";
 import type { Contact } from "../services/contactsService";
 import type { StaffMember } from "../services/staffService";
@@ -897,9 +900,12 @@ function buildLeadUpdatePatch(params: {
   const roomsStr = state.selectedRooms.join(", ");
   const bathsStr = state.selectedBaths.join(", ");
   const floorStr = state.selectedFloors.join(", ");
-  const parcareSummary = [state.tipParcare, state.numarLocuriParcare]
-    .filter(Boolean)
-    .join(" • ");
+  const isNegativeParcare =
+    isNegativePropertyValue(state.tipParcare) ||
+    isNegativePropertyValue(state.numarLocuriParcare);
+  const parcareSummary = isNegativeParcare
+    ? state.tipParcare || "Fără"
+    : [state.tipParcare, state.numarLocuriParcare].filter(Boolean).join(" • ");
 
   const anMin = state.anConstructieMin.trim();
   const anMax = state.anConstructieMax.trim();
@@ -1076,6 +1082,10 @@ function buildLeadUpdatePatch(params: {
       "Relaxare": state.imprejurimiRelaxare.trim() || "",
       "Divertisment": state.imprejurimiDivertisment.trim() || "",
       "Obiective": state.imprejurimiObiective.trim() || "",
+    },
+    parcare: {
+      ...(existingPresentation.parcare || {}),
+      "Parcare": parcareSummary || "",
     },
     transport: {
       ...(existingPresentation.transport || {}),

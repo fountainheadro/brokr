@@ -2,7 +2,7 @@ export type TenantMembershipStatus = "invited" | "active" | "suspended" | "revok
 
 export type TenantStatus = "pending" | "trial" | "active" | "suspended" | "cancelled";
 
-export type UserRole = "agency_owner" | "agency_admin" | "manager" | "agent" | "assistant";
+export type UserRole = "administrator" | "manager" | "agent" | "call_center" | "back_office";
 
 export interface TenantBrandingInfo {
   agencyName: string;

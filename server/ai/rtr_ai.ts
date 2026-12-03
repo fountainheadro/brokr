@@ -8,6 +8,7 @@ import { AiConfigService } from "../../src/core/ai/svc_ai-config";
 import { AiInstructionService } from "../../src/core/ai/svc_ai-instruction";
 import { createSuccessResponse, createErrorResponse } from "../../src/core/api/api_response";
 import { AppError } from "../../src/core/errors/app_error";
+import { ADMIN_OPS_ROLES, canManageAgencyMembersRole } from "../../src/core/tenancy/svc_rbac";
 
 export const aiRouter = Router();
 
@@ -99,7 +100,7 @@ aiRouter.post("/conversations", async (req: Request, res: Response) => {
 aiRouter.get("/conversations/:id", async (req: Request, res: Response) => {
   try {
     const tenantContext = req.tenantContext!;
-    const isOwnerOrAdmin = tenantContext.role === "agency_owner" || tenantContext.role === "agency_admin";
+    const isOwnerOrAdmin = canManageAgencyMembersRole(tenantContext.role);
     const conv = await AiConversationService.getConversationAsync(
       tenantContext.tenantId,
       tenantContext.userId,
@@ -158,9 +159,9 @@ aiRouter.get("/config", async (req: Request, res: Response) => {
 
 /**
  * PUT /api/tenant/ai/config
- * Updates agency-specific AI preferences durably in Cloud Firestore (agency_owner or agency_admin only).
+ * Updates agency-specific AI preferences durably in Cloud Firestore (Administrator, Manager, or Back Office).
  */
-aiRouter.put("/config", requireRole(["agency_owner", "agency_admin"]), async (req: Request, res: Response) => {
+aiRouter.put("/config", requireRole(ADMIN_OPS_ROLES), async (req: Request, res: Response) => {
   try {
     const tenantContext = req.tenantContext!;
     const updated = await AiConfigService.updateTenantConfigAsync(
@@ -198,9 +199,9 @@ aiRouter.get("/instructions", async (req: Request, res: Response) => {
 
 /**
  * POST /api/tenant/ai/instructions
- * Creates or updates an agency custom instruction durably in Cloud Firestore (agency_owner or agency_admin only).
+ * Creates or updates an agency custom instruction durably in Cloud Firestore (Administrator, Manager, or Back Office).
  */
-aiRouter.post("/instructions", requireRole(["agency_owner", "agency_admin"]), async (req: Request, res: Response) => {
+aiRouter.post("/instructions", requireRole(ADMIN_OPS_ROLES), async (req: Request, res: Response) => {
   try {
     const tenantContext = req.tenantContext!;
     const { id, category, name, content } = req.body;

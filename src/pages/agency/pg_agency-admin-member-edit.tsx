@@ -20,12 +20,18 @@ import { auth } from "../../lib/firebase";
 import { clientDataHub } from "../../core/crm/svc_client-data-hub";
 import type { TenantMembershipStatus, UserRole } from "../../core/tenancy/typ_tenant-context";
 import {
-  ROLE_DISPLAY_LABELS,
   STATUS_DISPLAY_LABELS,
   formatIsoDateRo,
   isMemberEndDateExpired,
   splitMemberFullName,
 } from "../../utils/userProfileSync";
+import {
+  ROLE_DISPLAY_LABELS,
+  ROLE_DESCRIPTIONS,
+  normalizeUserRole,
+  canModifyTargetMember,
+  getAssignableRolesForActor,
+} from "../../core/tenancy/svc_rbac";
 
 export interface EditableMemberRecord {
   id: string;
@@ -101,7 +107,7 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
     setLastName(resolvedLast);
     setPhone((rec.phone || "").trim());
     setEmail((rec.email || "").trim());
-    setRole(rec.role || "agent");
+    setRole(normalizeUserRole(rec.role));
     setStatus(rec.status || "active");
     setStartDate((rec.startDate || "").trim());
     setEndDate((rec.endDate || "").trim());
@@ -142,7 +148,6 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
     }
   }, [tenantContext?.tenantId, memberId, fetchMember]);
 
-  const isCurrentUserOwner = tenantContext?.role === "agency_owner";
   const currentUserId = tenantContext?.userId || auth.currentUser?.uid || "";
   const currentUserEmail = (tenantContext?.userEmail || auth.currentUser?.email || "").toLowerCase();
 
@@ -154,7 +159,21 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
     );
   }, [member, currentUserId, currentUserEmail]);
 
-  const isProtectedOwner = Boolean(member && !isSelf && member.role === "agency_owner" && !isCurrentUserOwner);
+  const assignableRoles = useMemo(
+    () => getAssignableRolesForActor(tenantContext?.role),
+    [tenantContext?.role]
+  );
+
+  const roleSelectOptions = useMemo(() => {
+    const normalizedCurrent = normalizeUserRole(role);
+    return assignableRoles.includes(normalizedCurrent)
+      ? assignableRoles
+      : [normalizedCurrent, ...assignableRoles];
+  }, [assignableRoles, role]);
+
+  const isProtectedOwner = Boolean(
+    member && !canModifyTargetMember(tenantContext?.role, normalizeUserRole(member.role), isSelf)
+  );
   const endDateExpired = isMemberEndDateExpired(endDate);
   const displayFullName =
     [firstName.trim(), lastName.trim()].filter(Boolean).join(" ") ||
@@ -346,7 +365,7 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
             {isProtectedOwner && (
               <div className="flex items-center gap-2 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs">
                 <AlertTriangle size={14} className="shrink-0" />
-                <span>Doar un Proprietar al Agenției poate modifica profilul unui alt proprietar.</span>
+                <span>Doar un Administrator poate modifica profilul sau rolul unui alt Administrator.</span>
               </div>
             )}
 
@@ -454,19 +473,17 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
                     disabled={isSaving || isProtectedOwner || isSelf}
                     className={INPUT_CLASS}
                   >
-                    <option value="agent">{ROLE_DISPLAY_LABELS.agent}</option>
-                    <option value="manager">{ROLE_DISPLAY_LABELS.manager}</option>
-                    <option value="agency_admin">{ROLE_DISPLAY_LABELS.agency_admin}</option>
-                    <option value="assistant">{ROLE_DISPLAY_LABELS.assistant}</option>
-                    {(isCurrentUserOwner || role === "agency_owner") && (
-                      <option value="agency_owner">{ROLE_DISPLAY_LABELS.agency_owner}</option>
-                    )}
+                    {roleSelectOptions.map((roleOpt) => (
+                      <option key={roleOpt} value={roleOpt}>
+                        {ROLE_DISPLAY_LABELS[roleOpt]}
+                      </option>
+                    ))}
                   </select>
-                  {isSelf && (
-                    <p className="text-[10px] text-gray-400 mt-1">
-                      Propriul rol nu poate fi modificat din motive de securitate.
-                    </p>
-                  )}
+                  <p className="text-[10px] text-gray-400 mt-1">
+                    {isSelf
+                      ? "Propriul rol nu poate fi modificat din motive de securitate."
+                      : ROLE_DESCRIPTIONS[role]}
+                  </p>
                 </div>
 
                 <div>

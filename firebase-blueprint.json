@@ -328,7 +328,7 @@
         "phone": { "type": "string", "maxLength": 100 },
         "startDate": { "type": "string", "format": "date" },
         "endDate": { "type": "string", "format": "date" },
-        "role": { "type": "string", "enum": ["agency_owner", "agency_admin", "manager", "agent", "assistant"] },
+        "role": { "type": "string", "enum": ["administrator", "manager", "agent", "call_center", "back_office"] },
         "status": { "type": "string", "enum": ["invited", "active", "suspended", "revoked"] },
         "permissions": { "type": "array" },
         "authVersion": { "type": "number" },

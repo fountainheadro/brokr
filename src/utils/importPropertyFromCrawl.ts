@@ -8,6 +8,8 @@ import { getApiAuthHeaders } from "../lib/apiAuth";
 export interface ImportPropertyParams {
   url: string;
   html?: string;
+  targetEntityKind?: "property" | "lead" | "cerere";
+  defaultTransactionType?: "Închiriere" | "Vânzare";
   onStatus?: (status: string) => void;
 }
 
@@ -46,6 +48,8 @@ export function buildImportBookmarkletCode(origin: string): string {
 export async function importPropertyFromCrawl({
   url,
   html,
+  targetEntityKind = "property",
+  defaultTransactionType = "Vânzare",
   onStatus,
 }: ImportPropertyParams): Promise<ImportPropertyResult> {
   const trimmedUrl = url.trim();
@@ -179,14 +183,30 @@ export async function importPropertyFromCrawl({
     });
   }
 
-  const isRentProperty = String(crawledTrans || "")
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .includes("inchir");
-  const propertyId = await entityIdService.getNextId(
-    isRentProperty ? "property_rent" : "property_sale"
-  );
+  const effectiveTransactionType: "Închiriere" | "Vânzare" = crawledTrans
+    ? String(crawledTrans)
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .includes("inchir")
+      ? "Închiriere"
+      : "Vânzare"
+    : defaultTransactionType;
+
+  const isRentProperty = effectiveTransactionType === "Închiriere";
+  const nextEntityIdType =
+    targetEntityKind === "lead"
+      ? isRentProperty
+        ? "lead_rent"
+        : "lead_buy"
+      : targetEntityKind === "cerere"
+        ? isRentProperty
+          ? "cerere_rent"
+          : "cerere_buy"
+        : isRentProperty
+          ? "property_rent"
+          : "property_sale";
+  const propertyId = await entityIdService.getNextId(nextEntityIdType);
 
   const draftExtractedData = crmData
     ? {
@@ -227,7 +247,7 @@ export async function importPropertyFromCrawl({
       title: finalTitle,
       zone: zone || "Nespecificat",
       price: resolvedPrice,
-      transactionType: (crawledTrans as any) || "Vânzare",
+      transactionType: effectiveTransactionType,
       categoria: crawledCat || "Apartament",
       notes: originalDescription,
       extractedData: draftExtractedData as any,
@@ -239,17 +259,20 @@ export async function importPropertyFromCrawl({
   const resolvedTitle = processed.formattedTitle || finalTitle;
   const resolvedDescription = processed.formattedDescription || originalDescription;
 
+  const resolvedStatus = targetEntityKind === "property" ? "Disponibile" : "Nou";
+
   const createdLead = await leadsService.addLead({
     propertyId,
+    entityKind: targetEntityKind,
     url: trimmedUrl,
     title: resolvedTitle,
     zone: zone || "Nespecificat",
     price: resolvedPrice,
     ownerName: ownerName || "Nespecificat",
     ownerPhone: ownerPhone || "Nespecificat",
-    transactionType: (crawledTrans as any) || "Vânzare",
+    transactionType: effectiveTransactionType,
     categoria: crawledCat || "Apartament",
-    status: "Disponibile",
+    status: resolvedStatus,
     leadType: "Proprietar",
     coverImage: cleanCover,
     images: cleanImages,
@@ -262,8 +285,18 @@ export async function importPropertyFromCrawl({
   });
 
   await notificationsService.addNotification({
-    title: "Proprietate Nouă Adăugată",
-    message: `Proprietatea #${propertyId} din ${zone || "zonă nespecificată"} a fost extrasă și adăugată în Disponibile.`,
+    title:
+      targetEntityKind === "lead"
+        ? "Lead Proprietar Nou Adăugat"
+        : targetEntityKind === "cerere"
+          ? "Cerere Proprietar Nouă Adăugată"
+          : "Proprietate Nouă Adăugată",
+    message:
+      targetEntityKind === "lead"
+        ? `Lead-ul proprietar #${propertyId} din ${zone || "zonă nespecificată"} a fost extras și adăugat în Noi.`
+        : targetEntityKind === "cerere"
+          ? `Cererea proprietar #${propertyId} din ${zone || "zonă nespecificată"} a fost extrasă și adăugată în Noi.`
+          : `Proprietatea #${propertyId} din ${zone || "zonă nespecificată"} a fost extrasă și adăugată în Disponibile.`,
     type: "lead",
   });
 

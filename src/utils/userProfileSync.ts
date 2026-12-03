@@ -6,13 +6,9 @@ import type {
   UserRole,
 } from "../core/tenancy/typ_tenant-context";
 
-export const ROLE_DISPLAY_LABELS: Record<UserRole, string> = {
-  agency_owner: "Proprietar Agenție",
-  agency_admin: "Administrator Agenție",
-  manager: "Manager Echipă",
-  agent: "Agent / Broker",
-  assistant: "Asistent Imobiliar",
-};
+import { ROLE_DISPLAY_LABELS, normalizeUserRole } from "../core/tenancy/svc_rbac";
+
+export { ROLE_DISPLAY_LABELS };
 
 export const STATUS_DISPLAY_LABELS: Record<TenantMembershipStatus, string> = {
   active: "Activ",
@@ -24,8 +20,9 @@ export const STATUS_DISPLAY_LABELS: Record<TenantMembershipStatus, string> = {
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export function getRoleDisplayLabel(role?: string | null): string {
-  if (!role) return "Agent / Broker";
-  return ROLE_DISPLAY_LABELS[role as UserRole] || role.replace(/_/g, " ");
+  if (!role) return ROLE_DISPLAY_LABELS.agent;
+  const normalized = normalizeUserRole(role);
+  return ROLE_DISPLAY_LABELS[normalized] || role.replace(/_/g, " ");
 }
 
 export function getStatusDisplayLabel(status?: string | null): string {

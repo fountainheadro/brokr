@@ -487,11 +487,50 @@ function mapPropertyTypeLabel(categoria: string | undefined, lowerText: string):
   return "";
 }
 
+export function isNegativePropertyValue(
+  val: unknown,
+  options?: { allowZeroAsNegative?: boolean }
+): boolean {
+  if (val === false) return true;
+  if (val === null || val === undefined) return false;
+  const norm = stripDiacriticsLower(String(val)).replace(/\s+/g, " ").trim();
+  if (!norm) return false;
+  if (/^fara\b/.test(norm)) return true;
+  if (
+    /\bfara\s+(?:parcare|loc(?:uri)?\s*(?:de\s*)?parcare|garaj|mobil[aă]|mobilier|electrocasnice|utilare|animale|pet|metrou|parc|atracti[ei]|lift|balcon|terasa)\b/.test(
+      norm
+    )
+  ) {
+    return true;
+  }
+  if (
+    /^(?:nu|no|none|nimic|niciunul|niciuna|inexistent[aă]?|lips[aă]|nu\s+are|nu\s+exista|nu\s+dispune|nu\s+accepta|nu\s+se\s+accepta|interzis[aă]?)(?:\b|$)/.test(
+      norm
+    )
+  ) {
+    return true;
+  }
+  if (/^(?:nemobilat[aă]?|neutilat[aă]?|neamenajat[aă]?|nefinisat[aă]?)$/.test(norm)) {
+    return true;
+  }
+  const allowZero = options?.allowZeroAsNegative !== false;
+  if (
+    allowZero &&
+    /^0(?:\s*(?:loc(?:uri)?(?:\s+de\s+parcare)?|parcari|mp|m2|m²|balcoane|terase|camere|bai))?$/.test(
+      norm
+    )
+  ) {
+    return true;
+  }
+  return false;
+}
+
 interface ResolvedTagEntry {
   value: string;
   categoryId: TitleCategoryId;
   tagId: string;
   missingLabel: string;
+  omitted?: boolean;
 }
 
 function buildResolvedTagValues(
@@ -519,14 +558,16 @@ function buildResolvedTagValues(
 
   const tipProprietate = mapPropertyTypeLabel(input.categoria, lower);
 
-  let numCamere =
-    typeof input.camere === "number"
+  const camereOmitted = isNegativePropertyValue(input.camere);
+  let numCamere = camereOmitted
+    ? NaN
+    : typeof input.camere === "number"
       ? input.camere
       : parseInt(String(input.camere || "").replace(/\D/g, ""), 10);
-  if ((!Number.isFinite(numCamere) || numCamere <= 0) && /garsonier|studio/i.test(String(input.camere || ""))) {
+  if (!camereOmitted && (!Number.isFinite(numCamere) || numCamere <= 0) && /garsonier|studio/i.test(String(input.camere || ""))) {
     numCamere = 1;
   }
-  if (!isCleared("camere") && (!Number.isFinite(numCamere) || numCamere <= 0)) {
+  if (!camereOmitted && !isCleared("camere") && (!Number.isFinite(numCamere) || numCamere <= 0)) {
     const camMatch = combined.match(/\b(\d{1,2})\s*cam(?:ere|er[aă])?\b/i);
     if (camMatch && camMatch[1]) {
       numCamere = parseInt(camMatch[1], 10);
@@ -535,25 +576,31 @@ function buildResolvedTagValues(
     }
   }
   const camereStr =
-    Number.isFinite(numCamere) && numCamere > 0
+    !camereOmitted && Number.isFinite(numCamere) && numCamere > 0
       ? numCamere === 1
         ? "1 camera"
         : `${numCamere} camere`
       : "";
 
-  let utilaNum = parseFloat(String(input.suprafataUtila || "").replace(",", ".").replace(/[^\d.]/g, ""));
-  if (!isCleared("suprafataUtila") && (!Number.isFinite(utilaNum) || utilaNum <= 0)) {
+  const utilaOmitted = isNegativePropertyValue(input.suprafataUtila);
+  let utilaNum = utilaOmitted
+    ? NaN
+    : parseFloat(String(input.suprafataUtila || "").replace(",", ".").replace(/[^\d.]/g, ""));
+  if (!utilaOmitted && !isCleared("suprafataUtila") && (!Number.isFinite(utilaNum) || utilaNum <= 0)) {
     const mpMatch = combined.match(/\b(\d{2,4}(?:[.,]\d{1,2})?)\s*(?:mp|m2|m²)(?:\s*util[iă]?)?\b/i);
     if (mpMatch && mpMatch[1]) {
       utilaNum = parseFloat(mpMatch[1].replace(",", "."));
     }
   }
-  const suprafataUtilaStr = Number.isFinite(utilaNum) && utilaNum > 0 ? `${Math.round(utilaNum)}mp` : "";
+  const suprafataUtilaStr = !utilaOmitted && Number.isFinite(utilaNum) && utilaNum > 0 ? `${Math.round(utilaNum)}mp` : "";
 
-  let constrInputNum = parseFloat(
-    String(input.suprafataConstruita || "").replace(",", ".").replace(/[^\d.]/g, "")
-  );
-  if (!isCleared("suprafataConstruita") && (!Number.isFinite(constrInputNum) || constrInputNum <= 0)) {
+  const construitaOmitted = isNegativePropertyValue(input.suprafataConstruita);
+  let constrInputNum = construitaOmitted
+    ? NaN
+    : parseFloat(
+        String(input.suprafataConstruita || "").replace(",", ".").replace(/[^\d.]/g, "")
+      );
+  if (!construitaOmitted && !isCleared("suprafataConstruita") && (!Number.isFinite(constrInputNum) || constrInputNum <= 0)) {
     const constrMatch = combined.match(
       /\bsuprafat[aă]\s+construit[aă]\D{0,10}(\d{2,4}(?:[.,]\d{1,2})?)\b/i
     );
@@ -561,8 +608,9 @@ function buildResolvedTagValues(
       constrInputNum = parseFloat(constrMatch[1].replace(",", "."));
     }
   }
-  const computedConstr =
-    Number.isFinite(constrInputNum) && constrInputNum > 0
+  const computedConstr = construitaOmitted
+    ? 0
+    : Number.isFinite(constrInputNum) && constrInputNum > 0
       ? Math.round(constrInputNum)
       : Number.isFinite(utilaNum) && utilaNum > 0
       ? Math.round(
@@ -575,10 +623,11 @@ function buildResolvedTagValues(
               : 1.1)
         )
       : 0;
-  const suprafataConstruitaStr = computedConstr > 0 ? `${computedConstr}mp` : "";
+  const suprafataConstruitaStr = !construitaOmitted && computedConstr > 0 ? `${computedConstr}mp` : "";
 
-  let floorInput = input.etaj;
-  if (!isCleared("etaj") && !String(floorInput ?? "").trim()) {
+  const etajOmitted = isNegativePropertyValue(input.etaj, { allowZeroAsNegative: false });
+  let floorInput = etajOmitted ? "" : input.etaj;
+  if (!etajOmitted && !isCleared("etaj") && !String(floorInput ?? "").trim()) {
     const etajSlash = combined.match(/\betaj(?:ul)?\s*(\d{1,2}|parter|demisol|mansard[aă])\s*\/\s*(\d{1,2})\b/i);
     const etajSimple = combined.match(/\betaj(?:ul)?\s*(\d{1,2}|parter|demisol|mansard[aă])\b/i);
     if (etajSlash) {
@@ -593,47 +642,95 @@ function buildResolvedTagValues(
       floorInput = "Demisol";
     }
   }
-  const { floorLabel, inlineTotal } = isCleared("etaj")
-    ? { floorLabel: "", inlineTotal: "" }
-    : cleanFloorLabel(floorInput);
-  const etajeTotalStr = isCleared("etajeTotal")
-    ? ""
-    : extractTotalFloors(input, combined, inlineTotal);
+  const { floorLabel, inlineTotal } =
+    etajOmitted || isCleared("etaj")
+      ? { floorLabel: "", inlineTotal: "" }
+      : cleanFloorLabel(floorInput);
+  const etajeTotalOmitted = isNegativePropertyValue(input.etajeTotal);
+  const etajeTotalStr =
+    etajeTotalOmitted || isCleared("etajeTotal")
+      ? ""
+      : extractTotalFloors(input, combined, inlineTotal);
 
-  const inlineStation = extractInlineDistanceFromValue(input.statie || "");
-  const cleanTransitInput: TitleExtractionInput = {
-    ...input,
-    statie: inlineStation.text,
-    distantaStatie: cleanUserEnteredValue(input.distantaStatie) || inlineStation.distance,
-  };
-  const { statie, distantaStatie } = extractTransitInfo(cleanTransitInput, combined);
+  const statieOmitted = isNegativePropertyValue(input.statie);
+  const distantaStatieOmitted = statieOmitted || isNegativePropertyValue(input.distantaStatie);
+  let statie = "";
+  let distantaStatie = "";
+  if (!statieOmitted) {
+    const inlineStation = extractInlineDistanceFromValue(input.statie || "");
+    const cleanTransitInput: TitleExtractionInput = {
+      ...input,
+      statie: inlineStation.text,
+      distantaStatie: distantaStatieOmitted
+        ? ""
+        : cleanUserEnteredValue(input.distantaStatie) || inlineStation.distance,
+    };
+    const transit = extractTransitInfo(cleanTransitInput, combined);
+    statie = transit.statie;
+    distantaStatie = distantaStatieOmitted ? "" : transit.distantaStatie;
+  }
 
-  const inlinePark = extractInlineDistanceFromValue(input.numeParc || "");
-  const cleanParkInput: TitleExtractionInput = {
-    ...input,
-    numeParc: inlinePark.text,
-    distantaParc: cleanUserEnteredValue(input.distantaParc) || inlinePark.distance,
-  };
-  const { numeParc, distantaParc } = extractParkInfo(cleanParkInput, combined);
-  const distSiNumeParc = distantaParc && numeParc ? `${distantaParc} ${numeParc}` : numeParc || distantaParc;
+  const parcOmitted = isNegativePropertyValue(input.numeParc);
+  const distantaParcOmitted = parcOmitted || isNegativePropertyValue(input.distantaParc);
+  let numeParc = "";
+  let distantaParc = "";
+  if (!parcOmitted) {
+    const inlinePark = extractInlineDistanceFromValue(input.numeParc || "");
+    const cleanParkInput: TitleExtractionInput = {
+      ...input,
+      numeParc: inlinePark.text,
+      distantaParc: distantaParcOmitted
+        ? ""
+        : cleanUserEnteredValue(input.distantaParc) || inlinePark.distance,
+    };
+    const park = extractParkInfo(cleanParkInput, combined);
+    numeParc = park.numeParc;
+    distantaParc = distantaParcOmitted ? "" : park.distantaParc;
+  }
+  const distSiNumeParc =
+    parcOmitted
+      ? ""
+      : distantaParc && numeParc
+        ? `${distantaParc} ${numeParc}`
+        : numeParc || distantaParc;
 
-  const inlineAttraction = extractInlineDistanceFromValue(input.numeAtractie || "");
-  const cleanAttrInput: TitleExtractionInput = {
-    ...input,
-    numeAtractie: inlineAttraction.text,
-    distantaAtractie: cleanUserEnteredValue(input.distantaAtractie) || inlineAttraction.distance,
-  };
-  const { numeAtractie, distantaAtractie } = extractAttractionInfo(cleanAttrInput, combined);
+  const atractieOmitted = isNegativePropertyValue(input.numeAtractie);
+  const distantaAtractieOmitted = atractieOmitted || isNegativePropertyValue(input.distantaAtractie);
+  let numeAtractie = "";
+  let distantaAtractie = "";
+  if (!atractieOmitted) {
+    const inlineAttraction = extractInlineDistanceFromValue(input.numeAtractie || "");
+    const cleanAttrInput: TitleExtractionInput = {
+      ...input,
+      numeAtractie: inlineAttraction.text,
+      distantaAtractie: distantaAtractieOmitted
+        ? ""
+        : cleanUserEnteredValue(input.distantaAtractie) || inlineAttraction.distance,
+    };
+    const attr = extractAttractionInfo(cleanAttrInput, combined);
+    numeAtractie = attr.numeAtractie;
+    distantaAtractie = distantaAtractieOmitted ? "" : attr.distantaAtractie;
+  }
   const distSiNumeAtractie =
-    distantaAtractie && numeAtractie ? `${distantaAtractie} ${numeAtractie}` : numeAtractie || distantaAtractie;
+    atractieOmitted
+      ? ""
+      : distantaAtractie && numeAtractie
+        ? `${distantaAtractie} ${numeAtractie}`
+        : numeAtractie || distantaAtractie;
 
-  const rawZona = String(input.zona || "").trim();
-  const zonaStr = hasRealNeighborhoodArea(rawZona) ? sanitizeAdCopy(rawZona) : "";
+  const zonaOmitted = isNegativePropertyValue(input.zona);
+  const rawZona = zonaOmitted ? "" : String(input.zona || "").trim();
+  const zonaStr = !zonaOmitted && hasRealNeighborhoodArea(rawZona) ? sanitizeAdCopy(rawZona) : "";
 
   const mobNorm = stripDiacriticsLower(input.mobilat || "");
   let mobilareStr = "";
-  if (mobNorm.includes("nemobilat") || mobNorm === "fara" || (!mobNorm && /\bnemobilat\b/.test(lower))) {
-    mobilareStr = "Nemobilat";
+  let mobilareOmitted = false;
+  if (
+    isNegativePropertyValue(input.mobilat) ||
+    (!mobNorm && /\bnemobilat[aă]?\b/.test(lower))
+  ) {
+    mobilareStr = "";
+    mobilareOmitted = true;
   } else if (
     mobNorm.includes("partial") ||
     mobNorm.includes("semi") ||
@@ -653,8 +750,13 @@ function buildResolvedTagValues(
 
   const utilNorm = stripDiacriticsLower(input.utilare || "");
   let utilareStr = "";
-  if (utilNorm.includes("neutilat") || utilNorm === "fara" || (!utilNorm && /\bneutilat\b/.test(lower))) {
-    utilareStr = "Neutilat";
+  let utilareOmitted = false;
+  if (
+    isNegativePropertyValue(input.utilare) ||
+    (!utilNorm && /\bneutilat[aă]?\b/.test(lower))
+  ) {
+    utilareStr = "";
+    utilareOmitted = true;
   } else if (
     utilNorm.includes("partial") ||
     utilNorm.includes("semi") ||
@@ -670,13 +772,20 @@ function buildResolvedTagValues(
   }
 
   let parcareStr = "";
-  if (isCleared("parcare")) {
+  let parcareOmitted = false;
+  if (isNegativePropertyValue(input.parcare)) {
+    parcareStr = "";
+    parcareOmitted = true;
+  } else if (isCleared("parcare")) {
     parcareStr = "";
   } else if (typeof input.parcare === "string" && cleanUserEnteredValue(input.parcare)) {
-    const pNorm = stripDiacriticsLower(input.parcare);
-    if (!pNorm.includes("fara") && pNorm !== "0" && pNorm !== "nu") {
-      parcareStr = sanitizeAdCopy(input.parcare);
-    }
+    parcareStr = sanitizeAdCopy(input.parcare);
+  } else if (
+    !String(input.parcare ?? "").trim() &&
+    /\b(?:fara\s+(?:loc(?:uri)?\s*(?:de\s*)?)?parcare|nu\s+are\s+parcare)\b/i.test(lower)
+  ) {
+    parcareStr = "";
+    parcareOmitted = true;
   } else if (
     input.parcare === true ||
     /\b(?:loc\s*de\s*parcare|parcare\s*(?:inclusa|subterana|supraterana|proprie|rezervata|acoperita)?|garaj)\b/i.test(
@@ -687,7 +796,11 @@ function buildResolvedTagValues(
   }
 
   let petStr = "";
-  if (isCleared("petFriendly")) {
+  let petOmitted = false;
+  if (isNegativePropertyValue(input.petFriendly)) {
+    petStr = "";
+    petOmitted = true;
+  } else if (isCleared("petFriendly")) {
     petStr = "";
   } else if (typeof input.petFriendly === "string" && cleanUserEnteredValue(input.petFriendly)) {
     petStr = sanitizeAdCopy(input.petFriendly);
@@ -701,12 +814,16 @@ function buildResolvedTagValues(
   } else if (
     /\b(?:fara\s*animale|nu\s*accept[aă]?\s*animale|nu\s*se\s*accepta\s*animale)\b/i.test(lower)
   ) {
-    petStr = "Fara animale";
+    petStr = "";
+    petOmitted = true;
   }
 
-  const p1 = sanitizeAdCopy(rule.customValues?.personalizat1 || "");
-  const p2 = sanitizeAdCopy(rule.customValues?.personalizat2 || "");
-  const p3 = sanitizeAdCopy(rule.customValues?.personalizat3 || "");
+  const p1Omitted = isNegativePropertyValue(rule.customValues?.personalizat1);
+  const p2Omitted = isNegativePropertyValue(rule.customValues?.personalizat2);
+  const p3Omitted = isNegativePropertyValue(rule.customValues?.personalizat3);
+  const p1 = p1Omitted ? "" : sanitizeAdCopy(rule.customValues?.personalizat1 || "");
+  const p2 = p2Omitted ? "" : sanitizeAdCopy(rule.customValues?.personalizat2 || "");
+  const p3 = p3Omitted ? "" : sanitizeAdCopy(rule.customValues?.personalizat3 || "");
   const propId = String(input.propertyId || "").trim();
 
   const map: Record<string, ResolvedTagEntry> = {
@@ -723,133 +840,201 @@ function buildResolvedTagValues(
       missingLabel: "tip",
     },
     tip: { value: tipProprietate, categoryId: "general", tagId: "tip", missingLabel: "tip" },
-    camere: { value: camereStr, categoryId: "general", tagId: "camere", missingLabel: "camere" },
+    camere: {
+      value: camereStr,
+      categoryId: "general",
+      tagId: "camere",
+      missingLabel: "camere",
+      omitted: camereOmitted,
+    },
     "suprafata utila": {
       value: suprafataUtilaStr,
       categoryId: "general",
       tagId: "utila",
       missingLabel: "utila",
+      omitted: utilaOmitted,
     },
-    utila: { value: suprafataUtilaStr, categoryId: "general", tagId: "utila", missingLabel: "utila" },
+    utila: {
+      value: suprafataUtilaStr,
+      categoryId: "general",
+      tagId: "utila",
+      missingLabel: "utila",
+      omitted: utilaOmitted,
+    },
     "suprafata construita": {
       value: suprafataConstruitaStr,
       categoryId: "general",
       tagId: "construita",
       missingLabel: "construita",
+      omitted: construitaOmitted,
     },
     construita: {
       value: suprafataConstruitaStr,
       categoryId: "general",
       tagId: "construita",
       missingLabel: "construita",
+      omitted: construitaOmitted,
     },
-    etaj: { value: floorLabel, categoryId: "general", tagId: "etaj", missingLabel: "etaj" },
+    etaj: {
+      value: floorLabel,
+      categoryId: "general",
+      tagId: "etaj",
+      missingLabel: "etaj",
+      omitted: etajOmitted,
+    },
     "etaje in total": {
       value: etajeTotalStr,
       categoryId: "general",
       tagId: "etaje_total",
       missingLabel: "etaje in total",
+      omitted: etajeTotalOmitted,
     },
-    zona: { value: zonaStr, categoryId: "general", tagId: "zona", missingLabel: "zona" },
-    cartier: { value: zonaStr, categoryId: "general", tagId: "zona", missingLabel: "zona" },
-    statie: { value: statie, categoryId: "transport", tagId: "statie", missingLabel: "statie" },
+    zona: {
+      value: zonaStr,
+      categoryId: "general",
+      tagId: "zona",
+      missingLabel: "zona",
+      omitted: zonaOmitted,
+    },
+    cartier: {
+      value: zonaStr,
+      categoryId: "general",
+      tagId: "zona",
+      missingLabel: "zona",
+      omitted: zonaOmitted,
+    },
+    statie: {
+      value: statie,
+      categoryId: "transport",
+      tagId: "statie",
+      missingLabel: "statie",
+      omitted: statieOmitted,
+    },
     "distanta statie": {
       value: distantaStatie,
       categoryId: "transport",
       tagId: "distanta_statie",
       missingLabel: "distanta statie",
+      omitted: distantaStatieOmitted,
     },
     "nume parc": {
       value: numeParc,
       categoryId: "relaxare",
       tagId: "nume_parc",
       missingLabel: "nume parc",
+      omitted: parcOmitted,
     },
     "distanta si nume parc": {
       value: distSiNumeParc,
       categoryId: "relaxare",
       tagId: "distanta_si_nume_parc",
       missingLabel: "nume parc",
+      omitted: parcOmitted,
     },
     "distanta parc": {
       value: distantaParc,
       categoryId: "relaxare",
       tagId: "distanta_parc",
       missingLabel: "distanta parc",
+      omitted: distantaParcOmitted,
     },
     "nume atractie": {
       value: numeAtractie,
       categoryId: "atractie",
       tagId: "nume_atractie",
       missingLabel: "nume atractie",
+      omitted: atractieOmitted,
     },
     "nume atrctie": {
       value: numeAtractie,
       categoryId: "atractie",
       tagId: "nume_atractie",
       missingLabel: "nume atractie",
+      omitted: atractieOmitted,
     },
     "distanta si nume atractie": {
       value: distSiNumeAtractie,
       categoryId: "atractie",
       tagId: "distanta_si_nume_atractie",
       missingLabel: "nume atractie",
+      omitted: atractieOmitted,
     },
     "distanta atractie": {
       value: distantaAtractie,
       categoryId: "atractie",
       tagId: "distanta_atractie",
       missingLabel: "distanta atractie",
+      omitted: distantaAtractieOmitted,
     },
     mobilare: {
       value: mobilareStr,
       categoryId: "mobilare",
       tagId: "mobilare",
       missingLabel: "mobilare",
+      omitted: mobilareOmitted,
     },
     moblare: {
       value: mobilareStr,
       categoryId: "mobilare",
       tagId: "mobilare",
       missingLabel: "mobilare",
+      omitted: mobilareOmitted,
     },
-    utilare: { value: utilareStr, categoryId: "utilare", tagId: "utilare", missingLabel: "utilare" },
-    parcare: { value: parcareStr, categoryId: "parcare", tagId: "parcare", missingLabel: "parcare" },
+    utilare: {
+      value: utilareStr,
+      categoryId: "utilare",
+      tagId: "utilare",
+      missingLabel: "utilare",
+      omitted: utilareOmitted,
+    },
+    parcare: {
+      value: parcareStr,
+      categoryId: "parcare",
+      tagId: "parcare",
+      missingLabel: "parcare",
+      omitted: parcareOmitted,
+    },
     pet: {
       value: petStr,
       categoryId: "animal_companie",
       tagId: "situatie_pet",
       missingLabel: "animal companie",
+      omitted: petOmitted,
     },
     "animal companie": {
       value: petStr,
       categoryId: "animal_companie",
       tagId: "situatie_pet",
       missingLabel: "animal companie",
+      omitted: petOmitted,
     },
     "situatie animal de companie": {
       value: petStr,
       categoryId: "animal_companie",
       tagId: "situatie_pet",
       missingLabel: "animal companie",
+      omitted: petOmitted,
     },
     "personalizat 1": {
       value: p1,
       categoryId: "personalizat_1",
       tagId: "personalizat_1",
       missingLabel: "personalizat 1",
+      omitted: p1Omitted,
     },
     "personalizat 2": {
       value: p2,
       categoryId: "personalizat_2",
       tagId: "personalizat_2",
       missingLabel: "personalizat 2",
+      omitted: p2Omitted,
     },
     "personalizat 3": {
       value: p3,
       categoryId: "personalizat_3",
       tagId: "personalizat_3",
       missingLabel: "personalizat 3",
+      omitted: p3Omitted,
     },
     id: { value: propId, categoryId: "identificare", tagId: "id", missingLabel: "id" },
   };
@@ -894,16 +1079,28 @@ function tokenizePattern(
       });
     } else if (tagValues[innerNorm]) {
       const resolved = tagValues[innerNorm];
-      const realValue = resolved.value.trim();
-      segments.push({
-        kind: "dynamic",
-        raw: match[0],
-        tokenKey: innerNorm,
-        categoryId: resolved.categoryId,
-        tagId: resolved.tagId,
-        // If real data is missing, render explicit `<nume tag>` placeholder
-        value: realValue.length > 0 ? realValue : `<${resolved.missingLabel}>`,
-      });
+      if (resolved.omitted) {
+        segments.push({
+          kind: "dynamic",
+          raw: match[0],
+          tokenKey: innerNorm,
+          categoryId: resolved.categoryId,
+          tagId: resolved.tagId,
+          value: "",
+          dropped: true,
+        });
+      } else {
+        const realValue = resolved.value.trim();
+        segments.push({
+          kind: "dynamic",
+          raw: match[0],
+          tokenKey: innerNorm,
+          categoryId: resolved.categoryId,
+          tagId: resolved.tagId,
+          // If real data is missing, render explicit `<nume tag>` placeholder
+          value: realValue.length > 0 ? realValue : `<${resolved.missingLabel}>`,
+        });
+      }
     } else {
       // Connector token like [De], [la], [si], [din], [cu]
       segments.push({
@@ -1518,12 +1715,63 @@ function buildPlaceholderRegex(label: string): RegExp {
   return new RegExp(`(?:<|\\[)\\s*${pattern}\\s*(?:>|\\])`, "gi");
 }
 
+const OMITTED_TAG_TITLE_PATTERNS: Record<string, RegExp[]> = {
+  parcare: [
+    /\b(?:cu\s+)?(?:loc(?:uri)?\s+de\s+)?parcare(?:\s+(?:inclus[aă]|subteran[aă]|suprateran[aă]|proprie|rezervat[aă]|acoperit[aă]|exterioar[aă]|privat[aă]|la\s+subsol|in\s+curte|public[aă]))?\b/gi,
+    /\b(?:cu\s+)?garaj(?:\s+inclus)?\b/gi,
+    /\bf[aă]r[aă]\s+(?:loc(?:uri)?\s+de\s+)?parcare\b/gi,
+  ],
+  mobilare: [
+    /\b(?:complet\s+|par[tț]ial\s+)?(?:semi\s*)?mobilat[aă]?(?:\s+lux|\s+modern|\s+complet|\s+par[tț]ial)?\b/gi,
+    /\bnemobilat[aă]?\b/gi,
+  ],
+  utilare: [
+    /\b(?:complet\s+|par[tț]ial\s+)?utilat[aă]?(?:\s+complet|\s+par[tț]ial)?\b/gi,
+    /\bneutilat[aă]?\b/gi,
+  ],
+  pet: [
+    /\bpet\s*friendly\b/gi,
+    /\bf[aă]r[aă]\s+animale(?:\s+de\s+companie)?\b/gi,
+    /\baccept[aă]\s+animale(?:\s+de\s+companie)?\b/gi,
+  ],
+};
+
+function cleanupTitleAfterTagRemoval(title: string): string {
+  let out = title;
+  // Iteratively strip dangling connectors adjacent to separators or title boundaries
+  for (let pass = 0; pass < 3; pass++) {
+    const next = out
+      .replace(/\s*\|\s*/g, " | ")
+      .replace(/(?:^|\|\s*|,\s*)(?:si|și|sau|cu|la|de|din|in|în)(?=\s*(?:\||,|$))/gi, (m) => {
+        if (m.startsWith("|")) return "|";
+        if (m.startsWith(",")) return ",";
+        return "";
+      })
+      .replace(/(^|\|\s*|,\s*)(?:si|și|sau)\s+/gi, "$1")
+      .replace(/\s+(?:si|și|sau|cu|la|de|din|in|în)\s*(?=\||,|$)/gi, " ")
+      .replace(/(?:^|\|\s*|,\s*)\/\s*/g, (m) => (m.startsWith("|") ? "| " : m.startsWith(",") ? ", " : ""))
+      .replace(/\s*\/(?=\s*(?:\||,|$))/g, "")
+      .replace(/(?:\s*\|\s*){2,}/g, " | ")
+      .replace(/(?:\s*,\s*){2,}/g, ", ")
+      .replace(/\s*,\s*\|\s*/g, " | ")
+      .replace(/\s*\|\s*,\s*/g, " | ")
+      .replace(/^\s*[|,/\\\-–—]+\s*/, "")
+      .replace(/\s*[|,/\\\-–—]+\s*$/, "")
+      .replace(/\s{2,}/g, " ")
+      .trim();
+    if (next === out) break;
+    out = next;
+  }
+  return out;
+}
+
 function replacePlaceholdersAndChangedTagValuesInTitle(
   currentTitle: string,
   prevTagMap: Record<string, ResolvedTagEntry>,
   nextTagMap: Record<string, ResolvedTagEntry>
 ): string {
   let updated = currentTitle;
+  let hadOmission = false;
   // Two-pass sentinel substitution prevents cascading overwrites
   // (e.g., utila 65mp -> 78mp followed by auto-derived construita 78mp -> 94mp).
   const sentinels: Array<{ token: string; value: string }> = [];
@@ -1533,11 +1781,11 @@ function replacePlaceholdersAndChangedTagValuesInTitle(
     return token;
   };
 
-  // 1. Replace any explicit `<tag>` or `[tag]` placeholders for all tags that now have real values
+  // 1. Replace any explicit `<tag>` or `[tag]` placeholders for all tags that now have real values or are omitted
   const seenKeys = new Set<string>();
   for (const [tokenKey, entry] of Object.entries(nextTagMap)) {
     const val = (entry.value || "").trim();
-    if (!val) continue;
+    if (!val && !entry.omitted) continue;
     const labelsToTry = [tokenKey, entry.missingLabel];
     for (const lbl of labelsToTry) {
       const normLbl = stripDiacriticsLower(lbl);
@@ -1545,49 +1793,80 @@ function replacePlaceholdersAndChangedTagValuesInTitle(
       seenKeys.add(normLbl);
       const re = buildPlaceholderRegex(lbl);
       if (re.test(updated)) {
-        updated = updated.replace(re, () => makeSentinel(val));
+        if (entry.omitted) {
+          updated = updated.replace(re, "");
+          hadOmission = true;
+        } else {
+          updated = updated.replace(re, () => makeSentinel(val));
+        }
       }
     }
   }
 
-  // 2. Replace previously rendered tag values when a tag's value changed
+  // 2. Replace previously rendered tag values when a tag's value changed or became omitted
   const prevFloor = (prevTagMap.etaj?.value || "").trim();
   const nextFloor = (nextTagMap.etaj?.value || "").trim();
+  const nextFloorOmitted = Boolean(nextTagMap.etaj?.omitted);
   const prevTotal = (prevTagMap["etaje in total"]?.value || "").trim();
   const nextTotal = (nextTagMap["etaje in total"]?.value || "").trim();
+  const nextTotalOmitted = Boolean(nextTagMap["etaje in total"]?.omitted);
 
   // Handle combined floor/total pair first (e.g. `Etaj 2/8` -> `Etaj 4/10` or `Etaj 2/<etaje in total>` -> `Etaj 4/10`)
-  if ((prevFloor !== nextFloor || prevTotal !== nextTotal) && (prevFloor || prevTotal)) {
+  if (
+    (prevFloor !== nextFloor || prevTotal !== nextTotal || nextFloorOmitted || nextTotalOmitted) &&
+    (prevFloor || prevTotal)
+  ) {
     if (prevFloor && prevTotal) {
       const pairRe = new RegExp(
         `${escapeRegExp(prevFloor)}\\s*\\/\\s*${escapeRegExp(prevTotal)}\\b`,
         "gi"
       );
       if (pairRe.test(updated)) {
-        const replacement = `${nextFloor || "<etaj>"}/${nextTotal || "<etaje in total>"}`;
-        updated = updated.replace(pairRe, () => makeSentinel(replacement));
+        if (nextFloorOmitted && nextTotalOmitted) {
+          updated = updated.replace(pairRe, "");
+          hadOmission = true;
+        } else if (nextFloorOmitted) {
+          updated = updated.replace(pairRe, () => makeSentinel(nextTotal || ""));
+          hadOmission = true;
+        } else if (nextTotalOmitted) {
+          updated = updated.replace(pairRe, () => makeSentinel(nextFloor || "<etaj>"));
+          hadOmission = true;
+        } else {
+          const replacement = `${nextFloor || "<etaj>"}/${nextTotal || "<etaje in total>"}`;
+          updated = updated.replace(pairRe, () => makeSentinel(replacement));
+        }
       }
     }
-    if (prevFloor && prevFloor !== nextFloor) {
+    if (prevFloor && (prevFloor !== nextFloor || nextFloorOmitted)) {
       const floorRe = new RegExp(`(?<![a-z0-9ăâîșț])${escapeRegExp(prevFloor)}(?![a-z0-9ăâîșț])`, "gi");
       if (floorRe.test(updated)) {
-        updated = updated.replace(floorRe, () => makeSentinel(nextFloor || "<etaj>"));
+        if (nextFloorOmitted) {
+          updated = updated.replace(floorRe, "");
+          hadOmission = true;
+        } else {
+          updated = updated.replace(floorRe, () => makeSentinel(nextFloor || "<etaj>"));
+        }
       }
     }
-    if (prevTotal && prevTotal !== nextTotal && nextFloor) {
+    if (prevTotal && (prevTotal !== nextTotal || nextTotalOmitted) && nextFloor) {
       const slashTotalRe = new RegExp(
         `(${escapeRegExp(nextFloor)}\\s*\\/\\s*)${escapeRegExp(prevTotal)}\\b`,
         "gi"
       );
       if (slashTotalRe.test(updated)) {
-        updated = updated.replace(slashTotalRe, (_m, prefix: string) =>
-          makeSentinel(`${prefix}${nextTotal || "<etaje in total>"}`)
-        );
+        if (nextTotalOmitted) {
+          updated = updated.replace(slashTotalRe, () => makeSentinel(nextFloor));
+          hadOmission = true;
+        } else {
+          updated = updated.replace(slashTotalRe, (_m, prefix: string) =>
+            makeSentinel(`${prefix}${nextTotal || "<etaje in total>"}`)
+          );
+        }
       }
     }
   }
 
-  // Other non-numeric-collision tags (safe to replace by exact token value)
+  // Other non-numeric-collision tags (safe to replace by exact token value or strip when omitted)
   const replaceableTagKeys = [
     "suprafata utila",
     "suprafata construita",
@@ -1609,8 +1888,33 @@ function replacePlaceholdersAndChangedTagValuesInTitle(
   ];
   for (const key of replaceableTagKeys) {
     const prevVal = (prevTagMap[key]?.value || "").trim();
-    const nextVal = (nextTagMap[key]?.value || "").trim();
-    const missingLabel = nextTagMap[key]?.missingLabel || key;
+    const nextEntry = nextTagMap[key];
+    const nextVal = (nextEntry?.value || "").trim();
+    const isOmitted = Boolean(nextEntry?.omitted);
+    const missingLabel = nextEntry?.missingLabel || key;
+
+    if (isOmitted) {
+      if (prevVal) {
+        const re = new RegExp(`(?<![a-z0-9ăâîșț])${escapeRegExp(prevVal)}(?![a-z0-9ăâîșț])`, "gi");
+        if (re.test(updated)) {
+          updated = updated.replace(re, "");
+          hadOmission = true;
+        }
+      }
+      const phrasePatterns = OMITTED_TAG_TITLE_PATTERNS[key];
+      if (phrasePatterns) {
+        for (const phraseRe of phrasePatterns) {
+          phraseRe.lastIndex = 0;
+          if (phraseRe.test(updated)) {
+            phraseRe.lastIndex = 0;
+            updated = updated.replace(phraseRe, "");
+            hadOmission = true;
+          }
+        }
+      }
+      continue;
+    }
+
     if (!prevVal || prevVal === nextVal) continue;
     const re = new RegExp(`(?<![a-z0-9ăâîșț])${escapeRegExp(prevVal)}(?![a-z0-9ăâîșț])`, "gi");
     if (re.test(updated)) {
@@ -1622,6 +1926,9 @@ function replacePlaceholdersAndChangedTagValuesInTitle(
     updated = updated.split(token).join(value);
   }
 
+  if (hadOmission) {
+    return cleanupTitleAfterTagRemoval(updated);
+  }
   return updated.replace(/\s{2,}/g, " ").trim();
 }
 
@@ -1747,14 +2054,14 @@ function syncDescriptionBodyWithUpdatedSpecs(
   const seenPlaceholderKeys = new Set<string>(["etaj", "utila", "suprafata utila", "construita", "suprafata construita"]);
   for (const [tokenKey, entry] of Object.entries(nextTagMap)) {
     const val = (entry.value || "").trim();
-    if (!val) continue;
+    if (!val && !entry.omitted) continue;
     for (const lbl of [tokenKey, entry.missingLabel]) {
       const normLbl = stripDiacriticsLower(lbl);
       if (!normLbl || seenPlaceholderKeys.has(normLbl)) continue;
       seenPlaceholderKeys.add(normLbl);
       const re = buildPlaceholderRegex(lbl);
       if (re.test(body)) {
-        body = body.replace(re, val);
+        body = body.replace(re, entry.omitted ? "" : val);
       }
     }
   }
@@ -1967,23 +2274,54 @@ function syncDescriptionBodyWithUpdatedSpecs(
     body = body.replace(/^(\s*Disponibil\s+).*$/gim, `$1${nextSpecs.disponibilitate}`);
   }
 
-  // 12. Remaining tag value replacements when explicitly updated (metrou/statie, parc, atractie, parcare, mobilare, utilare)
-  const extraValuePairs: Array<[string, string]> = [
-    [prevSpecs.statie, nextSpecs.statie],
-    [prevSpecs.numeParc, nextSpecs.numeParc],
-    [prevSpecs.numeAtractie, nextSpecs.numeAtractie],
-    [prevSpecs.parcare, nextSpecs.parcare],
-    [prevSpecs.mobilare, nextSpecs.mobilare],
-    [prevSpecs.utilare, nextSpecs.utilare],
-    [prevSpecs.petFriendly, nextSpecs.petFriendly],
+  // 12. Remaining tag value replacements & omission cleanup (metrou/statie, parc, atractie, parcare, mobilare, utilare, pet)
+  const extraValuePairs: Array<[string, string, string]> = [
+    ["statie", prevSpecs.statie, nextSpecs.statie],
+    ["nume parc", prevSpecs.numeParc, nextSpecs.numeParc],
+    ["nume atractie", prevSpecs.numeAtractie, nextSpecs.numeAtractie],
+    ["parcare", prevSpecs.parcare, nextSpecs.parcare],
+    ["mobilare", prevSpecs.mobilare, nextSpecs.mobilare],
+    ["utilare", prevSpecs.utilare, nextSpecs.utilare],
+    ["pet", prevSpecs.petFriendly, nextSpecs.petFriendly],
   ];
-  for (const [prevVal, nextVal] of extraValuePairs) {
+  const omittedBulletPatterns: Record<string, RegExp[]> = {
+    parcare: [
+      /^\s*-\s*(?:loc(?:uri)?\s+de\s+)?parcare[^\n]*\n?/gim,
+      /^\s*-\s*garaj[^\n]*\n?/gim,
+    ],
+    mobilare: [
+      /^\s*-\s*(?:complet\s+|par[tț]ial\s+)?(?:semi\s*)?mobilat[^\n]*\n?/gim,
+    ],
+    utilare: [
+      /^\s*-\s*(?:complet\s+|par[tț]ial\s+)?utilat[^\n]*\n?/gim,
+    ],
+    pet: [
+      /^\s*-\s*(?:pet\s*friendly|accept[aă]\s+animale)[^\n]*\n?/gim,
+    ],
+  };
+  for (const [tagKey, prevVal, nextVal] of extraValuePairs) {
+    const isOmitted = Boolean(nextTagMap[tagKey]?.omitted);
+    if (isOmitted) {
+      if (prevVal) {
+        const bulletPrevRe = new RegExp(`^\\s*-\\s*${escapeRegExp(prevVal)}[^\\n]*\\n?`, "gim");
+        body = body.replace(bulletPrevRe, "");
+      }
+      const patterns = omittedBulletPatterns[tagKey];
+      if (patterns) {
+        for (const pRe of patterns) {
+          body = body.replace(pRe, "");
+        }
+      }
+      continue;
+    }
     if (!prevVal || !nextVal || stripDiacriticsLower(prevVal) === stripDiacriticsLower(nextVal)) continue;
     const re = new RegExp(`(?<![a-z0-9ăâîșț])${escapeRegExp(prevVal)}(?![a-z0-9ăâîșț])`, "gi");
     if (re.test(body)) {
       body = body.replace(re, nextVal);
     }
   }
+
+  body = body.replace(/\n{3,}/g, "\n\n");
 
   return `${headerPrefix}${body}`;
 }
@@ -2072,15 +2410,19 @@ export function buildSyncedTitleAndDescription(
       ? buildTitleFromAutomationRule(rule, nextInput, clearedFields)
       : "";
 
-    // Check if any tag value actually changed or if current title still has placeholders we can resolve
+    // Check if any tag value actually changed, became omitted (negative value), or if current title still has placeholders
     let anyTagChanged = false;
     let anyFieldCleared = false;
+    let anyFieldOmitted = false;
     for (const key of Object.keys(nextTagMap)) {
       const pVal = (prevTagMap[key]?.value || "").trim();
       const nVal = (nextTagMap[key]?.value || "").trim();
-      if (pVal !== nVal) {
+      const pOmitted = Boolean(prevTagMap[key]?.omitted);
+      const nOmitted = Boolean(nextTagMap[key]?.omitted);
+      if (pVal !== nVal || pOmitted !== nOmitted) {
         anyTagChanged = true;
         if (pVal && !nVal) anyFieldCleared = true;
+        if (nOmitted) anyFieldOmitted = true;
       }
     }
 
@@ -2092,9 +2434,10 @@ export function buildSyncedTitleAndDescription(
         matchesPrevAuto ||
         (!isTitleManuallyEdited &&
           (anyFieldCleared ||
+            anyFieldOmitted ||
             countTitlePlaceholders(nextAutoTitle) <= countTitlePlaceholders(currentTitle))));
 
-    if (anyTagChanged || hasMissingTitleTagPlaceholder(currentTitle)) {
+    if (anyTagChanged || anyFieldOmitted || hasMissingTitleTagPlaceholder(currentTitle)) {
       if (canUseFullAutoRebuild) {
         nextTitle = nextAutoTitle;
       } else if (currentTitle) {

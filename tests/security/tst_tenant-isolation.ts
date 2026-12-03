@@ -153,7 +153,7 @@ async function runTestSuite() {
       }
       // 2. Verify membership
       const membership = TenantMembershipService.verifyMembership(resolved.tenantId, "usr_alpha_owner");
-      if (!membership || membership.role !== "agency_owner") {
+      if (!membership || membership.role !== "administrator") {
         throw new Error("Calitatea de membru a fost respinsă nejustificat.");
       }
       // 3. Query repository
@@ -298,7 +298,7 @@ async function runTestSuite() {
     () => {
       const actorMem = TenantMembershipService.verifyMembership("ten_agency_a", "usr_alpha_owner");
       // Actor attempting to change their own role
-      TenantMembershipService.updateMemberRole(actorMem, "usr_alpha_owner", "agency_admin");
+      TenantMembershipService.updateMemberRole(actorMem, "usr_alpha_owner", "administrator");
     }
   )();
 

@@ -6,6 +6,7 @@ import { QuotaService } from "../subscription/svc_quota";
 import { PlatformAuditLogRepository } from "../platform/repo_platform-audit-log";
 import { PersistentStoreService } from "../database/svc_persistent-store";
 import { AppError } from "../errors/app_error";
+import { normalizeUserRole } from "./svc_rbac";
 
 const COL_PREVIEW_SESSIONS = "preview_sessions";
 
@@ -18,28 +19,46 @@ export class PreviewSessionService {
   }
 
   public static calculatePermissions(role: UserRole): string[] {
-    switch (role) {
-      case "agency_owner":
-      case "agency_admin":
+    switch (normalizeUserRole(role)) {
+      case "administrator":
         return [
           "*",
           "agency.admin",
           "agency.settings",
           "agency.billing",
+          "agency.market",
           "agency.users.manage",
           "agency.ai.manage",
+          "agency.automation.manage",
+          "agency.contracts.manage",
           "crm.read",
           "crm.write",
           "crm.delete",
         ];
       case "manager":
+      case "back_office":
         return [
           "crm.read",
           "crm.write",
-          "agency.users.view",
-          "agency.analytics.view",
+          "agency.users.manage",
+          "agency.ai.manage",
+          "agency.automation.manage",
+          "agency.contracts.manage",
           "properties.manage",
           "leads.manage",
+          "cereri.manage",
+          "contacts.manage",
+          "calendar.manage",
+          "documents.manage",
+        ];
+      case "call_center":
+        return [
+          "leads.read",
+          "leads.create",
+          "leads.update",
+          "contacts.read",
+          "contacts.create",
+          "contacts.update",
         ];
       case "agent":
       default:
@@ -52,10 +71,15 @@ export class PreviewSessionService {
           "leads.read",
           "leads.create",
           "leads.update",
+          "cereri.read",
+          "cereri.create",
+          "cereri.update",
           "contacts.read",
           "contacts.create",
-          "activities.read",
-          "activities.create",
+          "calendar.read",
+          "calendar.create",
+          "documents.read",
+          "documents.create",
         ];
     }
   }
@@ -86,7 +110,7 @@ export class PreviewSessionService {
       });
     }
 
-    const simulatedRole: UserRole = params.simulatedRole || "agency_admin";
+    const simulatedRole: UserRole = normalizeUserRole(params.simulatedRole || "administrator");
     const effectivePermissions = this.calculatePermissions(simulatedRole);
 
     let effectiveModules: string[] = [];
@@ -197,9 +221,10 @@ export class PreviewSessionService {
       });
     }
 
+    const canonicalRole = normalizeUserRole(newRole);
     const oldRole = session.simulatedRole;
-    session.simulatedRole = newRole;
-    session.effectivePermissions = this.calculatePermissions(newRole);
+    session.simulatedRole = canonicalRole;
+    session.effectivePermissions = this.calculatePermissions(canonicalRole);
     session.lastActiveAt = new Date().toISOString();
     PersistentStoreService.set(COL_PREVIEW_SESSIONS, token, session);
 

@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import { UserRole } from "../../src/core/tenancy/typ_tenant-context";
+import { normalizeUserRole } from "../../src/core/tenancy/svc_rbac";
 import { ForbiddenError } from "../../src/core/errors/app_error";
 import { createErrorResponse } from "../../src/core/api/api_response";
 
@@ -27,9 +28,10 @@ export function requireRole(allowedRoles: UserRole[]) {
       return;
     }
 
-    if (!allowedRoles.includes(req.tenantContext.role)) {
+    const effectiveRole = normalizeUserRole(req.tenantContext.role);
+    if (!allowedRoles.includes(effectiveRole)) {
       const err = new ForbiddenError(
-        `Rolul dumneavoastră (${req.tenantContext.role}) nu are permisiunea necesară pentru această operațiune.`
+        `Rolul dumneavoastră (${effectiveRole}) nu are permisiunea necesară pentru această operațiune.`
       );
       res.status(err.statusCode).json(createErrorResponse(err.code, err.message));
       return;

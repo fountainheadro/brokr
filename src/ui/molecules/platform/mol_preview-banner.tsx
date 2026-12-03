@@ -11,6 +11,13 @@ import {
 } from "lucide-react";
 import { useTenantContext } from "../../../core/tenancy/ctx_tenant";
 import { UserRole } from "../../../core/tenancy/typ_tenant-context";
+import {
+  ALL_USER_ROLES,
+  ROLE_DISPLAY_LABELS,
+  normalizeUserRole,
+  canAccessAgencyAdminPath,
+  canAccessAnyAgencyAdminPage,
+} from "../../../core/tenancy/svc_rbac";
 
 export const MolPreviewBanner: React.FC = () => {
   const { previewSession, switchSimulatedRole, exitPreview } = useTenantContext();
@@ -24,8 +31,7 @@ export const MolPreviewBanner: React.FC = () => {
     return null;
   }
 
-  const currentRole = previewSession.simulatedRole;
-  const isAdministrator = currentRole === "agency_owner" || currentRole === "agency_admin";
+  const currentRole = normalizeUserRole(previewSession.simulatedRole, "administrator");
 
   const handleRoleChange = async (newRole: UserRole) => {
     if (newRole === currentRole || isSwitching) return;
@@ -33,9 +39,8 @@ export const MolPreviewBanner: React.FC = () => {
       setIsSwitching(true);
       await switchSimulatedRole(newRole);
 
-      // If switched to Agent while on an Agency Admin page, navigate to CRM home
-      if (newRole === "agent" && location.pathname.startsWith("/agency/admin")) {
-        navigate("/");
+      if (location.pathname.startsWith("/agency/admin") && !canAccessAgencyAdminPath(newRole, location.pathname)) {
+        navigate(canAccessAnyAgencyAdminPage(newRole) ? "/agency/admin" : "/");
       }
     } catch (err: any) {
       console.error("Eroare la schimbarea rolului de testare:", err);
@@ -79,41 +84,34 @@ export const MolPreviewBanner: React.FC = () => {
           </div>
         </div>
 
-        {/* Center: Interactive Role Switcher */}
-        <div className="flex items-center gap-1 bg-[#051D35]/15 p-1 rounded-lg border border-[#051D35]/20">
+        {/* Center: Interactive Role Switcher (all 5 agency roles) */}
+        <div className="flex flex-wrap items-center gap-1 bg-[#051D35]/15 p-1 rounded-lg border border-[#051D35]/20">
           <span className="text-[11px] font-semibold text-[#051D35] px-2">Rol Simulat:</span>
 
-          {/* Option: Administrator agenție */}
-          <button
-            type="button"
-            onClick={() => handleRoleChange("agency_admin")}
-            disabled={isSwitching}
-            className={`px-3 py-1 rounded-md text-[11px] font-semibold flex items-center gap-2 transition-all cursor-pointer ${
-              isAdministrator
-                ? "bg-[#051D35] text-white shadow-2xs"
-                : "text-[#051D35] hover:bg-[#051D35]/15"
-            }`}
-          >
-            <Crown size={12} className={isAdministrator ? "text-[#BE9662]" : "text-[#051D35]"} />
-            <span>Administrator agenție</span>
-            {isAdministrator && <Check size={11} className="text-[#BE9662] ml-1" />}
-          </button>
-
-          {/* Option: Agent / Broker */}
-          <button
-            type="button"
-            onClick={() => handleRoleChange("agent")}
-            disabled={isSwitching}
-            className={`px-3 py-1 rounded-md text-[11px] font-semibold flex items-center gap-2 transition-all cursor-pointer ${
-              !isAdministrator
-                ? "bg-[#051D35] text-white shadow-2xs"
-                : "text-[#051D35] hover:bg-[#051D35]/15"
-            }`}
-          >
-            <Briefcase size={12} className={!isAdministrator ? "text-[#BE9662]" : "text-[#051D35]"} />
-            <span>Agent / Broker</span>
-            {!isAdministrator && <Check size={11} className="text-[#BE9662] ml-1" />}
-          </button>
+          {ALL_USER_ROLES.map((roleOpt) => {
+            const isSelected = currentRole === roleOpt;
+            return (
+              <button
+                key={roleOpt}
+                type="button"
+                onClick={() => handleRoleChange(roleOpt)}
+                disabled={isSwitching}
+                className={`px-2.5 py-1 rounded-md text-[11px] font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
+                  isSelected
+                    ? "bg-[#051D35] text-white shadow-2xs"
+                    : "text-[#051D35] hover:bg-[#051D35]/15"
+                }`}
+              >
+                {roleOpt === "administrator" ? (
+                  <Crown size={12} className={isSelected ? "text-[#BE9662]" : "text-[#051D35]"} />
+                ) : (
+                  <Briefcase size={12} className={isSelected ? "text-[#BE9662]" : "text-[#051D35]"} />
+                )}
+                <span>{ROLE_DISPLAY_LABELS[roleOpt]}</span>
+                {isSelected && <Check size={11} className="text-[#BE9662]" />}
+              </button>
+            );
+          })}
 
           {isSwitching && <Loader2 size={13} className="animate-spin text-[#051D35] ml-1" />}
         </div>

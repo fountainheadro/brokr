@@ -40,6 +40,7 @@ export type CrmTenantCollection = (typeof CRM_TENANT_COLLECTIONS)[number];
 export type CrmEntityType =
   | "lead_rent"
   | "lead_buy"
+  | "lead_sale"
   | "cerere_rent"
   | "cerere_buy"
   | "cerere_sale"
@@ -63,18 +64,19 @@ export type CrmEntityType =
   | "generated_contract";
 
 const PREFIX_MAP: Record<string, string> = {
-  lead_rent: "LR",
-  lead_buy: "LB",
+  lead_rent: "RL",
+  lead_buy: "SL",
+  lead_sale: "SL",
   cerere_rent: "RR",
-  cerere_buy: "RB",
-  cerere_sale: "RB",
-  property_rent: "PR",
-  property_sale: "PS",
-  lead: "LR",
-  daily_lead: "PS",
+  cerere_buy: "SR",
+  cerere_sale: "SR",
+  property_rent: "RP",
+  property_sale: "SP",
+  lead: "RL",
+  daily_lead: "SP",
   request: "R",
   cerere: "R",
-  property: "PS",
+  property: "SP",
   client: "C",
   contact: "C",
   staff: "S",
@@ -90,6 +92,7 @@ const PREFIX_MAP: Record<string, string> = {
 
 function normalizeCounterKey(type: CrmEntityType): string {
   if (type === "lead") return "lead_rent";
+  if (type === "lead_sale") return "lead_buy";
   if (type === "cerere_sale") return "cerere_buy";
   if (type === "property" || type === "daily_lead") return "property_sale";
   if (type === "cerere") return "request";
@@ -915,12 +918,12 @@ export class CrmTenantStoreService {
     const key = normalizeCounterKey(type);
     const prefix = PREFIX_MAP[key] || PREFIX_MAP[type] || "X";
     let regex = new RegExp(`^${prefix}(\\d+)$`, "i");
-    if (key === "lead_rent") regex = /^LR(\d+)$/i;
-    else if (key === "lead_buy") regex = /^LB(\d+)$/i;
+    if (key === "lead_rent") regex = /^(?:RL|LR)(\d+)$/i;
+    else if (key === "lead_buy") regex = /^(?:SL|LB)(\d+)$/i;
     else if (key === "cerere_rent") regex = /^RR(\d+)$/i;
-    else if (key === "cerere_buy") regex = /^RB(\d+)$/i;
-    else if (key === "property_rent") regex = /^PR(\d+)$/i;
-    else if (key === "property_sale") regex = /^PS(\d+)$/i;
+    else if (key === "cerere_buy") regex = /^(?:SR|RB)(\d+)$/i;
+    else if (key === "property_rent") regex = /^(?:RP|PR)(\d+)$/i;
+    else if (key === "property_sale") regex = /^(?:SP|PS)(\d+)$/i;
     else if (key === "request") regex = /^(?:R|RE)(\d+)$/i;
     else if (key === "client") regex = /^C(\d+)$/i;
     else if (key === "staff") regex = /^S(\d+)$/i;
@@ -967,7 +970,7 @@ export class CrmTenantStoreService {
   }
 
   /**
-   * Generates an isolated permanent sequential entity ID starting from 1 (`LR1`, `LB1`, `PR1`, `PS1`, `C1`, `S1`, `A1`, ...)
+   * Generates an isolated permanent sequential entity ID starting from 1 (`RL1`, `RR1`, `RP1`, `SL1`, `SR1`, `SP1`, `C1`, `S1`, `A1`, ...)
    * using per-entity sharded atomic counters at `/tenants/{tenantId}/counters/{counterKey}`.
    */
   public static async getNextEntityId(tenantId: string, type: CrmEntityType): Promise<string> {

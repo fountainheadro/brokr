@@ -4,6 +4,13 @@ import { InviteTenantMemberInput, UpdateMembershipProfileInput } from "./sch_ten
 import { TenantResolutionService } from "./svc_tenant-resolution";
 import { PersistentStoreService } from "../database/svc_persistent-store";
 import { CustomClaimsService } from "../auth/svc_custom-claims";
+import {
+  ROLE_DISPLAY_LABELS,
+  normalizeUserRole,
+  isFullAgencyAdminRole,
+  canManageAgencyMembersRole,
+  canModifyTargetMember,
+} from "./svc_rbac";
 
 const COL_MEMBERSHIPS = "tenant_memberships";
 const COL_INVITES = "tenant_invites";
@@ -63,6 +70,7 @@ export function normalizeMemberProfileFields<T extends TenantMembershipRecord>(r
   const name = joinFullName(firstName, lastName, record.name || record.email || "");
   return {
     ...record,
+    role: normalizeUserRole(record.role),
     name,
     firstName,
     lastName,
@@ -73,19 +81,7 @@ export function normalizeMemberProfileFields<T extends TenantMembershipRecord>(r
 }
 
 export function mapTenantRoleToStaffLabel(role: UserRole): string {
-  switch (role) {
-    case "agency_owner":
-      return "Proprietar Agenție";
-    case "agency_admin":
-      return "Admin Agenție";
-    case "manager":
-      return "Manager";
-    case "assistant":
-      return "Asistent";
-    case "agent":
-    default:
-      return "Agent Imobiliar";
-  }
+  return ROLE_DISPLAY_LABELS[normalizeUserRole(role)] || "Agent";
 }
 
 function getMembershipKey(tenantId: string, userId: string): string {
@@ -103,7 +99,7 @@ const SEED_MEMBERSHIPS: TenantMembershipRecord[] = [
     userId: "usr_admin_1",
     email: "adrian@brokr.ro",
     name: "Adrian Marius",
-    role: "agency_owner",
+    role: "administrator",
     status: "active",
     permissions: ["*"],
     createdAt: "2026-01-01T00:00:00.000Z",
@@ -127,7 +123,7 @@ const SEED_MEMBERSHIPS: TenantMembershipRecord[] = [
     userId: "usr_pilot_fountainhead",
     email: "fountainheadro@gmail.com",
     name: "Pilot Owner",
-    role: "agency_owner",
+    role: "administrator",
     status: "active",
     permissions: ["*"],
     createdAt: "2026-01-01T00:00:00.000Z",
@@ -139,7 +135,7 @@ const SEED_MEMBERSHIPS: TenantMembershipRecord[] = [
     userId: "usr_pilot_adrianmp",
     email: "adrianmariusmp@gmail.com",
     name: "Adrian Marius",
-    role: "agency_owner",
+    role: "administrator",
     status: "active",
     permissions: ["*"],
     createdAt: "2026-01-01T00:00:00.000Z",
@@ -151,7 +147,7 @@ const SEED_MEMBERSHIPS: TenantMembershipRecord[] = [
     userId: "usr_pilot_adrian_cl",
     email: "adrian@cautlocuinta.ro",
     name: "Adrian",
-    role: "agency_owner",
+    role: "administrator",
     status: "active",
     permissions: ["*"],
     createdAt: "2026-01-01T00:00:00.000Z",
@@ -163,7 +159,7 @@ const SEED_MEMBERSHIPS: TenantMembershipRecord[] = [
     userId: "usr_petru_buliga",
     email: "officepimob@gmail.com",
     name: "Petru Buliga",
-    role: "agency_admin",
+    role: "administrator",
     status: "active",
     permissions: ["*"],
     createdAt: "2026-11-23T00:00:00.000Z",
@@ -187,7 +183,7 @@ const SEED_MEMBERSHIPS: TenantMembershipRecord[] = [
     userId: "usr_alpha_owner",
     email: "owner@agency-alpha.ro",
     name: "Alpha Owner",
-    role: "agency_owner",
+    role: "administrator",
     status: "active",
     permissions: ["*"],
     createdAt: "2026-02-01T00:00:00.000Z",
@@ -211,7 +207,7 @@ const SEED_MEMBERSHIPS: TenantMembershipRecord[] = [
     userId: "usr_beta_owner",
     email: "owner@agency-beta.ro",
     name: "Beta Owner",
-    role: "agency_owner",
+    role: "administrator",
     status: "active",
     permissions: ["*"],
     createdAt: "2026-02-01T00:00:00.000Z",
@@ -247,7 +243,7 @@ const SEED_MEMBERSHIPS: TenantMembershipRecord[] = [
     userId: "usr_suspended_agency_owner",
     email: "owner@suspended.ro",
     name: "Suspended Agency Owner",
-    role: "agency_owner",
+    role: "administrator",
     status: "active",
     permissions: ["*"],
     createdAt: "2026-01-15T00:00:00.000Z",
@@ -266,61 +262,56 @@ function ensureMembershipsSeeded(): Record<string, TenantMembershipRecord> {
 }
 
 export function mapStaffRoleToTenantRole(rawRole?: string): UserRole {
-  const normalized = String(rawRole || "")
-    .trim()
-    .toLowerCase();
-  if (
-    normalized === "agency_owner" ||
-    normalized === "owner" ||
-    normalized.includes("proprietar")
-  ) {
-    return "agency_owner";
-  }
-  if (
-    normalized === "agency_admin" ||
-    normalized === "admin" ||
-    normalized.includes("admin")
-  ) {
-    return "agency_admin";
-  }
-  if (
-    normalized === "manager" ||
-    normalized.includes("manager") ||
-    normalized.includes("director") ||
-    normalized.includes("team lead")
-  ) {
-    return "manager";
-  }
-  if (
-    normalized === "assistant" ||
-    normalized.includes("asistent") ||
-    normalized.includes("secretariat")
-  ) {
-    return "assistant";
-  }
-  return "agent";
+  return normalizeUserRole(rawRole);
 }
 
 function defaultPermissionsForRole(role: UserRole): string[] {
-  switch (role) {
-    case "agency_owner":
-    case "agency_admin":
+  const canonical = normalizeUserRole(role);
+  switch (canonical) {
+    case "administrator":
       return ["*"];
     case "manager":
+    case "back_office":
       return [
         "crm.read",
         "crm.write",
         "leads:read",
         "leads:write",
+        "cereri:read",
+        "cereri:write",
         "properties:read",
         "properties:write",
-        "agency.users.view",
+        "contacts:read",
+        "contacts:write",
+        "calendar:read",
+        "calendar:write",
+        "documents:read",
+        "documents:write",
+        "agency.users.manage",
+        "agency.ai.manage",
+        "agency.automation.manage",
+        "agency.contracts.manage",
       ];
-    case "assistant":
-      return ["crm.read", "leads:read", "contacts:read", "activities:read", "activities:write"];
+    case "call_center":
+      return ["leads:read", "leads:write", "contacts:read", "contacts:write"];
     case "agent":
     default:
-      return ["crm.read", "crm.write", "leads:read", "leads:write", "properties:read", "properties:write"];
+      return [
+        "crm.read",
+        "crm.write",
+        "leads:read",
+        "leads:write",
+        "cereri:read",
+        "cereri:write",
+        "properties:read",
+        "properties:write",
+        "contacts:read",
+        "contacts:write",
+        "calendar:read",
+        "calendar:write",
+        "documents:read",
+        "documents:write",
+      ];
   }
 }
 
@@ -355,7 +346,7 @@ const PROVISIONED_SEED_INVITES: Array<{
     tenantId: "ten_brokr_default",
     email: "officepimob@gmail.com",
     name: "Petru Buliga",
-    role: "agency_admin",
+    role: "administrator",
     staffDocId: "stf_petru_buliga",
   },
 ];
@@ -783,7 +774,7 @@ export class TenantMembershipService {
               );
               this.membershipVerifiedAt.set(membershipCacheKey, Date.now());
               assertMembershipStatusAllowed(resolved);
-              if (resolved.role === "agency_owner" || resolved.role === "agency_admin") {
+              if (isFullAgencyAdminRole(resolved.role)) {
                 const reqAuth = PersistentStoreService.getRequestAuth();
                 const syncPromise = reqAuth
                   ? PersistentStoreService.runWithRequestAuth(reqAuth, () =>
@@ -924,7 +915,7 @@ export class TenantMembershipService {
             getMembershipKey(tenantId, userId),
             boundRecord
           );
-          if (boundRecord.role === "agency_owner" || boundRecord.role === "agency_admin") {
+          if (isFullAgencyAdminRole(boundRecord.role)) {
             const reqAuth = PersistentStoreService.getRequestAuth();
             const syncPromise = reqAuth
               ? PersistentStoreService.runWithRequestAuth(reqAuth, () =>
@@ -1162,10 +1153,11 @@ export class TenantMembershipService {
       );
 
       for (const { docId, data } of existingUsers) {
-        // Never overwrite agency_owner role via staff edit
-        const effectiveRole = data.role === "agency_owner" ? "agency_owner" : mappedRole;
-        const effectiveStatus = data.role === "agency_owner" ? data.status : status;
-        const privilegeChanged = effectiveRole !== data.role || effectiveStatus !== data.status;
+        // Never overwrite administrator role via staff edit
+        const existingCanonicalRole = normalizeUserRole(data.role);
+        const effectiveRole = existingCanonicalRole === "administrator" ? "administrator" : mappedRole;
+        const effectiveStatus = existingCanonicalRole === "administrator" ? data.status : status;
+        const privilegeChanged = effectiveRole !== existingCanonicalRole || effectiveStatus !== data.status;
         const nextAuthVersion = privilegeChanged
           ? (data.authVersion ?? 1) + 1
           : (data.authVersion ?? 1);
@@ -1223,8 +1215,8 @@ export class TenantMembershipService {
       throw new ForbiddenError("Nu vă puteți modifica propriul rol sau nivel de permisiune.");
     }
 
-    if (actorMembership.role !== "agency_owner" && actorMembership.role !== "agency_admin") {
-      throw new ForbiddenError("Doar administratorul sau proprietarul agenției pot modifica rolurile.");
+    if (!canManageAgencyMembersRole(actorMembership.role)) {
+      throw new ForbiddenError("Nu aveți permisiunea de a modifica rolurile membrilor.");
     }
 
     const target = this.getMembership(actorMembership.tenantId, targetUserId);
@@ -1232,13 +1224,17 @@ export class TenantMembershipService {
       throw new NotFoundError("Membrul agenției", targetUserId);
     }
 
-    if (target.role === "agency_owner" && actorMembership.role !== "agency_owner") {
-      throw new ForbiddenError("Doar proprietarul agenției poate modifica rolul unui alt proprietar.");
+    const canonicalNewRole = normalizeUserRole(newRole);
+    if (!canModifyTargetMember(actorMembership.role, target.role, false)) {
+      throw new ForbiddenError("Doar un Administrator poate modifica rolul unui alt Administrator.");
+    }
+    if (canonicalNewRole === "administrator" && !isFullAgencyAdminRole(actorMembership.role)) {
+      throw new ForbiddenError("Doar un Administrator poate atribui rolul de Administrator.");
     }
 
-    const roleChanged = target.role !== newRole;
-    target.role = newRole;
-    target.permissions = defaultPermissionsForRole(newRole);
+    const roleChanged = normalizeUserRole(target.role) !== canonicalNewRole;
+    target.role = canonicalNewRole;
+    target.permissions = defaultPermissionsForRole(canonicalNewRole);
     target.authVersion = roleChanged ? (target.authVersion ?? 1) + 1 : (target.authVersion ?? 1);
     target.updatedAt = new Date().toISOString();
     this.setMembership(target);
@@ -1266,8 +1262,8 @@ export class TenantMembershipService {
       throw new ForbiddenError("Nu vă puteți modifica propriul rol sau nivel de permisiune.");
     }
 
-    if (actorMembership.role !== "agency_owner" && actorMembership.role !== "agency_admin") {
-      throw new ForbiddenError("Doar administratorul sau proprietarul agenției pot modifica rolurile.");
+    if (!canManageAgencyMembersRole(actorMembership.role)) {
+      throw new ForbiddenError("Nu aveți permisiunea de a modifica rolurile membrilor.");
     }
 
     const target = await this.getMembershipAsync(actorMembership.tenantId, targetUserId);
@@ -1275,13 +1271,17 @@ export class TenantMembershipService {
       throw new NotFoundError("Membrul agenției", targetUserId);
     }
 
-    if (target.role === "agency_owner" && actorMembership.role !== "agency_owner") {
-      throw new ForbiddenError("Doar proprietarul agenției poate modifica rolul unui alt proprietar.");
+    const canonicalNewRole = normalizeUserRole(newRole);
+    if (!canModifyTargetMember(actorMembership.role, target.role, false)) {
+      throw new ForbiddenError("Doar un Administrator poate modifica rolul unui alt Administrator.");
+    }
+    if (canonicalNewRole === "administrator" && !isFullAgencyAdminRole(actorMembership.role)) {
+      throw new ForbiddenError("Doar un Administrator poate atribui rolul de Administrator.");
     }
 
-    const roleChanged = target.role !== newRole;
-    target.role = newRole;
-    target.permissions = defaultPermissionsForRole(newRole);
+    const roleChanged = normalizeUserRole(target.role) !== canonicalNewRole;
+    target.role = canonicalNewRole;
+    target.permissions = defaultPermissionsForRole(canonicalNewRole);
     target.authVersion = roleChanged ? (target.authVersion ?? 1) + 1 : (target.authVersion ?? 1);
     target.updatedAt = new Date().toISOString();
     const saved = await this.setMembershipAsync(normalizeMemberProfileFields(target));
@@ -1310,13 +1310,17 @@ export class TenantMembershipService {
       throw new ForbiddenError("Nu vă puteți modifica propriul status de membru.");
     }
 
-    if (actorMembership.role !== "agency_owner" && actorMembership.role !== "agency_admin") {
-      throw new ForbiddenError("Doar administratorul sau proprietarul agenției pot modifica statusul membrilor.");
+    if (!canManageAgencyMembersRole(actorMembership.role)) {
+      throw new ForbiddenError("Nu aveți permisiunea de a modifica statusul membrilor.");
     }
 
     const target = this.getMembership(actorMembership.tenantId, targetUserId);
     if (!target) {
       throw new NotFoundError("Membrul agenției", targetUserId);
+    }
+
+    if (!canModifyTargetMember(actorMembership.role, target.role, false)) {
+      throw new ForbiddenError("Doar un Administrator poate modifica statusul unui alt Administrator.");
     }
 
     const statusChanged = target.status !== newStatus;
@@ -1349,13 +1353,17 @@ export class TenantMembershipService {
       throw new ForbiddenError("Nu vă puteți modifica propriul status de membru.");
     }
 
-    if (actorMembership.role !== "agency_owner" && actorMembership.role !== "agency_admin") {
-      throw new ForbiddenError("Doar administratorul sau proprietarul agenției pot modifica statusul membrilor.");
+    if (!canManageAgencyMembersRole(actorMembership.role)) {
+      throw new ForbiddenError("Nu aveți permisiunea de a modifica statusul membrilor.");
     }
 
     const target = await this.getMembershipAsync(actorMembership.tenantId, targetUserId);
     if (!target) {
       throw new NotFoundError("Membrul agenției", targetUserId);
+    }
+
+    if (!canModifyTargetMember(actorMembership.role, target.role, false)) {
+      throw new ForbiddenError("Doar un Administrator poate modifica statusul unui alt Administrator.");
     }
 
     const statusChanged = target.status !== newStatus;
@@ -1597,10 +1605,8 @@ export class TenantMembershipService {
     targetIdentifier: string,
     input: UpdateMembershipProfileInput
   ): Promise<TenantMemberListEntry> {
-    if (actorMembership.role !== "agency_owner" && actorMembership.role !== "agency_admin") {
-      throw new ForbiddenError(
-        "Doar proprietarul sau administratorul agenției pot modifica profilul membrilor."
-      );
+    if (!canManageAgencyMembersRole(actorMembership.role)) {
+      throw new ForbiddenError("Nu aveți permisiunea de a modifica profilul membrilor.");
     }
 
     const tenantId = actorMembership.tenantId;
@@ -1614,11 +1620,12 @@ export class TenantMembershipService {
       (Boolean(actorMembership.email) &&
         target.email.toLowerCase().trim() === actorMembership.email.toLowerCase().trim());
 
-    if (!isSelf && target.role === "agency_owner" && actorMembership.role !== "agency_owner") {
-      throw new ForbiddenError("Doar proprietarul agenției poate modifica un alt proprietar.");
+    const canonicalInputRole = normalizeUserRole(input.role);
+    if (!isSelf && !canModifyTargetMember(actorMembership.role, target.role, false)) {
+      throw new ForbiddenError("Doar un Administrator poate modifica un alt Administrator.");
     }
-    if (!isSelf && input.role === "agency_owner" && actorMembership.role !== "agency_owner") {
-      throw new ForbiddenError("Doar proprietarul agenției poate atribui rolul de proprietar.");
+    if (!isSelf && canonicalInputRole === "administrator" && !isFullAgencyAdminRole(actorMembership.role)) {
+      throw new ForbiddenError("Doar un Administrator poate atribui rolul de Administrator.");
     }
 
     const cleanFirstName = String(input.firstName || "").trim();
@@ -1683,7 +1690,7 @@ export class TenantMembershipService {
     }
 
     const fullName = joinFullName(cleanFirstName, cleanLastName, cleanEmail.split("@")[0]);
-    const nextRole: UserRole = isSelf ? target.role : input.role;
+    const nextRole: UserRole = isSelf ? normalizeUserRole(target.role) : canonicalInputRole;
     const requestedStatus: TenantMembershipStatus = isSelf
       ? target.status
       : input.status || target.status;
@@ -1863,12 +1870,13 @@ export class TenantMembershipService {
     actorMembership: TenantMembershipRecord,
     input: InviteTenantMemberInput
   ): Promise<TenantMemberListEntry> {
-    if (actorMembership.role !== "agency_owner" && actorMembership.role !== "agency_admin") {
-      throw new ForbiddenError("Doar proprietarul sau administratorul agenției pot invita membri noi.");
+    if (!canManageAgencyMembersRole(actorMembership.role)) {
+      throw new ForbiddenError("Nu aveți permisiunea de a invita membri noi.");
     }
 
-    if (input.role === "agency_owner" && actorMembership.role !== "agency_owner") {
-      throw new ForbiddenError("Doar proprietarul agenției poate atribui rolul de proprietar.");
+    const canonicalInputRole = normalizeUserRole(input.role);
+    if (canonicalInputRole === "administrator" && !isFullAgencyAdminRole(actorMembership.role)) {
+      throw new ForbiddenError("Doar un Administrator poate atribui rolul de Administrator.");
     }
 
     const normalizedEmail = String(input.email || "").toLowerCase().trim();
@@ -1936,13 +1944,13 @@ export class TenantMembershipService {
       if (existingUsers.length > 0 && existingUsers[0].data) {
         const existing = existingUsers[0].data;
         const docId = existingUsers[0].docId || existing.userId;
-        if (existing.role === "agency_owner" && actorMembership.role !== "agency_owner") {
+        if (!canModifyTargetMember(actorMembership.role, existing.role, false)) {
           throw new ForbiddenError(
-            "Doar proprietarul agenției poate modifica un membru cu rol de proprietar."
+            "Doar un Administrator poate modifica un membru cu rol de Administrator."
           );
         }
 
-        const roleChanged = existing.role !== input.role || existing.status !== initialStatus;
+        const roleChanged = normalizeUserRole(existing.role) !== canonicalInputRole || existing.status !== initialStatus;
         const nextAuthVersion = roleChanged
           ? (existing.authVersion ?? 1) + 1
           : (existing.authVersion ?? 1);
@@ -1959,10 +1967,10 @@ export class TenantMembershipService {
           phone: cleanPhone || existing.phone || "",
           startDate: cleanStartDate || existing.startDate || "",
           endDate: cleanEndDate || existing.endDate || "",
-          role: input.role,
+          role: canonicalInputRole,
           status: initialStatus,
           authVersion: nextAuthVersion,
-          permissions: defaultPermissionsForRole(input.role),
+          permissions: defaultPermissionsForRole(canonicalInputRole),
           updatedAt: now,
         });
 
@@ -2001,6 +2009,10 @@ export class TenantMembershipService {
         { silentOnStatuses: [403] }
       ).catch(() => null);
 
+      if (existingInvite && !canModifyTargetMember(actorMembership.role, existingInvite.role, false)) {
+        throw new ForbiddenError("Doar un Administrator poate modifica o invitație de Administrator.");
+      }
+
       const inviteRecord: TenantMembershipRecord & {
         invitePending: boolean;
         invitedBy: string;
@@ -2016,13 +2028,13 @@ export class TenantMembershipService {
         phone: cleanPhone,
         startDate: cleanStartDate,
         endDate: cleanEndDate,
-        role: input.role,
+        role: canonicalInputRole,
         status: initialStatus,
         invitePending: true,
         invitedBy: actorMembership.userId,
         invitedByEmail: actorMembership.email || "",
         authVersion: 1,
-        permissions: defaultPermissionsForRole(input.role),
+        permissions: defaultPermissionsForRole(canonicalInputRole),
         createdAt: existingInvite?.createdAt || now,
         updatedAt: now,
       });
@@ -2051,9 +2063,9 @@ export class TenantMembershipService {
       (m) => (m.email || "").toLowerCase().trim() === normalizedEmail
     );
     if (existingLocal) {
-      if (existingLocal.role === "agency_owner" && actorMembership.role !== "agency_owner") {
+      if (!canModifyTargetMember(actorMembership.role, existingLocal.role, false)) {
         throw new ForbiddenError(
-          "Doar proprietarul agenției poate modifica un membru cu rol de proprietar."
+          "Doar un Administrator poate modifica un membru cu rol de Administrator."
         );
       }
       const updatedLocal: TenantMembershipRecord = normalizeMemberProfileFields({
@@ -2064,9 +2076,9 @@ export class TenantMembershipService {
         phone: cleanPhone || existingLocal.phone || "",
         startDate: cleanStartDate || existingLocal.startDate || "",
         endDate: cleanEndDate || existingLocal.endDate || "",
-        role: input.role,
+        role: canonicalInputRole,
         status: initialStatus,
-        permissions: defaultPermissionsForRole(input.role),
+        permissions: defaultPermissionsForRole(canonicalInputRole),
         updatedAt: now,
       });
       this.setMembership(updatedLocal);
@@ -2089,13 +2101,13 @@ export class TenantMembershipService {
       phone: cleanPhone,
       startDate: cleanStartDate,
       endDate: cleanEndDate,
-      role: input.role,
+      role: canonicalInputRole,
       status: initialStatus,
       invitePending: true,
       invitedBy: actorMembership.userId,
       invitedByEmail: actorMembership.email || "",
       authVersion: 1,
-      permissions: defaultPermissionsForRole(input.role),
+      permissions: defaultPermissionsForRole(canonicalInputRole),
       createdAt: now,
       updatedAt: now,
     });
@@ -2115,8 +2127,8 @@ export class TenantMembershipService {
     actorMembership: TenantMembershipRecord,
     rawEmail: string
   ): Promise<boolean> {
-    if (actorMembership.role !== "agency_owner" && actorMembership.role !== "agency_admin") {
-      throw new ForbiddenError("Doar proprietarul sau administratorul agenției pot anula invitațiile.");
+    if (!canManageAgencyMembersRole(actorMembership.role)) {
+      throw new ForbiddenError("Nu aveți permisiunea de a anula invitațiile.");
     }
 
     const normalizedEmail = decodeURIComponent(String(rawEmail || "")).toLowerCase().trim();
@@ -2130,14 +2142,29 @@ export class TenantMembershipService {
 
     const tenantId = actorMembership.tenantId;
     const isRemote =
-      process.env.NODE_ENV !== "test" || PersistentStoreService.isRemoteFirestoreConfigured();
+      process.env.NODE_ENV !== "test" && PersistentStoreService.isRemoteFirestoreConfigured();
 
     if (isRemote) {
+      const existingInvite = await PersistentStoreService.remoteGetAtPath<TenantMembershipRecord>(
+        `tenants/${tenantId}/invites/${normalizedEmail}`,
+        { silentOnStatuses: [403, 404] }
+      ).catch(() => null);
+      if (existingInvite && !canModifyTargetMember(actorMembership.role, existingInvite.role, false)) {
+        throw new ForbiddenError("Doar un Administrator poate anula o invitație de Administrator.");
+      }
       await PersistentStoreService.remoteDeleteAtPath(
         `tenants/${tenantId}/invites/${normalizedEmail}`
       );
       PersistentStoreService.deleteCacheOnly(COL_INVITES, getInviteKey(tenantId, normalizedEmail));
       return true;
+    }
+
+    const localInvite = PersistentStoreService.get<TenantMembershipRecord>(
+      COL_INVITES,
+      getInviteKey(tenantId, normalizedEmail)
+    );
+    if (localInvite && !canModifyTargetMember(actorMembership.role, localInvite.role, false)) {
+      throw new ForbiddenError("Doar un Administrator poate anula o invitație de Administrator.");
     }
 
     return PersistentStoreService.delete(COL_INVITES, getInviteKey(tenantId, normalizedEmail));

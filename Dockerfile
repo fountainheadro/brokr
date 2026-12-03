@@ -15,10 +15,10 @@ WORKDIR /app
 ENV PUPPETEER_SKIP_DOWNLOAD=true
 
 # Copy dependency manifests and local package overrides first for layer caching
-COPY package.json package-lock.json ./
+COPY package.json package-lock.json* ./
 COPY local-node-domexception ./local-node-domexception
 
-RUN npm ci --no-audit --no-fund
+RUN npm ci --no-audit --no-fund || npm install --no-audit --no-fund
 
 # Copy application source and compile client (Vite) + server (esbuild)
 COPY . .

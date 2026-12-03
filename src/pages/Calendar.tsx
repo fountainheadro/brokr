@@ -228,17 +228,11 @@ export const Calendar: React.FC = () => {
         leads={leads}
         contacts={contacts}
         personal={personal}
+        onSelectSection={(transactionSection, subItem) => {
+          navigate('/', { state: { sidebarNav: { transactionSection, subItem } } });
+        }}
         onSelectItem={(subItem) => {
           navigate('/', { state: { sidebarNav: { subItem } } });
-        }}
-        onSelectLeadSubTab={(leadSubTab) => {
-          navigate('/', { state: { sidebarNav: { leadSubTab } } });
-        }}
-        onSelectCerereSubTab={(cerereSubTab) => {
-          navigate('/', { state: { sidebarNav: { cerereSubTab } } });
-        }}
-        onSelectPropertySubTab={(propertySubTab) => {
-          navigate('/', { state: { sidebarNav: { propertySubTab } } });
         }}
         onSelectContractSubTab={(contractSubTab) => {
           navigate('/', { state: { sidebarNav: { contractSubTab } } });

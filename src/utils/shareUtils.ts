@@ -220,7 +220,7 @@ export function isUnprocessedPublicLead(
   const code = String(target.propertyId || "").trim().toUpperCase();
   const status = String(target.status || "").trim();
 
-  // Agency properties (PR.../PS...) and agency leads (LR.../LB...) ALWAYS live on the agency subdomain.
+  // Agency properties (RP.../SP...) and agency leads (RL.../SL...) ALWAYS live on the agency subdomain.
   if (isAgencyPropertyId(code) || PROPERTY_STATUSES.has(status) || isAgencyLeadId(code)) {
     return false;
   }

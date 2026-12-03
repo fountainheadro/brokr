@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useMemo, Suspense } from "react";
 import { lazyWithRetry } from "../utils/lazyWithRetry";
 import { useLocation, useNavigate, matchPath } from "react-router-dom";
 import { Header } from "../components/Header";
-import { Sidebar, NavSubItem, LeadSubTab, CerereSubTab, PropertySubTab, ContractSubTab } from "../components/Sidebar";
+import { Sidebar, NavSubItem, CrmEntityNavItem, ContractSubTab } from "../components/Sidebar";
 import { contractsService } from "../services/contractsService";
 import type { ContractTemplate, GeneratedContract } from "../types/contracts";
 import { LeadList } from "../components/LeadList";
@@ -14,14 +14,13 @@ import {
   LEAD_PIPELINE_STATUSES,
   PropertyStage,
   PROPRIETATI_STATUSES,
+  TransactionSection,
   getLeadRole,
+  getRecordTransactionSection,
   isPropertyRecord,
   isClientLeadRecord,
   isCerereRecord,
   getPropertyStage,
-  getPropertyCategory,
-  getLeadCategory,
-  getCerereCategory,
   getLeadPipelineStatus,
   buildCererePayloadFromLead,
 } from "../services/leadsService";
@@ -93,6 +92,11 @@ import { getPublicShareUrl } from "../utils/shareUtils";
 import { publishPublicShareSnapshot } from "../services/publicShareService";
 import { useAuth } from "../core/auth/ctx_auth";
 import { useTenantContext } from "../core/tenancy/ctx_tenant";
+import {
+  canAccessCrmSection,
+  getDefaultAllowedCrmSection,
+  canManageAgencyMembersRole,
+} from "../core/tenancy/svc_rbac";
 import { clientDataHub } from "../core/crm/svc_client-data-hub";
 import { getActiveCrmTenantId } from "../core/crm/svc_crm-client";
 import { CATEGORIA_OPTIONS, TRANZACTIE_OPTIONS } from "../constants";
@@ -180,11 +184,9 @@ function useHasOpened(isOpen: boolean): boolean {
 }
 
 export const Home: React.FC = () => {
-  const [activeLeadSubTab, setActiveLeadSubTab] = useState<LeadSubTab>("Toate");
+  const [activeTransactionSection, setActiveTransactionSection] = useState<TransactionSection>("Inchiriere");
   const [activeLeadStatusTab, setActiveLeadStatusTab] = useState<LeadPipelineStatus>("Nou");
-  const [activeCerereSubTab, setActiveCerereSubTab] = useState<CerereSubTab>("Toate");
   const [activeCerereStatusTab, setActiveCerereStatusTab] = useState<LeadPipelineStatus>("Nou");
-  const [activePropertySubTab, setActivePropertySubTab] = useState<PropertySubTab>("Toate");
   const [activePropertyStageTab, setActivePropertyStageTab] = useState<PropertyStage>("Disponibile");
   const [activeContractSubTab, setActiveContractSubTab] = useState<ContractSubTab>("Toate");
   const [contractTemplates, setContractTemplates] = useState<ContractTemplate[]>([]);
@@ -206,6 +208,7 @@ export const Home: React.FC = () => {
   const prevPathnameRef = useRef(location.pathname);
   const closingDetailRouteRef = useRef(false);
   const skipRouteClearRef = useRef(false);
+  const convertingLeadIdsRef = useRef<Set<string>>(new Set());
 
   const clearDetailViewForNavigation = () => {
     if (selectedLead || location.pathname !== "/") {
@@ -224,45 +227,39 @@ export const Home: React.FC = () => {
     setIsOlxFilterOpen(false);
   };
 
-  const handleSelectSidebarItem = (subItem: NavSubItem) => {
+  const handleSelectSection = (tx: TransactionSection, subItem: CrmEntityNavItem) => {
+    if (!canAccessCrmSection(tenantContext?.role, subItem)) {
+      toast.error("Rolul dumneavoastră nu are acces la această secțiune.");
+      return;
+    }
     clearDetailViewForNavigation();
+    setActiveTransactionSection(tx);
+    setActiveSidebarItem(subItem);
+  };
+
+  const handleSelectSidebarItem = (subItem: NavSubItem) => {
     const normalized =
       subItem === 'Imobile' || subItem === 'Proprietăți'
         ? 'Proprietati'
         : subItem === 'Clienți'
           ? 'Contacte'
           : subItem;
+    if (!canAccessCrmSection(tenantContext?.role, normalized)) {
+      toast.error("Rolul dumneavoastră nu are acces la această secțiune.");
+      return;
+    }
+    clearDetailViewForNavigation();
     setActiveSidebarItem(normalized);
-    if (normalized === 'Lead-uri') {
-      setActiveLeadSubTab('Toate');
-    } else if (normalized === 'Cereri') {
-      setActiveCerereSubTab('Toate');
-    } else if (normalized === 'Proprietati') {
-      setActivePropertySubTab('Toate');
-    } else if (normalized === 'Contracte') {
+    if (normalized === 'Contracte') {
       setActiveContractSubTab('Toate');
     }
   };
 
-  const handleSelectLeadSubTab = (subTab: LeadSubTab) => {
-    clearDetailViewForNavigation();
-    setActiveSidebarItem('Lead-uri');
-    setActiveLeadSubTab(subTab);
-  };
-
-  const handleSelectCerereSubTab = (subTab: CerereSubTab) => {
-    clearDetailViewForNavigation();
-    setActiveSidebarItem('Cereri');
-    setActiveCerereSubTab(subTab);
-  };
-
-  const handleSelectPropertySubTab = (subTab: PropertySubTab) => {
-    clearDetailViewForNavigation();
-    setActiveSidebarItem('Proprietati');
-    setActivePropertySubTab(subTab);
-  };
-
   const handleSelectContractSubTab = (subTab: ContractSubTab) => {
+    if (!canAccessCrmSection(tenantContext?.role, 'Contracte')) {
+      toast.error("Rolul dumneavoastră nu are acces la secțiunea Documente.");
+      return;
+    }
     clearDetailViewForNavigation();
     setActiveSidebarItem('Contracte');
     setActiveContractSubTab(subTab);
@@ -270,13 +267,9 @@ export const Home: React.FC = () => {
 
   useEffect(() => {
     if (location.state && (location.state as any).sidebarNav) {
-      const { subItem, leadSubTab, cerereSubTab, propertySubTab, contractSubTab } = (location.state as any).sidebarNav;
-      if (leadSubTab) {
-        handleSelectLeadSubTab(leadSubTab);
-      } else if (cerereSubTab) {
-        handleSelectCerereSubTab(cerereSubTab);
-      } else if (propertySubTab) {
-        handleSelectPropertySubTab(propertySubTab);
+      const { transactionSection, subItem, contractSubTab } = (location.state as any).sidebarNav;
+      if (transactionSection && (subItem === 'Lead-uri' || subItem === 'Cereri' || subItem === 'Proprietati')) {
+        handleSelectSection(transactionSection, subItem);
       } else if (contractSubTab) {
         handleSelectContractSubTab(contractSubTab);
       } else if (subItem) {
@@ -329,39 +322,36 @@ export const Home: React.FC = () => {
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [personal, setPersonal] = useState<StaffMember[]>([]);
 
-  // Compute live counts matching the sidebar definition
+  // Compute live counts matching the Închirieri / Vânzări sidebar structure
   const counts = useMemo(() => {
-    const clientLeads = leads.filter(isClientLeadRecord);
-    const cereri = leads.filter(isCerereRecord);
-    const properties = leads.filter(isPropertyRecord);
-    let leadsInchiriere = 0;
-    let leadsCumparare = 0;
-    for (const l of clientLeads) {
-      if (getLeadCategory(l) === 'Inchiriere') leadsInchiriere++;
-      else leadsCumparare++;
+    let inchirieriLeads = 0;
+    let inchirieriCereri = 0;
+    let inchirieriProprietati = 0;
+    let vanzariLeads = 0;
+    let vanzariCereri = 0;
+    let vanzariProprietati = 0;
+
+    for (const record of leads) {
+      const tx = getRecordTransactionSection(record);
+      if (isClientLeadRecord(record)) {
+        if (tx === 'Inchiriere') inchirieriLeads++;
+        else vanzariLeads++;
+      } else if (isCerereRecord(record)) {
+        if (tx === 'Inchiriere') inchirieriCereri++;
+        else vanzariCereri++;
+      } else if (isPropertyRecord(record)) {
+        if (tx === 'Inchiriere') inchirieriProprietati++;
+        else vanzariProprietati++;
+      }
     }
-    let cereriInchiriere = 0;
-    let cereriVanzare = 0;
-    for (const c of cereri) {
-      if (getCerereCategory(c) === 'Inchiriere') cereriInchiriere++;
-      else cereriVanzare++;
-    }
-    let propInchiriere = 0;
-    let propVanzare = 0;
-    for (const p of properties) {
-      if (getPropertyCategory(p) === 'Inchiriere') propInchiriere++;
-      else propVanzare++;
-    }
+
     return {
-      leads: clientLeads.length,
-      leadsInchiriere,
-      leadsCumparare,
-      cereri: cereri.length,
-      cereriInchiriere,
-      cereriVanzare,
-      proprietati: properties.length,
-      propInchiriere,
-      propVanzare,
+      inchirieriLeads,
+      inchirieriCereri,
+      inchirieriProprietati,
+      vanzariLeads,
+      vanzariCereri,
+      vanzariProprietati,
       clienti: contacts.length,
       personal: personal.length
     };
@@ -369,79 +359,45 @@ export const Home: React.FC = () => {
 
   // Page-scoped items for the drawer search auto-suggest (strictly limited to current page items)
   const drawerSearchableItems = useMemo(() => {
-    if (currentFilterSection === 'Lead-uri') {
-      return leads.filter(isClientLeadRecord);
-    }
-    if (currentFilterSection === 'Cereri') {
-      return leads.filter(isCerereRecord);
-    }
-    return leads.filter(isPropertyRecord);
-  }, [leads, currentFilterSection]);
+    return leads.filter((l) => {
+      if (getRecordTransactionSection(l) !== activeTransactionSection) return false;
+      if (currentFilterSection === 'Lead-uri') return isClientLeadRecord(l);
+      if (currentFilterSection === 'Cereri') return isCerereRecord(l);
+      return isPropertyRecord(l);
+    });
+  }, [leads, currentFilterSection, activeTransactionSection]);
 
   // Section title, description and icon metadata
   const sectionHeaderInfo = useMemo(() => {
+    const isRent = activeTransactionSection === 'Inchiriere';
+    const txLabel = isRent ? 'Închirieri' : 'Vânzări';
+
     if (activeSidebarItem === 'Lead-uri') {
-      const title =
-        activeLeadSubTab === 'Inchiriere'
-          ? 'Lead-uri Închiriere'
-          : activeLeadSubTab === 'Cumparare'
-            ? 'Lead-uri Cumpărare'
-            : 'Lead-uri';
-      const count =
-        activeLeadSubTab === 'Inchiriere'
-          ? counts.leadsInchiriere
-          : activeLeadSubTab === 'Cumparare'
-            ? counts.leadsCumparare
-            : counts.leads;
       return {
-        title,
-        count,
-        description: 'Lead-uri clienți pentru Închiriere și Cumpărare',
-        searchPlaceholder: 'Caută în lead-uri (client, telefon, zonă, ID, buget)...',
+        title: `${txLabel} — Lead-uri`,
+        count: isRent ? counts.inchirieriLeads : counts.vanzariLeads,
+        description: `Lead-uri de ${isRent ? 'închiriere (RL)' : 'vânzare (SL)'}`,
+        searchPlaceholder: `Caută în lead-uri (${isRent ? '#RL...' : '#SL...'}, client, telefon, zonă, buget)...`,
         icon: <Inbox size={16} className="text-[#BE9662]" />
       };
     }
     if (activeSidebarItem === 'Cereri') {
-      const title =
-        activeCerereSubTab === 'Inchiriere'
-          ? 'Cereri Închiriere'
-          : activeCerereSubTab === 'Vanzare'
-            ? 'Cereri Vânzare'
-            : 'Cereri';
-      const count =
-        activeCerereSubTab === 'Inchiriere'
-          ? counts.cereriInchiriere
-          : activeCerereSubTab === 'Vanzare'
-            ? counts.cereriVanzare
-            : counts.cereri;
       return {
-        title,
-        count,
-        description: 'Cereri clienți pentru Închiriere și Vânzare',
-        searchPlaceholder: 'Caută în cereri (client, telefon, zonă, ID, buget)...',
+        title: `${txLabel} — Cereri`,
+        count: isRent ? counts.inchirieriCereri : counts.vanzariCereri,
+        description: `Cereri de ${isRent ? 'închiriere (RR)' : 'vânzare (SR)'}`,
+        searchPlaceholder: `Caută în cereri (${isRent ? '#RR...' : '#SR...'}, client, telefon, zonă, buget)...`,
         icon: <ClipboardList size={16} className="text-[#BE9662]" />
       };
     }
-    const title =
-      activePropertySubTab === 'Inchiriere'
-        ? 'Proprietăți Închiriere'
-        : activePropertySubTab === 'Vanzare'
-          ? 'Proprietăți Vânzare'
-          : 'Proprietati';
-    const count =
-      activePropertySubTab === 'Inchiriere'
-        ? counts.propInchiriere
-        : activePropertySubTab === 'Vanzare'
-          ? counts.propVanzare
-          : counts.proprietati;
     return {
-      title,
-      count,
-      description: 'Proprietățile agenției (Disponibile, Prospectare, Portofoliu, Convertite, Pierdute, Arhivate)',
-      searchPlaceholder: 'Caută proprietăți după titlu, zonă, ID (#P...), preț...',
+      title: `${txLabel} — Proprietăți`,
+      count: isRent ? counts.inchirieriProprietati : counts.vanzariProprietati,
+      description: `Proprietăți de ${isRent ? 'închiriere (RP)' : 'vânzare (SP)'}`,
+      searchPlaceholder: `Caută proprietăți după titlu, zonă, ID (${isRent ? '#RP...' : '#SP...'}), preț...`,
       icon: <Building2 size={16} className="text-[#BE9662]" />
     };
-  }, [activeSidebarItem, activeLeadSubTab, activeCerereSubTab, activePropertySubTab, counts]);
+  }, [activeSidebarItem, activeTransactionSection, counts]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isContactModalOpen, setIsContactModalOpen] = useState(false);
   const [isDocumentModalOpen, setIsDocumentModalOpen] = useState(false);
@@ -559,12 +515,29 @@ export const Home: React.FC = () => {
     }
   }, [leadAgentOptions, selectedLeadAgent, selectedCerereAgent]);
 
+  // Enforce role-based CRM section access whenever role or active section changes
+  useEffect(() => {
+    if (!tenantContext?.role) return;
+    if (!canAccessCrmSection(tenantContext.role, activeSidebarItem)) {
+      const fallbackSection = getDefaultAllowedCrmSection(tenantContext.role);
+      setActiveSidebarItem(fallbackSection);
+      setSelectedLead(null);
+      setSelectedContact(null);
+      setIsEditingDetails(false);
+      if (location.pathname !== "/") {
+        navigate("/", { replace: true });
+      }
+    }
+  }, [tenantContext?.role, activeSidebarItem, location.pathname, navigate]);
+
   useEffect(() => {
     if (location.search.includes('calendar=true')) {
-      handleSelectSidebarItem('Calendar');
+      if (canAccessCrmSection(tenantContext?.role, 'Calendar')) {
+        handleSelectSidebarItem('Calendar');
+      }
       navigate('/', { replace: true });
     }
-  }, [location.search, navigate]);
+  }, [location.search, navigate, tenantContext?.role]);
 
   const handleCopyDomain = async (domain: string) => {
     const copiedOk = await copyTextToClipboard(domain);
@@ -722,6 +695,30 @@ export const Home: React.FC = () => {
         if (Number.isFinite(num) && num > 0) next.usefulArea = num;
       } else if (path === 'crmData.pret.detalii.pret') {
         next.price = String(val ?? '');
+      } else if (path === 'crmData.dotari.mobilat' || path === 'crmData.utilitati.dotari.mobilat') {
+        const mobVal = Array.isArray(val) ? String(val[0] ?? '') : String(val ?? '');
+        next.mobilare = mobVal;
+        if (next.criteriiFormular && typeof next.criteriiFormular === 'object') {
+          next.criteriiFormular = { ...next.criteriiFormular, mobilare: mobVal };
+        }
+      } else if (path === 'crmData.dotari.utilare' || path === 'crmData.utilitati.dotari.utilare') {
+        const utilVal = String(val ?? '');
+        next.utilare = utilVal;
+        if (next.criteriiFormular && typeof next.criteriiFormular === 'object') {
+          next.criteriiFormular = { ...next.criteriiFormular, utilare: utilVal };
+        }
+      } else if (
+        path === 'crmData.dotari.parcare' ||
+        path === 'crmData.dotari.tipParcare' ||
+        path === 'crmData.utilitati.dotari.parcare' ||
+        path === 'crmData.caracteristici.detalii.parcari'
+      ) {
+        const parcVal = String(val ?? '');
+        next.parcare = parcVal;
+        next.tipParcare = parcVal;
+        if (next.criteriiFormular && typeof next.criteriiFormular === 'object') {
+          next.criteriiFormular = { ...next.criteriiFormular, tipParcare: parcVal };
+        }
       }
 
       if (isDirectTitleEdit) {
@@ -947,13 +944,13 @@ export const Home: React.FC = () => {
     for (const lead of leads) {
       if (!isClientLeadRecord(lead)) continue;
       if (!matchesLeadAgentFilter(lead, selectedLeadAgentOption)) continue;
-      if (activeLeadSubTab !== "Toate" && getLeadCategory(lead) !== activeLeadSubTab) continue;
+      if (getRecordTransactionSection(lead) !== activeTransactionSection) continue;
 
       const statusId = getLeadPipelineStatus(lead);
       countsByStatus[statusId] = (countsByStatus[statusId] || 0) + 1;
 
       if (statusId !== activeLeadStatusTab && !hasNewByStatus[statusId]) {
-        const visitKey = `lead:${activeLeadSubTab}:${statusId}`;
+        const visitKey = `${activeTransactionSection}:lead:${statusId}`;
         const itemTime =
           getTimestampMs(lead.lastMovedAt) ||
           getTimestampMs(lead.updatedAt) ||
@@ -970,7 +967,7 @@ export const Home: React.FC = () => {
       count: countsByStatus[tab.id] || 0,
       hasIndicator: Boolean(hasNewByStatus[tab.id]),
     }));
-  }, [leads, selectedLeadAgentOption, activeLeadSubTab, activeLeadStatusTab, lastVisitedTimes]);
+  }, [leads, selectedLeadAgentOption, activeTransactionSection, activeLeadStatusTab, lastVisitedTimes]);
 
   // Single-pass O(N) submenu tab counts & new-item indicators for Cereri
   const cerereStatusTabItems = useMemo(() => {
@@ -980,13 +977,13 @@ export const Home: React.FC = () => {
     for (const lead of leads) {
       if (!isCerereRecord(lead)) continue;
       if (!matchesLeadAgentFilter(lead, selectedCerereAgentOption)) continue;
-      if (activeCerereSubTab !== "Toate" && getCerereCategory(lead) !== activeCerereSubTab) continue;
+      if (getRecordTransactionSection(lead) !== activeTransactionSection) continue;
 
       const statusId = getLeadPipelineStatus(lead);
       countsByStatus[statusId] = (countsByStatus[statusId] || 0) + 1;
 
       if (statusId !== activeCerereStatusTab && !hasNewByStatus[statusId]) {
-        const visitKey = `cerere:${activeCerereSubTab}:${statusId}`;
+        const visitKey = `${activeTransactionSection}:cerere:${statusId}`;
         const itemTime =
           getTimestampMs(lead.lastMovedAt) ||
           getTimestampMs(lead.updatedAt) ||
@@ -1003,7 +1000,7 @@ export const Home: React.FC = () => {
       count: countsByStatus[tab.id] || 0,
       hasIndicator: Boolean(hasNewByStatus[tab.id]),
     }));
-  }, [leads, selectedCerereAgentOption, activeCerereSubTab, activeCerereStatusTab, lastVisitedTimes]);
+  }, [leads, selectedCerereAgentOption, activeTransactionSection, activeCerereStatusTab, lastVisitedTimes]);
 
   // Single-pass O(N) submenu tab counts & new-item indicators for Proprietăți
   const propertyStageTabItems = useMemo(() => {
@@ -1012,13 +1009,13 @@ export const Home: React.FC = () => {
 
     for (const lead of leads) {
       if (!isPropertyRecord(lead)) continue;
-      if (activePropertySubTab !== "Toate" && getPropertyCategory(lead) !== activePropertySubTab) continue;
+      if (getRecordTransactionSection(lead) !== activeTransactionSection) continue;
 
       const stageId = getPropertyStage(lead);
       countsByStage[stageId] = (countsByStage[stageId] || 0) + 1;
 
       if (stageId !== activePropertyStageTab && !hasNewByStage[stageId]) {
-        const visitKey = `prop:${activePropertySubTab}:${stageId}`;
+        const visitKey = `${activeTransactionSection}:prop:${stageId}`;
         const itemTime =
           getTimestampMs(lead.lastMovedAt) ||
           getTimestampMs(lead.updatedAt) ||
@@ -1035,26 +1032,23 @@ export const Home: React.FC = () => {
       count: countsByStage[tab.id] || 0,
       hasIndicator: Boolean(hasNewByStage[tab.id]),
     }));
-  }, [leads, activePropertySubTab, activePropertyStageTab, lastVisitedTimes]);
+  }, [leads, activeTransactionSection, activePropertyStageTab, lastVisitedTimes]);
 
   const groupedLeads = React.useMemo(() => {
     const filtered = leads
       .filter(lead => {
+        if (getRecordTransactionSection(lead) !== activeTransactionSection) return false;
         if (activeSidebarItem === 'Lead-uri') {
           if (!isClientLeadRecord(lead)) return false;
           if (!matchesLeadAgentFilter(lead, selectedLeadAgentOption)) return false;
-          if (activeLeadSubTab !== 'Toate' && getLeadCategory(lead) !== activeLeadSubTab) return false;
           return getLeadPipelineStatus(lead) === activeLeadStatusTab;
         }
         if (activeSidebarItem === 'Cereri') {
           if (!isCerereRecord(lead)) return false;
           if (!matchesLeadAgentFilter(lead, selectedCerereAgentOption)) return false;
-          if (activeCerereSubTab !== 'Toate' && getCerereCategory(lead) !== activeCerereSubTab) return false;
           return getLeadPipelineStatus(lead) === activeCerereStatusTab;
         }
-        // Proprietăți: sidebar transaction filter (Toate/Închiriere/Vânzare) + page stage tab (Disponibile/Prospectare/Portofoliu/Arhivate)
         if (!isPropertyRecord(lead)) return false;
-        if (activePropertySubTab !== 'Toate' && getPropertyCategory(lead) !== activePropertySubTab) return false;
         return getPropertyStage(lead) === activePropertyStageTab;
       })
       .filter(lead => {
@@ -1115,12 +1109,19 @@ export const Home: React.FC = () => {
     });
 
     return groups;
-  }, [leads, activeSidebarItem, activeLeadSubTab, activeLeadStatusTab, activeCerereSubTab, activeCerereStatusTab, activePropertySubTab, activePropertyStageTab, sortOption, searchQuery, activeFilters, selectedLeadAgentOption, selectedCerereAgentOption]);
+  }, [leads, activeSidebarItem, activeTransactionSection, activeLeadStatusTab, activeCerereStatusTab, activePropertyStageTab, sortOption, searchQuery, activeFilters, selectedLeadAgentOption, selectedCerereAgentOption]);
 
   const handleLeadClick = React.useCallback((lead: Lead) => {
     closingDetailRouteRef.current = false;
+    const recordTx = getRecordTransactionSection(lead);
 
     if (isCerereRecord(lead)) {
+      if (!canAccessCrmSection(tenantContext?.role, "Cereri")) {
+        toast.error("Rolul dumneavoastră nu are acces la secțiunea Cereri.");
+        return;
+      }
+      setActiveTransactionSection(recordTx);
+      setActiveSidebarItem("Cereri");
       setSelectedLead(lead);
       setIsEditingDetails(false);
       if (lead.id) {
@@ -1130,6 +1131,12 @@ export const Home: React.FC = () => {
     }
 
     if (isClientLeadRecord(lead)) {
+      if (!canAccessCrmSection(tenantContext?.role, "Lead-uri")) {
+        toast.error("Rolul dumneavoastră nu are acces la secțiunea Lead-uri.");
+        return;
+      }
+      setActiveTransactionSection(recordTx);
+      setActiveSidebarItem("Lead-uri");
       setSelectedLead(lead);
       setIsEditingDetails(false);
       if (lead.id) {
@@ -1138,6 +1145,13 @@ export const Home: React.FC = () => {
       return;
     }
 
+    if (!canAccessCrmSection(tenantContext?.role, "Proprietati")) {
+      toast.error("Rolul dumneavoastră nu are acces la secțiunea Proprietăți.");
+      return;
+    }
+
+    setActiveTransactionSection(recordTx);
+    setActiveSidebarItem("Proprietati");
     setSelectedLead(lead);
     setEditedName(lead.ownerName || "");
     setEditedPhone(lead.ownerPhone || "");
@@ -1154,14 +1168,14 @@ export const Home: React.FC = () => {
       skipRouteClearRef.current = true;
       navigate("/");
     }
-  }, [location.pathname, navigate]);
+  }, [location.pathname, navigate, tenantContext?.role]);
 
   const activeSubTabKey =
     activeSidebarItem === "Lead-uri"
-      ? `lead:${activeLeadSubTab}:${activeLeadStatusTab}`
+      ? `${activeTransactionSection}:lead:${activeLeadStatusTab}`
       : activeSidebarItem === "Cereri"
-        ? `cerere:${activeCerereSubTab}:${activeCerereStatusTab}`
-        : `prop:${activePropertySubTab}:${activePropertyStageTab}`;
+        ? `${activeTransactionSection}:cerere:${activeCerereStatusTab}`
+        : `${activeTransactionSection}:prop:${activePropertyStageTab}`;
 
   useEffect(() => {
     setLastVisitedTimes(prev => {
@@ -1284,15 +1298,34 @@ export const Home: React.FC = () => {
       }
 
       if (leadMatch) {
+        if (!canAccessCrmSection(tenantContext?.role, "Lead-uri")) {
+          setSelectedLead(null);
+          setActiveSidebarItem(getDefaultAllowedCrmSection(tenantContext?.role));
+          navigate("/", { replace: true });
+          return;
+        }
         setActiveSidebarItem("Lead-uri");
       } else if (cerereMatch) {
+        if (!canAccessCrmSection(tenantContext?.role, "Cereri")) {
+          setSelectedLead(null);
+          setActiveSidebarItem(getDefaultAllowedCrmSection(tenantContext?.role));
+          navigate("/", { replace: true });
+          return;
+        }
         setActiveSidebarItem("Cereri");
       } else if (propertyMatch) {
+        if (!canAccessCrmSection(tenantContext?.role, "Proprietati")) {
+          setSelectedLead(null);
+          setActiveSidebarItem(getDefaultAllowedCrmSection(tenantContext?.role));
+          navigate("/", { replace: true });
+          return;
+        }
         setActiveSidebarItem("Proprietati");
       }
 
       const found = leads.find((l) => l.id === targetId);
       if (found) {
+        setActiveTransactionSection(getRecordTransactionSection(found));
         if (selectedLeadIdRef.current !== found.id) {
           setSelectedLead(found);
           setIsEditingDetails(false);
@@ -1301,6 +1334,7 @@ export const Home: React.FC = () => {
         let cancelled = false;
         void leadsService.getLead(targetId).then((fetched) => {
           if (!cancelled && fetched && !closingDetailRouteRef.current) {
+            setActiveTransactionSection(getRecordTransactionSection(fetched));
             setSelectedLead(fetched);
             setIsEditingDetails(false);
           }
@@ -1325,7 +1359,7 @@ export const Home: React.FC = () => {
     }
 
     prevPathnameRef.current = location.pathname;
-  }, [location.pathname, leads, user]);
+  }, [location.pathname, leads, user, tenantContext?.role, navigate]);
 
   // Phase 2: Lazy canonical full-document hydration when opening a slim summary lead in detail view
   useEffect(() => {
@@ -1849,8 +1883,6 @@ export const Home: React.FC = () => {
     }
   };
 
-  const convertingLeadIdsRef = useRef<Set<string>>(new Set());
-
   const updateStatus = async (leadId: string, newStatus: LeadStatus) => {
     try {
       // Snapshot pre-update record so we can detect Lead -> Convertit transitions reliably
@@ -1954,15 +1986,11 @@ export const Home: React.FC = () => {
   return (
     <div className="h-full w-full flex flex-row overflow-hidden bg-gray-50">
       <Sidebar 
+        activeTransactionSection={activeTransactionSection}
         activeSubItem={activeSidebarItem}
-        activeLeadSubTab={activeLeadSubTab}
-        activeCerereSubTab={activeCerereSubTab}
-        activePropertySubTab={activePropertySubTab}
         activeContractSubTab={activeContractSubTab}
+        onSelectSection={handleSelectSection}
         onSelectItem={handleSelectSidebarItem}
-        onSelectLeadSubTab={handleSelectLeadSubTab}
-        onSelectCerereSubTab={handleSelectCerereSubTab}
-        onSelectPropertySubTab={handleSelectPropertySubTab}
         onSelectContractSubTab={handleSelectContractSubTab}
         leads={leads}
         contacts={contacts}
@@ -2102,7 +2130,7 @@ export const Home: React.FC = () => {
                   <ContractTemplatesView
                     templates={contractTemplates}
                     agencyName={tenant?.name || ""}
-                    isAdmin={tenantContext?.role !== "agent"}
+                    isAdmin={canManageAgencyMembersRole(tenantContext?.role)}
                     onUseContract={(tpl) => {
                       setActiveDraftContract(null);
                       setActiveUseTemplate(tpl);
@@ -2126,11 +2154,9 @@ export const Home: React.FC = () => {
                       {activeSidebarItem === 'Lead-uri' && (
                         <AtmPrimaryActionButton
                           label={
-                            activeLeadSubTab === 'Inchiriere'
+                            activeTransactionSection === 'Inchiriere'
                               ? 'Adaugă Lead Închiriere'
-                              : activeLeadSubTab === 'Cumparare'
-                                ? 'Adaugă Lead Cumpărare'
-                                : 'Adaugă Lead'
+                              : 'Adaugă Lead Vânzare'
                           }
                           onClick={() => setIsModalOpen(true)}
                         />
@@ -2139,11 +2165,9 @@ export const Home: React.FC = () => {
                       {activeSidebarItem === 'Cereri' && (
                         <AtmPrimaryActionButton
                           label={
-                            activeCerereSubTab === 'Inchiriere'
+                            activeTransactionSection === 'Inchiriere'
                               ? 'Adaugă Cerere Închiriere'
-                              : activeCerereSubTab === 'Vanzare'
-                                ? 'Adaugă Cerere Vânzare'
-                                : 'Adaugă Cerere'
+                              : 'Adaugă Cerere Vânzare'
                           }
                           onClick={() => setIsModalOpen(true)}
                         />
@@ -2152,11 +2176,9 @@ export const Home: React.FC = () => {
                       {(activeSidebarItem === 'Proprietati' || activeSidebarItem === 'Imobile' || activeSidebarItem === 'Proprietăți') && (
                         <AtmPrimaryActionButton
                           label={
-                            activePropertySubTab === 'Inchiriere'
+                            activeTransactionSection === 'Inchiriere'
                               ? 'Adaugă Proprietate Închiriere'
-                              : activePropertySubTab === 'Vanzare'
-                                ? 'Adaugă Proprietate Vânzare'
-                                : 'Adaugă Proprietate'
+                              : 'Adaugă Proprietate Vânzare'
                           }
                           onClick={() => setIsModalOpen(true)}
                         />
@@ -2360,18 +2382,21 @@ export const Home: React.FC = () => {
                             {isLeadOrCerere && !isEditingDetails && (
                               <span
                                 className={`text-[10px] font-normal px-2 py-0.5 rounded border tracking-wide uppercase shrink-0 leading-none ${
-                                  leadRole === "Chirias"
-                                    ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-                                    : "bg-blue-50 text-blue-800 border-blue-200"
+                                  leadRole === "Proprietar"
+                                    ? "bg-amber-50 text-amber-800 border-amber-200"
+                                    : getRecordTransactionSection(selectedLead) === "Inchiriere"
+                                      ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                                      : "bg-blue-50 text-blue-800 border-blue-200"
                                 }`}
                               >
-                                {isCerere
-                                  ? getCerereCategory(selectedLead) === "Inchiriere"
-                                    ? "Închiriere"
-                                    : "Vânzare"
+                                {getRecordTransactionSection(selectedLead) === "Inchiriere"
+                                  ? "Închirieri"
+                                  : "Vânzări"}
+                                {leadRole === "Proprietar"
+                                  ? " · Proprietar"
                                   : leadRole === "Chirias"
-                                    ? "Închiriere"
-                                    : "Cumpărare"}
+                                    ? " · Chiriaș"
+                                    : " · Cumpărător"}
                               </span>
                             )}
                             {isEditingDetails && (
@@ -2711,7 +2736,7 @@ export const Home: React.FC = () => {
               );
 
               if (!targetLead) {
-                const idMatch = `${notification.title} ${notification.message}`.match(/#([PRL][RSB]?[0-9]+)/i);
+                const idMatch = `${notification.title} ${notification.message}`.match(/#((?:RL|RR|RP|SL|SR|SP|LR|LB|RB|PR|PS|[PRL])[0-9]+)/i);
                 if (idMatch && idMatch[1]) {
                   const extractedId = idMatch[1].toUpperCase();
                   targetLead = leads.find(l => l.propertyId?.toUpperCase() === extractedId);
@@ -2724,14 +2749,15 @@ export const Home: React.FC = () => {
 
               if (targetLead) {
                 closingDetailRouteRef.current = false;
+                const targetTx = getRecordTransactionSection(targetLead);
                 if (isCerereRecord(targetLead)) {
-                  handleSelectSidebarItem('Cereri');
+                  handleSelectSection(targetTx, 'Cereri');
                   if (targetLead.id) navigate(`/cereri/${targetLead.id}`);
                 } else if (isClientLeadRecord(targetLead)) {
-                  handleSelectSidebarItem('Lead-uri');
+                  handleSelectSection(targetTx, 'Lead-uri');
                   if (targetLead.id) navigate(`/leads/${targetLead.id}`);
                 } else {
-                  handleSelectSidebarItem('Proprietati');
+                  handleSelectSection(targetTx, 'Proprietati');
                   if (targetLead.id) navigate(`/proprietati/${targetLead.id}`);
                 }
                 setSelectedLead(targetLead);
@@ -2764,45 +2790,29 @@ export const Home: React.FC = () => {
                 : null
             }
             entityKind={activeSidebarItem === "Cereri" ? "cerere" : "lead"}
-            defaultLeadRole={
-              activeSidebarItem === "Cereri"
-                ? activeCerereSubTab === "Vanzare"
-                  ? "Cumparator"
-                  : "Chirias"
-                : activeLeadSubTab === "Cumparare"
-                  ? "Cumparator"
-                  : "Chirias"
-            }
-            defaultPropertyTx={activePropertySubTab === "Vanzare" ? "Vânzare" : "Închiriere"}
+            defaultLeadRole="Proprietar"
+            defaultPropertyTx={activeTransactionSection === "Inchiriere" ? "Închiriere" : "Vânzare"}
             showTypeTabs={
-              activeSidebarItem === "Proprietati" ||
-              activeSidebarItem === "Imobile" ||
-              activeSidebarItem === "Proprietăți"
-                ? activePropertySubTab === "Toate"
-                : activeSidebarItem === "Cereri"
-                  ? activeCerereSubTab === "Toate"
-                  : activeLeadSubTab === "Toate"
+              !(
+                activeSidebarItem === "Proprietati" ||
+                activeSidebarItem === "Imobile" ||
+                activeSidebarItem === "Proprietăți"
+              )
             }
             actionLabel={
               activeSidebarItem === "Proprietati" ||
               activeSidebarItem === "Imobile" ||
               activeSidebarItem === "Proprietăți"
-                ? activePropertySubTab === "Inchiriere"
+                ? activeTransactionSection === "Inchiriere"
                   ? "Adaugă Proprietate Închiriere"
-                  : activePropertySubTab === "Vanzare"
-                    ? "Adaugă Proprietate Vânzare"
-                    : "Adaugă Proprietate"
+                  : "Adaugă Proprietate Vânzare"
                 : activeSidebarItem === "Cereri"
-                  ? activeCerereSubTab === "Inchiriere"
+                  ? activeTransactionSection === "Inchiriere"
                     ? "Adaugă Cerere Închiriere"
-                    : activeCerereSubTab === "Vanzare"
-                      ? "Adaugă Cerere Vânzare"
-                      : "Adaugă Cerere"
-                  : activeLeadSubTab === "Inchiriere"
+                    : "Adaugă Cerere Vânzare"
+                  : activeTransactionSection === "Inchiriere"
                     ? "Adaugă Lead Închiriere"
-                    : activeLeadSubTab === "Cumparare"
-                      ? "Adaugă Lead Cumpărare"
-                      : "Adaugă Lead"
+                    : "Adaugă Lead Vânzare"
             }
             propertyOnly={
               activeSidebarItem === "Proprietati" ||

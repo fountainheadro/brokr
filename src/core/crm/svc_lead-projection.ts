@@ -195,6 +195,8 @@ function resolveCoverThumbUrl(canonical: Record<string, any>): string {
 function detectEntityKind(canonical: Record<string, any>, status: string): LeadSummaryEntityKind {
   const propId = String(canonical.propertyId || "").trim().toUpperCase();
   if (canonical.entityKind === "cerere" || isAgencyCerereId(propId)) return "cerere";
+  if (canonical.entityKind === "lead") return "lead";
+  if (canonical.entityKind === "property") return "property";
   if (isAgencyPropertyId(propId)) return "property";
   if (isAgencyLeadId(propId)) return "lead";
 

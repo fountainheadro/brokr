@@ -367,7 +367,7 @@ async function runPhase8AuditTests() {
       userEmail: "owner@agency-alpha.ro",
       membershipId: "mem_usr_alpha_owner",
       membershipStatus: "active",
-      role: "agency_owner",
+      role: "administrator",
       permissions: ["*"],
     };
     const ctxBeta: TenantContext = {
@@ -379,7 +379,7 @@ async function runPhase8AuditTests() {
       userEmail: "owner@agency-beta.ro",
       membershipId: "mem_usr_beta_owner",
       membershipStatus: "active",
-      role: "agency_owner",
+      role: "administrator",
       permissions: ["*"],
     };
 

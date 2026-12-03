@@ -29,11 +29,18 @@ import {
 import { VirtualizedTbody } from "../../components/VirtualizedList";
 import { OrgDrawerBase } from "../../ui/organisms/common/org_drawer-base";
 import {
-  ROLE_DISPLAY_LABELS,
   STATUS_DISPLAY_LABELS,
   formatIsoDateRo,
   isMemberEndDateExpired,
 } from "../../utils/userProfileSync";
+import type { UserRole } from "../../core/tenancy/typ_tenant-context";
+import {
+  ROLE_DISPLAY_LABELS,
+  ROLE_DESCRIPTIONS,
+  normalizeUserRole,
+  canModifyTargetMember,
+  getAssignableRolesForActor,
+} from "../../core/tenancy/svc_rbac";
 
 interface MemberItem {
   id: string;
@@ -43,7 +50,7 @@ interface MemberItem {
   lastName?: string;
   phone?: string;
   email: string;
-  role: "agency_owner" | "agency_admin" | "manager" | "agent" | "assistant";
+  role: UserRole;
   status: "active" | "invited" | "suspended" | "revoked";
   startDate?: string;
   endDate?: string;
@@ -138,7 +145,10 @@ export const PgAgencyAdminMembers: React.FC = () => {
     setSortState((prev) => toggleTableSort(prev, key));
   };
 
-  const isCurrentUserOwner = tenantContext?.role === "agency_owner";
+  const assignableRoles = useMemo(
+    () => getAssignableRolesForActor(tenantContext?.role),
+    [tenantContext?.role]
+  );
   const currentUserEmail = (tenantContext?.userEmail || auth.currentUser?.email || "").toLowerCase();
   const currentUserId = tenantContext?.userId || auth.currentUser?.uid || "";
 
@@ -152,7 +162,12 @@ export const PgAgencyAdminMembers: React.FC = () => {
       if (!res.ok || !json.success) {
         throw new Error(json?.error?.message || "Nu s-a putut încărca lista membrilor.");
       }
-      const list: MemberItem[] = Array.isArray(json.data) ? json.data : [];
+      const list: MemberItem[] = Array.isArray(json.data)
+        ? json.data.map((item: any) => ({
+            ...item,
+            role: normalizeUserRole(item?.role),
+          }))
+        : [];
       setMembers(list);
     } catch (err: any) {
       setLoadError(err?.message || "Eroare la încărcarea echipei din baza de date.");
@@ -348,7 +363,7 @@ export const PgAgencyAdminMembers: React.FC = () => {
               Membrii Agenției ({members.length})
             </h2>
             <p className="text-xs text-gray-500 mt-0.5">
-              Configurați brokerii, asistenții și administratorii cu acces la spațiul de lucru al agenției.
+              Configurați membrii echipei și rolurile acestora (Administrator, Manager, Agent, Call Center, Back Office).
               Datele de contact și rolurile sunt sincronizate automat în tot CRM-ul.
             </p>
           </div>
@@ -430,9 +445,9 @@ export const PgAgencyAdminMembers: React.FC = () => {
                   const isSelf =
                     m.userId === currentUserId ||
                     (Boolean(currentUserEmail) && m.email.toLowerCase() === currentUserEmail);
-                  const isProtectedOwner = !isSelf && m.role === "agency_owner" && !isCurrentUserOwner;
-                  const canEditRow = !isProtectedOwner;
-                  const canManageRow = !isSelf && !isProtectedOwner;
+                  const normalizedRole = normalizeUserRole(m.role);
+                  const canEditRow = canModifyTargetMember(tenantContext?.role, normalizedRole, isSelf);
+                  const canManageRow = !isSelf && canEditRow;
                   const isRowBusy = busyRowId === m.id;
                   const isPending = Boolean(m.isPendingInvite) || m.status === "invited";
                   const endExpired = isMemberEndDateExpired(m.endDate);
@@ -486,17 +501,19 @@ export const PgAgencyAdminMembers: React.FC = () => {
                       <td className="py-3 px-4 whitespace-nowrap w-[1%]">
                         <span
                           className={`inline-flex items-center gap-1 px-2 py-0.5 leading-snug rounded text-[11px] font-normal border ${
-                            m.role === "agency_owner"
+                            normalizedRole === "administrator"
                               ? "bg-[#BE9662]/15 text-[#051D35] border-[#BE9662]/30"
-                              : m.role === "agency_admin"
+                              : normalizedRole === "manager"
                               ? "bg-[#051D35]/10 text-[#051D35] border-[#051D35]/20"
-                              : m.role === "manager"
+                              : normalizedRole === "back_office"
                               ? "bg-sky-50 text-sky-700 border-sky-200"
+                              : normalizedRole === "call_center"
+                              ? "bg-amber-50 text-amber-800 border-amber-200"
                               : "bg-gray-100 text-gray-700 border-gray-200"
                           }`}
                         >
                           <Shield size={10} className="shrink-0 text-[#BE9662]" />
-                          <span>{ROLE_LABELS[m.role] || m.role.replace("_", " ")}</span>
+                          <span>{ROLE_LABELS[normalizedRole] || normalizedRole.replace("_", " ")}</span>
                         </span>
                       </td>
                       <td className="py-3 px-4 whitespace-nowrap w-[1%] text-[11px] tabular-nums">
@@ -581,24 +598,16 @@ export const PgAgencyAdminMembers: React.FC = () => {
                                 <div className="px-3 py-1.5 text-[10px] font-semibold text-gray-400 uppercase tracking-wider">
                                   Schimbă Rol
                                 </div>
-                                {(
-                                  [
-                                    ...(isCurrentUserOwner ? (["agency_owner"] as const) : []),
-                                    "agency_admin",
-                                    "manager",
-                                    "agent",
-                                    "assistant",
-                                  ] as MemberItem["role"][]
-                                ).map((roleOption) => (
+                                {assignableRoles.map((roleOption) => (
                                   <button
                                     key={roleOption}
                                     type="button"
-                                    disabled={m.role === roleOption}
+                                    disabled={normalizedRole === roleOption}
                                     onClick={() => void handleRoleChange(m, roleOption)}
                                     className="w-full px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-50 flex items-center justify-between disabled:opacity-40 cursor-pointer"
                                   >
                                     <span>{ROLE_LABELS[roleOption]}</span>
-                                    {m.role === roleOption && <CheckCircle2 size={12} className="text-emerald-600" />}
+                                    {normalizedRole === roleOption && <CheckCircle2 size={12} className="text-emerald-600" />}
                                   </button>
                                 ))}
 
@@ -754,18 +763,19 @@ export const PgAgencyAdminMembers: React.FC = () => {
               <label className="font-semibold text-gray-700 block mb-1">Rol Alocat</label>
               <select
                 value={inviteRole}
-                onChange={(e) => setInviteRole(e.target.value as MemberItem["role"])}
+                onChange={(e) => setInviteRole(e.target.value as UserRole)}
                 disabled={isSubmitting}
                 className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal focus:bg-white focus:outline-none focus:border-[#BE9662] disabled:opacity-60 transition-colors"
               >
-                <option value="agent">Agent / Broker (Acces CRM)</option>
-                <option value="manager">Manager Echipă</option>
-                <option value="agency_admin">Administrator Agenție (Setări & Echipă)</option>
-                <option value="assistant">Asistent Imobiliar</option>
-                {isCurrentUserOwner && (
-                  <option value="agency_owner">Proprietar Agenție (Acces Complet)</option>
-                )}
+                {assignableRoles.map((roleOption) => (
+                  <option key={roleOption} value={roleOption}>
+                    {ROLE_DISPLAY_LABELS[roleOption]}
+                  </option>
+                ))}
               </select>
+              <p className="text-[10px] text-gray-400 mt-1">
+                {ROLE_DESCRIPTIONS[inviteRole]}
+              </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
