@@ -20,6 +20,7 @@ import { requireQuota } from "./server/middleware/mw_entitlement";
 import { requireWorkerOidc } from "./server/middleware/mw_worker-oidc";
 import { internalWorkersRouter, workerAdminRouter } from "./server/workers/rtr_internal-workers";
 import { portalsRouter } from "./server/portals/rtr_portals";
+import { mapsRouter } from "./server/maps/rtr_maps";
 import { PortalPublishingOrchestrator } from "./src/core/portals/svc_portal-orchestrator";
 import { safeFetchExternal, validateSafeExternalUrl, DEFAULT_MAX_EXTERNAL_BYTES } from "./server/security/sec_url-validator";
 import { createRateLimiter } from "./server/middleware/mw_rate-limiter";
@@ -961,6 +962,11 @@ async function startServer() {
     windowMs: 60_000,
     maxRequests: 120,
   });
+  const mapsRouteLimiter = createRateLimiter({
+    name: "maps-routes",
+    windowMs: 60_000,
+    maxRequests: 60,
+  });
 
   // Legacy read-only /uploads path (Phase 5: never create local upload folders in production;
   // all new uploads persist exclusively to Cloud Storage via MediaPipelineService)
@@ -1149,6 +1155,9 @@ async function startServer() {
 
   // Mount Platform CRM Data Migration Router (Phase 7 & 10)
   app.use("/api/platform/migration", migrationRouter);
+
+  // Mount Authenticated Google Maps Platform Runtime Config & Geocoding Proxy
+  app.use("/api/maps", mapsRouteLimiter, mapsRouter);
 
   // Mount Billing Webhook Endpoint (verifies HMAC on rawBody; never falls back to mock in production)
   app.post("/api/billing/webhook", webhookLimiter, async (req: any, res) => {

@@ -38,10 +38,58 @@ import {
   ZONA_OPTIONS,
   TIP_SPATIU_COMERCIAL_OPTIONS
 } from '../constants';
-import { APIProvider, Map, useMap } from '@vis.gl/react-google-maps';
+import { APIProvider, Map, useMap, useMapsLibrary } from '@vis.gl/react-google-maps';
+import { auth } from '../lib/firebase';
 
-const API_KEY = process.env.GOOGLE_MAPS_PLATFORM_KEY || "";
-const hasValidKey = Boolean(API_KEY) && API_KEY !== 'YOUR_API_KEY';
+const BUILD_TIME_MAPS_API_KEY = (process.env.GOOGLE_MAPS_PLATFORM_KEY || "").trim();
+let cachedRuntimeMapsApiKey: string | null =
+  BUILD_TIME_MAPS_API_KEY && BUILD_TIME_MAPS_API_KEY !== 'YOUR_API_KEY'
+    ? BUILD_TIME_MAPS_API_KEY
+    : null;
+let runtimeMapsApiKeyPromise: Promise<string> | null = null;
+
+async function buildMapsAuthHeaders(): Promise<Record<string, string>> {
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+  };
+  const currentUser = auth.currentUser;
+  if (currentUser) {
+    try {
+      const idToken = await currentUser.getIdToken();
+      headers.Authorization = `Bearer ${idToken}`;
+    } catch {
+      // proceed without token if unavailable
+    }
+  }
+  return headers;
+}
+
+async function resolveRuntimeGoogleMapsApiKey(): Promise<string> {
+  if (cachedRuntimeMapsApiKey) return cachedRuntimeMapsApiKey;
+  if (!runtimeMapsApiKeyPromise) {
+    runtimeMapsApiKeyPromise = (async () => {
+      try {
+        const headers = await buildMapsAuthHeaders();
+        const res = await fetch('/api/maps/config', { headers });
+        if (!res.ok) return "";
+        const payload = await res.json();
+        const key = String(payload?.data?.apiKey || "").trim();
+        if (key && key !== 'YOUR_API_KEY') {
+          cachedRuntimeMapsApiKey = key;
+          return key;
+        }
+      } catch (err) {
+        console.warn("Unable to load Google Maps runtime configuration:", err);
+      }
+      return "";
+    })().finally(() => {
+      if (!cachedRuntimeMapsApiKey) {
+        runtimeMapsApiKeyPromise = null;
+      }
+    });
+  }
+  return runtimeMapsApiKeyPromise;
+}
 
 const DEFAULT_CENTER = {
   lat: 44.4268,
@@ -91,151 +139,38 @@ const calculateDistance = (lat1: number, lon1: number, lat2: number, lon2: numbe
   return R * c; // in meters
 };
 
-const CATEGORY_MAPPING = [
-  {
-    id: 1,
-    name: "Landmarks & Monuments",
-    match: (tags: any) => tags.historic === 'monument' || tags.historic === 'memorial' || tags.tourism === 'artwork',
-  },
-  {
-    id: 2,
-    name: "Tourist Attractions",
-    match: (tags: any) => tags.tourism === 'attraction' || tags.tourism === 'viewpoint' || tags.tourism === 'theme_park',
-  },
-  {
-    id: 3,
-    name: "Historic Sites",
-    match: (tags: any) => tags.historic && !['monument', 'memorial'].includes(tags.historic),
-  },
-  {
-    id: 4,
-    name: "Museums",
-    match: (tags: any) => tags.tourism === 'museum' || tags.amenity === 'arts_centre' || tags.tourism === 'gallery',
-  },
-  {
-    id: 5,
-    name: "Parks & Gardens",
-    match: (tags: any) => tags.leisure === 'park' || tags.leisure === 'garden' || tags.landuse === 'forest',
-  },
-  {
-    id: 6,
-    name: "Airports",
-    match: (tags: any) => tags.aeroway === 'aerodrome' || tags.aeroway === 'terminal',
-  },
-  {
-    id: 7,
-    name: "Major Train Stations",
-    match: (tags: any) => tags.railway === 'station',
-  },
-  {
-    id: 8,
-    name: "Universities",
-    match: (tags: any) => tags.amenity === 'university' || tags.amenity === 'college',
-  },
-  {
-    id: 9,
-    name: "Government Buildings",
-    match: (tags: any) => tags.office === 'government' || tags.amenity === 'townhall' || tags.amenity === 'courthouse' || tags.amenity === 'embassy',
-  },
-  {
-    id: 10,
-    name: "Religious Sites",
-    match: (tags: any) => tags.amenity === 'place_of_worship',
-  },
-  {
-    id: 11,
-    name: "Stadiums & Arenas",
-    match: (tags: any) => tags.leisure === 'stadium' || tags.building === 'stadium' || tags.leisure === 'sports_centre',
-  },
-  {
-    id: 12,
-    name: "Shopping Malls & Markets",
-    match: (tags: any) => tags.shop === 'mall' || tags.shop === 'supermarket' || tags.amenity === 'marketplace',
-  },
-  {
-    id: 13,
-    name: "Convention Centers",
-    match: (tags: any) => tags.amenity === 'conference_centre' || tags.amenity === 'exhibition_centre',
-  },
-  {
-    id: 14,
-    name: "Hotels",
-    match: (tags: any) => tags.tourism === 'hotel' || tags.tourism === 'guest_house' || tags.tourism === 'hostel',
-  },
-  {
-    id: 15,
-    name: "Restaurants",
-    match: (tags: any) => tags.amenity === 'restaurant' || tags.amenity === 'cafe' || tags.amenity === 'food_court',
-  }
+// Relevant real-estate POI primary types for Google Places API (New) Nearby Search
+// https://developers.google.com/maps/documentation/javascript/nearby-search?utm_campaign=gmp_mcp_codeassist_v1_aistudio
+const NEARBY_POI_PRIMARY_TYPES = [
+  'subway_station',
+  'transit_station',
+  'park',
+  'shopping_mall',
+  'supermarket',
+  'university',
+  'school',
+  'hospital',
+  'museum',
+  'tourist_attraction',
+  'stadium',
+  'restaurant',
 ];
 
-const buildOverpassQuery = (lat: number, lng: number) => {
-  return `[out:json][timeout:15];(
-    nwr(around:2000,${lat},${lng})["historic"~"monument|memorial|castle|ruins|archaeological_site|tomb|fort"];
-    nwr(around:2000,${lat},${lng})["tourism"~"artwork|attraction|viewpoint|theme_park|museum|hotel|guest_house|hostel"];
-    nwr(around:2000,${lat},${lng})["amenity"~"arts_centre|university|college|townhall|courthouse|embassy|place_of_worship|stadium|marketplace|conference_centre|exhibition_centre|restaurant|cafe|food_court"];
-    nwr(around:2000,${lat},${lng})["leisure"~"park|garden|stadium"];
-    nwr(around:2000,${lat},${lng})["aeroway"~"aerodrome|terminal"];
-    nwr(around:2000,${lat},${lng})["railway"="station"];
-    nwr(around:2000,${lat},${lng})["shop"~"mall|supermarket"];
-    nwr(around:2000,${lat},${lng})["office"="government"];
-  );out center;`;
-};
-
-const processOSMResults = (elements: any[], centerLat: number, centerLng: number) => {
-  const allPOIs: { name: string; distance: number }[] = [];
-  const seenNames = new Set<string>();
-
-  elements.forEach((elem: any) => {
-    const tags = elem.tags || {};
-    const name = tags.name || tags.official_name;
-    if (!name) return;
-
-    const normName = name.trim();
-    if (seenNames.has(normName.toLowerCase())) return;
-
-    const lat = elem.lat || elem.center?.lat;
-    const lon = elem.lon || elem.center?.lon;
-    if (lat === undefined || lon === undefined) return;
-
-    const dist = calculateDistance(centerLat, centerLng, lat, lon);
-    if (dist > 2000) return;
-
-    for (const cat of CATEGORY_MAPPING) {
-      if (cat.match(tags)) {
-        allPOIs.push({
-          name: normName,
-          distance: dist
-        });
-        seenNames.add(normName.toLowerCase());
-        break;
-      }
-    }
-  });
-
-  // Sort by distance ascending
-  allPOIs.sort((a, b) => a.distance - b.distance);
-
-  // Take the top 5 closest unique POIs and map to their names only
-  const finalPOIs = allPOIs.slice(0, 5).map(item => item.name);
-
-  return finalPOIs;
-};
-
-const MapController = ({ 
-  strada, 
-  numar, 
-  oras, 
+const MapController = ({
+  strada,
+  numar,
+  oras,
   onLocationFound,
   onUpdate
-}: { 
-  strada?: string, 
-  numar?: string, 
-  oras?: string, 
+}: {
+  strada?: string,
+  numar?: string,
+  oras?: string,
   onLocationFound: (pos: { lat: number, lng: number }) => void,
   onUpdate?: (path: string, val: any) => void
 }) => {
   const map = useMap();
+  const placesLibrary = useMapsLibrary('places');
 
   // Keep track of the last reverse geocoded values to avoid forward geocoding loops
   const lastReverseGeocodedRef = React.useRef<{ strada: string, numar: string } | null>(null);
@@ -249,7 +184,7 @@ const MapController = ({
   // Center coordinate state to trigger points of interest lookup safely
   const [centerForPOI, setCenterForPOI] = React.useState<{ lat: number, lng: number } | null>(null);
 
-  // Forward Geocoding: address inputs change -> move the map
+  // Forward Geocoding via server-side Google Geocoding REST API proxy: address inputs change -> move the map
   React.useEffect(() => {
     if (!map) return;
 
@@ -267,105 +202,69 @@ const MapController = ({
       return;
     }
 
+    const cityName = oras && oras.trim() !== '' ? oras.trim() : "Bucuresti";
     const queryParts = [normStrada];
     if (normNumar) {
       queryParts.push(normNumar);
     }
-    if (oras && oras.trim() !== '') {
-      queryParts.push(oras.trim());
-    } else {
-      queryParts.push("Bucuresti");
-    }
-    queryParts.push("Romania");
-
+    queryParts.push(cityName, "Romania");
     const fullAddress = queryParts.join(", ");
 
-    const delayDebounceFn = setTimeout(() => {
-      const tryGoogleGeocoding = (_addressStr: string): Promise<{ lat: number, lng: number } | null> => {
-        return new Promise((resolve) => {
-          // Bypassing Google Geocoding to prevent "Geocoding Service: This API is not activated" errors
-          resolve(null);
-        });
-      };
+    let cancelled = false;
 
-      const tryNominatimGeocoding = async (addressStr: string) => {
+    const delayDebounceFn = setTimeout(() => {
+      const tryGoogleGeocoding = async (addressStr: string): Promise<{ lat: number, lng: number } | null> => {
         try {
-          const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(addressStr)}`;
-          const res = await fetch(url, {
-            headers: {
-              'Accept': 'application/json',
-              'User-Agent': 'brokr-CRM-Real-Estate-Extract'
-            }
-          });
+          const headers = await buildMapsAuthHeaders();
+          const res = await fetch(
+            `/api/maps/geocode?address=${encodeURIComponent(addressStr)}`,
+            { headers }
+          );
           if (!res.ok) return null;
-          const data = await res.json();
-          if (data && data[0]) {
-            const lat = parseFloat(data[0].lat);
-            const lng = parseFloat(data[0].lon);
-            if (!isNaN(lat) && !isNaN(lng)) {
-              return { lat, lng };
-            }
+          const payload = await res.json();
+          const loc = payload?.data?.location;
+          if (loc && typeof loc.lat === 'number' && typeof loc.lng === 'number') {
+            return { lat: loc.lat, lng: loc.lng };
           }
         } catch (err) {
-          console.error("Nominatim geocoding error:", err);
+          console.error("Google Geocoding proxy error:", err);
         }
         return null;
       };
 
       const runGeocoding = async () => {
-        // 1. Try Google geocoding with full address (with street number)
+        // 1. Try Google Geocoding API with full address (street + house number)
         let pos = await tryGoogleGeocoding(fullAddress);
 
-        // 2. Fall back to street name only (if house number cannot be found in Google Maps)
-        if (!pos && normNumar) {
-          const fallbackParts = [normStrada];
-          if (oras && oras.trim() !== '') {
-            fallbackParts.push(oras.trim());
-          } else {
-            fallbackParts.push("Bucuresti");
-          }
-          fallbackParts.push("Romania");
-          const fallbackAddress = fallbackParts.join(", ");
+        // 2. Fallback to street + city only if house number wasn't matched
+        if (!pos && normNumar && !cancelled) {
+          const fallbackAddress = [normStrada, cityName, "Romania"].join(", ");
           pos = await tryGoogleGeocoding(fallbackAddress);
         }
 
-        // 3. Dual fallback to Nominatim (with house number)
-        if (!pos) {
-          pos = await tryNominatimGeocoding(fullAddress);
-        }
-
-        // 4. Dual fallback to Nominatim (street only)
-        if (!pos && normNumar) {
-          const fallbackParts = [normStrada];
-          if (oras && oras.trim() !== '') {
-            fallbackParts.push(oras.trim());
-          } else {
-            fallbackParts.push("Bucuresti");
-          }
-          fallbackParts.push("Romania");
-          const fallbackAddress = fallbackParts.join(", ");
-          pos = await tryNominatimGeocoding(fallbackAddress);
-        }
+        if (cancelled) return;
 
         if (pos) {
-          // Update ref so reverse geocoding doesn't trip on this center
           lastCenterRef.current = pos;
           onLocationFound(pos);
           setCenterForPOI(pos);
           map.panTo(pos);
           map.setZoom(16);
         } else {
-          console.warn(`Geocoding system was unable to find address: "${fullAddress}"`);
+          console.warn(`Google Geocoding was unable to find address: "${fullAddress}"`);
         }
       };
 
-      runGeocoding();
+      void runGeocoding();
     }, 800);
 
-    return () => clearTimeout(delayDebounceFn);
+    return () => {
+      cancelled = true;
+      clearTimeout(delayDebounceFn);
+    };
   }, [strada, numar, oras, map]);
 
-  // Reverse Geocoding: user drags map -> lookup details and update street name / house number
+  // Reverse Geocoding via server-side Google Geocoding REST API proxy: user drags map -> update street & number
   React.useEffect(() => {
     if (!map) return;
 
@@ -381,64 +280,37 @@ const MapController = ({
         const dLat = Math.abs(lastCenterRef.current.lat - lat);
         const dLng = Math.abs(lastCenterRef.current.lng - lng);
         if (dLat < 0.0001 && dLng < 0.0001) {
-          return; // Avoid triggering reverse mapping on visual jumps
+          return;
         }
       }
 
-      // Update refs
       const pos = { lat, lng };
       lastCenterRef.current = pos;
       onLocationFound(pos);
       setCenterForPOI(pos);
 
       const runReverseGeocoding = async () => {
-         const tryGoogleReverseGeocoding = (): Promise<{ strada: string, numar: string } | null> => {
-          return new Promise((resolve) => {
-            // Bypassing Google Reverse Geocoding to prevent "Geocoding Service: This API is not activated" errors
-            resolve(null);
-          });
-        };
-
-        const tryNominatimReverseGeocoding = async () => {
-          try {
-            const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}`;
-            const res = await fetch(url, {
-              headers: {
-                'Accept': 'application/json',
-                'User-Agent': 'brokr-CRM-Real-Estate-Extract'
-              }
-            });
-            if (!res.ok) return null;
-            const resData = await res.json();
-            if (resData && resData.address) {
-              const street = resData.address.road || resData.address.street || resData.address.pedestrian || "";
-              const number = resData.address.house_number || "";
-              if (street) {
-                return { strada: street, numar: number };
-              }
-            }
-          } catch (e) {
-            console.error("Nominatim reverse geocoding error:", e);
+        try {
+          const headers = await buildMapsAuthHeaders();
+          const res = await fetch(
+            `/api/maps/reverse-geocode?lat=${encodeURIComponent(String(lat))}&lng=${encodeURIComponent(String(lng))}`,
+            { headers }
+          );
+          if (!res.ok) return;
+          const payload = await res.json();
+          const foundStrada = String(payload?.data?.strada || "").trim();
+          const foundNumar = String(payload?.data?.numar || "").trim();
+          if (foundStrada) {
+            lastReverseGeocodedRef.current = { strada: foundStrada, numar: foundNumar };
+            onUpdate?.('crmData.detaliiGenerale.localizare.strada', foundStrada);
+            onUpdate?.('crmData.detaliiGenerale.localizare.numar', foundNumar);
           }
-          return null;
-        };
-
-        // 1. Try Google Reverse Geocoding first
-        let found = await tryGoogleReverseGeocoding();
-
-        // 2. Fall back to Nominatim Reverse Geocoding
-        if (!found) {
-          found = await tryNominatimReverseGeocoding();
-        }
-
-        if (found) {
-          lastReverseGeocodedRef.current = { strada: found.strada, numar: found.numar };
-          onUpdate?.('crmData.detaliiGenerale.localizare.strada', found.strada);
-          onUpdate?.('crmData.detaliiGenerale.localizare.numar', found.numar);
+        } catch (err) {
+          console.error("Google Reverse Geocoding proxy error:", err);
         }
       };
 
-      runReverseGeocoding();
+      void runReverseGeocoding();
     });
 
     return () => {
@@ -446,9 +318,9 @@ const MapController = ({
     };
   }, [map, onUpdate, onLocationFound]);
 
-  // Points of Interest Fetching: based on stabilized coordinates, fetch landmarks & nearby attractions within 2km range with priority
+  // Nearby Points of Interest via Google Places API (New) Place.searchNearby (minimal field mask)
   React.useEffect(() => {
-    if (!centerForPOI) return;
+    if (!centerForPOI || !placesLibrary) return;
     const { lat, lng } = centerForPOI;
 
     if (lastFetchedPOICoordsRef.current) {
@@ -459,52 +331,55 @@ const MapController = ({
         lng
       );
       if (d < 50) {
-        return; // Position didn't change significantly, skip query triggers
+        return; // Position didn't change significantly, skip redundant Nearby Search calls
       }
     }
+
+    let cancelled = false;
 
     const delayTimer = setTimeout(async () => {
       lastFetchedPOICoordsRef.current = { lat, lng };
 
-      const query = buildOverpassQuery(lat, lng);
-      const endpoints = [
-        "https://overpass-api.de/api/interpreter",
-        "https://overpass.kumi.systems/api/interpreter",
-        "https://overpass.nchc.org.tw/api/interpreter"
-      ];
+      try {
+        const { places } = await placesLibrary.Place.searchNearby({
+          fields: ['displayName', 'location'],
+          locationRestriction: {
+            center: { lat, lng },
+            radius: 1500,
+          },
+          includedPrimaryTypes: NEARBY_POI_PRIMARY_TYPES,
+          maxResultCount: 10,
+          rankPreference: placesLibrary.SearchNearbyRankPreference.DISTANCE,
+        });
 
-      let elements: any[] = [];
-      for (const endpoint of endpoints) {
-        try {
-          const response = await fetch(endpoint, {
-            method: 'POST',
-            body: `data=${encodeURIComponent(query)}`,
-            headers: {
-              'Content-Type': 'application/x-www-form-urlencoded'
-            }
-          });
-          if (response.ok) {
-            const data = await response.json();
-            if (data && data.elements) {
-              elements = data.elements;
-              break; // Stop loop once successfully fetched
-            }
-          }
-        } catch (e) {
-          console.warn(`Overpass fetch failed on endpoint "${endpoint}":`, e);
-        }
-      }
+        if (cancelled || !Array.isArray(places) || places.length === 0) return;
 
-      if (elements && elements.length > 0) {
-        const pois = processOSMResults(elements, lat, lng);
-        if (pois && pois.length > 0) {
-          onUpdate?.('crmData.detaliiGenerale.localizare.puncteInteres', pois);
+        const seenNames = new Set<string>();
+        const uniquePOIs: string[] = [];
+
+        for (const place of places) {
+          const name = String(place.displayName || "").trim();
+          if (!name) continue;
+          const norm = name.toLowerCase();
+          if (seenNames.has(norm)) continue;
+          seenNames.add(norm);
+          uniquePOIs.push(name);
+          if (uniquePOIs.length >= 5) break;
         }
+
+        if (uniquePOIs.length > 0) {
+          onUpdate?.('crmData.detaliiGenerale.localizare.puncteInteres', uniquePOIs);
+        }
+      } catch (err) {
+        console.warn("Google Places Nearby Search error:", err);
       }
     }, 1200); // 1.2s debounce buffer
 
-    return () => clearTimeout(delayTimer);
-  }, [centerForPOI, onUpdate]);
+    return () => {
+      cancelled = true;
+      clearTimeout(delayTimer);
+    };
+  }, [centerForPOI, placesLibrary, onUpdate]);
 
   return null;
 };
@@ -517,6 +392,25 @@ export const DetaliiGeneraleSection = ({ data, onUpdate, categoria }: { data: an
                            normalizeForMatch(categoria || "").includes("hale");
 
   const [, setMarkerPosition] = React.useState(DEFAULT_CENTER);
+  const [mapsApiKey, setMapsApiKey] = React.useState<string>(cachedRuntimeMapsApiKey || "");
+  const [mapsConfigLoaded, setMapsConfigLoaded] = React.useState<boolean>(Boolean(cachedRuntimeMapsApiKey));
+
+  React.useEffect(() => {
+    if (mapsApiKey) return;
+    let active = true;
+    void resolveRuntimeGoogleMapsApiKey().then((resolvedKey) => {
+      if (!active) return;
+      if (resolvedKey) {
+        setMapsApiKey(resolvedKey);
+      }
+      setMapsConfigLoaded(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, [mapsApiKey]);
+
+  const hasValidKey = Boolean(mapsApiKey) && mapsApiKey !== 'YOUR_API_KEY';
 
   return (
     <div className="space-y-4">
@@ -588,14 +482,18 @@ export const DetaliiGeneraleSection = ({ data, onUpdate, categoria }: { data: an
         </div>
 
         <div className="lg:w-1/2 aspect-square lg:aspect-auto h-[400px] lg:h-auto min-h-[300px]">
-          {!hasValidKey ? (
+          {!mapsConfigLoaded ? (
+            <div className="w-full h-full bg-white rounded-[16px] border border-gray-100 p-5 flex items-center justify-center text-[12px] text-[--color-text-secondary] shadow-soft">
+              Se încarcă harta...
+            </div>
+          ) : !hasValidKey ? (
             <div className="w-full h-full bg-white rounded-[16px] border border-gray-100 p-5 flex flex-col items-center justify-center text-center shadow-soft">
               <h4 className="font-title text-[15px] font-semibold text-[--color-text-main] mb-3">Google Maps API Key Required</h4>
               <p className="text-[12px] text-[--color-text-secondary] mb-6">
                 Please add <code>GOOGLE_MAPS_PLATFORM_KEY</code> to your secrets to enable the map.
               </p>
               <a 
-                href="https://console.cloud.google.com/google/maps-apis/start" 
+                href="https://console.cloud.google.com/google/maps-apis/start?utm_campaign=gmp_mcp_codeassist_v1_aistudio" 
                 target="_blank" 
                 rel="noopener noreferrer"
                 className="text-[13px] text-[--color-accent] font-semibold hover:underline"
@@ -605,12 +503,11 @@ export const DetaliiGeneraleSection = ({ data, onUpdate, categoria }: { data: an
             </div>
           ) : (
             <div className="relative w-full h-full overflow-hidden rounded-[16px] border border-gray-100 shadow-soft">
-              <APIProvider apiKey={API_KEY} version="weekly">
+              <APIProvider apiKey={mapsApiKey} version="weekly" language="ro" region="RO">
                 <Map
                   {...({
                      defaultCenter: DEFAULT_CENTER,
                      defaultZoom: 13,
-                     mapId: "DEMO_MAP_ID",
                      disableDefaultUI: true,
                      zoomControl: true,
                      gestureHandling: 'greedy',
