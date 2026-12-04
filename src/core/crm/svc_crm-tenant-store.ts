@@ -1120,7 +1120,17 @@ export class CrmTenantStoreService {
               const docTenant = doc.tenantId ?? doc.tenant_id;
               return !docTenant || docTenant === safeTenant;
             });
-        } catch {
+        } catch (queryErr: any) {
+          if (
+            collectionName === "notifications" &&
+            filters?.userId &&
+            PersistentStoreService.isUsingUserScopedToken()
+          ) {
+            if (queryErr?.statusCode === 403) {
+              return [];
+            }
+            throw queryErr;
+          }
           // Graceful fallback to bounded collection list if test mock doesn't implement :runQuery
         }
       }

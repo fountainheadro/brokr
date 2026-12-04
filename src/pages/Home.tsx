@@ -2807,8 +2807,7 @@ export const Home: React.FC = () => {
               !(
                 activeSidebarItem === "Proprietati" ||
                 activeSidebarItem === "Imobile" ||
-                activeSidebarItem === "Proprietăți" ||
-                activeSidebarItem === "Cereri"
+                activeSidebarItem === "Proprietăți"
               )
             }
             actionLabel={

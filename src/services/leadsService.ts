@@ -403,11 +403,53 @@ export interface PropertyCriteriaData {
   transportAutobuze?: string[];
   transportTroleibuze?: string[];
   transportMetrou?: string[];
+  // Informații intermediere (Vânzări)
+  intermediereTip?: string;
+  intermediereComision?: string;
+  intermediereContract?: string;
+  intermediereObservatii?: string;
+  // Profil chiriaș (Închirieri -> Proprietăți / Intern)
+  chiriasDoritProfil?: string[];
+  chiriasDoritCategoriiEvitat?: string[];
+  chiriasDoritAnimale?: string;
+  chiriasDoritFumatori?: string;
+  chiriasDoritDurataMinima?: string;
+  chiriasDoritObservatii?: string;
+  // Profil cumpărător (Vânzări -> Proprietăți / Intern)
+  cumparatorDoritTipFinantare?: string;
+  cumparatorDoritSumaCash?: string;
+  cumparatorDoritSumaCredit?: string;
+  cumparatorDoritStadiuFinantare?: string;
+  cumparatorDoritPlata?: string[];
+  cumparatorDoritTip?: string;
+  cumparatorDoritTermenEliberare?: string;
+  cumparatorDoritObservatii?: string;
+  // Situație acte (Vânzări -> Proprietăți / Intern)
+  acteTipProprietate?: string;
+  acteCadastruIntabulare?: string;
+  acteCertificatEnergetic?: string;
+  acteSarciniIpoteci?: string;
+  acteObservatii?: string;
+}
+
+export interface SimilarPublicPropertySummary {
+  id: string;
+  propertyId?: string;
+  shareCode?: string;
+  title: string;
+  price?: string;
+  zone?: string;
+  rooms?: string;
+  usefulArea?: number | string;
+  coverImage?: string;
+  transactionType?: string;
+  categoria?: string;
 }
 
 export interface Lead {
   id?: string;
   propertyId?: string;
+  similarProperties?: SimilarPublicPropertySummary[];
   entityKind?: 'lead' | 'property' | 'cerere';
   sourceLeadId?: string;
   convertedCerereId?: string;

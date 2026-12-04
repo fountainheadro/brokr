@@ -102,7 +102,8 @@ async function listAgencyAdminNotes(tenantId: string): Promise<AgencyAdminNoteRe
       const notes = await PersistentStoreService.remoteListAtPath<AgencyAdminNoteRecord>(
         `tenants/${tenantId}/admin_notes`,
         100,
-        2
+        2,
+        { silentOnStatuses: [403] }
       );
       notes.sort((a, b) => Date.parse(b.createdAt || "") - Date.parse(a.createdAt || ""));
       if (notes.length > 0) return notes;

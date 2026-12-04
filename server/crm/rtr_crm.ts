@@ -13,6 +13,7 @@ import {
   schedulePublicSharePrewarmFromRecord,
 } from "../cache/svc_share-cache-invalidator";
 import { isFullAgencyAdminRole } from "../../src/core/tenancy/svc_rbac";
+import { PlatformAdminService } from "../../src/core/platform/svc_platform-admin";
 
 export const crmRouter = Router();
 
@@ -347,7 +348,10 @@ crmRouter.get("/:collection", async (req: Request, res: Response) => {
     const rawLimit = typeof req.query.limit === "string" ? parseInt(req.query.limit, 10) : NaN;
     const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(2000, rawLimit) : undefined;
     const scopeUser =
-      col === "notifications" && req.query.onlyMine === "true"
+      col === "notifications" &&
+      (req.query.onlyMine === "true" ||
+        (!PlatformAdminService.isPlatformAdmin(ctx.userId, ctx.userEmail) &&
+          !isFullAgencyAdminRole(ctx.role)))
         ? ctx.userId
         : undefined;
 

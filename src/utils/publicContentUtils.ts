@@ -150,7 +150,11 @@ export function normalizeStoredImageUrl(raw: unknown): string {
       const parsed = new URL(url, "https://placeholder.local");
       const inner = parsed.searchParams.get("url");
       const hasRegenFlags =
-        parsed.searchParams.has("aggressive") || parsed.searchParams.has("regen");
+        parsed.searchParams.has("aggressive") ||
+        parsed.searchParams.has("regen") ||
+        parsed.searchParams.has("enhance") ||
+        parsed.searchParams.has("grade") ||
+        parsed.searchParams.has("enh");
       if (inner && !hasRegenFlags) {
         url = inner.trim().replace(/&amp;/gi, "&");
       } else if (hasRegenFlags) {

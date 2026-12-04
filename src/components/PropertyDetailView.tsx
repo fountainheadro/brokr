@@ -1,5 +1,11 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import { Lead, leadsService } from "../services/leadsService";
+import {
+  Lead,
+  leadsService,
+  getRecordTransactionSection,
+  isPropertyRecord,
+  type SimilarPublicPropertySummary,
+} from "../services/leadsService";
 import { Contact } from "../services/contactsService";
 import type { StaffMember } from "../services/staffService";
 import { 
@@ -22,7 +28,8 @@ import {
   Check, 
   User,
   UserCheck,
-  Users,
+  Briefcase,
+  FileCheck2,
   Lock,
   Copy,
   Edit3,
@@ -32,9 +39,11 @@ import {
   Globe,
   ArrowUp,
   Loader2,
-  Wand2
+  Wand2,
+  Sparkles
 } from "lucide-react";
 import toast from "react-hot-toast";
+import { SimilarPropertiesSection } from "./DomainExtraSections";
 import { getPublicShareUrl } from "../utils/shareUtils";
 import {
   resolvePublicDisplayTitle,
@@ -49,6 +58,7 @@ import { MolSectionJumpNav } from "../ui/molecules/common/mol_section-jump-nav";
 import { useTenantContext } from "../core/tenancy/ctx_tenant";
 import { getCleanDisplayImageUrl, getThumbnailImageUrl } from "../utils/imageUtils";
 import { regeneratePropertyImages } from "../utils/regeneratePropertyImages";
+import { enhancePropertyImages } from "../utils/enhancePropertyImages";
 import { getApiAuthHeaders } from "../lib/apiAuth";
 import { ProtectedPublicImage, prefetchProtectedPublicImage } from "./ProtectedPublicImage";
 import {
@@ -100,13 +110,16 @@ interface NavSection {
 }
 
 const NAV_SECTIONS: NavSection[] = [
-  { id: "photos", label: "Fotografii", icon: Camera },
-  { id: "introducere", label: "Introducere", icon: FileText },
   { id: "agent", label: "Agent", icon: UserCheck },
-  { id: "apartament", label: "Informații Apartament", icon: Home },
-  { id: "bloc", label: "Informații Bloc", icon: Building2 },
-  { id: "imprejurimi", label: "Informații Împrejurimi", icon: Compass },
-  { id: "transport", label: "Informații Transport", icon: Bus },
+  { id: "pret-conditii", label: "Preț și condiții", icon: BadgePercent },
+  { id: "introducere", label: "Introducere", icon: FileText },
+  { id: "apartament", label: "Informații apartament", icon: Home },
+  { id: "bloc", label: "Informații bloc", icon: Building2 },
+  { id: "imprejurimi", label: "Informații cartier", icon: Compass },
+  { id: "transport", label: "Informații transport", icon: Bus },
+  { id: "alte-informatii", label: "Alte informații", icon: FileText },
+  { id: "photos", label: "Galerie media", icon: Camera },
+  { id: "similare", label: "Proprietăți similare", icon: Sparkles },
 ];
 
 
@@ -445,30 +458,49 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
     : effectiveDescriptionRule.sale;
 
   const visiblePublicNavSections: NavSection[] = useMemo(() => {
-    return NAV_SECTIONS.map((sect) =>
+    const base = NAV_SECTIONS.map((sect) =>
       sect.id === "apartament"
         ? { ...sect, label: internalSectionTitles.imobilTitle }
         : sect
     );
-  }, [internalSectionTitles.imobilTitle]);
+    if (!internalIsRent) {
+      return [
+        base[0],
+        { id: "intermediere", label: "Informații intermediere", icon: Briefcase },
+        ...base.slice(1),
+      ];
+    }
+    return base;
+  }, [internalSectionTitles.imobilTitle, internalIsRent]);
 
   const internalNavSections: NavSection[] = useMemo(() => {
-    return [
-      { id: "sec-introducere", label: "Introducere", icon: FileText },
-      { id: "sec-pret-conditii", label: "Preț & Condiții", icon: BadgePercent },
+    const baseHead: NavSection[] = [
       { id: "sec-persoana", label: internalSectionTitles.persoanaTitle, icon: User },
       { id: "sec-agent", label: internalSectionTitles.agentTitle, icon: UserCheck },
-      { id: "sec-interesati", label: internalSectionTitles.interesatiTitle, icon: Users },
+    ];
+    const domainSections: NavSection[] = internalIsRent
+      ? [{ id: "sec-chirias-dorit", label: "Profil chiriaș", icon: UserCheck }]
+      : [
+          { id: "sec-intermediere", label: "Informații intermediere", icon: Briefcase },
+          { id: "sec-situatie-acte", label: "Situație acte", icon: FileCheck2 },
+          { id: "sec-cumparator-dorit", label: "Profil cumpărător", icon: UserCheck },
+        ];
+    return [
+      ...baseHead,
+      ...domainSections,
+      { id: "sec-pret-conditii", label: "Preț și condiții", icon: BadgePercent },
+      { id: "sec-introducere", label: "Introducere", icon: FileText },
       { id: "sec-imobil", label: internalSectionTitles.imobilTitle, icon: Home },
       { id: "sec-bloc", label: internalSectionTitles.blocTitle, icon: Building2 },
       { id: "sec-imprejurimi", label: internalSectionTitles.imprejurimiTitle, icon: Compass },
       { id: "sec-transport", label: internalSectionTitles.transportTitle, icon: Bus },
-      { id: "sec-imagini", label: "Fotografii", icon: Camera },
+      { id: "sec-alte-informatii", label: "Alte informații", icon: FileText },
+      { id: "sec-imagini", label: "Galerie media", icon: Camera },
     ];
   }, [
+    internalIsRent,
     internalSectionTitles.persoanaTitle,
     internalSectionTitles.agentTitle,
-    internalSectionTitles.interesatiTitle,
     internalSectionTitles.imobilTitle,
     internalSectionTitles.blocTitle,
     internalSectionTitles.imprejurimiTitle,
@@ -476,7 +508,7 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
   ]);
 
   const [activeSection, setActiveSection] = useState<string>(
-    isPublicShared ? (visiblePublicNavSections[0]?.id || "photos") : "sec-introducere"
+    isPublicShared ? (visiblePublicNavSections[0]?.id || "agent") : "sec-persoana"
   );
   const [isCopied, setIsCopied] = useState<boolean>(false);
   const publicShareUrl =
@@ -492,8 +524,8 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
     setInternalBuildingType(derivePropertyCriteriaStateFromLead(lead).buildingType);
     setActiveSection(
       isPublicShared
-        ? (visiblePublicNavSections[0]?.id || "photos")
-        : (internalNavSections[0]?.id || "sec-introducere")
+        ? (visiblePublicNavSections[0]?.id || "agent")
+        : (internalNavSections[0]?.id || "sec-persoana")
     );
     if (isPublicShared) {
       window.scrollTo(0, 0);
@@ -1423,6 +1455,7 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
   const [isPhotosDirty, setIsPhotosDirty] = useState<boolean>(false);
   const [isSavingPhotos, setIsSavingPhotos] = useState<boolean>(false);
   const [isRegeneratingImages, setIsRegeneratingImages] = useState<boolean>(false);
+  const [isEnhancingImages, setIsEnhancingImages] = useState<boolean>(false);
   const [isDraggingOverCard, setIsDraggingOverCard] = useState<boolean>(false);
   const [draggedSlotIndex, setDraggedSlotIndex] = useState<number | null>(null);
   const [dropTargetIndex, setDropTargetIndex] = useState<number | null>(null);
@@ -1735,7 +1768,7 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
   };
 
   const handleRegenerateImages = async () => {
-    if (!lead?.id || isRegeneratingImages) return;
+    if (!lead?.id || isRegeneratingImages || isEnhancingImages) return;
     if (imagesList.length === 0) {
       toast.error("Nu există fotografii disponibile pentru regenerare.");
       return;
@@ -1770,6 +1803,45 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
       toast.error(err?.message || "Eroare la regenerarea imaginilor.");
     } finally {
       setIsRegeneratingImages(false);
+    }
+  };
+
+  const handleEnhanceImages = async () => {
+    if (!lead?.id || isEnhancingImages || isRegeneratingImages) return;
+    if (imagesList.length === 0) {
+      toast.error("Nu există fotografii disponibile pentru îmbunătățire.");
+      return;
+    }
+    setIsEnhancingImages(true);
+    const loadingToastId = toast.loading(
+      `Se analizează și uniformizează setul de ${imagesList.length} ${imagesList.length === 1 ? "fotografie" : "fotografii"} (balans alb, expunere, umbre, claritate)...`
+    );
+    try {
+      const result = await enhancePropertyImages({
+        lead,
+        currentImages: imagesList,
+        tenantId: tenant?.id,
+        onUpdateLead,
+      });
+      setImagesList(result.images);
+      toast.dismiss(loadingToastId);
+      if (result.enhancedCount > 0) {
+        toast.success(
+          `Au fost uniformizate și îmbunătățite ${result.enhancedCount}/${result.totalCount} fotografii pe baza analizei setului complet.`,
+          { duration: 5000 }
+        );
+      } else {
+        toast.success(
+          `Toate cele ${result.processedCount}/${result.totalCount} fotografii au fost procesate și reîmprospătate.`,
+          { duration: 4000 }
+        );
+      }
+    } catch (err: any) {
+      toast.dismiss(loadingToastId);
+      console.error("[PropertyDetailView] Failed to enhance images:", err);
+      toast.error(err?.message || "Eroare la îmbunătățirea fotografiilor.");
+    } finally {
+      setIsEnhancingImages(false);
     }
   };
 
@@ -2510,182 +2582,12 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
           <div className="max-w-6xl mx-auto p-4 sm:p-6 flex items-start gap-8 text-xs">
             {/* Left Main Content Column */}
             <div className="flex-1 min-w-0 space-y-4">
-              {/* SECTION 1: Introducere (Titlu + Descriere — synced directly with Shared External Page) */}
-              <div
-                id="sec-introducere"
-                className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-2xs font-sans scroll-mt-[104px]"
-              >
-                <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center justify-between select-none">
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-[#051D35]/5 text-[#051D35] flex items-center justify-center font-semibold">
-                      <FileText size={16} />
-                    </div>
-                    <h2 className="font-title text-[12px] font-semibold text-[#051D35]">
-                      Introducere
-                    </h2>
-                  </div>
-                  <SectionEditButton
-                    isEditing={editingSection === "introducere"}
-                    isDirty={isSectionDirty("introducere")}
-                    onStartEdit={() => handleStartEditSection("introducere")}
-                    onCancel={() => handleCancelEditSection("introducere")}
-                    onSave={() => void handleSaveSection("introducere")}
-                  />
-                </div>
-
-                <div className="p-5 space-y-4 font-sans">
-                  {/* Titlu proprietate */}
-                  <div className="group/row relative flex flex-col min-w-0 font-sans">
-                    <label
-                      onClick={() => {
-                        if (editingSection === "introducere") introTitleInputRef.current?.focus();
-                      }}
-                      className={`flex items-center gap-2 px-2 text-[12px] leading-4 mb-1 font-semibold text-[#051D35] select-none ${
-                        editingSection === "introducere" ? "cursor-pointer" : ""
-                      }`}
-                    >
-                      <span>Titlu proprietate</span>
-                    </label>
-                    {editingSection === "introducere" ? (
-                      <input
-                        ref={introTitleInputRef}
-                        type="text"
-                        value={draftSectionData.introducere?.titlu ?? sectionData.introducere?.titlu ?? displayTitle}
-                        onChange={(e) => handleFieldChange("introducere", "titlu", e.target.value)}
-                        onFocus={() => setTitleFocused(true)}
-                        onBlur={() => setTitleFocused(false)}
-                        placeholder="Titlul proprietății afișat pe pagina publică..."
-                        className={`w-full !h-9 !px-2 !py-0 rounded-md border text-[12px] leading-5 font-sans font-normal outline-none shadow-none transition-all ${
-                          titleFocused
-                            ? "!bg-amber-50/35 !border-[#BE9662] ring-2 ring-[#BE9662]/15 text-[#051D35]"
-                            : "bg-gray-50/90 hover:bg-gray-100/70 border-gray-200 text-gray-900"
-                        }`}
-                      />
-                    ) : (
-                      <div className="relative w-full min-h-9 px-2 py-2 rounded-md border border-transparent bg-transparent text-[12px] font-normal text-gray-900 select-text leading-5 break-words pr-8">
-                        <span>{sectionData.introducere?.titlu || displayTitle || "-"}</span>
-                        {(sectionData.introducere?.titlu || displayTitle) && (
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              const ok = await copyTextToClipboard(sectionData.introducere?.titlu || displayTitle);
-                              if (ok) toast.success("Copiat: Titlu proprietate");
-                              else toast.error("Nu s-a putut copia titlul.");
-                            }}
-                            className="opacity-0 group-hover/row:opacity-100 flex items-center justify-center w-6 h-6 rounded-md bg-white border border-gray-200 text-gray-400 hover:text-[#051D35] hover:border-gray-300 shadow-2xs transition-all absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer z-10"
-                            title="Copiază Titlu proprietate"
-                          >
-                            <Copy size={11} />
-                          </button>
-                        )}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Descriere */}
-                  <div className="group/row relative flex flex-col min-w-0 font-sans">
-                    <label
-                      onClick={() => {
-                        if (editingSection === "introducere") introTextareaRef.current?.focus();
-                      }}
-                      className={`flex items-center gap-2 px-2 text-[12px] leading-4 mb-1 font-semibold text-[#051D35] select-none ${
-                        editingSection === "introducere" ? "cursor-pointer" : ""
-                      }`}
-                    >
-                      <span>Descriere</span>
-                    </label>
-                    {editingSection === "introducere" ? (
-                      <textarea
-                        ref={introTextareaRef}
-                        rows={6}
-                        value={draftSectionData.introducere?.summary ?? sectionData.introducere?.summary ?? ""}
-                        onChange={(e) => handleFieldChange("introducere", "summary", e.target.value)}
-                        onFocus={() => setIntroFocused(true)}
-                        onBlur={() => setIntroFocused(false)}
-                        placeholder="Descrierea proprietății afișată pe pagina publică..."
-                        className={`w-full !px-2 !py-2 !min-h-[120px] rounded-md border text-[12px] leading-5 font-sans font-normal outline-none shadow-none resize-y transition-all ${
-                          introFocused
-                            ? "!bg-amber-50/35 !border-[#BE9662] ring-2 ring-[#BE9662]/15 text-[#051D35]"
-                            : "bg-gray-50/90 hover:bg-gray-100/70 border-gray-200 text-gray-900"
-                        }`}
-                      />
-                    ) : (
-                      <div className="relative w-full min-h-[56px] px-2 py-2 rounded-md border border-transparent bg-transparent text-[12px] font-normal text-gray-900 select-text leading-5 whitespace-pre-wrap break-words pr-8">
-                        {sectionData.introducere?.summary?.trim() ? (
-                          <span>{sectionData.introducere.summary}</span>
-                        ) : (
-                          <span className="text-gray-400">-</span>
-                        )}
-                        {sectionData.introducere?.summary?.trim() && (
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              const ok = await copyTextToClipboard(sectionData.introducere.summary);
-                              if (ok) toast.success("Copiat: Descriere");
-                              else toast.error("Nu s-a putut copia descrierea.");
-                            }}
-                            className="opacity-0 group-hover/row:opacity-100 flex items-center justify-center w-6 h-6 rounded-md bg-white border border-gray-200 text-gray-400 hover:text-[#051D35] hover:border-gray-300 shadow-2xs transition-all absolute right-2 top-2 cursor-pointer z-10"
-                            title="Copiază Descriere"
-                          >
-                            <Copy size={11} />
-                          </button>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {/* SECTION 2: Preț & Condiții (matches first card on Shared External Page for Sale / Rent) */}
-              <div
-                id="sec-pret-conditii"
-                className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-2xs font-sans scroll-mt-[104px]"
-              >
-                <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center justify-between select-none">
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-[#051D35]/5 text-[#051D35] flex items-center justify-center font-semibold">
-                      <BadgePercent size={16} />
-                    </div>
-                    <h2 className="font-title text-[12px] font-semibold text-[#051D35]">
-                      Preț &amp; Condiții
-                    </h2>
-                  </div>
-                  <SectionEditButton
-                    isEditing={editingSection === "pret_conditii"}
-                    isDirty={isSectionDirty("pret_conditii")}
-                    onStartEdit={() => handleStartEditSection("pret_conditii")}
-                    onCancel={() => handleCancelEditSection("pret_conditii")}
-                    onSave={() => void handleSaveSection("pret_conditii")}
-                  />
-                </div>
-
-                <div className="p-5 grid grid-cols-1 md:grid-cols-2 gap-4 font-sans">
-                  {isRent ? (
-                    <>
-                      {renderRow("pret_conditii", "Preț", formattedPrice, false, false, undefined, true)}
-                      {renderRow("pret_conditii", "Avans", "1 luna", false, false, undefined, true)}
-                      {renderRow("pret_conditii", "Garanție", "1 luna", false, false, undefined, true)}
-                      {renderRow("pret_conditii", "Disponibilitate", "Imediată", false, false, undefined, true)}
-                      {renderRow("pret_conditii", "Comision", defaultCommission, true, false, undefined, true)}
-                    </>
-                  ) : (
-                    <>
-                      {renderRow("pret_conditii", "Preț", formattedPrice, false, false, undefined, true)}
-                      {renderRow("pret_conditii", "TVA", "Scutit de TVA / conform legislației în vigoare", false, false, undefined, true)}
-                      {renderRow("pret_conditii", "Situație juridică", "Fara probleme", false, false, undefined, true)}
-                      {renderRow("pret_conditii", "Disponibilitate", "Imediată", false, false, undefined, true)}
-                      {renderRow("pret_conditii", "Finanțare", "Credit bancar / fonduri proprii", false, false, undefined, true)}
-                      {renderRow("pret_conditii", "Comision", defaultCommission, true, false, undefined, true)}
-                    </>
-                  )}
-                </div>
-              </div>
-
-              {/* Standardized 8-Section Property Details */}
+              {/* Target Internal Property Order via CriteriaDetailSections + Slots */}
               <CriteriaDetailSections
                 lead={lead}
                 role={internalIsRent ? "Chirias" : "Cumparator"}
                 mode="property"
+                detailVariant="propertyInternal"
                 onUpdateLead={onUpdateLead || (() => {})}
                 onBuildingTypeDisplayChange={setInternalBuildingType}
                 onSectionCompletionChange={setCriteriaCompletion}
@@ -2693,9 +2595,180 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
                 contacts={allContacts || contacts}
                 staffMembers={staffMembers}
                 properties={allProperties}
+                pretConditiiSlot={
+                  <div
+                    id="sec-pret-conditii"
+                    className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-2xs font-sans scroll-mt-[104px]"
+                  >
+                    <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center justify-between select-none">
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-lg bg-[#051D35]/5 text-[#051D35] flex items-center justify-center font-semibold">
+                          <BadgePercent size={16} />
+                        </div>
+                        <h2 className="font-title text-[12px] font-semibold text-[#051D35]">
+                          Preț și condiții
+                        </h2>
+                      </div>
+                      <SectionEditButton
+                        isEditing={editingSection === "pret_conditii"}
+                        isDirty={isSectionDirty("pret_conditii")}
+                        onStartEdit={() => handleStartEditSection("pret_conditii")}
+                        onCancel={() => handleCancelEditSection("pret_conditii")}
+                        onSave={() => void handleSaveSection("pret_conditii")}
+                      />
+                    </div>
+
+                    <div className="p-5 grid grid-cols-1 md:grid-cols-2 gap-4 font-sans">
+                      {isRent ? (
+                        <>
+                          {renderRow("pret_conditii", "Preț", formattedPrice, false, false, undefined, true)}
+                          {renderRow("pret_conditii", "Avans", "1 luna", false, false, undefined, true)}
+                          {renderRow("pret_conditii", "Garanție", "1 luna", false, false, undefined, true)}
+                          {renderRow("pret_conditii", "Disponibilitate", "Imediată", false, false, undefined, true)}
+                          {renderRow("pret_conditii", "Comision", defaultCommission, true, false, undefined, true)}
+                        </>
+                      ) : (
+                        <>
+                          {renderRow("pret_conditii", "Preț", formattedPrice, false, false, undefined, true)}
+                          {renderRow("pret_conditii", "TVA", "Scutit de TVA / conform legislației în vigoare", false, false, undefined, true)}
+                          {renderRow("pret_conditii", "Situație juridică", "Fara probleme", false, false, undefined, true)}
+                          {renderRow("pret_conditii", "Disponibilitate", "Imediată", false, false, undefined, true)}
+                          {renderRow("pret_conditii", "Finanțare", "Credit bancar / fonduri proprii", false, false, undefined, true)}
+                          {renderRow("pret_conditii", "Comision", defaultCommission, true, false, undefined, true)}
+                        </>
+                      )}
+                    </div>
+                  </div>
+                }
+                introducereSlot={
+                  <div
+                    id="sec-introducere"
+                    className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-2xs font-sans scroll-mt-[104px]"
+                  >
+                    <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center justify-between select-none">
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-lg bg-[#051D35]/5 text-[#051D35] flex items-center justify-center font-semibold">
+                          <FileText size={16} />
+                        </div>
+                        <h2 className="font-title text-[12px] font-semibold text-[#051D35]">
+                          Introducere
+                        </h2>
+                      </div>
+                      <SectionEditButton
+                        isEditing={editingSection === "introducere"}
+                        isDirty={isSectionDirty("introducere")}
+                        onStartEdit={() => handleStartEditSection("introducere")}
+                        onCancel={() => handleCancelEditSection("introducere")}
+                        onSave={() => void handleSaveSection("introducere")}
+                      />
+                    </div>
+
+                    <div className="p-5 space-y-4 font-sans">
+                      {/* Titlu proprietate */}
+                      <div className="group/row relative flex flex-col min-w-0 font-sans">
+                        <label
+                          onClick={() => {
+                            if (editingSection === "introducere") introTitleInputRef.current?.focus();
+                          }}
+                          className={`flex items-center gap-2 px-2 text-[12px] leading-4 mb-1 font-semibold text-[#051D35] select-none ${
+                            editingSection === "introducere" ? "cursor-pointer" : ""
+                          }`}
+                        >
+                          <span>Titlu proprietate</span>
+                        </label>
+                        {editingSection === "introducere" ? (
+                          <input
+                            ref={introTitleInputRef}
+                            type="text"
+                            value={draftSectionData.introducere?.titlu ?? sectionData.introducere?.titlu ?? displayTitle}
+                            onChange={(e) => handleFieldChange("introducere", "titlu", e.target.value)}
+                            onFocus={() => setTitleFocused(true)}
+                            onBlur={() => setTitleFocused(false)}
+                            placeholder="Titlul proprietății afișat pe pagina publică..."
+                            className={`w-full !h-9 !px-2 !py-0 rounded-md border text-[12px] leading-5 font-sans font-normal outline-none shadow-none transition-all ${
+                              titleFocused
+                                ? "!bg-amber-50/35 !border-[#BE9662] ring-2 ring-[#BE9662]/15 text-[#051D35]"
+                                : "bg-gray-50/90 hover:bg-gray-100/70 border-gray-200 text-gray-900"
+                            }`}
+                          />
+                        ) : (
+                          <div className="relative w-full min-h-9 px-2 py-2 rounded-md border border-transparent bg-transparent text-[12px] font-normal text-gray-900 select-text leading-5 break-words pr-8">
+                            <span>{sectionData.introducere?.titlu || displayTitle || "-"}</span>
+                            {(sectionData.introducere?.titlu || displayTitle) && (
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  const ok = await copyTextToClipboard(sectionData.introducere?.titlu || displayTitle);
+                                  if (ok) toast.success("Copiat: Titlu proprietate");
+                                  else toast.error("Nu s-a putut copia titlul.");
+                                }}
+                                className="opacity-0 group-hover/row:opacity-100 flex items-center justify-center w-6 h-6 rounded-md bg-white border border-gray-200 text-gray-400 hover:text-[#051D35] hover:border-gray-300 shadow-2xs transition-all absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer z-10"
+                                title="Copiază Titlu proprietate"
+                              >
+                                <Copy size={11} />
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Descriere */}
+                      <div className="group/row relative flex flex-col min-w-0 font-sans">
+                        <label
+                          onClick={() => {
+                            if (editingSection === "introducere") introTextareaRef.current?.focus();
+                          }}
+                          className={`flex items-center gap-2 px-2 text-[12px] leading-4 mb-1 font-semibold text-[#051D35] select-none ${
+                            editingSection === "introducere" ? "cursor-pointer" : ""
+                          }`}
+                        >
+                          <span>Descriere</span>
+                        </label>
+                        {editingSection === "introducere" ? (
+                          <textarea
+                            ref={introTextareaRef}
+                            rows={6}
+                            value={draftSectionData.introducere?.summary ?? sectionData.introducere?.summary ?? ""}
+                            onChange={(e) => handleFieldChange("introducere", "summary", e.target.value)}
+                            onFocus={() => setIntroFocused(true)}
+                            onBlur={() => setIntroFocused(false)}
+                            placeholder="Descrierea proprietății afișată pe pagina publică..."
+                            className={`w-full !px-2 !py-2 !min-h-[120px] rounded-md border text-[12px] leading-5 font-sans font-normal outline-none shadow-none resize-y transition-all ${
+                              introFocused
+                                ? "!bg-amber-50/35 !border-[#BE9662] ring-2 ring-[#BE9662]/15 text-[#051D35]"
+                                : "bg-gray-50/90 hover:bg-gray-100/70 border-gray-200 text-gray-900"
+                            }`}
+                          />
+                        ) : (
+                          <div className="relative w-full min-h-[56px] px-2 py-2 rounded-md border border-transparent bg-transparent text-[12px] font-normal text-gray-900 select-text leading-5 whitespace-pre-wrap break-words pr-8">
+                            {sectionData.introducere?.summary?.trim() ? (
+                              <span>{sectionData.introducere.summary}</span>
+                            ) : (
+                              <span className="text-gray-400">-</span>
+                            )}
+                            {sectionData.introducere?.summary?.trim() && (
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  const ok = await copyTextToClipboard(sectionData.introducere.summary);
+                                  if (ok) toast.success("Copiat: Descriere");
+                                  else toast.error("Nu s-a putut copia descrierea.");
+                                }}
+                                className="opacity-0 group-hover/row:opacity-100 flex items-center justify-center w-6 h-6 rounded-md bg-white border border-gray-200 text-gray-400 hover:text-[#051D35] hover:border-gray-300 shadow-2xs transition-all absolute right-2 top-2 cursor-pointer z-10"
+                                title="Copiază Descriere"
+                              >
+                                <Copy size={11} />
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                }
               />
 
-            {/* LAST SECTION: Fotografii Imobil (kept as-is) */}
+            {/* LAST SECTION: Galerie media */}
             <div id="sec-imagini" className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-2xs font-sans scroll-mt-[104px]">
               <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center justify-between select-none">
                 <div className="flex items-center gap-3">
@@ -2704,7 +2777,7 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
                   </div>
                   <div>
                     <h2 className="font-title text-[12px] font-semibold text-[#051D35]">
-                      Fotografii Imobil
+                      Galerie media
                     </h2>
                     <span className="text-[10px] text-gray-500 font-normal font-sans">
                       {imagesList.length} {imagesList.length === 1 ? "fotografie" : "fotografii"}
@@ -2986,39 +3059,75 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
               </div>
             </div>
 
-            {/* Watermark Regeneration Bar (internal CRM only) */}
-            <div className="bg-white rounded-xl border border-gray-200 px-5 py-4 shadow-2xs font-sans flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-              <div className="flex items-start sm:items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-[#051D35]/5 text-[#051D35] flex items-center justify-center shrink-0">
-                  <Wand2 size={16} className="text-[#BE9662]" />
+            {/* Photo Actions Row: Watermark Regeneration + Local Real-Estate Enhancement (internal CRM only) */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div className="bg-white rounded-xl border border-gray-200 px-5 py-4 shadow-2xs font-sans flex flex-col justify-between gap-3">
+                <div className="flex items-start gap-3">
+                  <div className="w-8 h-8 rounded-lg bg-[#051D35]/5 text-[#051D35] flex items-center justify-center shrink-0">
+                    <Wand2 size={16} className="text-[#BE9662]" />
+                  </div>
+                  <div>
+                    <h3 className="font-title text-[12px] font-semibold text-[#051D35]">
+                      Curățare Watermark Fotografii
+                    </h3>
+                    <p className="text-[11px] text-gray-500 mt-0.5">
+                      Reprocesează toate cele {imagesList.length} {imagesList.length === 1 ? "fotografie" : "fotografii"} ale proprietății prin inpainting pentru a ascunde watermark-urile.
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="font-title text-[12px] font-semibold text-[#051D35]">
-                    Curățare Watermark Fotografii
-                  </h3>
-                  <p className="text-[11px] text-gray-500 mt-0.5">
-                    Reprocesează toate cele {imagesList.length} {imagesList.length === 1 ? "fotografie" : "fotografii"} ale proprietății prin inpainting pentru a ascunde watermark-urile.
-                  </p>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => void handleRegenerateImages()}
+                  disabled={isRegeneratingImages || isEnhancingImages || isEditingPhotos || imagesList.length === 0}
+                  className="h-9 px-4 rounded-lg bg-[#051D35] hover:bg-[#0a2b4a] text-white text-xs font-semibold transition-colors cursor-pointer flex items-center justify-center gap-2 shrink-0 disabled:opacity-50 disabled:cursor-not-allowed shadow-2xs"
+                >
+                  {isRegeneratingImages ? (
+                    <>
+                      <Loader2 size={14} className="animate-spin text-[#BE9662]" />
+                      <span>Se regenerează imaginile...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Wand2 size={14} className="text-[#BE9662]" />
+                      <span>Regenerează imagini (ascunde watermark)</span>
+                    </>
+                  )}
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => void handleRegenerateImages()}
-                disabled={isRegeneratingImages || isEditingPhotos || imagesList.length === 0}
-                className="h-9 px-4 rounded-lg bg-[#051D35] hover:bg-[#0a2b4a] text-white text-xs font-semibold transition-colors cursor-pointer flex items-center justify-center gap-2 shrink-0 disabled:opacity-50 disabled:cursor-not-allowed shadow-2xs"
-              >
-                {isRegeneratingImages ? (
-                  <>
-                    <Loader2 size={14} className="animate-spin text-[#BE9662]" />
-                    <span>Se regenerează imaginile...</span>
-                  </>
-                ) : (
-                  <>
-                    <Wand2 size={14} className="text-[#BE9662]" />
-                    <span>Regenerează imagini (ascunde watermark)</span>
-                  </>
-                )}
-              </button>
+
+              <div className="bg-white rounded-xl border border-gray-200 px-5 py-4 shadow-2xs font-sans flex flex-col justify-between gap-3">
+                <div className="flex items-start gap-3">
+                  <div className="w-8 h-8 rounded-lg bg-[#051D35]/5 text-[#051D35] flex items-center justify-center shrink-0">
+                    <Sparkles size={16} className="text-[#BE9662]" />
+                  </div>
+                  <div>
+                    <h3 className="font-title text-[12px] font-semibold text-[#051D35]">
+                      Îmbunătățire Calitate Fotografii
+                    </h3>
+                    <p className="text-[11px] text-gray-500 mt-0.5">
+                      Analizează toate cele {imagesList.length} {imagesList.length === 1 ? "fotografie" : "fotografii"} ca un singur set și aplică corecții personalizate (expunere, balans de alb, recuperare umbre, reducere zgomot și claritate) pentru un aspect uniform, fără a modifica geometria camerelor.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void handleEnhanceImages()}
+                  disabled={isEnhancingImages || isRegeneratingImages || isEditingPhotos || imagesList.length === 0}
+                  className="h-9 px-4 rounded-lg bg-[#051D35] hover:bg-[#0a2b4a] text-white text-xs font-semibold transition-colors cursor-pointer flex items-center justify-center gap-2 shrink-0 disabled:opacity-50 disabled:cursor-not-allowed shadow-2xs"
+                >
+                  {isEnhancingImages ? (
+                    <>
+                      <Loader2 size={14} className="animate-spin text-[#BE9662]" />
+                      <span>Se îmbunătățesc fotografiile...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles size={14} className="text-[#BE9662]" />
+                      <span>Îmbunătățește toate fotografiile (Preset Pro)</span>
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
 
               <div className="h-[16vh] min-h-[120px] pointer-events-none" aria-hidden="true" />
@@ -3045,266 +3154,6 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
           
           {/* Main Column */}
           <div className={isPublicShared ? "w-full p-0 space-y-4" : "lg:col-span-8 p-4 sm:p-6 space-y-4 border-b lg:border-b-0 lg:border-r border-gray-200"}>
-
-            {/* Mosaic Photo Gallery (no container card, no header) */}
-            {allImages.length > 0 && (
-              <div
-                id="photos"
-                className={`w-full h-[50vh] lg:h-[420px] rounded-xl overflow-hidden grid ${
-                  isPublicShared ? "grid-cols-3 md:grid-cols-4" : "grid-cols-4"
-                } grid-rows-1 gap-2 bg-gray-100 select-none scroll-mt-[104px]`}
-              >
-                {/* Col 1 (66.7% width on mobile public share, 50% on desktop) - 1st photo */}
-                <div 
-                  onClick={() => openLightboxAt(0)}
-                  className="col-span-2 relative h-full min-h-0 overflow-hidden cursor-pointer group bg-gray-200"
-                >
-                  {isPublicShared ? (
-                    <ProtectedPublicImage
-                      src={getThumbnailImageUrl(allImages[0], 1280)}
-                      alt={`${displayTitle} - foto principală`}
-                      fit="cover"
-                      priority="high"
-                      onAuthExpired={onRefreshPublicProperty}
-                      className="group-hover:scale-102 transition-transform duration-300"
-                    />
-                  ) : (
-                    <img 
-                      src={getThumbnailImageUrl(allImages[0], 1000)} 
-                      alt={`${displayTitle} - foto principală`}
-                      decoding="async"
-                      className="w-full h-full object-cover group-hover:scale-102 transition-transform duration-300"
-                      referrerPolicy="no-referrer"
-                    />
-                  )}
-                </div>
-
-                {/* Col 2 (33.3% width on mobile public share, 25% on desktop) - 2 equal 50% height stacked photos aligned with Col 1 bottom */}
-                <div className="col-span-1 grid grid-rows-[minmax(0,1fr)_minmax(0,1fr)] gap-2 h-full min-h-0">
-                  <div 
-                    onClick={() => openLightboxAt(1)}
-                    className="relative w-full h-full min-h-0 overflow-hidden cursor-pointer group bg-gray-200"
-                  >
-                    {isPublicShared ? (
-                      <ProtectedPublicImage
-                        src={getThumbnailImageUrl(allImages[1] || allImages[0], allImages[1] ? 640 : 1280)}
-                        alt={`${displayTitle} - foto 2`}
-                        fit="cover"
-                        onAuthExpired={onRefreshPublicProperty}
-                        className="group-hover:scale-102 transition-transform duration-300"
-                      />
-                    ) : (
-                      <img 
-                        src={getThumbnailImageUrl(allImages[1] || allImages[0], 560)} 
-                        alt={`${displayTitle} - foto 2`}
-                        decoding="async"
-                        className="w-full h-full object-cover group-hover:scale-102 transition-transform duration-300"
-                        referrerPolicy="no-referrer"
-                      />
-                    )}
-                  </div>
-                  <div 
-                    onClick={() => openLightboxAt(2)}
-                    className="relative w-full h-full min-h-0 overflow-hidden cursor-pointer group bg-gray-200"
-                  >
-                    {isPublicShared ? (
-                      <ProtectedPublicImage
-                        src={getThumbnailImageUrl(allImages[2] || allImages[0], allImages[2] ? 640 : 1280)}
-                        alt={`${displayTitle} - foto 3`}
-                        fit="cover"
-                        onAuthExpired={onRefreshPublicProperty}
-                        className="group-hover:scale-102 transition-transform duration-300"
-                      />
-                    ) : (
-                      <img 
-                        src={getThumbnailImageUrl(allImages[2] || allImages[0], 560)} 
-                        alt={`${displayTitle} - foto 3`}
-                        decoding="async"
-                        className="w-full h-full object-cover group-hover:scale-102 transition-transform duration-300"
-                        referrerPolicy="no-referrer"
-                      />
-                    )}
-                    {isPublicShared && (
-                      <div className="flex md:hidden absolute inset-0 bg-black/55 group-hover:bg-black/65 transition-colors flex-col items-center justify-center text-center p-2 cursor-pointer z-10">
-                        <span className="text-white text-xs sm:text-sm font-semibold underline underline-offset-4 decoration-2 font-sans tracking-wide leading-tight">
-                          Toate imaginile ({allImages.length})
-                        </span>
-                        {allImages.length > 3 && (
-                          <span className="text-gray-200 text-[11px] sm:text-xs mt-1 font-normal font-sans">
-                            +{allImages.length - 2} imagini
-                          </span>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* Col 3 (hidden on mobile public share; 25% width on desktop) - 2 equal 50% height stacked photos aligned with Col 1 bottom, last photo acts as open lightbox link */}
-                <div
-                  className={`${
-                    isPublicShared ? "hidden md:grid" : "grid"
-                  } col-span-1 grid-rows-[minmax(0,1fr)_minmax(0,1fr)] gap-2 h-full min-h-0`}
-                >
-                  <div 
-                    onClick={() => openLightboxAt(3)}
-                    className="relative w-full h-full min-h-0 overflow-hidden cursor-pointer group bg-gray-200"
-                  >
-                    {isPublicShared ? (
-                      <ProtectedPublicImage
-                        src={getThumbnailImageUrl(allImages[3] || allImages[0], allImages[3] ? 640 : 1280)}
-                        alt={`${displayTitle} - foto 4`}
-                        fit="cover"
-                        onAuthExpired={onRefreshPublicProperty}
-                        className="group-hover:scale-102 transition-transform duration-300"
-                      />
-                    ) : (
-                      <img 
-                        src={getThumbnailImageUrl(allImages[3] || allImages[0], 560)} 
-                        alt={`${displayTitle} - foto 4`}
-                        decoding="async"
-                        className="w-full h-full object-cover group-hover:scale-102 transition-transform duration-300"
-                        referrerPolicy="no-referrer"
-                      />
-                    )}
-                  </div>
-                  <div 
-                    onClick={() => openLightboxAt(4)}
-                    className="relative w-full h-full min-h-0 overflow-hidden cursor-pointer group bg-gray-200"
-                  >
-                    {isPublicShared ? (
-                      <ProtectedPublicImage
-                        src={getThumbnailImageUrl(allImages[4] || allImages[0], allImages[4] ? 640 : 1280)}
-                        alt={`${displayTitle} - foto 5`}
-                        fit="cover"
-                        onAuthExpired={onRefreshPublicProperty}
-                        className="group-hover:scale-102 transition-transform duration-300"
-                      />
-                    ) : (
-                      <img 
-                        src={getThumbnailImageUrl(allImages[4] || allImages[0], 560)} 
-                        alt={`${displayTitle} - foto 5`}
-                        decoding="async"
-                        className="w-full h-full object-cover group-hover:scale-102 transition-transform duration-300"
-                        referrerPolicy="no-referrer"
-                      />
-                    )}
-                    {/* Dark overlay showing total count & open lightbox link */}
-                    <div className="absolute inset-0 bg-black/55 group-hover:bg-black/65 transition-colors flex flex-col items-center justify-center text-center p-2 cursor-pointer z-10">
-                      <span className="text-white text-sm sm:text-base md:text-lg font-semibold underline underline-offset-4 decoration-2 font-sans tracking-wide">
-                        Toate imaginile ({allImages.length})
-                      </span>
-                      {allImages.length > 5 && (
-                        <span className="text-gray-200 text-[11px] sm:text-xs mt-1 font-normal font-sans">
-                          +{allImages.length - 4} imagini
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* First Card on Shared External Page: Title, Price, ID + Sale/Rent Conditions */}
-            <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs font-sans">
-              <div className="p-5 bg-gray-50/80 border-b border-gray-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="space-y-1.5 min-w-0 flex-1">
-                  <h1 className="font-title text-[19px] font-semibold text-[#051D35] leading-snug tracking-tight">
-                    {sectionData.introducere?.titlu || displayTitle}
-                  </h1>
-                  <div className="flex items-baseline gap-2">
-                    <span className="font-title text-[19px] font-semibold text-[#051D35] leading-snug tracking-tight tabular-nums">
-                      {priceParts.amount} €
-                    </span>
-                    {priceParts.isRent && (
-                      <span className="text-[14px] font-normal text-gray-500">
-                        / lună
-                      </span>
-                    )}
-                  </div>
-                </div>
-                <div className="flex items-center gap-4 shrink-0 sm:border-l border-gray-200 sm:pl-5 py-1">
-                  <span className="font-title text-[14px] font-normal text-gray-900 leading-snug tracking-tight tabular-nums">
-                    ID: {exactId}
-                  </span>
-                </div>
-              </div>
-
-              <div className="p-5 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-[20px]">
-                {isRent ? (
-                  <>
-                    <div className="min-w-0 font-sans">
-                      <div className="text-[12px] leading-4 mb-1 font-semibold text-[#051D35] select-none">Preț</div>
-                      <div className="min-h-6 py-0.5 text-[12px] leading-5 font-normal text-gray-900 break-words tabular-nums">
-                        {sectionData.pret_conditii?.["Preț"]?.trim() || formattedPrice}
-                      </div>
-                    </div>
-                    <div className="min-w-0 font-sans">
-                      <div className="text-[12px] leading-4 mb-1 font-semibold text-[#051D35] select-none">Avans</div>
-                      <div className="min-h-6 py-0.5 text-[12px] leading-5 font-normal text-gray-900 break-words">
-                        {sectionData.pret_conditii?.["Avans"]?.trim() || "-"}
-                      </div>
-                    </div>
-                    <div className="min-w-0 font-sans">
-                      <div className="text-[12px] leading-4 mb-1 font-semibold text-[#051D35] select-none">Garanție</div>
-                      <div className="min-h-6 py-0.5 text-[12px] leading-5 font-normal text-gray-900 break-words">
-                        {sectionData.pret_conditii?.["Garanție"]?.trim() || "-"}
-                      </div>
-                    </div>
-                    <div className="min-w-0 font-sans">
-                      <div className="text-[12px] leading-4 mb-1 font-semibold text-[#051D35] select-none">Disponibilitate</div>
-                      <div className="min-h-6 py-0.5 text-[12px] leading-5 font-normal text-gray-900 break-words">
-                        {sectionData.pret_conditii?.["Disponibilitate"]?.trim() || "-"}
-                      </div>
-                    </div>
-                    <div className="min-w-0 font-sans">
-                      <div className="text-[12px] leading-4 mb-1 font-semibold text-[#051D35] select-none">Comision</div>
-                      <div className="min-h-6 py-0.5 text-[12px] leading-5 font-normal text-gray-900 break-words">
-                        {sectionData.pret_conditii?.["Comision"]?.trim() || "-"}
-                      </div>
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <div className="min-w-0 font-sans">
-                      <div className="text-[12px] leading-4 mb-1 font-semibold text-[#051D35] select-none">Preț</div>
-                      <div className="min-h-6 py-0.5 text-[12px] leading-5 font-normal text-gray-900 break-words tabular-nums">
-                        {sectionData.pret_conditii?.["Preț"]?.trim() || formattedPrice}
-                      </div>
-                    </div>
-                    <div className="min-w-0 font-sans">
-                      <div className="text-[12px] leading-4 mb-1 font-semibold text-[#051D35] select-none">TVA</div>
-                      <div className="min-h-6 py-0.5 text-[12px] leading-5 font-normal text-gray-900 break-words">
-                        {sectionData.pret_conditii?.["TVA"]?.trim() || "-"}
-                      </div>
-                    </div>
-                    <div className="min-w-0 font-sans">
-                      <div className="text-[12px] leading-4 mb-1 font-semibold text-[#051D35] select-none">Situație juridică</div>
-                      <div className="min-h-6 py-0.5 text-[12px] leading-5 font-normal text-gray-900 break-words">
-                        {sectionData.pret_conditii?.["Situație juridică"]?.trim() || "-"}
-                      </div>
-                    </div>
-                    <div className="min-w-0 font-sans">
-                      <div className="text-[12px] leading-4 mb-1 font-semibold text-[#051D35] select-none">Disponibilitate</div>
-                      <div className="min-h-6 py-0.5 text-[12px] leading-5 font-normal text-gray-900 break-words">
-                        {sectionData.pret_conditii?.["Disponibilitate"]?.trim() || "-"}
-                      </div>
-                    </div>
-                    <div className="min-w-0 font-sans">
-                      <div className="text-[12px] leading-4 mb-1 font-semibold text-[#051D35] select-none">Finanțare</div>
-                      <div className="min-h-6 py-0.5 text-[12px] leading-5 font-normal text-gray-900 break-words">
-                        {sectionData.pret_conditii?.["Finanțare"]?.trim() || "-"}
-                      </div>
-                    </div>
-                    <div className="min-w-0 font-sans">
-                      <div className="text-[12px] leading-4 mb-1 font-semibold text-[#051D35] select-none">Comision</div>
-                      <div className="min-h-6 py-0.5 text-[12px] leading-5 font-normal text-gray-900 break-words">
-                        {sectionData.pret_conditii?.["Comision"]?.trim() || "-"}
-                      </div>
-                    </div>
-                  </>
-                )}
-              </div>
-            </div>
 
             {(() => {
               const renderPublicField = (label: string, val?: string | null) => (
@@ -3349,26 +3198,43 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
               const publicIntroText =
                 (sectionData.introducere?.summary ?? publicSharedDescription ?? "").trim();
 
+              const publicOtherInfo = String(
+                (lead as any)?.requirements ||
+                  sectionData.alteInformatii?.["Observații"] ||
+                  sectionData.alteInformatii?.["Alte informații"] ||
+                  ""
+              ).trim();
+
+              const resolvedSimilarProperties: SimilarPublicPropertySummary[] =
+                Array.isArray(lead.similarProperties) && lead.similarProperties.length > 0
+                  ? lead.similarProperties
+                  : allProperties
+                      .filter(
+                        (p) =>
+                          isPropertyRecord(p) &&
+                          p.id !== lead.id &&
+                          (!lead.propertyId || p.propertyId !== lead.propertyId) &&
+                          getRecordTransactionSection(p) ===
+                            (internalIsRent ? "Inchiriere" : "Vanzare")
+                      )
+                      .slice(0, 4)
+                      .map((p) => ({
+                        id: p.id || p.propertyId || "",
+                        propertyId: p.propertyId || undefined,
+                        shareCode: p.propertyId || p.id || "",
+                        title: resolvePublicDisplayTitle(p),
+                        price: p.price || "La cerere",
+                        zone: p.zone || "",
+                        categoria: p.categoria || p.buildingType || "",
+                        transactionType: p.transactionType,
+                        rooms: p.rooms || "",
+                        usefulArea: p.usefulArea,
+                        coverImage: p.coverImage || p.images?.[0] || "",
+                      }));
+
               return (
                 <>
-                  {/* #CARD INTRODUCERE (Synced directly with Property Details -> Introducere) */}
-                  <div id="introducere" className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[104px] font-sans">
-                    <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center gap-3 select-none">
-                      <div className="w-8 h-8 rounded-lg bg-[#051D35]/5 text-[#051D35] flex items-center justify-center font-semibold">
-                        <FileText size={16} />
-                      </div>
-                      <h2 className="font-title text-[12px] font-semibold text-[#051D35]">
-                        Introducere
-                      </h2>
-                    </div>
-                    <div className="p-5">
-                      <div className="text-[12px] leading-relaxed font-normal text-gray-800 whitespace-pre-wrap break-words">
-                        {publicIntroText || "-"}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* #CARD AGENT */}
+                  {/* 1. AGENT (Full-width; strictly excludes Proprietar, Chiriaș dorit, Situație acte, Cumpărător dorit) */}
                   <div id="agent" className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[104px] font-sans">
                     <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center gap-3 select-none">
                       <div className="w-8 h-8 rounded-lg bg-[#051D35]/5 text-[#051D35] flex items-center justify-center font-semibold">
@@ -3378,7 +3244,7 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
                         Agent
                       </h2>
                     </div>
-                    <div className="p-5">
+                    <div className="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                       <ReadOnlyEntityTags
                         label="ID și nume agent"
                         items={
@@ -3399,10 +3265,101 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
                             : []
                         }
                       />
+                      {renderPublicField("Rol", syncedCriteria.selectedAgent?.role)}
+                      {renderPublicField("Telefon", syncedCriteria.selectedAgent?.phone)}
+                      {renderPublicField("Email", syncedCriteria.selectedAgent?.email)}
                     </div>
                   </div>
 
-                  {/* #CARD INFORMAȚII APARTAMENT */}
+                  {/* 2 (VANZARI ONLY): INFORMAȚII INTERMEDIERE */}
+                  {!internalIsRent && (
+                    <div id="intermediere" className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[104px] font-sans">
+                      <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center gap-3 select-none">
+                        <div className="w-8 h-8 rounded-lg bg-[#051D35]/5 text-[#051D35] flex items-center justify-center font-semibold">
+                          <Briefcase size={16} />
+                        </div>
+                        <h2 className="font-title text-[12px] font-semibold text-[#051D35]">
+                          Informații intermediere
+                        </h2>
+                      </div>
+                      <div className="p-5 grid grid-cols-1 md:grid-cols-2 gap-[20px]">
+                        {renderPublicField("Tip intermediere", syncedCriteria.intermediereTip)}
+                        {renderPublicField("Comision intermediere", syncedCriteria.intermediereComision)}
+                        {renderPublicField("Contract reprezentare", syncedCriteria.intermediereContract)}
+                        {renderPublicField("Observații intermediere", syncedCriteria.intermediereObservatii)}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* 2 / 3. PREȚ ȘI CONDIȚII */}
+                  <div id="pret-conditii" className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[104px] font-sans">
+                    <div className="p-5 bg-gray-50/80 border-b border-gray-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                      <div className="space-y-1.5 min-w-0 flex-1">
+                        <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-[#BE9662]">
+                          <BadgePercent size={13} />
+                          <span>Preț și condiții</span>
+                        </div>
+                        <h1 className="font-title text-[19px] font-semibold text-[#051D35] leading-snug tracking-tight">
+                          {sectionData.introducere?.titlu || displayTitle}
+                        </h1>
+                        <div className="flex items-baseline gap-2">
+                          <span className="font-title text-[19px] font-semibold text-[#051D35] leading-snug tracking-tight tabular-nums">
+                            {priceParts.amount} €
+                          </span>
+                          {priceParts.isRent && (
+                            <span className="text-[14px] font-normal text-gray-500">
+                              / lună
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-4 shrink-0 sm:border-l border-gray-200 sm:pl-5 py-1">
+                        <span className="font-title text-[14px] font-normal text-gray-900 leading-snug tracking-tight tabular-nums">
+                          ID: {exactId}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="p-5 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-[20px]">
+                      {isRent ? (
+                        <>
+                          {renderPublicField("Preț", sectionData.pret_conditii?.["Preț"]?.trim() || formattedPrice)}
+                          {renderPublicField("Avans", sectionData.pret_conditii?.["Avans"]?.trim())}
+                          {renderPublicField("Garanție", sectionData.pret_conditii?.["Garanție"]?.trim())}
+                          {renderPublicField("Disponibilitate", sectionData.pret_conditii?.["Disponibilitate"]?.trim())}
+                          {renderPublicField("Comision", sectionData.pret_conditii?.["Comision"]?.trim())}
+                        </>
+                      ) : (
+                        <>
+                          {renderPublicField("Preț", sectionData.pret_conditii?.["Preț"]?.trim() || formattedPrice)}
+                          {renderPublicField("TVA", sectionData.pret_conditii?.["TVA"]?.trim())}
+                          {renderPublicField("Situație juridică", sectionData.pret_conditii?.["Situație juridică"]?.trim())}
+                          {renderPublicField("Disponibilitate", sectionData.pret_conditii?.["Disponibilitate"]?.trim())}
+                          {renderPublicField("Finanțare", sectionData.pret_conditii?.["Finanțare"]?.trim())}
+                          {renderPublicField("Comision", sectionData.pret_conditii?.["Comision"]?.trim())}
+                        </>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* 3 / 4. INTRODUCERE */}
+                  <div id="introducere" className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[104px] font-sans">
+                    <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center gap-3 select-none">
+                      <div className="w-8 h-8 rounded-lg bg-[#051D35]/5 text-[#051D35] flex items-center justify-center font-semibold">
+                        <FileText size={16} />
+                      </div>
+                      <h2 className="font-title text-[12px] font-semibold text-[#051D35]">
+                        Introducere
+                      </h2>
+                    </div>
+                    <div className="p-5">
+                      <div className="text-[12px] leading-relaxed font-normal text-gray-800 whitespace-pre-wrap break-words">
+                        {publicIntroText || "-"}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 4 / 5. INFORMAȚII APARTAMENT */}
                   <div id="apartament" className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[104px] font-sans">
                     <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center gap-3 select-none">
                       <div className="w-8 h-8 rounded-lg bg-[#051D35]/5 text-[#051D35] flex items-center justify-center font-semibold">
@@ -3439,18 +3396,22 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
                         {renderPublicField("Suprafață utilă maximă (mp)", formatMp(syncedCriteria.suprafataUtilaMax))}
                         {renderPublicField("Suprafață construită minimă (mp)", formatMp(syncedCriteria.suprafataConstruitaMin))}
                         {renderPublicField("Suprafață construită maximă (mp)", formatMp(syncedCriteria.suprafataConstruitaMax))}
+                        {renderPublicField("Sursă încălzire", syncedCriteria.sistemIncalzire)}
+                        {renderPublicField("Metodă încălzire", syncedCriteria.metodaIncalzire)}
+                        {renderPublicField("Sursă răcire", syncedCriteria.sursaRacire)}
+                        {renderPublicField("Metodă răcire", syncedCriteria.metodaRacire)}
                       </div>
                     </div>
                   </div>
 
-                  {/* #CARD INFORMAȚII BLOC */}
+                  {/* 5 / 6. INFORMAȚII BLOC */}
                   <div id="bloc" className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[104px] font-sans">
                     <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center gap-3 select-none">
                       <div className="w-8 h-8 rounded-lg bg-[#051D35]/5 text-[#051D35] flex items-center justify-center font-semibold">
                         <Building2 size={16} />
                       </div>
                       <h2 className="font-title text-[12px] font-semibold text-[#051D35]">
-                        Informații Bloc
+                        Informații bloc
                       </h2>
                     </div>
                     <div className="p-5 grid grid-cols-1 md:grid-cols-2 gap-[20px]">
@@ -3463,14 +3424,14 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
                     </div>
                   </div>
 
-                  {/* #CARD INFORMAȚII ÎMPREJURIMI */}
+                  {/* 6 / 7. INFORMAȚII CARTIER */}
                   <div id="imprejurimi" className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[104px] font-sans">
                     <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center gap-3 select-none">
                       <div className="w-8 h-8 rounded-lg bg-[#051D35]/5 text-[#051D35] flex items-center justify-center font-semibold">
                         <Compass size={16} />
                       </div>
                       <h2 className="font-title text-[12px] font-semibold text-[#051D35]">
-                        Informații Împrejurimi
+                        Informații cartier
                       </h2>
                     </div>
                     <div className="p-5 grid grid-cols-1 md:grid-cols-2 gap-[20px]">
@@ -3484,14 +3445,14 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
                     </div>
                   </div>
 
-                  {/* #CARD INFORMAȚII TRANSPORT */}
+                  {/* 7 / 8. INFORMAȚII TRANSPORT */}
                   <div id="transport" className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[104px] font-sans">
                     <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center gap-3 select-none">
                       <div className="w-8 h-8 rounded-lg bg-[#051D35]/5 text-[#051D35] flex items-center justify-center font-semibold">
                         <Bus size={16} />
                       </div>
                       <h2 className="font-title text-[12px] font-semibold text-[#051D35]">
-                        Informații Transport
+                        Informații transport
                       </h2>
                     </div>
                     <div className="p-5 grid grid-cols-1 md:grid-cols-2 gap-[20px]">
@@ -3501,44 +3462,280 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
                       {renderPublicTags("Metrou", syncedCriteria.transportMetrou)}
                     </div>
                   </div>
+
+                  {/* 8 / 9. ALTE INFORMAȚII (public-safe only — never private owner notes) */}
+                  <div id="alte-informatii" className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[104px] font-sans">
+                    <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center gap-3 select-none">
+                      <div className="w-8 h-8 rounded-lg bg-[#051D35]/5 text-[#051D35] flex items-center justify-center font-semibold">
+                        <FileText size={16} />
+                      </div>
+                      <h2 className="font-title text-[12px] font-semibold text-[#051D35]">
+                        Alte informații
+                      </h2>
+                    </div>
+                    <div className="p-5">
+                      <div className="text-[12px] leading-relaxed font-normal text-gray-800 whitespace-pre-wrap break-words">
+                        {publicOtherInfo || "-"}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 9 / 10. GALERIE MEDIA */}
+                  <div id="photos" className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[104px] font-sans">
+                    <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center justify-between gap-3 select-none">
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-lg bg-[#051D35]/5 text-[#051D35] flex items-center justify-center font-semibold">
+                          <Camera size={16} />
+                        </div>
+                        <div>
+                          <h2 className="font-title text-[12px] font-semibold text-[#051D35]">
+                            Galerie media
+                          </h2>
+                          <span className="text-[10px] text-gray-500 font-normal">
+                            {allImages.length} {allImages.length === 1 ? "fotografie" : "fotografii"}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="p-5">
+                      {allImages.length > 0 ? (
+                        <div
+                          className={`w-full h-[50vh] lg:h-[420px] rounded-xl overflow-hidden grid ${
+                            isPublicShared ? "grid-cols-3 md:grid-cols-4" : "grid-cols-4"
+                          } grid-rows-1 gap-2 bg-gray-100 select-none`}
+                        >
+                          <div
+                            onClick={() => openLightboxAt(0)}
+                            className="col-span-2 relative h-full min-h-0 overflow-hidden cursor-pointer group bg-gray-200"
+                          >
+                            {isPublicShared ? (
+                              <ProtectedPublicImage
+                                src={getThumbnailImageUrl(allImages[0], 1280)}
+                                alt={`${displayTitle} - foto principală`}
+                                fit="cover"
+                                priority="high"
+                                onAuthExpired={onRefreshPublicProperty}
+                                className="group-hover:scale-102 transition-transform duration-300"
+                              />
+                            ) : (
+                              <img
+                                src={getThumbnailImageUrl(allImages[0], 1000)}
+                                alt={`${displayTitle} - foto principală`}
+                                decoding="async"
+                                className="w-full h-full object-cover group-hover:scale-102 transition-transform duration-300"
+                                referrerPolicy="no-referrer"
+                              />
+                            )}
+                          </div>
+
+                          <div className="col-span-1 grid grid-rows-[minmax(0,1fr)_minmax(0,1fr)] gap-2 h-full min-h-0">
+                            <div
+                              onClick={() => openLightboxAt(1)}
+                              className="relative w-full h-full min-h-0 overflow-hidden cursor-pointer group bg-gray-200"
+                            >
+                              {isPublicShared ? (
+                                <ProtectedPublicImage
+                                  src={getThumbnailImageUrl(allImages[1] || allImages[0], allImages[1] ? 640 : 1280)}
+                                  alt={`${displayTitle} - foto 2`}
+                                  fit="cover"
+                                  onAuthExpired={onRefreshPublicProperty}
+                                  className="group-hover:scale-102 transition-transform duration-300"
+                                />
+                              ) : (
+                                <img
+                                  src={getThumbnailImageUrl(allImages[1] || allImages[0], 560)}
+                                  alt={`${displayTitle} - foto 2`}
+                                  decoding="async"
+                                  className="w-full h-full object-cover group-hover:scale-102 transition-transform duration-300"
+                                  referrerPolicy="no-referrer"
+                                />
+                              )}
+                            </div>
+                            <div
+                              onClick={() => openLightboxAt(2)}
+                              className="relative w-full h-full min-h-0 overflow-hidden cursor-pointer group bg-gray-200"
+                            >
+                              {isPublicShared ? (
+                                <ProtectedPublicImage
+                                  src={getThumbnailImageUrl(allImages[2] || allImages[0], allImages[2] ? 640 : 1280)}
+                                  alt={`${displayTitle} - foto 3`}
+                                  fit="cover"
+                                  onAuthExpired={onRefreshPublicProperty}
+                                  className="group-hover:scale-102 transition-transform duration-300"
+                                />
+                              ) : (
+                                <img
+                                  src={getThumbnailImageUrl(allImages[2] || allImages[0], 560)}
+                                  alt={`${displayTitle} - foto 3`}
+                                  decoding="async"
+                                  className="w-full h-full object-cover group-hover:scale-102 transition-transform duration-300"
+                                  referrerPolicy="no-referrer"
+                                />
+                              )}
+                              {isPublicShared && (
+                                <div className="flex md:hidden absolute inset-0 bg-black/55 group-hover:bg-black/65 transition-colors flex-col items-center justify-center text-center p-2 cursor-pointer z-10">
+                                  <span className="text-white text-xs sm:text-sm font-semibold underline underline-offset-4 decoration-2 font-sans tracking-wide leading-tight">
+                                    Toate imaginile ({allImages.length})
+                                  </span>
+                                  {allImages.length > 3 && (
+                                    <span className="text-gray-200 text-[11px] sm:text-xs mt-1 font-normal font-sans">
+                                      +{allImages.length - 2} imagini
+                                    </span>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+
+                          <div
+                            className={`${
+                              isPublicShared ? "hidden md:grid" : "grid"
+                            } col-span-1 grid-rows-[minmax(0,1fr)_minmax(0,1fr)] gap-2 h-full min-h-0`}
+                          >
+                            <div
+                              onClick={() => openLightboxAt(3)}
+                              className="relative w-full h-full min-h-0 overflow-hidden cursor-pointer group bg-gray-200"
+                            >
+                              {isPublicShared ? (
+                                <ProtectedPublicImage
+                                  src={getThumbnailImageUrl(allImages[3] || allImages[0], allImages[3] ? 640 : 1280)}
+                                  alt={`${displayTitle} - foto 4`}
+                                  fit="cover"
+                                  onAuthExpired={onRefreshPublicProperty}
+                                  className="group-hover:scale-102 transition-transform duration-300"
+                                />
+                              ) : (
+                                <img
+                                  src={getThumbnailImageUrl(allImages[3] || allImages[0], 560)}
+                                  alt={`${displayTitle} - foto 4`}
+                                  decoding="async"
+                                  className="w-full h-full object-cover group-hover:scale-102 transition-transform duration-300"
+                                  referrerPolicy="no-referrer"
+                                />
+                              )}
+                            </div>
+                            <div
+                              onClick={() => openLightboxAt(4)}
+                              className="relative w-full h-full min-h-0 overflow-hidden cursor-pointer group bg-gray-200"
+                            >
+                              {isPublicShared ? (
+                                <ProtectedPublicImage
+                                  src={getThumbnailImageUrl(allImages[4] || allImages[0], allImages[4] ? 640 : 1280)}
+                                  alt={`${displayTitle} - foto 5`}
+                                  fit="cover"
+                                  onAuthExpired={onRefreshPublicProperty}
+                                  className="group-hover:scale-102 transition-transform duration-300"
+                                />
+                              ) : (
+                                <img
+                                  src={getThumbnailImageUrl(allImages[4] || allImages[0], 560)}
+                                  alt={`${displayTitle} - foto 5`}
+                                  decoding="async"
+                                  className="w-full h-full object-cover group-hover:scale-102 transition-transform duration-300"
+                                  referrerPolicy="no-referrer"
+                                />
+                              )}
+                              <div className="absolute inset-0 bg-black/55 group-hover:bg-black/65 transition-colors flex flex-col items-center justify-center text-center p-2 cursor-pointer z-10">
+                                <span className="text-white text-sm sm:text-base md:text-lg font-semibold underline underline-offset-4 decoration-2 font-sans tracking-wide">
+                                  Toate imaginile ({allImages.length})
+                                </span>
+                                {allImages.length > 5 && (
+                                  <span className="text-gray-200 text-[11px] sm:text-xs mt-1 font-normal font-sans">
+                                    +{allImages.length - 4} imagini
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="py-8 text-center rounded-lg border border-dashed border-gray-200 bg-gray-50 text-xs text-gray-500">
+                          Nu există fotografii disponibile momentan.
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* 10 / 11. PROPRIETĂȚI SIMILARE (Evidențiată la final) */}
+                  <SimilarPropertiesSection
+                    items={resolvedSimilarProperties}
+                    isRent={internalIsRent}
+                    onAuthExpired={onRefreshPublicProperty}
+                  />
                 </>
               );
             })()}
 
-            {/* Bottom action bar for regenerating all property images with watermark inpainting (internal CRM only) */}
+            {/* Bottom action cards for watermark regeneration and local real-estate photo enhancement (internal CRM only) */}
             {!isPublicShared && (
-              <div className="bg-white rounded-xl border border-gray-200 px-5 py-4 shadow-xs font-sans flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                <div className="flex items-start sm:items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-[#051D35]/5 text-[#051D35] flex items-center justify-center shrink-0">
-                    <Wand2 size={16} className="text-[#BE9662]" />
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div className="bg-white rounded-xl border border-gray-200 px-5 py-4 shadow-xs font-sans flex flex-col justify-between gap-3">
+                  <div className="flex items-start gap-3">
+                    <div className="w-8 h-8 rounded-lg bg-[#051D35]/5 text-[#051D35] flex items-center justify-center shrink-0">
+                      <Wand2 size={16} className="text-[#BE9662]" />
+                    </div>
+                    <div>
+                      <h3 className="font-title text-[12px] font-semibold text-[#051D35]">
+                        Curățare Watermark Fotografii
+                      </h3>
+                      <p className="text-[11px] text-gray-500 mt-0.5">
+                        Reprocesează toate cele {imagesList.length} {imagesList.length === 1 ? "fotografie" : "fotografii"} ale proprietății prin inpainting pentru a ascunde watermark-urile.
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <h3 className="font-title text-[12px] font-semibold text-[#051D35]">
-                      Curățare Watermark Fotografii
-                    </h3>
-                    <p className="text-[11px] text-gray-500 mt-0.5">
-                      Reprocesează toate cele {imagesList.length} {imagesList.length === 1 ? "fotografie" : "fotografii"} ale proprietății prin inpainting pentru a ascunde watermark-urile.
-                    </p>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void handleRegenerateImages()}
+                    disabled={isRegeneratingImages || isEnhancingImages || isEditingPhotos || imagesList.length === 0}
+                    className="h-9 px-4 rounded-lg bg-[#051D35] hover:bg-[#0a2b4a] text-white text-xs font-semibold transition-colors cursor-pointer flex items-center justify-center gap-2 shrink-0 disabled:opacity-50 disabled:cursor-not-allowed shadow-2xs"
+                  >
+                    {isRegeneratingImages ? (
+                      <>
+                        <Loader2 size={14} className="animate-spin text-[#BE9662]" />
+                        <span>Se regenerează imaginile...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Wand2 size={14} className="text-[#BE9662]" />
+                        <span>Regenerează imagini (ascunde watermark)</span>
+                      </>
+                    )}
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => void handleRegenerateImages()}
-                  disabled={isRegeneratingImages || isEditingPhotos || imagesList.length === 0}
-                  className="h-9 px-4 rounded-lg bg-[#051D35] hover:bg-[#0a2b4a] text-white text-xs font-semibold transition-colors cursor-pointer flex items-center justify-center gap-2 shrink-0 disabled:opacity-50 disabled:cursor-not-allowed shadow-2xs"
-                >
-                  {isRegeneratingImages ? (
-                    <>
-                      <Loader2 size={14} className="animate-spin text-[#BE9662]" />
-                      <span>Se regenerează imaginile...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Wand2 size={14} className="text-[#BE9662]" />
-                      <span>Regenerează imagini (ascunde watermark)</span>
-                    </>
-                  )}
-                </button>
+
+                <div className="bg-white rounded-xl border border-gray-200 px-5 py-4 shadow-xs font-sans flex flex-col justify-between gap-3">
+                  <div className="flex items-start gap-3">
+                    <div className="w-8 h-8 rounded-lg bg-[#051D35]/5 text-[#051D35] flex items-center justify-center shrink-0">
+                      <Sparkles size={16} className="text-[#BE9662]" />
+                    </div>
+                    <div>
+                      <h3 className="font-title text-[12px] font-semibold text-[#051D35]">
+                        Îmbunătățire Calitate Fotografii
+                      </h3>
+                      <p className="text-[11px] text-gray-500 mt-0.5">
+                        Analizează toate cele {imagesList.length} {imagesList.length === 1 ? "fotografie" : "fotografii"} ca un singur set și aplică corecții personalizate (expunere, balans de alb, recuperare umbre, reducere zgomot și claritate) pentru un aspect uniform, fără a modifica geometria camerelor.
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void handleEnhanceImages()}
+                    disabled={isEnhancingImages || isRegeneratingImages || isEditingPhotos || imagesList.length === 0}
+                    className="h-9 px-4 rounded-lg bg-[#051D35] hover:bg-[#0a2b4a] text-white text-xs font-semibold transition-colors cursor-pointer flex items-center justify-center gap-2 shrink-0 disabled:opacity-50 disabled:cursor-not-allowed shadow-2xs"
+                  >
+                    {isEnhancingImages ? (
+                      <>
+                        <Loader2 size={14} className="animate-spin text-[#BE9662]" />
+                        <span>Se îmbunătățesc fotografiile...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles size={14} className="text-[#BE9662]" />
+                        <span>Îmbunătățește toate fotografiile (Preset Pro)</span>
+                      </>
+                    )}
+                  </button>
+                </div>
               </div>
             )}
 

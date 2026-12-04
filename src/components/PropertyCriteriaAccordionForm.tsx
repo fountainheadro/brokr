@@ -9,6 +9,9 @@ import {
   Lock,
   MapPin,
   Trash2,
+  Upload,
+  Image as ImageIcon,
+  Link as LinkIcon,
 } from "lucide-react";
 import { ZONA_OPTIONS, COMPARTIMENTARE_OPTIONS, ETAJ_OPTIONS } from "../constants";
 import type { Lead, LeadStatus } from "../services/leadsService";
@@ -45,6 +48,12 @@ import {
   detectSelectedCity,
   getCityGeoProfile,
 } from "../data/geoData";
+import {
+  IntermediereFormFields,
+  ChiriasDoritFormFields,
+  CumparatorDoritFormFields,
+  SituatieActeFormFields,
+} from "./DomainExtraSections";
 
 export type { SelectedContactItem, SelectedStaffItem, SelectedPropertyItem, ManualContactFormData };
 
@@ -357,6 +366,35 @@ export interface PropertyCriteriaFormState {
   transportAutobuze: string[];
   transportTroleibuze: string[];
   transportMetrou: string[];
+  // Informații intermediere (Vânzări)
+  intermediereTip: string;
+  intermediereComision: string;
+  intermediereContract: string;
+  intermediereObservatii: string;
+  // Profil chiriaș (Închirieri -> Proprietăți / Intern)
+  chiriasDoritProfil: string[];
+  chiriasDoritCategoriiEvitat: string[];
+  chiriasDoritAnimale: string;
+  chiriasDoritFumatori: string;
+  chiriasDoritDurataMinima: string;
+  chiriasDoritObservatii: string;
+  // Profil cumpărător (Vânzări -> Proprietăți / Intern)
+  cumparatorDoritTipFinantare: string;
+  cumparatorDoritSumaCash: string;
+  cumparatorDoritSumaCredit: string;
+  cumparatorDoritStadiuFinantare: string;
+  cumparatorDoritPlata: string[];
+  cumparatorDoritTip: string;
+  cumparatorDoritTermenEliberare: string;
+  cumparatorDoritObservatii: string;
+  // Situație acte (Vânzări -> Proprietăți / Intern)
+  acteTipProprietate: string;
+  acteCadastruIntabulare: string;
+  acteCertificatEnergetic: string;
+  acteSarciniIpoteci: string;
+  acteObservatii: string;
+  // Galerie media (Add new property manual)
+  manualPhotos: string[];
 }
 
 export function createInitialPropertyCriteriaState(): PropertyCriteriaFormState {
@@ -453,6 +491,30 @@ export function createInitialPropertyCriteriaState(): PropertyCriteriaFormState 
     transportAutobuze: [],
     transportTroleibuze: [],
     transportMetrou: [],
+    intermediereTip: "",
+    intermediereComision: "",
+    intermediereContract: "",
+    intermediereObservatii: "",
+    chiriasDoritProfil: [],
+    chiriasDoritCategoriiEvitat: [],
+    chiriasDoritAnimale: "",
+    chiriasDoritFumatori: "",
+    chiriasDoritDurataMinima: "",
+    chiriasDoritObservatii: "",
+    cumparatorDoritTipFinantare: "",
+    cumparatorDoritSumaCash: "",
+    cumparatorDoritSumaCredit: "",
+    cumparatorDoritStadiuFinantare: "",
+    cumparatorDoritPlata: [],
+    cumparatorDoritTip: "",
+    cumparatorDoritTermenEliberare: "",
+    cumparatorDoritObservatii: "",
+    acteTipProprietate: "",
+    acteCadastruIntabulare: "",
+    acteCertificatEnergetic: "",
+    acteSarciniIpoteci: "",
+    acteObservatii: "",
+    manualPhotos: [],
   };
 }
 
@@ -795,9 +857,12 @@ const AccordionSection: React.FC<AccordionSectionProps> = ({
   </div>
 );
 
+export type FormLayoutVariant = "client" | "ownerLead" | "propertyInternal";
+
 interface PropertyCriteriaAccordionFormProps {
   role: "Chirias" | "Cumparator";
   mode?: "lead" | "property";
+  formVariant?: FormLayoutVariant;
   state: PropertyCriteriaFormState;
   onChange: React.Dispatch<React.SetStateAction<PropertyCriteriaFormState>>;
   contacts?: Contact[];
@@ -817,7 +882,12 @@ type AccordionKey =
   | "pjAvansat"
   | "reprezentant"
   | "agent"
+  | "intermediere"
+  | "situatieActe"
+  | "chiriasDorit"
+  | "cumparatorDorit"
   | "pretConditii"
+  | "introducere"
   | "interesati"
   | "propuse"
   | "alteInformatii"
@@ -825,11 +895,13 @@ type AccordionKey =
   | "imobilAvansat"
   | "bloc"
   | "imprejurimi"
-  | "transport";
+  | "transport"
+  | "galerieMedia";
 
 export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFormProps> = ({
   role,
   mode = "lead",
+  formVariant,
   state,
   onChange,
   contacts = [],
@@ -837,26 +909,23 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
   properties = [],
   disabled = false,
   firstInputRef,
-  hideInteresati = false,
-  hidePropuse = false,
   hidePersonAdvanced = false,
-  showAdditionalSections = true,
 }) => {
+  const resolvedVariant: FormLayoutVariant =
+    formVariant || (mode === "property" ? "propertyInternal" : "client");
   const [openAccordion, setOpenAccordion] = useState<AccordionKey>("persoana");
-  const [openLeadSections, setOpenLeadSections] = useState<Record<string, boolean>>({
+  const [openSections, setOpenSections] = useState<Record<string, boolean>>({
     persoana: true,
     agent: true,
     pretConditii: true,
-    alteInformatii: true,
   });
-  const isSectionOpen = (key: AccordionKey): boolean =>
-    mode === "property" ? openAccordion === key : Boolean(openLeadSections[key]);
+  const [photoUrlDraft, setPhotoUrlDraft] = useState("");
+  const mediaFileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const isSectionOpen = (key: AccordionKey): boolean => Boolean(openSections[key]);
   const toggleSection = (key: AccordionKey) => {
-    if (mode === "property") {
-      setOpenAccordion(key);
-    } else {
-      setOpenLeadSections((prev) => ({ ...prev, [key]: !prev[key] }));
-    }
+    setOpenAccordion(key);
+    setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
   };
   const [openMultiDropdown, setOpenMultiDropdown] = useState<
     "rooms" | "baths" | "floors" | null
@@ -1087,20 +1156,20 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
 
   const isChirias = role === "Chirias";
   const isCumparator = role === "Cumparator";
-  const isPropertyMode = mode === "property";
+  const isOwnerVariant = resolvedVariant === "ownerLead" || resolvedVariant === "propertyInternal";
+  const isPropertyInternal = resolvedVariant === "propertyInternal";
+  const isPropertyMode = isOwnerVariant;
   const isApartament = state.buildingType === "Apartament";
   const isCasaVila = state.buildingType === "Casa/Vila";
   const isTeren = state.buildingType === "Teren";
 
-  const personAccordionTitle = isPropertyMode
-    ? isCumparator
-      ? "Informații Vânzător"
-      : "Informații Proprietar"
+  const personAccordionTitle = isOwnerVariant
+    ? "Proprietar"
     : isChirias
-      ? "Informații Chiriaș"
-      : "Informații Cumpărător";
+      ? "Chiriaș"
+      : "Cumpărător";
 
-  const personAdvancedAccordionTitle = `${personAccordionTitle} avansate`;
+  const personAdvancedAccordionTitle = `${personAccordionTitle} avansat`;
 
   const propertyAccordionTitle = isApartament
     ? "Informații Apartament"
@@ -1292,18 +1361,63 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
     </>
   );
 
-  const shouldShowAdditional = isPropertyMode || showAdditionalSections;
+  const handleManualPhotoFiles = (files: FileList | File[]) => {
+    const valid = Array.from(files).filter((f) => f.type.startsWith("image/"));
+    if (valid.length === 0) return;
+    valid.forEach((file) => {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        if (typeof ev.target?.result === "string") {
+          const dataUrl = ev.target.result;
+          onChange((prev) => ({
+            ...prev,
+            manualPhotos: [...(prev.manualPhotos || []), dataUrl],
+          }));
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+  };
+
+  const handleAddManualPhotoUrl = () => {
+    const trimmed = photoUrlDraft.trim();
+    if (!trimmed) return;
+    if (!/^https?:\/\//i.test(trimmed) && !trimmed.startsWith("/api/") && !trimmed.startsWith("data:image/")) {
+      return;
+    }
+    onChange((prev) => ({
+      ...prev,
+      manualPhotos: [...(prev.manualPhotos || []), trimmed],
+    }));
+    setPhotoUrlDraft("");
+  };
 
   return (
     <div className="space-y-3">
-      {/* 1. Informații Vânzător / Proprietar / Chiriaș / Cumpărător */}
-      <AccordionSection
-        title={personAccordionTitle}
-        isOpen={isSectionOpen("persoana")}
-        onToggle={() => toggleSection("persoana")}
-      >
-        {renderPersonCardContent()}
-      </AccordionSection>
+      {/* ROW 1: Chiriaș / Cumpărător / Proprietar (left) | Agent (right) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
+        <AccordionSection
+          title={personAccordionTitle}
+          isOpen={isSectionOpen("persoana")}
+          onToggle={() => toggleSection("persoana")}
+        >
+          {renderPersonCardContent()}
+        </AccordionSection>
+
+        <AccordionSection
+          title="Agent"
+          isOpen={isSectionOpen("agent")}
+          onToggle={() => toggleSection("agent")}
+        >
+          <StaffSingleSelectPicker
+            label="ID și nume agent"
+            staffMembers={staffMembers}
+            value={state.selectedAgent}
+            onChange={(next) => setField("selectedAgent", next)}
+            disabled={disabled}
+          />
+        </AccordionSection>
+      </div>
 
       {/* 1b. Acordeoane PJ (Informații PJ avansate + Informații reprezentant) */}
       {!hidePersonAdvanced && state.manualContactMode && state.manualContact.personType === "juridica" && (
@@ -1334,7 +1448,7 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
         </>
       )}
 
-      {/* 1c. Informații Vânzător / Proprietar avansate (PF, doar la Adaugă Proprietate în introducere manuală) */}
+      {/* 1c. Informații Proprietar avansate (PF) */}
       {!hidePersonAdvanced &&
         state.manualContactMode &&
         isPropertyMode &&
@@ -1349,7 +1463,7 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
                 state.manualContacts && state.manualContacts.length > 0
                   ? state.manualContacts
                   : [state.manualContact];
-              const ownerSingular = isCumparator ? "Vânzător" : "Proprietar";
+              const ownerSingular = "Proprietar";
               if (manualOwners.length === 1) {
                 return (
                   <ManualContactAdvancedFields
@@ -1388,58 +1502,127 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
           </AccordionSection>
         )}
 
-      {/* 2. Agent */}
-      <AccordionSection
-        title="Agent"
-        isOpen={isSectionOpen("agent")}
-        onToggle={() => toggleSection("agent")}
-      >
-        <StaffSingleSelectPicker
-          label="ID și nume agent"
-          staffMembers={staffMembers}
-          value={state.selectedAgent}
-          onChange={(next) => setField("selectedAgent", next)}
-          disabled={disabled}
-        />
-      </AccordionSection>
-
-      {/* 2b. Preț și condiții (Lead / Cerere mode) */}
-      {!isPropertyMode && (
+      {/* VANZARI: Informații intermediere (applies to ALL Vânzări forms) */}
+      {isCumparator && (
         <AccordionSection
-          title="Preț și condiții"
-          isOpen={isSectionOpen("pretConditii")}
-          onToggle={() => toggleSection("pretConditii")}
+          title="Informații intermediere"
+          isOpen={isSectionOpen("intermediere")}
+          onToggle={() => toggleSection("intermediere")}
         >
-          {/* Row 1: Preț | Disponibilitate */}
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                Preț
-              </label>
-              <input
-                type="text"
-                value={state.pret}
-                onChange={(e) => setField("pret", e.target.value)}
-                placeholder={isChirias ? "ex. 600 € / lună" : "ex. 120.000 €"}
-                className={inputClass}
-              />
-            </div>
+          <IntermediereFormFields
+            values={{
+              intermediereTip: state.intermediereTip,
+              intermediereComision: state.intermediereComision,
+              intermediereContract: state.intermediereContract,
+              intermediereObservatii: state.intermediereObservatii,
+            }}
+            onChange={(key, val) => setField(key, val)}
+            disabled={disabled}
+          />
+        </AccordionSection>
+      )}
 
-            <div>
-              <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                Disponibilitate
-              </label>
-              <input
-                type="text"
-                value={state.disponibilitate}
-                onChange={(e) => setField("disponibilitate", e.target.value)}
-                placeholder="ex. Imediată"
-                className={inputClass}
-              />
-            </div>
+      {/* VANZARI -> Proprietăți & Property Internal: Situație acte -> Cumpărător dorit */}
+      {isCumparator && isOwnerVariant && (
+        <>
+          <AccordionSection
+            title="Situație acte"
+            isOpen={isSectionOpen("situatieActe")}
+            onToggle={() => toggleSection("situatieActe")}
+          >
+            <SituatieActeFormFields
+              values={{
+                acteTipProprietate: state.acteTipProprietate,
+                acteCadastruIntabulare: state.acteCadastruIntabulare,
+                acteCertificatEnergetic: state.acteCertificatEnergetic,
+                acteSarciniIpoteci: state.acteSarciniIpoteci,
+                acteObservatii: state.acteObservatii,
+              }}
+              onChange={(key, val) => setField(key, val)}
+              disabled={disabled}
+            />
+          </AccordionSection>
+
+          <AccordionSection
+            title="Profil cumpărător"
+            isOpen={isSectionOpen("cumparatorDorit")}
+            onToggle={() => toggleSection("cumparatorDorit")}
+          >
+            <CumparatorDoritFormFields
+              values={{
+                cumparatorDoritTipFinantare: state.cumparatorDoritTipFinantare,
+                cumparatorDoritSumaCash: state.cumparatorDoritSumaCash,
+                cumparatorDoritSumaCredit: state.cumparatorDoritSumaCredit,
+                cumparatorDoritStadiuFinantare: state.cumparatorDoritStadiuFinantare,
+              }}
+              onChange={(key, val) =>
+                setField(key, val as PropertyCriteriaFormState[typeof key])
+              }
+              disabled={disabled}
+            />
+          </AccordionSection>
+        </>
+      )}
+
+      {/* INCHIRIERI -> Proprietăți & Property Internal: Profil chiriaș */}
+      {isChirias && isOwnerVariant && (
+        <AccordionSection
+          title="Profil chiriaș"
+          isOpen={isSectionOpen("chiriasDorit")}
+          onToggle={() => toggleSection("chiriasDorit")}
+        >
+          <ChiriasDoritFormFields
+            values={{
+              chiriasDoritProfil: state.chiriasDoritProfil,
+              chiriasDoritCategoriiEvitat: state.chiriasDoritCategoriiEvitat,
+              chiriasDoritAnimale: state.chiriasDoritAnimale,
+              chiriasDoritFumatori: state.chiriasDoritFumatori,
+              chiriasDoritDurataMinima: state.chiriasDoritDurataMinima,
+              chiriasDoritObservatii: state.chiriasDoritObservatii,
+            }}
+            onChange={(key, val) =>
+              setField(key, val as PropertyCriteriaFormState[typeof key])
+            }
+            disabled={disabled}
+          />
+        </AccordionSection>
+      )}
+
+      {/* Preț și condiții (ALL forms) */}
+      <AccordionSection
+        title="Preț și condiții"
+        isOpen={isSectionOpen("pretConditii")}
+        onToggle={() => toggleSection("pretConditii")}
+      >
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+              Preț
+            </label>
+            <input
+              type="text"
+              value={state.pret}
+              onChange={(e) => setField("pret", e.target.value)}
+              placeholder={isChirias ? "ex. 600 € / lună" : "ex. 120.000 €"}
+              className={inputClass}
+            />
           </div>
 
-          {/* Row 2: Avans | Garanție */}
+          <div>
+            <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+              Disponibilitate
+            </label>
+            <input
+              type="text"
+              value={state.disponibilitate}
+              onChange={(e) => setField("disponibilitate", e.target.value)}
+              placeholder="ex. Imediată"
+              className={inputClass}
+            />
+          </div>
+        </div>
+
+        {isChirias ? (
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-[11px] font-semibold text-gray-700 mb-1">
@@ -1449,7 +1632,7 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
                 type="text"
                 value={state.avans}
                 onChange={(e) => setField("avans", e.target.value)}
-                placeholder={isChirias ? "ex. 1 lună" : "ex. 15%"}
+                placeholder="ex. 1 lună"
                 className={inputClass}
               />
             </div>
@@ -1462,106 +1645,90 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
                 type="text"
                 value={state.garantie}
                 onChange={(e) => setField("garantie", e.target.value)}
-                placeholder={isChirias ? "ex. 1 lună" : "ex. 5.000 €"}
+                placeholder="ex. 1 lună"
                 className={inputClass}
               />
             </div>
           </div>
+        ) : (
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                TVA
+              </label>
+              <input
+                type="text"
+                value={state.tva}
+                onChange={(e) => setField("tva", e.target.value)}
+                placeholder="ex. Scutit de TVA / + TVA"
+                className={inputClass}
+              />
+            </div>
 
-          {/* Row 3: Comision */}
+            <div>
+              <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                Finanțare
+              </label>
+              <input
+                type="text"
+                value={state.modalitateAchizitie}
+                onChange={(e) => setField("modalitateAchizitie", e.target.value)}
+                placeholder="ex. Credit bancar / fonduri proprii"
+                className={inputClass}
+              />
+            </div>
+          </div>
+        )}
+
+        <div>
+          <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+            Comision
+          </label>
+          <input
+            type="text"
+            value={state.comision}
+            onChange={(e) => setField("comision", e.target.value)}
+            placeholder={isChirias ? "ex. 50% + TVA" : "ex. 2% + TVA"}
+            className={inputClass}
+          />
+        </div>
+      </AccordionSection>
+
+      {/* Introducere (Proprietăți -> Add new property internal variant ONLY) */}
+      {isPropertyInternal && (
+        <AccordionSection
+          title="Introducere"
+          isOpen={isSectionOpen("introducere")}
+          onToggle={() => toggleSection("introducere")}
+        >
           <div>
             <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-              Comision
+              Titlu proprietate
             </label>
             <input
               type="text"
-              value={state.comision}
-              onChange={(e) => setField("comision", e.target.value)}
-              placeholder={isChirias ? "ex. 50% + TVA" : "ex. 2% + TVA"}
+              value={state.propertyTitle}
+              onChange={(e) => setField("propertyTitle", e.target.value)}
+              placeholder="ex. Apartament 2 camere, decomandat, metrou, parcare..."
               className={inputClass}
             />
           </div>
-        </AccordionSection>
-      )}
-
-      {/* 3. Interesați (Property) / Interesat de (Lead) */}
-      {!hideInteresati && (
-        <AccordionSection
-          title={isPropertyMode ? "Interesați" : "Interesat de"}
-          isOpen={isSectionOpen("interesati")}
-          onToggle={() => toggleSection("interesati")}
-        >
-          {isPropertyMode ? (
-            <ContactTagsPicker
-              label="ID Contacte"
-              contacts={contacts}
-              selected={state.interesatiContacts}
-              onChange={(next) => setField("interesatiContacts", next)}
-              disabled={disabled}
-            />
-          ) : (
-            <PropertyTagsPicker
-              label="ID Proprietate"
-              properties={properties}
-              selected={state.interesatDeProperties}
-              onChange={(next) => setField("interesatDeProperties", next)}
-              disabled={disabled}
-            />
-          )}
-        </AccordionSection>
-      )}
-
-      {/* 4. Propuse */}
-      {!hidePropuse && (
-        <AccordionSection
-          title="Propuse"
-          isOpen={isSectionOpen("propuse")}
-          onToggle={() => toggleSection("propuse")}
-        >
-          {isPropertyMode ? (
-            <ContactTagsPicker
-              label="ID Contacte"
-              contacts={contacts}
-              selected={state.propuseContacts}
-              onChange={(next) => setField("propuseContacts", next)}
-              disabled={disabled}
-            />
-          ) : (
-            <PropertyTagsPicker
-              label="ID Proprietate"
-              properties={properties}
-              selected={state.propuseProperties}
-              onChange={(next) => setField("propuseProperties", next)}
-              disabled={disabled}
-            />
-          )}
-        </AccordionSection>
-      )}
-
-      {/* 4b. Alte informații (Lead / Cerere mode) */}
-      {!isPropertyMode && (
-        <AccordionSection
-          title="Alte informații"
-          isOpen={isSectionOpen("alteInformatii")}
-          onToggle={() => toggleSection("alteInformatii")}
-        >
           <div>
             <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-              Note
+              Descriere
             </label>
             <textarea
-              rows={3}
-              value={state.notes}
-              onChange={(e) => setField("notes", e.target.value)}
-              placeholder="Note și observații suplimentare..."
+              rows={4}
+              value={state.requirements}
+              onChange={(e) => setField("requirements", e.target.value)}
+              placeholder="Descrierea proprietății..."
               className="w-full px-2.5 py-2 text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-[#BE9662] focus:ring-1 focus:ring-[#BE9662] bg-white resize-y disabled:opacity-60"
             />
           </div>
         </AccordionSection>
       )}
 
-      {/* 5. Informații Apartament */}
-      {shouldShowAdditional && (
+      {/* Informații Apartament */}
       <AccordionSection
         title={propertyAccordionTitle}
         isOpen={isSectionOpen("imobil")}
@@ -1897,10 +2064,9 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
           </>
         )}
       </AccordionSection>
-      )}
 
-      {/* 5b. Informații Apartament Avansate (Lead / Cerere mode when additional sections visible) */}
-      {!isPropertyMode && shouldShowAdditional && (
+      {/* Informații Apartament Avansate (client mode) */}
+      {!isPropertyMode && (
         <AccordionSection
           title="Informații Apartament Avansate"
           isOpen={isSectionOpen("imobilAvansat")}
@@ -2040,10 +2206,9 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
         </AccordionSection>
       )}
 
-      {/* 6. Informații Bloc */}
-      {shouldShowAdditional && (
+      {/* Informații Bloc */}
       <AccordionSection
-        title="Informații Bloc"
+        title="Informații bloc"
         isOpen={isSectionOpen("bloc")}
         onToggle={() => toggleSection("bloc")}
       >
@@ -2184,12 +2349,10 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
           />
         </div>
       </AccordionSection>
-      )}
 
-      {/* 7. Informații Împrejurimi */}
-      {shouldShowAdditional && (
+      {/* Informații cartier */}
       <AccordionSection
-        title="Informații Împrejurimi"
+        title="Informații cartier"
         isOpen={isSectionOpen("imprejurimi")}
         onToggle={() => toggleSection("imprejurimi")}
       >
@@ -2299,12 +2462,10 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
           disabled={disabled || !cityProfile}
         />
       </AccordionSection>
-      )}
 
-      {/* 8. Informații Transport */}
-      {shouldShowAdditional && (
+      {/* Informații transport */}
       <AccordionSection
-        title="Informații Transport"
+        title="Informații transport"
         isOpen={isSectionOpen("transport")}
         onToggle={() => toggleSection("transport")}
       >
@@ -2390,6 +2551,138 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
           />
         </div>
       </AccordionSection>
+
+      {/* Alte informații (ALL forms — positioned after Informații transport) */}
+      <AccordionSection
+        title="Alte informații"
+        isOpen={isSectionOpen("alteInformatii")}
+        onToggle={() => toggleSection("alteInformatii")}
+      >
+        <div>
+          <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+            Note și observații
+          </label>
+          <textarea
+            rows={3}
+            value={state.notes}
+            onChange={(e) => setField("notes", e.target.value)}
+            placeholder="Note și observații suplimentare..."
+            className="w-full px-2.5 py-2 text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-[#BE9662] focus:ring-1 focus:ring-[#BE9662] bg-white resize-y disabled:opacity-60"
+          />
+        </div>
+      </AccordionSection>
+
+      {/* Galerie media (Proprietăți -> Add new property internal variant ONLY) */}
+      {isPropertyInternal && (
+        <AccordionSection
+          title={`Galerie media (${state.manualPhotos.length})`}
+          isOpen={isSectionOpen("galerieMedia")}
+          onToggle={() => toggleSection("galerieMedia")}
+        >
+          <div className="space-y-3">
+            <div
+              onClick={() => mediaFileInputRef.current?.click()}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault();
+                if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                  handleManualPhotoFiles(e.dataTransfer.files);
+                }
+              }}
+              className="p-3 rounded-lg border border-dashed border-gray-300 bg-gray-50/70 hover:border-[#BE9662] hover:bg-amber-50/20 transition-colors cursor-pointer flex items-center justify-between gap-2"
+            >
+              <div className="flex items-center gap-2 text-[11px] text-gray-600">
+                <Upload size={13} className="text-[#BE9662] shrink-0" />
+                <span>Încarcă sau trage fotografii (JPG, PNG, WEBP)</span>
+              </div>
+              <span className="h-7 px-2.5 rounded-md bg-white border border-gray-200 text-[11px] font-semibold text-[#051D35] flex items-center gap-1 shrink-0">
+                <Plus size={11} className="text-[#BE9662]" />
+                <span>Adaugă</span>
+              </span>
+              <input
+                ref={mediaFileInputRef}
+                type="file"
+                accept="image/*"
+                multiple
+                className="hidden"
+                onChange={(e) => {
+                  if (e.target.files && e.target.files.length > 0) {
+                    handleManualPhotoFiles(e.target.files);
+                    e.target.value = "";
+                  }
+                }}
+              />
+            </div>
+
+            <div className="flex items-center gap-2">
+              <div className="relative flex-1">
+                <LinkIcon
+                  size={12}
+                  className="text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                />
+                <input
+                  type="text"
+                  value={photoUrlDraft}
+                  onChange={(e) => setPhotoUrlDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      handleAddManualPhotoUrl();
+                    }
+                  }}
+                  placeholder="Sau lipește URL imagine (https://...)"
+                  className="w-full h-8 pl-7 pr-2.5 text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-[#BE9662] focus:ring-1 focus:ring-[#BE9662]"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={handleAddManualPhotoUrl}
+                className="h-8 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[11px] font-semibold text-[#051D35] cursor-pointer shrink-0"
+              >
+                Adaugă URL
+              </button>
+            </div>
+
+            {state.manualPhotos.length > 0 ? (
+              <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                {state.manualPhotos.map((src, idx) => (
+                  <div
+                    key={`manual-photo-${idx}`}
+                    className="relative aspect-[4/3] rounded-md overflow-hidden border border-gray-200 bg-gray-100 group"
+                  >
+                    <img
+                      src={src}
+                      alt={`Foto ${idx + 1}`}
+                      className="w-full h-full object-cover"
+                      referrerPolicy="no-referrer"
+                    />
+                    <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-black/65 text-white text-[9px] tabular-nums">
+                      {idx === 0 ? "Copertă" : `#${idx + 1}`}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onChange((prev) => ({
+                          ...prev,
+                          manualPhotos: prev.manualPhotos.filter((_, i) => i !== idx),
+                        }))
+                      }
+                      className="absolute top-1 right-1 h-5 w-5 rounded bg-white/90 hover:bg-red-600 text-gray-700 hover:text-white flex items-center justify-center cursor-pointer"
+                      title="Șterge"
+                    >
+                      <X size={10} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="py-4 text-center rounded-md border border-dashed border-gray-200 bg-gray-50/50 text-[11px] text-gray-400 flex flex-col items-center gap-1">
+                <ImageIcon size={16} className="text-gray-300" />
+                <span>Nicio fotografie atașată</span>
+              </div>
+            )}
+          </div>
+        </AccordionSection>
       )}
     </div>
   );
@@ -2614,9 +2907,62 @@ export function buildLeadPayloadFromCriteria(params: {
     transportAutobuze: [...state.transportAutobuze],
     transportTroleibuze: [...state.transportTroleibuze],
     transportMetrou: [...state.transportMetrou],
+    tva: state.tva.trim(),
+    intermediereTip: state.intermediereTip,
+    intermediereComision: state.intermediereComision.trim(),
+    intermediereContract: state.intermediereContract,
+    intermediereObservatii: state.intermediereObservatii.trim(),
+    chiriasDoritProfil: [...state.chiriasDoritProfil],
+    chiriasDoritCategoriiEvitat: [...state.chiriasDoritCategoriiEvitat],
+    chiriasDoritAnimale: state.chiriasDoritAnimale,
+    chiriasDoritFumatori: state.chiriasDoritFumatori,
+    chiriasDoritDurataMinima: state.chiriasDoritDurataMinima.trim(),
+    chiriasDoritObservatii: state.chiriasDoritObservatii.trim(),
+    cumparatorDoritTipFinantare: state.cumparatorDoritTipFinantare,
+    cumparatorDoritSumaCash: state.cumparatorDoritSumaCash.trim(),
+    cumparatorDoritSumaCredit: state.cumparatorDoritSumaCredit.trim(),
+    cumparatorDoritStadiuFinantare: state.cumparatorDoritStadiuFinantare,
+    cumparatorDoritPlata: state.cumparatorDoritTipFinantare
+      ? [state.cumparatorDoritTipFinantare]
+      : [...state.cumparatorDoritPlata],
+    cumparatorDoritTip: state.cumparatorDoritTip,
+    cumparatorDoritTermenEliberare: state.cumparatorDoritTermenEliberare.trim(),
+    cumparatorDoritObservatii: state.cumparatorDoritObservatii.trim(),
+    acteTipProprietate: state.acteTipProprietate,
+    acteCadastruIntabulare: state.acteCadastruIntabulare,
+    acteCertificatEnergetic: state.acteCertificatEnergetic,
+    acteSarciniIpoteci: state.acteSarciniIpoteci,
+    acteObservatii: state.acteObservatii.trim(),
   };
 
   const presentationSections = {
+    introducere: {
+      titlu: title,
+      summary: state.requirements.trim(),
+    },
+    pret_conditii:
+      role === "Chirias"
+        ? {
+            "Preț": displayBudget,
+            "Avans": state.avans.trim() || "",
+            "Garanție": state.garantie.trim() || "",
+            "Disponibilitate": state.disponibilitate.trim() || "",
+            "Comision": state.comision.trim() || "",
+          }
+        : {
+            "Preț": displayBudget,
+            "TVA": state.tva.trim() || "",
+            "Situație juridică": state.situatieJuridica.trim() || "",
+            "Disponibilitate": state.disponibilitate.trim() || "",
+            "Finanțare": state.modalitateAchizitie.trim() || "",
+            "Comision": state.comision.trim() || "",
+          },
+    intermediere: {
+      "Tip intermediere": state.intermediereTip || "",
+      "Comision intermediere": state.intermediereComision.trim() || "",
+      "Contract reprezentare": state.intermediereContract || "",
+      "Observații intermediere": state.intermediereObservatii.trim() || "",
+    },
     agent: {
       "ID și nume agent": agentDisplay,
     },
@@ -2756,11 +3102,7 @@ export function buildLeadPayloadFromCriteria(params: {
     ...(state.lift ? { lift: state.lift } : {}),
     ...(state.rampeDizabilitati ? { rampeDizabilitati: state.rampeDizabilitati } : {}),
     criteriiFormular,
-    notes: isProperty
-      ? noteParts.length > 0
-        ? `Detalii proprietate: ${noteParts.join(" | ")}`
-        : ""
-      : state.notes.trim(),
+    notes: state.notes.trim() || (isProperty && noteParts.length > 0 ? `Detalii proprietate: ${noteParts.join(" | ")}` : ""),
     extractedData: {
       originalTitle: title,
       originalDescription: state.requirements.trim(),

@@ -229,7 +229,8 @@ service cloud.firestore {
 
       // 5. Super Admin Notes on Agency
       match /admin_notes/{noteId} {
-        allow read, create, update, delete: if isPlatformAdmin() && isValidId(tenantId) && isValidId(noteId);
+        allow get, create, update, delete: if isPlatformAdmin() && isValidId(tenantId) && isValidId(noteId);
+        allow list: if isPlatformAdmin() && isValidId(tenantId);
       }
 
       // 6. Agency Leads, Properties & Requests
@@ -662,7 +663,8 @@ service cloud.firestore {
     }
 
     match /preview_sessions/{sessionId} {
-      allow get, list, create, update, delete: if isPlatformAdmin() && isValidId(sessionId);
+      allow get, create, update, delete: if isPlatformAdmin() && isValidId(sessionId);
+      allow list: if isPlatformAdmin();
     }
 
     match /subscription_plans/{planId} {
@@ -690,7 +692,8 @@ service cloud.firestore {
     }
 
     match /billing_tenant_state/{tenantId} {
-      allow get, list, create, update: if isPlatformAdmin() && isValidId(tenantId);
+      allow get, create, update: if isPlatformAdmin() && isValidId(tenantId);
+      allow list: if isPlatformAdmin();
       allow delete: if false;
     }
 
@@ -731,7 +734,8 @@ service cloud.firestore {
     }
 
     match /platform_cutover_config/{configId} {
-      allow get, list, create, update: if isPlatformAdmin() && isValidId(configId);
+      allow get, create, update: if isPlatformAdmin() && isValidId(configId);
+      allow list: if isPlatformAdmin();
       allow delete: if false;
     }
 
@@ -746,7 +750,8 @@ service cloud.firestore {
     }
 
     match /file_migration_reports/{reportId} {
-      allow get, list, create, update: if isPlatformAdmin() && isValidId(reportId);
+      allow get, create, update: if isPlatformAdmin() && isValidId(reportId);
+      allow list: if isPlatformAdmin();
       allow delete: if false;
     }
 

@@ -117,6 +117,26 @@ function sanitizeExtractedDataForPublicShare(
       delete cloned.crmData.criteriiFormular.propuseProperties;
       delete cloned.crmData.criteriiFormular.agentPhone;
       delete cloned.crmData.criteriiFormular.agentEmail;
+      delete cloned.crmData.criteriiFormular.notes;
+      delete cloned.crmData.criteriiFormular.chiriasDoritProfil;
+      delete cloned.crmData.criteriiFormular.chiriasDoritCategoriiEvitat;
+      delete cloned.crmData.criteriiFormular.chiriasDoritAnimale;
+      delete cloned.crmData.criteriiFormular.chiriasDoritFumatori;
+      delete cloned.crmData.criteriiFormular.chiriasDoritDurataMinima;
+      delete cloned.crmData.criteriiFormular.chiriasDoritObservatii;
+      delete cloned.crmData.criteriiFormular.cumparatorDoritTipFinantare;
+      delete cloned.crmData.criteriiFormular.cumparatorDoritSumaCash;
+      delete cloned.crmData.criteriiFormular.cumparatorDoritSumaCredit;
+      delete cloned.crmData.criteriiFormular.cumparatorDoritStadiuFinantare;
+      delete cloned.crmData.criteriiFormular.cumparatorDoritPlata;
+      delete cloned.crmData.criteriiFormular.cumparatorDoritTip;
+      delete cloned.crmData.criteriiFormular.cumparatorDoritTermenEliberare;
+      delete cloned.crmData.criteriiFormular.cumparatorDoritObservatii;
+      delete cloned.crmData.criteriiFormular.acteTipProprietate;
+      delete cloned.crmData.criteriiFormular.acteCadastruIntabulare;
+      delete cloned.crmData.criteriiFormular.acteCertificatEnergetic;
+      delete cloned.crmData.criteriiFormular.acteSarciniIpoteci;
+      delete cloned.crmData.criteriiFormular.acteObservatii;
     }
   }
 

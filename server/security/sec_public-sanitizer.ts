@@ -42,6 +42,45 @@ const PRIVATE_LOCATION_KEYS = new Set([
   "lng",
 ]);
 
+const PRIVATE_CRITERII_KEYS = new Set([
+  "cetatenie",
+  "cetatenieList",
+  "animal",
+  "animaleList",
+  "profil",
+  "copii",
+  "clientName",
+  "clientPhone",
+  "requirements",
+  "selectedContacts",
+  "interesatiContacts",
+  "propuseContacts",
+  "interesatDeProperties",
+  "propuseProperties",
+  "agentPhone",
+  "agentEmail",
+  "notes",
+  "chiriasDoritProfil",
+  "chiriasDoritCategoriiEvitat",
+  "chiriasDoritAnimale",
+  "chiriasDoritFumatori",
+  "chiriasDoritDurataMinima",
+  "chiriasDoritObservatii",
+  "cumparatorDoritTipFinantare",
+  "cumparatorDoritSumaCash",
+  "cumparatorDoritSumaCredit",
+  "cumparatorDoritStadiuFinantare",
+  "cumparatorDoritPlata",
+  "cumparatorDoritTip",
+  "cumparatorDoritTermenEliberare",
+  "cumparatorDoritObservatii",
+  "acteTipProprietate",
+  "acteCadastruIntabulare",
+  "acteCertificatEnergetic",
+  "acteSarciniIpoteci",
+  "acteObservatii",
+]);
+
 export interface SanitizePublicOptions {
   tokenizeImageUrl?: (rawUrl: string) => string;
 }
@@ -109,6 +148,15 @@ export function sanitizePublicProperty<T extends Record<string, any>>(
           dgCopy.localizare = locCopy;
         }
         crmCopy.detaliiGenerale = dgCopy;
+      }
+
+      if (crmCopy.criteriiFormular && typeof crmCopy.criteriiFormular === "object") {
+        const critCopy: Record<string, any> = {};
+        for (const [ck, cv] of Object.entries(crmCopy.criteriiFormular)) {
+          if (PRIVATE_CRITERII_KEYS.has(ck)) continue;
+          critCopy[ck] = cv;
+        }
+        crmCopy.criteriiFormular = critCopy;
       }
 
       if (tokenize && crmCopy.imagini && typeof crmCopy.imagini === "object") {

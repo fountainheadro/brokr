@@ -40,6 +40,8 @@ import {
   buildImportBookmarkletCode,
   CrawlBlockedError,
 } from "../utils/importPropertyFromCrawl";
+import { getApiAuthHeaders } from "../lib/apiAuth";
+import { normalizeStoredImageUrl } from "../utils/publicContentUtils";
 
 interface AddLeadModalProps {
   isOpen: boolean;
@@ -177,16 +179,11 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
     }
   }, [isOpen, leadRole, manualPropertyTx, propertyInputMode]);
 
-  const isCerereMode = !propertyOnly && entityKind === "cerere";
   const effectiveLeadRole: "Proprietar" | "Chirias" | "Cumparator" = propertyOnly
     ? "Proprietar"
-    : isCerereMode
-      ? defaultPropertyTx === "Închiriere"
-        ? "Chirias"
-        : "Cumparator"
-      : showTypeTabs
-        ? leadRole
-        : defaultLeadRole;
+    : showTypeTabs
+      ? leadRole
+      : defaultLeadRole;
   const isManualProperty = effectiveLeadRole === "Proprietar" && propertyInputMode === "manual";
   const manualAccordionRole: "Chirias" | "Cumparator" =
     manualPropertyTx === "Închiriere" ? "Chirias" : "Cumparator";
@@ -198,9 +195,11 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
     (propertyOnly
       ? "Adaugă Proprietate"
       : entityKind === "cerere"
-        ? effectiveLeadRole === "Cumparator"
-          ? "Adaugă Cerere Vânzare"
-          : "Adaugă Cerere Închiriere"
+        ? effectiveLeadRole === "Proprietar"
+          ? "Adaugă Cerere Proprietar"
+          : effectiveLeadRole === "Cumparator"
+            ? "Adaugă Cerere Vânzare"
+            : "Adaugă Cerere Închiriere"
         : effectiveLeadRole === "Proprietar"
           ? "Adaugă Lead Proprietar"
           : effectiveLeadRole === "Cumparator"
@@ -430,6 +429,36 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
       }
 
       if (isManualProperty) {
+        const uploadedPhotos: string[] = [];
+        if (propertyOnly && Array.isArray(effectiveFormState.manualPhotos) && effectiveFormState.manualPhotos.length > 0) {
+          for (let i = 0; i < effectiveFormState.manualPhotos.length; i++) {
+            const rawPhoto = effectiveFormState.manualPhotos[i];
+            if (!rawPhoto || typeof rawPhoto !== "string") continue;
+            if (rawPhoto.startsWith("data:")) {
+              const authHeaders = await getApiAuthHeaders({ "Content-Type": "application/json" });
+              const res = await fetch("/api/upload-photo", {
+                method: "POST",
+                headers: authHeaders,
+                body: JSON.stringify({
+                  dataUrl: rawPhoto,
+                  propertyId: `manual_${Date.now()}`,
+                  fileName: `manual_${Date.now()}_${i}.jpg`,
+                }),
+              });
+              if (res.ok) {
+                const uploadData = await res.json();
+                const uploadedUrl = typeof uploadData?.url === "string" ? uploadData.url.trim() : "";
+                if (uploadedUrl) uploadedPhotos.push(uploadedUrl);
+              }
+            } else {
+              const canonical = normalizeStoredImageUrl(rawPhoto);
+              if (canonical && !canonical.startsWith("blob:")) {
+                uploadedPhotos.push(canonical);
+              }
+            }
+          }
+        }
+
         const payload = buildLeadPayloadFromCriteria({
           state: effectiveFormState,
           role: manualAccordionRole,
@@ -441,6 +470,12 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
           ...payload,
           entityKind: targetEntityKind,
           leadType: "Proprietar" as const,
+          ...(uploadedPhotos.length > 0
+            ? {
+                images: uploadedPhotos,
+                coverImage: uploadedPhotos[0],
+              }
+            : {}),
         };
 
         const created = await leadsService.addLead(finalManualPayload);
@@ -560,7 +595,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
             transition={{ type: "tween", ease: "easeInOut", duration: 0.25 }}
-            className="fixed inset-y-0 right-0 w-[calc(100vw-48px)] md:w-full md:max-w-[460px] bg-white shadow-2xl z-[301] flex flex-col border-l border-gray-200"
+            className="fixed inset-y-0 right-0 w-[calc(100vw-48px)] md:w-full md:max-w-[680px] bg-white shadow-2xl z-[301] flex flex-col border-l border-gray-200"
           >
             {/* Header */}
             <div className="h-12 px-5 border-b border-gray-100 flex items-center justify-between shrink-0 bg-white">
@@ -582,8 +617,8 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
               </button>
             </div>
 
-            {/* Horizontal Tabs right under the header — Proprietari first (Lead-uri only, not Cereri) */}
-            {showTypeTabs && !isCerereMode && (
+            {/* Horizontal Tabs right under the header — Proprietari | Chiriași/Cumpărători (Lead-uri & Cereri) */}
+            {showTypeTabs && (
               <div className="h-10 border-b border-gray-200 bg-white flex items-stretch shrink-0 overflow-x-auto no-scrollbar">
                 <div className="flex items-stretch h-full divide-x divide-gray-100 border-r border-gray-100 font-sans">
                   {propertyOnly
@@ -816,6 +851,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                         <PropertyCriteriaAccordionForm
                           role={manualAccordionRole}
                           mode="property"
+                          formVariant={propertyOnly ? "propertyInternal" : "ownerLead"}
                           state={formState}
                           onChange={setFormState}
                           contacts={contacts}
@@ -833,6 +869,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                     <PropertyCriteriaAccordionForm
                       role={effectiveLeadRole === "Cumparator" ? "Cumparator" : "Chirias"}
                       mode="lead"
+                      formVariant="client"
                       state={formState}
                       onChange={setFormState}
                       contacts={contacts}
@@ -846,7 +883,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                       disabled={loading}
                       firstInputRef={inputRef}
                       hidePropuse
-                      showAdditionalSections={entityKind === "cerere"}
+                      showAdditionalSections
                     />
                   )}
                 </fieldset>

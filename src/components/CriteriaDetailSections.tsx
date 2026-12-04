@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   User,
   UserCheck,
-  Users,
   Home,
   Building2,
   Compass,
@@ -15,12 +14,14 @@ import {
   MapPin,
   Banknote,
   FileText,
-  SlidersHorizontal,
+  Briefcase,
+  FileCheck2,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import {
   BuildingCategoryType,
   BUILDING_CATEGORY_OPTIONS,
+  MODALITATE_ACHIZITIE_OPTIONS,
   NUMAR_CAMERE_OPTIONS,
   NUMAR_BAI_OPTIONS,
   MOBILARE_UTILARE_OPTIONS,
@@ -46,8 +47,6 @@ import {
 import {
   ContactTagsPicker,
   StaffSingleSelectPicker,
-  PropertyTagsPicker,
-  ReadOnlyEntityTags,
   getContactDisplayName,
   getContactPhone,
   getStaffDisplayCode,
@@ -59,15 +58,9 @@ import {
   applySyncedTitleAndDescriptionToPatch,
   isNegativePropertyValue,
 } from "../utils/titleAutomationEngine";
-import {
-  Lead,
-  leadsService,
-  getRecordTransactionSection,
-  isPropertyRecord,
-} from "../services/leadsService";
+import { Lead, leadsService } from "../services/leadsService";
 import type { Contact } from "../services/contactsService";
 import type { StaffMember } from "../services/staffService";
-import { LeadCard } from "./LeadCard";
 import { publishPublicShareSnapshot } from "../services/publicShareService";
 import { useTenantContext } from "../core/tenancy/ctx_tenant";
 import { InlineDetailField } from "./InlineDetailField";
@@ -77,10 +70,20 @@ import {
   detectSelectedCity,
   getCityGeoProfile,
 } from "../data/geoData";
+import {
+  IntermediereDetailFields,
+  ChiriasDoritDetailFields,
+  CumparatorDoritDetailFields,
+  SituatieActeDetailFields,
+} from "./DomainExtraSections";
 
 export type CriteriaSectionKey =
   | "persoana"
   | "agent"
+  | "intermediere"
+  | "situatieActe"
+  | "chiriasDorit"
+  | "cumparatorDorit"
   | "pretConditii"
   | "interesati"
   | "propuse"
@@ -90,6 +93,8 @@ export type CriteriaSectionKey =
   | "bloc"
   | "imprejurimi"
   | "transport";
+
+export type CriteriaDetailVariant = "client" | "ownerLead" | "propertyInternal";
 
 /** Full-width 4px-4px dashed horizontal divider matching the accordion/card border color (#e5e7eb) */
 const SectionDashedDivider: React.FC<{ fullBleedClass?: string }> = ({
@@ -317,6 +322,7 @@ export function getCriteriaSectionTitles(params: {
   mode: "lead" | "property";
   role: "Chirias" | "Cumparator";
   buildingType: BuildingCategoryType;
+  detailVariant?: CriteriaDetailVariant;
 }): {
   persoanaTitle: string;
   agentTitle: string;
@@ -327,24 +333,26 @@ export function getCriteriaSectionTitles(params: {
   imprejurimiTitle: string;
   transportTitle: string;
 } {
-  const { mode, role, buildingType } = params;
-  const persoanaTitle =
-    mode === "property"
-      ? role === "Chirias"
-        ? "Informații Proprietar"
-        : "Informații Vânzător"
-      : role === "Chirias"
-        ? "Chiriaș"
-        : "Cumpărător";
+  const { mode, role, buildingType, detailVariant } = params;
+  const isOwner =
+    detailVariant === "ownerLead" ||
+    detailVariant === "propertyInternal" ||
+    (!detailVariant && mode === "property");
+
+  const persoanaTitle = isOwner
+    ? "Proprietar"
+    : role === "Chirias"
+      ? "Chiriaș"
+      : "Cumpărător";
 
   const imobilTitle =
     buildingType === "Casa/Vila"
-      ? "Informații Casă / Vilă"
+      ? "Informații casă / vilă"
       : buildingType === "Teren"
-        ? "Informații Teren"
+        ? "Informații teren"
         : buildingType === "Spatiu Comercial"
-          ? "Informații Spațiu Comercial"
-          : "Informații Apartament";
+          ? "Informații spațiu comercial"
+          : "Informații apartament";
 
   return {
     persoanaTitle,
@@ -352,9 +360,9 @@ export function getCriteriaSectionTitles(params: {
     interesatiTitle: mode === "property" ? "Interesați" : "Interesat de",
     propuseTitle: "Propuse",
     imobilTitle,
-    blocTitle: "Informații Bloc",
-    imprejurimiTitle: "Informații Împrejurimi",
-    transportTitle: "Informații Transport",
+    blocTitle: "Informații bloc",
+    imprejurimiTitle: "Informații cartier",
+    transportTitle: "Informații transport",
   };
 }
 
@@ -876,6 +884,45 @@ export function derivePropertyCriteriaStateFromLead(
     cf?.notes ?? (lead.notes && !isPlaceholderText(lead.notes) ? lead.notes : "")
   );
 
+  const tva = String(cf?.tva ?? (isPlaceholderText(pretDetaliiCrm?.tva) ? "" : pretDetaliiCrm?.tva) ?? "").trim();
+  const modalitateAchizitie = String(cf?.modalitateAchizitie ?? "").trim();
+
+  // Domain extra sections: Intermediere, Chiriaș dorit, Cumpărător dorit, Situație acte
+  const intermediereTip = String(cf?.intermediereTip ?? "").trim();
+  const intermediereComision = String(cf?.intermediereComision ?? "").trim();
+  const intermediereContract = String(cf?.intermediereContract ?? "").trim();
+  const intermediereObservatii = String(cf?.intermediereObservatii ?? "").trim();
+
+  const chiriasDoritProfil = Array.isArray(cf?.chiriasDoritProfil)
+    ? cf.chiriasDoritProfil.map((v) => String(v).trim()).filter(Boolean)
+    : [];
+  const chiriasDoritCategoriiEvitat = Array.isArray(cf?.chiriasDoritCategoriiEvitat)
+    ? cf.chiriasDoritCategoriiEvitat.map((v) => String(v).trim()).filter(Boolean)
+    : [];
+  const chiriasDoritAnimale = String(cf?.chiriasDoritAnimale ?? "").trim();
+  const chiriasDoritFumatori = String(cf?.chiriasDoritFumatori ?? "").trim();
+  const chiriasDoritDurataMinima = String(cf?.chiriasDoritDurataMinima ?? "").trim();
+  const chiriasDoritObservatii = String(cf?.chiriasDoritObservatii ?? "").trim();
+
+  const cumparatorDoritPlata = Array.isArray(cf?.cumparatorDoritPlata)
+    ? cf.cumparatorDoritPlata.map((v) => String(v).trim()).filter(Boolean)
+    : [];
+  const cumparatorDoritTipFinantare = String(
+    cf?.cumparatorDoritTipFinantare ?? cumparatorDoritPlata[0] ?? ""
+  ).trim();
+  const cumparatorDoritSumaCash = String(cf?.cumparatorDoritSumaCash ?? "").trim();
+  const cumparatorDoritSumaCredit = String(cf?.cumparatorDoritSumaCredit ?? "").trim();
+  const cumparatorDoritStadiuFinantare = String(cf?.cumparatorDoritStadiuFinantare ?? "").trim();
+  const cumparatorDoritTip = String(cf?.cumparatorDoritTip ?? "").trim();
+  const cumparatorDoritTermenEliberare = String(cf?.cumparatorDoritTermenEliberare ?? "").trim();
+  const cumparatorDoritObservatii = String(cf?.cumparatorDoritObservatii ?? "").trim();
+
+  const acteTipProprietate = String(cf?.acteTipProprietate ?? "").trim();
+  const acteCadastruIntabulare = String(cf?.acteCadastruIntabulare ?? "").trim();
+  const acteCertificatEnergetic = String(cf?.acteCertificatEnergetic ?? "").trim();
+  const acteSarciniIpoteci = String(cf?.acteSarciniIpoteci ?? "").trim();
+  const acteObservatii = String(cf?.acteObservatii ?? "").trim();
+
   return {
     ...base,
     clientName:
@@ -897,11 +944,36 @@ export function derivePropertyCriteriaStateFromLead(
     interesatDeProperties,
     propuseProperties,
     pret,
+    tva,
+    modalitateAchizitie,
     disponibilitate,
     avans,
     garantie,
     comision,
     notes,
+    intermediereTip,
+    intermediereComision,
+    intermediereContract,
+    intermediereObservatii,
+    chiriasDoritProfil,
+    chiriasDoritCategoriiEvitat,
+    chiriasDoritAnimale,
+    chiriasDoritFumatori,
+    chiriasDoritDurataMinima,
+    chiriasDoritObservatii,
+    cumparatorDoritTipFinantare,
+    cumparatorDoritSumaCash,
+    cumparatorDoritSumaCredit,
+    cumparatorDoritStadiuFinantare,
+    cumparatorDoritPlata,
+    cumparatorDoritTip,
+    cumparatorDoritTermenEliberare,
+    cumparatorDoritObservatii,
+    acteTipProprietate,
+    acteCadastruIntabulare,
+    acteCertificatEnergetic,
+    acteSarciniIpoteci,
+    acteObservatii,
     buildingType,
     compartimentare: matchOptionInsensitive(
       cf?.compartimentare ||
@@ -1021,7 +1093,6 @@ function buildLeadUpdatePatch(params: {
   const criteriiFormular = {
     minBudget: existingCf?.minBudget ?? "",
     maxBudget: existingCf?.maxBudget ?? "",
-    modalitateAchizitie: existingCf?.modalitateAchizitie ?? "",
     cetatenie: existingCf?.cetatenie ?? "",
     animal: existingCf?.animal ?? "",
     terenCategorie: existingCf?.terenCategorie ?? "Construcții",
@@ -1046,11 +1117,38 @@ function buildLeadUpdatePatch(params: {
     ...(existingCf || {}),
     buildingType: state.buildingType,
     pret: state.pret.trim(),
+    tva: state.tva.trim(),
+    modalitateAchizitie: state.modalitateAchizitie.trim(),
     disponibilitate: state.disponibilitate.trim(),
     avans: state.avans.trim(),
     garantie: state.garantie.trim(),
     comision: state.comision.trim(),
     notes: state.notes.trim(),
+    intermediereTip: state.intermediereTip.trim(),
+    intermediereComision: state.intermediereComision.trim(),
+    intermediereContract: state.intermediereContract.trim(),
+    intermediereObservatii: state.intermediereObservatii.trim(),
+    chiriasDoritProfil: [...state.chiriasDoritProfil],
+    chiriasDoritCategoriiEvitat: [...state.chiriasDoritCategoriiEvitat],
+    chiriasDoritAnimale: state.chiriasDoritAnimale.trim(),
+    chiriasDoritFumatori: state.chiriasDoritFumatori.trim(),
+    chiriasDoritDurataMinima: state.chiriasDoritDurataMinima.trim(),
+    chiriasDoritObservatii: state.chiriasDoritObservatii.trim(),
+    cumparatorDoritTipFinantare: state.cumparatorDoritTipFinantare.trim(),
+    cumparatorDoritSumaCash: state.cumparatorDoritSumaCash.trim(),
+    cumparatorDoritSumaCredit: state.cumparatorDoritSumaCredit.trim(),
+    cumparatorDoritStadiuFinantare: state.cumparatorDoritStadiuFinantare.trim(),
+    cumparatorDoritPlata: state.cumparatorDoritTipFinantare.trim()
+      ? [state.cumparatorDoritTipFinantare.trim()]
+      : [...state.cumparatorDoritPlata],
+    cumparatorDoritTip: state.cumparatorDoritTip.trim(),
+    cumparatorDoritTermenEliberare: state.cumparatorDoritTermenEliberare.trim(),
+    cumparatorDoritObservatii: state.cumparatorDoritObservatii.trim(),
+    acteTipProprietate: state.acteTipProprietate.trim(),
+    acteCadastruIntabulare: state.acteCadastruIntabulare.trim(),
+    acteCertificatEnergetic: state.acteCertificatEnergetic.trim(),
+    acteSarciniIpoteci: state.acteSarciniIpoteci.trim(),
+    acteObservatii: state.acteObservatii.trim(),
     compartimentare: state.compartimentare,
     selectedRooms: [...state.selectedRooms],
     selectedBaths: [...state.selectedBaths],
@@ -1289,23 +1387,21 @@ function buildLeadUpdatePatch(params: {
       : {}),
     suprafataConstruitaMin: constrMin,
     suprafataConstruitaMax: constrMax,
+    sursaIncalzire: state.sistemIncalzire,
+    modIncalzire: state.metodaIncalzire,
+    notes: state.notes.trim(),
     ...(!isProperty
       ? (() => {
           const trimmedPret = state.pret.trim();
           const parsedPretNum = parseFloat(trimmedPret.replace(/[^\d.]/g, ""));
-          return {
-            ...(trimmedPret
-              ? {
-                  price: trimmedPret,
-                  ...(Number.isFinite(parsedPretNum) && parsedPretNum > 0
-                    ? { priceNumeric: parsedPretNum }
-                    : {}),
-                }
-              : {}),
-            sursaIncalzire: state.sistemIncalzire,
-            modIncalzire: state.metodaIncalzire,
-            notes: state.notes.trim(),
-          };
+          return trimmedPret
+            ? {
+                price: trimmedPret,
+                ...(Number.isFinite(parsedPretNum) && parsedPretNum > 0
+                  ? { priceNumeric: parsedPretNum }
+                  : {}),
+              }
+            : {};
         })()
       : {}),
     lift: state.lift,
@@ -1401,8 +1497,11 @@ export interface CriteriaDetailSectionsProps {
   lead: Lead;
   role: "Chirias" | "Cumparator";
   mode: "lead" | "property";
+  detailVariant?: CriteriaDetailVariant;
   isClientLeadLayout?: boolean;
   showAdditionalSections?: boolean;
+  pretConditiiSlot?: React.ReactNode;
+  introducereSlot?: React.ReactNode;
   onUpdateLead: (updatedData: Partial<Lead>) => void;
   onBuildingTypeDisplayChange?: (buildingType: BuildingCategoryType) => void;
   onSectionCompletionChange?: (completion: Record<string, number>) => void;
@@ -1425,8 +1524,10 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
   lead,
   role,
   mode,
+  detailVariant,
   isClientLeadLayout = false,
-  showAdditionalSections = true,
+  pretConditiiSlot,
+  introducereSlot,
   onUpdateLead,
   onBuildingTypeDisplayChange,
   onSectionCompletionChange,
@@ -1434,7 +1535,6 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
   staffMembers = [],
   properties = [],
   onContactClick,
-  onSelectProperty,
 }) => {
   const { tenant } = useTenantContext();
 
@@ -1476,6 +1576,13 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
 
   const activeState = editingSection ? draft : persistedState;
   const isPropertyMode = mode === "property";
+  const resolvedVariant: CriteriaDetailVariant =
+    detailVariant ||
+    (isPropertyMode ? "propertyInternal" : isClientLeadLayout ? "client" : "ownerLead");
+  const isOwnerVariant =
+    resolvedVariant === "ownerLead" || resolvedVariant === "propertyInternal";
+  const isVanzari = role === "Cumparator";
+  const isInchirieri = role === "Chirias";
 
   useEffect(() => {
     onBuildingTypeDisplayChange?.(activeState.buildingType);
@@ -1496,10 +1603,37 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
     return {
       "sec-persoana": pct([isFilled(activeState.selectedContacts)]),
       "sec-agent": pct([Boolean(activeState.selectedAgent?.name || activeState.selectedAgent?.code)]),
-      "sec-interesati": pct([
-        isPropertyMode
-          ? isFilled(activeState.interesatiContacts)
-          : isFilled(activeState.interesatDeProperties),
+      "sec-intermediere": pct([
+        isFilled(activeState.intermediereTip),
+        isFilled(activeState.intermediereComision),
+        isFilled(activeState.intermediereContract),
+        isFilled(activeState.intermediereObservatii),
+      ]),
+      "sec-situatie-acte": pct([
+        isFilled(activeState.acteTipProprietate),
+        isFilled(activeState.acteCadastruIntabulare),
+        isFilled(activeState.acteCertificatEnergetic),
+        isFilled(activeState.acteSarciniIpoteci),
+        isFilled(activeState.acteObservatii),
+      ]),
+      "sec-chirias-dorit": pct([
+        isFilled(activeState.chiriasDoritProfil),
+        isFilled(activeState.chiriasDoritCategoriiEvitat),
+        isFilled(activeState.chiriasDoritAnimale),
+        isFilled(activeState.chiriasDoritFumatori),
+        isFilled(activeState.chiriasDoritDurataMinima),
+        isFilled(activeState.chiriasDoritObservatii),
+      ]),
+      "sec-cumparator-dorit": pct([
+        isFilled(activeState.cumparatorDoritTipFinantare),
+        isFilled(activeState.cumparatorDoritSumaCash),
+        isFilled(activeState.cumparatorDoritSumaCredit),
+        isFilled(activeState.cumparatorDoritStadiuFinantare),
+      ]),
+      "sec-pret-conditii": pct([
+        isFilled(activeState.pret),
+        isFilled(activeState.disponibilitate),
+        isFilled(activeState.comision),
       ]),
       "sec-imobil": pct([
         isFilled(activeState.buildingType),
@@ -1543,8 +1677,9 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
         isFilled(activeState.transportTroleibuze),
         isFilled(activeState.transportMetrou),
       ]),
+      "sec-alte-informatii": pct([isFilled(activeState.notes)]),
     };
-  }, [activeState, isPropertyMode]);
+  }, [activeState]);
 
   const lastCompletionSignatureRef = useRef<string>("");
   useEffect(() => {
@@ -1560,6 +1695,7 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
     mode,
     role,
     buildingType: activeState.buildingType,
+    detailVariant: resolvedVariant,
   });
 
   const setField = <K extends keyof PropertyCriteriaFormState>(
@@ -1571,21 +1707,7 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
 
   const startEdit = (section: CriteriaSectionKey) => {
     setOpenMultiDropdown(null);
-    if (!isPropertyMode && section === "interesati") {
-      const nextTx = role === "Chirias" ? "Inchiriere" : "Vanzare";
-      const filtered = persistedState.interesatDeProperties.filter((item) => {
-        const matched = properties.find(
-          (p) =>
-            (item.id && p.id === item.id) ||
-            (item.code && p.propertyId && p.propertyId.toUpperCase() === item.code.toUpperCase())
-        );
-        if (!matched) return true;
-        return isPropertyRecord(matched) && getRecordTransactionSection(matched) === nextTx;
-      });
-      setDraft({ ...persistedState, interesatDeProperties: filtered });
-    } else {
-      setDraft(persistedState);
-    }
+    setDraft(persistedState);
     setEditingSection(section);
   };
 
@@ -1644,16 +1766,16 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
 
   const isEditingPersoana = editingSection === "persoana";
   const isEditingAgent = editingSection === "agent";
+  const isEditingIntermediere = editingSection === "intermediere";
+  const isEditingSituatieActe = editingSection === "situatieActe";
+  const isEditingChiriasDorit = editingSection === "chiriasDorit";
+  const isEditingCumparatorDorit = editingSection === "cumparatorDorit";
   const isEditingPretConditii = editingSection === "pretConditii";
-  const isEditingInteresati = editingSection === "interesati";
   const isEditingAlteInformatii = editingSection === "alteInformatii";
   const isEditingImobil = editingSection === "imobil";
-  const isEditingImobilAvansat = editingSection === "imobilAvansat";
   const isEditingBloc = editingSection === "bloc";
   const isEditingImprejurimi = editingSection === "imprejurimi";
   const isEditingTransport = editingSection === "transport";
-  const useClientLeadLayout = !isPropertyMode && isClientLeadLayout;
-  const shouldRenderAdditionalSections = isPropertyMode || !useClientLeadLayout || showAdditionalSections;
 
   const labelStyle = "text-[12px] leading-4 mb-1 font-semibold text-[#051D35] block select-none";
   const pickerContainerStyle =
@@ -1706,15 +1828,6 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
     });
   };
 
-  const leadTxSection: "Inchiriere" | "Vanzare" = role === "Chirias" ? "Inchiriere" : "Vanzare";
-
-  const eligibleLeadProperties = useMemo(() => {
-    if (isPropertyMode) return properties;
-    return properties.filter(
-      (p) => isPropertyRecord(p) && getRecordTransactionSection(p) === leadTxSection
-    );
-  }, [isPropertyMode, properties, leadTxSection]);
-
   const resolvedLeadClient = useMemo(() => {
     const sourceContacts = isEditingPersoana ? draft.selectedContacts : activeState.selectedContacts;
     const primary = sourceContacts[0] || null;
@@ -1736,9 +1849,11 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
     const contactTypeLabel = matchedContact?.type
       ? LEAD_CONTACT_TYPE_LABELS[matchedContact.type] || matchedContact.type
       : fullName || idCode
-        ? role === "Chirias"
-          ? "Chiriaș"
-          : "Cumpărător"
+        ? isOwnerVariant
+          ? "Proprietar"
+          : role === "Chirias"
+            ? "Chiriaș"
+            : "Cumpărător"
         : "";
     const personTypeLabel = matchedContact
       ? matchedContact.personType === "juridica"
@@ -1766,8 +1881,10 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
       personTypeLabel,
       phone,
       email,
+      extraCount: Math.max(0, sourceContacts.length - 1),
+      allContacts: sourceContacts,
     };
-  }, [isEditingPersoana, draft.selectedContacts, activeState.selectedContacts, contacts, role]);
+  }, [isEditingPersoana, draft.selectedContacts, activeState.selectedContacts, contacts, role, isOwnerVariant]);
 
   const resolvedLeadAgent = useMemo(() => {
     const agent = isEditingAgent ? draft.selectedAgent : activeState.selectedAgent;
@@ -1792,83 +1909,6 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
     };
   }, [isEditingAgent, draft.selectedAgent, activeState.selectedAgent, staffMembers]);
 
-  const resolvedInterestedPropertyCards = useMemo(() => {
-    if (isPropertyMode) return [];
-    const sourceItems = isEditingInteresati
-      ? draft.interesatDeProperties
-      : activeState.interesatDeProperties;
-
-    const seenKeys = new Set<string>();
-    const cards: Array<{ key: string; property: Lead; matchedContacts: Contact[]; isResolved: boolean }> = [];
-
-    for (let idx = 0; idx < sourceItems.length; idx++) {
-      const item = sourceItems[idx];
-      const matchedAny = properties.find(
-        (p) =>
-          (item.id && p.id === item.id) ||
-          (item.code && p.propertyId && p.propertyId.toUpperCase() === item.code.toUpperCase())
-      );
-
-      if (matchedAny) {
-        if (!isPropertyRecord(matchedAny) || getRecordTransactionSection(matchedAny) !== leadTxSection) {
-          continue;
-        }
-        const dedupKey = matchedAny.id || matchedAny.propertyId || `${idx}`;
-        if (seenKeys.has(dedupKey)) continue;
-        seenKeys.add(dedupKey);
-        const matchedContacts = contacts.filter(
-          (c) =>
-            (matchedAny.id && c.propertyId === matchedAny.id) ||
-            (matchedAny.propertyId && c.propertyId === matchedAny.propertyId)
-        );
-        cards.push({
-          key: dedupKey,
-          property: matchedAny,
-          matchedContacts,
-          isResolved: true,
-        });
-      } else {
-        const fallbackCode = (item.code || "").trim();
-        const dedupKey = item.id || fallbackCode || `${item.title}_${idx}`;
-        if (seenKeys.has(dedupKey)) continue;
-        seenKeys.add(dedupKey);
-        const fallbackLead: Lead = {
-          id: item.id || undefined,
-          propertyId: fallbackCode || undefined,
-          title: (item.title || (fallbackCode ? `Proprietate #${fallbackCode}` : "Proprietate")).trim(),
-          url: "",
-          price: item.price || "",
-          zone: item.zone || "",
-          ownerName: "",
-          ownerPhone: "",
-          categoria: "",
-          transactionType: leadTxSection === "Inchiriere" ? "Închiriere" : "Vânzare",
-          leadType: "Proprietar",
-          entityKind: "property",
-          status: "Disponibile",
-          createdAt: null,
-          updatedAt: null,
-        };
-        cards.push({
-          key: dedupKey,
-          property: fallbackLead,
-          matchedContacts: [],
-          isResolved: false,
-        });
-      }
-    }
-
-    return cards;
-  }, [
-    isPropertyMode,
-    isEditingInteresati,
-    draft.interesatDeProperties,
-    activeState.interesatDeProperties,
-    properties,
-    contacts,
-    leadTxSection,
-  ]);
-
   const cardShellClass =
     "bg-white rounded-xl border border-gray-200 shadow-2xs font-sans scroll-mt-[104px]";
   const cardHeaderClass =
@@ -1889,576 +1929,473 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
 
   return (
     <div className="space-y-4">
-      {isPropertyMode ? (
-        <>
-          {/* 1. INFORMAȚII VÂNZĂTOR / PROPRIETAR */}
-          <section id="sec-persoana" className={cardShellClass}>
-            <div className={cardHeaderClass}>
-              <div className="flex items-center gap-3 min-w-0">
-                <div className={iconBoxClass}>
-                  <User size={15} />
-                </div>
-                <h2 className="font-title text-[12px] font-semibold text-[#051D35] truncate">
-                  {titles.persoanaTitle}
-                </h2>
+      {/* 1. ROW 1 (2-column row across ALL variants): PROPRIETAR / CHIRIAȘ / CUMPĂRĂTOR (left) | AGENT (right) */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
+        {/* 1a. PROPRIETAR / CHIRIAȘ / CUMPĂRĂTOR */}
+        <section id="sec-persoana" className={`${cardShellClass} h-full flex flex-col`}>
+          <div className={cardHeaderClass}>
+            <div className="flex items-center gap-3 min-w-0">
+              <div className={iconBoxClass}>
+                <User size={15} />
               </div>
-              <SectionActionButtons
-                isEditing={isEditingPersoana}
-                isSaving={savingSection === "persoana"}
-                onStartEdit={() => startEdit("persoana")}
-                onCancel={cancelEdit}
-                onSave={() => void saveSection("persoana")}
-              />
+              <h2 className="font-title text-[12px] font-semibold text-[#051D35] truncate">
+                {titles.persoanaTitle}
+              </h2>
             </div>
-            <div className="p-5">
-              {isEditingPersoana ? (
-                <ContactTagsPicker
-                  label="Contact"
-                  contacts={contacts}
-                  selected={draft.selectedContacts}
-                  onChange={(next) => setField("selectedContacts", next)}
-                  disabled={savingSection === "persoana"}
-                  allowInlineEdit
-                  labelClassName={labelStyle}
-                  containerClassName={pickerContainerStyle}
-                />
-              ) : (
-                <ReadOnlyEntityTags
-                  label="Contact"
-                  items={activeState.selectedContacts.map((c, idx) => ({
-                    key: c.id || c.code || `${c.name}_${idx}`,
-                    code: c.code || undefined,
-                    name: c.name,
-                  }))}
-                />
-              )}
-            </div>
-          </section>
-
-          {/* 2. AGENT */}
-          <section id="sec-agent" className={cardShellClass}>
-            <div className={cardHeaderClass}>
-              <div className="flex items-center gap-3 min-w-0">
-                <div className={iconBoxClass}>
-                  <UserCheck size={15} />
-                </div>
-                <h2 className="font-title text-[12px] font-semibold text-[#051D35] truncate">
-                  {titles.agentTitle}
-                </h2>
-              </div>
-              <SectionActionButtons
-                isEditing={isEditingAgent}
-                isSaving={savingSection === "agent"}
-                onStartEdit={() => startEdit("agent")}
-                onCancel={cancelEdit}
-                onSave={() => void saveSection("agent")}
-              />
-            </div>
-            <div className="p-5">
-              {isEditingAgent ? (
-                <StaffSingleSelectPicker
-                  label="ID și nume agent"
-                  staffMembers={staffMembers}
-                  value={draft.selectedAgent}
-                  onChange={(next) => setField("selectedAgent", next)}
-                  disabled={savingSection === "agent"}
-                  labelClassName={labelStyle}
-                  containerClassName={pickerContainerStyle}
-                />
-              ) : (
-                <ReadOnlyEntityTags
-                  label="ID și nume agent"
-                  items={
-                    activeState.selectedAgent &&
-                    (activeState.selectedAgent.name || activeState.selectedAgent.code)
-                      ? [
-                          {
-                            key:
-                              activeState.selectedAgent.id ||
-                              activeState.selectedAgent.code ||
-                              activeState.selectedAgent.name,
-                            code: activeState.selectedAgent.code || undefined,
-                            name: activeState.selectedAgent.name || activeState.selectedAgent.code,
-                          },
-                        ]
-                      : []
-                  }
-                />
-              )}
-            </div>
-          </section>
-
-          {/* 3. INTERESAȚI (Property) */}
-          <section id="sec-interesati" className={cardShellClass}>
-            <div className={cardHeaderClass}>
-              <div className="flex items-center gap-3 min-w-0">
-                <div className={iconBoxClass}>
-                  <Users size={15} />
-                </div>
-                <h2 className="font-title text-[12px] font-semibold text-[#051D35] truncate">
-                  {titles.interesatiTitle}
-                </h2>
-              </div>
-              <SectionActionButtons
-                isEditing={isEditingInteresati}
-                isSaving={savingSection === "interesati"}
-                onStartEdit={() => startEdit("interesati")}
-                onCancel={cancelEdit}
-                onSave={() => void saveSection("interesati")}
-              />
-            </div>
-            <div className="p-5">
-              {isEditingInteresati ? (
-                <ContactTagsPicker
-                  label="ID Contacte"
-                  contacts={contacts}
-                  selected={draft.interesatiContacts}
-                  onChange={(next) => setField("interesatiContacts", next)}
-                  disabled={savingSection === "interesati"}
-                  allowInlineEdit
-                  labelClassName={labelStyle}
-                  containerClassName={pickerContainerStyle}
-                />
-              ) : (
-                <ReadOnlyEntityTags
-                  label="ID Contacte"
-                  items={activeState.interesatiContacts.map((c, idx) => ({
-                    key: c.id || c.code || `${c.name}_${idx}`,
-                    code: c.code || undefined,
-                    name: c.name,
-                  }))}
-                />
-              )}
-            </div>
-          </section>
-        </>
-      ) : (
-        <>
-          {/* ROW 1 (Lead-uri & Cereri): CHIRIAȘ / CUMPĂRĂTOR (first) + AGENT (same row) */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
-            {/* 1. CHIRIAȘ / CUMPĂRĂTOR */}
-            <section id="sec-persoana" className={`${cardShellClass} h-full flex flex-col`}>
-              <div className={cardHeaderClass}>
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className={iconBoxClass}>
-                    <User size={15} />
-                  </div>
-                  <h2 className="font-title text-[12px] font-semibold text-[#051D35] truncate">
-                    {titles.persoanaTitle}
-                  </h2>
-                </div>
-                <SectionActionButtons
-                  isEditing={isEditingPersoana}
-                  isSaving={savingSection === "persoana"}
-                  onStartEdit={() => startEdit("persoana")}
-                  onCancel={cancelEdit}
-                  onSave={() => void saveSection("persoana")}
-                />
-              </div>
-              <div className="p-5 flex-1 space-y-4">
-                {isEditingPersoana && (
-                  <ContactTagsPicker
-                    label={`Selectează ${titles.persoanaTitle.toLowerCase()}`}
-                    contacts={contacts}
-                    selected={draft.selectedContacts}
-                    onChange={(next) => setField("selectedContacts", next)}
-                    disabled={savingSection === "persoana"}
-                    allowInlineEdit
-                    singleSelect
-                    labelClassName={labelStyle}
-                    containerClassName={pickerContainerStyle}
-                  />
-                )}
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
-                  {renderLeadInfoRow(
-                    "ID",
-                    resolvedLeadClient.idCode ? (
-                      resolvedLeadClient.contact && onContactClick ? (
-                        <button
-                          type="button"
-                          onClick={() => onContactClick(resolvedLeadClient.contact!)}
-                          className="inline-flex items-center px-1.5 py-0.5 rounded bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30 text-[11px] font-semibold tabular-nums hover:bg-[#BE9662]/25 transition-colors cursor-pointer"
-                        >
-                          #{resolvedLeadClient.idCode}
-                        </button>
-                      ) : (
-                        <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30 text-[11px] font-semibold tabular-nums">
-                          #{resolvedLeadClient.idCode}
-                        </span>
-                      )
-                    ) : (
-                      <span className="text-gray-400">-</span>
-                    )
-                  )}
-                  {renderLeadInfoRow(
-                    "Nume și prenume",
-                    resolvedLeadClient.fullName ? (
-                      resolvedLeadClient.contact && onContactClick ? (
-                        <button
-                          type="button"
-                          onClick={() => onContactClick(resolvedLeadClient.contact!)}
-                          className="text-left text-gray-800 hover:text-[#051D35] hover:underline font-medium cursor-pointer"
-                        >
-                          {resolvedLeadClient.fullName}
-                        </button>
-                      ) : (
-                        <span className="font-medium text-gray-800">{resolvedLeadClient.fullName}</span>
-                      )
-                    ) : (
-                      <span className="text-gray-400">-</span>
-                    )
-                  )}
-                  {renderLeadInfoRow(
-                    "Tip contact",
-                    resolvedLeadClient.contactTypeLabel ? (
-                      <span>{resolvedLeadClient.contactTypeLabel}</span>
-                    ) : (
-                      <span className="text-gray-400">-</span>
-                    )
-                  )}
-                  {renderLeadInfoRow(
-                    "Tip persoană",
-                    resolvedLeadClient.personTypeLabel ? (
-                      <span>{resolvedLeadClient.personTypeLabel}</span>
-                    ) : (
-                      <span className="text-gray-400">-</span>
-                    )
-                  )}
-                  {renderLeadInfoRow(
-                    "Telefon",
-                    resolvedLeadClient.phone ? (
-                      <a
-                        href={`tel:${resolvedLeadClient.phone.replace(/\s+/g, "")}`}
-                        className="text-[#051D35] hover:underline tabular-nums"
-                      >
-                        {resolvedLeadClient.phone}
-                      </a>
-                    ) : (
-                      <span className="text-gray-400">-</span>
-                    )
-                  )}
-                  {renderLeadInfoRow(
-                    "Email",
-                    resolvedLeadClient.email ? (
-                      <a
-                        href={`mailto:${resolvedLeadClient.email}`}
-                        className="text-[#051D35] hover:underline break-all"
-                      >
-                        {resolvedLeadClient.email}
-                      </a>
-                    ) : (
-                      <span className="text-gray-400">-</span>
-                    )
-                  )}
-                </div>
-              </div>
-            </section>
-
-            {/* 2. AGENT */}
-            <section id="sec-agent" className={`${cardShellClass} h-full flex flex-col`}>
-              <div className={cardHeaderClass}>
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className={iconBoxClass}>
-                    <UserCheck size={15} />
-                  </div>
-                  <h2 className="font-title text-[12px] font-semibold text-[#051D35] truncate">
-                    {titles.agentTitle}
-                  </h2>
-                </div>
-                <SectionActionButtons
-                  isEditing={isEditingAgent}
-                  isSaving={savingSection === "agent"}
-                  onStartEdit={() => startEdit("agent")}
-                  onCancel={cancelEdit}
-                  onSave={() => void saveSection("agent")}
-                />
-              </div>
-              <div className="p-5 flex-1 space-y-4">
-                {isEditingAgent && (
-                  <StaffSingleSelectPicker
-                    label="Selectează agent"
-                    staffMembers={staffMembers}
-                    value={draft.selectedAgent}
-                    onChange={(next) => setField("selectedAgent", next)}
-                    disabled={savingSection === "agent"}
-                    labelClassName={labelStyle}
-                    containerClassName={pickerContainerStyle}
-                  />
-                )}
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
-                  {renderLeadInfoRow(
-                    "ID",
-                    resolvedLeadAgent.idCode ? (
-                      <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30 text-[11px] font-semibold tabular-nums">
-                        #{resolvedLeadAgent.idCode}
-                      </span>
-                    ) : (
-                      <span className="text-gray-400">-</span>
-                    )
-                  )}
-                  {renderLeadInfoRow(
-                    "Nume și prenume",
-                    resolvedLeadAgent.fullName ? (
-                      <span className="font-medium text-gray-800">{resolvedLeadAgent.fullName}</span>
-                    ) : (
-                      <span className="text-gray-400">-</span>
-                    )
-                  )}
-                  {renderLeadInfoRow(
-                    "Telefon",
-                    resolvedLeadAgent.phone ? (
-                      <a
-                        href={`tel:${resolvedLeadAgent.phone.replace(/\s+/g, "")}`}
-                        className="text-[#051D35] hover:underline tabular-nums"
-                      >
-                        {resolvedLeadAgent.phone}
-                      </a>
-                    ) : (
-                      <span className="text-gray-400">-</span>
-                    )
-                  )}
-                  {renderLeadInfoRow(
-                    "Email",
-                    resolvedLeadAgent.email ? (
-                      <a
-                        href={`mailto:${resolvedLeadAgent.email}`}
-                        className="text-[#051D35] hover:underline break-all"
-                      >
-                        {resolvedLeadAgent.email}
-                      </a>
-                    ) : (
-                      <span className="text-gray-400">-</span>
-                    )
-                  )}
-                  {renderLeadInfoRow(
-                    "Rol",
-                    resolvedLeadAgent.role ? (
-                      <span>{resolvedLeadAgent.role}</span>
-                    ) : (
-                      <span className="text-gray-400">-</span>
-                    )
-                  )}
-                </div>
-              </div>
-            </section>
+            <SectionActionButtons
+              isEditing={isEditingPersoana}
+              isSaving={savingSection === "persoana"}
+              onStartEdit={() => startEdit("persoana")}
+              onCancel={cancelEdit}
+              onSave={() => void saveSection("persoana")}
+            />
           </div>
-
-          {/* ROW 2 (Client Leads & Cereri): PREȚ ȘI CONDIȚII */}
-          {useClientLeadLayout && (
-            <section id="sec-pret-conditii" className={cardShellClass}>
-              <div className={cardHeaderClass}>
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className={iconBoxClass}>
-                    <Banknote size={15} />
-                  </div>
-                  <h2 className="font-title text-[12px] font-semibold text-[#051D35] truncate">
-                    Preț și condiții
-                  </h2>
-                </div>
-                <SectionActionButtons
-                  isEditing={isEditingPretConditii}
-                  isSaving={savingSection === "pretConditii"}
-                  onStartEdit={() => startEdit("pretConditii")}
-                  onCancel={cancelEdit}
-                  onSave={() => void saveSection("pretConditii")}
-                />
-              </div>
-              <div className="p-5 space-y-4">
-                {/* Row 1: Preț | Disponibilitate */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <InlineDetailField
-                    label="Preț"
-                    type="text"
-                    isEditing={isEditingPretConditii}
-                    value={activeState.pret || "-"}
-                    editValue={draft.pret}
-                    placeholder={role === "Chirias" ? "ex. 600 € / lună" : "ex. 120.000 €"}
-                    onChange={(v) => setField("pret", v)}
-                  />
-                  <InlineDetailField
-                    label="Disponibilitate"
-                    type="text"
-                    isEditing={isEditingPretConditii}
-                    value={activeState.disponibilitate || "-"}
-                    editValue={draft.disponibilitate}
-                    placeholder="ex. Imediată"
-                    onChange={(v) => setField("disponibilitate", v)}
-                  />
-                </div>
-
-                {/* Row 2: Avans | Garanție */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <InlineDetailField
-                    label="Avans"
-                    type="text"
-                    isEditing={isEditingPretConditii}
-                    value={activeState.avans || "-"}
-                    editValue={draft.avans}
-                    placeholder={role === "Chirias" ? "ex. 1 lună" : "ex. 15%"}
-                    onChange={(v) => setField("avans", v)}
-                  />
-                  <InlineDetailField
-                    label="Garanție"
-                    type="text"
-                    isEditing={isEditingPretConditii}
-                    value={activeState.garantie || "-"}
-                    editValue={draft.garantie}
-                    placeholder={role === "Chirias" ? "ex. 1 lună" : "ex. 5.000 €"}
-                    onChange={(v) => setField("garantie", v)}
-                  />
-                </div>
-
-                {/* Row 3: Comision */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <InlineDetailField
-                    label="Comision"
-                    type="text"
-                    isEditing={isEditingPretConditii}
-                    value={activeState.comision || "-"}
-                    editValue={draft.comision}
-                    placeholder={role === "Chirias" ? "ex. 50% + TVA" : "ex. 2% + TVA"}
-                    onChange={(v) => setField("comision", v)}
-                  />
-                </div>
-              </div>
-            </section>
-          )}
-
-          {/* ROW 3 (Lead-uri & Cereri): INTERESAT DE (Property Cards filtered to Închirieri / Vânzări) */}
-          <section id="sec-interesati" className={cardShellClass}>
-            <div className={cardHeaderClass}>
-              <div className="flex items-center gap-3 min-w-0">
-                <div className={iconBoxClass}>
-                  <Building2 size={15} />
-                </div>
-                <div className="flex items-center gap-2 min-w-0">
-                  <h2 className="font-title text-[12px] font-semibold text-[#051D35] truncate">
-                    {titles.interesatiTitle}
-                  </h2>
-                  {resolvedInterestedPropertyCards.length > 0 && (
-                    <span className="text-[11px] font-semibold text-[#051D35] bg-[#BE9662]/15 border border-[#BE9662]/30 px-1.5 py-0.2 rounded tabular-nums shrink-0">
-                      {resolvedInterestedPropertyCards.length}
-                    </span>
-                  )}
-                </div>
-              </div>
-              <SectionActionButtons
-                isEditing={isEditingInteresati}
-                isSaving={savingSection === "interesati"}
-                onStartEdit={() => startEdit("interesati")}
-                onCancel={cancelEdit}
-                onSave={() => void saveSection("interesati")}
+          <div className="p-5 flex-1 space-y-4">
+            {isEditingPersoana && (
+              <ContactTagsPicker
+                label={`Selectează ${titles.persoanaTitle.toLowerCase()}`}
+                contacts={contacts}
+                selected={draft.selectedContacts}
+                onChange={(next) => setField("selectedContacts", next)}
+                disabled={savingSection === "persoana"}
+                allowInlineEdit
+                singleSelect={!isOwnerVariant}
+                labelClassName={labelStyle}
+                containerClassName={pickerContainerStyle}
               />
-            </div>
-            <div className="p-5 space-y-4">
-              {isEditingInteresati && (
-                <PropertyTagsPicker
-                  label={
-                    leadTxSection === "Inchiriere"
-                      ? "Proprietăți de închiriat"
-                      : "Proprietăți de vânzare"
-                  }
-                  properties={eligibleLeadProperties}
-                  selected={draft.interesatDeProperties}
-                  onChange={(next) => setField("interesatDeProperties", next)}
-                  disabled={savingSection === "interesati"}
-                  placeholder={
-                    leadTxSection === "Inchiriere"
-                      ? "Caută proprietăți din Închirieri (ID #RP..., titlu, zonă, preț)..."
-                      : "Caută proprietăți din Vânzări (ID #SP..., titlu, zonă, preț)..."
-                  }
-                  labelClassName={labelStyle}
-                  containerClassName={pickerContainerStyle}
-                />
-              )}
+            )}
 
-              {resolvedInterestedPropertyCards.length > 0 ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {resolvedInterestedPropertyCards.map(({ key, property, matchedContacts, isResolved }) => (
-                    <div key={key} className="h-full">
-                      <LeadCard
-                        lead={property}
-                        contacts={matchedContacts}
-                        onClick={() => {
-                          if (isResolved && onSelectProperty) {
-                            onSelectProperty(property);
-                          }
-                        }}
-                        onQuickViewClick={() => {
-                          if (isResolved && onSelectProperty) {
-                            onSelectProperty(property);
-                          }
-                        }}
-                        onContactClick={onContactClick}
-                      />
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="py-6 px-4 text-center rounded-lg border border-dashed border-gray-200 bg-gray-50/70">
-                  <p className="text-xs font-medium text-gray-500">
-                    Nicio proprietate selectată din{" "}
-                    {leadTxSection === "Inchiriere" ? "Închirieri" : "Vânzări"}.
-                  </p>
-                  {!isEditingInteresati && (
-                    <p className="text-[11px] text-gray-400 mt-1">
-                      Apasă „Modifică” pentru a adăuga una sau mai multe proprietăți.
-                    </p>
-                  )}
-                </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
+              {renderLeadInfoRow(
+                "ID",
+                resolvedLeadClient.idCode ? (
+                  resolvedLeadClient.contact && onContactClick ? (
+                    <button
+                      type="button"
+                      onClick={() => onContactClick(resolvedLeadClient.contact!)}
+                      className="inline-flex items-center px-1.5 py-0.5 rounded bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30 text-[11px] font-semibold tabular-nums hover:bg-[#BE9662]/25 transition-colors cursor-pointer"
+                    >
+                      #{resolvedLeadClient.idCode}
+                    </button>
+                  ) : (
+                    <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30 text-[11px] font-semibold tabular-nums">
+                      #{resolvedLeadClient.idCode}
+                    </span>
+                  )
+                ) : (
+                  <span className="text-gray-400">-</span>
+                )
+              )}
+              {renderLeadInfoRow(
+                "Nume și prenume",
+                resolvedLeadClient.fullName ? (
+                  resolvedLeadClient.contact && onContactClick ? (
+                    <button
+                      type="button"
+                      onClick={() => onContactClick(resolvedLeadClient.contact!)}
+                      className="text-left text-gray-800 hover:text-[#051D35] hover:underline font-medium cursor-pointer"
+                    >
+                      {resolvedLeadClient.fullName}
+                    </button>
+                  ) : (
+                    <span className="font-medium text-gray-800">{resolvedLeadClient.fullName}</span>
+                  )
+                ) : (
+                  <span className="text-gray-400">-</span>
+                )
+              )}
+              {renderLeadInfoRow(
+                "Tip contact",
+                resolvedLeadClient.contactTypeLabel ? (
+                  <span>{resolvedLeadClient.contactTypeLabel}</span>
+                ) : (
+                  <span className="text-gray-400">-</span>
+                )
+              )}
+              {renderLeadInfoRow(
+                "Tip persoană",
+                resolvedLeadClient.personTypeLabel ? (
+                  <span>{resolvedLeadClient.personTypeLabel}</span>
+                ) : (
+                  <span className="text-gray-400">-</span>
+                )
+              )}
+              {renderLeadInfoRow(
+                "Telefon",
+                resolvedLeadClient.phone ? (
+                  <a
+                    href={`tel:${resolvedLeadClient.phone.replace(/\s+/g, "")}`}
+                    className="text-[#051D35] hover:underline tabular-nums"
+                  >
+                    {resolvedLeadClient.phone}
+                  </a>
+                ) : (
+                  <span className="text-gray-400">-</span>
+                )
+              )}
+              {renderLeadInfoRow(
+                "Email",
+                resolvedLeadClient.email ? (
+                  <a
+                    href={`mailto:${resolvedLeadClient.email}`}
+                    className="text-[#051D35] hover:underline break-all"
+                  >
+                    {resolvedLeadClient.email}
+                  </a>
+                ) : (
+                  <span className="text-gray-400">-</span>
+                )
               )}
             </div>
-          </section>
-          {/* ROW 4 (Client Leads & Cereri): ALTE INFORMAȚII (Note) */}
-          {useClientLeadLayout && (
-            <section id="sec-alte-informatii" className={cardShellClass}>
-              <div className={cardHeaderClass}>
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className={iconBoxClass}>
-                    <FileText size={15} />
-                  </div>
-                  <h2 className="font-title text-[12px] font-semibold text-[#051D35] truncate">
-                    Alte informații
-                  </h2>
-                </div>
-                <SectionActionButtons
-                  isEditing={isEditingAlteInformatii}
-                  isSaving={savingSection === "alteInformatii"}
-                  onStartEdit={() => startEdit("alteInformatii")}
-                  onCancel={cancelEdit}
-                  onSave={() => void saveSection("alteInformatii")}
-                />
+
+            {resolvedLeadClient.extraCount > 0 && (
+              <div className="pt-2 border-t border-gray-100 flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] font-semibold text-gray-500 mr-1">Coproprietari:</span>
+                {resolvedLeadClient.allContacts.slice(1).map((c, idx) => (
+                  <span
+                    key={c.id || c.code || `${c.name}_${idx}`}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-gray-100 border border-gray-200 text-[11px] text-[#051D35]"
+                  >
+                    {c.code && <span className="font-semibold text-[#BE9662]">#{c.code}</span>}
+                    <span>{c.name}</span>
+                  </span>
+                ))}
               </div>
-              <div className="p-5">
-                <label className={labelStyle}>Note</label>
-                {isEditingAlteInformatii ? (
-                  <textarea
-                    rows={4}
-                    value={draft.notes}
-                    onChange={(e) => setField("notes", e.target.value)}
-                    disabled={savingSection === "alteInformatii"}
-                    placeholder="Note și observații suplimentare..."
-                    className="w-full px-3 py-2 text-[13px] font-normal text-gray-800 border border-gray-200 rounded-md bg-gray-50/90 hover:bg-gray-100/70 focus:bg-amber-50/35 focus:outline-none focus:border-[#BE9662] focus:ring-2 focus:ring-[#BE9662]/15 resize-y transition-colors disabled:opacity-60"
-                  />
+            )}
+          </div>
+        </section>
+
+        {/* 1b. AGENT */}
+        <section id="sec-agent" className={`${cardShellClass} h-full flex flex-col`}>
+          <div className={cardHeaderClass}>
+            <div className="flex items-center gap-3 min-w-0">
+              <div className={iconBoxClass}>
+                <UserCheck size={15} />
+              </div>
+              <h2 className="font-title text-[12px] font-semibold text-[#051D35] truncate">
+                {titles.agentTitle}
+              </h2>
+            </div>
+            <SectionActionButtons
+              isEditing={isEditingAgent}
+              isSaving={savingSection === "agent"}
+              onStartEdit={() => startEdit("agent")}
+              onCancel={cancelEdit}
+              onSave={() => void saveSection("agent")}
+            />
+          </div>
+          <div className="p-5 flex-1 space-y-4">
+            {isEditingAgent && (
+              <StaffSingleSelectPicker
+                label="Selectează agent"
+                staffMembers={staffMembers}
+                value={draft.selectedAgent}
+                onChange={(next) => setField("selectedAgent", next)}
+                disabled={savingSection === "agent"}
+                labelClassName={labelStyle}
+                containerClassName={pickerContainerStyle}
+              />
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
+              {renderLeadInfoRow(
+                "ID",
+                resolvedLeadAgent.idCode ? (
+                  <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30 text-[11px] font-semibold tabular-nums">
+                    #{resolvedLeadAgent.idCode}
+                  </span>
                 ) : (
-                  <div className="min-h-9 py-1.5 text-[12px] leading-5 text-gray-800 whitespace-pre-wrap break-words">
-                    {activeState.notes.trim() ? (
-                      activeState.notes
-                    ) : (
-                      <span className="text-gray-400">-</span>
-                    )}
-                  </div>
-                )}
+                  <span className="text-gray-400">-</span>
+                )
+              )}
+              {renderLeadInfoRow(
+                "Nume și prenume",
+                resolvedLeadAgent.fullName ? (
+                  <span className="font-medium text-gray-800">{resolvedLeadAgent.fullName}</span>
+                ) : (
+                  <span className="text-gray-400">-</span>
+                )
+              )}
+              {renderLeadInfoRow(
+                "Telefon",
+                resolvedLeadAgent.phone ? (
+                  <a
+                    href={`tel:${resolvedLeadAgent.phone.replace(/\s+/g, "")}`}
+                    className="text-[#051D35] hover:underline tabular-nums"
+                  >
+                    {resolvedLeadAgent.phone}
+                  </a>
+                ) : (
+                  <span className="text-gray-400">-</span>
+                )
+              )}
+              {renderLeadInfoRow(
+                "Email",
+                resolvedLeadAgent.email ? (
+                  <a
+                    href={`mailto:${resolvedLeadAgent.email}`}
+                    className="text-[#051D35] hover:underline break-all"
+                  >
+                    {resolvedLeadAgent.email}
+                  </a>
+                ) : (
+                  <span className="text-gray-400">-</span>
+                )
+              )}
+              {renderLeadInfoRow(
+                "Rol",
+                resolvedLeadAgent.role ? (
+                  <span>{resolvedLeadAgent.role}</span>
+                ) : (
+                  <span className="text-gray-400">-</span>
+                )
+              )}
+            </div>
+          </div>
+        </section>
+      </div>
+
+      {/* 2 (VANZARI - ALL): INFORMAȚII INTERMEDIERE */}
+      {isVanzari && (
+        <section id="sec-intermediere" className={cardShellClass}>
+          <div className={cardHeaderClass}>
+            <div className="flex items-center gap-3 min-w-0">
+              <div className={iconBoxClass}>
+                <Briefcase size={15} />
               </div>
-            </section>
-          )}
-        </>
+              <h2 className="font-title text-[12px] font-semibold text-[#051D35] truncate">
+                Informații intermediere
+              </h2>
+            </div>
+            <SectionActionButtons
+              isEditing={isEditingIntermediere}
+              isSaving={savingSection === "intermediere"}
+              onStartEdit={() => startEdit("intermediere")}
+              onCancel={cancelEdit}
+              onSave={() => void saveSection("intermediere")}
+            />
+          </div>
+          <div className="p-5">
+            <IntermediereDetailFields
+              values={activeState}
+              draft={draft}
+              isEditing={isEditingIntermediere}
+              disabled={savingSection === "intermediere"}
+              onChange={(key, value) => setField(key, value)}
+            />
+          </div>
+        </section>
       )}
 
-      {/* 5. INFORMAȚII APARTAMENT */}
-      {shouldRenderAdditionalSections && (
+      {/* 3 (VANZARI - Proprietati / Detalii intern): SITUAȚIE ACTE */}
+      {isVanzari && isOwnerVariant && (
+        <section id="sec-situatie-acte" className={cardShellClass}>
+          <div className={cardHeaderClass}>
+            <div className="flex items-center gap-3 min-w-0">
+              <div className={iconBoxClass}>
+                <FileCheck2 size={15} />
+              </div>
+              <h2 className="font-title text-[12px] font-semibold text-[#051D35] truncate">
+                Situație acte
+              </h2>
+            </div>
+            <SectionActionButtons
+              isEditing={isEditingSituatieActe}
+              isSaving={savingSection === "situatieActe"}
+              onStartEdit={() => startEdit("situatieActe")}
+              onCancel={cancelEdit}
+              onSave={() => void saveSection("situatieActe")}
+            />
+          </div>
+          <div className="p-5">
+            <SituatieActeDetailFields
+              values={activeState}
+              draft={draft}
+              isEditing={isEditingSituatieActe}
+              disabled={savingSection === "situatieActe"}
+              onChange={(key, value) => setField(key, value)}
+            />
+          </div>
+        </section>
+      )}
+
+      {/* 2 (INCHIRIERI - Proprietati / Detalii intern): CHIRIAȘ DORIT */}
+      {isInchirieri && isOwnerVariant && (
+        <section id="sec-chirias-dorit" className={cardShellClass}>
+          <div className={cardHeaderClass}>
+            <div className="flex items-center gap-3 min-w-0">
+              <div className={iconBoxClass}>
+                <UserCheck size={15} />
+              </div>
+              <h2 className="font-title text-[12px] font-semibold text-[#051D35] truncate">
+                Profil chiriaș
+              </h2>
+            </div>
+            <SectionActionButtons
+              isEditing={isEditingChiriasDorit}
+              isSaving={savingSection === "chiriasDorit"}
+              onStartEdit={() => startEdit("chiriasDorit")}
+              onCancel={cancelEdit}
+              onSave={() => void saveSection("chiriasDorit")}
+            />
+          </div>
+          <div className="p-5">
+            <ChiriasDoritDetailFields
+              values={activeState}
+              draft={draft}
+              isEditing={isEditingChiriasDorit}
+              disabled={savingSection === "chiriasDorit"}
+              onChange={(key, value) =>
+                setField(key, value as PropertyCriteriaFormState[typeof key])
+              }
+            />
+          </div>
+        </section>
+      )}
+
+      {/* 4 (VANZARI - Proprietati / Detalii intern): PROFIL CUMPĂRĂTOR */}
+      {isVanzari && isOwnerVariant && (
+        <section id="sec-cumparator-dorit" className={cardShellClass}>
+          <div className={cardHeaderClass}>
+            <div className="flex items-center gap-3 min-w-0">
+              <div className={iconBoxClass}>
+                <UserCheck size={15} />
+              </div>
+              <h2 className="font-title text-[12px] font-semibold text-[#051D35] truncate">
+                Profil cumpărător
+              </h2>
+            </div>
+            <SectionActionButtons
+              isEditing={isEditingCumparatorDorit}
+              isSaving={savingSection === "cumparatorDorit"}
+              onStartEdit={() => startEdit("cumparatorDorit")}
+              onCancel={cancelEdit}
+              onSave={() => void saveSection("cumparatorDorit")}
+            />
+          </div>
+          <div className="p-5">
+            <CumparatorDoritDetailFields
+              values={activeState}
+              draft={draft}
+              isEditing={isEditingCumparatorDorit}
+              disabled={savingSection === "cumparatorDorit"}
+              onChange={(key, value) =>
+                setField(key, value as PropertyCriteriaFormState[typeof key])
+              }
+            />
+          </div>
+        </section>
+      )}
+
+      {/* PREȚ ȘI CONDIȚII (Slot for PropertyDetailView, or built-in editable card for Lead-uri & Cereri) */}
+      {pretConditiiSlot ? (
+        pretConditiiSlot
+      ) : (
+        <section id="sec-pret-conditii" className={cardShellClass}>
+          <div className={cardHeaderClass}>
+            <div className="flex items-center gap-3 min-w-0">
+              <div className={iconBoxClass}>
+                <Banknote size={15} />
+              </div>
+              <h2 className="font-title text-[12px] font-semibold text-[#051D35] truncate">
+                Preț și condiții
+              </h2>
+            </div>
+            <SectionActionButtons
+              isEditing={isEditingPretConditii}
+              isSaving={savingSection === "pretConditii"}
+              onStartEdit={() => startEdit("pretConditii")}
+              onCancel={cancelEdit}
+              onSave={() => void saveSection("pretConditii")}
+            />
+          </div>
+          <div className="p-5 space-y-4">
+            {/* Row 1: Preț | Disponibilitate */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <InlineDetailField
+                label="Preț"
+                type="text"
+                isEditing={isEditingPretConditii}
+                value={activeState.pret || "-"}
+                editValue={draft.pret}
+                placeholder={isInchirieri ? "ex. 600 € / lună" : "ex. 120.000 €"}
+                onChange={(v) => setField("pret", v)}
+              />
+              <InlineDetailField
+                label="Disponibilitate"
+                type="text"
+                isEditing={isEditingPretConditii}
+                value={activeState.disponibilitate || "-"}
+                editValue={draft.disponibilitate}
+                placeholder="ex. Imediată"
+                onChange={(v) => setField("disponibilitate", v)}
+              />
+            </div>
+
+            {isInchirieri ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <InlineDetailField
+                  label="Avans"
+                  type="text"
+                  isEditing={isEditingPretConditii}
+                  value={activeState.avans || "-"}
+                  editValue={draft.avans}
+                  placeholder="ex. 1 lună"
+                  onChange={(v) => setField("avans", v)}
+                />
+                <InlineDetailField
+                  label="Garanție"
+                  type="text"
+                  isEditing={isEditingPretConditii}
+                  value={activeState.garantie || "-"}
+                  editValue={draft.garantie}
+                  placeholder="ex. 1 lună"
+                  onChange={(v) => setField("garantie", v)}
+                />
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <InlineDetailField
+                  label="TVA"
+                  type="text"
+                  isEditing={isEditingPretConditii}
+                  value={activeState.tva || "-"}
+                  editValue={draft.tva}
+                  placeholder="ex. Nu se aplică / + TVA"
+                  onChange={(v) => setField("tva", v)}
+                />
+                <InlineDetailField
+                  label="Modalitate achiziție"
+                  isEditing={isEditingPretConditii}
+                  value={activeState.modalitateAchizitie || "-"}
+                  editValue={draft.modalitateAchizitie}
+                  options={MODALITATE_ACHIZITIE_OPTIONS}
+                  emptyOptionLabel="Selectează..."
+                  onChange={(v) => setField("modalitateAchizitie", v)}
+                />
+              </div>
+            )}
+
+            {/* Comision */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <InlineDetailField
+                label="Comision"
+                type="text"
+                isEditing={isEditingPretConditii}
+                value={activeState.comision || "-"}
+                editValue={draft.comision}
+                placeholder={isInchirieri ? "ex. 50% + TVA" : "ex. 2% + TVA"}
+                onChange={(v) => setField("comision", v)}
+              />
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* INTRODUCERE (Slot for PropertyDetailView internal view) */}
+      {introducereSlot}
+
+      {/* INFORMAȚII APARTAMENT */}
       <section id="sec-imobil" className={cardShellClass}>
         <div className={cardHeaderClass}>
           <div className="flex items-center gap-3 min-w-0">
@@ -2694,196 +2631,122 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
             <ReadOnlyTagsField label="Zone preferate" items={activeState.zoneList} />
           )}
 
-          {!useClientLeadLayout && (
-            <>
-              {/* Horizontal Divider */}
-              <SectionDashedDivider />
+          {/* Horizontal Divider */}
+          <SectionDashedDivider />
 
-              {/* Row 7: Anul construcției minim | Anul construcției maxim */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <InlineDetailField
-                  label="Anul construcției minim"
-                  type="text"
-                  isEditing={isEditingImobil}
-                  value={activeState.anConstructieMin || "-"}
-                  editValue={draft.anConstructieMin}
-                  placeholder="ex. 2000"
-                  onChange={(v) => setField("anConstructieMin", v)}
-                />
-                <InlineDetailField
-                  label="Anul construcției maxim"
-                  type="text"
-                  isEditing={isEditingImobil}
-                  value={activeState.anConstructieMax || "-"}
-                  editValue={draft.anConstructieMax}
-                  placeholder="ex. 2025"
-                  onChange={(v) => setField("anConstructieMax", v)}
-                />
-              </div>
-
-              {/* Row 8: Suprafață utilă minimă (mp) | Suprafață utilă maximă (mp) */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <InlineDetailField
-                  label="Suprafață utilă minimă (mp)"
-                  type="text"
-                  isEditing={isEditingImobil}
-                  value={formatMpView(activeState.suprafataUtilaMin)}
-                  editValue={draft.suprafataUtilaMin}
-                  placeholder="ex. 50"
-                  onChange={(v) => setField("suprafataUtilaMin", v)}
-                />
-                <InlineDetailField
-                  label="Suprafață utilă maximă (mp)"
-                  type="text"
-                  isEditing={isEditingImobil}
-                  value={formatMpView(activeState.suprafataUtilaMax)}
-                  editValue={draft.suprafataUtilaMax}
-                  placeholder="ex. 90"
-                  onChange={(v) => setField("suprafataUtilaMax", v)}
-                />
-              </div>
-
-              {/* Row 9: Suprafață construită minimă (mp) | Suprafață construită maximă (mp) */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <InlineDetailField
-                  label="Suprafață construită minimă (mp)"
-                  type="text"
-                  isEditing={isEditingImobil}
-                  value={formatMpView(activeState.suprafataConstruitaMin)}
-                  editValue={draft.suprafataConstruitaMin}
-                  placeholder="ex. 60"
-                  onChange={(v) => setField("suprafataConstruitaMin", v)}
-                />
-                <InlineDetailField
-                  label="Suprafață construită maximă (mp)"
-                  type="text"
-                  isEditing={isEditingImobil}
-                  value={formatMpView(activeState.suprafataConstruitaMax)}
-                  editValue={draft.suprafataConstruitaMax}
-                  placeholder="ex. 110"
-                  onChange={(v) => setField("suprafataConstruitaMax", v)}
-                />
-              </div>
-            </>
-          )}
-        </div>
-      </section>
-      )}
-
-      {/* 5b. INFORMAȚII APARTAMENT AVANSATE (Client Leads in InLucru+ & Cereri) */}
-      {useClientLeadLayout && shouldRenderAdditionalSections && (
-        <section id="sec-imobil-avansat" className={cardShellClass}>
-          <div className={cardHeaderClass}>
-            <div className="flex items-center gap-3 min-w-0">
-              <div className={iconBoxClass}>
-                <SlidersHorizontal size={15} />
-              </div>
-              <h2 className="font-title text-[12px] font-semibold text-[#051D35] truncate">
-                Informații Apartament Avansate
-              </h2>
-            </div>
-            <SectionActionButtons
-              isEditing={isEditingImobilAvansat}
-              isSaving={savingSection === "imobilAvansat"}
-              onStartEdit={() => startEdit("imobilAvansat")}
-              onCancel={cancelEdit}
-              onSave={() => void saveSection("imobilAvansat")}
+          {/* Row 8: Anul construcției minim | Anul construcției maxim */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <InlineDetailField
+              label="Anul construcției minim"
+              type="text"
+              isEditing={isEditingImobil}
+              value={activeState.anConstructieMin || "-"}
+              editValue={draft.anConstructieMin}
+              placeholder="ex. 2000"
+              onChange={(v) => setField("anConstructieMin", v)}
+            />
+            <InlineDetailField
+              label="Anul construcției maxim"
+              type="text"
+              isEditing={isEditingImobil}
+              value={activeState.anConstructieMax || "-"}
+              editValue={draft.anConstructieMax}
+              placeholder="ex. 2025"
+              onChange={(v) => setField("anConstructieMax", v)}
             />
           </div>
-          <div className="p-5 space-y-4">
-            {/* Row 1: Suprafață utilă minimă (mp) | Suprafață utilă maximă (mp) */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <InlineDetailField
-                label="Suprafață utilă minimă (mp)"
-                type="text"
-                isEditing={isEditingImobilAvansat}
-                value={formatMpView(activeState.suprafataUtilaMin)}
-                editValue={draft.suprafataUtilaMin}
-                placeholder="ex. 50"
-                onChange={(v) => setField("suprafataUtilaMin", v)}
-              />
-              <InlineDetailField
-                label="Suprafață utilă maximă (mp)"
-                type="text"
-                isEditing={isEditingImobilAvansat}
-                value={formatMpView(activeState.suprafataUtilaMax)}
-                editValue={draft.suprafataUtilaMax}
-                placeholder="ex. 90"
-                onChange={(v) => setField("suprafataUtilaMax", v)}
-              />
-            </div>
 
-            {/* Row 2: Suprafață construită minimă (mp) | Suprafață construită maximă (mp) */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <InlineDetailField
-                label="Suprafață construită minimă (mp)"
-                type="text"
-                isEditing={isEditingImobilAvansat}
-                value={formatMpView(activeState.suprafataConstruitaMin)}
-                editValue={draft.suprafataConstruitaMin}
-                placeholder="ex. 60"
-                onChange={(v) => setField("suprafataConstruitaMin", v)}
-              />
-              <InlineDetailField
-                label="Suprafață construită maximă (mp)"
-                type="text"
-                isEditing={isEditingImobilAvansat}
-                value={formatMpView(activeState.suprafataConstruitaMax)}
-                editValue={draft.suprafataConstruitaMax}
-                placeholder="ex. 110"
-                onChange={(v) => setField("suprafataConstruitaMax", v)}
-              />
-            </div>
-
-            {/* Row 3: Sursă încălzire | Metodă încălzire */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <InlineDetailField
-                label="Sursă încălzire"
-                isEditing={isEditingImobilAvansat}
-                value={activeState.sistemIncalzire || "-"}
-                editValue={draft.sistemIncalzire}
-                options={SISTEM_INCALZIRE_OPTIONS}
-                emptyOptionLabel="Selectează..."
-                onChange={(v) => setField("sistemIncalzire", v)}
-              />
-              <InlineDetailField
-                label="Metodă încălzire"
-                isEditing={isEditingImobilAvansat}
-                value={activeState.metodaIncalzire || "-"}
-                editValue={draft.metodaIncalzire}
-                options={METODA_INCALZIRE_OPTIONS}
-                emptyOptionLabel="Selectează..."
-                onChange={(v) => setField("metodaIncalzire", v)}
-              />
-            </div>
-
-            {/* Row 4: Sursă răcire | Metodă răcire */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <InlineDetailField
-                label="Sursă răcire"
-                isEditing={isEditingImobilAvansat}
-                value={activeState.sursaRacire || "-"}
-                editValue={draft.sursaRacire}
-                options={SURSA_RACIRE_OPTIONS}
-                emptyOptionLabel="Selectează..."
-                onChange={(v) => setField("sursaRacire", v)}
-              />
-              <InlineDetailField
-                label="Metodă răcire"
-                isEditing={isEditingImobilAvansat}
-                value={activeState.metodaRacire || "-"}
-                editValue={draft.metodaRacire}
-                options={METODA_RACIRE_OPTIONS}
-                emptyOptionLabel="Selectează..."
-                onChange={(v) => setField("metodaRacire", v)}
-              />
-            </div>
+          {/* Row 9: Suprafață utilă minimă (mp) | Suprafață utilă maximă (mp) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <InlineDetailField
+              label="Suprafață utilă minimă (mp)"
+              type="text"
+              isEditing={isEditingImobil}
+              value={formatMpView(activeState.suprafataUtilaMin)}
+              editValue={draft.suprafataUtilaMin}
+              placeholder="ex. 50"
+              onChange={(v) => setField("suprafataUtilaMin", v)}
+            />
+            <InlineDetailField
+              label="Suprafață utilă maximă (mp)"
+              type="text"
+              isEditing={isEditingImobil}
+              value={formatMpView(activeState.suprafataUtilaMax)}
+              editValue={draft.suprafataUtilaMax}
+              placeholder="ex. 90"
+              onChange={(v) => setField("suprafataUtilaMax", v)}
+            />
           </div>
-        </section>
-      )}
 
-      {/* 6. INFORMAȚII BLOC */}
-      {shouldRenderAdditionalSections && (
+          {/* Row 10: Suprafață construită minimă (mp) | Suprafață construită maximă (mp) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <InlineDetailField
+              label="Suprafață construită minimă (mp)"
+              type="text"
+              isEditing={isEditingImobil}
+              value={formatMpView(activeState.suprafataConstruitaMin)}
+              editValue={draft.suprafataConstruitaMin}
+              placeholder="ex. 60"
+              onChange={(v) => setField("suprafataConstruitaMin", v)}
+            />
+            <InlineDetailField
+              label="Suprafață construită maximă (mp)"
+              type="text"
+              isEditing={isEditingImobil}
+              value={formatMpView(activeState.suprafataConstruitaMax)}
+              editValue={draft.suprafataConstruitaMax}
+              placeholder="ex. 110"
+              onChange={(v) => setField("suprafataConstruitaMax", v)}
+            />
+          </div>
+
+          {/* Row 11: Sursă încălzire | Metodă încălzire */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <InlineDetailField
+              label="Sursă încălzire"
+              isEditing={isEditingImobil}
+              value={activeState.sistemIncalzire || "-"}
+              editValue={draft.sistemIncalzire}
+              options={SISTEM_INCALZIRE_OPTIONS}
+              emptyOptionLabel="Selectează..."
+              onChange={(v) => setField("sistemIncalzire", v)}
+            />
+            <InlineDetailField
+              label="Metodă încălzire"
+              isEditing={isEditingImobil}
+              value={activeState.metodaIncalzire || "-"}
+              editValue={draft.metodaIncalzire}
+              options={METODA_INCALZIRE_OPTIONS}
+              emptyOptionLabel="Selectează..."
+              onChange={(v) => setField("metodaIncalzire", v)}
+            />
+          </div>
+
+          {/* Row 12: Sursă răcire | Metodă răcire */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <InlineDetailField
+              label="Sursă răcire"
+              isEditing={isEditingImobil}
+              value={activeState.sursaRacire || "-"}
+              editValue={draft.sursaRacire}
+              options={SURSA_RACIRE_OPTIONS}
+              emptyOptionLabel="Selectează..."
+              onChange={(v) => setField("sursaRacire", v)}
+            />
+            <InlineDetailField
+              label="Metodă răcire"
+              isEditing={isEditingImobil}
+              value={activeState.metodaRacire || "-"}
+              editValue={draft.metodaRacire}
+              options={METODA_RACIRE_OPTIONS}
+              emptyOptionLabel="Selectează..."
+              onChange={(v) => setField("metodaRacire", v)}
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* INFORMAȚII BLOC */}
       <section id="sec-bloc" className={cardShellClass}>
         <div className={cardHeaderClass}>
           <div className="flex items-center gap-3 min-w-0">
@@ -2903,29 +2766,6 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
           />
         </div>
         <div className="p-5 space-y-4">
-          {/* Row 0 (Client Leads & Cereri): Anul construcției minim | Anul construcției maxim */}
-          {useClientLeadLayout && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <InlineDetailField
-                label="Anul construcției minim"
-                type="text"
-                isEditing={isEditingBloc}
-                value={activeState.anConstructieMin || "-"}
-                editValue={draft.anConstructieMin}
-                placeholder="ex. 2000"
-                onChange={(v) => setField("anConstructieMin", v)}
-              />
-              <InlineDetailField
-                label="Anul construcției maxim"
-                type="text"
-                isEditing={isEditingBloc}
-                value={activeState.anConstructieMax || "-"}
-                editValue={draft.anConstructieMax}
-                placeholder="ex. 2025"
-                onChange={(v) => setField("anConstructieMax", v)}
-              />
-            </div>
-          )}
 
           {/* Row 1: Lift | Rampe persoane dizabilități */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -3007,10 +2847,8 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
           </div>
         </div>
       </section>
-      )}
 
-      {/* 7. INFORMAȚII ÎMPREJURIMI */}
-      {shouldRenderAdditionalSections && (
+      {/* INFORMAȚII CARTIER */}
       <section id="sec-imprejurimi" className={cardShellClass}>
         <div className={cardHeaderClass}>
           <div className="flex items-center gap-3 min-w-0">
@@ -3210,10 +3048,8 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
           </div>
         </div>
       </section>
-      )}
 
-      {/* 8. INFORMAȚII TRANSPORT */}
-      {shouldRenderAdditionalSections && (
+      {/* INFORMAȚII TRANSPORT */}
       <section id="sec-transport" className={cardShellClass}>
         <div className={cardHeaderClass}>
           <div className="flex items-center gap-3 min-w-0">
@@ -3345,7 +3181,48 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
           </div>
         </div>
       </section>
-      )}
+
+      {/* ALTE INFORMAȚII (după Informații transport, pentru toate variantele) */}
+      <section id="sec-alte-informatii" className={cardShellClass}>
+        <div className={cardHeaderClass}>
+          <div className="flex items-center gap-3 min-w-0">
+            <div className={iconBoxClass}>
+              <FileText size={15} />
+            </div>
+            <h2 className="font-title text-[12px] font-semibold text-[#051D35] truncate">
+              Alte informații
+            </h2>
+          </div>
+          <SectionActionButtons
+            isEditing={isEditingAlteInformatii}
+            isSaving={savingSection === "alteInformatii"}
+            onStartEdit={() => startEdit("alteInformatii")}
+            onCancel={cancelEdit}
+            onSave={() => void saveSection("alteInformatii")}
+          />
+        </div>
+        <div className="p-5">
+          <label className={labelStyle}>Note și observații</label>
+          {isEditingAlteInformatii ? (
+            <textarea
+              rows={4}
+              value={draft.notes}
+              onChange={(e) => setField("notes", e.target.value)}
+              disabled={savingSection === "alteInformatii"}
+              placeholder="Note și observații suplimentare..."
+              className="w-full px-3 py-2 text-[13px] font-normal text-gray-800 border border-gray-200 rounded-md bg-gray-50/90 hover:bg-gray-100/70 focus:bg-amber-50/35 focus:outline-none focus:border-[#BE9662] focus:ring-2 focus:ring-[#BE9662]/15 resize-y transition-colors disabled:opacity-60"
+            />
+          ) : (
+            <div className="min-h-9 py-1.5 text-[12px] leading-5 text-gray-800 whitespace-pre-wrap break-words">
+              {activeState.notes.trim() ? (
+                activeState.notes
+              ) : (
+                <span className="text-gray-400">-</span>
+              )}
+            </div>
+          )}
+        </div>
+      </section>
     </div>
   );
 };

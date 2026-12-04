@@ -46,6 +46,15 @@ import {
   CACHE_CONTROL_PUBLIC_IMMUTABLE,
   MediaPipelineService,
 } from "./server/media/svc_media-pipeline";
+import {
+  analyzePropertyPhotoSetWithGemini,
+  applyPhotoGradeRecipe,
+  enhanceRealEstatePhoto,
+  GeminiPhotoEnhanceError,
+  parseCompactGradeParam,
+  serializeCompactGradeParam,
+  type PhotoGradeRecipe,
+} from "./server/media/svc_real-estate-enhancer";
 import { DailyQuotaTracker } from "./server/monitoring/svc_daily-quota-tracker";
 import {
   FirestoreQuotaExceededError,
@@ -208,15 +217,25 @@ function isAggressiveWatermarkSource(urlStr: string): boolean {
   );
 }
 
-function getImageCacheKey(cleanUrl: string, aggressive: boolean): string {
-  return aggressive ? `${cleanUrl}::aggressive` : cleanUrl;
+function getImageCacheKey(
+  cleanUrl: string,
+  aggressive: boolean,
+  enhance = false,
+  gradeParam = ""
+): string {
+  return `${cleanUrl}${aggressive ? "::aggressive" : ""}${enhance ? "::enhance" : ""}${gradeParam ? `::g=${gradeParam}` : ""}`;
 }
 
 function evictImageCachesForUrl(cleanUrl: string): void {
+  const prefix = `${cleanUrl}::`;
   imageCleanCache.delete(cleanUrl);
-  imageCleanCache.delete(`${cleanUrl}::aggressive`);
+  for (const key of Array.from(imageCleanCache.keys())) {
+    if (key.startsWith(prefix)) imageCleanCache.delete(key);
+  }
   pendingImageCleans.delete(cleanUrl);
-  pendingImageCleans.delete(`${cleanUrl}::aggressive`);
+  for (const key of Array.from(pendingImageCleans.keys())) {
+    if (key.startsWith(prefix)) pendingImageCleans.delete(key);
+  }
   clearThumbnailCacheByPrefix(`proxy::${cleanUrl}`);
 }
 
@@ -587,6 +606,9 @@ async function fetchAndCleanExternalImage(
   options: {
     skipClean?: boolean;
     aggressive?: boolean;
+    enhance?: boolean;
+    gradeRecipe?: PhotoGradeRecipe | null;
+    gradeParam?: string;
     forceRefresh?: boolean;
     maxAttempts?: number;
     timeoutMs?: number;
@@ -595,8 +617,11 @@ async function fetchAndCleanExternalImage(
   const cleanUrl = normalizeCleanImageUrl(rawUrl);
   const skipClean = Boolean(options.skipClean);
   const effectiveAggressive = Boolean(options.aggressive || isAggressiveWatermarkSource(cleanUrl));
+  const gradeRecipe = options.gradeRecipe || null;
+  const enhance = Boolean(options.enhance || gradeRecipe);
+  const gradeParam = options.gradeParam || (gradeRecipe ? serializeCompactGradeParam(gradeRecipe) : "");
   const forceRefresh = Boolean(options.forceRefresh);
-  const cacheKey = getImageCacheKey(cleanUrl, effectiveAggressive);
+  const cacheKey = getImageCacheKey(cleanUrl, effectiveAggressive, enhance, gradeParam);
 
   if (forceRefresh) {
     evictImageCachesForUrl(cleanUrl);
@@ -712,13 +737,22 @@ async function fetchAndCleanExternalImage(
           finalData = cleaned.buffer;
           finalContentType = detectImageMagicBytes(finalData)?.mime || cleaned.mimeType || finalContentType;
           inpaintedBoxes = cleaned.inpaintedBoxes;
+        }
+
+        if (enhance) {
+          const enhanced = await enhanceRealEstatePhoto(finalData, finalContentType, gradeRecipe);
+          finalData = enhanced.buffer;
+          finalContentType = detectImageMagicBytes(finalData)?.mime || enhanced.mimeType || finalContentType;
+        }
+
+        if (!skipClean || enhance) {
           const entry: CleanedImageCacheEntry = {
             mimeType: finalContentType,
             data: finalData,
             inpaintedBoxes,
           };
           addToImageCache(cacheKey, entry);
-          if (effectiveAggressive) {
+          if (effectiveAggressive && !enhance) {
             // Also populate the default cache key so any standard proxy request immediately gets the cleaned image
             addToImageCache(cleanUrl, entry);
           }
@@ -2008,11 +2042,166 @@ Returnează un JSON strict cu următoarele chei:
     return null;
   }
 
+  const SIMILAR_PROPERTIES_CACHE_TTL_MS = 5 * 60 * 1000;
+  const similarSummariesCache = new Map<string, { expiresAt: number; items: any[] }>();
+
+  async function fetchSimilarPublicPropertiesRaw(
+    property: any,
+    preferredTenantId?: string
+  ): Promise<
+    Array<{
+      id: string;
+      shareCode: string;
+      propertyId?: string;
+      title: string;
+      zone?: string;
+      price?: string;
+      transactionType?: string;
+      categoria?: string;
+      rooms?: string;
+      usefulArea?: string;
+      coverImage?: string;
+    }>
+  > {
+    const scopeTenantId =
+      (typeof property?.tenantId === "string" && property.tenantId.trim()) ||
+      (typeof preferredTenantId === "string" && preferredTenantId.trim()) ||
+      "";
+    if (!scopeTenantId) return [];
+
+    const now = Date.now();
+    let summaries: any[] | null = null;
+    const cached = similarSummariesCache.get(scopeTenantId);
+    if (cached && cached.expiresAt > now) {
+      summaries = cached.items;
+    } else {
+      try {
+        summaries = await CrmTenantStoreService.listLeadSummaries(scopeTenantId, { limit: 80 });
+        if (similarSummariesCache.size > 100) {
+          const oldestKey = similarSummariesCache.keys().next().value;
+          if (oldestKey) similarSummariesCache.delete(oldestKey);
+        }
+        similarSummariesCache.set(scopeTenantId, {
+          expiresAt: now + SIMILAR_PROPERTIES_CACHE_TTL_MS,
+          items: summaries,
+        });
+      } catch {
+        return [];
+      }
+    }
+
+    if (!Array.isArray(summaries) || summaries.length === 0) return [];
+
+    const norm = (v: unknown) =>
+      String(v || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .trim();
+
+    const currentId = String(property?.id || property?.sourceDocId || "").trim();
+    const currentCode = String(property?.propertyId || property?.shareCode || "")
+      .trim()
+      .toUpperCase();
+    const isCurrentRent = norm(property?.transactionType).includes("inchir");
+    const currentZone = norm(property?.zone);
+    const currentCategory = norm(property?.categoria);
+    const currentRooms = String(
+      property?.extractedData?.crmData?.caracteristici?.nrCamere ||
+        property?.extractedData?.crmData?.criteriiFormular?.camere ||
+        ""
+    ).trim();
+    const currentPriceNum = (() => {
+      const digits = String(property?.price || "").replace(/[^\d]/g, "");
+      const parsed = digits ? parseInt(digits, 10) : 0;
+      return Number.isFinite(parsed) ? parsed : 0;
+    })();
+
+    const scored = summaries
+      .filter((item) => {
+        if (!item || item.deletedAt) return false;
+        if (item.entityKind !== "property") return false;
+        const statusNorm = norm(item.status);
+        if (/(arhiv|retras|inchiriat|vandut|pierdut|respins|blocat|sters)/.test(statusNorm)) {
+          return false;
+        }
+        const itemId = String(item.id || "").trim();
+        const itemCode = String(item.propertyId || "").trim().toUpperCase();
+        if (currentId && itemId === currentId) return false;
+        if (currentCode && itemCode && itemCode === currentCode) return false;
+        const itemIsRent = norm(item.transactionType).includes("inchir");
+        if (itemIsRent !== isCurrentRent) return false;
+        return Boolean(item.title && (item.propertyId || item.id));
+      })
+      .map((item) => {
+        let score = 0;
+        const itemZone = norm(item.zone);
+        if (currentZone && itemZone && (itemZone === currentZone || itemZone.includes(currentZone) || currentZone.includes(itemZone))) {
+          score += 30;
+        }
+        if (currentCategory && norm(item.categoria) === currentCategory) {
+          score += 15;
+        }
+        if (currentRooms && String(item.rooms || "").trim() === currentRooms) {
+          score += 20;
+        }
+        if (item.coverThumbUrl) {
+          score += 10;
+        }
+        const itemPriceNum = Number(item.priceNumeric || 0);
+        if (currentPriceNum > 0 && itemPriceNum > 0) {
+          const diffRatio = Math.abs(itemPriceNum - currentPriceNum) / currentPriceNum;
+          if (diffRatio <= 0.25) score += 12;
+          else if (diffRatio <= 0.5) score += 6;
+        }
+        return { item, score };
+      })
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 4);
+
+    return scored.map(({ item }) => {
+      const shareCode = String(item.propertyId || item.id || "").trim();
+      const rawCover =
+        typeof item.coverThumbUrl === "string" && item.coverThumbUrl.trim()
+          ? item.coverThumbUrl.trim()
+          : undefined;
+      return {
+        id: String(item.id || shareCode),
+        shareCode,
+        propertyId: item.propertyId ? String(item.propertyId) : undefined,
+        title: String(item.title || `Proprietate #${shareCode}`),
+        zone: item.zone ? String(item.zone) : undefined,
+        price: item.price ? String(item.price) : undefined,
+        transactionType: item.transactionType ? String(item.transactionType) : undefined,
+        categoria: item.categoria ? String(item.categoria) : undefined,
+        rooms: item.rooms ? String(item.rooms) : undefined,
+        usefulArea:
+          typeof item.usefulArea === "number" && item.usefulArea > 0
+            ? String(item.usefulArea)
+            : undefined,
+        coverImage: rawCover,
+      };
+    });
+  }
+
   function buildPublicPropertyPayload(
     property: any,
     id: string,
     req: express.Request,
-    preferredTenantId?: string
+    preferredTenantId?: string,
+    similarRaw?: Array<{
+      id: string;
+      shareCode: string;
+      propertyId?: string;
+      title: string;
+      zone?: string;
+      price?: string;
+      transactionType?: string;
+      categoria?: string;
+      rooms?: string;
+      usefulArea?: string;
+      coverImage?: string;
+    }>
   ) {
     const clientIp =
       String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "anon")
@@ -2060,6 +2249,35 @@ Returnează un JSON strict cu următoarele chei:
     };
 
     const sanitized = sanitizePublicProperty(property, { tokenizeImageUrl });
+    const tokenizedSimilarProperties = Array.isArray(similarRaw)
+      ? similarRaw.map((sim) => {
+          const simCode = String(sim.propertyId || sim.shareCode || propCode)
+            .trim()
+            .toUpperCase()
+            .replace(/[^A-Z0-9_-]/g, "")
+            .slice(0, 32) || propCode;
+          let tokenizedCover: string | undefined;
+          if (sim.coverImage && sim.coverImage.trim()) {
+            const normCover = normalizeStoredImageUrl(sim.coverImage) || sim.coverImage.trim();
+            if (!normCover.startsWith("data:") && !normCover.startsWith("blob:")) {
+              const tok = createPublicImageToken({
+                sourceUrl: normCover,
+                propertyId: simCode,
+                viewerSid,
+                viewerStamp,
+                ttlMs: publicTokenTtlMs,
+                deterministic: true,
+              });
+              tokenizedCover = `/api/public-image?token=${encodeURIComponent(tok)}`;
+            }
+          }
+          return {
+            ...sim,
+            coverImage: tokenizedCover,
+          };
+        })
+      : [];
+
     const resolvedTenantId =
       (typeof property?.tenantId === "string" && property.tenantId.trim()) ||
       (typeof preferredTenantId === "string" && preferredTenantId.trim()) ||
@@ -2079,6 +2297,7 @@ Returnează un JSON strict cu următoarele chei:
 
     const payload = {
       ...sanitized,
+      similarProperties: tokenizedSimilarProperties,
       ...(automationDescriptionLayout ? { automationDescriptionLayout } : {}),
       publicProtection: {
         viewerStamp,
@@ -2116,10 +2335,27 @@ Returnează un JSON strict cu următoarele chei:
       sourceUrl = resolvedDataUrl;
     }
 
-    // Unwrap nested proxy-image wrappers if present
+    // Unwrap nested proxy-image wrappers if present while preserving aggressive/enhance/grade flags
+    let preserveAggressive = false;
+    let preserveEnhance = false;
+    let preserveGradeRecipe: PhotoGradeRecipe | null = null;
+    let preserveGradeParam = "";
     for (let depth = 0; depth < 3 && sourceUrl.includes("/api/proxy-image"); depth++) {
       try {
         const parsed = new URL(sourceUrl, "https://placeholder.local");
+        if (parsed.searchParams.get("aggressive") === "1" || parsed.searchParams.get("aggressive") === "true") {
+          preserveAggressive = true;
+        }
+        if (parsed.searchParams.get("enhance") === "1" || parsed.searchParams.get("enhance") === "true") {
+          preserveEnhance = true;
+        }
+        const rawGrade = parsed.searchParams.get("grade");
+        const parsedGrade = parseCompactGradeParam(rawGrade);
+        if (parsedGrade) {
+          preserveGradeRecipe = parsedGrade;
+          preserveGradeParam = serializeCompactGradeParam(parsedGrade);
+          preserveEnhance = true;
+        }
         const inner = parsed.searchParams.get("url");
         if (inner) {
           sourceUrl = inner.trim().replace(/&amp;/g, "&");
@@ -2143,19 +2379,33 @@ Returnează un JSON strict cu următoarele chei:
       return null;
     }
 
-    const inflight = pendingRawPublicBuffers.get(sourceUrl);
+    const inflightKey = `${sourceUrl}${preserveAggressive ? "::agg" : ""}${preserveEnhance ? "::enh" : ""}${preserveGradeParam ? `::g=${preserveGradeParam}` : ""}`;
+    const inflight = pendingRawPublicBuffers.get(inflightKey);
     if (inflight) {
       return inflight;
     }
 
-    const work = resolvePublicImageRawBufferUncached(sourceUrl).finally(() => {
-      pendingRawPublicBuffers.delete(sourceUrl);
+    const work = resolvePublicImageRawBufferUncached(sourceUrl, {
+      aggressive: preserveAggressive,
+      enhance: preserveEnhance,
+      gradeRecipe: preserveGradeRecipe,
+      gradeParam: preserveGradeParam,
+    }).finally(() => {
+      pendingRawPublicBuffers.delete(inflightKey);
     });
-    pendingRawPublicBuffers.set(sourceUrl, work);
+    pendingRawPublicBuffers.set(inflightKey, work);
     return work;
   }
 
-  async function resolvePublicImageRawBufferUncached(sourceUrl: string): Promise<Buffer | null> {
+  async function resolvePublicImageRawBufferUncached(
+    sourceUrl: string,
+    opts: {
+      aggressive?: boolean;
+      enhance?: boolean;
+      gradeRecipe?: PhotoGradeRecipe | null;
+      gradeParam?: string;
+    } = {}
+  ): Promise<Buffer | null> {
 
     let localPathCandidate = sourceUrl;
     if (/^https?:\/\//i.test(sourceUrl)) {
@@ -2261,7 +2511,14 @@ Returnează un JSON strict cu următoarele chei:
         throw err;
       }
       try {
-        const entry = await fetchAndCleanExternalImage(cleanUrl, { maxAttempts: 3, timeoutMs: 8000 });
+        const entry = await fetchAndCleanExternalImage(cleanUrl, {
+          aggressive: opts.aggressive,
+          enhance: opts.enhance,
+          gradeRecipe: opts.gradeRecipe,
+          gradeParam: opts.gradeParam,
+          maxAttempts: 3,
+          timeoutMs: 8000,
+        });
         return entry.data;
       } catch (primaryErr) {
         // Fallback: plain-header fetch for CDNs that reject spoofed Referer/Sec-Fetch headers
@@ -2332,11 +2589,13 @@ Returnează un JSON strict cu următoarele chei:
         return res.status(404).json({ error: "Property not found" });
       }
 
+      const similarRaw = await fetchSimilarPublicPropertiesRaw(property, preferredTenantId);
       const { payload, propCode, mosaicSources } = buildPublicPropertyPayload(
         property,
         id,
         req,
-        preferredTenantId
+        preferredTenantId,
+        similarRaw
       );
       warmPublicShareMosaicImages(propCode, mosaicSources);
 
@@ -2806,11 +3065,13 @@ Returnează un JSON strict cu următoarele chei:
       // script so the browser fetches the hero + 4 mosaic images immediately alongside JS.
       let initialPayloadScript = "";
       if (property && !isLinkPreviewBot) {
+        const similarRaw = await fetchSimilarPublicPropertiesRaw(property, preferredTenantId);
         const { payload, propCode, mosaicSources, prefetchUrls } = buildPublicPropertyPayload(
           property,
           id,
           req,
-          preferredTenantId
+          preferredTenantId,
+          similarRaw
         );
         warmPublicShareMosaicImages(propCode, mosaicSources);
         const safeJson = JSON.stringify({ routeId: id, data: payload })
@@ -5989,9 +6250,19 @@ Returnează un JSON strict cu următoarele chei:
       req.query.aggressive === "1" ||
       req.query.aggressive === "true" ||
       isAggressiveWatermarkSource(cleanUrl);
+    const gradeRecipe = parseCompactGradeParam(req.query.grade);
+    const gradeParam = gradeRecipe ? serializeCompactGradeParam(gradeRecipe) : "";
+    const enhance =
+      Boolean(gradeRecipe) ||
+      req.query.enhance === "1" ||
+      req.query.enhance === "true";
     const regenToken =
       typeof req.query.regen === "string"
         ? req.query.regen.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 24)
+        : "";
+    const enhToken =
+      typeof req.query.enh === "string"
+        ? req.query.enh.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 24)
         : "";
 
     res.setHeader("X-Content-Type-Options", "nosniff");
@@ -6004,6 +6275,9 @@ Returnează un JSON strict cu următoarele chei:
       const entry = await fetchAndCleanExternalImage(cleanUrl, {
         skipClean,
         aggressive,
+        enhance,
+        gradeRecipe,
+        gradeParam,
         maxAttempts: 3,
         timeoutMs: 8000,
       });
@@ -6017,7 +6291,7 @@ Returnează un JSON strict cu următoarele chei:
           targetWidth,
           preferWebp: !wantsJpeg && preferWebp,
           forceJpeg: wantsJpeg,
-          cacheKey: `proxy::${cleanUrl}::clean=${!skipClean}::agg=${aggressive ? 1 : 0}${regenToken ? `::r=${regenToken}` : ""}`,
+          cacheKey: `proxy::${cleanUrl}::clean=${!skipClean}::agg=${aggressive ? 1 : 0}::enh=${enhance ? 1 : 0}${gradeParam ? `::g=${gradeParam}` : ""}${regenToken ? `::r=${regenToken}` : ""}${enhToken ? `::e=${enhToken}` : ""}`,
         });
         sendData = thumb.data;
         sendMime = thumb.mimeType;
@@ -6174,10 +6448,29 @@ Returnează un JSON strict cu următoarele chei:
           }
 
           try {
+            let preserveEnhance = false;
+            let preserveGradeRecipe: PhotoGradeRecipe | null = null;
+            let preserveGradeParam = "";
+            try {
+              const parsedOrig = new URL(origUrl, "http://localhost");
+              preserveEnhance =
+                parsedOrig.searchParams.get("enhance") === "1" ||
+                parsedOrig.searchParams.get("enhance") === "true";
+              const parsedGrade = parseCompactGradeParam(parsedOrig.searchParams.get("grade"));
+              if (parsedGrade) {
+                preserveGradeRecipe = parsedGrade;
+                preserveGradeParam = serializeCompactGradeParam(parsedGrade);
+                preserveEnhance = true;
+              }
+            } catch {}
+
             evictImageCachesForUrl(externalUrl);
             const cleanedEntry = await fetchAndCleanExternalImage(externalUrl, {
               skipClean: false,
               aggressive: true,
+              enhance: preserveEnhance,
+              gradeRecipe: preserveGradeRecipe,
+              gradeParam: preserveGradeParam,
               forceRefresh: true,
               maxAttempts: 3,
               timeoutMs: 12000,
@@ -6186,7 +6479,7 @@ Returnează un JSON strict cu următoarele chei:
             if ((cleanedEntry.inpaintedBoxes || 0) > 0) {
               inpaintedCount++;
             }
-            return `/api/proxy-image?url=${encodeURIComponent(externalUrl)}&aggressive=1&regen=${regenVersion}`;
+            return `/api/proxy-image?url=${encodeURIComponent(externalUrl)}&aggressive=1${preserveEnhance ? "&enhance=1" : ""}${preserveGradeParam ? `&grade=${encodeURIComponent(preserveGradeParam)}` : ""}&regen=${regenVersion}`;
           } catch {
             failedCount++;
             return origUrl;
@@ -6248,6 +6541,486 @@ Returnează un JSON strict cu următoarele chei:
       return res.status(500).json({
         success: false,
         error: "A apărut o eroare la regenerarea imaginilor.",
+      });
+    }
+  });
+
+  // Enhance & harmonize ALL property images as a unified set using Gemini 3.1 Flash-Lite Vision
+  // (analyses all thumbnails together to pick visual anchor & per-photo grading recipes)
+  // + deterministic full-resolution Sharp DSP application (100% geometry-preserving).
+  app.post("/api/properties/enhance-images", ...requireTenantContext, crawlRouteLimiter, async (req, res) => {
+    try {
+      const verifiedTenantId = req.tenantContext!.tenantId;
+      const propertyId =
+        typeof req.body?.propertyId === "string" && req.body.propertyId.trim()
+          ? req.body.propertyId.trim().replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 80)
+          : "unassigned";
+      const rawImages = Array.isArray(req.body?.images) ? req.body.images : [];
+      const rawCover = typeof req.body?.coverImage === "string" ? req.body.coverImage.trim() : "";
+
+      const sanitizedInput = rawImages
+        .filter((u: unknown): u is string => typeof u === "string" && u.trim().length > 0)
+        .map((u: string) => u.trim())
+        .slice(0, 100);
+
+      if (sanitizedInput.length === 0) {
+        return res.status(400).json({
+          success: false,
+          error: "Este necesară cel puțin o imagine pentru îmbunătățire.",
+        });
+      }
+
+      // Include coverImage in the same unified analysis set if it isn't already listed
+      const allUrlsToProcess = [...sanitizedInput];
+      const coverNeedsSeparateSlot = Boolean(rawCover && !sanitizedInput.includes(rawCover));
+      if (coverNeedsSeparateSlot) {
+        allUrlsToProcess.push(rawCover);
+      }
+
+      const enhanceVersion = String(Date.now());
+      const urlMap: Record<string, string> = {};
+      const results = new Array<string>(allUrlsToProcess.length);
+      let processedCount = 0;
+      let enhancedCount = 0;
+      let failedCount = 0;
+      let ssrfBlockedCount = 0;
+      let totalApplyDurationMs = 0;
+
+      type LoadedImageRecord =
+        | {
+            kind: "data";
+            index: number;
+            origUrl: string;
+            buffer: Buffer;
+            mimeType: string;
+          }
+        | {
+            kind: "storage";
+            index: number;
+            origUrl: string;
+            buffer: Buffer;
+            mimeType: string;
+            pathEntityId: string;
+          }
+        | {
+            kind: "upload";
+            index: number;
+            origUrl: string;
+            buffer: Buffer;
+            mimeType: string;
+            resolvedPath: string;
+            relName: string;
+          }
+        | {
+            kind: "external";
+            index: number;
+            origUrl: string;
+            buffer: Buffer;
+            mimeType: string;
+            externalUrl: string;
+            preserveAggressive: boolean;
+            inpaintedBoxes: number;
+          };
+
+      const unwrapExternalUrl = (inputUrl: string): { externalUrl: string; preserveAggressive: boolean } | null => {
+        const trimmed = inputUrl.trim();
+        if (trimmed.startsWith("/api/proxy-image") || trimmed.includes("/api/proxy-image?")) {
+          try {
+            const parsed = new URL(trimmed, "http://localhost");
+            const inner = parsed.searchParams.get("url");
+            const preserveAggressive =
+              parsed.searchParams.get("aggressive") === "1" ||
+              parsed.searchParams.get("aggressive") === "true";
+            if (inner) {
+              return { externalUrl: normalizeCleanImageUrl(inner), preserveAggressive };
+            }
+          } catch {}
+        }
+        if (trimmed.startsWith("http://") || trimmed.startsWith("https://") || trimmed.startsWith("//")) {
+          const normalized = normalizeCleanImageUrl(trimmed);
+          try {
+            const parsedAbs = new URL(normalized);
+            if (
+              parsedAbs.pathname.startsWith("/api/storage/media/") ||
+              parsedAbs.pathname.startsWith("/uploads/")
+            ) {
+              return null;
+            }
+          } catch {}
+          return { externalUrl: normalized, preserveAggressive: false };
+        }
+        return null;
+      };
+
+      const extractStorageMediaPath = (inputUrl: string): string | null => {
+        const trimmed = inputUrl.trim();
+        if (trimmed.startsWith("/api/storage/media/")) {
+          return trimmed.split("?")[0].split("#")[0];
+        }
+        if (/^https?:\/\//i.test(trimmed)) {
+          try {
+            const parsed = new URL(trimmed);
+            if (parsed.pathname.startsWith("/api/storage/media/")) {
+              return parsed.pathname;
+            }
+          } catch {}
+        }
+        return null;
+      };
+
+      // PHASE 1: Load and validate all full-resolution source buffers in parallel
+      const loadedRecords = new Array<LoadedImageRecord | null>(allUrlsToProcess.length).fill(null);
+
+      const loadSingleImage = async (origUrl: string, index: number): Promise<LoadedImageRecord | null> => {
+        // 1. Inline base64 data:image/... URLs
+        if (origUrl.startsWith("data:image/")) {
+          const match = origUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,([A-Za-z0-9+/=\s]+)$/);
+          if (!match) {
+            failedCount++;
+            results[index] = origUrl;
+            urlMap[origUrl] = origUrl;
+            return null;
+          }
+          const declaredMime = match[1].toLowerCase();
+          if (declaredMime.includes("svg")) {
+            failedCount++;
+            results[index] = origUrl;
+            urlMap[origUrl] = origUrl;
+            return null;
+          }
+          const rawBuf = Buffer.from(match[2], "base64");
+          if (rawBuf.length === 0 || rawBuf.length > DEFAULT_MAX_EXTERNAL_BYTES) {
+            failedCount++;
+            results[index] = origUrl;
+            urlMap[origUrl] = origUrl;
+            return null;
+          }
+          const magic = detectImageMagicBytes(rawBuf);
+          if (!magic) {
+            failedCount++;
+            results[index] = origUrl;
+            urlMap[origUrl] = origUrl;
+            return null;
+          }
+          return { kind: "data", index, origUrl, buffer: rawBuf, mimeType: magic.mime };
+        }
+
+        // 2. Tenant-isolated storage media (/api/storage/media/...)
+        const storageMediaPath = extractStorageMediaPath(origUrl);
+        if (storageMediaPath) {
+          try {
+            const rawSuffix = storageMediaPath.replace(/^\/api\/storage\/media\//, "");
+            const decodedParts = rawSuffix
+              .split("/")
+              .filter(Boolean)
+              .map((seg) => {
+                try {
+                  return decodeURIComponent(seg);
+                } catch {
+                  return seg;
+                }
+              });
+
+            const offset = decodedParts[0] === "tenants" ? 1 : 0;
+            const pathTenantId = decodedParts[offset];
+            const entityType = decodedParts[offset + 1];
+            const pathEntityId = decodedParts[offset + 2];
+            const pathFileName = decodedParts[offset + 3];
+
+            if (
+              !pathTenantId ||
+              pathTenantId !== verifiedTenantId ||
+              entityType !== "properties" ||
+              !pathEntityId ||
+              !pathFileName
+            ) {
+              failedCount++;
+              results[index] = origUrl;
+              urlMap[origUrl] = origUrl;
+              return null;
+            }
+
+            const objectKey = CloudStorageService.buildTenantObjectKey({
+              tenantId: verifiedTenantId,
+              entityType: "properties",
+              entityId: pathEntityId,
+              fileName: pathFileName,
+            });
+
+            const { buffer, metadata } = await CloudStorageService.downloadObject({
+              objectKey,
+              allowPublicListing: true,
+            });
+            if (!buffer || buffer.length === 0 || buffer.length > DEFAULT_MAX_EXTERNAL_BYTES) {
+              failedCount++;
+              results[index] = origUrl;
+              urlMap[origUrl] = origUrl;
+              return null;
+            }
+            const magic = detectImageMagicBytes(buffer);
+            if (!magic || magic.mime.includes("svg")) {
+              failedCount++;
+              results[index] = origUrl;
+              urlMap[origUrl] = origUrl;
+              return null;
+            }
+
+            return {
+              kind: "storage",
+              index,
+              origUrl,
+              buffer,
+              mimeType: magic.mime || metadata.mimeType,
+              pathEntityId,
+            };
+          } catch {
+            failedCount++;
+            results[index] = origUrl;
+            urlMap[origUrl] = origUrl;
+            return null;
+          }
+        }
+
+        // 3. Local uploaded files under /uploads/<file> (strict path confinement)
+        const uploadsMatch = origUrl.match(/^\/uploads\/([^?#]+)/);
+        if (uploadsMatch) {
+          try {
+            const relName = decodeURIComponent(uploadsMatch[1]);
+            const resolved = path.resolve(uploadsDir, relName);
+            if (!resolved.startsWith(uploadsDir + path.sep) || !fs.existsSync(resolved) || !fs.statSync(resolved).isFile()) {
+              failedCount++;
+              results[index] = origUrl;
+              urlMap[origUrl] = origUrl;
+              return null;
+            }
+            const fileBuf = fs.readFileSync(resolved);
+            if (fileBuf.length === 0 || fileBuf.length > DEFAULT_MAX_EXTERNAL_BYTES) {
+              failedCount++;
+              results[index] = origUrl;
+              urlMap[origUrl] = origUrl;
+              return null;
+            }
+            const magic = detectImageMagicBytes(fileBuf);
+            if (!magic) {
+              failedCount++;
+              results[index] = origUrl;
+              urlMap[origUrl] = origUrl;
+              return null;
+            }
+            return {
+              kind: "upload",
+              index,
+              origUrl,
+              buffer: fileBuf,
+              mimeType: magic.mime,
+              resolvedPath: resolved,
+              relName,
+            };
+          } catch {
+            failedCount++;
+            results[index] = origUrl;
+            urlMap[origUrl] = origUrl;
+            return null;
+          }
+        }
+
+        // 4. External URLs (direct or wrapped in /api/proxy-image?url=...)
+        const unwrapped = unwrapExternalUrl(origUrl);
+        if (unwrapped) {
+          const { externalUrl, preserveAggressive } = unwrapped;
+          try {
+            await validateSafeExternalUrl(externalUrl);
+          } catch {
+            ssrfBlockedCount++;
+            failedCount++;
+            results[index] = origUrl;
+            urlMap[origUrl] = origUrl;
+            return null;
+          }
+          const blockedReason = getCleanImageValidationError(externalUrl);
+          if (blockedReason) {
+            failedCount++;
+            results[index] = origUrl;
+            urlMap[origUrl] = origUrl;
+            return null;
+          }
+
+          try {
+            // Fetch the watermark-cleaned unenhanced base photo so re-running enhancement is always idempotent
+            const cleanedEntry = await fetchAndCleanExternalImage(externalUrl, {
+              skipClean: false,
+              aggressive: preserveAggressive,
+              enhance: false,
+              maxAttempts: 3,
+              timeoutMs: 12000,
+            });
+            return {
+              kind: "external",
+              index,
+              origUrl,
+              buffer: cleanedEntry.data,
+              mimeType: cleanedEntry.mimeType,
+              externalUrl,
+              preserveAggressive,
+              inpaintedBoxes: cleanedEntry.inpaintedBoxes || 0,
+            };
+          } catch {
+            failedCount++;
+            results[index] = origUrl;
+            urlMap[origUrl] = origUrl;
+            return null;
+          }
+        }
+
+        // Preserve any other internal storage URLs safely
+        processedCount++;
+        results[index] = origUrl;
+        urlMap[origUrl] = origUrl;
+        return null;
+      };
+
+      const concurrency = 6;
+      let loadCursor = 0;
+      const loadWorker = async () => {
+        while (true) {
+          const idx = loadCursor++;
+          if (idx >= allUrlsToProcess.length) break;
+          loadedRecords[idx] = await loadSingleImage(allUrlsToProcess[idx], idx);
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(concurrency, allUrlsToProcess.length) }, () => loadWorker()));
+
+      if (ssrfBlockedCount === allUrlsToProcess.length) {
+        return res.status(400).json({
+          success: false,
+          error: "URL-urile imaginilor au fost blocate de politica de securitate SSRF.",
+        });
+      }
+
+      const validLoaded = loadedRecords.filter((rec): rec is LoadedImageRecord => rec !== null);
+      if (validLoaded.length === 0) {
+        return res.status(400).json({
+          success: false,
+          error: "Nu s-a putut încărca nicio fotografie validă pentru analiza Gemini Flash-Lite.",
+        });
+      }
+
+      // PHASE 2: Whole-set Gemini 3.1 Flash-Lite analysis (sees ALL photos together for cohesive grading)
+      const setAnalysis = await analyzePropertyPhotoSetWithGemini(
+        validLoaded.map((rec) => ({
+          index: rec.index,
+          buffer: rec.buffer,
+          mimeType: rec.mimeType,
+        })),
+        { tenantId: verifiedTenantId }
+      );
+
+      // PHASE 3: Deterministically apply each photo's custom Gemini Flash-Lite recipe at full resolution
+      let applyCursor = 0;
+      const applyWorker = async () => {
+        while (true) {
+          const pos = applyCursor++;
+          if (pos >= validLoaded.length) break;
+          const rec = validLoaded[pos];
+          const recipe = setAnalysis.grades.get(rec.index);
+
+          try {
+            const enhanced = await applyPhotoGradeRecipe(rec.buffer, rec.mimeType, recipe);
+            const finalMagic = detectImageMagicBytes(enhanced.buffer);
+            const finalMime = finalMagic?.mime || enhanced.mimeType || rec.mimeType;
+            const finalExt = finalMagic?.ext || "jpg";
+            totalApplyDurationMs += enhanced.durationMs;
+
+            let nextUrl = rec.origUrl;
+
+            if (rec.kind === "data") {
+              nextUrl = `data:${finalMime};base64,${enhanced.buffer.toString("base64")}`;
+            } else if (rec.kind === "storage") {
+              const stored = await MediaPipelineService.storePropertyPhotoWithVariants({
+                tenantId: verifiedTenantId,
+                propertyId: rec.pathEntityId || propertyId,
+                buffer: enhanced.buffer,
+                mimeType: finalMime,
+                ext: finalExt,
+                originalFileName: `prop_enh_${rec.pathEntityId || propertyId}_${enhanceVersion}_${rec.index}.${finalExt}`,
+                uploadedByUserId: req.authUser?.uid || req.tenantContext?.userId || "authenticated_user",
+              });
+              nextUrl = stored.url;
+            } else if (rec.kind === "upload") {
+              fs.writeFileSync(rec.resolvedPath, enhanced.buffer);
+              clearThumbnailCacheByPrefix(`upload::${rec.resolvedPath}`);
+              nextUrl = `/uploads/${encodeURIComponent(rec.relName)}?enh=${enhanceVersion}`;
+            } else if (rec.kind === "external") {
+              const effectiveAggressive = Boolean(
+                rec.preserveAggressive || isAggressiveWatermarkSource(rec.externalUrl)
+              );
+              const compactGrade = enhanced.compactGrade;
+              const cacheKey = getImageCacheKey(rec.externalUrl, effectiveAggressive, true, compactGrade);
+              addToImageCache(cacheKey, {
+                mimeType: finalMime,
+                data: enhanced.buffer,
+                inpaintedBoxes: rec.inpaintedBoxes,
+              });
+              clearThumbnailCacheByPrefix(`proxy::${rec.externalUrl}`);
+              nextUrl = `/api/proxy-image?url=${encodeURIComponent(rec.externalUrl)}${rec.preserveAggressive ? "&aggressive=1" : ""}&enhance=1&grade=${encodeURIComponent(compactGrade)}&enh=${enhanceVersion}`;
+            }
+
+            results[rec.index] = nextUrl;
+            urlMap[rec.origUrl] = nextUrl;
+            processedCount++;
+            enhancedCount++;
+          } catch {
+            failedCount++;
+            results[rec.index] = rec.origUrl;
+            urlMap[rec.origUrl] = rec.origUrl;
+          }
+        }
+      };
+
+      await Promise.all(Array.from({ length: Math.min(concurrency, validLoaded.length) }, () => applyWorker()));
+
+      const finalImages = results.slice(0, sanitizedInput.length);
+      const enhancedCover = rawCover
+        ? urlMap[rawCover] || finalImages[0] || ""
+        : finalImages[0] || "";
+
+      if (propertyId !== "unassigned") {
+        invalidateEntityPublicShareCaches([propertyId], verifiedTenantId);
+      }
+
+      return res.json({
+        success: true,
+        data: {
+          enhanceVersion,
+          model: setAnalysis.model,
+          setTargetMood: setAnalysis.setTargetMood,
+          referenceCount: setAnalysis.referencePhotoIndices.length,
+          analysisDurationMs: setAnalysis.analysisDurationMs,
+          totalCount: sanitizedInput.length,
+          processedCount,
+          enhancedCount,
+          failedCount,
+          avgDurationMs: enhancedCount > 0 ? Math.round(totalApplyDurationMs / enhancedCount) : 0,
+          images: finalImages,
+          coverImage: enhancedCover,
+          urlMap,
+        },
+      });
+    } catch (err: any) {
+      if (err instanceof GeminiPhotoEnhanceError) {
+        logger.warn(`Gemini photo enhancement error (${err.code}): ${err.message}`, { module: "media" });
+        return res.status(err.statusCode).json({
+          success: false,
+          error: {
+            code: err.code,
+            message: err.message,
+          },
+        });
+      }
+      logger.error(`Image enhancement error: ${err?.message || err}`, { module: "media" });
+      return res.status(500).json({
+        success: false,
+        error: "A apărut o eroare la îmbunătățirea fotografiilor.",
       });
     }
   });
