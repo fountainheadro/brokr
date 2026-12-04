@@ -1,8 +1,9 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Check, Loader2, Mail, Pencil, Phone, UserCheck, X } from "lucide-react";
 import { StaffMember, StaffStatus, staffService } from "../services/staffService";
 import { InlineDetailField } from "./InlineDetailField";
 import { MolDetailHeaderBar } from "../ui/molecules/common/mol_detail-header-bar";
+import { splitMemberFullName } from "../utils/userProfileSync";
 import toast from "react-hot-toast";
 
 const COMMON_ROLES = [
@@ -45,6 +46,17 @@ export const StaffDetailView: React.FC<StaffDetailViewProps> = ({
   const [zoneDraft, setZoneDraft] = useState(member.zone || "");
   const [notesDraft, setNotesDraft] = useState(member.notes || "");
 
+  useEffect(() => {
+    if (isEditing) return;
+    setNameDraft(member.name || "");
+    setRoleDraft(member.role || "Agent Imobiliar");
+    setStatusDraft(member.status || "Activ");
+    setPhoneDraft(member.phone || "");
+    setEmailDraft(member.email || "");
+    setZoneDraft(member.zone || "");
+    setNotesDraft(member.notes || "");
+  }, [member, isEditing]);
+
   const startEdit = () => {
     setNameDraft(member.name || "");
     setRoleDraft(member.role || "Agent Imobiliar");
@@ -57,8 +69,9 @@ export const StaffDetailView: React.FC<StaffDetailViewProps> = ({
   };
 
   const handleSave = async () => {
-    if (!nameDraft.trim() || !phoneDraft.trim()) {
-      toast.error("Numele și telefonul sunt obligatorii.");
+    const cleanName = nameDraft.trim();
+    if (!cleanName) {
+      toast.error("Numele este obligatoriu.");
       return;
     }
     if (!member.id) {
@@ -66,10 +79,13 @@ export const StaffDetailView: React.FC<StaffDetailViewProps> = ({
       return;
     }
 
+    const { firstName, lastName } = splitMemberFullName(cleanName);
     setIsSaving(true);
     try {
       const updates: Partial<StaffMember> = {
-        name: nameDraft.trim(),
+        name: cleanName,
+        firstName,
+        lastName,
         role: roleDraft.trim() || "Agent Imobiliar",
         status: statusDraft,
         phone: phoneDraft.trim(),

@@ -1215,7 +1215,7 @@ export const ContractWysiwygEditor: React.FC<ContractWysiwygEditorProps> = ({
                 {section.group}
               </span>
               {section.fields.map((field) => {
-                const token = formatBracketPlaceholder(field.key, activeSignerSlot, field.isGlobal);
+                const token = formatBracketPlaceholder(field.key, activeSignerSlot);
                 return (
                   <button
                     key={token}
@@ -1223,9 +1223,7 @@ export const ContractWysiwygEditor: React.FC<ContractWysiwygEditorProps> = ({
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => insertTokenAtCursor(token)}
                     title={`Inserează ${token} (${field.label})`}
-                    className={`px-2 py-0.5 rounded border text-[11px] font-mono transition-colors cursor-pointer flex items-center bg-gray-50 hover:bg-[#BE9662]/10 border-gray-200 hover:border-[#BE9662]/60 ${
-                      field.isGlobal ? "text-[#8B6B3F]" : palette.text
-                    }`}
+                    className={`px-2 py-0.5 rounded border text-[11px] font-mono transition-colors cursor-pointer flex items-center bg-gray-50 hover:bg-[#BE9662]/10 border-gray-200 hover:border-[#BE9662]/60 ${palette.text}`}
                   >
                     {token}
                   </button>

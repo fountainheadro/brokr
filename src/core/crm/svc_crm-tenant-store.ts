@@ -1,7 +1,11 @@
 import crypto from "crypto";
 import { PersistentStoreService } from "../database/svc_persistent-store";
 import { TenantResolutionService } from "../tenancy/svc_tenant-resolution";
-import { TenantMembershipService } from "../tenancy/svc_tenant-membership";
+import {
+  TenantMembershipService,
+  splitFullName,
+  joinFullName,
+} from "../tenancy/svc_tenant-membership";
 import { ForbiddenError, NotFoundError, AppError } from "../errors/app_error";
 import {
   normalizeCrmDocument,
@@ -1541,8 +1545,23 @@ export class CrmTenantStoreService {
     if (collectionName === "leads") {
       syncLeadDerivedFields(updated, sanitized, existingCriteria);
     }
-    if (collectionName === "staff" && updated.status !== undefined) {
-      updated.status = toDisplayStaffStatus(updated.status);
+    if (collectionName === "staff" || collectionName === "personal") {
+      if (updated.status !== undefined) {
+        updated.status = toDisplayStaffStatus(updated.status);
+      }
+      const hasNamePatch = sanitized.name !== undefined;
+      const hasPartPatch = sanitized.firstName !== undefined || sanitized.lastName !== undefined;
+      if (hasNamePatch && !hasPartPatch) {
+        const cleanName = String(updated.name || "").trim();
+        const parts = splitFullName(cleanName);
+        updated.name = cleanName;
+        updated.firstName = parts.firstName;
+        updated.lastName = parts.lastName;
+      } else if (hasPartPatch && !hasNamePatch) {
+        updated.firstName = String(updated.firstName || "").trim();
+        updated.lastName = String(updated.lastName || "").trim();
+        updated.name = joinFullName(updated.firstName, updated.lastName, String(updated.name || ""));
+      }
     }
 
     // Strictly preserve permanent entity IDs from birth to deletion ("born with same id and die with same id").

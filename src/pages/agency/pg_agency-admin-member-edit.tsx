@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import toast from "react-hot-toast";
 import {
@@ -86,6 +86,10 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
+  // Track whether the user has started editing so background fetches never overwrite typed changes
+  const hasUserEditedRef = useRef<boolean>(false);
+  const hydratedMemberKeyRef = useRef<string | null>(null);
+
   // Editable form drafts
   const [firstName, setFirstName] = useState<string>("");
   const [lastName, setLastName] = useState<string>("");
@@ -114,39 +118,64 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    if (stateMember) {
-      hydrateFormFromMember(stateMember);
-    }
-  }, [stateMember, hydrateFormFromMember]);
-
-  const fetchMember = useCallback(async () => {
-    if (!memberId) return;
-    setIsLoading((prev) => (member ? prev : true));
-    setLoadError(null);
-    try {
-      const headers = await buildTenantAuthHeaders();
-      const res = await fetch(`/api/tenant/members/${encodeURIComponent(memberId)}`, {
-        headers,
-      });
-      const json = await res.json();
-      if (!res.ok || !json.success || !json.data) {
-        throw new Error(json?.error?.message || "Nu s-au putut încărca datele membrului.");
-      }
-      const fetched: EditableMemberRecord = json.data;
-      setMember(fetched);
-      hydrateFormFromMember(fetched);
-    } catch (err: any) {
-      setLoadError(err?.message || "Eroare la încărcarea membrului din baza de date.");
-    } finally {
-      setIsLoading(false);
-    }
-  }, [memberId, hydrateFormFromMember]);
+    hasUserEditedRef.current = false;
+    hydratedMemberKeyRef.current = null;
+  }, [memberId]);
 
   useEffect(() => {
-    if (tenantContext?.tenantId && memberId) {
-      void fetchMember();
+    if (stateMember && !hasUserEditedRef.current) {
+      const stateKey = `state::${memberId || ""}::${stateMember.userId || stateMember.id || stateMember.email}`;
+      if (hydratedMemberKeyRef.current !== stateKey) {
+        hydratedMemberKeyRef.current = stateKey;
+        setMember(stateMember);
+        hydrateFormFromMember(stateMember);
+      }
     }
-  }, [tenantContext?.tenantId, memberId, fetchMember]);
+  }, [stateMember, memberId, hydrateFormFromMember]);
+
+  useEffect(() => {
+    if (!tenantContext?.tenantId || !memberId) return;
+    let cancelled = false;
+
+    const loadMember = async () => {
+      setIsLoading((prev) => (stateMember ? prev : true));
+      setLoadError(null);
+      try {
+        const headers = await buildTenantAuthHeaders();
+        const res = await fetch(`/api/tenant/members/${encodeURIComponent(memberId)}`, {
+          headers,
+        });
+        let json: any = null;
+        try {
+          json = await res.json();
+        } catch {
+          json = null;
+        }
+        if (!res.ok || !json?.success || !json?.data) {
+          throw new Error(json?.error?.message || "Nu s-au putut încărca datele membrului.");
+        }
+        if (cancelled) return;
+        const fetched: EditableMemberRecord = json.data;
+        setMember(fetched);
+        if (!hasUserEditedRef.current) {
+          hydrateFormFromMember(fetched);
+        }
+      } catch (err: any) {
+        if (!cancelled) {
+          setLoadError(err?.message || "Eroare la încărcarea membrului din baza de date.");
+        }
+      } finally {
+        if (!cancelled) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    void loadMember();
+    return () => {
+      cancelled = true;
+    };
+  }, [tenantContext?.tenantId, memberId, stateMember, hydrateFormFromMember]);
 
   const currentUserId = tenantContext?.userId || auth.currentUser?.uid || "";
   const currentUserEmail = (tenantContext?.userEmail || auth.currentUser?.email || "").toLowerCase();
@@ -172,7 +201,9 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
   }, [assignableRoles, role]);
 
   const isProtectedOwner = Boolean(
-    member && !canModifyTargetMember(tenantContext?.role, normalizeUserRole(member.role), isSelf)
+    member &&
+      tenantContext?.role &&
+      !canModifyTargetMember(tenantContext.role, normalizeUserRole(member.role), isSelf)
   );
   const endDateExpired = isMemberEndDateExpired(endDate);
   const displayFullName =
@@ -220,7 +251,7 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
 
     try {
       const headers = await buildTenantAuthHeaders();
-      const targetKey = member.userId || member.email || memberId;
+      const targetKey = member.userId || memberId || member.email;
       const res = await fetch(`/api/tenant/members/${encodeURIComponent(targetKey)}`, {
         method: "PUT",
         headers,
@@ -229,18 +260,24 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
           lastName: cleanLast,
           phone: cleanPhone,
           email: cleanEmail,
-          role: isSelf ? member.role : role,
+          role: normalizeUserRole(isSelf ? member.role : role),
           status: isSelf ? member.status : status,
           startDate: cleanStart,
           endDate: cleanEnd,
         }),
       });
-      const json = await res.json();
-      if (!res.ok || !json.success) {
+      let json: any = null;
+      try {
+        json = await res.json();
+      } catch {
+        json = null;
+      }
+      if (!res.ok || !json?.success) {
         throw new Error(json?.error?.message || "Nu s-au putut salva modificările membrului.");
       }
 
       const updated: EditableMemberRecord = json.data;
+      hasUserEditedRef.current = false;
       setMember(updated);
       hydrateFormFromMember(updated);
 
@@ -354,7 +391,7 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
             </button>
           </div>
         ) : member ? (
-          <form id="agency-edit-member-form" onSubmit={handleSave} className="space-y-4">
+          <form id="agency-edit-member-form" onSubmit={handleSave} noValidate className="space-y-4">
             {saveError && (
               <div className="flex items-center gap-2 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs">
                 <AlertCircle size={14} className="shrink-0" />
@@ -392,7 +429,10 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
                     type="text"
                     required
                     value={firstName}
-                    onChange={(e) => setFirstName(e.target.value)}
+                    onChange={(e) => {
+                      hasUserEditedRef.current = true;
+                      setFirstName(e.target.value);
+                    }}
                     disabled={isSaving || isProtectedOwner}
                     placeholder="Ex: Alexandru"
                     className={INPUT_CLASS}
@@ -406,7 +446,10 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
                   <input
                     type="text"
                     value={lastName}
-                    onChange={(e) => setLastName(e.target.value)}
+                    onChange={(e) => {
+                      hasUserEditedRef.current = true;
+                      setLastName(e.target.value);
+                    }}
                     disabled={isSaving || isProtectedOwner}
                     placeholder="Ex: Popescu"
                     className={INPUT_CLASS}
@@ -421,7 +464,10 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
                   <input
                     type="tel"
                     value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
+                    onChange={(e) => {
+                      hasUserEditedRef.current = true;
+                      setPhone(e.target.value);
+                    }}
                     disabled={isSaving || isProtectedOwner}
                     placeholder="Ex: 0722 123 456"
                     className={`${INPUT_CLASS} tabular-nums`}
@@ -437,7 +483,10 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
                     type="email"
                     required
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    onChange={(e) => {
+                      hasUserEditedRef.current = true;
+                      setEmail(e.target.value);
+                    }}
                     disabled={isSaving || isProtectedOwner}
                     placeholder="nume@agentie.ro"
                     className={INPUT_CLASS}
@@ -469,7 +518,10 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
                   </label>
                   <select
                     value={role}
-                    onChange={(e) => setRole(e.target.value as UserRole)}
+                    onChange={(e) => {
+                      hasUserEditedRef.current = true;
+                      setRole(e.target.value as UserRole);
+                    }}
                     disabled={isSaving || isProtectedOwner || isSelf}
                     className={INPUT_CLASS}
                   >
@@ -492,7 +544,10 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
                   </label>
                   <select
                     value={effectivePreviewStatus}
-                    onChange={(e) => setStatus(e.target.value as TenantMembershipStatus)}
+                    onChange={(e) => {
+                      hasUserEditedRef.current = true;
+                      setStatus(e.target.value as TenantMembershipStatus);
+                    }}
                     disabled={isSaving || isProtectedOwner || isSelf || endDateExpired}
                     className={INPUT_CLASS}
                   >
@@ -518,7 +573,10 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
                   <input
                     type="date"
                     value={startDate}
-                    onChange={(e) => setStartDate(e.target.value)}
+                    onChange={(e) => {
+                      hasUserEditedRef.current = true;
+                      setStartDate(e.target.value);
+                    }}
                     disabled={isSaving || isProtectedOwner}
                     className={`${INPUT_CLASS} tabular-nums`}
                   />
@@ -533,7 +591,10 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
                     type="date"
                     value={endDate}
                     min={startDate || undefined}
-                    onChange={(e) => setEndDate(e.target.value)}
+                    onChange={(e) => {
+                      hasUserEditedRef.current = true;
+                      setEndDate(e.target.value);
+                    }}
                     disabled={isSaving || isProtectedOwner}
                     className={`${INPUT_CLASS} tabular-nums`}
                   />

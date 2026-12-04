@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { ChevronDown, PanelLeftClose } from "lucide-react";
-import { getCurrentVersion } from "../../../utils/versionService";
+import { VersionFooterBadge } from "../../../components/VersionFooterBadge";
 
 export interface NavItem {
   id: string;
@@ -57,7 +57,6 @@ export const OrgNavigationSidebar: React.FC<OrgNavigationSidebarProps> = ({
     }
   };
 
-  const versionInfo = getCurrentVersion();
   const isDefaultBrokr =
     !agencyName ||
     agencyName.toLowerCase().includes("brokr") ||
@@ -229,27 +228,8 @@ export const OrgNavigationSidebar: React.FC<OrgNavigationSidebarProps> = ({
       <div className="shrink-0 border-t border-gray-200 bg-gray-50/80 select-none">
         {footerContent ? (
           <div className="p-2">{footerContent}</div>
-        ) : !isCollapsed ? (
-          <div className="h-[48px] px-5 flex items-center justify-between gap-2 font-sans">
-            <span className="text-[12px] font-sans font-semibold text-gray-800 tracking-tight shrink-0 tabular-nums">
-              {versionInfo.versionCode} / {versionInfo.aiInputsCount}
-            </span>
-            <span className="text-[11px] text-gray-500 font-sans truncate">
-              {versionInfo.dateFormatted}
-            </span>
-          </div>
         ) : (
-          <div
-            className="h-[48px] px-1 flex flex-col items-center justify-center cursor-default font-sans text-center"
-            title={`${versionInfo.versionCode} / ${versionInfo.aiInputsCount} ${versionInfo.dateFormatted}`}
-          >
-            <span className="text-[10px] font-sans font-semibold text-gray-700 leading-tight tabular-nums">
-              v{versionInfo.major}.{versionInfo.minor}
-            </span>
-            <span className="text-[9px] font-sans text-gray-400 leading-tight mt-1 tabular-nums">
-              /{versionInfo.aiInputsCount}
-            </span>
-          </div>
+          <VersionFooterBadge isCollapsed={isCollapsed} />
         )}
       </div>
     </aside>

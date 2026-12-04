@@ -1,0 +1,206 @@
+import React, { useEffect, useRef, useState } from "react";
+import { History, X } from "lucide-react";
+import {
+  formatVersionTimestamp,
+  getCurrentVersion,
+  type VersionBumpType,
+} from "../utils/versionService";
+
+interface VersionFooterBadgeProps {
+  isCollapsed: boolean;
+}
+
+const BUMP_LABELS: Record<VersionBumpType, { label: string; className: string }> = {
+  major: {
+    label: "Major",
+    className: "bg-[#051D35] text-white border-[#051D35]",
+  },
+  minor: {
+    label: "Feature",
+    className: "bg-[#BE9662]/15 text-[#051D35] border-[#BE9662]/40",
+  },
+  patch: {
+    label: "Modificare",
+    className: "bg-gray-100 text-gray-700 border-gray-200",
+  },
+  input: {
+    label: "Input",
+    className: "bg-blue-50 text-blue-700 border-blue-200",
+  },
+};
+
+export const VersionFooterBadge: React.FC<VersionFooterBadgeProps> = ({ isCollapsed }) => {
+  const versionInfo = getCurrentVersion();
+  const [isOpen, setIsOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleOutsideClick = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setIsOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsOpen(false);
+    };
+    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isOpen]);
+
+  return (
+    <div ref={containerRef} className="relative select-none">
+      {!isCollapsed ? (
+        <button
+          type="button"
+          onClick={() => setIsOpen((prev) => !prev)}
+          title={`Versiune ${versionInfo.versionCode} (${versionInfo.aiInputsCount} input-uri) — ${versionInfo.dateFormatted}. Click pentru istoric.`}
+          className="w-full h-[48px] px-5 flex items-center justify-between gap-2 font-sans hover:bg-gray-100/80 transition-colors cursor-pointer text-left focus:outline-none"
+        >
+          <span className="text-[12px] font-sans font-semibold text-gray-800 tracking-tight shrink-0 tabular-nums">
+            {versionInfo.versionCode} / {versionInfo.aiInputsCount}
+          </span>
+          <span className="text-[11px] text-gray-500 font-sans truncate tabular-nums">
+            {versionInfo.dateFormatted}
+          </span>
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setIsOpen((prev) => !prev)}
+          className="w-full h-[48px] px-1 flex flex-col items-center justify-center hover:bg-gray-100/80 transition-colors cursor-pointer font-sans text-center focus:outline-none"
+          title={`${versionInfo.versionCode} / ${versionInfo.aiInputsCount} • ${versionInfo.dateFormatted} (Click pentru istoric)`}
+        >
+          <span className="text-[10px] font-sans font-semibold text-gray-700 leading-tight tabular-nums">
+            v{versionInfo.major}.{versionInfo.minor}
+          </span>
+          <span className="text-[9px] font-sans text-gray-400 leading-tight mt-1 tabular-nums">
+            /{versionInfo.aiInputsCount}
+          </span>
+        </button>
+      )}
+
+      {isOpen && (
+        <div
+          className={`fixed bottom-14 z-[140] w-[320px] max-w-[calc(100vw-24px)] bg-white border border-gray-200 rounded-xl shadow-xl overflow-hidden font-sans ${
+            isCollapsed ? "left-16" : "left-3"
+          }`}
+        >
+          {/* Header */}
+          <div className="px-4 py-3 bg-gray-50/90 border-b border-gray-200 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="w-6 h-6 rounded-md bg-[#051D35]/5 text-[#051D35] flex items-center justify-center shrink-0">
+                <History size={13} />
+              </span>
+              <div className="min-w-0">
+                <div className="text-[12px] font-semibold text-[#051D35] tabular-nums truncate">
+                  v{versionInfo.versionCode} / {versionInfo.aiInputsCount}
+                </div>
+                <div className="text-[10px] text-gray-500 tabular-nums">
+                  Build: {versionInfo.dateFormatted}
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setIsOpen(false)}
+              className="p-1 text-gray-400 hover:text-gray-700 hover:bg-gray-200/70 rounded transition-colors cursor-pointer"
+              aria-label="Închide istoricul versiunilor"
+            >
+              <X size={14} />
+            </button>
+          </div>
+
+          {/* 3-level breakdown */}
+          <div className="px-4 py-2 bg-white border-b border-gray-100 grid grid-cols-3 gap-2 text-center">
+            <div className="rounded-md bg-gray-50 border border-gray-100 py-1.5 px-1">
+              <div className="text-[9px] uppercase tracking-wider text-gray-400 font-semibold">
+                Major
+              </div>
+              <div className="text-[12px] font-semibold text-[#051D35] tabular-nums">
+                {versionInfo.major}
+              </div>
+            </div>
+            <div className="rounded-md bg-gray-50 border border-gray-100 py-1.5 px-1">
+              <div className="text-[9px] uppercase tracking-wider text-gray-400 font-semibold">
+                Feature
+              </div>
+              <div className="text-[12px] font-semibold text-[#051D35] tabular-nums">
+                {versionInfo.minor}
+              </div>
+            </div>
+            <div className="rounded-md bg-gray-50 border border-gray-100 py-1.5 px-1">
+              <div className="text-[9px] uppercase tracking-wider text-gray-400 font-semibold">
+                Puncte
+              </div>
+              <div className="text-[12px] font-semibold text-[#BE9662] tabular-nums">
+                {String(versionInfo.patch).padStart(3, "0")}
+              </div>
+            </div>
+          </div>
+
+          {/* History list */}
+          <div className="max-h-64 overflow-y-auto divide-y divide-gray-100 custom-scrollbar">
+            {versionInfo.history.length === 0 ? (
+              <div className="px-4 py-6 text-center text-[11px] text-gray-400">
+                Nicio înregistrare în istoric.
+              </div>
+            ) : (
+              versionInfo.history.map((entry, idx) => {
+                const badge = BUMP_LABELS[entry.bumpType] || BUMP_LABELS.patch;
+                const diffParts: string[] = [];
+                if (entry.filesAdded > 0) diffParts.push(`+${entry.filesAdded} noi`);
+                if (entry.filesModified > 0) diffParts.push(`${entry.filesModified} mod.`);
+                if (entry.filesDeleted > 0) diffParts.push(`-${entry.filesDeleted} șterse`);
+                if (entry.linesChanged > 0) diffParts.push(`~${entry.linesChanged} linii`);
+
+                return (
+                  <div
+                    key={`${entry.version}_${entry.aiInputsCount}_${idx}`}
+                    className="px-4 py-2.5 space-y-1 hover:bg-gray-50/70 transition-colors"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="text-[11px] font-semibold text-[#051D35] tabular-nums">
+                          {entry.version}
+                        </span>
+                        <span className="text-[10px] text-gray-400 tabular-nums">
+                          /{entry.aiInputsCount}
+                        </span>
+                        <span
+                          className={`text-[9px] font-semibold px-1.5 py-0.5 rounded border leading-none ${badge.className}`}
+                        >
+                          {badge.label}
+                        </span>
+                        {entry.pointsAdded > 0 && (
+                          <span className="text-[10px] font-semibold text-[#BE9662] tabular-nums">
+                            +{entry.pointsAdded} pct
+                          </span>
+                        )}
+                      </div>
+                      <span className="text-[10px] text-gray-400 tabular-nums shrink-0">
+                        {formatVersionTimestamp(entry.builtAt)}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-gray-700 leading-snug">
+                      {entry.summary}
+                    </p>
+                    {diffParts.length > 0 && (
+                      <p className="text-[10px] text-gray-400 tabular-nums">
+                        {diffParts.join(" · ")}
+                      </p>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

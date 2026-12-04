@@ -10,6 +10,7 @@ import {
   ADMIN_OPS_ROLES,
   FULL_ADMIN_ROLES,
   canManageAgencyMembersRole,
+  normalizeUserRole,
 } from "../../src/core/tenancy/svc_rbac";
 import { CrmTenantStoreService } from "../../src/core/crm/svc_crm-tenant-store";
 import { createSuccessResponse, createErrorResponse } from "../../src/core/api/api_response";
@@ -293,7 +294,7 @@ tenantRouter.post(
       const phone = String(req.body?.phone || "").trim();
       const startDate = String(req.body?.startDate || "").trim();
       const endDate = String(req.body?.endDate || "").trim();
-      const role = String(req.body?.role || "agent").trim();
+      const role = normalizeUserRole(req.body?.role || "agent");
 
       const validator = inviteTenantMemberValidator();
       const validation = validator.validate({
@@ -307,12 +308,13 @@ tenantRouter.post(
         role: role as any,
       });
       if (!validation.isValid) {
+        const firstValidationError = Object.values(validation.errors)[0];
         res
           .status(400)
           .json(
             createErrorResponse(
               "VALIDATION_ERROR",
-              validation.errors[0]?.message || "Date de invitație invalide.",
+              firstValidationError || "Date de invitație invalide.",
               validation.errors
             )
           );
@@ -426,7 +428,7 @@ tenantRouter.put(
         lastName: String(req.body?.lastName || "").trim(),
         email: String(req.body?.email || "").trim().toLowerCase(),
         phone: String(req.body?.phone || "").trim(),
-        role: String(req.body?.role || "agent").trim() as any,
+        role: normalizeUserRole(req.body?.role || "agent"),
         status: req.body?.status ? (String(req.body.status).trim() as any) : undefined,
         startDate: String(req.body?.startDate || "").trim(),
         endDate: String(req.body?.endDate || "").trim(),
@@ -435,12 +437,13 @@ tenantRouter.put(
       const validator = updateMembershipProfileValidator();
       const validation = validator.validate(payload);
       if (!validation.isValid) {
+        const firstValidationError = Object.values(validation.errors)[0];
         res
           .status(400)
           .json(
             createErrorResponse(
               "VALIDATION_ERROR",
-              validation.errors[0]?.message || "Date de profil invalide.",
+              firstValidationError || "Date de profil invalide.",
               validation.errors
             )
           );

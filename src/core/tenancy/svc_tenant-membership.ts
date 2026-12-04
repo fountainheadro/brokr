@@ -1057,7 +1057,8 @@ export class TenantMembershipService {
   }
 
   public static async setMembershipAsync(
-    membership: TenantMembershipRecord
+    membership: TenantMembershipRecord,
+    options?: { updateMask?: string[] }
   ): Promise<TenantMembershipRecord> {
     const key = getMembershipKey(membership.tenantId, membership.userId);
     PersistentStoreService.setCacheOnly(COL_MEMBERSHIPS, key, membership);
@@ -1069,7 +1070,8 @@ export class TenantMembershipService {
     if (process.env.NODE_ENV !== "test" && PersistentStoreService.isRemoteFirestoreConfigured()) {
       await PersistentStoreService.remoteSetAtPath(
         `tenants/${membership.tenantId}/users/${membership.userId}`,
-        membership
+        membership,
+        options
       );
     } else {
       PersistentStoreService.set(COL_MEMBERSHIPS, key, membership);
@@ -1135,7 +1137,11 @@ export class TenantMembershipService {
         `tenants/${tenantId}/invites/${normalizedEmail}`,
         inviteRecord
       );
+    } catch {
+      // Non-admin staff edits or protected admin invites may not be writable; still try syncing /users below
+    }
 
+    try {
       // If this user has already linked a Firebase UID in /tenants/{tenantId}/users, keep it in sync
       const existingUsers = await PersistentStoreService.remoteRunQueryAtPath<TenantMembershipRecord>(
         `tenants/${tenantId}`,
@@ -1149,15 +1155,23 @@ export class TenantMembershipService {
             },
           },
           limit: 5,
-        }
+        },
+        { silentOnStatuses: [403] }
       );
 
+      const callerUid = PersistentStoreService.getRequestAuth()?.uid || "";
       for (const { docId, data } of existingUsers) {
+        const isSelfUpdate = Boolean(callerUid && (docId === callerUid || data.userId === callerUid));
         // Never overwrite administrator role via staff edit
         const existingCanonicalRole = normalizeUserRole(data.role);
-        const effectiveRole = existingCanonicalRole === "administrator" ? "administrator" : mappedRole;
-        const effectiveStatus = existingCanonicalRole === "administrator" ? data.status : status;
-        const privilegeChanged = effectiveRole !== existingCanonicalRole || effectiveStatus !== data.status;
+        const effectiveRole =
+          isSelfUpdate || existingCanonicalRole === "administrator"
+            ? existingCanonicalRole
+            : mappedRole;
+        const effectiveStatus =
+          isSelfUpdate || existingCanonicalRole === "administrator" ? data.status : status;
+        const privilegeChanged =
+          !isSelfUpdate && (effectiveRole !== existingCanonicalRole || effectiveStatus !== data.status);
         const nextAuthVersion = privilegeChanged
           ? (data.authVersion ?? 1) + 1
           : (data.authVersion ?? 1);
@@ -1166,29 +1180,45 @@ export class TenantMembershipService {
           ...data,
           id: docId,
           tenantId,
-          userId: data.userId || docId,
+          userId: docId,
           email: normalizedEmail,
           name: resolvedName || data.name || normalizedEmail,
-          firstName: params.firstName !== undefined ? params.firstName : data.firstName,
-          lastName: params.lastName !== undefined ? params.lastName : data.lastName,
+          firstName: params.firstName !== undefined ? params.firstName : split.firstName,
+          lastName: params.lastName !== undefined ? params.lastName : split.lastName,
           phone: params.phone !== undefined ? params.phone : data.phone,
           startDate: params.startDate !== undefined ? params.startDate : data.startDate,
           endDate: params.endDate !== undefined ? params.endDate : data.endDate,
           role: effectiveRole,
           status: effectiveStatus,
           authVersion: nextAuthVersion,
-          permissions: defaultPermissionsForRole(effectiveRole),
+          permissions: isSelfUpdate ? data.permissions : defaultPermissionsForRole(effectiveRole),
           updatedAt: now,
         });
+        const useSelfMask = isSelfUpdate && data.tenantId === tenantId;
         await PersistentStoreService.remoteSetAtPath(
           `tenants/${tenantId}/users/${docId}`,
-          updatedUser
+          updatedUser,
+          useSelfMask
+            ? {
+                updateMask: [
+                  "name",
+                  "firstName",
+                  "lastName",
+                  "phone",
+                  "email",
+                  "startDate",
+                  "endDate",
+                  "updatedAt",
+                ],
+              }
+            : undefined
         );
         PersistentStoreService.setCacheOnly(
           COL_MEMBERSHIPS,
           getMembershipKey(tenantId, updatedUser.userId),
           updatedUser
         );
+        this.invalidateMembershipCache(tenantId, updatedUser.userId);
         if (privilegeChanged) {
           const tenantRec = TenantResolutionService.getTenantById(tenantId);
           void CustomClaimsService.syncUserClaims(updatedUser.userId, {
@@ -1416,29 +1446,37 @@ export class TenantMembershipService {
 
     if (PersistentStoreService.isRemoteFirestoreConfigured()) {
       try {
-        const remoteUsers = await PersistentStoreService.remoteListAtPath<TenantMembershipRecord>(
+        const remoteEntries = await PersistentStoreService.remoteListEntriesAtPath<TenantMembershipRecord>(
           `tenants/${tenantId}/users`,
           300,
           20,
           { silentOnStatuses: [403] }
         );
         const byEmail = new Map<string, TenantMembershipRecord>();
-        for (const u of remoteUsers) {
-          if (u && u.userId) {
-            const checked = await this.enforceEndDateSuspensionIfExpiredAsync(u);
+        const seenUserIds = new Set<string>();
+        for (const { docId, data: u } of remoteEntries) {
+          const resolvedUid = docId || u?.userId || u?.id;
+          if (u && resolvedUid) {
+            const checked = await this.enforceEndDateSuspensionIfExpiredAsync({
+              ...u,
+              id: docId || u.id || resolvedUid,
+              tenantId: u.tenantId || tenantId,
+              userId: resolvedUid,
+            });
             PersistentStoreService.setCacheOnly(
               COL_MEMBERSHIPS,
               getMembershipKey(tenantId, checked.userId),
               checked
             );
-            byEmail.set((checked.email || checked.userId).toLowerCase(), checked);
+            seenUserIds.add(checked.userId);
+            byEmail.set((checked.email || checked.userId).toLowerCase().trim(), checked);
           }
         }
         // Include any seed defaults not yet present in Firestore
         for (const seed of SEED_MEMBERSHIPS) {
           if (seed.tenantId === tenantId) {
-            const key = seed.email.toLowerCase();
-            if (!byEmail.has(key)) {
+            const key = seed.email.toLowerCase().trim();
+            if (!byEmail.has(key) && !seenUserIds.has(seed.userId)) {
               byEmail.set(key, normalizeMemberProfileFields(seed));
             }
           }
@@ -1492,13 +1530,13 @@ export class TenantMembershipService {
     }
 
     if (PersistentStoreService.isRemoteFirestoreConfigured()) {
-      const [remoteUsers, remoteInvites] = await Promise.all([
-        PersistentStoreService.remoteListAtPath<TenantMembershipRecord>(
+      const [remoteUserEntries, remoteInvites] = await Promise.all([
+        PersistentStoreService.remoteListEntriesAtPath<TenantMembershipRecord>(
           `tenants/${tenantId}/users`,
           300,
           20,
           { silentOnStatuses: [403] }
-        ).catch(() => [] as TenantMembershipRecord[]),
+        ).catch(() => [] as Array<{ docId: string; data: TenantMembershipRecord }>),
         PersistentStoreService.remoteListAtPath<
           TenantMembershipRecord & { invitedByEmail?: string }
         >(`tenants/${tenantId}/invites`, 300, 20, { silentOnStatuses: [403] }).catch(
@@ -1506,14 +1544,22 @@ export class TenantMembershipService {
         ),
       ]);
 
-      for (const u of remoteUsers) {
-        if (u && u.userId) {
-          const checked = await this.enforceEndDateSuspensionIfExpiredAsync(u);
+      const seenUserIds = new Set<string>();
+      for (const { docId, data: u } of remoteUserEntries) {
+        const resolvedUid = docId || u?.userId || u?.id;
+        if (u && resolvedUid) {
+          const checked = await this.enforceEndDateSuspensionIfExpiredAsync({
+            ...u,
+            id: docId || u.id || resolvedUid,
+            tenantId: u.tenantId || tenantId,
+            userId: resolvedUid,
+          });
           PersistentStoreService.setCacheOnly(
             COL_MEMBERSHIPS,
             getMembershipKey(tenantId, checked.userId),
             checked
           );
+          seenUserIds.add(checked.userId);
           const emailKey = (checked.email || checked.userId).toLowerCase().trim();
           byEmail.set(emailKey, {
             ...checked,
@@ -1560,7 +1606,7 @@ export class TenantMembershipService {
       for (const seed of SEED_MEMBERSHIPS) {
         if (seed.tenantId === tenantId) {
           const emailKey = seed.email.toLowerCase().trim();
-          if (!byEmail.has(emailKey)) {
+          if (!byEmail.has(emailKey) && !seenUserIds.has(seed.userId)) {
             byEmail.set(emailKey, {
               ...normalizeMemberProfileFields(seed),
               isPendingInvite: false,
@@ -1582,7 +1628,13 @@ export class TenantMembershipService {
     tenantId: string,
     identifier: string
   ): Promise<TenantMemberListEntry | null> {
-    const decoded = decodeURIComponent(String(identifier || "")).trim();
+    const rawIdentifier = String(identifier || "").trim();
+    let decoded = rawIdentifier;
+    try {
+      decoded = decodeURIComponent(rawIdentifier).trim();
+    } catch {
+      decoded = rawIdentifier;
+    }
     if (!decoded) return null;
     const lowered = decoded.toLowerCase();
     const all = await this.listTenantMembersWithInvitesAsync(tenantId);
@@ -1658,7 +1710,7 @@ export class TenantMembershipService {
     }
 
     if (isSelf) {
-      if (input.role !== target.role) {
+      if (canonicalInputRole !== normalizeUserRole(target.role)) {
         throw new ForbiddenError("Nu vă puteți modifica propriul rol sau nivel de permisiune.");
       }
       if (input.status && input.status !== target.status) {
@@ -1772,7 +1824,7 @@ export class TenantMembershipService {
     }
 
     const privilegeChanged =
-      !isSelf && (nextRole !== target.role || effectiveStatus !== target.status);
+      !isSelf && (nextRole !== normalizeUserRole(target.role) || effectiveStatus !== target.status);
     const nextAuthVersion = privilegeChanged
       ? (target.authVersion ?? 1) + 1
       : (target.authVersion ?? 1);
@@ -1790,13 +1842,47 @@ export class TenantMembershipService {
       endDate: cleanEndDate,
       role: nextRole,
       status: effectiveStatus,
-      permissions: isSelf ? target.permissions : defaultPermissionsForRole(nextRole),
+      permissions:
+        isSelf && Array.isArray(target.permissions) && target.permissions.length > 0
+          ? target.permissions
+          : defaultPermissionsForRole(nextRole),
       authVersion: nextAuthVersion,
       createdAt: target.createdAt || now,
       updatedAt: now,
     });
 
-    const saved = await this.setMembershipAsync(updatedUser);
+    let useSelfProfileMask = false;
+    if (isSelf && isRemote) {
+      const existingRemoteDoc = await PersistentStoreService.remoteGetAtPath<TenantMembershipRecord>(
+        `tenants/${tenantId}/users/${updatedUser.userId}`,
+        { silentOnStatuses: [403, 404] }
+      ).catch(() => null);
+      if (existingRemoteDoc && existingRemoteDoc.tenantId === tenantId) {
+        useSelfProfileMask = true;
+      }
+    }
+
+    const saved = await this.setMembershipAsync(
+      updatedUser,
+      useSelfProfileMask
+        ? {
+            updateMask: [
+              "name",
+              "firstName",
+              "lastName",
+              "phone",
+              "email",
+              "startDate",
+              "endDate",
+              "updatedAt",
+            ],
+          }
+        : undefined
+    );
+    this.invalidateMembershipCache(tenantId, saved.userId);
+    if (actorMembership.userId && actorMembership.userId !== saved.userId) {
+      this.invalidateMembershipCache(tenantId, actorMembership.userId);
+    }
 
     // Keep any matching invite document aligned (best effort)
     if (isRemote && (previousEmail || cleanEmail)) {

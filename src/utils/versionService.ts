@@ -1,195 +1,112 @@
-// Automated Real Estate CRM Versioning System
-// Format: X.Y.ZZZ (e.g. 0.0.001)
-// Rules:
-// - Base reset version: 0.0.001
-// - Third group (Z): numbered from 1 to 1000, zero-padded to 3 digits (e.g. 001, 010, 123).
-// - Each distinct modification or addition in user requests adds points to group 3:
-//   * Small changes: 1 - 10 points
-//   * Medium changes: 10 - 100 points
-//   * Large/massive changes: 100 - 1000 points
-// - Second group (Y): increments by 1 point whenever third group advances by 1% (10 points out of 1000).
-//   When Y reaches 100, Y resets to 0 and first group (X) increments by 1.
-// - Followed by the last update date and time in parentheses: (DD.MM.YYYY, HH:mm).
+// Automated Real Estate CRM Versioning System — Option B (Weighted Semantic 3-Level)
+// Format: X.Y.ZZZ / inputs (DD.MM.YYYY, HH:mm)
+// - X (Major): Official product milestones (bumped via --major)
+// - Y (Minor): New features / modules (bumped via --minor, auto-promoted on multi-file feature additions, or on Z rollover at 1000)
+// - ZZZ (Patch / Modification Points, 000–999): Objective modification score calculated at build time from file & block diffs
+// - aiInputsCount: Total AI Studio modification builds/inputs
+// - builtAt: Exact build timestamp baked into version.json (no localStorage drift)
+
+import versionManifest from "../../version.json";
+
+export type VersionBumpType = "major" | "minor" | "patch" | "input";
+
+export interface VersionHistoryEntry {
+  version: string;
+  aiInputsCount: number;
+  builtAt: string;
+  bumpType: VersionBumpType;
+  pointsAdded: number;
+  filesAdded: number;
+  filesModified: number;
+  filesDeleted: number;
+  linesChanged: number;
+  summary: string;
+}
 
 export interface VersionData {
-  major: number; // Grupul 1
-  minor: number; // Grupul 2 (0 - 99)
-  patch: number; // Grupul 3 (1 - 1000)
-  aiInputsCount: number; // AI inputs count submitted in AI Studio (e.g. 146)
-  lastUpdated: string; // ISO string
-}
-
-export type UpdateComplexity = 'small' | 'medium' | 'large' | number;
-
-const STORAGE_KEY = "brokr_app_version_state_v35";
-export const BASE_AI_INPUTS_COUNT = 171;
-
-// Initial version state updated (+1 prompt to AI Studio inputs count)
-const DEFAULT_VERSION: VersionData = {
-  major: 0,
-  minor: 17,
-  patch: 171,
-  aiInputsCount: BASE_AI_INPUTS_COUNT,
-  lastUpdated: new Date().toISOString()
-};
-
-/**
- * Normalizes version data to ensure all mathematical rules hold:
- * - If patch exceeds 1000, it wraps around from 1 to 1000 and increments minor.
- * - If minor reaches 100, minor resets to 0 and major increments.
- */
-function normalizeVersion(data: VersionData): VersionData {
-  let { major, minor, patch, aiInputsCount, lastUpdated } = data;
-  aiInputsCount = Math.max(BASE_AI_INPUTS_COUNT, Number(aiInputsCount) || BASE_AI_INPUTS_COUNT);
-
-  if (patch > 1000) {
-    const overflow = Math.floor((patch - 1) / 1000);
-    patch = ((patch - 1) % 1000) + 1;
-    minor += overflow * 100;
-  }
-
-  if (minor >= 100) {
-    major += Math.floor(minor / 100);
-    minor = minor % 100;
-  }
-
-  return { major, minor, patch, aiInputsCount, lastUpdated };
-}
-
-export function getCurrentVersion(): {
   major: number;
   minor: number;
   patch: number;
   aiInputsCount: number;
-  versionCode: string; // "0.14.146"
-  dateFormatted: string; // "02.11.2026, 15:30"
-  fullDisplay: string; // "0.14.146 / 146 02.11.2026, 15:30"
-} {
-  let stored: VersionData = DEFAULT_VERSION;
+  lastUpdated: string;
+}
 
-  try {
-    // Clear legacy keys if any
-    const legacyKeys = [
-      "brokr_app_version_state",
-      "brokr_app_version_state_v2",
-      "brokr_app_version_state_v3",
-      "brokr_app_version_state_v9"
-    ];
-    legacyKeys.forEach(k => {
-      if (localStorage.getItem(k)) localStorage.removeItem(k);
-    });
+export interface CurrentVersionInfo {
+  major: number;
+  minor: number;
+  patch: number;
+  aiInputsCount: number;
+  versionCode: string; // e.g. "0.18.001"
+  builtAt: string; // ISO build timestamp
+  dateFormatted: string; // e.g. "04.12.2026, 12:40"
+  fullDisplay: string; // e.g. "0.18.001 / 177 04.12.2026, 12:40"
+  lastChange: VersionHistoryEntry | null;
+  history: VersionHistoryEntry[];
+}
 
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      stored = normalizeVersion(JSON.parse(raw));
-    } else {
-      stored = DEFAULT_VERSION;
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
-    }
-  } catch {
-    stored = DEFAULT_VERSION;
-  }
+export const BASE_AI_INPUTS_COUNT = Number(versionManifest.aiInputsCount) || 177;
 
-  const d = new Date(stored.lastUpdated || Date.now());
+export function formatVersionTimestamp(isoString: string): string {
+  const parsed = Date.parse(isoString);
+  const d = Number.isNaN(parsed) ? new Date() : new Date(parsed);
   const day = String(d.getDate()).padStart(2, "0");
   const month = String(d.getMonth() + 1).padStart(2, "0");
   const year = d.getFullYear();
   const hours = String(d.getHours()).padStart(2, "0");
   const minutes = String(d.getMinutes()).padStart(2, "0");
-  const dateFormatted = `${day}.${month}.${year}, ${hours}:${minutes}`;
+  return `${day}.${month}.${year}, ${hours}:${minutes}`;
+}
 
-  // Third group is zero-padded to 3 digits (e.g. 001, 146)
-  const patchFormatted = String(stored.patch).padStart(3, "0");
-  const versionCode = `${stored.major}.${stored.minor}.${patchFormatted}`;
-  const aiInputsCount = Math.max(BASE_AI_INPUTS_COUNT, stored.aiInputsCount || BASE_AI_INPUTS_COUNT);
+function normalizeHistoryEntries(raw: unknown): VersionHistoryEntry[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === "object"))
+    .map((item) => {
+      const bumpRaw = String(item.bumpType || "patch");
+      const bumpType: VersionBumpType =
+        bumpRaw === "major" || bumpRaw === "minor" || bumpRaw === "input" ? bumpRaw : "patch";
+      return {
+        version: String(item.version || ""),
+        aiInputsCount: Number(item.aiInputsCount) || 0,
+        builtAt: String(item.builtAt || versionManifest.builtAt || ""),
+        bumpType,
+        pointsAdded: Number(item.pointsAdded) || 0,
+        filesAdded: Number(item.filesAdded) || 0,
+        filesModified: Number(item.filesModified) || 0,
+        filesDeleted: Number(item.filesDeleted) || 0,
+        linesChanged: Number(item.linesChanged) || 0,
+        summary: String(item.summary || "Actualizare aplicație"),
+      };
+    });
+}
+
+export function getCurrentVersion(): CurrentVersionInfo {
+  const major = Math.max(0, Number(versionManifest.major) || 0);
+  const minor = Math.max(0, Number(versionManifest.minor) || 0);
+  const patch = Math.max(0, Number(versionManifest.patch) || 0);
+  const aiInputsCount = Math.max(1, Number(versionManifest.aiInputsCount) || BASE_AI_INPUTS_COUNT);
+  const builtAt = String(versionManifest.builtAt || new Date().toISOString());
+
+  const patchFormatted = String(patch).padStart(3, "0");
+  const versionCode = `${major}.${minor}.${patchFormatted}`;
+  const dateFormatted = formatVersionTimestamp(builtAt);
   const fullDisplay = `${versionCode} / ${aiInputsCount} ${dateFormatted}`;
+  const history = normalizeHistoryEntries(versionManifest.history);
 
   return {
-    major: stored.major,
-    minor: stored.minor,
-    patch: stored.patch,
-    aiInputsCount,
-    versionCode,
-    dateFormatted,
-    fullDisplay
-  };
-}
-
-/**
- * Resets version explicitly to 0.0.001
- */
-export function resetVersionToInitial(): ReturnType<typeof getCurrentVersion> {
-  const reset: VersionData = {
-    major: 0,
-    minor: 0,
-    patch: 1,
-    aiInputsCount: BASE_AI_INPUTS_COUNT,
-    lastUpdated: new Date().toISOString()
-  };
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(reset));
-  } catch {}
-  return getCurrentVersion();
-}
-
-/**
- * Registers an update event, calculating points by complexity or direct number:
- * - small: 1-10 points (default: 3)
- * - medium: 10-100 points (default: 25)
- * - large: 100-1000 points (default: 200)
- * - number: exact points added
- */
-export function recordUpdate(complexity: UpdateComplexity = 1): ReturnType<typeof getCurrentVersion> {
-  let step = 1;
-  if (typeof complexity === 'number') {
-    step = Math.max(1, complexity);
-  } else if (complexity === 'small') {
-    step = 5;
-  } else if (complexity === 'medium') {
-    step = 25;
-  } else if (complexity === 'large') {
-    step = 200;
-  }
-
-  let stored = DEFAULT_VERSION;
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) stored = normalizeVersion(JSON.parse(raw));
-  } catch {}
-
-  let patch = stored.patch + step;
-  let minor = stored.minor;
-  let major = stored.major;
-  const aiInputsCount = Math.max(BASE_AI_INPUTS_COUNT, (stored.aiInputsCount || BASE_AI_INPUTS_COUNT)) + 1;
-
-  // Check 1% thresholds (every 10 points in patch = 1% of 1000, so minor increments by 1)
-  const prevPercent = Math.floor(stored.patch / 10);
-  const newPercent = Math.floor(patch / 10);
-  const percentDelta = newPercent - prevPercent;
-  if (percentDelta > 0) {
-    minor += percentDelta;
-  }
-
-  if (patch > 1000) {
-    patch = ((patch - 1) % 1000) + 1;
-  }
-
-  if (minor >= 100) {
-    major += Math.floor(minor / 100);
-    minor = minor % 100;
-  }
-
-  const updated: VersionData = {
     major,
     minor,
     patch,
     aiInputsCount,
-    lastUpdated: new Date().toISOString()
+    versionCode,
+    builtAt,
+    dateFormatted,
+    fullDisplay,
+    lastChange: history[0] || null,
+    history,
   };
+}
 
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-  } catch {}
-
-  return getCurrentVersion();
+export function getVersionHistory(): VersionHistoryEntry[] {
+  return getCurrentVersion().history;
 }

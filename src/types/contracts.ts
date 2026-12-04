@@ -100,6 +100,10 @@ export const CONTRACT_GLOBAL_PLACEHOLDER_FIELDS: ContractPlaceholderFieldDef[] =
   },
 ];
 
+export const CONTRACT_PROPERTY_PLACEHOLDER_KEYS = new Set<string>(
+  CONTRACT_GLOBAL_PLACEHOLDER_FIELDS.map((f) => f.key)
+);
+
 export const CONTRACT_PLACEHOLDER_FIELDS_PF: ContractPlaceholderFieldDef[] = [
   // Informații de bază
   { key: "name", label: "Nume", group: "Date de bază", personTypes: ["fizica"], inputType: "text", placeholder: "ex. Popescu", aliases: ["nume"] },
@@ -224,10 +228,6 @@ export function formatBracketPlaceholder(
 ): string {
   if (isGlobal) {
     return `[${fieldKey}]`;
-  }
-  const def = FIELD_LOOKUP_MAP.get(fieldKey);
-  if (def?.isGlobal) {
-    return `[${def.key}]`;
   }
   return `[${fieldKey}${signerIndex}]`;
 }
@@ -568,11 +568,10 @@ export function parseSingleBracketToken(rawToken: string): ParsedBracketPlacehol
 
   return {
     rawToken,
-    tokenKey: def.isGlobal ? def.key : `${def.key}${signerIndex}`,
+    tokenKey: `${def.key}${signerIndex}`,
     fieldKey: def.key,
     signerIndex,
     isSignature: false,
-    ...(def.isGlobal ? { isGlobal: true } : {}),
     def,
   };
 }
@@ -710,16 +709,16 @@ export function getRequestedDataFieldsForSigner(
   signerIndex: SignerSlotIndex,
   options?: { isCurrentAgent?: boolean }
 ): RequestedSignerField[] {
-  // When Persoana 1 is the current agent, only [semnatura_agent1] is usable for slot 1
-  if (signerIndex === 1 && options?.isCurrentAgent) {
-    return [];
-  }
+  // When Persoana 1 is the current agent, only property data fields (pret_proprietate1, adresa_proprietate1)
+  // are usable as data fields for slot 1 (in addition to [semnatura_agent1])
+  const isCurrentAgentSlot = signerIndex === 1 && Boolean(options?.isCurrentAgent);
   const parsed = parseBracketPlaceholders(blocks);
   const seen = new Set<string>();
   const out: RequestedSignerField[] = [];
   for (const item of parsed) {
     if (item.isSignature || item.isGlobal || !item.def) continue;
     if (item.signerIndex !== signerIndex) continue;
+    if (isCurrentAgentSlot && !CONTRACT_PROPERTY_PLACEHOLDER_KEYS.has(item.fieldKey)) continue;
     if (seen.has(item.tokenKey)) continue;
     seen.add(item.tokenKey);
     out.push({
@@ -742,6 +741,7 @@ export function getRequestedDataFieldsForSigner(
       if (!match[1]) continue;
       const mField = parseMustacheKey(match[1]);
       if (!mField || mField.signerIndex !== signerIndex) continue;
+      if (isCurrentAgentSlot && !CONTRACT_PROPERTY_PLACEHOLDER_KEYS.has(mField.fieldKey)) continue;
       if (seen.has(mField.tokenKey)) continue;
       seen.add(mField.tokenKey);
       out.push({
@@ -900,7 +900,11 @@ export function detectTemplatePersonsConfig(
     signatureFields.find((f) => f.signerIndex === 1)?.label ||
     "";
   const hasSlot1NonSigDataTokens = parsedBracket.some(
-    (p) => !p.isGlobal && !p.isSignature && p.signerIndex === 1
+    (p) =>
+      !p.isGlobal &&
+      !p.isSignature &&
+      p.signerIndex === 1 &&
+      !CONTRACT_PROPERTY_PLACEHOLDER_KEYS.has(p.fieldKey)
   );
   const labelIndicatesAgent =
     !hasSlot1NonSigDataTokens && /\bagent\b/i.test(slot1LabelHint);
@@ -1098,7 +1102,9 @@ export function extractVariablesFromBlocks(
   }
   for (const p of parseBracketPlaceholders(blocks)) {
     if (options?.signer1IsCurrentAgent && !p.isGlobal && p.signerIndex === 1) {
-      if (p.tokenKey !== "semnatura_agent1") continue;
+      if (p.tokenKey !== "semnatura_agent1" && !CONTRACT_PROPERTY_PLACEHOLDER_KEYS.has(p.fieldKey)) {
+        continue;
+      }
     }
     found.add(`[${p.tokenKey}]`);
   }

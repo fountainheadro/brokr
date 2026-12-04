@@ -317,3 +317,19 @@ Când asociezi imaginile pe categorii în JSON, aplică riguros următoarele cri
 - **Download Colectiv**: Buton special plasat pe rândul categoriei dă posibilitatea de a descărca simultan toate imaginile din categoria respectivă (ex. Living, Bucătărie etc.).
 - **Redimensionare**: Imaginile din tabele sunt setate vizual la o dimensiune fixă reprezentând aproximativ **20%** din lățimea tabelului pentru o lectură comodă.
 - **Interactivitate**: La un simplu click pe oricare imagine, aceasta se deschide automat într-un tab nou de browser în formatul ei original.
+
+---
+
+## 🏷️ Versionare Software (Option B — 3 Niveluri + Inputs)
+
+- **Format afișat**: `X.Y.ZZZ / inputs` și data/ora reală de build (`DD.MM.YYYY, HH:mm`), citite exclusiv din `version.json` (fără `localStorage`).
+- **Cele 3 niveluri**:
+  - **`X` (Major)**: lansări majore / milestone-uri de produs (`npm run version:major -- --note "..."`).
+  - **`Y` (Minor / Feature)**: funcționalități sau module noi (`npm run version:minor -- --note "..."`), sau promovare automată când se adaugă ≥ 3 fișiere noi cu ≥ 40 puncte, ori la depășirea `999` în `ZZZ`.
+  - **`ZZZ` (Puncte modificări, `000`–`999`)**: calculat automat și obiectiv la `npm run build` de `scripts/update-version.mjs` pe baza fișierelor și blocurilor de 10 linii modificate față de `.version-snapshot.json`.
+- **REGULĂ OBLIGATORIE — Contor `/ inputs` la FIECARE prompt/input al utilizatorului**:
+  - Contorul `aiInputsCount` reprezintă numărul total de prompt-uri/input-uri de la începutul proiectului și **TREBUIE incrementat cu `+1` la FIECARE input nou al utilizatorului** (exact o singură dată per turn).
+  - **Turn-uri cu modificări de cod**: `npm run build` (sau `node scripts/update-version.mjs --minor --note "..."` înainte de build pentru funcționalități noi, ori `node scripts/update-version.mjs --note "..."`) actualizează automat `X.Y.ZZZ`, crește `aiInputsCount` cu `+1` și actualizează timestamp-ul. Rebuild-urile ulterioare fără modificări din același turn nu dublează contorul.
+  - **Turn-uri fără modificări de cod** (întrebări, explicații, modificări doar în documentație/reguli): rulează obligatoriu `node scripts/update-version.mjs --input --note "Rezumat scurt"` înainte de răspunsul final, astfel încât `aiInputsCount` să crească cu `+1` fără a modifica fals `X.Y.ZZZ`.
+  - **Sincronizare manuală contor istoric** (dacă utilizatorul furnizează un număr exact din istoricul de chat): rulează `npm run version:set-inputs -- <număr>`.
+

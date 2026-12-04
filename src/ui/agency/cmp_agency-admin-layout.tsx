@@ -12,6 +12,7 @@ import {
   ArrowLeft,
   ShieldCheck,
   X,
+  Loader2,
 } from "lucide-react";
 import { toast, Toaster, ToastBar } from "react-hot-toast";
 import { useTenantContext } from "../../core/tenancy/ctx_tenant";
@@ -40,7 +41,7 @@ export const CmpAgencyAdminLayout: React.FC<AgencyAdminLayoutProps> = ({
 }) => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { tenant, tenantContext } = useTenantContext();
+  const { tenant, tenantContext, isLoading: isTenantLoading } = useTenantContext();
 
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(() => {
     try {
@@ -148,6 +149,17 @@ export const CmpAgencyAdminLayout: React.FC<AgencyAdminLayoutProps> = ({
       ],
     },
   ];
+
+  if (isTenantLoading && !tenantContext) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center p-6 font-sans">
+        <div className="inline-flex items-center gap-2 text-xs text-gray-500">
+          <Loader2 size={15} className="animate-spin text-[#BE9662]" />
+          <span>Se încarcă datele agenției...</span>
+        </div>
+      </div>
+    );
+  }
 
   // Block unauthorized roles from viewing restricted Agency Admin pages
   if (!hasCurrentRouteAccess) {

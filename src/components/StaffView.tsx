@@ -28,6 +28,7 @@ import { MolSubmenuTabs } from "../ui/molecules/common/mol_submenu-tabs";
 import { motion, AnimatePresence, type Transition } from "motion/react";
 import toast from "react-hot-toast";
 import { copyTextToClipboard } from "../utils/clipboardUtils";
+import { splitMemberFullName } from "../utils/userProfileSync";
 
 const staffSlideTransition: Transition = {
   type: "tween",
@@ -90,6 +91,14 @@ export const StaffView: React.FC<StaffViewProps> = ({
     };
   }, []);
 
+  useEffect(() => {
+    if (!selectedMember?.id) return;
+    const latest = personal.find((m) => m.id === selectedMember.id);
+    if (latest && latest !== selectedMember) {
+      setSelectedMember(latest);
+    }
+  }, [personal, selectedMember]);
+
   const handleCopy = async (text: string, id: string) => {
     const copiedOk = await copyTextToClipboard(text);
     if (copiedOk) {
@@ -146,16 +155,20 @@ export const StaffView: React.FC<StaffViewProps> = ({
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formName.trim() || !formPhone.trim()) {
-      toast.error("Numele și telefonul sunt obligatorii.");
+    const cleanName = formName.trim();
+    if (!cleanName) {
+      toast.error("Numele este obligatoriu.");
       return;
     }
+    const { firstName, lastName } = splitMemberFullName(cleanName);
 
     setIsSubmitting(true);
     try {
       if (editingMember?.id) {
         await staffService.updateStaffMember(editingMember.id, {
-          name: formName.trim(),
+          name: cleanName,
+          firstName,
+          lastName,
           role: formRole.trim(),
           phone: formPhone.trim(),
           email: formEmail.trim(),
@@ -166,7 +179,9 @@ export const StaffView: React.FC<StaffViewProps> = ({
         toast.success("Datele membrului au fost actualizate!");
       } else {
         await staffService.addStaffMember({
-          name: formName.trim(),
+          name: cleanName,
+          firstName,
+          lastName,
           role: formRole.trim(),
           phone: formPhone.trim(),
           email: formEmail.trim(),
@@ -627,11 +642,10 @@ export const StaffView: React.FC<StaffViewProps> = ({
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-gray-700 font-semibold mb-1">
-                    Telefon *
+                    Telefon
                   </label>
                   <input
                     type="tel"
-                    required
                     value={formPhone}
                     onChange={(e) => setFormPhone(e.target.value)}
                     placeholder="ex: 0722 000 000"

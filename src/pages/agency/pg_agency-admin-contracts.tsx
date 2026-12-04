@@ -992,8 +992,10 @@ export const PgAgencyAdminContracts: React.FC = () => {
 
                 {signer1IsCurrentAgent && (
                   <p className="text-[11px] text-gray-600">
-                    Pentru <strong>Persoana 1 (Agent curent)</strong> este disponibil exclusiv tag-ul{" "}
-                    <code className="font-mono text-[#051D35]">[semnatura_agent1]</code>. La generarea
+                    Pentru <strong>Persoana 1 (Agent curent)</strong> sunt disponibile tag-urile{" "}
+                    <code className="font-mono text-[#051D35]">[semnatura_agent1]</code>,{" "}
+                    <code className="font-mono text-[#051D35]">[pret_proprietate1]</code> și{" "}
+                    <code className="font-mono text-[#051D35]">[adresa_proprietate1]</code>. La generarea
                     contractului se creează automat un link separat de semnare pentru agent.
                   </p>
                 )}

@@ -925,16 +925,30 @@ export class PersistentStoreService {
 
   public static async remoteSetAtPath(
     relativeDocPath: string,
-    data: Record<string, any>
+    data: Record<string, any>,
+    options?: { updateMask?: string[] }
   ): Promise<void> {
     const { token, isUserToken } = await this.resolveFirestoreAuth("remote_set");
     const { projectId, databaseId } = this.getFirebaseTarget();
     const encodedPath = this.encodeDocumentPath(relativeDocPath);
-    const url = `${this.getFirestoreOrigin()}/v1/projects/${encodeURIComponent(projectId)}/databases/${encodeURIComponent(databaseId)}/documents/${encodedPath}`;
+    let url = `${this.getFirestoreOrigin()}/v1/projects/${encodeURIComponent(projectId)}/databases/${encodeURIComponent(databaseId)}/documents/${encodedPath}`;
+    const maskPaths = Array.isArray(options?.updateMask)
+      ? options!.updateMask.filter((fp) => typeof fp === "string" && fp.trim().length > 0)
+      : [];
+    if (maskPaths.length > 0) {
+      const qs = maskPaths
+        .map((fp) => `updateMask.fieldPaths=${encodeURIComponent(fp)}`)
+        .join("&");
+      url = `${url}?${qs}`;
+    }
+    const payloadObj =
+      maskPaths.length > 0
+        ? Object.fromEntries(maskPaths.filter((fp) => fp in data).map((fp) => [fp, data[fp]]))
+        : data;
     try {
       await axios.patch(
         url,
-        { fields: this.encodeDocumentFields(data) },
+        { fields: this.encodeDocumentFields(payloadObj) },
         {
           headers: this.buildFirestoreHeaders(token, isUserToken),
           timeout: 8000,

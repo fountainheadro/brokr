@@ -23,7 +23,7 @@ import {
 } from "../services/leadsService";
 import { Contact } from "../services/contactsService";
 import { StaffMember } from "../services/staffService";
-import { getCurrentVersion } from "../utils/versionService";
+import { VersionFooterBadge } from "./VersionFooterBadge";
 import { useTenantContext } from "../core/tenancy/ctx_tenant";
 import { canAccessCrmSection } from "../core/tenancy/svc_rbac";
 
@@ -223,7 +223,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
     location.pathname !== "/calendar";
   const isContracteActive = activeSubItem === "Contracte" && location.pathname !== "/calendar";
   const isContracteParentSelected = isContracteActive && activeContractSubTab === "Toate";
-  const versionInfo = getCurrentVersion();
 
   const buildEntitySubItems = (
     tx: TransactionSection
@@ -675,28 +674,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Bottom Footer: Automated Version & Update Info */}
       <div className="shrink-0 border-t border-gray-200 bg-gray-50/80 select-none">
-        {!isCollapsed ? (
-          <div className="h-[48px] px-5 flex items-center justify-between gap-2 font-sans">
-            <span className="text-[12px] font-sans font-semibold text-gray-800 tracking-tight shrink-0">
-              {versionInfo.versionCode} / {versionInfo.aiInputsCount}
-            </span>
-            <span className="text-[11px] text-gray-500 font-sans truncate">
-              {versionInfo.dateFormatted}
-            </span>
-          </div>
-        ) : (
-          <div
-            className="h-[48px] px-1 flex flex-col items-center justify-center cursor-default font-sans text-center"
-            title={`${versionInfo.versionCode} / ${versionInfo.aiInputsCount} ${versionInfo.dateFormatted}`}
-          >
-            <span className="text-[10px] font-sans font-semibold text-gray-700 leading-tight">
-              v{versionInfo.major}.{versionInfo.minor}
-            </span>
-            <span className="text-[9px] font-sans text-gray-400 leading-tight mt-1">
-              /{versionInfo.aiInputsCount}
-            </span>
-          </div>
-        )}
+        <VersionFooterBadge isCollapsed={isCollapsed} />
       </div>
     </aside>
   );

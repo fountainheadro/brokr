@@ -1,0 +1,58 @@
+{
+  "scheme": "option-b-weighted-semantic-3level",
+  "major": 0,
+  "minor": 18,
+  "patch": 209,
+  "aiInputsCount": 179,
+  "builtAt": "2026-12-04T11:31:26.995Z",
+  "history": [
+    {
+      "version": "0.18.209",
+      "aiInputsCount": 179,
+      "builtAt": "2026-12-04T11:31:26.995Z",
+      "bumpType": "patch",
+      "pointsAdded": 63,
+      "filesAdded": 0,
+      "filesModified": 4,
+      "filesDeleted": 0,
+      "linesChanged": 2664,
+      "summary": "Alocare câmpuri pret_proprietate și adresa_proprietate pe orice persoană în șabloanele de contract"
+    },
+    {
+      "version": "0.18.146",
+      "aiInputsCount": 178,
+      "builtAt": "2026-12-04T11:09:42.471Z",
+      "bumpType": "patch",
+      "pointsAdded": 135,
+      "filesAdded": 0,
+      "filesModified": 8,
+      "filesDeleted": 0,
+      "linesChanged": 4920,
+      "summary": "Corectare editare și salvare date membri agenție"
+    },
+    {
+      "version": "0.18.011",
+      "aiInputsCount": 177,
+      "builtAt": "2026-12-04T10:51:49.369Z",
+      "bumpType": "patch",
+      "pointsAdded": 10,
+      "filesAdded": 0,
+      "filesModified": 2,
+      "filesDeleted": 0,
+      "linesChanged": 176,
+      "summary": "Contorizare automată a fiecărui input în versionare"
+    },
+    {
+      "version": "0.18.001",
+      "aiInputsCount": 176,
+      "builtAt": "2026-12-04T10:42:56.340Z",
+      "bumpType": "minor",
+      "pointsAdded": 1,
+      "filesAdded": 0,
+      "filesModified": 0,
+      "filesDeleted": 0,
+      "linesChanged": 0,
+      "summary": "Sistem automat de versionare 3-nivel (Major.Feature.Puncte) cu calcul obiectiv la build"
+    }
+  ]
+}
