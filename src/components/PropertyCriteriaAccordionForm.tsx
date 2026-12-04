@@ -144,6 +144,23 @@ export const SISTEM_INCALZIRE_OPTIONS = [
 
 export const METODA_INCALZIRE_OPTIONS = ["Calorifere", "Pardoseală"];
 
+export const SURSA_RACIRE_OPTIONS = [
+  "Fără",
+  "Aer condiționat",
+  "Pompă căldură",
+  "Chiller / Centralizat",
+  "Ventilație cu recuperare",
+];
+
+export const METODA_RACIRE_OPTIONS = [
+  "Split / Aparat perete",
+  "Multisplit",
+  "Tubulatură / Duct",
+  "Ventiloconvectoare",
+  "Pardoseală",
+  "Tavan",
+];
+
 export const LIFT_OPTIONS = ["Da", "Nu"];
 export const RAMPE_DIZABILITATI_OPTIONS = ["Da", "Nu"];
 
@@ -261,6 +278,7 @@ export interface PropertyCriteriaFormState {
   animal: string[];
   profil: string[];
   copii: string;
+  pret: string;
   minBudget: string;
   maxBudget: string;
   tva: string;
@@ -294,6 +312,7 @@ export interface PropertyCriteriaFormState {
   zoneList: string[];
   propertyTitle: string;
   requirements: string;
+  notes: string;
   anConstructieMin: string;
   anConstructieMax: string;
   suprafataUtilaMin: string;
@@ -305,10 +324,12 @@ export interface PropertyCriteriaFormState {
   suprafataTerenMin: string;
   suprafataTerenMax: string;
   frontStradal: string;
-  // Legacy interior fields
+  // Legacy interior & HVAC fields
   stareInterior: string;
   sistemIncalzire: string;
   metodaIncalzire: string;
+  sursaRacire: string;
+  metodaRacire: string;
   // Informații Bloc
   lift: string;
   rampeDizabilitati: string;
@@ -358,15 +379,16 @@ export function createInitialPropertyCriteriaState(): PropertyCriteriaFormState 
     animal: [],
     profil: [],
     copii: "",
+    pret: "",
     minBudget: "",
     maxBudget: "",
     tva: "",
     comision: "",
     contractDurata: "12 luni",
-    avans: "1 luna",
-    garantie: "1 luna",
+    avans: "",
+    garantie: "",
     situatieJuridica: "Fara probleme",
-    disponibilitate: "Imediată",
+    disponibilitate: "",
     modalitateAchizitie: "",
     tipAchizitieAcceptat: [],
     buildingType: "Apartament",
@@ -390,6 +412,7 @@ export function createInitialPropertyCriteriaState(): PropertyCriteriaFormState 
     zoneList: [],
     propertyTitle: "",
     requirements: "",
+    notes: "",
     anConstructieMin: "",
     anConstructieMax: "",
     suprafataUtilaMin: "",
@@ -404,6 +427,8 @@ export function createInitialPropertyCriteriaState(): PropertyCriteriaFormState 
     stareInterior: "",
     sistemIncalzire: "",
     metodaIncalzire: "",
+    sursaRacire: "",
+    metodaRacire: "",
     lift: "",
     rampeDizabilitati: "",
     gradina: "",
@@ -780,6 +805,10 @@ interface PropertyCriteriaAccordionFormProps {
   properties?: Lead[];
   disabled?: boolean;
   firstInputRef?: React.RefObject<HTMLInputElement | null>;
+  hideInteresati?: boolean;
+  hidePropuse?: boolean;
+  hidePersonAdvanced?: boolean;
+  showAdditionalSections?: boolean;
 }
 
 type AccordionKey =
@@ -788,9 +817,12 @@ type AccordionKey =
   | "pjAvansat"
   | "reprezentant"
   | "agent"
+  | "pretConditii"
   | "interesati"
   | "propuse"
+  | "alteInformatii"
   | "imobil"
+  | "imobilAvansat"
   | "bloc"
   | "imprejurimi"
   | "transport";
@@ -805,8 +837,27 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
   properties = [],
   disabled = false,
   firstInputRef,
+  hideInteresati = false,
+  hidePropuse = false,
+  hidePersonAdvanced = false,
+  showAdditionalSections = true,
 }) => {
   const [openAccordion, setOpenAccordion] = useState<AccordionKey>("persoana");
+  const [openLeadSections, setOpenLeadSections] = useState<Record<string, boolean>>({
+    persoana: true,
+    agent: true,
+    pretConditii: true,
+    alteInformatii: true,
+  });
+  const isSectionOpen = (key: AccordionKey): boolean =>
+    mode === "property" ? openAccordion === key : Boolean(openLeadSections[key]);
+  const toggleSection = (key: AccordionKey) => {
+    if (mode === "property") {
+      setOpenAccordion(key);
+    } else {
+      setOpenLeadSections((prev) => ({ ...prev, [key]: !prev[key] }));
+    }
+  };
   const [openMultiDropdown, setOpenMultiDropdown] = useState<
     "rooms" | "baths" | "floors" | null
   >(null);
@@ -1104,14 +1155,8 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
       .map((s) => s.trim())
       .filter(Boolean);
 
-  return (
-    <div className="space-y-3">
-      {/* 1. Informații Vânzător / Proprietar / Chiriaș / Cumpărător */}
-      <AccordionSection
-        title={personAccordionTitle}
-        isOpen={openAccordion === "persoana"}
-        onToggle={() => setOpenAccordion("persoana")}
-      >
+  const renderPersonCardContent = () => (
+    <>
         <div className="grid grid-cols-2 gap-1 bg-gray-100 p-1 rounded-lg">
           <button
             type="button"
@@ -1244,15 +1289,29 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
             phoneWarning={renderManualPhoneWarning(state.manualContact.phone)}
           />
         )}
+    </>
+  );
+
+  const shouldShowAdditional = isPropertyMode || showAdditionalSections;
+
+  return (
+    <div className="space-y-3">
+      {/* 1. Informații Vânzător / Proprietar / Chiriaș / Cumpărător */}
+      <AccordionSection
+        title={personAccordionTitle}
+        isOpen={isSectionOpen("persoana")}
+        onToggle={() => toggleSection("persoana")}
+      >
+        {renderPersonCardContent()}
       </AccordionSection>
 
-      {/* 1b. Acordeoane PJ (Informații PJ avansate + Informații reprezentant) — atât la Lead cât și la Proprietate */}
-      {state.manualContactMode && state.manualContact.personType === "juridica" && (
+      {/* 1b. Acordeoane PJ (Informații PJ avansate + Informații reprezentant) */}
+      {!hidePersonAdvanced && state.manualContactMode && state.manualContact.personType === "juridica" && (
         <>
           <AccordionSection
             title="Informații PJ avansate"
-            isOpen={openAccordion === "pjAvansat"}
-            onToggle={() => setOpenAccordion("pjAvansat")}
+            isOpen={isSectionOpen("pjAvansat")}
+            onToggle={() => toggleSection("pjAvansat")}
           >
             <ManualContactPJAdvancedFields
               data={state.manualContact}
@@ -1263,8 +1322,8 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
 
           <AccordionSection
             title="Informații reprezentant"
-            isOpen={openAccordion === "reprezentant"}
-            onToggle={() => setOpenAccordion("reprezentant")}
+            isOpen={isSectionOpen("reprezentant")}
+            onToggle={() => toggleSection("reprezentant")}
           >
             <ManualContactRepresentativesFields
               data={state.manualContact}
@@ -1276,13 +1335,14 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
       )}
 
       {/* 1c. Informații Vânzător / Proprietar avansate (PF, doar la Adaugă Proprietate în introducere manuală) */}
-      {state.manualContactMode &&
+      {!hidePersonAdvanced &&
+        state.manualContactMode &&
         isPropertyMode &&
         state.manualContact.personType === "fizica" && (
           <AccordionSection
             title={personAdvancedAccordionTitle}
-            isOpen={openAccordion === "persoanaAvansat"}
-            onToggle={() => setOpenAccordion("persoanaAvansat")}
+            isOpen={isSectionOpen("persoanaAvansat")}
+            onToggle={() => toggleSection("persoanaAvansat")}
           >
             {(() => {
               const manualOwners =
@@ -1331,8 +1391,8 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
       {/* 2. Agent */}
       <AccordionSection
         title="Agent"
-        isOpen={openAccordion === "agent"}
-        onToggle={() => setOpenAccordion("agent")}
+        isOpen={isSectionOpen("agent")}
+        onToggle={() => toggleSection("agent")}
       >
         <StaffSingleSelectPicker
           label="ID și nume agent"
@@ -1343,61 +1403,169 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
         />
       </AccordionSection>
 
+      {/* 2b. Preț și condiții (Lead / Cerere mode) */}
+      {!isPropertyMode && (
+        <AccordionSection
+          title="Preț și condiții"
+          isOpen={isSectionOpen("pretConditii")}
+          onToggle={() => toggleSection("pretConditii")}
+        >
+          {/* Row 1: Preț | Disponibilitate */}
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                Preț
+              </label>
+              <input
+                type="text"
+                value={state.pret}
+                onChange={(e) => setField("pret", e.target.value)}
+                placeholder={isChirias ? "ex. 600 € / lună" : "ex. 120.000 €"}
+                className={inputClass}
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                Disponibilitate
+              </label>
+              <input
+                type="text"
+                value={state.disponibilitate}
+                onChange={(e) => setField("disponibilitate", e.target.value)}
+                placeholder="ex. Imediată"
+                className={inputClass}
+              />
+            </div>
+          </div>
+
+          {/* Row 2: Avans | Garanție */}
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                Avans
+              </label>
+              <input
+                type="text"
+                value={state.avans}
+                onChange={(e) => setField("avans", e.target.value)}
+                placeholder={isChirias ? "ex. 1 lună" : "ex. 15%"}
+                className={inputClass}
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                Garanție
+              </label>
+              <input
+                type="text"
+                value={state.garantie}
+                onChange={(e) => setField("garantie", e.target.value)}
+                placeholder={isChirias ? "ex. 1 lună" : "ex. 5.000 €"}
+                className={inputClass}
+              />
+            </div>
+          </div>
+
+          {/* Row 3: Comision */}
+          <div>
+            <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+              Comision
+            </label>
+            <input
+              type="text"
+              value={state.comision}
+              onChange={(e) => setField("comision", e.target.value)}
+              placeholder={isChirias ? "ex. 50% + TVA" : "ex. 2% + TVA"}
+              className={inputClass}
+            />
+          </div>
+        </AccordionSection>
+      )}
+
       {/* 3. Interesați (Property) / Interesat de (Lead) */}
-      <AccordionSection
-        title={isPropertyMode ? "Interesați" : "Interesat de"}
-        isOpen={openAccordion === "interesati"}
-        onToggle={() => setOpenAccordion("interesati")}
-      >
-        {isPropertyMode ? (
-          <ContactTagsPicker
-            label="ID Contacte"
-            contacts={contacts}
-            selected={state.interesatiContacts}
-            onChange={(next) => setField("interesatiContacts", next)}
-            disabled={disabled}
-          />
-        ) : (
-          <PropertyTagsPicker
-            label="ID Proprietate"
-            properties={properties}
-            selected={state.interesatDeProperties}
-            onChange={(next) => setField("interesatDeProperties", next)}
-            disabled={disabled}
-          />
-        )}
-      </AccordionSection>
+      {!hideInteresati && (
+        <AccordionSection
+          title={isPropertyMode ? "Interesați" : "Interesat de"}
+          isOpen={isSectionOpen("interesati")}
+          onToggle={() => toggleSection("interesati")}
+        >
+          {isPropertyMode ? (
+            <ContactTagsPicker
+              label="ID Contacte"
+              contacts={contacts}
+              selected={state.interesatiContacts}
+              onChange={(next) => setField("interesatiContacts", next)}
+              disabled={disabled}
+            />
+          ) : (
+            <PropertyTagsPicker
+              label="ID Proprietate"
+              properties={properties}
+              selected={state.interesatDeProperties}
+              onChange={(next) => setField("interesatDeProperties", next)}
+              disabled={disabled}
+            />
+          )}
+        </AccordionSection>
+      )}
 
       {/* 4. Propuse */}
-      <AccordionSection
-        title="Propuse"
-        isOpen={openAccordion === "propuse"}
-        onToggle={() => setOpenAccordion("propuse")}
-      >
-        {isPropertyMode ? (
-          <ContactTagsPicker
-            label="ID Contacte"
-            contacts={contacts}
-            selected={state.propuseContacts}
-            onChange={(next) => setField("propuseContacts", next)}
-            disabled={disabled}
-          />
-        ) : (
-          <PropertyTagsPicker
-            label="ID Proprietate"
-            properties={properties}
-            selected={state.propuseProperties}
-            onChange={(next) => setField("propuseProperties", next)}
-            disabled={disabled}
-          />
-        )}
-      </AccordionSection>
+      {!hidePropuse && (
+        <AccordionSection
+          title="Propuse"
+          isOpen={isSectionOpen("propuse")}
+          onToggle={() => toggleSection("propuse")}
+        >
+          {isPropertyMode ? (
+            <ContactTagsPicker
+              label="ID Contacte"
+              contacts={contacts}
+              selected={state.propuseContacts}
+              onChange={(next) => setField("propuseContacts", next)}
+              disabled={disabled}
+            />
+          ) : (
+            <PropertyTagsPicker
+              label="ID Proprietate"
+              properties={properties}
+              selected={state.propuseProperties}
+              onChange={(next) => setField("propuseProperties", next)}
+              disabled={disabled}
+            />
+          )}
+        </AccordionSection>
+      )}
 
-      {/* 5. Informații Apartament (merged with min/max construction year & surfaces below dashed divider) */}
+      {/* 4b. Alte informații (Lead / Cerere mode) */}
+      {!isPropertyMode && (
+        <AccordionSection
+          title="Alte informații"
+          isOpen={isSectionOpen("alteInformatii")}
+          onToggle={() => toggleSection("alteInformatii")}
+        >
+          <div>
+            <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+              Note
+            </label>
+            <textarea
+              rows={3}
+              value={state.notes}
+              onChange={(e) => setField("notes", e.target.value)}
+              placeholder="Note și observații suplimentare..."
+              className="w-full px-2.5 py-2 text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-[#BE9662] focus:ring-1 focus:ring-[#BE9662] bg-white resize-y disabled:opacity-60"
+            />
+          </div>
+        </AccordionSection>
+      )}
+
+      {/* 5. Informații Apartament */}
+      {shouldShowAdditional && (
       <AccordionSection
         title={propertyAccordionTitle}
-        isOpen={openAccordion === "imobil"}
-        onToggle={() => setOpenAccordion("imobil")}
+        isOpen={isSectionOpen("imobil")}
+        onToggle={() => toggleSection("imobil")}
       >
         {/* Row 1: Categorie | Compartimentare */}
         <div className="grid grid-cols-2 gap-3">
@@ -1627,111 +1795,293 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
           disabled={disabled}
         />
 
-        {/* Horizontal dashed divider */}
-        <DashedAccordionDivider className="-mx-3.5 w-[calc(100%+1.75rem)] my-1" />
+        {isPropertyMode && (
+          <>
+            {/* Horizontal dashed divider */}
+            <DashedAccordionDivider className="-mx-3.5 w-[calc(100%+1.75rem)] my-1" />
 
-        {/* Row 7: Anul construcției minim | Anul construcției maxim */}
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-              Anul construcției minim
-            </label>
-            <input
-              type="number"
-              min={1900}
-              max={2035}
-              value={state.anConstructieMin}
-              onChange={(e) => setField("anConstructieMin", e.target.value)}
-              placeholder="ex. 2005"
-              className={inputClass}
-            />
-          </div>
+            {/* Row 7: Anul construcției minim | Anul construcției maxim */}
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                  Anul construcției minim
+                </label>
+                <input
+                  type="number"
+                  min={1900}
+                  max={2035}
+                  value={state.anConstructieMin}
+                  onChange={(e) => setField("anConstructieMin", e.target.value)}
+                  placeholder="ex. 2005"
+                  className={inputClass}
+                />
+              </div>
 
-          <div>
-            <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-              Anul construcției maxim
-            </label>
-            <input
-              type="number"
-              min={1900}
-              max={2035}
-              value={state.anConstructieMax}
-              onChange={(e) => setField("anConstructieMax", e.target.value)}
-              placeholder="ex. 2025"
-              className={inputClass}
-            />
-          </div>
-        </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                  Anul construcției maxim
+                </label>
+                <input
+                  type="number"
+                  min={1900}
+                  max={2035}
+                  value={state.anConstructieMax}
+                  onChange={(e) => setField("anConstructieMax", e.target.value)}
+                  placeholder="ex. 2025"
+                  className={inputClass}
+                />
+              </div>
+            </div>
 
-        {/* Row 8: Suprafață utilă minimă (mp) | Suprafață utilă maximă (mp) */}
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-              Suprafață utilă minimă (mp)
-            </label>
-            <input
-              type="number"
-              min={0}
-              value={state.suprafataUtilaMin}
-              onChange={(e) => setField("suprafataUtilaMin", e.target.value)}
-              placeholder="ex. 50"
-              className={inputClass}
-            />
-          </div>
+            {/* Row 8: Suprafață utilă minimă (mp) | Suprafață utilă maximă (mp) */}
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                  Suprafață utilă minimă (mp)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  value={state.suprafataUtilaMin}
+                  onChange={(e) => setField("suprafataUtilaMin", e.target.value)}
+                  placeholder="ex. 50"
+                  className={inputClass}
+                />
+              </div>
 
-          <div>
-            <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-              Suprafață utilă maximă (mp)
-            </label>
-            <input
-              type="number"
-              min={0}
-              value={state.suprafataUtilaMax}
-              onChange={(e) => setField("suprafataUtilaMax", e.target.value)}
-              placeholder="ex. 90"
-              className={inputClass}
-            />
-          </div>
-        </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                  Suprafață utilă maximă (mp)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  value={state.suprafataUtilaMax}
+                  onChange={(e) => setField("suprafataUtilaMax", e.target.value)}
+                  placeholder="ex. 90"
+                  className={inputClass}
+                />
+              </div>
+            </div>
 
-        {/* Row 9: Suprafață construită minimă (mp) | Suprafață construită maximă (mp) */}
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-              Suprafață construită minimă (mp)
-            </label>
-            <input
-              type="number"
-              min={0}
-              value={state.suprafataConstruitaMin}
-              onChange={(e) => setField("suprafataConstruitaMin", e.target.value)}
-              placeholder="ex. 60"
-              className={inputClass}
-            />
-          </div>
+            {/* Row 9: Suprafață construită minimă (mp) | Suprafață construită maximă (mp) */}
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                  Suprafață construită minimă (mp)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  value={state.suprafataConstruitaMin}
+                  onChange={(e) => setField("suprafataConstruitaMin", e.target.value)}
+                  placeholder="ex. 60"
+                  className={inputClass}
+                />
+              </div>
 
-          <div>
-            <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-              Suprafață construită maximă (mp)
-            </label>
-            <input
-              type="number"
-              min={0}
-              value={state.suprafataConstruitaMax}
-              onChange={(e) => setField("suprafataConstruitaMax", e.target.value)}
-              placeholder="ex. 110"
-              className={inputClass}
-            />
-          </div>
-        </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                  Suprafață construită maximă (mp)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  value={state.suprafataConstruitaMax}
+                  onChange={(e) => setField("suprafataConstruitaMax", e.target.value)}
+                  placeholder="ex. 110"
+                  className={inputClass}
+                />
+              </div>
+            </div>
+          </>
+        )}
       </AccordionSection>
+      )}
+
+      {/* 5b. Informații Apartament Avansate (Lead / Cerere mode when additional sections visible) */}
+      {!isPropertyMode && shouldShowAdditional && (
+        <AccordionSection
+          title="Informații Apartament Avansate"
+          isOpen={isSectionOpen("imobilAvansat")}
+          onToggle={() => toggleSection("imobilAvansat")}
+        >
+          {/* Row 1: Suprafață utilă minimă (mp) | Suprafață utilă maximă (mp) */}
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                Suprafață utilă minimă (mp)
+              </label>
+              <input
+                type="number"
+                min={0}
+                value={state.suprafataUtilaMin}
+                onChange={(e) => setField("suprafataUtilaMin", e.target.value)}
+                placeholder="ex. 50"
+                className={inputClass}
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                Suprafață utilă maximă (mp)
+              </label>
+              <input
+                type="number"
+                min={0}
+                value={state.suprafataUtilaMax}
+                onChange={(e) => setField("suprafataUtilaMax", e.target.value)}
+                placeholder="ex. 90"
+                className={inputClass}
+              />
+            </div>
+          </div>
+
+          {/* Row 2: Suprafață construită minimă (mp) | Suprafață construită maximă (mp) */}
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                Suprafață construită minimă (mp)
+              </label>
+              <input
+                type="number"
+                min={0}
+                value={state.suprafataConstruitaMin}
+                onChange={(e) => setField("suprafataConstruitaMin", e.target.value)}
+                placeholder="ex. 60"
+                className={inputClass}
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                Suprafață construită maximă (mp)
+              </label>
+              <input
+                type="number"
+                min={0}
+                value={state.suprafataConstruitaMax}
+                onChange={(e) => setField("suprafataConstruitaMax", e.target.value)}
+                placeholder="ex. 110"
+                className={inputClass}
+              />
+            </div>
+          </div>
+
+          {/* Row 3: Sursă încălzire | Metodă încălzire */}
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                Sursă încălzire
+              </label>
+              <select
+                value={state.sistemIncalzire}
+                onChange={(e) => setField("sistemIncalzire", e.target.value)}
+                className={selectClass}
+              >
+                <option value="">Selectează...</option>
+                {SISTEM_INCALZIRE_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt}>{opt}</option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                Metodă încălzire
+              </label>
+              <select
+                value={state.metodaIncalzire}
+                onChange={(e) => setField("metodaIncalzire", e.target.value)}
+                className={selectClass}
+              >
+                <option value="">Selectează...</option>
+                {METODA_INCALZIRE_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt}>{opt}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {/* Row 4: Sursă răcire | Metodă răcire */}
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                Sursă răcire
+              </label>
+              <select
+                value={state.sursaRacire}
+                onChange={(e) => setField("sursaRacire", e.target.value)}
+                className={selectClass}
+              >
+                <option value="">Selectează...</option>
+                {SURSA_RACIRE_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt}>{opt}</option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                Metodă răcire
+              </label>
+              <select
+                value={state.metodaRacire}
+                onChange={(e) => setField("metodaRacire", e.target.value)}
+                className={selectClass}
+              >
+                <option value="">Selectează...</option>
+                {METODA_RACIRE_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt}>{opt}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </AccordionSection>
+      )}
 
       {/* 6. Informații Bloc */}
+      {shouldShowAdditional && (
       <AccordionSection
         title="Informații Bloc"
-        isOpen={openAccordion === "bloc"}
-        onToggle={() => setOpenAccordion("bloc")}
+        isOpen={isSectionOpen("bloc")}
+        onToggle={() => toggleSection("bloc")}
       >
+        {/* Row 0 (Lead / Cerere): Anul construcției minim | Anul construcției maxim */}
+        {!isPropertyMode && (
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                Anul construcției minim
+              </label>
+              <input
+                type="number"
+                min={1900}
+                max={2035}
+                value={state.anConstructieMin}
+                onChange={(e) => setField("anConstructieMin", e.target.value)}
+                placeholder="ex. 2005"
+                className={inputClass}
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                Anul construcției maxim
+              </label>
+              <input
+                type="number"
+                min={1900}
+                max={2035}
+                value={state.anConstructieMax}
+                onChange={(e) => setField("anConstructieMax", e.target.value)}
+                placeholder="ex. 2025"
+                className={inputClass}
+              />
+            </div>
+          </div>
+        )}
+
         {/* Row 1: Lift | Rampe persoane dizabilități */}
         <div className="grid grid-cols-2 gap-3">
           <div>
@@ -1834,12 +2184,14 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
           />
         </div>
       </AccordionSection>
+      )}
 
       {/* 7. Informații Împrejurimi */}
+      {shouldShowAdditional && (
       <AccordionSection
         title="Informații Împrejurimi"
-        isOpen={openAccordion === "imprejurimi"}
-        onToggle={() => setOpenAccordion("imprejurimi")}
+        isOpen={isSectionOpen("imprejurimi")}
+        onToggle={() => toggleSection("imprejurimi")}
       >
         {!cityProfile ? (
           <div className="flex items-center gap-2 px-2.5 py-2 rounded-md bg-amber-50 border border-amber-200 text-[11px] text-amber-800">
@@ -1947,12 +2299,14 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
           disabled={disabled || !cityProfile}
         />
       </AccordionSection>
+      )}
 
       {/* 8. Informații Transport */}
+      {shouldShowAdditional && (
       <AccordionSection
         title="Informații Transport"
-        isOpen={openAccordion === "transport"}
-        onToggle={() => setOpenAccordion("transport")}
+        isOpen={isSectionOpen("transport")}
+        onToggle={() => toggleSection("transport")}
       >
         {!cityProfile ? (
           <div className="flex items-center gap-2 px-2.5 py-2 rounded-md bg-amber-50 border border-amber-200 text-[11px] text-amber-800">
@@ -2036,6 +2390,7 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
           />
         </div>
       </AccordionSection>
+      )}
     </div>
   );
 };
@@ -2074,18 +2429,21 @@ export function buildLeadPayloadFromCriteria(params: {
     ? mapComercialSubcategoryToCanonical(state.comercialCategorie)
     : state.buildingType;
 
+  const rawPret = state.pret.trim();
   const rawMinB = state.minBudget.trim();
   const rawMaxB = state.maxBudget.trim();
   const displayBudget =
-    rawMinB && rawMaxB
-      ? `${rawMinB} - ${rawMaxB} €`
-      : rawMaxB
-        ? `${rawMaxB} €`
-        : rawMinB
-          ? `${rawMinB} €`
-          : "La cerere";
+    rawPret
+      ? rawPret
+      : rawMinB && rawMaxB
+        ? `${rawMinB} - ${rawMaxB} €`
+        : rawMaxB
+          ? `${rawMaxB} €`
+          : rawMinB
+            ? `${rawMinB} €`
+            : "La cerere";
 
-  const numericPrice = parseFloat((rawMaxB || rawMinB).replace(/[^\d.]/g, ""));
+  const numericPrice = parseFloat((rawPret || rawMaxB || rawMinB).replace(/[^\d.]/g, ""));
   const realZoneStr = state.zoneList.join(", ");
   const zoneStr = realZoneStr || "Nespecificat";
   const roomsStr = state.selectedRooms.join(", ");
@@ -2173,8 +2531,13 @@ export function buildLeadPayloadFromCriteria(params: {
 
   const criteriiFormular = {
     buildingType: state.buildingType,
+    pret: rawPret,
     minBudget: rawMinB,
     maxBudget: rawMaxB,
+    disponibilitate: state.disponibilitate.trim(),
+    avans: state.avans.trim(),
+    garantie: state.garantie.trim(),
+    comision: state.comision.trim(),
     modalitateAchizitie: state.modalitateAchizitie,
     cetatenie: state.cetatenie.join(", "),
     animal: state.animal.join(", "),
@@ -2197,6 +2560,7 @@ export function buildLeadPayloadFromCriteria(params: {
     zoneList: [...state.zoneList],
     propertyTitle: state.propertyTitle.trim(),
     requirements: state.requirements.trim(),
+    notes: state.notes.trim(),
     anConstructieMin: anMin,
     anConstructieMax: anMax,
     suprafataUtilaMin: utilaMin,
@@ -2211,6 +2575,8 @@ export function buildLeadPayloadFromCriteria(params: {
     stareInterior: state.stareInterior,
     sistemIncalzire: state.sistemIncalzire,
     metodaIncalzire: state.metodaIncalzire,
+    sursaRacire: state.sursaRacire,
+    metodaRacire: state.metodaRacire,
     lift: state.lift,
     rampeDizabilitati: state.rampeDizabilitati,
     gradina: state.gradina,
@@ -2385,10 +2751,16 @@ export function buildLeadPayloadFromCriteria(params: {
     ...(utilaMax ? { suprafataUtilaMax: utilaMax } : {}),
     ...(constrMin ? { suprafataConstruitaMin: constrMin } : {}),
     ...(constrMax ? { suprafataConstruitaMax: constrMax } : {}),
+    ...(state.sistemIncalzire ? { sursaIncalzire: state.sistemIncalzire } : {}),
+    ...(state.metodaIncalzire ? { modIncalzire: state.metodaIncalzire } : {}),
     ...(state.lift ? { lift: state.lift } : {}),
     ...(state.rampeDizabilitati ? { rampeDizabilitati: state.rampeDizabilitati } : {}),
     criteriiFormular,
-    notes: noteParts.length > 0 ? `${isProperty ? "Detalii proprietate: " : "Cerințe lead: "}${noteParts.join(" | ")}` : "",
+    notes: isProperty
+      ? noteParts.length > 0
+        ? `Detalii proprietate: ${noteParts.join(" | ")}`
+        : ""
+      : state.notes.trim(),
     extractedData: {
       originalTitle: title,
       originalDescription: state.requirements.trim(),

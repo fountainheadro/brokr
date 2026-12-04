@@ -26,6 +26,8 @@ export interface ShareUrlOptions {
 interface ShareDomainContextState {
   rootDomain: string | null;
   agencySubdomain: string | null;
+  customDomain: string | null;
+  isPreviewMode: boolean;
 }
 
 const RESERVED_NON_AGENCY_SUBDOMAINS = new Set(["www", "app", "admin", "api", "cdn", "static"]);
@@ -68,6 +70,8 @@ const PROPERTY_STATUSES = new Set([
 const shareDomainContext: ShareDomainContextState = {
   rootDomain: null,
   agencySubdomain: null,
+  customDomain: null,
+  isPreviewMode: false,
 };
 
 function sanitizeDomainPart(value?: string | null): string | null {
@@ -101,6 +105,8 @@ function sanitizeSubdomain(value?: string | null): string | null {
 export function setShareDomainContext(ctx: {
   rootDomain?: string | null;
   agencySubdomain?: string | null;
+  customDomain?: string | null;
+  isPreviewMode?: boolean;
 }): void {
   if (ctx.rootDomain !== undefined) {
     shareDomainContext.rootDomain = sanitizeDomainPart(ctx.rootDomain);
@@ -108,6 +114,40 @@ export function setShareDomainContext(ctx: {
   if (ctx.agencySubdomain !== undefined) {
     shareDomainContext.agencySubdomain = sanitizeSubdomain(ctx.agencySubdomain);
   }
+  if (ctx.customDomain !== undefined) {
+    shareDomainContext.customDomain = sanitizeDomainPart(ctx.customDomain);
+  }
+  if (ctx.isPreviewMode !== undefined) {
+    shareDomainContext.isPreviewMode = Boolean(ctx.isPreviewMode);
+  }
+}
+
+/**
+ * Returns the active browser hostname when the user is on a live CRM domain
+ * (e.g. "app.highline.ro", "brokr-42038.web.app", "zenith.highline.ro", or an agency custom domain),
+ * excluding localhost, ephemeral Cloud Run/dev preview hosts, admin portals, and the bare presentation root domain.
+ */
+function getActiveLiveCrmHost(rootDomain: string): string | null {
+  if (typeof window === "undefined" || !window.location?.hostname) {
+    return null;
+  }
+  const host = sanitizeDomainPart(window.location.hostname);
+  if (!host) return null;
+  if (
+    host === "localhost" ||
+    host === "127.0.0.1" ||
+    host === "::1" ||
+    host.endsWith(".local") ||
+    host.endsWith(".run.app") ||
+    /^\d{1,3}(\.\d{1,3}){3}$/.test(host) ||
+    host.includes(":")
+  ) {
+    return null;
+  }
+  if (host === rootDomain || host === `www.${rootDomain}` || host === `admin.${rootDomain}` || host.startsWith("admin.")) {
+    return null;
+  }
+  return host;
 }
 
 /**
@@ -254,9 +294,10 @@ export function resolveShareCode(
 
 /**
  * Builds the canonical external public share URL:
- * - Global pool properties (`2026-11-14-13454`): `https://<mainDomain>/share/2026-11-14-13454`
- * - Agency properties (`Disponibile`, `Prospectare`, `Portofoliu` — `P1234` or `L23`) & agency leads:
- *   `https://<agencySubdomain>.<mainDomain>/share/<codeId>`
+ * - Always uses the active live CRM domain when browsing on a valid production host
+ *   (e.g. `app.highline.ro`, `<agency>.highline.ro`, agency custom domain, or `brokr-42038.web.app`)
+ *   so external links always match a valid HTTPS certificate and never point to the presentation root site.
+ * - Falls back to `app.<rootDomain>` for the default agency / global pool leads, or `<agencySubdomain>.<rootDomain>`.
  */
 export function getPublicShareUrl(
   target: string | ShareTargetInput | null | undefined,
@@ -265,11 +306,34 @@ export function getPublicShareUrl(
   const code = resolveShareCode(target);
   const encodedCode = code ? encodeURIComponent(code) : "";
   const rootDomain = getMainCrmDomain(options?.rootDomain);
+  const liveHost = getActiveLiveCrmHost(rootDomain);
 
   if (isUnprocessedPublicLead(target, options?.entityKind)) {
-    return `https://${rootDomain}/share/${encodedCode}`;
+    const publicAppHost =
+      liveHost &&
+      (liveHost === `app.${rootDomain}` ||
+        liveHost.endsWith(".web.app") ||
+        liveHost.endsWith(".firebaseapp.com"))
+        ? liveHost
+        : `app.${rootDomain}`;
+    return `https://${publicAppHost}/share/${encodedCode}`;
+  }
+
+  // When logged into a real live CRM host (and not previewing a different agency from Super Admin),
+  // share on the exact active host so SSL certificates and branding always match.
+  if (liveHost && !shareDomainContext.isPreviewMode) {
+    return `https://${liveHost}/share/${encodedCode}`;
+  }
+
+  if (
+    shareDomainContext.customDomain &&
+    shareDomainContext.customDomain !== `agency.${rootDomain}` &&
+    !shareDomainContext.isPreviewMode
+  ) {
+    return `https://${shareDomainContext.customDomain}/share/${encodedCode}`;
   }
 
   const agencySubdomain = getCurrentAgencySubdomain(options?.agencySubdomain, rootDomain);
-  return `https://${agencySubdomain}.${rootDomain}/share/${encodedCode}`;
+  const resolvedSubdomain = agencySubdomain === "agency" ? "app" : agencySubdomain;
+  return `https://${resolvedSubdomain}.${rootDomain}/share/${encodedCode}`;
 }

@@ -259,7 +259,7 @@ export const Header: React.FC<HeaderProps> = ({
 
     // 1b. Cereri (Închiriere / Vânzare)
     const cereriList = allLeads.filter(l => {
-      if (!isCerereRecord(l)) return false;
+      if (!isCerereRecord(l) || getLeadRole(l) === "Proprietar") return false;
 
       const titleMatch = (l.title || "").toLowerCase().includes(q);
       const zoneMatch = (l.zone || "").toLowerCase().includes(q);
@@ -800,7 +800,6 @@ export const Header: React.FC<HeaderProps> = ({
                             </div>
                             <span className="text-[10px] font-normal px-2 py-1 rounded border border-emerald-200 bg-emerald-50 text-emerald-700 shrink-0">
                               {getRecordTransactionSection(cerere) === "Inchiriere" ? "Închirieri" : "Vânzări"}
-                              {getLeadRole(cerere) === "Proprietar" ? " · Proprietar" : ""}
                             </span>
                           </div>
                         ))}

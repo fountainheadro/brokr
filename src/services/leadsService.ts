@@ -68,7 +68,7 @@ export type PropertyStage =
 export type TransactionSection = 'Inchiriere' | 'Vanzare';
 export type PropertyCategory = 'Inchiriere' | 'Vanzare';
 export type LeadCategory = 'Proprietari' | 'Inchiriere' | 'Cumparare';
-export type CerereCategory = 'Proprietari' | 'Inchiriere' | 'Vanzare';
+export type CerereCategory = 'Inchiriere' | 'Vanzare';
 export type LeadPipelineStatus =
   | 'Nou'
   | 'InLucru'
@@ -285,15 +285,7 @@ export const getLeadCategory = (l?: Partial<Lead> | null): LeadCategory => {
 };
 
 export const getCerereCategory = (l?: Partial<Lead> | null): CerereCategory => {
-  const role = getLeadRole(l);
-  if (role === 'Proprietar') return 'Proprietari';
-  if (role === 'Chirias') return 'Inchiriere';
-  if (role === 'Cumparator') return 'Vanzare';
-  const txNorm = String(l?.transactionType || '')
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "");
-  return txNorm.includes('inchir') ? 'Inchiriere' : 'Vanzare';
+  return getRecordTransactionSection(l);
 };
 
 export const getLeadPipelineStatus = (l?: Partial<Lead> | null): LeadPipelineStatus => {
@@ -320,6 +312,7 @@ export const getRecordStatusDisplayLabel = (l?: Partial<Lead> | null): string =>
 
 export interface PropertyCriteriaData {
   buildingType: "Apartament" | "Casa/Vila" | "Teren" | "Spatiu Comercial" | string;
+  pret?: string;
   minBudget: string;
   maxBudget: string;
   modalitateAchizitie: string;
@@ -356,6 +349,7 @@ export interface PropertyCriteriaData {
   zoneList: string[];
   propertyTitle?: string;
   requirements: string;
+  notes?: string;
   anConstructieMin: string;
   anConstructieMax: string;
   suprafataUtilaMin: string;
@@ -370,6 +364,8 @@ export interface PropertyCriteriaData {
   stareInterior: string;
   sistemIncalzire: string;
   metodaIncalzire: string;
+  sursaRacire?: string;
+  metodaRacire?: string;
   lift: string;
   gradina: string;
   balcoaneTeraseLogii: string[];

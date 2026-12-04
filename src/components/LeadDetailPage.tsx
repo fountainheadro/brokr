@@ -19,7 +19,14 @@ import {
 import { toast } from "react-hot-toast";
 import { Contact } from "../services/contactsService";
 import type { StaffMember } from "../services/staffService";
-import { Lead, leadsService, getLeadRole } from "../services/leadsService";
+import {
+  Lead,
+  leadsService,
+  getLeadRole,
+  getRecordTransactionSection,
+  isCerereRecord,
+  getLeadPipelineStatus,
+} from "../services/leadsService";
 import { publishPublicShareSnapshot } from "../services/publicShareService";
 import { useTenantContext } from "../core/tenancy/ctx_tenant";
 import { getCleanDisplayImageUrl, getThumbnailImageUrl } from "../utils/imageUtils";
@@ -148,6 +155,7 @@ interface LeadDetailPageProps {
   onBack: () => void;
   onUpdateLead: (updatedData: Partial<Lead>) => void;
   onContactClick: (contact: Contact) => void;
+  onSelectProperty?: (property: Lead) => void;
   onAddContactClick: () => void;
   onDeleteLead?: (leadId: string) => Promise<void>;
 }
@@ -160,6 +168,8 @@ export const LeadDetailPage: React.FC<LeadDetailPageProps> = ({
   allProperties = [],
   onBack,
   onUpdateLead,
+  onContactClick,
+  onSelectProperty,
   onDeleteLead,
 }) => {
   const { tenant } = useTenantContext();
@@ -180,14 +190,14 @@ export const LeadDetailPage: React.FC<LeadDetailPageProps> = ({
 
   const leadRole = getLeadRole(lead);
   const isPropertyLead = leadRole === "Proprietar";
-  const criteriaMode: "lead" | "property" = isPropertyLead ? "property" : "lead";
-  const criteriaRole: "Chirias" | "Cumparator" = isPropertyLead
-    ? lead.transactionType === "Închiriere"
-      ? "Chirias"
-      : "Cumparator"
-    : leadRole === "Cumparator"
-      ? "Cumparator"
-      : "Chirias";
+  const isCerere = isCerereRecord(lead);
+  const pipelineStatus = getLeadPipelineStatus(lead);
+  const isClientLeadLayout = !isPropertyLead;
+  const showAdditionalSections = isPropertyLead || isCerere || pipelineStatus !== "Nou";
+  const txSection = getRecordTransactionSection(lead);
+  const criteriaMode: "lead" | "property" = "lead";
+  const criteriaRole: "Chirias" | "Cumparator" =
+    txSection === "Inchiriere" ? "Chirias" : "Cumparator";
 
   // Reset edit states when navigating to a different lead
   useEffect(() => {
@@ -476,10 +486,14 @@ export const LeadDetailPage: React.FC<LeadDetailPageProps> = ({
           lead={lead}
           role={criteriaRole}
           mode={criteriaMode}
+          isClientLeadLayout={isClientLeadLayout}
+          showAdditionalSections={showAdditionalSections}
           onUpdateLead={onUpdateLead}
           contacts={allContacts || contacts}
           staffMembers={staffMembers}
           properties={allProperties}
+          onContactClick={onContactClick}
+          onSelectProperty={onSelectProperty}
         />
 
         {/* Last Section (Proprietate lead only): Fotografii */}

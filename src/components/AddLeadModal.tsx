@@ -13,7 +13,12 @@ import {
   ChevronUp,
   FileEdit,
 } from "lucide-react";
-import { leadsService, type Lead } from "../services/leadsService";
+import {
+  leadsService,
+  getRecordTransactionSection,
+  isPropertyRecord,
+  type Lead,
+} from "../services/leadsService";
 import { contactsService, type Contact } from "../services/contactsService";
 import type { StaffMember } from "../services/staffService";
 import { notificationsService } from "../services/notificationsService";
@@ -172,11 +177,16 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
     }
   }, [isOpen, leadRole, manualPropertyTx, propertyInputMode]);
 
+  const isCerereMode = !propertyOnly && entityKind === "cerere";
   const effectiveLeadRole: "Proprietar" | "Chirias" | "Cumparator" = propertyOnly
     ? "Proprietar"
-    : showTypeTabs
-      ? leadRole
-      : defaultLeadRole;
+    : isCerereMode
+      ? defaultPropertyTx === "Închiriere"
+        ? "Chirias"
+        : "Cumparator"
+      : showTypeTabs
+        ? leadRole
+        : defaultLeadRole;
   const isManualProperty = effectiveLeadRole === "Proprietar" && propertyInputMode === "manual";
   const manualAccordionRole: "Chirias" | "Cumparator" =
     manualPropertyTx === "Închiriere" ? "Chirias" : "Cumparator";
@@ -188,11 +198,9 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
     (propertyOnly
       ? "Adaugă Proprietate"
       : entityKind === "cerere"
-        ? effectiveLeadRole === "Proprietar"
-          ? "Adaugă Cerere Proprietar"
-          : effectiveLeadRole === "Cumparator"
-            ? "Adaugă Cerere Vânzare"
-            : "Adaugă Cerere Închiriere"
+        ? effectiveLeadRole === "Cumparator"
+          ? "Adaugă Cerere Vânzare"
+          : "Adaugă Cerere Închiriere"
         : effectiveLeadRole === "Proprietar"
           ? "Adaugă Lead Proprietar"
           : effectiveLeadRole === "Cumparator"
@@ -574,8 +582,8 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
               </button>
             </div>
 
-            {/* Horizontal Tabs right under the header — Proprietari first, scoped to active Închirieri/Vânzări section */}
-            {showTypeTabs && (
+            {/* Horizontal Tabs right under the header — Proprietari first (Lead-uri only, not Cereri) */}
+            {showTypeTabs && !isCerereMode && (
               <div className="h-10 border-b border-gray-200 bg-white flex items-stretch shrink-0 overflow-x-auto no-scrollbar">
                 <div className="flex items-stretch h-full divide-x divide-gray-100 border-r border-gray-100 font-sans">
                   {propertyOnly
@@ -815,6 +823,9 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                           properties={properties}
                           disabled={loading}
                           firstInputRef={inputRef}
+                          hideInteresati
+                          hidePropuse
+                          hidePersonAdvanced
                         />
                       )}
                     </>
@@ -826,9 +837,16 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                       onChange={setFormState}
                       contacts={contacts}
                       staffMembers={staffMembers}
-                      properties={properties}
+                      properties={properties.filter(
+                        (p) =>
+                          isPropertyRecord(p) &&
+                          getRecordTransactionSection(p) ===
+                            (effectiveLeadRole === "Cumparator" ? "Vanzare" : "Inchiriere")
+                      )}
                       disabled={loading}
                       firstInputRef={inputRef}
+                      hidePropuse
+                      showAdditionalSections={entityKind === "cerere"}
                     />
                   )}
                 </fieldset>

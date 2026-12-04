@@ -336,7 +336,7 @@ export const Home: React.FC = () => {
       if (isClientLeadRecord(record)) {
         if (tx === 'Inchiriere') inchirieriLeads++;
         else vanzariLeads++;
-      } else if (isCerereRecord(record)) {
+      } else if (isCerereRecord(record) && getLeadRole(record) !== 'Proprietar') {
         if (tx === 'Inchiriere') inchirieriCereri++;
         else vanzariCereri++;
       } else if (isPropertyRecord(record)) {
@@ -362,7 +362,9 @@ export const Home: React.FC = () => {
     return leads.filter((l) => {
       if (getRecordTransactionSection(l) !== activeTransactionSection) return false;
       if (currentFilterSection === 'Lead-uri') return isClientLeadRecord(l);
-      if (currentFilterSection === 'Cereri') return isCerereRecord(l);
+      if (currentFilterSection === 'Cereri') {
+        return isCerereRecord(l) && getLeadRole(l) !== 'Proprietar';
+      }
       return isPropertyRecord(l);
     });
   }, [leads, currentFilterSection, activeTransactionSection]);
@@ -975,7 +977,7 @@ export const Home: React.FC = () => {
     const hasNewByStatus: Record<string, boolean> = {};
 
     for (const lead of leads) {
-      if (!isCerereRecord(lead)) continue;
+      if (!isCerereRecord(lead) || getLeadRole(lead) === 'Proprietar') continue;
       if (!matchesLeadAgentFilter(lead, selectedCerereAgentOption)) continue;
       if (getRecordTransactionSection(lead) !== activeTransactionSection) continue;
 
@@ -1044,7 +1046,7 @@ export const Home: React.FC = () => {
           return getLeadPipelineStatus(lead) === activeLeadStatusTab;
         }
         if (activeSidebarItem === 'Cereri') {
-          if (!isCerereRecord(lead)) return false;
+          if (!isCerereRecord(lead) || getLeadRole(lead) === 'Proprietar') return false;
           if (!matchesLeadAgentFilter(lead, selectedCerereAgentOption)) return false;
           return getLeadPipelineStatus(lead) === activeCerereStatusTab;
         }
@@ -1893,6 +1895,7 @@ export const Home: React.FC = () => {
       const shouldConvertLeadToCerere =
         Boolean(prevRecord) &&
         isClientLeadRecord(prevRecord) &&
+        getLeadRole(prevRecord) !== 'Proprietar' &&
         newStatus === 'Convertit' &&
         prevPipelineStatus !== 'Convertit';
 
@@ -2585,6 +2588,7 @@ export const Home: React.FC = () => {
                       if (selectedLead.id) {
                         const isConvertingLead =
                           isClientLeadRecord(selectedLead) &&
+                          getLeadRole(selectedLead) !== 'Proprietar' &&
                           nextStatus === 'Convertit' &&
                           getLeadPipelineStatus(selectedLead) !== 'Convertit';
                         void updateStatus(selectedLead.id, nextStatus);
@@ -2620,6 +2624,7 @@ export const Home: React.FC = () => {
                       setLeads(prev => prev.map(l => l.id === selectedLead.id ? { ...l, ...updatedData } : l));
                     }}
                     onContactClick={(contact) => setSelectedContact(contact)}
+                    onSelectProperty={handleLeadClick}
                     onAddContactClick={() => setIsContactModalOpen(true)}
                     onDeleteLead={handleDeleteRecordById}
                   />
@@ -2790,13 +2795,20 @@ export const Home: React.FC = () => {
                 : null
             }
             entityKind={activeSidebarItem === "Cereri" ? "cerere" : "lead"}
-            defaultLeadRole="Proprietar"
+            defaultLeadRole={
+              activeSidebarItem === "Cereri"
+                ? activeTransactionSection === "Inchiriere"
+                  ? "Chirias"
+                  : "Cumparator"
+                : "Proprietar"
+            }
             defaultPropertyTx={activeTransactionSection === "Inchiriere" ? "Închiriere" : "Vânzare"}
             showTypeTabs={
               !(
                 activeSidebarItem === "Proprietati" ||
                 activeSidebarItem === "Imobile" ||
-                activeSidebarItem === "Proprietăți"
+                activeSidebarItem === "Proprietăți" ||
+                activeSidebarItem === "Cereri"
               )
             }
             actionLabel={

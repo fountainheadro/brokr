@@ -381,8 +381,10 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
     setShareDomainContext({
       rootDomain: platformRootDomain,
       agencySubdomain: previewSession?.subdomain || tenant?.subdomain || null,
+      customDomain: previewSession ? null : (tenant?.customDomain || null),
+      isPreviewMode: Boolean(previewSession),
     });
-  }, [platformRootDomain, tenant?.subdomain, previewSession?.subdomain]);
+  }, [platformRootDomain, tenant?.subdomain, tenant?.customDomain, previewSession]);
 
   useEffect(() => {
     setActiveCrmTenantContext(
