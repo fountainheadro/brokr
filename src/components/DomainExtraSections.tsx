@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { InlineDetailField } from "./InlineDetailField";
 import { ProtectedPublicImage } from "./ProtectedPublicImage";
+import { TagMultiSelect } from "./TagMultiSelect";
 import { getThumbnailImageUrl } from "../utils/imageUtils";
 import type { SimilarPublicPropertySummary } from "../services/leadsService";
 
@@ -139,78 +140,10 @@ const FORM_TEXTAREA_CLASS =
 const DETAIL_TEXTAREA_CLASS =
   "w-full px-3 py-2 text-[12px] font-normal text-gray-800 border border-gray-200 rounded-md bg-gray-50/90 hover:bg-gray-100/70 focus:bg-amber-50/35 focus:outline-none focus:border-[#BE9662] focus:ring-2 focus:ring-[#BE9662]/15 resize-y transition-colors disabled:opacity-60";
 
-interface MultiToggleChipsProps {
-  label: string;
-  options: readonly string[];
-  selected: string[];
-  onChange: (next: string[]) => void;
-  disabled?: boolean;
-  isDetailLabel?: boolean;
-  tone?: "default" | "danger";
-}
-
-const MultiToggleChips: React.FC<MultiToggleChipsProps> = ({
-  label,
-  options,
-  selected,
-  onChange,
-  disabled = false,
-  isDetailLabel = false,
-  tone = "default",
-}) => {
-  const toggle = (opt: string) => {
-    if (disabled) return;
-    const exists = selected.includes(opt);
-    onChange(exists ? selected.filter((v) => v !== opt) : [...selected, opt]);
-  };
-
-  const activeChipClass =
-    tone === "danger"
-      ? "bg-rose-600 text-white border-rose-600 font-semibold"
-      : "bg-[#051D35] text-white border-[#051D35] font-semibold";
-  const idleChipClass =
-    tone === "danger"
-      ? "bg-white text-gray-700 border-gray-200 hover:border-rose-400 hover:text-rose-700 font-normal"
-      : "bg-white text-gray-700 border-gray-200 hover:border-[#BE9662] hover:text-[#051D35] font-normal";
-
-  return (
-    <div className="min-w-0 font-sans">
-      <label
-        className={
-          isDetailLabel
-            ? "text-[12px] leading-4 mb-1.5 font-semibold text-[#051D35] block select-none"
-            : "block text-[11px] font-semibold text-gray-700 mb-1.5"
-        }
-      >
-        {label}
-      </label>
-      <div className="flex flex-wrap gap-1.5">
-        {options.map((opt) => {
-          const active = selected.includes(opt);
-          return (
-            <button
-              key={opt}
-              type="button"
-              disabled={disabled}
-              onClick={() => toggle(opt)}
-              className={`px-2.5 py-1 rounded-md border text-[11px] transition-colors cursor-pointer disabled:opacity-60 ${
-                active ? activeChipClass : idleChipClass
-              }`}
-            >
-              {opt}
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-};
-
 const ReadOnlyChipsRow: React.FC<{
   label: string;
   items: string[];
-  tone?: "default" | "danger";
-}> = ({ label, items, tone = "default" }) => (
+}> = ({ label, items }) => (
   <div className="min-w-0 font-sans">
     <div className="text-[12px] leading-4 mb-1 font-semibold text-[#051D35] select-none">
       {label}
@@ -222,11 +155,7 @@ const ReadOnlyChipsRow: React.FC<{
         items.map((item) => (
           <span
             key={item}
-            className={
-              tone === "danger"
-                ? "inline-flex items-center px-2 py-0.5 rounded border border-rose-200 bg-rose-50 text-rose-700 text-[11px] font-normal"
-                : "inline-flex items-center px-2 py-0.5 rounded border border-gray-200 bg-gray-100 text-gray-800 text-[11px] font-normal"
-            }
+            className="inline-flex items-center px-2 py-0.5 rounded border border-gray-200 bg-gray-100 text-gray-800 text-[11px] font-normal"
           >
             {item}
           </span>
@@ -391,7 +320,6 @@ export interface ChiriasDoritValues {
   chiriasDoritCategoriiEvitat: string[];
   chiriasDoritAnimale: string;
   chiriasDoritFumatori: string;
-  chiriasDoritDurataMinima: string;
   chiriasDoritObservatii: string;
 }
 
@@ -419,23 +347,24 @@ export const ChiriasDoritFormFields: React.FC<{
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <MultiToggleChips
+        <TagMultiSelect
           label="Categorii dorite"
-          options={CHIRIAS_DORIT_PROFIL_OPTIONS}
+          options={[...CHIRIAS_DORIT_PROFIL_OPTIONS]}
           selected={values.chiriasDoritProfil}
           onChange={handleCategoriiDoriteChange}
+          placeholder="Selectează categorii..."
           disabled={disabled}
         />
-        <MultiToggleChips
+        <TagMultiSelect
           label="Categorii de evitat"
-          options={CHIRIAS_DORIT_PROFIL_OPTIONS}
+          options={[...CHIRIAS_DORIT_PROFIL_OPTIONS]}
           selected={values.chiriasDoritCategoriiEvitat}
           onChange={handleCategoriiEvitatChange}
+          placeholder="Selectează categorii..."
           disabled={disabled}
-          tone="danger"
         />
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
           <label className="block text-[11px] font-semibold text-gray-700 mb-1">
             Animale de companie
@@ -466,24 +395,6 @@ export const ChiriasDoritFormFields: React.FC<{
           >
             <option value="">Selectează...</option>
             {CHIRIAS_DORIT_FUMATORI_OPTIONS.map((opt) => (
-              <option key={opt} value={opt}>
-                {opt}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-            Durată minimă contract
-          </label>
-          <select
-            value={values.chiriasDoritDurataMinima}
-            onChange={(e) => onChange("chiriasDoritDurataMinima", e.target.value)}
-            disabled={disabled}
-            className={FORM_SELECT_CLASS}
-          >
-            <option value="">Selectează...</option>
-            {CHIRIAS_DORIT_DURATA_OPTIONS.map((opt) => (
               <option key={opt} value={opt}>
                 {opt}
               </option>
@@ -536,22 +447,21 @@ export const ChiriasDoritDetailFields: React.FC<{
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {isEditing ? (
           <>
-            <MultiToggleChips
+            <TagMultiSelect
               label="Categorii dorite"
-              options={CHIRIAS_DORIT_PROFIL_OPTIONS}
+              options={[...CHIRIAS_DORIT_PROFIL_OPTIONS]}
               selected={draft.chiriasDoritProfil}
               onChange={handleCategoriiDoriteChange}
+              placeholder="Selectează categorii..."
               disabled={disabled}
-              isDetailLabel
             />
-            <MultiToggleChips
+            <TagMultiSelect
               label="Categorii de evitat"
-              options={CHIRIAS_DORIT_PROFIL_OPTIONS}
+              options={[...CHIRIAS_DORIT_PROFIL_OPTIONS]}
               selected={draft.chiriasDoritCategoriiEvitat}
               onChange={handleCategoriiEvitatChange}
+              placeholder="Selectează categorii..."
               disabled={disabled}
-              isDetailLabel
-              tone="danger"
             />
           </>
         ) : (
@@ -560,13 +470,12 @@ export const ChiriasDoritDetailFields: React.FC<{
             <ReadOnlyChipsRow
               label="Categorii de evitat"
               items={values.chiriasDoritCategoriiEvitat}
-              tone="danger"
             />
           </>
         )}
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <InlineDetailField
           label="Animale de companie"
           options={[...CHIRIAS_DORIT_ANIMALE_OPTIONS]}
@@ -582,14 +491,6 @@ export const ChiriasDoritDetailFields: React.FC<{
           value={values.chiriasDoritFumatori || "-"}
           editValue={draft.chiriasDoritFumatori}
           onChange={(v) => onChange("chiriasDoritFumatori", v)}
-        />
-        <InlineDetailField
-          label="Durată minimă contract"
-          options={[...CHIRIAS_DORIT_DURATA_OPTIONS]}
-          isEditing={isEditing}
-          value={values.chiriasDoritDurataMinima || "-"}
-          editValue={draft.chiriasDoritDurataMinima}
-          onChange={(v) => onChange("chiriasDoritDurataMinima", v)}
         />
       </div>
 
@@ -639,75 +540,75 @@ export const CumparatorDoritFormFields: React.FC<{
 
   return (
     <div className="space-y-3">
-      <div>
-        <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-          Tip finanțare
-        </label>
-        <select
-          value={values.cumparatorDoritTipFinantare}
-          onChange={(e) => onChange("cumparatorDoritTipFinantare", e.target.value)}
-          disabled={disabled}
-          className={FORM_SELECT_CLASS}
-        >
-          <option value="">Selectează...</option>
-          {CUMPARATOR_TIP_FINANTARE_OPTIONS.map((opt) => (
-            <option key={opt} value={opt}>
-              {opt}
-            </option>
-          ))}
-        </select>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+            Tip finanțare
+          </label>
+          <select
+            value={values.cumparatorDoritTipFinantare}
+            onChange={(e) => onChange("cumparatorDoritTipFinantare", e.target.value)}
+            disabled={disabled}
+            className={FORM_SELECT_CLASS}
+          >
+            <option value="">Selectează...</option>
+            {CUMPARATOR_TIP_FINANTARE_OPTIONS.map((opt) => (
+              <option key={opt} value={opt}>
+                {opt}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+            Stadiu finanțare
+          </label>
+          <select
+            value={values.cumparatorDoritStadiuFinantare}
+            onChange={(e) => onChange("cumparatorDoritStadiuFinantare", e.target.value)}
+            disabled={disabled}
+            className={FORM_SELECT_CLASS}
+          >
+            <option value="">Selectează...</option>
+            {CUMPARATOR_STADIU_FINANTARE_OPTIONS.map((opt) => (
+              <option key={opt} value={opt}>
+                {opt}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
 
       {showCreditFields && (
-        <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                Sumă cash
-              </label>
-              <input
-                type="text"
-                value={values.cumparatorDoritSumaCash}
-                onChange={(e) => onChange("cumparatorDoritSumaCash", e.target.value)}
-                placeholder="ex. 30.000 EUR"
-                disabled={disabled}
-                className={FORM_INPUT_CLASS}
-              />
-            </div>
-            <div>
-              <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                Sumă credit
-              </label>
-              <input
-                type="text"
-                value={values.cumparatorDoritSumaCredit}
-                onChange={(e) => onChange("cumparatorDoritSumaCredit", e.target.value)}
-                placeholder="ex. 90.000 EUR"
-                disabled={disabled}
-                className={FORM_INPUT_CLASS}
-              />
-            </div>
-          </div>
-
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-              Stadiu finanțare
+              Sumă cash
             </label>
-            <select
-              value={values.cumparatorDoritStadiuFinantare}
-              onChange={(e) => onChange("cumparatorDoritStadiuFinantare", e.target.value)}
+            <input
+              type="text"
+              value={values.cumparatorDoritSumaCash}
+              onChange={(e) => onChange("cumparatorDoritSumaCash", e.target.value)}
+              placeholder="ex. 30.000 EUR"
               disabled={disabled}
-              className={FORM_SELECT_CLASS}
-            >
-              <option value="">Selectează...</option>
-              {CUMPARATOR_STADIU_FINANTARE_OPTIONS.map((opt) => (
-                <option key={opt} value={opt}>
-                  {opt}
-                </option>
-              ))}
-            </select>
+              className={FORM_INPUT_CLASS}
+            />
           </div>
-        </>
+          <div>
+            <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+              Sumă credit
+            </label>
+            <input
+              type="text"
+              value={values.cumparatorDoritSumaCredit}
+              onChange={(e) => onChange("cumparatorDoritSumaCredit", e.target.value)}
+              placeholder="ex. 90.000 EUR"
+              disabled={disabled}
+              className={FORM_INPUT_CLASS}
+            />
+          </div>
+        </div>
       )}
     </div>
   );
@@ -730,54 +631,51 @@ export const CumparatorDoritDetailFields: React.FC<{
     isCreditFinantareOption(activeTip) ||
     (!isEditing &&
       Boolean(
-        values.cumparatorDoritSumaCash.trim() ||
-          values.cumparatorDoritSumaCredit.trim() ||
-          values.cumparatorDoritStadiuFinantare.trim()
+        values.cumparatorDoritSumaCash.trim() || values.cumparatorDoritSumaCredit.trim()
       ));
 
   return (
     <div className="space-y-4">
-      <InlineDetailField
-        label="Tip finanțare"
-        options={[...CUMPARATOR_TIP_FINANTARE_OPTIONS]}
-        isEditing={isEditing}
-        value={values.cumparatorDoritTipFinantare || "-"}
-        editValue={draft.cumparatorDoritTipFinantare}
-        onChange={(v) => onChange("cumparatorDoritTipFinantare", v)}
-      />
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <InlineDetailField
+          label="Tip finanțare"
+          options={[...CUMPARATOR_TIP_FINANTARE_OPTIONS]}
+          isEditing={isEditing}
+          value={values.cumparatorDoritTipFinantare || "-"}
+          editValue={draft.cumparatorDoritTipFinantare}
+          onChange={(v) => onChange("cumparatorDoritTipFinantare", v)}
+        />
+        <InlineDetailField
+          label="Stadiu finanțare"
+          options={[...CUMPARATOR_STADIU_FINANTARE_OPTIONS]}
+          isEditing={isEditing}
+          value={values.cumparatorDoritStadiuFinantare || "-"}
+          editValue={draft.cumparatorDoritStadiuFinantare}
+          onChange={(v) => onChange("cumparatorDoritStadiuFinantare", v)}
+        />
+      </div>
 
       {showCreditFields && (
-        <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <InlineDetailField
-              label="Sumă cash"
-              type="text"
-              isEditing={isEditing}
-              value={values.cumparatorDoritSumaCash || "-"}
-              editValue={draft.cumparatorDoritSumaCash}
-              placeholder="ex. 30.000 EUR"
-              onChange={(v) => onChange("cumparatorDoritSumaCash", v)}
-            />
-            <InlineDetailField
-              label="Sumă credit"
-              type="text"
-              isEditing={isEditing}
-              value={values.cumparatorDoritSumaCredit || "-"}
-              editValue={draft.cumparatorDoritSumaCredit}
-              placeholder="ex. 90.000 EUR"
-              onChange={(v) => onChange("cumparatorDoritSumaCredit", v)}
-            />
-          </div>
-
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <InlineDetailField
-            label="Stadiu finanțare"
-            options={[...CUMPARATOR_STADIU_FINANTARE_OPTIONS]}
+            label="Sumă cash"
+            type="text"
             isEditing={isEditing}
-            value={values.cumparatorDoritStadiuFinantare || "-"}
-            editValue={draft.cumparatorDoritStadiuFinantare}
-            onChange={(v) => onChange("cumparatorDoritStadiuFinantare", v)}
+            value={values.cumparatorDoritSumaCash || "-"}
+            editValue={draft.cumparatorDoritSumaCash}
+            placeholder="ex. 30.000 EUR"
+            onChange={(v) => onChange("cumparatorDoritSumaCash", v)}
           />
-        </>
+          <InlineDetailField
+            label="Sumă credit"
+            type="text"
+            isEditing={isEditing}
+            value={values.cumparatorDoritSumaCredit || "-"}
+            editValue={draft.cumparatorDoritSumaCredit}
+            placeholder="ex. 90.000 EUR"
+            onChange={(v) => onChange("cumparatorDoritSumaCredit", v)}
+          />
+        </div>
       )}
     </div>
   );

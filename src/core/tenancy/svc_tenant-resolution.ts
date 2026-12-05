@@ -422,6 +422,7 @@ export class TenantResolutionService {
   private static lastHydrateFailureAt = 0;
   private static singleTenantHydratedAt = new Map<string, number>();
   private static ensuredTenants = new Set<string>();
+  private static ensuredTenantsAttemptedAt = new Map<string, number>();
 
   private static canListAllTenantsInCurrentContext(): boolean {
     if (GcpAuthService.isAnyServerAuthConfigured()) {
@@ -439,6 +440,7 @@ export class TenantResolutionService {
     this.lastHydrateFailureAt = 0;
     this.singleTenantHydratedAt.clear();
     this.ensuredTenants.clear();
+    this.ensuredTenantsAttemptedAt.clear();
   }
 
   /**
@@ -467,7 +469,7 @@ export class TenantResolutionService {
       try {
         const remoteTenant = await PersistentStoreService.remoteGetAtPath<TenantRecord>(
           `tenants/${tenantId}`,
-          { silentOnStatuses: [403] }
+          { silentOnStatuses: [403, 429] }
         );
         if (remoteTenant && remoteTenant.id) {
           KNOWN_TENANTS.set(remoteTenant.id, {
@@ -515,7 +517,7 @@ export class TenantResolutionService {
           "tenants",
           300,
           20,
-          { silentOnStatuses: [403] }
+          { silentOnStatuses: [403, 429] }
         );
         for (const t of remoteTenants) {
           if (t && t.id) {
@@ -589,7 +591,7 @@ export class TenantResolutionService {
     if (PersistentStoreService.isRemoteFirestoreConfigured()) {
       try {
         base = await PersistentStoreService.remoteGetAtPath<TenantRecord>(`tenants/${tenantId}`, {
-          silentOnStatuses: [403],
+          silentOnStatuses: [403, 429],
         });
       } catch {
         base = null;
@@ -645,13 +647,17 @@ export class TenantResolutionService {
     if (!tenantId || this.ensuredTenants.has(tenantId)) return;
     if (!PersistentStoreService.isRemoteFirestoreConfigured()) return;
 
+    const lastAttemptAt = this.ensuredTenantsAttemptedAt.get(tenantId) || 0;
+    if (Date.now() - lastAttemptAt < 300_000) return;
+
     const localTenant = KNOWN_TENANTS.get(tenantId);
     if (!localTenant) return;
 
+    this.ensuredTenantsAttemptedAt.set(tenantId, Date.now());
     try {
       const existing = await PersistentStoreService.remoteGetAtPath<TenantRecord>(
         `tenants/${tenantId}`,
-        { silentOnStatuses: [403] }
+        { silentOnStatuses: [403, 429] }
       );
       if (existing) {
         KNOWN_TENANTS.set(tenantId, existing);
@@ -669,7 +675,7 @@ export class TenantResolutionService {
       this.ensuredTenants.add(tenantId);
       this.singleTenantHydratedAt.set(tenantId, Date.now());
     } catch {
-      // Non-admin users cannot create root tenant docs; Platform Admin or server ADC will bootstrap it
+      // Non-admin users or temporary quota cooldown; local KNOWN_TENANTS cache remains authoritative
     }
   }
 

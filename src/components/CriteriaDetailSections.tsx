@@ -75,6 +75,7 @@ import {
   ChiriasDoritDetailFields,
   CumparatorDoritDetailFields,
   SituatieActeDetailFields,
+  CHIRIAS_DORIT_DURATA_OPTIONS,
 } from "./DomainExtraSections";
 
 export type CriteriaSectionKey =
@@ -901,7 +902,16 @@ export function derivePropertyCriteriaStateFromLead(
     : [];
   const chiriasDoritAnimale = String(cf?.chiriasDoritAnimale ?? "").trim();
   const chiriasDoritFumatori = String(cf?.chiriasDoritFumatori ?? "").trim();
-  const chiriasDoritDurataMinima = String(cf?.chiriasDoritDurataMinima ?? "").trim();
+  const savedPretCondSec = (lead.extractedData as any)?.presentationSections?.pret_conditii;
+  const savedActeSec = (lead.extractedData as any)?.presentationSections?.acte;
+  const chiriasDoritDurataMinima = String(
+    cf?.chiriasDoritDurataMinima ??
+      cf?.contractDurata ??
+      savedPretCondSec?.["Durată minimă contract"] ??
+      savedActeSec?.["Condiții contractuale"] ??
+      savedActeSec?.["Contract"] ??
+      ""
+  ).trim();
   const chiriasDoritObservatii = String(cf?.chiriasDoritObservatii ?? "").trim();
 
   const cumparatorDoritPlata = Array.isArray(cf?.cumparatorDoritPlata)
@@ -1133,6 +1143,7 @@ function buildLeadUpdatePatch(params: {
     chiriasDoritAnimale: state.chiriasDoritAnimale.trim(),
     chiriasDoritFumatori: state.chiriasDoritFumatori.trim(),
     chiriasDoritDurataMinima: state.chiriasDoritDurataMinima.trim(),
+    contractDurata: state.chiriasDoritDurataMinima.trim() || state.contractDurata.trim(),
     chiriasDoritObservatii: state.chiriasDoritObservatii.trim(),
     cumparatorDoritTipFinantare: state.cumparatorDoritTipFinantare.trim(),
     cumparatorDoritSumaCash: state.cumparatorDoritSumaCash.trim(),
@@ -1621,7 +1632,6 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
         isFilled(activeState.chiriasDoritCategoriiEvitat),
         isFilled(activeState.chiriasDoritAnimale),
         isFilled(activeState.chiriasDoritFumatori),
-        isFilled(activeState.chiriasDoritDurataMinima),
         isFilled(activeState.chiriasDoritObservatii),
       ]),
       "sec-cumparator-dorit": pct([
@@ -1630,11 +1640,23 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
         isFilled(activeState.cumparatorDoritSumaCredit),
         isFilled(activeState.cumparatorDoritStadiuFinantare),
       ]),
-      "sec-pret-conditii": pct([
-        isFilled(activeState.pret),
-        isFilled(activeState.disponibilitate),
-        isFilled(activeState.comision),
-      ]),
+      "sec-pret-conditii": pct(
+        isInchirieri
+          ? [
+              isFilled(activeState.pret),
+              isFilled(activeState.disponibilitate),
+              isFilled(activeState.avans),
+              isFilled(activeState.garantie),
+              isFilled(activeState.chiriasDoritDurataMinima),
+              isFilled(activeState.comision),
+            ]
+          : [
+              isFilled(activeState.pret),
+              isFilled(activeState.disponibilitate),
+              isFilled(activeState.tva),
+              isFilled(activeState.comision),
+            ]
+      ),
       "sec-imobil": pct([
         isFilled(activeState.buildingType),
         isFilled(activeState.compartimentare),
@@ -2333,27 +2355,52 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
             </div>
 
             {isInchirieri ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <InlineDetailField
-                  label="Avans"
-                  type="text"
-                  isEditing={isEditingPretConditii}
-                  value={activeState.avans || "-"}
-                  editValue={draft.avans}
-                  placeholder="ex. 1 lună"
-                  onChange={(v) => setField("avans", v)}
-                />
-                <InlineDetailField
-                  label="Garanție"
-                  type="text"
-                  isEditing={isEditingPretConditii}
-                  value={activeState.garantie || "-"}
-                  editValue={draft.garantie}
-                  placeholder="ex. 1 lună"
-                  onChange={(v) => setField("garantie", v)}
-                />
-              </div>
-            ) : (
+              <>
+                {/* Row 2: Avans | Garanție */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <InlineDetailField
+                    label="Avans"
+                    type="text"
+                    isEditing={isEditingPretConditii}
+                    value={activeState.avans || "-"}
+                    editValue={draft.avans}
+                    placeholder="ex. 1 lună"
+                    onChange={(v) => setField("avans", v)}
+                  />
+                  <InlineDetailField
+                    label="Garanție"
+                    type="text"
+                    isEditing={isEditingPretConditii}
+                    value={activeState.garantie || "-"}
+                    editValue={draft.garantie}
+                    placeholder="ex. 1 lună"
+                    onChange={(v) => setField("garantie", v)}
+                  />
+                </div>
+
+                {/* Row 3: Durată minimă contract | Comision */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <InlineDetailField
+                    label="Durată minimă contract"
+                    options={[...CHIRIAS_DORIT_DURATA_OPTIONS]}
+                    emptyOptionLabel="Selectează..."
+                    isEditing={isEditingPretConditii}
+                    value={activeState.chiriasDoritDurataMinima || "-"}
+                    editValue={draft.chiriasDoritDurataMinima}
+                    onChange={(v) => setField("chiriasDoritDurataMinima", v)}
+                  />
+                  <InlineDetailField
+                    label="Comision"
+                    type="text"
+                    isEditing={isEditingPretConditii}
+                    value={activeState.comision || "-"}
+                    editValue={draft.comision}
+                    placeholder="ex. 50% + TVA"
+                    onChange={(v) => setField("comision", v)}
+                  />
+                </div>
+              </>
+            ) : isOwnerVariant ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <InlineDetailField
                   label="TVA"
@@ -2365,29 +2412,50 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
                   onChange={(v) => setField("tva", v)}
                 />
                 <InlineDetailField
-                  label="Modalitate achiziție"
+                  label="Comision"
+                  type="text"
                   isEditing={isEditingPretConditii}
-                  value={activeState.modalitateAchizitie || "-"}
-                  editValue={draft.modalitateAchizitie}
-                  options={MODALITATE_ACHIZITIE_OPTIONS}
-                  emptyOptionLabel="Selectează..."
-                  onChange={(v) => setField("modalitateAchizitie", v)}
+                  value={activeState.comision || "-"}
+                  editValue={draft.comision}
+                  placeholder="ex. 2% + TVA"
+                  onChange={(v) => setField("comision", v)}
                 />
               </div>
+            ) : (
+              <>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <InlineDetailField
+                    label="TVA"
+                    type="text"
+                    isEditing={isEditingPretConditii}
+                    value={activeState.tva || "-"}
+                    editValue={draft.tva}
+                    placeholder="ex. Nu se aplică / + TVA"
+                    onChange={(v) => setField("tva", v)}
+                  />
+                  <InlineDetailField
+                    label="Modalitate achiziție"
+                    isEditing={isEditingPretConditii}
+                    value={activeState.modalitateAchizitie || "-"}
+                    editValue={draft.modalitateAchizitie}
+                    options={MODALITATE_ACHIZITIE_OPTIONS}
+                    emptyOptionLabel="Selectează..."
+                    onChange={(v) => setField("modalitateAchizitie", v)}
+                  />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <InlineDetailField
+                    label="Comision"
+                    type="text"
+                    isEditing={isEditingPretConditii}
+                    value={activeState.comision || "-"}
+                    editValue={draft.comision}
+                    placeholder="ex. 2% + TVA"
+                    onChange={(v) => setField("comision", v)}
+                  />
+                </div>
+              </>
             )}
-
-            {/* Comision */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <InlineDetailField
-                label="Comision"
-                type="text"
-                isEditing={isEditingPretConditii}
-                value={activeState.comision || "-"}
-                editValue={draft.comision}
-                placeholder={isInchirieri ? "ex. 50% + TVA" : "ex. 2% + TVA"}
-                onChange={(v) => setField("comision", v)}
-              />
-            </div>
           </div>
         </section>
       )}

@@ -2,10 +2,34 @@
   "scheme": "option-b-weighted-semantic-3level",
   "major": 0,
   "minor": 18,
-  "patch": 764,
-  "aiInputsCount": 191,
-  "builtAt": "2026-12-04T21:48:34.450Z",
+  "patch": 927,
+  "aiInputsCount": 193,
+  "builtAt": "2026-12-05T12:33:23.957Z",
   "history": [
+    {
+      "version": "0.18.927",
+      "aiInputsCount": 193,
+      "builtAt": "2026-12-05T12:33:23.957Z",
+      "bumpType": "patch",
+      "pointsAdded": 51,
+      "filesAdded": 0,
+      "filesModified": 3,
+      "filesDeleted": 0,
+      "linesChanged": 4064,
+      "summary": "Restaurare galerie foto sus conectata cu titlul, pretul si ID-ul pe paginile externe partajate"
+    },
+    {
+      "version": "0.18.876",
+      "aiInputsCount": 192,
+      "builtAt": "2026-12-05T09:58:09.024Z",
+      "bumpType": "patch",
+      "pointsAdded": 112,
+      "filesAdded": 1,
+      "filesModified": 5,
+      "filesDeleted": 0,
+      "linesChanged": 10090,
+      "summary": "TagMultiSelect neutru pentru Profil chirias, mutare Durata minima contract in Pret si conditii, aliniere randuri Inchirieri/Vanzari si protectie cota 429 Firestore"
+    },
     {
       "version": "0.18.764",
       "aiInputsCount": 191,

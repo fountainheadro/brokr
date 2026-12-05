@@ -249,12 +249,12 @@ export class PersistentStoreService {
     const now = Date.now();
     const isQuota429 = appErr.statusCode === 429;
     if (isQuota429 && !this.isTestMode()) {
-      this.quotaCooldownUntil = now + 30_000;
+      this.quotaCooldownUntil = now + 180_000;
     }
 
     const suppress =
       Boolean(options?.silentOnStatuses?.includes(appErr.statusCode)) ||
-      (isQuota429 && now - this.lastQuotaLogAt < 30_000);
+      (isQuota429 && now - this.lastQuotaLogAt < 300_000);
 
     if (!suppress) {
       if (isQuota429) {
@@ -265,15 +265,26 @@ export class PersistentStoreService {
         statusCode: appErr.statusCode,
         at: new Date().toISOString(),
       };
-      logger.error(
-        `Eroare Firestore la ${operation} (${targetPath}) [HTTP ${appErr.statusCode}]: ${appErr.message}`,
-        appErr,
-        {
-          module: "persistent-store",
-          action: operation,
-          statusCode: appErr.statusCode,
-        }
-      );
+      if (isQuota429) {
+        logger.warn(
+          `Cotă zilnică Firestore atinsă temporar la ${operation} (${targetPath}) [HTTP 429]; se activează modul de rezervă în memorie pentru 3 minute.`,
+          {
+            module: "persistent-store",
+            action: operation,
+            statusCode: appErr.statusCode,
+          }
+        );
+      } else {
+        logger.error(
+          `Eroare Firestore la ${operation} (${targetPath}) [HTTP ${appErr.statusCode}]: ${appErr.message}`,
+          appErr,
+          {
+            module: "persistent-store",
+            action: operation,
+            statusCode: appErr.statusCode,
+          }
+        );
+      }
     }
     return appErr;
   }

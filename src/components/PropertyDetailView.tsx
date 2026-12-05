@@ -43,7 +43,10 @@ import {
   Sparkles
 } from "lucide-react";
 import toast from "react-hot-toast";
-import { SimilarPropertiesSection } from "./DomainExtraSections";
+import {
+  SimilarPropertiesSection,
+  CHIRIAS_DORIT_DURATA_OPTIONS,
+} from "./DomainExtraSections";
 import { getPublicShareUrl } from "../utils/shareUtils";
 import {
   resolvePublicDisplayTitle,
@@ -110,6 +113,7 @@ interface NavSection {
 }
 
 const NAV_SECTIONS: NavSection[] = [
+  { id: "photos", label: "Poze", icon: Camera },
   { id: "agent", label: "Agent", icon: UserCheck },
   { id: "pret-conditii", label: "Preț și condiții", icon: BadgePercent },
   { id: "introducere", label: "Introducere", icon: FileText },
@@ -118,7 +122,6 @@ const NAV_SECTIONS: NavSection[] = [
   { id: "imprejurimi", label: "Informații cartier", icon: Compass },
   { id: "transport", label: "Informații transport", icon: Bus },
   { id: "alte-informatii", label: "Alte informații", icon: FileText },
-  { id: "photos", label: "Galerie media", icon: Camera },
   { id: "similare", label: "Proprietăți similare", icon: Sparkles },
 ];
 
@@ -466,8 +469,9 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
     if (!internalIsRent) {
       return [
         base[0],
+        base[1],
         { id: "intermediere", label: "Informații intermediere", icon: Briefcase },
-        ...base.slice(1),
+        ...base.slice(2),
       ];
     }
     return base;
@@ -508,7 +512,7 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
   ]);
 
   const [activeSection, setActiveSection] = useState<string>(
-    isPublicShared ? (visiblePublicNavSections[0]?.id || "agent") : "sec-persoana"
+    isPublicShared ? (visiblePublicNavSections[0]?.id || "photos") : "sec-persoana"
   );
   const [isCopied, setIsCopied] = useState<boolean>(false);
   const publicShareUrl =
@@ -524,7 +528,7 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
     setInternalBuildingType(derivePropertyCriteriaStateFromLead(lead).buildingType);
     setActiveSection(
       isPublicShared
-        ? (visiblePublicNavSections[0]?.id || "agent")
+        ? (visiblePublicNavSections[0]?.id || "photos")
         : (internalNavSections[0]?.id || "sec-persoana")
     );
     if (isPublicShared) {
@@ -1292,6 +1296,11 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
       savedPretCond["Garanție"] ??
       saved.acte?.["Garanție"] ??
       (pickNonEmpty(pretDetalii?.garantie, cfGeneral?.garantie) || "1 luna");
+    const resolvedDurataMinima =
+      savedPretCond["Durată minimă contract"] ??
+      saved.acte?.["Condiții contractuale"] ??
+      saved.acte?.["Contract"] ??
+      (pickNonEmpty(cfGeneral?.chiriasDoritDurataMinima, cfGeneral?.contractDurata) || "12 luni");
     const resolvedComision =
       savedPretCond["Comision"] ??
       saved.tranzactie?.["Comision"] ??
@@ -1320,6 +1329,7 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
         "Finanțare": resolvedFinantare,
         "Avans": resolvedAvans,
         "Garanție": resolvedGarantie,
+        "Durată minimă contract": resolvedDurataMinima,
         "Comision": resolvedComision,
       },
       configuratie: {
@@ -1512,8 +1522,8 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
     };
 
     const pretConditiiFields = isRent
-      ? ["Preț", "Avans", "Garanție", "Disponibilitate", "Comision"]
-      : ["Preț", "TVA", "Situație juridică", "Disponibilitate", "Finanțare", "Comision"];
+      ? ["Preț", "Disponibilitate", "Avans", "Garanție", "Durată minimă contract", "Comision"]
+      : ["Preț", "TVA", "Situație juridică", "Disponibilitate", "Comision"];
 
     return {
       ...criteriaCompletion,
@@ -2007,9 +2017,14 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
           ...(nextSectionData.acte || {}),
           ...(updatedSec["Situație juridică"] !== undefined ? { "Situație juridică": updatedSec["Situație juridică"] } : {}),
           ...(updatedSec["Disponibilitate"] !== undefined ? { "Disponibilitate": updatedSec["Disponibilitate"] } : {}),
-          ...(updatedSec["Finanțare"] !== undefined ? { "Finanțare": updatedSec["Finanțare"] } : {}),
           ...(updatedSec["Avans"] !== undefined ? { "Avans": updatedSec["Avans"] } : {}),
           ...(updatedSec["Garanție"] !== undefined ? { "Garanție": updatedSec["Garanție"] } : {}),
+          ...(updatedSec["Durată minimă contract"] !== undefined
+            ? {
+                "Condiții contractuale": updatedSec["Durată minimă contract"],
+                "Contract": updatedSec["Durată minimă contract"],
+              }
+            : {}),
         };
         setSectionData(nextSectionData);
         updates["extractedData.presentationSections"] = nextSectionData;
@@ -2038,9 +2053,12 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
           if (updatedSec["Comision"] !== undefined) updates["criteriiFormular.comision"] = updatedSec["Comision"];
           if (updatedSec["Situație juridică"] !== undefined) updates["criteriiFormular.situatieJuridica"] = updatedSec["Situație juridică"];
           if (updatedSec["Disponibilitate"] !== undefined) updates["criteriiFormular.disponibilitate"] = updatedSec["Disponibilitate"];
-          if (updatedSec["Finanțare"] !== undefined) updates["criteriiFormular.modalitateAchizitie"] = updatedSec["Finanțare"];
           if (updatedSec["Avans"] !== undefined) updates["criteriiFormular.avans"] = updatedSec["Avans"];
           if (updatedSec["Garanție"] !== undefined) updates["criteriiFormular.garantie"] = updatedSec["Garanție"];
+          if (updatedSec["Durată minimă contract"] !== undefined) {
+            updates["criteriiFormular.chiriasDoritDurataMinima"] = updatedSec["Durată minimă contract"];
+            updates["criteriiFormular.contractDurata"] = updatedSec["Durată minimă contract"];
+          }
         }
       } else if (sectionId === "introducere") {
         const trimmedTitle = (updatedSec["titlu"] || "").trim();
@@ -2622,9 +2640,10 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
                       {isRent ? (
                         <>
                           {renderRow("pret_conditii", "Preț", formattedPrice, false, false, undefined, true)}
+                          {renderRow("pret_conditii", "Disponibilitate", "Imediată", false, false, undefined, true)}
                           {renderRow("pret_conditii", "Avans", "1 luna", false, false, undefined, true)}
                           {renderRow("pret_conditii", "Garanție", "1 luna", false, false, undefined, true)}
-                          {renderRow("pret_conditii", "Disponibilitate", "Imediată", false, false, undefined, true)}
+                          {renderRow("pret_conditii", "Durată minimă contract", "12 luni", false, false, [...CHIRIAS_DORIT_DURATA_OPTIONS], true)}
                           {renderRow("pret_conditii", "Comision", defaultCommission, true, false, undefined, true)}
                         </>
                       ) : (
@@ -2633,7 +2652,6 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
                           {renderRow("pret_conditii", "TVA", "Scutit de TVA / conform legislației în vigoare", false, false, undefined, true)}
                           {renderRow("pret_conditii", "Situație juridică", "Fara probleme", false, false, undefined, true)}
                           {renderRow("pret_conditii", "Disponibilitate", "Imediată", false, false, undefined, true)}
-                          {renderRow("pret_conditii", "Finanțare", "Credit bancar / fonduri proprii", false, false, undefined, true)}
                           {renderRow("pret_conditii", "Comision", defaultCommission, true, false, undefined, true)}
                         </>
                       )}
@@ -3234,6 +3252,129 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
 
               return (
                 <>
+                  {/* 0. HERO: GALERIE MEDIA CONECTATĂ CU TITLU, PREȚ ȘI ID */}
+                  <div id="photos" className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[104px] font-sans">
+                    {allImages.length > 0 ? (
+                      <div className="w-full h-[50vh] lg:h-[420px] overflow-hidden grid grid-cols-3 md:grid-cols-4 grid-rows-1 gap-2 bg-gray-100 select-none">
+                        <div
+                          onClick={() => openLightboxAt(0)}
+                          className="col-span-2 relative h-full min-h-0 overflow-hidden cursor-pointer group bg-gray-200"
+                        >
+                          <ProtectedPublicImage
+                            src={getThumbnailImageUrl(allImages[0], 1280)}
+                            alt={`${displayTitle} - foto principală`}
+                            fit="cover"
+                            priority="high"
+                            onAuthExpired={onRefreshPublicProperty}
+                            className="group-hover:scale-102 transition-transform duration-300"
+                          />
+                        </div>
+
+                        <div className="col-span-1 grid grid-rows-[minmax(0,1fr)_minmax(0,1fr)] gap-2 h-full min-h-0">
+                          <div
+                            onClick={() => openLightboxAt(1)}
+                            className="relative w-full h-full min-h-0 overflow-hidden cursor-pointer group bg-gray-200"
+                          >
+                            <ProtectedPublicImage
+                              src={getThumbnailImageUrl(allImages[1] || allImages[0], allImages[1] ? 640 : 1280)}
+                              alt={`${displayTitle} - foto 2`}
+                              fit="cover"
+                              onAuthExpired={onRefreshPublicProperty}
+                              className="group-hover:scale-102 transition-transform duration-300"
+                            />
+                          </div>
+                          <div
+                            onClick={() => openLightboxAt(2)}
+                            className="relative w-full h-full min-h-0 overflow-hidden cursor-pointer group bg-gray-200"
+                          >
+                            <ProtectedPublicImage
+                              src={getThumbnailImageUrl(allImages[2] || allImages[0], allImages[2] ? 640 : 1280)}
+                              alt={`${displayTitle} - foto 3`}
+                              fit="cover"
+                              onAuthExpired={onRefreshPublicProperty}
+                              className="group-hover:scale-102 transition-transform duration-300"
+                            />
+                            <div className="flex md:hidden absolute inset-0 bg-black/55 group-hover:bg-black/65 transition-colors flex-col items-center justify-center text-center p-2 cursor-pointer z-10">
+                              <span className="text-white text-xs sm:text-sm font-semibold underline underline-offset-4 decoration-2 font-sans tracking-wide leading-tight">
+                                Toate imaginile ({allImages.length})
+                              </span>
+                              {allImages.length > 3 && (
+                                <span className="text-gray-200 text-[11px] sm:text-xs mt-1 font-normal font-sans">
+                                  +{allImages.length - 2} imagini
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="hidden md:grid col-span-1 grid-rows-[minmax(0,1fr)_minmax(0,1fr)] gap-2 h-full min-h-0">
+                          <div
+                            onClick={() => openLightboxAt(3)}
+                            className="relative w-full h-full min-h-0 overflow-hidden cursor-pointer group bg-gray-200"
+                          >
+                            <ProtectedPublicImage
+                              src={getThumbnailImageUrl(allImages[3] || allImages[0], allImages[3] ? 640 : 1280)}
+                              alt={`${displayTitle} - foto 4`}
+                              fit="cover"
+                              onAuthExpired={onRefreshPublicProperty}
+                              className="group-hover:scale-102 transition-transform duration-300"
+                            />
+                          </div>
+                          <div
+                            onClick={() => openLightboxAt(4)}
+                            className="relative w-full h-full min-h-0 overflow-hidden cursor-pointer group bg-gray-200"
+                          >
+                            <ProtectedPublicImage
+                              src={getThumbnailImageUrl(allImages[4] || allImages[0], allImages[4] ? 640 : 1280)}
+                              alt={`${displayTitle} - foto 5`}
+                              fit="cover"
+                              onAuthExpired={onRefreshPublicProperty}
+                              className="group-hover:scale-102 transition-transform duration-300"
+                            />
+                            <div className="absolute inset-0 bg-black/55 group-hover:bg-black/65 transition-colors flex flex-col items-center justify-center text-center p-2 cursor-pointer z-10">
+                              <span className="text-white text-sm sm:text-base md:text-lg font-semibold underline underline-offset-4 decoration-2 font-sans tracking-wide">
+                                Toate imaginile ({allImages.length})
+                              </span>
+                              {allImages.length > 5 && (
+                                <span className="text-gray-200 text-[11px] sm:text-xs mt-1 font-normal font-sans">
+                                  +{allImages.length - 4} imagini
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="py-10 text-center bg-gray-50 text-xs text-gray-500">
+                        Nu există fotografii disponibile momentan.
+                      </div>
+                    )}
+
+                    {/* Title, Price & ID connected directly to the gallery */}
+                    <div className="p-5 bg-white border-t border-gray-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                      <div className="space-y-1.5 min-w-0 flex-1">
+                        <h1 className="font-title text-[19px] font-semibold text-[#051D35] leading-snug tracking-tight">
+                          {sectionData.introducere?.titlu || displayTitle}
+                        </h1>
+                        <div className="flex items-baseline gap-2">
+                          <span className="font-title text-[19px] font-semibold text-[#051D35] leading-snug tracking-tight tabular-nums">
+                            {priceParts.amount} €
+                          </span>
+                          {priceParts.isRent && (
+                            <span className="text-[14px] font-normal text-gray-500">
+                              / lună
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-4 shrink-0 sm:border-l border-gray-200 sm:pl-5 py-1">
+                        <span className="font-title text-[14px] font-normal text-gray-900 leading-snug tracking-tight tabular-nums">
+                          ID: {exactId}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
                   {/* 1. AGENT (Full-width; strictly excludes Proprietar, Chiriaș dorit, Situație acte, Cumpărător dorit) */}
                   <div id="agent" className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[104px] font-sans">
                     <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center gap-3 select-none">
@@ -3293,40 +3434,23 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
 
                   {/* 2 / 3. PREȚ ȘI CONDIȚII */}
                   <div id="pret-conditii" className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[104px] font-sans">
-                    <div className="p-5 bg-gray-50/80 border-b border-gray-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                      <div className="space-y-1.5 min-w-0 flex-1">
-                        <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-[#BE9662]">
-                          <BadgePercent size={13} />
-                          <span>Preț și condiții</span>
-                        </div>
-                        <h1 className="font-title text-[19px] font-semibold text-[#051D35] leading-snug tracking-tight">
-                          {sectionData.introducere?.titlu || displayTitle}
-                        </h1>
-                        <div className="flex items-baseline gap-2">
-                          <span className="font-title text-[19px] font-semibold text-[#051D35] leading-snug tracking-tight tabular-nums">
-                            {priceParts.amount} €
-                          </span>
-                          {priceParts.isRent && (
-                            <span className="text-[14px] font-normal text-gray-500">
-                              / lună
-                            </span>
-                          )}
-                        </div>
+                    <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center gap-3 select-none">
+                      <div className="w-8 h-8 rounded-lg bg-[#051D35]/5 text-[#051D35] flex items-center justify-center font-semibold">
+                        <BadgePercent size={16} />
                       </div>
-                      <div className="flex items-center gap-4 shrink-0 sm:border-l border-gray-200 sm:pl-5 py-1">
-                        <span className="font-title text-[14px] font-normal text-gray-900 leading-snug tracking-tight tabular-nums">
-                          ID: {exactId}
-                        </span>
-                      </div>
+                      <h2 className="font-title text-[12px] font-semibold text-[#051D35]">
+                        Preț și condiții
+                      </h2>
                     </div>
 
-                    <div className="p-5 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-[20px]">
+                    <div className={`p-5 grid grid-cols-1 ${isRent ? "sm:grid-cols-2" : "sm:grid-cols-2 md:grid-cols-3"} gap-[20px]`}>
                       {isRent ? (
                         <>
                           {renderPublicField("Preț", sectionData.pret_conditii?.["Preț"]?.trim() || formattedPrice)}
+                          {renderPublicField("Disponibilitate", sectionData.pret_conditii?.["Disponibilitate"]?.trim())}
                           {renderPublicField("Avans", sectionData.pret_conditii?.["Avans"]?.trim())}
                           {renderPublicField("Garanție", sectionData.pret_conditii?.["Garanție"]?.trim())}
-                          {renderPublicField("Disponibilitate", sectionData.pret_conditii?.["Disponibilitate"]?.trim())}
+                          {renderPublicField("Durată minimă contract", sectionData.pret_conditii?.["Durată minimă contract"]?.trim())}
                           {renderPublicField("Comision", sectionData.pret_conditii?.["Comision"]?.trim())}
                         </>
                       ) : (
@@ -3335,7 +3459,6 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
                           {renderPublicField("TVA", sectionData.pret_conditii?.["TVA"]?.trim())}
                           {renderPublicField("Situație juridică", sectionData.pret_conditii?.["Situație juridică"]?.trim())}
                           {renderPublicField("Disponibilitate", sectionData.pret_conditii?.["Disponibilitate"]?.trim())}
-                          {renderPublicField("Finanțare", sectionData.pret_conditii?.["Finanțare"]?.trim())}
                           {renderPublicField("Comision", sectionData.pret_conditii?.["Comision"]?.trim())}
                         </>
                       )}
@@ -3480,183 +3603,7 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
                     </div>
                   </div>
 
-                  {/* 9 / 10. GALERIE MEDIA */}
-                  <div id="photos" className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[104px] font-sans">
-                    <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center justify-between gap-3 select-none">
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-lg bg-[#051D35]/5 text-[#051D35] flex items-center justify-center font-semibold">
-                          <Camera size={16} />
-                        </div>
-                        <div>
-                          <h2 className="font-title text-[12px] font-semibold text-[#051D35]">
-                            Galerie media
-                          </h2>
-                          <span className="text-[10px] text-gray-500 font-normal">
-                            {allImages.length} {allImages.length === 1 ? "fotografie" : "fotografii"}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                    <div className="p-5">
-                      {allImages.length > 0 ? (
-                        <div
-                          className={`w-full h-[50vh] lg:h-[420px] rounded-xl overflow-hidden grid ${
-                            isPublicShared ? "grid-cols-3 md:grid-cols-4" : "grid-cols-4"
-                          } grid-rows-1 gap-2 bg-gray-100 select-none`}
-                        >
-                          <div
-                            onClick={() => openLightboxAt(0)}
-                            className="col-span-2 relative h-full min-h-0 overflow-hidden cursor-pointer group bg-gray-200"
-                          >
-                            {isPublicShared ? (
-                              <ProtectedPublicImage
-                                src={getThumbnailImageUrl(allImages[0], 1280)}
-                                alt={`${displayTitle} - foto principală`}
-                                fit="cover"
-                                priority="high"
-                                onAuthExpired={onRefreshPublicProperty}
-                                className="group-hover:scale-102 transition-transform duration-300"
-                              />
-                            ) : (
-                              <img
-                                src={getThumbnailImageUrl(allImages[0], 1000)}
-                                alt={`${displayTitle} - foto principală`}
-                                decoding="async"
-                                className="w-full h-full object-cover group-hover:scale-102 transition-transform duration-300"
-                                referrerPolicy="no-referrer"
-                              />
-                            )}
-                          </div>
-
-                          <div className="col-span-1 grid grid-rows-[minmax(0,1fr)_minmax(0,1fr)] gap-2 h-full min-h-0">
-                            <div
-                              onClick={() => openLightboxAt(1)}
-                              className="relative w-full h-full min-h-0 overflow-hidden cursor-pointer group bg-gray-200"
-                            >
-                              {isPublicShared ? (
-                                <ProtectedPublicImage
-                                  src={getThumbnailImageUrl(allImages[1] || allImages[0], allImages[1] ? 640 : 1280)}
-                                  alt={`${displayTitle} - foto 2`}
-                                  fit="cover"
-                                  onAuthExpired={onRefreshPublicProperty}
-                                  className="group-hover:scale-102 transition-transform duration-300"
-                                />
-                              ) : (
-                                <img
-                                  src={getThumbnailImageUrl(allImages[1] || allImages[0], 560)}
-                                  alt={`${displayTitle} - foto 2`}
-                                  decoding="async"
-                                  className="w-full h-full object-cover group-hover:scale-102 transition-transform duration-300"
-                                  referrerPolicy="no-referrer"
-                                />
-                              )}
-                            </div>
-                            <div
-                              onClick={() => openLightboxAt(2)}
-                              className="relative w-full h-full min-h-0 overflow-hidden cursor-pointer group bg-gray-200"
-                            >
-                              {isPublicShared ? (
-                                <ProtectedPublicImage
-                                  src={getThumbnailImageUrl(allImages[2] || allImages[0], allImages[2] ? 640 : 1280)}
-                                  alt={`${displayTitle} - foto 3`}
-                                  fit="cover"
-                                  onAuthExpired={onRefreshPublicProperty}
-                                  className="group-hover:scale-102 transition-transform duration-300"
-                                />
-                              ) : (
-                                <img
-                                  src={getThumbnailImageUrl(allImages[2] || allImages[0], 560)}
-                                  alt={`${displayTitle} - foto 3`}
-                                  decoding="async"
-                                  className="w-full h-full object-cover group-hover:scale-102 transition-transform duration-300"
-                                  referrerPolicy="no-referrer"
-                                />
-                              )}
-                              {isPublicShared && (
-                                <div className="flex md:hidden absolute inset-0 bg-black/55 group-hover:bg-black/65 transition-colors flex-col items-center justify-center text-center p-2 cursor-pointer z-10">
-                                  <span className="text-white text-xs sm:text-sm font-semibold underline underline-offset-4 decoration-2 font-sans tracking-wide leading-tight">
-                                    Toate imaginile ({allImages.length})
-                                  </span>
-                                  {allImages.length > 3 && (
-                                    <span className="text-gray-200 text-[11px] sm:text-xs mt-1 font-normal font-sans">
-                                      +{allImages.length - 2} imagini
-                                    </span>
-                                  )}
-                                </div>
-                              )}
-                            </div>
-                          </div>
-
-                          <div
-                            className={`${
-                              isPublicShared ? "hidden md:grid" : "grid"
-                            } col-span-1 grid-rows-[minmax(0,1fr)_minmax(0,1fr)] gap-2 h-full min-h-0`}
-                          >
-                            <div
-                              onClick={() => openLightboxAt(3)}
-                              className="relative w-full h-full min-h-0 overflow-hidden cursor-pointer group bg-gray-200"
-                            >
-                              {isPublicShared ? (
-                                <ProtectedPublicImage
-                                  src={getThumbnailImageUrl(allImages[3] || allImages[0], allImages[3] ? 640 : 1280)}
-                                  alt={`${displayTitle} - foto 4`}
-                                  fit="cover"
-                                  onAuthExpired={onRefreshPublicProperty}
-                                  className="group-hover:scale-102 transition-transform duration-300"
-                                />
-                              ) : (
-                                <img
-                                  src={getThumbnailImageUrl(allImages[3] || allImages[0], 560)}
-                                  alt={`${displayTitle} - foto 4`}
-                                  decoding="async"
-                                  className="w-full h-full object-cover group-hover:scale-102 transition-transform duration-300"
-                                  referrerPolicy="no-referrer"
-                                />
-                              )}
-                            </div>
-                            <div
-                              onClick={() => openLightboxAt(4)}
-                              className="relative w-full h-full min-h-0 overflow-hidden cursor-pointer group bg-gray-200"
-                            >
-                              {isPublicShared ? (
-                                <ProtectedPublicImage
-                                  src={getThumbnailImageUrl(allImages[4] || allImages[0], allImages[4] ? 640 : 1280)}
-                                  alt={`${displayTitle} - foto 5`}
-                                  fit="cover"
-                                  onAuthExpired={onRefreshPublicProperty}
-                                  className="group-hover:scale-102 transition-transform duration-300"
-                                />
-                              ) : (
-                                <img
-                                  src={getThumbnailImageUrl(allImages[4] || allImages[0], 560)}
-                                  alt={`${displayTitle} - foto 5`}
-                                  decoding="async"
-                                  className="w-full h-full object-cover group-hover:scale-102 transition-transform duration-300"
-                                  referrerPolicy="no-referrer"
-                                />
-                              )}
-                              <div className="absolute inset-0 bg-black/55 group-hover:bg-black/65 transition-colors flex flex-col items-center justify-center text-center p-2 cursor-pointer z-10">
-                                <span className="text-white text-sm sm:text-base md:text-lg font-semibold underline underline-offset-4 decoration-2 font-sans tracking-wide">
-                                  Toate imaginile ({allImages.length})
-                                </span>
-                                {allImages.length > 5 && (
-                                  <span className="text-gray-200 text-[11px] sm:text-xs mt-1 font-normal font-sans">
-                                    +{allImages.length - 4} imagini
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="py-8 text-center rounded-lg border border-dashed border-gray-200 bg-gray-50 text-xs text-gray-500">
-                          Nu există fotografii disponibile momentan.
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* 10 / 11. PROPRIETĂȚI SIMILARE (Evidențiată la final) */}
+                  {/* PROPRIETĂȚI SIMILARE (Evidențiată la final) */}
                   <SimilarPropertiesSection
                     items={resolvedSimilarProperties}
                     isRent={internalIsRent}

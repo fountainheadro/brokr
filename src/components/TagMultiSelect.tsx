@@ -1,0 +1,233 @@
+import React, { useState, useEffect, useRef, useMemo } from "react";
+import { Check, Plus, X } from "lucide-react";
+
+export interface TagMultiSelectProps {
+  label: string;
+  options: string[];
+  selected: string[];
+  onChange: (next: string[]) => void;
+  placeholder?: string;
+  disabled?: boolean;
+  allowCustom?: boolean;
+  requireQueryToOpen?: boolean;
+  maxVisibleOptions?: number;
+}
+
+const normalizeSearchText = (value: string): string =>
+  value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+
+export const TagMultiSelect: React.FC<TagMultiSelectProps> = ({
+  label,
+  options,
+  selected,
+  onChange,
+  placeholder = "Selectează...",
+  disabled = false,
+  allowCustom = false,
+  requireQueryToOpen = false,
+  maxVisibleOptions,
+}) => {
+  const [query, setQuery] = useState("");
+  const [isOpen, setIsOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const selectedSet = useMemo(
+    () => new Set(selected.map((item) => normalizeSearchText(item))),
+    [selected]
+  );
+
+  const normalizedQuery = normalizeSearchText(query);
+
+  const filteredOptions = useMemo(() => {
+    const base = normalizedQuery
+      ? options.filter((opt) => normalizeSearchText(opt).includes(normalizedQuery))
+      : options;
+    if (typeof maxVisibleOptions === "number" && maxVisibleOptions > 0) {
+      return base.slice(0, maxVisibleOptions);
+    }
+    return base;
+  }, [options, normalizedQuery, maxVisibleOptions]);
+
+  const trimmedQuery = query.trim();
+  const canAddCustom =
+    allowCustom &&
+    trimmedQuery.length > 0 &&
+    !selectedSet.has(normalizedQuery) &&
+    !options.some((opt) => normalizeSearchText(opt) === normalizedQuery);
+
+  const shouldShowDropdown =
+    !disabled &&
+    isOpen &&
+    (!requireQueryToOpen || normalizedQuery.length > 0) &&
+    (filteredOptions.length > 0 || canAddCustom || normalizedQuery.length > 0);
+
+  const toggleOption = (option: string) => {
+    if (disabled) return;
+    const norm = normalizeSearchText(option);
+    if (selectedSet.has(norm)) {
+      onChange(selected.filter((item) => normalizeSearchText(item) !== norm));
+    } else {
+      onChange([...selected, option]);
+    }
+    setQuery("");
+    inputRef.current?.focus();
+  };
+
+  const removeTag = (option: string) => {
+    if (disabled) return;
+    const norm = normalizeSearchText(option);
+    onChange(selected.filter((item) => normalizeSearchText(item) !== norm));
+  };
+
+  const addCustomTag = () => {
+    if (!canAddCustom || disabled) return;
+    onChange([...selected, trimmedQuery]);
+    setQuery("");
+    inputRef.current?.focus();
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (disabled) return;
+    if (e.key === "Backspace" && !query && selected.length > 0) {
+      e.preventDefault();
+      onChange(selected.slice(0, -1));
+      return;
+    }
+    if (e.key === "Escape") {
+      setIsOpen(false);
+      return;
+    }
+    if (e.key === "Enter") {
+      e.preventDefault();
+      if (canAddCustom) {
+        addCustomTag();
+        return;
+      }
+      const firstUnselected = filteredOptions.find(
+        (opt) => !selectedSet.has(normalizeSearchText(opt))
+      );
+      if (firstUnselected) {
+        toggleOption(firstUnselected);
+      } else if (filteredOptions.length === 1) {
+        toggleOption(filteredOptions[0]);
+      }
+    }
+  };
+
+  return (
+    <div ref={containerRef} className="relative min-w-0 font-sans">
+      <label className="block text-[11px] font-semibold text-gray-700 mb-1 select-none">
+        {label}
+      </label>
+      <div
+        onClick={() => {
+          if (disabled) return;
+          setIsOpen(true);
+          inputRef.current?.focus();
+        }}
+        className={`min-h-8 w-full px-2 py-1 rounded-md border text-xs bg-white flex flex-wrap items-center gap-1 transition-colors ${
+          disabled
+            ? "border-gray-200 bg-gray-50 opacity-60 cursor-not-allowed"
+            : isOpen
+              ? "border-[#BE9662] ring-1 ring-[#BE9662] cursor-text"
+              : "border-gray-200 hover:border-gray-300 cursor-text"
+        }`}
+      >
+        {selected.map((tag) => (
+          <span
+            key={tag}
+            className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-gray-200 bg-gray-100 text-gray-800 text-[11px] font-normal max-w-full"
+          >
+            <span className="truncate">{tag}</span>
+            {!disabled && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  removeTag(tag);
+                }}
+                className="text-gray-400 hover:text-gray-700 transition-colors cursor-pointer shrink-0"
+                aria-label={`Elimină ${tag}`}
+              >
+                <X className="w-3 h-3" />
+              </button>
+            )}
+          </span>
+        ))}
+        <input
+          ref={inputRef}
+          type="text"
+          value={query}
+          disabled={disabled}
+          onFocus={() => {
+            if (!disabled) setIsOpen(true);
+          }}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            if (!isOpen) setIsOpen(true);
+          }}
+          onKeyDown={handleKeyDown}
+          placeholder={selected.length === 0 ? placeholder : ""}
+          className="flex-1 min-w-[90px] bg-transparent text-xs text-gray-800 placeholder:text-gray-400 focus:outline-none py-0.5 disabled:cursor-not-allowed"
+        />
+      </div>
+
+      {shouldShowDropdown && (
+        <div className="absolute z-40 mt-1 w-full rounded-md border border-gray-200 bg-white shadow-lg max-h-52 overflow-y-auto py-1">
+          {filteredOptions.map((option) => {
+            const isSelected = selectedSet.has(normalizeSearchText(option));
+            return (
+              <button
+                key={option}
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => toggleOption(option)}
+                className={`w-full px-2.5 py-1.5 text-left text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                  isSelected
+                    ? "bg-gray-100 text-[#051D35] font-medium"
+                    : "text-gray-700 hover:bg-gray-50"
+                }`}
+              >
+                <span className="truncate">{option}</span>
+                {isSelected && <Check className="w-3.5 h-3.5 text-[#051D35] shrink-0" />}
+              </button>
+            );
+          })}
+
+          {canAddCustom && (
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={addCustomTag}
+              className="w-full px-2.5 py-1.5 text-left text-xs text-[#051D35] hover:bg-gray-50 flex items-center gap-1.5 border-t border-gray-100 cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">Adaugă „{trimmedQuery}”</span>
+            </button>
+          )}
+
+          {filteredOptions.length === 0 && !canAddCustom && (
+            <div className="px-2.5 py-2 text-[11px] text-gray-400">
+              Nu există opțiuni disponibile
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};

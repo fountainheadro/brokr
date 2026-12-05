@@ -53,8 +53,11 @@ import {
   ChiriasDoritFormFields,
   CumparatorDoritFormFields,
   SituatieActeFormFields,
+  CHIRIAS_DORIT_DURATA_OPTIONS,
 } from "./DomainExtraSections";
+import { TagMultiSelect, type TagMultiSelectProps } from "./TagMultiSelect";
 
+export { TagMultiSelect, type TagMultiSelectProps };
 export type { SelectedContactItem, SelectedStaffItem, SelectedPropertyItem, ManualContactFormData };
 
 export const CETATENIE_OPTIONS = [
@@ -644,179 +647,6 @@ export const MultiSelectDropdown: React.FC<MultiSelectDropdownProps> = ({
                 Resetează
               </button>
             </div>
-          )}
-        </div>
-      )}
-    </div>
-  );
-};
-
-export interface TagMultiSelectProps {
-  label: string;
-  options: string[];
-  selected: string[];
-  onChange: (next: string[]) => void;
-  placeholder: string;
-  requireQueryToOpen?: boolean;
-  maxVisibleOptions?: number;
-  disabled?: boolean;
-  allowCustom?: boolean;
-}
-
-export const TagMultiSelect: React.FC<TagMultiSelectProps> = ({
-  label,
-  options,
-  selected,
-  onChange,
-  placeholder,
-  requireQueryToOpen = false,
-  maxVisibleOptions = 12,
-  disabled = false,
-  allowCustom = false,
-}) => {
-  const [query, setQuery] = useState("");
-  const [isOpen, setIsOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleOutsideClick = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setIsOpen(false);
-      }
-    };
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setIsOpen(false);
-    };
-    document.addEventListener("mousedown", handleOutsideClick);
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("mousedown", handleOutsideClick);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [isOpen]);
-
-  const trimmedQuery = query.trim();
-  const remaining = options
-    .filter(
-      (opt) =>
-        !selected.includes(opt) &&
-        opt.toLowerCase().includes(trimmedQuery.toLowerCase())
-    )
-    .slice(0, maxVisibleOptions);
-
-  const canAddCustom =
-    allowCustom &&
-    trimmedQuery.length > 0 &&
-    !selected.some((s) => s.toLowerCase() === trimmedQuery.toLowerCase()) &&
-    !options.some((o) => o.toLowerCase() === trimmedQuery.toLowerCase());
-
-  const shouldShowList =
-    isOpen &&
-    !disabled &&
-    (remaining.length > 0 || canAddCustom) &&
-    (!requireQueryToOpen || trimmedQuery.length > 0);
-
-  const handleSelect = (opt: string) => {
-    const clean = opt.trim();
-    if (clean && !selected.some((s) => s.toLowerCase() === clean.toLowerCase())) {
-      onChange([...selected, clean]);
-    }
-    setQuery("");
-    if (requireQueryToOpen) {
-      setIsOpen(false);
-    }
-  };
-
-  const handleRemove = (opt: string) => {
-    onChange(selected.filter((item) => item !== opt));
-  };
-
-  return (
-    <div ref={containerRef} className="relative">
-      <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-        {label}
-      </label>
-      <div
-        onClick={() => {
-          if (!disabled) setIsOpen(true);
-        }}
-        className={`min-h-[32px] h-auto border border-gray-200 rounded-md p-1 flex flex-wrap gap-1 items-center ${
-          disabled
-            ? "bg-gray-100 text-gray-400 cursor-not-allowed"
-            : "bg-white focus-within:border-[#BE9662] focus-within:ring-1 focus-within:ring-[#BE9662]"
-        }`}
-      >
-        {selected.map((item) => (
-          <span
-            key={item}
-            className="inline-flex items-center gap-1 bg-gray-100 text-gray-800 px-2 py-0.5 rounded text-[11px] font-normal border border-gray-200"
-          >
-            {item}
-            <button
-              type="button"
-              disabled={disabled}
-              onClick={(e) => {
-                e.stopPropagation();
-                handleRemove(item);
-              }}
-              className="text-gray-500 hover:text-red-600 cursor-pointer disabled:opacity-50"
-            >
-              <X size={12} />
-            </button>
-          </span>
-        ))}
-        <div className="relative flex-1 min-w-[80px] flex items-center">
-          <input
-            type="text"
-            disabled={disabled}
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setIsOpen(true);
-            }}
-            onFocus={() => setIsOpen(true)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && trimmedQuery) {
-                e.preventDefault();
-                if (remaining.length > 0 && remaining[0].toLowerCase() === trimmedQuery.toLowerCase()) {
-                  handleSelect(remaining[0]);
-                } else if (allowCustom) {
-                  handleSelect(trimmedQuery);
-                } else if (remaining.length > 0) {
-                  handleSelect(remaining[0]);
-                }
-              }
-            }}
-            placeholder={selected.length === 0 ? placeholder : "Adaugă..."}
-            className="w-full h-6 px-2 text-xs font-normal border-0 focus:outline-none focus:ring-0 bg-transparent"
-          />
-        </div>
-      </div>
-
-      {shouldShowList && (
-        <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-gray-200 rounded-md shadow-lg z-50 max-h-44 overflow-y-auto divide-y divide-gray-50">
-          {remaining.map((opt) => (
-            <button
-              key={opt}
-              type="button"
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => handleSelect(opt)}
-              className="w-full text-left px-3 py-2 text-xs font-normal text-gray-800 hover:bg-gray-100 cursor-pointer"
-            >
-              {opt}
-            </button>
-          ))}
-          {canAddCustom && (
-            <button
-              type="button"
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => handleSelect(trimmedQuery)}
-              className="w-full text-left px-3 py-2 text-xs font-medium text-[#051D35] bg-[#BE9662]/10 hover:bg-[#BE9662]/20 flex items-center gap-1.5 cursor-pointer"
-            >
-              <Plus size={12} className="text-[#BE9662] shrink-0" />
-              <span>Adaugă „{trimmedQuery}”</span>
-            </button>
           )}
         </div>
       )}
@@ -1577,7 +1407,6 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
               chiriasDoritCategoriiEvitat: state.chiriasDoritCategoriiEvitat,
               chiriasDoritAnimale: state.chiriasDoritAnimale,
               chiriasDoritFumatori: state.chiriasDoritFumatori,
-              chiriasDoritDurataMinima: state.chiriasDoritDurataMinima,
               chiriasDoritObservatii: state.chiriasDoritObservatii,
             }}
             onChange={(key, val) =>
@@ -1594,6 +1423,7 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
         isOpen={isSectionOpen("pretConditii")}
         onToggle={() => toggleSection("pretConditii")}
       >
+        {/* Row 1: Preț | Disponibilitate */}
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="block text-[11px] font-semibold text-gray-700 mb-1">
@@ -1623,34 +1453,71 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
         </div>
 
         {isChirias ? (
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                Avans
-              </label>
-              <input
-                type="text"
-                value={state.avans}
-                onChange={(e) => setField("avans", e.target.value)}
-                placeholder="ex. 1 lună"
-                className={inputClass}
-              />
+          <>
+            {/* Row 2: Avans | Garanție */}
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                  Avans
+                </label>
+                <input
+                  type="text"
+                  value={state.avans}
+                  onChange={(e) => setField("avans", e.target.value)}
+                  placeholder="ex. 1 lună"
+                  className={inputClass}
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                  Garanție
+                </label>
+                <input
+                  type="text"
+                  value={state.garantie}
+                  onChange={(e) => setField("garantie", e.target.value)}
+                  placeholder="ex. 1 lună"
+                  className={inputClass}
+                />
+              </div>
             </div>
 
-            <div>
-              <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                Garanție
-              </label>
-              <input
-                type="text"
-                value={state.garantie}
-                onChange={(e) => setField("garantie", e.target.value)}
-                placeholder="ex. 1 lună"
-                className={inputClass}
-              />
+            {/* Row 3: Durată minimă contract | Comision */}
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                  Durată minimă contract
+                </label>
+                <select
+                  value={state.chiriasDoritDurataMinima}
+                  onChange={(e) => setField("chiriasDoritDurataMinima", e.target.value)}
+                  className={selectClass}
+                >
+                  <option value="">Selectează...</option>
+                  {CHIRIAS_DORIT_DURATA_OPTIONS.map((opt) => (
+                    <option key={opt} value={opt}>
+                      {opt}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                  Comision
+                </label>
+                <input
+                  type="text"
+                  value={state.comision}
+                  onChange={(e) => setField("comision", e.target.value)}
+                  placeholder="ex. 50% + TVA"
+                  className={inputClass}
+                />
+              </div>
             </div>
-          </div>
-        ) : (
+          </>
+        ) : isOwnerVariant ? (
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-[11px] font-semibold text-gray-700 mb-1">
@@ -1667,31 +1534,61 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
 
             <div>
               <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                Finanțare
+                Comision
               </label>
               <input
                 type="text"
-                value={state.modalitateAchizitie}
-                onChange={(e) => setField("modalitateAchizitie", e.target.value)}
-                placeholder="ex. Credit bancar / fonduri proprii"
+                value={state.comision}
+                onChange={(e) => setField("comision", e.target.value)}
+                placeholder="ex. 2% + TVA"
                 className={inputClass}
               />
             </div>
           </div>
-        )}
+        ) : (
+          <>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                  TVA
+                </label>
+                <input
+                  type="text"
+                  value={state.tva}
+                  onChange={(e) => setField("tva", e.target.value)}
+                  placeholder="ex. Scutit de TVA / + TVA"
+                  className={inputClass}
+                />
+              </div>
 
-        <div>
-          <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-            Comision
-          </label>
-          <input
-            type="text"
-            value={state.comision}
-            onChange={(e) => setField("comision", e.target.value)}
-            placeholder={isChirias ? "ex. 50% + TVA" : "ex. 2% + TVA"}
-            className={inputClass}
-          />
-        </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                  Finanțare
+                </label>
+                <input
+                  type="text"
+                  value={state.modalitateAchizitie}
+                  onChange={(e) => setField("modalitateAchizitie", e.target.value)}
+                  placeholder="ex. Credit bancar / fonduri proprii"
+                  className={inputClass}
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                Comision
+              </label>
+              <input
+                type="text"
+                value={state.comision}
+                onChange={(e) => setField("comision", e.target.value)}
+                placeholder="ex. 2% + TVA"
+                className={inputClass}
+              />
+            </div>
+          </>
+        )}
       </AccordionSection>
 
       {/* Introducere (Proprietăți -> Add new property internal variant ONLY) */}
@@ -2917,6 +2814,7 @@ export function buildLeadPayloadFromCriteria(params: {
     chiriasDoritAnimale: state.chiriasDoritAnimale,
     chiriasDoritFumatori: state.chiriasDoritFumatori,
     chiriasDoritDurataMinima: state.chiriasDoritDurataMinima.trim(),
+    contractDurata: state.chiriasDoritDurataMinima.trim() || state.contractDurata.trim(),
     chiriasDoritObservatii: state.chiriasDoritObservatii.trim(),
     cumparatorDoritTipFinantare: state.cumparatorDoritTipFinantare,
     cumparatorDoritSumaCash: state.cumparatorDoritSumaCash.trim(),
@@ -2944,9 +2842,10 @@ export function buildLeadPayloadFromCriteria(params: {
       role === "Chirias"
         ? {
             "Preț": displayBudget,
+            "Disponibilitate": state.disponibilitate.trim() || "",
             "Avans": state.avans.trim() || "",
             "Garanție": state.garantie.trim() || "",
-            "Disponibilitate": state.disponibilitate.trim() || "",
+            "Durată minimă contract": state.chiriasDoritDurataMinima.trim() || "",
             "Comision": state.comision.trim() || "",
           }
         : {
