@@ -10,32 +10,50 @@ jobs:
   run-maintenance-agent:
     runs-on: ubuntu-latest
     steps:
-      - name: Trigger Antigravity Agent via Gemini Interactions API
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install @google/genai SDK
+        run: npm install --no-save @google/genai
+
+      - name: Trigger Antigravity Agent
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GH_PAT: ${{ secrets.GH_PAT }}
         run: |
-          REPO_URL="https://github.com"
-          if [ -n "$GH_PAT" ]; then
-            REPO_URL="https://x-access-token:${GH_PAT}@https://github.com"
-          fi
+          node --input-type=module -e '
+            import { GoogleGenAI } from "@google/genai";
 
-          curl -sS --fail-with-body -X POST "https://googleapis.com" \
-            -H "Content-Type: application/json" \
-            -H "x-goog-api-key: $GEMINI_API_KEY" \
-            -d "{
-              \"agent\": \"antigravity-preview-09-2026\",
-              \"input\": \"Read AGENTS.md, docs/design/doc_naming-conventions.md, and security_spec.md first. Check AGENT_LOG.md (or create it if missing) to see where we left off. Checkout or create branch chore/nightly-agent-maintenance. Execute the 10-phase maintenance & optimization protocol phase by phase—running npm run lint, npm run build, and npm test after every phase—until max_total_tokens is reached. Commit and push all verified work to chore/nightly-agent-maintenance and log the exact resume point in AGENT_LOG.md before stopping.\",
-              \"environment\": {
-                \"sources\": [
+            const client = new GoogleGenAI({
+              apiKey: process.env.GEMINI_API_KEY,
+              httpOptions: { apiVersion: "v1beta" },
+            });
+
+            const repoUrl = process.env.GH_PAT
+              ? `https://x-access-token:${process.env.GH_PAT}@https://github.com`
+              : "https://github.com";
+
+            const interaction = await client.interactions.create({
+              agent: "antigravity-preview-09-2026",
+              input: "Read AGENTS.md, docs/design/doc_naming-conventions.md, and security_spec.md first. Check AGENT_LOG.md (or create it if missing) to see where we left off. Checkout or create branch chore/nightly-agent-maintenance. Execute the 10-phase maintenance & optimization protocol phase by phase—running npm run lint, npm run build, and npm test after every phase—until max_total_tokens is reached. Commit and push all verified work to chore/nightly-agent-maintenance and log the exact resume point in AGENT_LOG.md before stopping.",
+              environment: {
+                sources: [
                   {
-                    \"type\": \"github\",
-                    \"source\": \"${REPO_URL}\",
-                    \"target\": \"/workspace/\"
-                  }
-                ]
+                    type: "github",
+                    source: repoUrl,
+                    target: "/workspace/",
+                  },
+                ],
               },
-              \"agent_config\": {
-                \"max_total_tokens\": 1500000
-              }
-            }"
+              agent_config: {
+                max_total_tokens: 1500000,
+              },
+            });
+
+            console.log("Started interaction:", interaction.id || interaction);
+          '
