@@ -88,11 +88,11 @@ export const OrgNavigationSidebar: React.FC<OrgNavigationSidebarProps> = ({
                 />
               ) : null}
               {isDefaultBrokr ? (
-                <span className="font-title text-[22px] font-semibold tracking-tight text-[#051D35] leading-none flex items-center">
+                <span className="font-title text-[22px] font-extrabold tracking-tight text-[#051D35] leading-none flex items-center">
                   brokr<span className="text-[#BE9662]">.</span>
                 </span>
               ) : (
-                <span className="font-title text-[16px] font-semibold tracking-tight text-[#051D35] leading-none truncate">
+                <span className="font-title text-[16px] font-extrabold tracking-tight text-[#051D35] leading-none truncate">
                   {agencyName}
                   <span className="text-[#BE9662]">.</span>
                 </span>
@@ -118,7 +118,7 @@ export const OrgNavigationSidebar: React.FC<OrgNavigationSidebarProps> = ({
               title={`Extinde meniul (${agencyName})`}
               aria-label="Extinde meniul"
             >
-              <span className="font-title text-[20px] font-semibold tracking-tight text-[#051D35] leading-none">
+              <span className="font-title text-[20px] font-extrabold tracking-tight text-[#051D35] leading-none">
                 b<span className="text-[#BE9662]">.</span>
               </span>
             </button>

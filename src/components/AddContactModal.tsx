@@ -168,9 +168,9 @@ export const AddContactModal: React.FC<AddContactModalProps> = ({
                   disabled={loading}
                   className="border-0 p-0 m-0 min-w-0 space-y-3"
                 >
-                  {/* Accordion 1: Informații contact */}
+                  {/* Accordion 1: Contact */}
                   <ContactAccordionSection
-                    title="Informații contact"
+                    title="Contact"
                     isOpen={openAccordion === "basic"}
                     onToggle={() => setOpenAccordion("basic")}
                   >
@@ -184,9 +184,9 @@ export const AddContactModal: React.FC<AddContactModalProps> = ({
 
                   {form.personType === "juridica" ? (
                     <>
-                      {/* Accordion 2 (PJ): Informații PJ avansate */}
+                      {/* Accordion 2 (PJ): PJ avansate */}
                       <ContactAccordionSection
-                        title="Informații PJ avansate"
+                        title="PJ avansate"
                         isOpen={openAccordion === "pjAdvanced"}
                         onToggle={() => setOpenAccordion("pjAdvanced")}
                       >
@@ -197,9 +197,9 @@ export const AddContactModal: React.FC<AddContactModalProps> = ({
                         />
                       </ContactAccordionSection>
 
-                      {/* Accordion 3 (PJ): Informații reprezentant */}
+                      {/* Accordion 3 (PJ): Reprezentant */}
                       <ContactAccordionSection
-                        title="Informații reprezentant"
+                        title="Reprezentant"
                         isOpen={openAccordion === "representatives"}
                         onToggle={() => setOpenAccordion("representatives")}
                       >
@@ -211,9 +211,9 @@ export const AddContactModal: React.FC<AddContactModalProps> = ({
                       </ContactAccordionSection>
                     </>
                   ) : (
-                    /* Accordion 2 (PF): Informații contact avansate */
+                    /* Accordion 2 (PF): Contact avansate */
                     <ContactAccordionSection
-                      title="Informații contact avansate"
+                      title="Contact avansate"
                       isOpen={openAccordion === "advanced"}
                       onToggle={() => setOpenAccordion("advanced")}
                     >

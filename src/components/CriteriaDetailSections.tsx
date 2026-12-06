@@ -367,12 +367,12 @@ export function getCriteriaSectionTitles(params: {
 
   const imobilTitle =
     buildingType === "Casa/Vila"
-      ? "Informații casă / vilă"
+      ? "Casă / vilă"
       : buildingType === "Teren"
-        ? "Informații teren"
+        ? "Teren"
         : buildingType === "Spatiu Comercial"
-          ? "Informații spațiu comercial"
-          : "Informații apartament";
+          ? "Spațiu comercial"
+          : "Apartament";
 
   return {
     persoanaTitle,
@@ -380,9 +380,9 @@ export function getCriteriaSectionTitles(params: {
     interesatiTitle: mode === "property" ? "Interesați" : "Interesat de",
     propuseTitle: "Propuse",
     imobilTitle,
-    blocTitle: "Informații bloc",
-    imprejurimiTitle: "Informații cartier",
-    transportTitle: "Informații transport",
+    blocTitle: "Bloc",
+    imprejurimiTitle: "Cartier",
+    transportTitle: "Transport",
   };
 }
 
@@ -2884,7 +2884,7 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
                 <Briefcase size={15} />
               </div>
               <h2 className="font-title text-[12px] font-semibold text-[#051D35] truncate">
-                Informații intermediere
+                Intermediere
               </h2>
             </div>
             <SectionActionButtons

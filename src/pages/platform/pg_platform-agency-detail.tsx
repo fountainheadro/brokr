@@ -232,7 +232,7 @@ export const PgPlatformAgencyDetail: React.FC = () => {
             <div className="bg-white border border-gray-200 hover:border-[#BE9662]/50 rounded-xl overflow-hidden shadow-xs transition-all text-xs">
               <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100">
                 <h3 className="font-title font-semibold text-[#051D35] text-[12px]">
-                  Informații Abonament & Identitate
+                  Abonament & Identitate
                 </h3>
               </div>
 

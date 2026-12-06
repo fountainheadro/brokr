@@ -98,7 +98,7 @@ export const PgAgencyAdminSettings: React.FC = () => {
               </div>
               <div className="min-w-0">
                 <h2 className="font-title text-[13px] font-semibold text-[#051D35] truncate">
-                  Informații Generale & Brand
+                  Generale & Brand
                 </h2>
                 <p className="text-[11px] text-gray-500 truncate">
                   Personalizați denumirea, datele de contact și paleta vizuală a agenției dumneavoastră.

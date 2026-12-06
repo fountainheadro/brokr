@@ -867,7 +867,7 @@ export const SimilarPropertiesSection: React.FC<{
 }> = ({ items, isRent, onAuthExpired }) => (
   <section
     id="similare"
-    className="rounded-xl border-2 border-[#BE9662]/45 bg-gradient-to-b from-[#FAF6EE] via-white to-white overflow-hidden shadow-sm scroll-mt-[104px] font-sans"
+    className="rounded-xl border-2 border-[#BE9662]/45 bg-gradient-to-b from-[#FAF6EE] via-white to-white overflow-hidden shadow-sm scroll-mt-[6.5rem] font-sans"
   >
     <div className="px-5 py-4 bg-[#051D35] text-white border-b border-[#BE9662]/30 flex items-center justify-between gap-3 select-none">
       <div className="flex items-center gap-3 min-w-0">

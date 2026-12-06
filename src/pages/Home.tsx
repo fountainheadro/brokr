@@ -623,7 +623,7 @@ export const Home: React.FC = () => {
     const hasExtractionData = Boolean(selectedLead?.extractedData);
     if (hasExtractionData) {
       return [
-        { id: "basicale", label: "Informații de Bază" },
+        { id: "basicale", label: "De Bază" },
         { id: "detaliigenerale", label: "Detalii Generale" },
         { id: "caracteristici", label: "Caracteristici" },
         { id: "utilitati", label: "Utilități" },
@@ -636,7 +636,7 @@ export const Home: React.FC = () => {
       ];
     } else {
       return [
-        { id: "basicale", label: "Informații de Bază" },
+        { id: "basicale", label: "De Bază" },
         { id: "identificare", label: "Identificare" },
         { id: "contactealocate", label: "Contacte Alocate" },
         { id: "vizionaridb", label: "Vizionări" }
@@ -1527,7 +1527,7 @@ export const Home: React.FC = () => {
       <div className="min-h-screen bg-[#f9fafb] flex flex-col items-center justify-center p-6 select-none">
         <div className="flex flex-col items-center">
           <div className="w-12 h-12 rounded-lg bg-white border border-gray-200 flex items-center justify-center mb-4 shadow-2xs">
-            <span className="font-title text-2xl font-semibold tracking-tight text-[#051D35]">
+            <span className="font-title text-2xl font-extrabold tracking-tight text-[#051D35]">
               b<span className="text-[#BE9662]">.</span>
             </span>
           </div>
@@ -1577,7 +1577,7 @@ export const Home: React.FC = () => {
 
           {/* Heading */}
           <div className="mb-6">
-            <h1 className="font-title text-3xl font-semibold tracking-tight text-gray-900">
+            <h1 className="font-title text-3xl font-extrabold tracking-tight text-gray-900">
               brokr<span className="ml-[-1px] text-[#BE9662]">.</span>
             </h1>
             <p className="mt-2 text-xs text-gray-500 font-normal max-w-xs mx-auto leading-relaxed">
@@ -2508,7 +2508,7 @@ export const Home: React.FC = () => {
                 <div className="sticky top-0 z-10 bg-white/95 backdrop-blur-md border-b border-gray-200 px-4 sm:px-6 py-3 flex items-center justify-between gap-3 shadow-xs">
                   <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
                     {[
-                      { id: "basicale", label: "Informații de Bază" },
+                      { id: "basicale", label: "De Bază" },
                       { id: "detaliigenerale", label: "Detalii Generale" },
                       { id: "caracteristici", label: "Caracteristici" },
                       { id: "utilitati", label: "Utilități" },
@@ -2555,7 +2555,7 @@ export const Home: React.FC = () => {
 
                 {/* Edit Form Content with text fields and many checkboxes */}
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 w-full space-y-4">
-                  <SectionCard id="basicale" title="Informații de Bază">
+                  <SectionCard id="basicale" title="De Bază">
                     <BasicInfoSection 
                       editedTitle={editedTitle}
                       setEditedTitle={setEditedTitle}

@@ -106,7 +106,7 @@ export const PgAgencyAdminBoundary: React.FC = () => {
           <div className="px-5 py-3 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-2">
             <h3 className="font-title text-[13px] font-semibold text-[#051D35] flex items-center gap-2">
               <Building2 size={14} className="text-[#BE9662]" />
-              <span>Informații Agenție Curentă</span>
+              <span>Agenție Curentă</span>
             </h3>
             <span className="font-title text-[11px] font-normal px-2 py-0.5 leading-snug rounded border bg-emerald-50 text-emerald-700 border-emerald-200 capitalize">
               {tenant?.status || "activ"}

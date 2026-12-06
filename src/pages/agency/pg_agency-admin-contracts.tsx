@@ -792,7 +792,7 @@ export const PgAgencyAdminContracts: React.FC = () => {
               <div className="space-y-4">
                 <div>
                   <h2 className="font-title text-xs font-semibold text-[#051D35]">
-                    Informații document
+                    Document
                   </h2>
                   <p className="text-[11px] text-gray-500 mt-0.5">
                     Definește denumirea și categoria șablonului de contract.

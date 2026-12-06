@@ -118,10 +118,10 @@ const NAV_SECTIONS: NavSection[] = [
   { id: "agent", label: "Agent", icon: UserCheck },
   { id: "pret-conditii", label: "Preț și condiții", icon: BadgePercent },
   { id: "introducere", label: "Introducere", icon: FileText },
-  { id: "apartament", label: "Informații apartament", icon: Home },
-  { id: "bloc", label: "Informații bloc", icon: Building2 },
-  { id: "imprejurimi", label: "Informații cartier", icon: Compass },
-  { id: "transport", label: "Informații transport", icon: Bus },
+  { id: "apartament", label: "Apartament", icon: Home },
+  { id: "bloc", label: "Bloc", icon: Building2 },
+  { id: "imprejurimi", label: "Cartier", icon: Compass },
+  { id: "transport", label: "Transport", icon: Bus },
   { id: "alte-informatii", label: "Alte informații", icon: FileText },
   { id: "similare", label: "Proprietăți similare", icon: Sparkles },
 ];
@@ -468,7 +468,7 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
       return [
         base[0],
         base[1],
-        { id: "intermediere", label: "Informații intermediere", icon: Briefcase },
+        { id: "intermediere", label: "Intermediere", icon: Briefcase },
         ...base.slice(2),
       ];
     }
@@ -483,7 +483,7 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
     const domainSections: NavSection[] = internalIsRent
       ? [{ id: "sec-chirias-dorit", label: "Profil chiriaș", icon: UserCheck }]
       : [
-          { id: "sec-intermediere", label: "Informații intermediere", icon: Briefcase },
+          { id: "sec-intermediere", label: "Intermediere", icon: Briefcase },
           { id: "sec-situatie-acte", label: "Situație acte", icon: FileCheck2 },
           { id: "sec-cumparator-dorit", label: "Profil cumpărător", icon: UserCheck },
         ];
@@ -589,8 +589,10 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
           return;
         }
 
-        // Trigger line: 104px below viewport top (accounting for 88px fixed headers + 16px padding)
-        const triggerLine = 104;
+        // Trigger line: fixed header height (5.5rem) + 1rem section gap = 6.5rem (~91px at 14px root)
+        const headerHeight = document.querySelector("header")?.getBoundingClientRect().height || 77;
+        const sectionGap = parseFloat(getComputedStyle(document.documentElement).fontSize) || 14;
+        const triggerLine = headerHeight + sectionGap;
         let currentSectionId = visiblePublicNavSections[0]?.id || "photos";
         for (const sect of visiblePublicNavSections) {
           const el = document.getElementById(sect.id);
@@ -695,8 +697,10 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
     if (!el) return;
 
     if (isPublicShared) {
-      // 88px fixed header (48px navbar + 40px jump links) + 16px padding = 104px
-      const topOffset = 104;
+      // Fixed header height (5.5rem) + 1rem section gap = 6.5rem (~91px at 14px root)
+      const headerHeight = document.querySelector("header")?.getBoundingClientRect().height || 77;
+      const sectionGap = parseFloat(getComputedStyle(document.documentElement).fontSize) || 14;
+      const topOffset = headerHeight + sectionGap;
       const currentScroll = window.pageYOffset || document.documentElement.scrollTop || window.scrollY || 0;
       const targetTop = el.getBoundingClientRect().top + currentScroll - topOffset;
 
@@ -2436,14 +2440,14 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
           {/* Row 1: Logo & Actions (no divider border between logo and tabs) */}
           {showTopNavbar && (
             <div className="w-full h-12 bg-white">
-              <div className="w-full max-w-[1280px] mx-auto px-4 sm:px-6 xl:px-0 h-12 flex items-center justify-between">
+              <div className="w-full max-w-[1024px] mx-auto px-4 sm:px-6 lg:px-0 h-12 flex items-center justify-between">
                 <div className="flex items-center h-full">
                   <a 
                     href="/"
                     className="flex items-center select-none group focus:outline-none"
                     title="Acasă - brokr"
                   >
-                    <span className="font-title text-[22px] font-semibold tracking-tight text-[#051D35] leading-none flex items-center">
+                    <span className="font-title text-[22px] font-extrabold tracking-tight text-[#051D35] leading-none flex items-center">
                       brokr<span className="text-[#BE9662]">.</span>
                     </span>
                   </a>
@@ -2465,7 +2469,7 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
 
           {/* Row 2: Jump Links toolbar matching main menu items with active gold line at the bottom */}
           <div className="w-full border-b border-gray-200 h-10 bg-white">
-            <div className="w-full max-w-[1280px] mx-auto px-4 sm:px-6 xl:px-0 h-10 flex items-stretch justify-between gap-4 overflow-x-auto no-scrollbar">
+            <div className="w-full max-w-[1024px] mx-auto px-4 sm:px-6 lg:px-0 h-10 flex items-stretch justify-between gap-4 overflow-x-auto no-scrollbar">
               <div className="flex items-stretch shrink-0 overflow-x-auto no-scrollbar">
                 {visiblePublicNavSections.map((sect) => {
                   const Icon = sect.icon;
@@ -2498,7 +2502,7 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
             <nav className="h-12 shrink-0 bg-white border-b border-gray-200 select-none z-30">
               <div className="w-full px-4 h-12 flex items-center justify-between">
                 <div className="flex items-center h-full">
-                  <span className="font-title text-[22px] font-semibold tracking-tight text-[#051D35] leading-none flex items-center">
+                  <span className="font-title text-[22px] font-extrabold tracking-tight text-[#051D35] leading-none flex items-center">
                     brokr<span className="text-[#BE9662]">.</span>
                   </span>
                 </div>
@@ -3150,8 +3154,8 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
           </div>
         </main>
       ) : (
-      <main ref={mainScrollRef} className={isPublicShared ? "w-full bg-transparent p-0 overflow-visible pt-[104px]" : "w-full flex-1 min-h-0 bg-white p-0 overflow-y-auto scroll-smooth"}>
-        <div className={isPublicShared ? "w-full max-w-[1280px] mx-auto px-4 sm:px-6 xl:px-0 pb-10 space-y-4" : "grid grid-cols-1 lg:grid-cols-12 min-h-full items-start"}>
+      <main ref={mainScrollRef} className={isPublicShared ? (showTopNavbar ? "w-full bg-transparent overflow-visible pt-[6.5rem]" : "w-full bg-transparent overflow-visible pt-[3.5rem]") : "w-full flex-1 min-h-0 bg-white p-0 overflow-y-auto scroll-smooth"}>
+        <div className={isPublicShared ? "w-full max-w-[1024px] mx-auto px-4 sm:px-6 lg:px-0 pb-10 space-y-4" : "grid grid-cols-1 lg:grid-cols-12 min-h-full items-start"}>
           
           {/* Main Column */}
           <div className={isPublicShared ? "w-full p-0 space-y-4" : "lg:col-span-8 p-4 sm:p-6 space-y-4 border-b lg:border-b-0 lg:border-r border-gray-200"}>
@@ -3236,7 +3240,7 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
               return (
                 <>
                   {/* 0. HERO: GALERIE MEDIA CONECTATĂ CU TITLU, PREȚ ȘI ID */}
-                  <div id="photos" className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[104px] font-sans">
+                  <div id="photos" className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[6.5rem] font-sans">
                     {allImages.length > 0 ? (
                       <div className="w-full h-[50vh] lg:h-[420px] overflow-hidden grid grid-cols-3 md:grid-cols-4 grid-rows-1 gap-2 bg-gray-100 select-none">
                         <div
@@ -3359,7 +3363,7 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
                   </div>
 
                   {/* 1. AGENT (Full-width; strictly excludes Proprietar, Chiriaș dorit, Situație acte, Cumpărător dorit) */}
-                  <div id="agent" className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[104px] font-sans">
+                  <div id="agent" className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[6.5rem] font-sans">
                     <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center gap-3 select-none">
                       <div className="w-8 h-8 rounded-lg bg-[#051D35]/5 text-[#051D35] flex items-center justify-center font-semibold">
                         <UserCheck size={16} />
@@ -3397,13 +3401,13 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
 
                   {/* 2 (VANZARI ONLY): INFORMAȚII INTERMEDIERE */}
                   {!internalIsRent && (
-                    <div id="intermediere" className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[104px] font-sans">
+                    <div id="intermediere" className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[6.5rem] font-sans">
                       <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center gap-3 select-none">
                         <div className="w-8 h-8 rounded-lg bg-[#051D35]/5 text-[#051D35] flex items-center justify-center font-semibold">
                           <Briefcase size={16} />
                         </div>
                         <h2 className="font-title text-[12px] font-semibold text-[#051D35]">
-                          Informații intermediere
+                          Intermediere
                         </h2>
                       </div>
                       <div className="p-5 grid grid-cols-1 md:grid-cols-2 gap-[20px]">
@@ -3416,7 +3420,7 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
                   )}
 
                   {/* 2 / 3. PREȚ ȘI CONDIȚII */}
-                  <div id="pret-conditii" className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[104px] font-sans">
+                  <div id="pret-conditii" className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[6.5rem] font-sans">
                     <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center gap-3 select-none">
                       <div className="w-8 h-8 rounded-lg bg-[#051D35]/5 text-[#051D35] flex items-center justify-center font-semibold">
                         <BadgePercent size={16} />
@@ -3449,7 +3453,7 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
                   </div>
 
                   {/* 3 / 4. INTRODUCERE */}
-                  <div id="introducere" className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[104px] font-sans">
+                  <div id="introducere" className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[6.5rem] font-sans">
                     <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center gap-3 select-none">
                       <div className="w-8 h-8 rounded-lg bg-[#051D35]/5 text-[#051D35] flex items-center justify-center font-semibold">
                         <FileText size={16} />
@@ -3466,7 +3470,7 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
                   </div>
 
                   {/* 4 / 5. INFORMAȚII APARTAMENT */}
-                  <div id="apartament" className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[104px] font-sans">
+                  <div id="apartament" className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[6.5rem] font-sans">
                     <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center gap-3 select-none">
                       <div className="w-8 h-8 rounded-lg bg-[#051D35]/5 text-[#051D35] flex items-center justify-center font-semibold">
                         <Home size={16} />
@@ -3509,13 +3513,13 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
                   </div>
 
                   {/* 5 / 6. INFORMAȚII BLOC */}
-                  <div id="bloc" className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[104px] font-sans">
+                  <div id="bloc" className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[6.5rem] font-sans">
                     <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center gap-3 select-none">
                       <div className="w-8 h-8 rounded-lg bg-[#051D35]/5 text-[#051D35] flex items-center justify-center font-semibold">
                         <Building2 size={16} />
                       </div>
                       <h2 className="font-title text-[12px] font-semibold text-[#051D35]">
-                        Informații bloc
+                        Bloc
                       </h2>
                     </div>
                     <div className="p-5 grid grid-cols-1 md:grid-cols-2 gap-[20px]">
@@ -3528,14 +3532,14 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
                     </div>
                   </div>
 
-                  {/* 6 / 7. INFORMAȚII CARTIER */}
-                  <div id="imprejurimi" className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[104px] font-sans">
+                  {/* 6 / 7. CARTIER */}
+                  <div id="imprejurimi" className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[6.5rem] font-sans">
                     <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center gap-3 select-none">
                       <div className="w-8 h-8 rounded-lg bg-[#051D35]/5 text-[#051D35] flex items-center justify-center font-semibold">
                         <Compass size={16} />
                       </div>
                       <h2 className="font-title text-[12px] font-semibold text-[#051D35]">
-                        Informații cartier
+                        Cartier
                       </h2>
                     </div>
                     <div className="p-5 grid grid-cols-1 md:grid-cols-2 gap-[20px]">
@@ -3549,14 +3553,14 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
                     </div>
                   </div>
 
-                  {/* 7 / 8. INFORMAȚII TRANSPORT */}
-                  <div id="transport" className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[104px] font-sans">
+                  {/* 7 / 8. TRANSPORT */}
+                  <div id="transport" className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[6.5rem] font-sans">
                     <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center gap-3 select-none">
                       <div className="w-8 h-8 rounded-lg bg-[#051D35]/5 text-[#051D35] flex items-center justify-center font-semibold">
                         <Bus size={16} />
                       </div>
                       <h2 className="font-title text-[12px] font-semibold text-[#051D35]">
-                        Informații transport
+                        Transport
                       </h2>
                     </div>
                     <div className="p-5 grid grid-cols-1 md:grid-cols-2 gap-[20px]">
@@ -3568,7 +3572,7 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
                   </div>
 
                   {/* 8 / 9. ALTE INFORMAȚII (public-safe only — never private owner notes) */}
-                  <div id="alte-informatii" className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[104px] font-sans">
+                  <div id="alte-informatii" className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[6.5rem] font-sans">
                     <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center gap-3 select-none">
                       <div className="w-8 h-8 rounded-lg bg-[#051D35]/5 text-[#051D35] flex items-center justify-center font-semibold">
                         <FileText size={16} />
@@ -3668,7 +3672,7 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
             )}
 
             {/* Bottom spacing ensuring smooth scrolling and precise alignment for all jump links */}
-            <div className={isPublicShared ? "h-[calc(100vh-104px)] pointer-events-none" : "h-[20vh] min-h-[160px] pointer-events-none"} aria-hidden="true" />
+            <div className={isPublicShared ? "h-[calc(100vh-6.5rem)] pointer-events-none" : "h-[20vh] min-h-[160px] pointer-events-none"} aria-hidden="true" />
 
           </div>
 

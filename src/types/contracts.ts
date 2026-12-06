@@ -148,32 +148,32 @@ const LEGACY_ADDRESS_PLACEHOLDER_FIELDS: ContractPlaceholderFieldDef[] = [
 ];
 
 export const CONTRACT_PLACEHOLDER_FIELDS_PJ: ContractPlaceholderFieldDef[] = [
-  // Informații firmă
-  { key: "denumire", label: "Denumire", group: "Informații firmă", personTypes: ["juridica"], inputType: "text", placeholder: "ex. SC Exemplu SRL", aliases: ["firma", "companie"] },
-  { key: "cif", label: "CIF", group: "Informații firmă", personTypes: ["juridica"], inputType: "text", placeholder: "ex. RO12345678", aliases: ["cui"] },
-  { key: "telefon", label: "Telefon", group: "Informații firmă", personTypes: ["fizica", "juridica"], inputType: "tel", placeholder: "07xx xxx xxx", aliases: ["phone"] },
-  { key: "email", label: "Email", group: "Informații firmă", personTypes: ["fizica", "juridica"], inputType: "email", placeholder: "ex. office@firma.ro" },
+  // Firmă
+  { key: "denumire", label: "Denumire", group: "Firmă", personTypes: ["juridica"], inputType: "text", placeholder: "ex. SC Exemplu SRL", aliases: ["firma", "companie"] },
+  { key: "cif", label: "CIF", group: "Firmă", personTypes: ["juridica"], inputType: "text", placeholder: "ex. RO12345678", aliases: ["cui"] },
+  { key: "telefon", label: "Telefon", group: "Firmă", personTypes: ["fizica", "juridica"], inputType: "tel", placeholder: "07xx xxx xxx", aliases: ["phone"] },
+  { key: "email", label: "Email", group: "Firmă", personTypes: ["fizica", "juridica"], inputType: "email", placeholder: "ex. office@firma.ro" },
 
-  // Informații PJ avansate
-  { key: "nr_reg_com", label: "Nr.reg com.", group: "Informații PJ avansate", personTypes: ["juridica"], inputType: "text", placeholder: "ex. J40/1234/2020" },
-  { key: "euid", label: "EUID", group: "Informații PJ avansate", personTypes: ["juridica"], inputType: "text", placeholder: "ex. ROONRC.J40/1234/2020" },
-  { key: "iban", label: "IBAN", group: "Informații PJ avansate", personTypes: ["juridica"], inputType: "text", placeholder: "ex. RO49 AAAA ..." },
+  // PJ avansate
+  { key: "nr_reg_com", label: "Nr.reg com.", group: "PJ avansate", personTypes: ["juridica"], inputType: "text", placeholder: "ex. J40/1234/2020" },
+  { key: "euid", label: "EUID", group: "PJ avansate", personTypes: ["juridica"], inputType: "text", placeholder: "ex. ROONRC.J40/1234/2020" },
+  { key: "iban", label: "IBAN", group: "PJ avansate", personTypes: ["juridica"], inputType: "text", placeholder: "ex. RO49 AAAA ..." },
 
-  // Informații reprezentant
-  { key: "rep_nume", label: "Nume reprezentant", group: "Informații reprezentant", personTypes: ["juridica"], inputType: "text", placeholder: "ex. Popescu" },
-  { key: "rep_prenume", label: "Prenume reprezentant", group: "Informații reprezentant", personTypes: ["juridica"], inputType: "text", placeholder: "ex. Andrei" },
-  { key: "rep_telefon", label: "Telefon reprezentant", group: "Informații reprezentant", personTypes: ["juridica"], inputType: "tel", placeholder: "07xx xxx xxx" },
-  { key: "rep_email", label: "Email reprezentant", group: "Informații reprezentant", personTypes: ["juridica"], inputType: "email", placeholder: "ex. nume@exemplu.ro" },
-  { key: "rep_cnp", label: "CNP reprezentant", group: "Informații reprezentant", personTypes: ["juridica"], inputType: "text", placeholder: "13 cifre" },
-  { key: "rep_tip_document", label: "Tip document reprezentant", group: "Informații reprezentant", personTypes: ["juridica"], inputType: "select_doc_type" },
-  { key: "rep_serie", label: "Serie reprezentant", group: "Informații reprezentant", personTypes: ["juridica"], inputType: "text", placeholder: "ex. RX" },
-  { key: "rep_numar_document", label: "Număr reprezentant", group: "Informații reprezentant", personTypes: ["juridica"], inputType: "text", placeholder: "ex. 123456", aliases: ["rep_numar"] },
-  { key: "rep_data_emiterii", label: "Data emiterii reprezentant", group: "Informații reprezentant", personTypes: ["juridica"], inputType: "date" },
-  { key: "rep_data_expirarii", label: "Data expirării reprezentant", group: "Informații reprezentant", personTypes: ["juridica"], inputType: "date" },
-  { key: "rep_emitent", label: "Emitent reprezentant", group: "Informații reprezentant", personTypes: ["juridica"], inputType: "text", placeholder: "ex. SPCEP Sector 1" },
-  { key: "rep_cetatenie", label: "Cetățenie reprezentant", group: "Informații reprezentant", personTypes: ["juridica"], inputType: "select_country" },
-  { key: "rep_data_nasterii", label: "Data naștere reprezentant", group: "Informații reprezentant", personTypes: ["juridica"], inputType: "date", aliases: ["rep_data_nastere"] },
-  { key: "rep_locul_nasterii", label: "Locul nașterii reprezentant", group: "Informații reprezentant", personTypes: ["juridica"], inputType: "text", placeholder: "ex. București" },
+  // Reprezentant
+  { key: "rep_nume", label: "Nume reprezentant", group: "Reprezentant", personTypes: ["juridica"], inputType: "text", placeholder: "ex. Popescu" },
+  { key: "rep_prenume", label: "Prenume reprezentant", group: "Reprezentant", personTypes: ["juridica"], inputType: "text", placeholder: "ex. Andrei" },
+  { key: "rep_telefon", label: "Telefon reprezentant", group: "Reprezentant", personTypes: ["juridica"], inputType: "tel", placeholder: "07xx xxx xxx" },
+  { key: "rep_email", label: "Email reprezentant", group: "Reprezentant", personTypes: ["juridica"], inputType: "email", placeholder: "ex. nume@exemplu.ro" },
+  { key: "rep_cnp", label: "CNP reprezentant", group: "Reprezentant", personTypes: ["juridica"], inputType: "text", placeholder: "13 cifre" },
+  { key: "rep_tip_document", label: "Tip document reprezentant", group: "Reprezentant", personTypes: ["juridica"], inputType: "select_doc_type" },
+  { key: "rep_serie", label: "Serie reprezentant", group: "Reprezentant", personTypes: ["juridica"], inputType: "text", placeholder: "ex. RX" },
+  { key: "rep_numar_document", label: "Număr reprezentant", group: "Reprezentant", personTypes: ["juridica"], inputType: "text", placeholder: "ex. 123456", aliases: ["rep_numar"] },
+  { key: "rep_data_emiterii", label: "Data emiterii reprezentant", group: "Reprezentant", personTypes: ["juridica"], inputType: "date" },
+  { key: "rep_data_expirarii", label: "Data expirării reprezentant", group: "Reprezentant", personTypes: ["juridica"], inputType: "date" },
+  { key: "rep_emitent", label: "Emitent reprezentant", group: "Reprezentant", personTypes: ["juridica"], inputType: "text", placeholder: "ex. SPCEP Sector 1" },
+  { key: "rep_cetatenie", label: "Cetățenie reprezentant", group: "Reprezentant", personTypes: ["juridica"], inputType: "select_country" },
+  { key: "rep_data_nasterii", label: "Data naștere reprezentant", group: "Reprezentant", personTypes: ["juridica"], inputType: "date", aliases: ["rep_data_nastere"] },
+  { key: "rep_locul_nasterii", label: "Locul nașterii reprezentant", group: "Reprezentant", personTypes: ["juridica"], inputType: "text", placeholder: "ex. București" },
 ];
 
 export const ALL_CONTRACT_PLACEHOLDER_FIELDS: ContractPlaceholderFieldDef[] = (() => {

@@ -388,7 +388,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               className="flex items-center cursor-pointer select-none group"
               title="Acasă - brokr"
             >
-              <span className="font-title text-[22px] font-semibold tracking-tight text-[#051D35] leading-none flex items-center">
+              <span className="font-title text-[22px] font-extrabold tracking-tight text-[#051D35] leading-none flex items-center">
                 brokr<span className="text-[#BE9662]">.</span>
               </span>
             </div>
@@ -410,7 +410,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               className="w-9 h-9 rounded-md flex items-center justify-center bg-white hover:bg-gray-100 transition-all cursor-pointer focus:outline-none"
               title="Extinde meniul (brokr)"
             >
-              <span className="font-title text-[20px] font-semibold tracking-tight text-[#051D35] leading-none">
+              <span className="font-title text-[20px] font-extrabold tracking-tight text-[#051D35] leading-none">
                 b<span className="text-[#BE9662]">.</span>
               </span>
             </button>

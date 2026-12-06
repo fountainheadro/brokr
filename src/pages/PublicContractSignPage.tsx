@@ -663,17 +663,17 @@ export const PublicContractSignPage: React.FC = () => {
                   className="h-7 max-w-[130px] object-contain shrink-0"
                 />
                 {agencyName && (
-                  <span className="font-title text-[15px] font-semibold tracking-tight text-[#051D35] leading-none truncate">
+                  <span className="font-title text-[15px] font-extrabold tracking-tight text-[#051D35] leading-none truncate">
                     {agencyName}
                   </span>
                 )}
               </>
             ) : agencyName && agencyName.toLowerCase() !== "brokr" ? (
-              <span className="font-title text-[16px] font-semibold tracking-tight text-[#051D35] leading-none truncate">
+              <span className="font-title text-[16px] font-extrabold tracking-tight text-[#051D35] leading-none truncate">
                 {agencyName}
               </span>
             ) : (
-              <span className="font-title text-[22px] font-semibold tracking-tight text-[#051D35] leading-none flex items-center shrink-0">
+              <span className="font-title text-[22px] font-extrabold tracking-tight text-[#051D35] leading-none flex items-center shrink-0">
                 brokr<span className="text-[#BE9662]">.</span>
               </span>
             )}

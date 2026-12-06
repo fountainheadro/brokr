@@ -1049,12 +1049,12 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
   const personAdvancedAccordionTitle = `${personAccordionTitle} avansat`;
 
   const propertyAccordionTitle = isApartament
-    ? "Informații Apartament"
+    ? "Apartament"
     : isCasaVila
-      ? "Informații Casă / Vilă"
+      ? "Casă / Vilă"
       : isTeren
-        ? "Informații Teren"
-        : "Informații Spațiu Comercial";
+        ? "Teren"
+        : "Spațiu Comercial";
 
   const selectClass =
     "w-full h-8 px-2.5 text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-[#BE9662] focus:ring-1 focus:ring-[#BE9662] bg-white cursor-pointer disabled:opacity-60";
@@ -1302,7 +1302,7 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
       {!hidePersonAdvanced && state.manualContactMode && state.manualContact.personType === "juridica" && (
         <>
           <AccordionSection
-            title="Informații PJ avansate"
+            title="PJ avansate"
             isOpen={isSectionOpen("pjAvansat")}
             onToggle={() => toggleSection("pjAvansat")}
           >
@@ -1314,7 +1314,7 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
           </AccordionSection>
 
           <AccordionSection
-            title="Informații reprezentant"
+            title="Reprezentant"
             isOpen={isSectionOpen("reprezentant")}
             onToggle={() => toggleSection("reprezentant")}
           >
@@ -1384,7 +1384,7 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
       {/* VANZARI: Informații intermediere (applies to ALL Vânzări forms) */}
       {isCumparator && (
         <AccordionSection
-          title="Informații intermediere"
+          title="Intermediere"
           isOpen={isSectionOpen("intermediere")}
           onToggle={() => toggleSection("intermediere")}
         >
@@ -2163,7 +2163,7 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
       {/* Informații Apartament Avansate (client mode) */}
       {!isPropertyMode && (
         <AccordionSection
-          title="Informații Apartament Avansate"
+          title="Apartament Avansate"
           isOpen={isSectionOpen("imobilAvansat")}
           onToggle={() => toggleSection("imobilAvansat")}
         >
@@ -2303,7 +2303,7 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
 
       {/* Informații Bloc */}
       <AccordionSection
-        title="Informații bloc"
+        title="Bloc"
         isOpen={isSectionOpen("bloc")}
         onToggle={() => toggleSection("bloc")}
       >
@@ -2453,7 +2453,7 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
 
       {/* Informații cartier */}
       <AccordionSection
-        title="Informații cartier"
+        title="Cartier"
         isOpen={isSectionOpen("imprejurimi")}
         onToggle={() => toggleSection("imprejurimi")}
       >
@@ -2580,7 +2580,7 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
 
       {/* Informații transport */}
       <AccordionSection
-        title="Informații transport"
+        title="Transport"
         isOpen={isSectionOpen("transport")}
         onToggle={() => toggleSection("transport")}
       >
