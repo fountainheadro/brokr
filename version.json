@@ -2,10 +2,34 @@
   "scheme": "option-b-weighted-semantic-3level",
   "major": 0,
   "minor": 19,
-  "patch": 351,
-  "aiInputsCount": 201,
-  "builtAt": "2026-12-06T00:23:11.149Z",
+  "patch": 393,
+  "aiInputsCount": 203,
+  "builtAt": "2026-12-06T01:04:17.939Z",
   "history": [
+    {
+      "version": "0.19.393",
+      "aiInputsCount": 203,
+      "builtAt": "2026-12-06T01:04:17.939Z",
+      "bumpType": "input",
+      "pointsAdded": 0,
+      "filesAdded": 0,
+      "filesModified": 0,
+      "filesDeleted": 0,
+      "linesChanged": 0,
+      "summary": "Eliminare sectiune si tab Proprietati similare din paginile externe partajate"
+    },
+    {
+      "version": "0.19.393",
+      "aiInputsCount": 202,
+      "builtAt": "2026-12-06T01:03:10.448Z",
+      "bumpType": "patch",
+      "pointsAdded": 42,
+      "filesAdded": 0,
+      "filesModified": 14,
+      "filesDeleted": 0,
+      "linesChanged": 3656,
+      "summary": "14 fișiere modificate, ~3656 linii"
+    },
     {
       "version": "0.19.351",
       "aiInputsCount": 201,

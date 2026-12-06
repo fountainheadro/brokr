@@ -2,9 +2,6 @@ import React, { useState, useEffect, useMemo, useRef } from "react";
 import {
   Lead,
   leadsService,
-  getRecordTransactionSection,
-  isPropertyRecord,
-  type SimilarPublicPropertySummary,
 } from "../services/leadsService";
 import { Contact } from "../services/contactsService";
 import type { StaffMember } from "../services/staffService";
@@ -44,7 +41,6 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 import {
-  SimilarPropertiesSection,
   CHIRIAS_DORIT_DURATA_OPTIONS,
 } from "./DomainExtraSections";
 import { getPublicShareUrl } from "../utils/shareUtils";
@@ -123,7 +119,6 @@ const NAV_SECTIONS: NavSection[] = [
   { id: "imprejurimi", label: "Cartier", icon: Compass },
   { id: "transport", label: "Transport", icon: Bus },
   { id: "alte-informatii", label: "Alte informații", icon: FileText },
-  { id: "similare", label: "Proprietăți similare", icon: Sparkles },
 ];
 
 
@@ -3210,33 +3205,6 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
                   ""
               ).trim();
 
-              const resolvedSimilarProperties: SimilarPublicPropertySummary[] =
-                Array.isArray(lead.similarProperties) && lead.similarProperties.length > 0
-                  ? lead.similarProperties
-                  : allProperties
-                      .filter(
-                        (p) =>
-                          isPropertyRecord(p) &&
-                          p.id !== lead.id &&
-                          (!lead.propertyId || p.propertyId !== lead.propertyId) &&
-                          getRecordTransactionSection(p) ===
-                            (internalIsRent ? "Inchiriere" : "Vanzare")
-                      )
-                      .slice(0, 4)
-                      .map((p) => ({
-                        id: p.id || p.propertyId || "",
-                        propertyId: p.propertyId || undefined,
-                        shareCode: p.propertyId || p.id || "",
-                        title: resolvePublicDisplayTitle(p),
-                        price: p.price || "La cerere",
-                        zone: p.zone || "",
-                        categoria: p.categoria || p.buildingType || "",
-                        transactionType: p.transactionType,
-                        rooms: p.rooms || "",
-                        usefulArea: p.usefulArea,
-                        coverImage: p.coverImage || p.images?.[0] || "",
-                      }));
-
               return (
                 <>
                   {/* 0. HERO: GALERIE MEDIA CONECTATĂ CU TITLU, PREȚ ȘI ID */}
@@ -3587,13 +3555,6 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
                       </div>
                     </div>
                   </div>
-
-                  {/* PROPRIETĂȚI SIMILARE (Evidențiată la final) */}
-                  <SimilarPropertiesSection
-                    items={resolvedSimilarProperties}
-                    isRent={internalIsRent}
-                    onAuthExpired={onRefreshPublicProperty}
-                  />
                 </>
               );
             })()}
