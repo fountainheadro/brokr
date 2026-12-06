@@ -63,10 +63,26 @@ export const PublicContentShield: React.FC<PublicContentShieldProps> = ({ onLock
       }
     };
 
+    const blockTextSelection = (e: Event) => {
+      e.preventDefault();
+      e.stopPropagation();
+      try {
+        window.getSelection()?.removeAllRanges();
+      } catch {}
+      return false;
+    };
+
     const handleKeyDown = (e: KeyboardEvent) => {
       const key = (e.key || "").toLowerCase();
       const code = (e.code || "").toLowerCase();
       const ctrlOrMeta = e.ctrlKey || e.metaKey;
+
+      // Block copy / select-all shortcuts on external shared pages
+      if (ctrlOrMeta && !e.shiftKey && !e.altKey && (key === "c" || key === "a" || key === "s")) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
 
       // Block keyboard-triggered context menu (ContextMenu key / Shift+F10)
       if (key === "contextmenu" || (e.shiftKey && key === "f10")) {
@@ -150,6 +166,8 @@ export const PublicContentShield: React.FC<PublicContentShieldProps> = ({ onLock
 
     window.addEventListener("contextmenu", blockContextMenu, true);
     document.addEventListener("contextmenu", blockContextMenu, true);
+    document.addEventListener("selectstart", blockTextSelection, true);
+    document.addEventListener("copy", blockTextSelection, true);
     document.addEventListener("mousedown", blockRightMouseDown, true);
     window.addEventListener("keydown", handleKeyDown, true);
     document.addEventListener("keydown", handleKeyDown, true);
@@ -164,6 +182,8 @@ export const PublicContentShield: React.FC<PublicContentShieldProps> = ({ onLock
       if (rafId !== null) window.cancelAnimationFrame(rafId);
       window.removeEventListener("contextmenu", blockContextMenu, true);
       document.removeEventListener("contextmenu", blockContextMenu, true);
+      document.removeEventListener("selectstart", blockTextSelection, true);
+      document.removeEventListener("copy", blockTextSelection, true);
       document.removeEventListener("mousedown", blockRightMouseDown, true);
       window.removeEventListener("keydown", handleKeyDown, true);
       document.removeEventListener("keydown", handleKeyDown, true);

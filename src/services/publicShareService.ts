@@ -27,6 +27,7 @@ const SENSITIVE_LOCATION_KEYS = new Set([
   "numar",
   "bloc",
   "scara",
+  "adresaEtaj",
   "apartament",
   "adresa",
   "adresaCompleta",
@@ -136,6 +137,12 @@ function sanitizeExtractedDataForPublicShare(
       delete cloned.crmData.criteriiFormular.acteCertificatEnergetic;
       delete cloned.crmData.criteriiFormular.acteSarciniIpoteci;
       delete cloned.crmData.criteriiFormular.acteObservatii;
+      delete cloned.crmData.criteriiFormular.strada;
+      delete cloned.crmData.criteriiFormular.numar;
+      delete cloned.crmData.criteriiFormular.bloc;
+      delete cloned.crmData.criteriiFormular.scara;
+      delete cloned.crmData.criteriiFormular.adresaEtaj;
+      delete cloned.crmData.criteriiFormular.apartament;
     }
   }
 

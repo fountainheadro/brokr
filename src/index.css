@@ -154,11 +154,11 @@
     font-family: var(--font-sans);
     font-size: 13px;
     line-height: 1.45;
-    user-select: none;
-    -webkit-user-select: none;
-    -moz-user-select: none;
-    -ms-user-select: none;
-    @apply antialiased selection:bg-transparent selection:text-inherit;
+    user-select: text;
+    -webkit-user-select: text;
+    -moz-user-select: text;
+    -ms-user-select: text;
+    @apply antialiased;
     margin: 0;
     padding: 0;
     overflow: hidden;
@@ -174,10 +174,10 @@
     padding: 0;
     font-family: var(--font-sans);
     font-size: 14px;
-    user-select: none;
-    -webkit-user-select: none;
-    -moz-user-select: none;
-    -ms-user-select: none;
+    user-select: text;
+    -webkit-user-select: text;
+    -moz-user-select: text;
+    -ms-user-select: text;
   }
 
   #root {
@@ -194,6 +194,10 @@
     min-height: 100% !important;
     overflow-y: auto !important;
     overflow-x: hidden !important;
+    user-select: none !important;
+    -webkit-user-select: none !important;
+    -moz-user-select: none !important;
+    -ms-user-select: none !important;
   }
   
   h1, h2 {
@@ -212,7 +216,7 @@
     @apply text-[--color-text-secondary] font-normal text-[13px];
   }
 
-  input[type="text"],
+  input[type="text"]:not([data-tag-inline="true"]),
   input[type="password"],
   input[type="number"],
   input[type="tel"],
@@ -222,7 +226,22 @@
     height: 36px;
   }
 
-  textarea {
+  input[data-tag-inline="true"] {
+    border: 0 !important;
+    outline: none !important;
+    box-shadow: none !important;
+    background-color: transparent !important;
+  }
+
+  input[data-tag-inline="true"]:hover,
+  input[data-tag-inline="true"]:focus {
+    border: 0 !important;
+    outline: none !important;
+    box-shadow: none !important;
+    background-color: transparent !important;
+  }
+
+  textarea:not([data-autoresize="true"]) {
     @apply input-base;
     border-radius: var(--radius-standard) !important;
     min-height: 80px;
@@ -242,25 +261,48 @@
   }
 }
 
-/* Editable form fields always show a classic tinted text selection highlight */
-input::selection,
-textarea::selection,
-[contenteditable="true"]::selection,
-[contenteditable="true"] *::selection,
-[contenteditable=""]::selection,
-[contenteditable=""] *::selection {
-  background-color: rgba(190, 150, 98, 0.38);
+/* Internal application: allow text selection everywhere with brand-tinted highlight */
+html:not(.public-share-active) .select-none:not([draggable="true"]) {
+  user-select: text !important;
+  -webkit-user-select: text !important;
+  -moz-user-select: text !important;
+  -ms-user-select: text !important;
+}
+
+::selection {
+  background-color: rgba(190, 150, 98, 0.32);
   color: #051D35;
 }
 
-input::-moz-selection,
-textarea::-moz-selection,
-[contenteditable="true"]::-moz-selection,
-[contenteditable="true"] *::-moz-selection,
-[contenteditable=""]::-moz-selection,
-[contenteditable=""] *::-moz-selection {
-  background-color: rgba(190, 150, 98, 0.38);
+::-moz-selection {
+  background-color: rgba(190, 150, 98, 0.32);
   color: #051D35;
+}
+
+/* External shared property page: strictly disable text selection everywhere */
+html.public-share-active *,
+body.public-share-active *,
+#shared-property-container,
+#shared-property-container * {
+  user-select: none !important;
+  -webkit-user-select: none !important;
+  -moz-user-select: none !important;
+  -ms-user-select: none !important;
+  -webkit-touch-callout: none !important;
+}
+
+html.public-share-active ::selection,
+body.public-share-active ::selection,
+#shared-property-container ::selection {
+  background-color: transparent !important;
+  color: inherit !important;
+}
+
+html.public-share-active ::-moz-selection,
+body.public-share-active ::-moz-selection,
+#shared-property-container ::-moz-selection {
+  background-color: transparent !important;
+  color: inherit !important;
 }
 
 @layer utilities {

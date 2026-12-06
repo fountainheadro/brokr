@@ -339,13 +339,14 @@ export const agencyMarketService = {
       status: "Disponibile" as LeadStatus,
       leadType: "Proprietar",
       title: processed.formattedTitle || canonicalSharedLead.title,
-      notes: processed.formattedDescription || canonicalSharedLead.notes,
+      notes: "",
       ...(existingCriteria
         ? {
             criteriiFormular: {
               ...existingCriteria,
               propertyTitle: processed.formattedTitle || canonicalSharedLead.title,
-              requirements: processed.formattedDescription || canonicalSharedLead.notes || "",
+              requirements: processed.formattedDescription || "",
+              notes: "",
             },
           }
         : {}),

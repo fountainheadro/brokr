@@ -275,7 +275,7 @@ export const GeneratedContractsTable: React.FC<GeneratedContractsTableProps> = (
           Niciun document generat
         </h3>
         <p className="text-xs text-gray-500 mt-1 max-w-sm">
-          Alege un șablon din secțiunea Modele și apasă „Folosește contract” pentru a genera și
+          Alege un șablon din secțiunea Șabloane și apasă „Folosește contract” pentru a genera și
           trimite primul document spre semnare.
         </p>
         {onGoToTemplates && (
@@ -284,7 +284,7 @@ export const GeneratedContractsTable: React.FC<GeneratedContractsTableProps> = (
             onClick={onGoToTemplates}
             className="mt-4 h-8 px-4 rounded-md bg-[#051D35] hover:bg-[#0a2b4a] text-white text-xs font-medium transition-colors cursor-pointer"
           >
-            Mergi la Modele
+            Mergi la Șabloane
           </button>
         )}
       </div>
@@ -673,7 +673,7 @@ export const GeneratedContractsView: React.FC<GeneratedContractsViewProps> = ({
       {/* Top Header Bar matching ContactsView */}
       <MolPageHeaderBar
         icon={<FileCheck2 size={16} className="text-[#BE9662] shrink-0" />}
-        title="Documente generate"
+        title="Generate"
         titleClassName="text-gray-900"
         totalCount={contracts.length}
         rightSlot={

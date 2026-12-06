@@ -11,6 +11,9 @@ export interface TagMultiSelectProps {
   allowCustom?: boolean;
   requireQueryToOpen?: boolean;
   maxVisibleOptions?: number;
+  /** "md" matches 36px detail fields (h-9); "sm" matches 32px form fields (h-8). */
+  size?: "sm" | "md";
+  labelClassName?: string;
 }
 
 const normalizeSearchText = (value: string): string =>
@@ -30,9 +33,12 @@ export const TagMultiSelect: React.FC<TagMultiSelectProps> = ({
   allowCustom = false,
   requireQueryToOpen = false,
   maxVisibleOptions,
+  size = "md",
+  labelClassName = "block text-[12px] leading-4 mb-1 font-semibold text-[#051D35] select-none",
 }) => {
   const [query, setQuery] = useState("");
   const [isOpen, setIsOpen] = useState(false);
+  const [isFocused, setIsFocused] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -129,9 +135,36 @@ export const TagMultiSelect: React.FC<TagMultiSelectProps> = ({
     }
   };
 
+  const isSm = size === "sm";
+  const activeBorder = isOpen || isFocused;
+  // Exact symmetry:
+  // md: 1px border + 4px pad + 26px tag + 4px pad + 1px border = 36px (h-9)
+  // sm: 1px border + 3px pad + 24px tag + 3px pad + 1px border = 32px (h-8)
+  const containerGeometry = isSm ? "min-h-8 p-[3px] gap-1" : "min-h-9 p-[4px] gap-1";
+  const tagGeometry = isSm ? "h-[24px] px-2 text-[11px]" : "h-[26px] px-2 text-[11px]";
+  const inputGeometry = isSm
+    ? "h-[24px] leading-[24px] text-xs px-1.5"
+    : "h-[26px] leading-[26px] text-[12px] px-1.5";
+  const surfaceClasses = disabled
+    ? "border-gray-200 bg-gray-50 opacity-60 cursor-not-allowed"
+    : activeBorder
+      ? isSm
+        ? "border-[#BE9662] bg-white cursor-text"
+        : "border-[#BE9662] bg-amber-50/35 cursor-text"
+      : isSm
+        ? "border-gray-200 bg-white hover:border-gray-300 cursor-text"
+        : "border-gray-200 bg-gray-50/90 hover:bg-gray-100/70 cursor-text";
+
   return (
     <div ref={containerRef} className="relative min-w-0 font-sans">
-      <label className="block text-[11px] font-semibold text-gray-700 mb-1 select-none">
+      <label
+        onClick={() => {
+          if (disabled) return;
+          setIsOpen(true);
+          inputRef.current?.focus();
+        }}
+        className={`${labelClassName} ${disabled ? "" : "cursor-pointer"}`}
+      >
         {label}
       </label>
       <div
@@ -140,18 +173,12 @@ export const TagMultiSelect: React.FC<TagMultiSelectProps> = ({
           setIsOpen(true);
           inputRef.current?.focus();
         }}
-        className={`min-h-8 w-full px-2 py-1 rounded-md border text-xs bg-white flex flex-wrap items-center gap-1 transition-colors ${
-          disabled
-            ? "border-gray-200 bg-gray-50 opacity-60 cursor-not-allowed"
-            : isOpen
-              ? "border-[#BE9662] ring-1 ring-[#BE9662] cursor-text"
-              : "border-gray-200 hover:border-gray-300 cursor-text"
-        }`}
+        className={`w-full rounded-md border flex flex-wrap items-center transition-colors ${containerGeometry} ${surfaceClasses}`}
       >
         {selected.map((tag) => (
           <span
             key={tag}
-            className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-gray-200 bg-gray-100 text-gray-800 text-[11px] font-normal max-w-full"
+            className={`inline-flex items-center gap-1 rounded border border-gray-200 bg-gray-100 text-gray-800 font-normal leading-none max-w-full ${tagGeometry}`}
           >
             <span className="truncate">{tag}</span>
             {!disabled && (
@@ -161,7 +188,7 @@ export const TagMultiSelect: React.FC<TagMultiSelectProps> = ({
                   e.stopPropagation();
                   removeTag(tag);
                 }}
-                className="text-gray-400 hover:text-gray-700 transition-colors cursor-pointer shrink-0"
+                className="text-gray-400 hover:text-gray-700 transition-colors cursor-pointer shrink-0 inline-flex items-center"
                 aria-label={`Elimină ${tag}`}
               >
                 <X className="w-3 h-3" />
@@ -172,18 +199,23 @@ export const TagMultiSelect: React.FC<TagMultiSelectProps> = ({
         <input
           ref={inputRef}
           type="text"
+          data-tag-inline="true"
           value={query}
           disabled={disabled}
           onFocus={() => {
-            if (!disabled) setIsOpen(true);
+            if (!disabled) {
+              setIsFocused(true);
+              setIsOpen(true);
+            }
           }}
+          onBlur={() => setIsFocused(false)}
           onChange={(e) => {
             setQuery(e.target.value);
             if (!isOpen) setIsOpen(true);
           }}
           onKeyDown={handleKeyDown}
           placeholder={selected.length === 0 ? placeholder : ""}
-          className="flex-1 min-w-[90px] bg-transparent text-xs text-gray-800 placeholder:text-gray-400 focus:outline-none py-0.5 disabled:cursor-not-allowed"
+          className={`flex-1 min-w-[70px] py-0 bg-transparent border-0 outline-none shadow-none ring-0 text-gray-900 placeholder:text-gray-400 font-normal disabled:cursor-not-allowed ${inputGeometry}`}
         />
       </div>
 

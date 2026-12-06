@@ -260,8 +260,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const vanzariSubItems = buildEntitySubItems("Vanzare").filter((s) => s.visible);
 
   const contractSubItems: Array<{ key: ContractSubTab; label: string; count: number }> = [
-    { key: "Modele", label: "Modele", count: contractTemplatesCount },
-    { key: "Documente generate", label: "Documente generate", count: generatedContractsCount },
+    { key: "Modele", label: "Șabloane", count: contractTemplatesCount },
+    { key: "Documente generate", label: "Generate", count: generatedContractsCount },
   ];
 
   const renderTransactionGroup = (config: {
@@ -649,7 +649,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     ? "bg-gray-100 text-[#051D35] border-l-4 border-l-[#BE9662]"
                     : "text-gray-500 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent"
                 }`}
-                title={`Documente (${contractTemplatesCount} modele / ${generatedContractsCount} generate)`}
+                title={`Documente (${contractTemplatesCount} șabloane / ${generatedContractsCount} generate)`}
               >
                 <FileSignature size={18} />
               </button>

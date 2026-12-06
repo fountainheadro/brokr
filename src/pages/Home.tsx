@@ -453,6 +453,46 @@ export const Home: React.FC = () => {
   const [selectedCerereAgent, setSelectedCerereAgent] = useState<string>("all");
 
   useEffect(() => {
+    if (!isEditingDetails) return;
+    if (
+      isModalOpen ||
+      isContactModalOpen ||
+      isDocumentModalOpen ||
+      isActivityModalOpen ||
+      isTourModalOpen ||
+      isViewingModalOpen ||
+      isQuickViewOpen ||
+      isViewingDetailsOpen ||
+      isNotificationsOpen ||
+      isExtractionRulesOpen
+    ) {
+      return;
+    }
+    const handleEscapeCancelDetails = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      if (document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur();
+      }
+      setIsEditingDetails(false);
+    };
+    window.addEventListener("keydown", handleEscapeCancelDetails);
+    return () => window.removeEventListener("keydown", handleEscapeCancelDetails);
+  }, [
+    isEditingDetails,
+    isModalOpen,
+    isContactModalOpen,
+    isDocumentModalOpen,
+    isActivityModalOpen,
+    isTourModalOpen,
+    isViewingModalOpen,
+    isQuickViewOpen,
+    isViewingDetailsOpen,
+    isNotificationsOpen,
+    isExtractionRulesOpen,
+  ]);
+
+  useEffect(() => {
     if (!user || !tenantContext?.tenantId) {
       setAgencyMembers([]);
       return;
@@ -2066,6 +2106,7 @@ export const Home: React.FC = () => {
                 <CalendarView
                   leads={leads}
                   contacts={contacts}
+                  staffMembers={personal}
                   onAddActivityClick={(defaultDate, defaultHour) => {
                     setActivityDefaultDate(defaultDate || "");
                     setActivityDefaultHour(defaultHour || "");

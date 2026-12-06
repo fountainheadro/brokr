@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   User,
+  Users,
+  UserPlus,
   UserCheck,
   Home,
   Building2,
@@ -9,6 +11,8 @@ import {
   Pencil,
   Check,
   X,
+  Plus,
+  Trash2,
   Loader2,
   Lock,
   MapPin,
@@ -36,6 +40,7 @@ import {
   BLOC_SPATII_OPTIONS,
   BLOC_DOTARI_OPTIONS,
   BLOC_SERVICII_OPTIONS,
+  SECTOR_OPTIONS,
   PropertyCriteriaFormState,
   createInitialPropertyCriteriaState,
   MultiSelectDropdown,
@@ -47,11 +52,24 @@ import {
 import {
   ContactTagsPicker,
   StaffSingleSelectPicker,
+  DuplicateContactPhoneWarning,
+  findExistingContactByPhone,
   getContactDisplayName,
   getContactPhone,
   getStaffDisplayCode,
   getPropertyDisplayCode,
+  type MatchedExistingContact,
 } from "./EntityTagPickers";
+import {
+  PersonTypeSelectField,
+  ManualContactBasicFields,
+  createInitialManualContactData,
+  splitFullNameToLastAndFirst,
+  formatManualContactFullName,
+  buildContactPayloadFromManualData,
+  MAX_MANUAL_OWNERS,
+  type ManualContactFormData,
+} from "./ManualContactFields";
 import { ZONA_OPTIONS, COMPARTIMENTARE_OPTIONS, ETAJ_OPTIONS } from "../constants";
 import { automationSettingsService } from "../services/automationSettingsService";
 import {
@@ -59,7 +77,7 @@ import {
   isNegativePropertyValue,
 } from "../utils/titleAutomationEngine";
 import { Lead, leadsService } from "../services/leadsService";
-import type { Contact } from "../services/contactsService";
+import { contactsService, type Contact, type ContactPersonType } from "../services/contactsService";
 import type { StaffMember } from "../services/staffService";
 import { publishPublicShareSnapshot } from "../services/publicShareService";
 import { useTenantContext } from "../core/tenancy/ctx_tenant";
@@ -77,6 +95,7 @@ import {
   SituatieActeDetailFields,
   CHIRIAS_DORIT_DURATA_OPTIONS,
 } from "./DomainExtraSections";
+import { AutoResizeTextarea } from "./AutoResizeTextarea";
 
 export type CriteriaSectionKey =
   | "persoana"
@@ -701,9 +720,63 @@ export function derivePropertyCriteriaStateFromLead(
     }
   }
 
+  const localizareCrm = (crm?.detaliiGenerale?.localizare || {}) as any;
+  const cleanAddr = (val: unknown) => (isPlaceholderText(val) ? "" : String(val).trim());
+  const sector = cleanAddr(
+    cf?.sector ?? lead.sector ?? localizareCrm?.sector ?? savedPresentation?.configuratie?.["Sector"]
+  );
+  const strada = cleanAddr(
+    cf?.strada ?? lead.strada ?? localizareCrm?.strada ?? savedPresentation?.configuratie?.["Strada"]
+  );
+  const numar = cleanAddr(
+    cf?.numar ?? lead.numar ?? localizareCrm?.numar ?? savedPresentation?.configuratie?.["Numărul"]
+  );
+  const bloc = cleanAddr(
+    cf?.bloc ?? lead.bloc ?? localizareCrm?.bloc ?? savedPresentation?.configuratie?.["Bloc"]
+  );
+  const scara = cleanAddr(
+    cf?.scara ?? lead.scara ?? localizareCrm?.scara ?? savedPresentation?.configuratie?.["Scară"]
+  );
+  const adresaEtaj = cleanAddr(
+    cf?.adresaEtaj ??
+      lead.adresaEtaj ??
+      localizareCrm?.etaj ??
+      savedPresentation?.configuratie?.["Etaj adresă"]
+  );
+  const apartament = cleanAddr(
+    cf?.apartament ??
+      lead.apartament ??
+      localizareCrm?.apartament ??
+      savedPresentation?.configuratie?.["Apartament"]
+  );
+
   const [fallbackAnMin, fallbackAnMax] = parseRangePair(
     lead.constructionYear || detalii?.anConstructie || alteDetalii?.anConstructie
   );
+  const singleYearCandidate = (val: unknown): string => {
+    if (isPlaceholderText(val)) return "";
+    const s = String(val).trim();
+    if (!s || /[-–]/.test(s)) return "";
+    return s;
+  };
+  const anulConstructiei = String(
+    cf?.anulConstructiei ??
+      lead.anulConstructiei ??
+      (singleYearCandidate(detalii?.anConstructie) || undefined) ??
+      (singleYearCandidate(alteDetalii?.anConstructie) || undefined) ??
+      (singleYearCandidate(lead.constructionYear) || undefined) ??
+      (singleYearCandidate(savedPresentation?.configuratie?.["Anul construcției"]) || undefined) ??
+      ""
+  ).trim();
+  const anulUltimeiRenovari = String(
+    cf?.anulUltimeiRenovari ??
+      lead.anulUltimeiRenovari ??
+      (singleYearCandidate((detalii as any)?.anRenovare) || undefined) ??
+      (singleYearCandidate((alteDetalii as any)?.anRenovare) || undefined) ??
+      (singleYearCandidate(savedPresentation?.configuratie?.["Anul ultimei renovări"]) || undefined) ??
+      ""
+  ).trim();
+
   const anConstructieMin = String(
     cf?.anConstructieMin ??
       lead.anConstructieMin ??
@@ -728,6 +801,27 @@ export function derivePropertyCriteriaStateFromLead(
   );
   const stripMp = (v: unknown) =>
     isPlaceholderText(v) ? "" : String(v).replace(/\s*mp$/i, "").trim();
+  const singleMpCandidate = (v: unknown): string => {
+    const cleaned = stripMp(v);
+    if (!cleaned || /[-–]/.test(cleaned)) return "";
+    return cleaned;
+  };
+  const suprafataUtila = String(
+    cf?.suprafataUtila ??
+      lead.suprafataUtila ??
+      (lead.usefulArea ? String(lead.usefulArea) : undefined) ??
+      (singleMpCandidate(suprafete?.utila) || undefined) ??
+      (singleMpCandidate(savedPresentation?.configuratie?.["Suprafață utilă"]) || undefined) ??
+      ""
+  ).trim();
+  const suprafataConstruita = String(
+    cf?.suprafataConstruita ??
+      lead.suprafataConstruita ??
+      (singleMpCandidate(suprafete?.construita) || undefined) ??
+      (singleMpCandidate(savedPresentation?.configuratie?.["Suprafață construită"]) || undefined) ??
+      ""
+  ).trim();
+
   const suprafataUtilaMin = String(
     cf?.suprafataUtilaMin ??
       lead.suprafataUtilaMin ??
@@ -881,9 +975,21 @@ export function derivePropertyCriteriaStateFromLead(
     matchOptionInsensitive(rawMetodaRacire, METODA_RACIRE_OPTIONS) ||
     (isPlaceholderText(rawMetodaRacire) ? "" : String(rawMetodaRacire).trim());
 
-  const notes = String(
-    cf?.notes ?? (lead.notes && !isPlaceholderText(lead.notes) ? lead.notes : "")
-  );
+  const rawNotesCandidate = cf?.notes !== undefined ? cf.notes : lead.notes;
+  const trimmedNotesCandidate = String(rawNotesCandidate || "").trim();
+  const knownDescriptionNorm = String(
+    crm?.descriere?.continut ||
+      (lead.extractedData as any)?.markdownMarketing ||
+      (lead.extractedData as any)?.originalDescription ||
+      ""
+  ).trim();
+  const looksLikeLegacyAutoDescription =
+    !trimmedNotesCandidate ||
+    isPlaceholderText(trimmedNotesCandidate) ||
+    trimmedNotesCandidate.startsWith("📌 ID") ||
+    trimmedNotesCandidate.startsWith("Detalii proprietate:") ||
+    (knownDescriptionNorm.length > 0 && trimmedNotesCandidate === knownDescriptionNorm);
+  const notes = looksLikeLegacyAutoDescription ? "" : trimmedNotesCandidate;
 
   const tva = String(cf?.tva ?? (isPlaceholderText(pretDetaliiCrm?.tva) ? "" : pretDetaliiCrm?.tva) ?? "").trim();
   const modalitateAchizitie = String(cf?.modalitateAchizitie ?? "").trim();
@@ -1007,9 +1113,24 @@ export function derivePropertyCriteriaStateFromLead(
       zoneList: rawZoneList,
       fallbackZone: lead.zone,
     }),
-    zoneList: rawZoneList,
+    sector,
+    strada,
+    numar,
+    bloc,
+    scara,
+    adresaEtaj,
+    apartament,
+    zona: String(cf?.zona ?? lead.zona ?? rawZoneList.join(", ")).trim(),
+    zoneList:
+      rawZoneList.length > 0
+        ? rawZoneList
+        : splitCleanTagList(cf?.zona ?? lead.zona),
+    anulConstructiei,
+    anulUltimeiRenovari,
     anConstructieMin,
     anConstructieMax,
+    suprafataUtila,
+    suprafataConstruita,
     suprafataUtilaMin,
     suprafataUtilaMax,
     suprafataConstruitaMin,
@@ -1045,9 +1166,11 @@ function buildLeadUpdatePatch(params: {
   lead: Lead;
   state: PropertyCriteriaFormState;
   mode: "lead" | "property";
+  isOwnerVariant?: boolean;
 }): Partial<Lead> {
-  const { lead, state, mode } = params;
+  const { lead, state, mode, isOwnerVariant: ownerVariantFlag } = params;
   const isProperty = mode === "property";
+  const isOwnerRecord = ownerVariantFlag ?? isProperty;
 
   const categoryDisplay =
     state.buildingType === "Casa/Vila"
@@ -1056,8 +1179,8 @@ function buildLeadUpdatePatch(params: {
         ? "Spațiu Comercial"
         : state.buildingType;
 
-  const zoneStr = state.zoneList.join(", ") || lead.zone || "București";
-  const realZoneStr = state.zoneList.join(", ");
+  const realZoneStr = (state.zona || "").trim() || state.zoneList.join(", ");
+  const zoneStr = realZoneStr || lead.zone || "București";
   const roomsStr = state.selectedRooms.join(", ");
   const bathsStr = state.selectedBaths.join(", ");
   const floorStr = state.selectedFloors.join(", ");
@@ -1068,17 +1191,38 @@ function buildLeadUpdatePatch(params: {
     ? state.tipParcare || "Fără"
     : [state.tipParcare, state.numarLocuriParcare].filter(Boolean).join(" • ");
 
-  const anMin = state.anConstructieMin.trim();
-  const anMax = state.anConstructieMax.trim();
-  const utilaMin = state.suprafataUtilaMin.trim();
-  const utilaMax = state.suprafataUtilaMax.trim();
-  const constrMin = state.suprafataConstruitaMin.trim();
-  const constrMax = state.suprafataConstruitaMax.trim();
+  const sectorVal = state.sector.trim();
+  const stradaVal = state.strada.trim();
+  const numarVal = state.numar.trim();
+  const blocVal = state.bloc.trim();
+  const scaraVal = state.scara.trim();
+  const adresaEtajVal = state.adresaEtaj.trim();
+  const apartamentVal = state.apartament.trim();
 
-  const anConstructieValue = formatRange(anMin, anMax);
-  const utilaRange = formatRange(utilaMin, utilaMax, " mp");
-  const constrRange = formatRange(constrMin, constrMax, " mp");
-  const parsedUsefulArea = parseFloat(utilaMin || utilaMax);
+  const anulConstructiei = state.anulConstructiei.trim();
+  const anulUltimeiRenovari = state.anulUltimeiRenovari.trim();
+  const suprafataUtilaVal = state.suprafataUtila.trim();
+  const suprafataConstruitaVal = state.suprafataConstruita.trim();
+
+  const anMin = isOwnerRecord ? "" : state.anConstructieMin.trim();
+  const anMax = isOwnerRecord ? "" : state.anConstructieMax.trim();
+  const utilaMin = isOwnerRecord ? "" : state.suprafataUtilaMin.trim();
+  const utilaMax = isOwnerRecord ? "" : state.suprafataUtilaMax.trim();
+  const constrMin = isOwnerRecord ? "" : state.suprafataConstruitaMin.trim();
+  const constrMax = isOwnerRecord ? "" : state.suprafataConstruitaMax.trim();
+
+  const anConstructieValue = isOwnerRecord ? anulConstructiei : formatRange(anMin, anMax);
+  const utilaRange = isOwnerRecord
+    ? suprafataUtilaVal
+      ? `${suprafataUtilaVal} mp`
+      : ""
+    : formatRange(utilaMin, utilaMax, " mp");
+  const constrRange = isOwnerRecord
+    ? suprafataConstruitaVal
+      ? `${suprafataConstruitaVal} mp`
+      : ""
+    : formatRange(constrMin, constrMax, " mp");
+  const parsedUsefulArea = parseFloat(isOwnerRecord ? suprafataUtilaVal : utilaMin || utilaMax);
 
   const blocSpatiiStr = state.blocSpatiiList.join(", ");
   const blocDotariStr = state.blocDotariList.join(", ");
@@ -1170,8 +1314,20 @@ function buildLeadUpdatePatch(params: {
     tipParcare: state.tipParcare,
     numarLocuriParcare: state.numarLocuriParcare,
     zoneList: [...state.zoneList],
+    zona: realZoneStr,
+    sector: sectorVal,
+    strada: stradaVal,
+    numar: numarVal,
+    bloc: blocVal,
+    scara: scaraVal,
+    adresaEtaj: adresaEtajVal,
+    apartament: apartamentVal,
+    anulConstructiei,
+    anulUltimeiRenovari,
     anConstructieMin: anMin,
     anConstructieMax: anMax,
+    suprafataUtila: suprafataUtilaVal,
+    suprafataConstruita: suprafataConstruitaVal,
     suprafataUtilaMin: utilaMin,
     suprafataUtilaMax: utilaMax,
     suprafataConstruitaMin: constrMin,
@@ -1245,20 +1401,31 @@ function buildLeadUpdatePatch(params: {
       "Tip parcare": state.tipParcare || "",
       "Locuri parcare": state.numarLocuriParcare || "",
       "Număr locuri parcare": state.numarLocuriParcare || "",
-      "Țară": "România",
       "Oraș": state.propertyCity || "",
-      "Zone preferate": realZoneStr || "",
+      "Sector": sectorVal || "",
       "Zonă": realZoneStr || "",
-      "Anul construcției minim": anMin || "",
-      "Anul construcției maxim": anMax || "",
-      "Anul construcției": anConstructieValue || "",
-      "An construcție": anConstructieValue || "",
-      "Suprafață utilă minimă (mp)": utilaMin ? `${utilaMin} mp` : "",
-      "Suprafață utilă maximă (mp)": utilaMax ? `${utilaMax} mp` : "",
-      "Suprafață utilă": utilaRange || "",
-      "Suprafață construită minimă (mp)": constrMin ? `${constrMin} mp` : "",
-      "Suprafață construită maximă (mp)": constrMax ? `${constrMax} mp` : "",
-      "Suprafață construită": constrRange || "",
+      ...(isOwnerRecord
+        ? {
+            "Anul construcției": anulConstructiei || "",
+            "Anul ultimei renovări": anulUltimeiRenovari || "",
+            "An construcție": anulConstructiei || "",
+            "Suprafață utilă": utilaRange || "",
+            "Suprafață construită": constrRange || "",
+          }
+        : {
+            "Țară": "România",
+            "Zone preferate": realZoneStr || "",
+            "Anul construcției minim": anMin || "",
+            "Anul construcției maxim": anMax || "",
+            "Anul construcției": anConstructieValue || "",
+            "An construcție": anConstructieValue || "",
+            "Suprafață utilă minimă (mp)": utilaMin ? `${utilaMin} mp` : "",
+            "Suprafață utilă maximă (mp)": utilaMax ? `${utilaMax} mp` : "",
+            "Suprafață utilă": utilaRange || "",
+            "Suprafață construită minimă (mp)": constrMin ? `${constrMin} mp` : "",
+            "Suprafață construită maximă (mp)": constrMax ? `${constrMax} mp` : "",
+            "Suprafață construită": constrRange || "",
+          }),
     },
     bloc: {
       ...(existingPresentation.bloc || {}),
@@ -1306,6 +1473,13 @@ function buildLeadUpdatePatch(params: {
           ...(existingCrm.detaliiGenerale?.localizare || {}),
           tara: "România",
           ...(state.propertyCity ? { oras: state.propertyCity } : { oras: "" }),
+          sector: sectorVal,
+          strada: stradaVal,
+          numar: numarVal,
+          bloc: blocVal,
+          scara: scaraVal,
+          etaj: adresaEtajVal,
+          apartament: apartamentVal,
           zona: [...state.zoneList],
         },
       },
@@ -1319,15 +1493,17 @@ function buildLeadUpdatePatch(params: {
           totalEtaje: state.totalFloors.trim(),
           compartimentare: state.compartimentare,
           anConstructie: anConstructieValue,
+          anRenovare: anulUltimeiRenovari,
         },
         suprafete: {
           ...(existingCrm.caracteristici?.suprafete || {}),
-          utila: formatRange(utilaMin, utilaMax),
-          construita: formatRange(constrMin, constrMax),
+          utila: isOwnerRecord ? suprafataUtilaVal : formatRange(utilaMin, utilaMax),
+          construita: isOwnerRecord ? suprafataConstruitaVal : formatRange(constrMin, constrMax),
         },
         alteDetalii: {
           ...(existingCrm.caracteristici?.alteDetalii || {}),
           anConstructie: anConstructieValue,
+          anRenovare: anulUltimeiRenovari,
           lift: state.lift,
           rampeDizabilitati: state.rampeDizabilitati,
         },
@@ -1372,7 +1548,15 @@ function buildLeadUpdatePatch(params: {
             .filter(Boolean),
         }),
     zone: zoneStr,
+    zona: realZoneStr,
     zoneList: [...state.zoneList],
+    sector: sectorVal,
+    strada: stradaVal,
+    numar: numarVal,
+    bloc: blocVal,
+    scara: scaraVal,
+    adresaEtaj: adresaEtajVal,
+    apartament: apartamentVal,
     categoria: state.buildingType,
     buildingType: state.buildingType,
     compartimentare: state.compartimentare,
@@ -1388,9 +1572,13 @@ function buildLeadUpdatePatch(params: {
     tipParcare: state.tipParcare,
     numarLocuriParcare: state.numarLocuriParcare,
     parcare: parcareSummary,
+    anulConstructiei,
+    anulUltimeiRenovari,
     anConstructieMin: anMin,
     anConstructieMax: anMax,
     constructionYear: anConstructieValue,
+    suprafataUtila: suprafataUtilaVal,
+    suprafataConstruita: suprafataConstruitaVal,
     suprafataUtilaMin: utilaMin,
     suprafataUtilaMax: utilaMax,
     ...(Number.isFinite(parsedUsefulArea) && parsedUsefulArea > 0
@@ -1487,14 +1675,14 @@ const ReadOnlyTagsField: React.FC<{
     <div className="text-[12px] leading-4 mb-1 font-semibold text-[#051D35] select-none">
       {label}
     </div>
-    <div className="min-h-9 py-1.5 flex flex-wrap items-center gap-1.5">
+    <div className="min-h-9 p-[4px] border border-transparent flex flex-wrap items-center gap-1">
       {items.length === 0 ? (
-        <span className="text-[12px] text-gray-400 font-normal">{emptyText}</span>
+        <span className="inline-flex items-center h-[26px] text-[12px] text-gray-400 font-normal">{emptyText}</span>
       ) : (
         items.map((item) => (
           <span
             key={item}
-            className="inline-flex items-center px-2 py-0.5 rounded border border-gray-200 bg-gray-100 text-gray-800 text-[11px] font-normal"
+            className="inline-flex items-center h-[26px] px-2 rounded border border-gray-200 bg-gray-100 text-gray-800 text-[11px] font-normal leading-none"
           >
             {item}
           </span>
@@ -1657,25 +1845,53 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
               isFilled(activeState.comision),
             ]
       ),
-      "sec-imobil": pct([
-        isFilled(activeState.buildingType),
-        isFilled(activeState.compartimentare),
-        isFilled(activeState.selectedRooms),
-        isFilled(activeState.selectedBaths),
-        isFilled(activeState.selectedFloors),
-        isFilled(activeState.totalFloors),
-        isFilled(activeState.mobilare),
-        isFilled(activeState.utilare),
-        isFilled(activeState.tipParcare),
-        isFilled(activeState.numarLocuriParcare),
-        isFilled(activeState.zoneList),
-        isFilled(activeState.anConstructieMin),
-        isFilled(activeState.anConstructieMax),
-        isFilled(activeState.suprafataUtilaMin),
-        isFilled(activeState.suprafataUtilaMax),
-        isFilled(activeState.suprafataConstruitaMin),
-        isFilled(activeState.suprafataConstruitaMax),
-      ]),
+      "sec-imobil": pct(
+        isOwnerVariant
+          ? [
+              isFilled(activeState.buildingType),
+              isFilled(activeState.compartimentare),
+              isFilled(activeState.selectedRooms),
+              isFilled(activeState.selectedBaths),
+              isFilled(activeState.selectedFloors),
+              isFilled(activeState.totalFloors),
+              isFilled(activeState.mobilare),
+              isFilled(activeState.utilare),
+              isFilled(activeState.tipParcare),
+              isFilled(activeState.numarLocuriParcare),
+              isFilled(activeState.propertyCity),
+              isFilled(activeState.sector),
+              isFilled(activeState.strada),
+              isFilled(activeState.numar),
+              isFilled(activeState.bloc),
+              isFilled(activeState.scara),
+              isFilled(activeState.adresaEtaj),
+              isFilled(activeState.apartament),
+              isFilled(activeState.zona || activeState.zoneList),
+              isFilled(activeState.anulConstructiei),
+              isFilled(activeState.anulUltimeiRenovari),
+              isFilled(activeState.suprafataUtila),
+              isFilled(activeState.suprafataConstruita),
+            ]
+          : [
+              isFilled(activeState.buildingType),
+              isFilled(activeState.compartimentare),
+              isFilled(activeState.selectedRooms),
+              isFilled(activeState.selectedBaths),
+              isFilled(activeState.selectedFloors),
+              isFilled(activeState.totalFloors),
+              isFilled(activeState.mobilare),
+              isFilled(activeState.utilare),
+              isFilled(activeState.tipParcare),
+              isFilled(activeState.numarLocuriParcare),
+              isFilled(activeState.zoneList),
+              isFilled(activeState.anConstructieMin),
+              isFilled(activeState.anConstructieMax),
+              isFilled(activeState.suprafataUtilaMin),
+              isFilled(activeState.suprafataUtilaMax),
+              isFilled(activeState.suprafataConstruitaMin),
+              isFilled(activeState.suprafataConstruitaMax),
+            ]
+      ),
       "sec-bloc": pct([
         isFilled(activeState.lift),
         isFilled(activeState.rampeDizabilitati),
@@ -1727,27 +1943,311 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
     setDraft((prev) => ({ ...prev, [key]: value }));
   };
 
+  const [pendingAutoEditKey, setPendingAutoEditKey] = useState<string | null>(null);
+
+  const syncPrimaryContactFields = (
+    nextList: SelectedContactItem[],
+    prev: PropertyCriteriaFormState
+  ): PropertyCriteriaFormState => {
+    const primary = nextList[0];
+    return {
+      ...prev,
+      selectedContacts: nextList,
+      selectedContactId: primary?.id || "",
+      selectedContactCode: primary?.code || "",
+      selectedContactName: primary?.name || "",
+      clientName: nextList.map((c) => c.name).join(", "),
+      clientPhone: nextList
+        .map((c) => c.phone)
+        .filter(Boolean)
+        .join(", "),
+      manualContactMode: false,
+    };
+  };
+
+  const handleEnableManualContactMode = (prefillName?: string) => {
+    setDraft((prev) => {
+      const nextManual = { ...prev.manualContact };
+      if (prefillName && prefillName.trim()) {
+        if (nextManual.personType === "juridica") {
+          if (!nextManual.denumire.trim()) {
+            nextManual.denumire = prefillName.trim();
+          }
+        } else if (!nextManual.lastName.trim() && !nextManual.firstName.trim()) {
+          const { lastName, firstName } = splitFullNameToLastAndFirst(prefillName);
+          nextManual.lastName = lastName;
+          nextManual.firstName = firstName;
+        }
+      }
+      const existingOwners =
+        prev.manualContacts && prev.manualContacts.length > 0
+          ? prev.manualContacts
+          : [createInitialManualContactData({ personType: "fizica" })];
+      const nextOwners = existingOwners.map((owner, idx) =>
+        idx === 0 ? { ...owner, ...nextManual, personType: "fizica" as ContactPersonType } : owner
+      );
+      return {
+        ...prev,
+        manualContactMode: true,
+        manualContact: nextManual,
+        manualContacts: nextOwners,
+      };
+    });
+  };
+
+  const handleBackToContactSearch = () => {
+    setDraft((prev) => ({ ...prev, manualContactMode: false }));
+  };
+
+  const handleManualPersonTypeChange = (nextType: ContactPersonType) => {
+    setDraft((prev) => {
+      const nextManual = { ...prev.manualContact, personType: nextType };
+      const existingOwners =
+        prev.manualContacts && prev.manualContacts.length > 0
+          ? prev.manualContacts
+          : [createInitialManualContactData({ personType: "fizica" })];
+      const nextOwners =
+        nextType === "fizica"
+          ? existingOwners.map((o, idx) =>
+              idx === 0 ? { ...o, ...nextManual, personType: "fizica" as ContactPersonType } : o
+            )
+          : existingOwners;
+      return {
+        ...prev,
+        manualContact: nextManual,
+        manualContacts: nextOwners,
+      };
+    });
+  };
+
+  const handleManualContactChange = (
+    updater: (prev: ManualContactFormData) => ManualContactFormData
+  ) => {
+    setDraft((prev) => {
+      const nextManual = updater(prev.manualContact);
+      const existingOwners =
+        prev.manualContacts && prev.manualContacts.length > 0
+          ? prev.manualContacts
+          : [createInitialManualContactData({ personType: "fizica" })];
+      const nextOwners =
+        nextManual.personType === "fizica"
+          ? existingOwners.map((o, idx) =>
+              idx === 0 ? { ...nextManual, personType: "fizica" as ContactPersonType } : o
+            )
+          : existingOwners;
+      return {
+        ...prev,
+        manualContact: nextManual,
+        manualContacts: nextOwners,
+      };
+    });
+  };
+
+  const handleManualOwnerChangeAt = (
+    index: number,
+    updater: (prev: ManualContactFormData) => ManualContactFormData
+  ) => {
+    setDraft((prev) => {
+      const baseList =
+        prev.manualContacts && prev.manualContacts.length > 0
+          ? prev.manualContacts
+          : [prev.manualContact];
+      const nextOwners = baseList.map((owner, idx) =>
+        idx === index ? updater(owner) : owner
+      );
+      return {
+        ...prev,
+        manualContacts: nextOwners,
+        manualContact: index === 0 ? nextOwners[0] : prev.manualContact,
+      };
+    });
+  };
+
+  const handleAddManualOwner = () => {
+    setDraft((prev) => {
+      const baseList =
+        prev.manualContacts && prev.manualContacts.length > 0
+          ? prev.manualContacts
+          : [prev.manualContact];
+      if (baseList.length >= MAX_MANUAL_OWNERS) return prev;
+      return {
+        ...prev,
+        manualContacts: [
+          ...baseList,
+          createInitialManualContactData({ personType: "fizica" }),
+        ],
+      };
+    });
+  };
+
+  const handleRemoveManualOwner = (index: number) => {
+    setDraft((prev) => {
+      const baseList =
+        prev.manualContacts && prev.manualContacts.length > 0
+          ? prev.manualContacts
+          : [prev.manualContact];
+      if (baseList.length <= 1) return prev;
+      const nextOwners = baseList.filter((_, idx) => idx !== index);
+      return {
+        ...prev,
+        manualContacts: nextOwners,
+        manualContact: nextOwners[0] || prev.manualContact,
+      };
+    });
+  };
+
+  const handleResolveDuplicateContact = (
+    matched: MatchedExistingContact,
+    openEdit: boolean
+  ) => {
+    setDraft((prev) => {
+      const alreadyExists = prev.selectedContacts.some(
+        (c) =>
+          (c.id && matched.item.id && c.id === matched.item.id) ||
+          (c.code && matched.item.code && c.code === matched.item.code)
+      );
+      const nextList = alreadyExists
+        ? prev.selectedContacts
+        : [...prev.selectedContacts, matched.item];
+      return syncPrimaryContactFields(nextList, prev);
+    });
+    setPendingAutoEditKey(openEdit ? matched.item.id || matched.item.code : null);
+  };
+
+  const renderManualPhoneWarning = (phoneValue: string) => {
+    const matched = findExistingContactByPhone(contacts, phoneValue);
+    if (!matched) return null;
+    return (
+      <DuplicateContactPhoneWarning
+        matched={matched}
+        disabled={savingSection === "persoana"}
+        onUse={(m) => handleResolveDuplicateContact(m, false)}
+        onEdit={(m) => handleResolveDuplicateContact(m, true)}
+      />
+    );
+  };
+
   const startEdit = (section: CriteriaSectionKey) => {
     setOpenMultiDropdown(null);
-    setDraft(persistedState);
+    setPendingAutoEditKey(null);
+    setDraft({
+      ...persistedState,
+      manualContactMode: false,
+      manualContact: createInitialManualContactData(),
+      manualContacts: [createInitialManualContactData()],
+    });
     setEditingSection(section);
   };
 
   const cancelEdit = () => {
     setOpenMultiDropdown(null);
+    setPendingAutoEditKey(null);
     setDraft(persistedState);
     setEditingSection(null);
   };
 
+  useEffect(() => {
+    if (!editingSection || savingSection) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        if (document.activeElement instanceof HTMLElement) {
+          document.activeElement.blur();
+        }
+        setOpenMultiDropdown(null);
+        setPendingAutoEditKey(null);
+        setDraft(persistedState);
+        setEditingSection(null);
+      }
+    };
+    window.addEventListener("keydown", handleEsc);
+    return () => window.removeEventListener("keydown", handleEsc);
+  }, [editingSection, savingSection, persistedState]);
+
   const saveSection = async (section: CriteriaSectionKey) => {
     if (!lead.id) return;
     setOpenMultiDropdown(null);
-    setSavingSection(section);
+    let effectiveDraft = draft;
+
+    if (section === "persoana" && isOwnerVariant && draft.manualContactMode) {
+      const ownerLabelGenitive = isVanzari ? "vânzătorului" : "proprietarului";
+      const entriesToCreate =
+        draft.manualContact.personType === "fizica"
+          ? draft.manualContacts && draft.manualContacts.length > 0
+            ? draft.manualContacts
+            : [draft.manualContact]
+          : [draft.manualContact];
+
+      for (let i = 0; i < entriesToCreate.length; i++) {
+        const entry = entriesToCreate[i];
+        const prefix =
+          entriesToCreate.length > 1
+            ? `${isVanzari ? "Vânzător" : "Proprietar"} ${i + 1}: `
+            : "";
+        if (entry.personType === "juridica") {
+          if (!entry.denumire.trim()) {
+            toast.error(`${prefix}Denumirea ${ownerLabelGenitive} este obligatorie.`);
+            return;
+          }
+          if (!entry.phone.trim()) {
+            toast.error(`${prefix}Telefonul ${ownerLabelGenitive} este obligatoriu.`);
+            return;
+          }
+        } else {
+          if (!entry.lastName.trim() || !entry.firstName.trim()) {
+            toast.error(`${prefix}Numele și prenumele ${ownerLabelGenitive} sunt obligatorii.`);
+            return;
+          }
+          if (!entry.phone.trim()) {
+            toast.error(`${prefix}Telefonul ${ownerLabelGenitive} este obligatoriu.`);
+            return;
+          }
+        }
+        const existingMatch = findExistingContactByPhone(contacts, entry.phone);
+        if (existingMatch) {
+          toast.error(
+            `Există deja un contact cu acest număr de telefon (${existingMatch.item.name}). Folosește sau editează contactul existent.`
+          );
+          return;
+        }
+      }
+
+      setSavingSection(section);
+      try {
+        const createdItems: SelectedContactItem[] = [];
+        for (const entry of entriesToCreate) {
+          const createdContact = await contactsService.addContact(
+            buildContactPayloadFromManualData(entry, {
+              type: "Owner",
+              propertyId: lead.propertyId || "",
+            })
+          );
+          createdItems.push({
+            id: createdContact.id || "",
+            code: createdContact.contactId || "",
+            name: formatManualContactFullName(entry),
+            phone: entry.phone.trim(),
+          });
+        }
+        const mergedContacts = [...draft.selectedContacts, ...createdItems];
+        effectiveDraft = syncPrimaryContactFields(mergedContacts, draft);
+        setDraft(effectiveDraft);
+      } catch (createErr) {
+        console.error("[CriteriaDetailSections] Failed to create manual owner contact:", createErr);
+        toast.error("Eroare la crearea contactului. Încercați din nou.");
+        setSavingSection(null);
+        return;
+      }
+    } else {
+      setSavingSection(section);
+    }
+
     try {
       const rawPatch = buildLeadUpdatePatch({
         lead,
-        state: draft,
+        state: effectiveDraft,
         mode,
+        isOwnerVariant,
       });
       let patch = rawPatch;
       if (isPropertyMode) {
@@ -1801,7 +2301,7 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
 
   const labelStyle = "text-[12px] leading-4 mb-1 font-semibold text-[#051D35] block select-none";
   const pickerContainerStyle =
-    "min-h-9 h-auto border border-gray-200 rounded-md px-2 py-1 bg-gray-50/90 hover:bg-gray-100/70 focus-within:bg-amber-50/35 focus-within:border-[#BE9662] focus-within:ring-2 focus-within:ring-[#BE9662]/15 flex flex-wrap gap-1.5 items-center transition-colors cursor-text";
+    "min-h-9 h-auto border border-gray-200 rounded-md p-[5px] bg-gray-50/90 hover:bg-gray-100/70 focus-within:bg-amber-50/35 focus-within:border-[#BE9662] flex flex-wrap gap-1 items-center transition-colors cursor-text";
 
   const categoryLabel =
     BUILDING_CATEGORY_OPTIONS.find((opt) => opt.value === activeState.buildingType)?.label ||
@@ -1839,6 +2339,8 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
         propertyCity: nextCity,
         ...(cityChanged
           ? {
+              sector: "",
+              zona: "",
               zoneList: [],
               transportTramvaie: [],
               transportAutobuze: [],
@@ -1940,7 +2442,7 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
 
   const renderLeadInfoRow = (label: string, content: React.ReactNode) => (
     <div className="min-w-0">
-      <div className="text-[11px] leading-4 font-semibold text-[#051D35] mb-0.5 select-none">
+      <div className="text-[12px] leading-4 font-semibold text-[#051D35] mb-1 select-none">
         {label}
       </div>
       <div className="text-[12px] leading-5 text-gray-800 font-normal break-words">
@@ -1973,104 +2475,300 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
             />
           </div>
           <div className="p-5 flex-1 space-y-4">
-            {isEditingPersoana && (
-              <ContactTagsPicker
-                label={`Selectează ${titles.persoanaTitle.toLowerCase()}`}
-                contacts={contacts}
-                selected={draft.selectedContacts}
-                onChange={(next) => setField("selectedContacts", next)}
-                disabled={savingSection === "persoana"}
-                allowInlineEdit
-                singleSelect={!isOwnerVariant}
-                labelClassName={labelStyle}
-                containerClassName={pickerContainerStyle}
-              />
+            {isOwnerVariant ? (
+              isEditingPersoana ? (
+                <div className="space-y-3">
+                  <div className="grid grid-cols-2 gap-1 bg-gray-100 p-1 rounded-lg">
+                    <button
+                      type="button"
+                      disabled={savingSection === "persoana"}
+                      onClick={handleBackToContactSearch}
+                      className={`h-7 px-2 text-[11px] font-semibold rounded-md transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60 ${
+                        !draft.manualContactMode
+                          ? "bg-white text-[#051D35] shadow-xs"
+                          : "text-gray-600 hover:text-[#051D35]"
+                      }`}
+                    >
+                      <Users size={12} />
+                      <span>Contact existent</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={savingSection === "persoana"}
+                      onClick={() => handleEnableManualContactMode()}
+                      className={`h-7 px-2 text-[11px] font-semibold rounded-md transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60 ${
+                        draft.manualContactMode
+                          ? "bg-white text-[#051D35] shadow-xs"
+                          : "text-gray-600 hover:text-[#051D35]"
+                      }`}
+                    >
+                      <UserPlus size={12} />
+                      <span>Introducere manuală</span>
+                    </button>
+                  </div>
+
+                  {!draft.manualContactMode ? (
+                    <ContactTagsPicker
+                      label="ID"
+                      contacts={contacts}
+                      selected={draft.selectedContacts}
+                      onChange={(nextList) =>
+                        setDraft((prev) => syncPrimaryContactFields(nextList, prev))
+                      }
+                      disabled={savingSection === "persoana"}
+                      allowInlineEdit
+                      autoEditContactKey={pendingAutoEditKey}
+                      onAutoEditHandled={() => setPendingAutoEditKey(null)}
+                      onSwitchToManual={(pending) => handleEnableManualContactMode(pending)}
+                      labelClassName={labelStyle}
+                      containerClassName={pickerContainerStyle}
+                    />
+                  ) : draft.manualContact.personType === "fizica" ? (
+                    (() => {
+                      const manualOwners =
+                        draft.manualContacts && draft.manualContacts.length > 0
+                          ? draft.manualContacts
+                          : [draft.manualContact];
+                      const ownerSingular = isVanzari ? "Vânzător" : "Proprietar";
+                      const ownerSingularLower = isVanzari ? "vânzător" : "proprietar";
+                      return (
+                        <div className="space-y-3">
+                          <PersonTypeSelectField
+                            value={draft.manualContact.personType}
+                            onChange={handleManualPersonTypeChange}
+                            disabled={savingSection === "persoana"}
+                          />
+
+                          {manualOwners.length === 1 ? (
+                            <ManualContactBasicFields
+                              data={manualOwners[0]}
+                              onChange={(updater) => handleManualOwnerChangeAt(0, updater)}
+                              disabled={savingSection === "persoana"}
+                              hidePersonType
+                              phoneWarning={renderManualPhoneWarning(manualOwners[0].phone)}
+                            />
+                          ) : (
+                            <div className="space-y-3">
+                              {manualOwners.map((owner, idx) => {
+                                const namePreview = formatManualContactFullName(owner);
+                                return (
+                                  <div
+                                    key={`detail-manual-owner-${idx}`}
+                                    className="rounded-lg border border-gray-200 bg-gray-50/40 p-3 space-y-3"
+                                  >
+                                    <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-gray-200/80">
+                                      <span className="text-[11px] font-semibold text-[#051D35] truncate">
+                                        {ownerSingular} {idx + 1}
+                                        {namePreview ? ` — ${namePreview}` : ""}
+                                      </span>
+                                      <button
+                                        type="button"
+                                        disabled={savingSection === "persoana"}
+                                        onClick={() => handleRemoveManualOwner(idx)}
+                                        title={`Șterge ${ownerSingularLower}`}
+                                        aria-label={`Șterge ${ownerSingularLower} ${idx + 1}`}
+                                        className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[11px] font-medium text-gray-500 hover:text-red-600 hover:bg-red-50 rounded transition-colors cursor-pointer disabled:opacity-50"
+                                      >
+                                        <Trash2 size={12} />
+                                        <span>Șterge</span>
+                                      </button>
+                                    </div>
+                                    <ManualContactBasicFields
+                                      data={owner}
+                                      onChange={(updater) => handleManualOwnerChangeAt(idx, updater)}
+                                      disabled={savingSection === "persoana"}
+                                      hidePersonType
+                                      phoneWarning={renderManualPhoneWarning(owner.phone)}
+                                    />
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+
+                          <button
+                            type="button"
+                            disabled={
+                              savingSection === "persoana" ||
+                              manualOwners.length >= MAX_MANUAL_OWNERS
+                            }
+                            onClick={handleAddManualOwner}
+                            className="w-full h-8 px-3 rounded-md border border-dashed border-gray-300 hover:border-[#BE9662] bg-gray-50/60 hover:bg-[#BE9662]/5 text-[11px] font-semibold text-[#051D35] flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                          >
+                            <Plus size={13} className="text-[#BE9662]" />
+                            <span>
+                              Adaugă {ownerSingularLower} ({manualOwners.length}/{MAX_MANUAL_OWNERS})
+                            </span>
+                          </button>
+                        </div>
+                      );
+                    })()
+                  ) : (
+                    <ManualContactBasicFields
+                      data={draft.manualContact}
+                      onChange={handleManualContactChange}
+                      disabled={savingSection === "persoana"}
+                      phoneWarning={renderManualPhoneWarning(draft.manualContact.phone)}
+                    />
+                  )}
+                </div>
+              ) : (
+                <div>
+                  <label className={labelStyle}>ID</label>
+                  <div className="min-h-9 h-auto rounded-md p-[4px] bg-white border border-gray-200 flex flex-wrap gap-1 items-center">
+                    {resolvedLeadClient.allContacts.length > 0 ? (
+                      resolvedLeadClient.allContacts.map((item, idx) => {
+                        const matchedContact = contacts.find(
+                          (c, cIdx) =>
+                            (item.id && c.id === item.id) ||
+                            (item.code &&
+                              (c.contactId || `C${cIdx + 1}`).toUpperCase() ===
+                                item.code.toUpperCase())
+                        );
+                        const chipCode = matchedContact?.contactId || item.code;
+                        const chipName = matchedContact
+                          ? getContactDisplayName(matchedContact)
+                          : item.name;
+                        const chipInner = (
+                          <>
+                            {chipCode && (
+                              <span className="font-semibold text-[#BE9662] tabular-nums">
+                                #{chipCode}
+                              </span>
+                            )}
+                            {chipCode && chipName && (
+                              <span className="text-white/40">|</span>
+                            )}
+                            <span className="truncate max-w-[200px]">{chipName}</span>
+                          </>
+                        );
+                        return matchedContact && onContactClick ? (
+                          <button
+                            key={item.id || item.code || `${item.name}_${idx}`}
+                            type="button"
+                            onClick={() => onContactClick(matchedContact)}
+                            className="inline-flex items-center gap-1 h-[26px] px-2 rounded bg-[#051D35] hover:bg-[#0a2b4a] text-white text-[11px] font-medium transition-colors cursor-pointer"
+                          >
+                            {chipInner}
+                          </button>
+                        ) : (
+                          <span
+                            key={item.id || item.code || `${item.name}_${idx}`}
+                            className="inline-flex items-center gap-1 h-[26px] px-2 rounded bg-[#051D35] text-white text-[11px] font-medium"
+                          >
+                            {chipInner}
+                          </span>
+                        );
+                      })
+                    ) : (
+                      <span className="px-2 text-[13px] leading-5 text-gray-400">-</span>
+                    )}
+                  </div>
+                </div>
+              )
+            ) : (
+              isEditingPersoana && (
+                <ContactTagsPicker
+                  label={`Selectează ${titles.persoanaTitle.toLowerCase()}`}
+                  contacts={contacts}
+                  selected={draft.selectedContacts}
+                  onChange={(next) => setField("selectedContacts", next)}
+                  disabled={savingSection === "persoana"}
+                  allowInlineEdit
+                  singleSelect
+                  labelClassName={labelStyle}
+                  containerClassName={pickerContainerStyle}
+                />
+              )
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
-              {renderLeadInfoRow(
-                "ID",
-                resolvedLeadClient.idCode ? (
-                  resolvedLeadClient.contact && onContactClick ? (
-                    <button
-                      type="button"
-                      onClick={() => onContactClick(resolvedLeadClient.contact!)}
-                      className="inline-flex items-center px-1.5 py-0.5 rounded bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30 text-[11px] font-semibold tabular-nums hover:bg-[#BE9662]/25 transition-colors cursor-pointer"
-                    >
-                      #{resolvedLeadClient.idCode}
-                    </button>
+            {(!isOwnerVariant || !isEditingPersoana || !draft.manualContactMode) && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
+                {!isOwnerVariant &&
+                  renderLeadInfoRow(
+                    "ID",
+                    resolvedLeadClient.idCode ? (
+                      resolvedLeadClient.contact && onContactClick ? (
+                        <button
+                          type="button"
+                          onClick={() => onContactClick(resolvedLeadClient.contact!)}
+                          className="inline-flex items-center px-1.5 py-0.5 rounded bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30 text-[11px] font-semibold tabular-nums hover:bg-[#BE9662]/25 transition-colors cursor-pointer"
+                        >
+                          #{resolvedLeadClient.idCode}
+                        </button>
+                      ) : (
+                        <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30 text-[11px] font-semibold tabular-nums">
+                          #{resolvedLeadClient.idCode}
+                        </span>
+                      )
+                    ) : (
+                      <span className="text-gray-400">-</span>
+                    )
+                  )}
+                {renderLeadInfoRow(
+                  "Nume și prenume",
+                  resolvedLeadClient.fullName ? (
+                    resolvedLeadClient.contact && onContactClick ? (
+                      <button
+                        type="button"
+                        onClick={() => onContactClick(resolvedLeadClient.contact!)}
+                        className="text-left text-gray-800 hover:text-[#051D35] hover:underline font-medium cursor-pointer"
+                      >
+                        {resolvedLeadClient.fullName}
+                      </button>
+                    ) : (
+                      <span className="font-medium text-gray-800">{resolvedLeadClient.fullName}</span>
+                    )
                   ) : (
-                    <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30 text-[11px] font-semibold tabular-nums">
-                      #{resolvedLeadClient.idCode}
-                    </span>
+                    <span className="text-gray-400">-</span>
                   )
-                ) : (
-                  <span className="text-gray-400">-</span>
-                )
-              )}
-              {renderLeadInfoRow(
-                "Nume și prenume",
-                resolvedLeadClient.fullName ? (
-                  resolvedLeadClient.contact && onContactClick ? (
-                    <button
-                      type="button"
-                      onClick={() => onContactClick(resolvedLeadClient.contact!)}
-                      className="text-left text-gray-800 hover:text-[#051D35] hover:underline font-medium cursor-pointer"
-                    >
-                      {resolvedLeadClient.fullName}
-                    </button>
+                )}
+                {renderLeadInfoRow(
+                  "Tip contact",
+                  resolvedLeadClient.contactTypeLabel ? (
+                    <span>{resolvedLeadClient.contactTypeLabel}</span>
                   ) : (
-                    <span className="font-medium text-gray-800">{resolvedLeadClient.fullName}</span>
+                    <span className="text-gray-400">-</span>
                   )
-                ) : (
-                  <span className="text-gray-400">-</span>
-                )
-              )}
-              {renderLeadInfoRow(
-                "Tip contact",
-                resolvedLeadClient.contactTypeLabel ? (
-                  <span>{resolvedLeadClient.contactTypeLabel}</span>
-                ) : (
-                  <span className="text-gray-400">-</span>
-                )
-              )}
-              {renderLeadInfoRow(
-                "Tip persoană",
-                resolvedLeadClient.personTypeLabel ? (
-                  <span>{resolvedLeadClient.personTypeLabel}</span>
-                ) : (
-                  <span className="text-gray-400">-</span>
-                )
-              )}
-              {renderLeadInfoRow(
-                "Telefon",
-                resolvedLeadClient.phone ? (
-                  <a
-                    href={`tel:${resolvedLeadClient.phone.replace(/\s+/g, "")}`}
-                    className="text-[#051D35] hover:underline tabular-nums"
-                  >
-                    {resolvedLeadClient.phone}
-                  </a>
-                ) : (
-                  <span className="text-gray-400">-</span>
-                )
-              )}
-              {renderLeadInfoRow(
-                "Email",
-                resolvedLeadClient.email ? (
-                  <a
-                    href={`mailto:${resolvedLeadClient.email}`}
-                    className="text-[#051D35] hover:underline break-all"
-                  >
-                    {resolvedLeadClient.email}
-                  </a>
-                ) : (
-                  <span className="text-gray-400">-</span>
-                )
-              )}
-            </div>
+                )}
+                {renderLeadInfoRow(
+                  "Tip persoană",
+                  resolvedLeadClient.personTypeLabel ? (
+                    <span>{resolvedLeadClient.personTypeLabel}</span>
+                  ) : (
+                    <span className="text-gray-400">-</span>
+                  )
+                )}
+                {renderLeadInfoRow(
+                  "Telefon",
+                  resolvedLeadClient.phone ? (
+                    <a
+                      href={`tel:${resolvedLeadClient.phone.replace(/\s+/g, "")}`}
+                      className="text-[#051D35] hover:underline tabular-nums"
+                    >
+                      {resolvedLeadClient.phone}
+                    </a>
+                  ) : (
+                    <span className="text-gray-400">-</span>
+                  )
+                )}
+                {renderLeadInfoRow(
+                  "Email",
+                  resolvedLeadClient.email ? (
+                    <a
+                      href={`mailto:${resolvedLeadClient.email}`}
+                      className="text-[#051D35] hover:underline break-all"
+                    >
+                      {resolvedLeadClient.email}
+                    </a>
+                  ) : (
+                    <span className="text-gray-400">-</span>
+                  )
+                )}
+              </div>
+            )}
 
-            {resolvedLeadClient.extraCount > 0 && (
+            {!isOwnerVariant && resolvedLeadClient.extraCount > 0 && (
               <div className="pt-2 border-t border-gray-100 flex flex-wrap items-center gap-1.5">
                 <span className="text-[11px] font-semibold text-gray-500 mr-1">Coproprietari:</span>
                 {resolvedLeadClient.allContacts.slice(1).map((c, idx) => (
@@ -2642,131 +3340,309 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
             />
           </div>
 
-          {/* Row 6: Țară (blocat România) | Oraș */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {isEditingImobil ? (
-              <div>
-                <label className={labelStyle}>Țară</label>
-                <div className="relative">
-                  <input
+          {isOwnerVariant ? (
+            <>
+              {/* Row 6: Oraș | Sector */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <InlineDetailField
+                  label="Oraș"
+                  isEditing={isEditingImobil}
+                  value={activeState.propertyCity || "-"}
+                  editValue={draft.propertyCity}
+                  options={ROMANIAN_CITIES}
+                  emptyOptionLabel="Selectează orașul..."
+                  onChange={(v) => handlePropertyCityChange(v)}
+                />
+                {!activeState.propertyCity || detectedCity === "București" ? (
+                  <InlineDetailField
+                    label="Sector"
+                    isEditing={isEditingImobil}
+                    value={activeState.sector || "-"}
+                    editValue={draft.sector}
+                    options={SECTOR_OPTIONS}
+                    emptyOptionLabel="Selectează sectorul..."
+                    onChange={(v) => setField("sector", v)}
+                  />
+                ) : (
+                  <InlineDetailField
+                    label="Sector"
                     type="text"
-                    value="România"
-                    disabled
-                    readOnly
-                    className="w-full h-9 pl-3 pr-8 text-[13px] font-normal border border-gray-200 rounded-md bg-gray-100 text-gray-500 cursor-not-allowed"
+                    isEditing={isEditingImobil}
+                    value={activeState.sector || "-"}
+                    editValue={draft.sector}
+                    placeholder="ex. Sector / Cartier"
+                    onChange={(v) => setField("sector", v)}
                   />
-                  <Lock
-                    size={13}
-                    className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400"
-                  />
-                </div>
+                )}
               </div>
-            ) : (
-              <InlineDetailField
-                label="Țară"
-                isEditing={false}
-                value={activeState.propertyCountry || "România"}
-              />
-            )}
 
-            <InlineDetailField
-              label="Oraș"
-              isEditing={isEditingImobil}
-              value={activeState.propertyCity || "-"}
-              editValue={draft.propertyCity}
-              options={ROMANIAN_CITIES}
-              emptyOptionLabel="Selectează orașul..."
-              onChange={(v) => handlePropertyCityChange(v)}
-            />
-          </div>
+              {/* Row 7: Strada | Numărul */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <InlineDetailField
+                  label="Strada"
+                  type="text"
+                  isEditing={isEditingImobil}
+                  value={activeState.strada || "-"}
+                  editValue={draft.strada}
+                  placeholder="ex. Bd. Aviatorilor"
+                  onChange={(v) => setField("strada", v)}
+                />
+                <InlineDetailField
+                  label="Numărul"
+                  type="text"
+                  isEditing={isEditingImobil}
+                  value={activeState.numar || "-"}
+                  editValue={draft.numar}
+                  placeholder="ex. 12A"
+                  onChange={(v) => setField("numar", v)}
+                />
+              </div>
 
-          {/* Row 7: Zone preferate (multiselect as tags) */}
-          {isEditingImobil ? (
-            <TagMultiSelect
-              label="Zone preferate"
-              options={cityProfile?.zones || ZONA_OPTIONS}
-              selected={draft.zoneList}
-              onChange={(next) => setField("zoneList", next)}
-              placeholder={
-                detectedCity
-                  ? `Caută și selectează zone în ${detectedCity}...`
-                  : "Caută și selectează zone..."
-              }
-              disabled={savingSection === "imobil"}
-              allowCustom
-            />
+              {/* Row 8: Bloc | Scară */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <InlineDetailField
+                  label="Bloc"
+                  type="text"
+                  isEditing={isEditingImobil}
+                  value={activeState.bloc || "-"}
+                  editValue={draft.bloc}
+                  placeholder="ex. B2"
+                  onChange={(v) => setField("bloc", v)}
+                />
+                <InlineDetailField
+                  label="Scară"
+                  type="text"
+                  isEditing={isEditingImobil}
+                  value={activeState.scara || "-"}
+                  editValue={draft.scara}
+                  placeholder="ex. A"
+                  onChange={(v) => setField("scara", v)}
+                />
+              </div>
+
+              {/* Row 9: Etaj | Apartament */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <InlineDetailField
+                  label="Etaj"
+                  type="text"
+                  isEditing={isEditingImobil}
+                  value={activeState.adresaEtaj || "-"}
+                  editValue={draft.adresaEtaj}
+                  placeholder="ex. 4"
+                  onChange={(v) => setField("adresaEtaj", v)}
+                />
+                <InlineDetailField
+                  label="Apartament"
+                  type="text"
+                  isEditing={isEditingImobil}
+                  value={activeState.apartament || "-"}
+                  editValue={draft.apartament}
+                  placeholder="ex. 18"
+                  onChange={(v) => setField("apartament", v)}
+                />
+              </div>
+
+              {/* Row 10: Zonă */}
+              {isEditingImobil ? (
+                <TagMultiSelect
+                  label="Zonă"
+                  options={cityProfile?.zones || ZONA_OPTIONS}
+                  selected={draft.zoneList}
+                  onChange={(next) =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      zoneList: next,
+                      zona: next.join(", "),
+                    }))
+                  }
+                  placeholder={
+                    detectedCity
+                      ? `Caută și selectează zona în ${detectedCity}...`
+                      : "Caută și selectează zona..."
+                  }
+                  disabled={savingSection === "imobil"}
+                  allowCustom
+                />
+              ) : (
+                <ReadOnlyTagsField label="Zonă" items={activeState.zoneList} />
+              )}
+
+              {/* Horizontal Divider */}
+              <SectionDashedDivider />
+
+              {/* Row 11: Anul construcției | Anul ultimei renovări */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <InlineDetailField
+                  label="Anul construcției"
+                  type="text"
+                  isEditing={isEditingImobil}
+                  value={activeState.anulConstructiei || "-"}
+                  editValue={draft.anulConstructiei}
+                  placeholder="ex. 2018"
+                  onChange={(v) => setField("anulConstructiei", v)}
+                />
+                <InlineDetailField
+                  label="Anul ultimei renovări"
+                  type="text"
+                  isEditing={isEditingImobil}
+                  value={activeState.anulUltimeiRenovari || "-"}
+                  editValue={draft.anulUltimeiRenovari}
+                  placeholder="ex. 2024"
+                  onChange={(v) => setField("anulUltimeiRenovari", v)}
+                />
+              </div>
+
+              {/* Row 12: Suprafață utilă (mp) | Suprafață construită (mp) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <InlineDetailField
+                  label="Suprafață utilă (mp)"
+                  type="text"
+                  isEditing={isEditingImobil}
+                  value={formatMpView(activeState.suprafataUtila)}
+                  editValue={draft.suprafataUtila}
+                  placeholder="ex. 55"
+                  onChange={(v) => setField("suprafataUtila", v)}
+                />
+                <InlineDetailField
+                  label="Suprafață construită (mp)"
+                  type="text"
+                  isEditing={isEditingImobil}
+                  value={formatMpView(activeState.suprafataConstruita)}
+                  editValue={draft.suprafataConstruita}
+                  placeholder="ex. 66"
+                  onChange={(v) => setField("suprafataConstruita", v)}
+                />
+              </div>
+            </>
           ) : (
-            <ReadOnlyTagsField label="Zone preferate" items={activeState.zoneList} />
+            <>
+              {/* Row 6: Țară (blocat România) | Oraș */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {isEditingImobil ? (
+                  <div>
+                    <label className={labelStyle}>Țară</label>
+                    <div className="relative">
+                      <input
+                        type="text"
+                        value="România"
+                        disabled
+                        readOnly
+                        className="w-full h-9 pl-3 pr-8 text-[13px] font-normal border border-gray-200 rounded-md bg-gray-100 text-gray-500 cursor-not-allowed"
+                      />
+                      <Lock
+                        size={13}
+                        className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400"
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <InlineDetailField
+                    label="Țară"
+                    isEditing={false}
+                    value={activeState.propertyCountry || "România"}
+                  />
+                )}
+
+                <InlineDetailField
+                  label="Oraș"
+                  isEditing={isEditingImobil}
+                  value={activeState.propertyCity || "-"}
+                  editValue={draft.propertyCity}
+                  options={ROMANIAN_CITIES}
+                  emptyOptionLabel="Selectează orașul..."
+                  onChange={(v) => handlePropertyCityChange(v)}
+                />
+              </div>
+
+              {/* Row 7: Zone preferate (multiselect as tags) */}
+              {isEditingImobil ? (
+                <TagMultiSelect
+                  label="Zone preferate"
+                  options={cityProfile?.zones || ZONA_OPTIONS}
+                  selected={draft.zoneList}
+                  onChange={(next) => setField("zoneList", next)}
+                  placeholder={
+                    detectedCity
+                      ? `Caută și selectează zone în ${detectedCity}...`
+                      : "Caută și selectează zone..."
+                  }
+                  disabled={savingSection === "imobil"}
+                  allowCustom
+                />
+              ) : (
+                <ReadOnlyTagsField label="Zone preferate" items={activeState.zoneList} />
+              )}
+
+              {/* Horizontal Divider */}
+              <SectionDashedDivider />
+
+              {/* Row 8: Anul construcției minim | Anul construcției maxim */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <InlineDetailField
+                  label="Anul construcției minim"
+                  type="text"
+                  isEditing={isEditingImobil}
+                  value={activeState.anConstructieMin || "-"}
+                  editValue={draft.anConstructieMin}
+                  placeholder="ex. 2000"
+                  onChange={(v) => setField("anConstructieMin", v)}
+                />
+                <InlineDetailField
+                  label="Anul construcției maxim"
+                  type="text"
+                  isEditing={isEditingImobil}
+                  value={activeState.anConstructieMax || "-"}
+                  editValue={draft.anConstructieMax}
+                  placeholder="ex. 2025"
+                  onChange={(v) => setField("anConstructieMax", v)}
+                />
+              </div>
+
+              {/* Row 9: Suprafață utilă minimă (mp) | Suprafață utilă maximă (mp) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <InlineDetailField
+                  label="Suprafață utilă minimă (mp)"
+                  type="text"
+                  isEditing={isEditingImobil}
+                  value={formatMpView(activeState.suprafataUtilaMin)}
+                  editValue={draft.suprafataUtilaMin}
+                  placeholder="ex. 50"
+                  onChange={(v) => setField("suprafataUtilaMin", v)}
+                />
+                <InlineDetailField
+                  label="Suprafață utilă maximă (mp)"
+                  type="text"
+                  isEditing={isEditingImobil}
+                  value={formatMpView(activeState.suprafataUtilaMax)}
+                  editValue={draft.suprafataUtilaMax}
+                  placeholder="ex. 90"
+                  onChange={(v) => setField("suprafataUtilaMax", v)}
+                />
+              </div>
+
+              {/* Row 10: Suprafață construită minimă (mp) | Suprafață construită maximă (mp) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <InlineDetailField
+                  label="Suprafață construită minimă (mp)"
+                  type="text"
+                  isEditing={isEditingImobil}
+                  value={formatMpView(activeState.suprafataConstruitaMin)}
+                  editValue={draft.suprafataConstruitaMin}
+                  placeholder="ex. 60"
+                  onChange={(v) => setField("suprafataConstruitaMin", v)}
+                />
+                <InlineDetailField
+                  label="Suprafață construită maximă (mp)"
+                  type="text"
+                  isEditing={isEditingImobil}
+                  value={formatMpView(activeState.suprafataConstruitaMax)}
+                  editValue={draft.suprafataConstruitaMax}
+                  placeholder="ex. 110"
+                  onChange={(v) => setField("suprafataConstruitaMax", v)}
+                />
+              </div>
+            </>
           )}
-
-          {/* Horizontal Divider */}
-          <SectionDashedDivider />
-
-          {/* Row 8: Anul construcției minim | Anul construcției maxim */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <InlineDetailField
-              label="Anul construcției minim"
-              type="text"
-              isEditing={isEditingImobil}
-              value={activeState.anConstructieMin || "-"}
-              editValue={draft.anConstructieMin}
-              placeholder="ex. 2000"
-              onChange={(v) => setField("anConstructieMin", v)}
-            />
-            <InlineDetailField
-              label="Anul construcției maxim"
-              type="text"
-              isEditing={isEditingImobil}
-              value={activeState.anConstructieMax || "-"}
-              editValue={draft.anConstructieMax}
-              placeholder="ex. 2025"
-              onChange={(v) => setField("anConstructieMax", v)}
-            />
-          </div>
-
-          {/* Row 9: Suprafață utilă minimă (mp) | Suprafață utilă maximă (mp) */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <InlineDetailField
-              label="Suprafață utilă minimă (mp)"
-              type="text"
-              isEditing={isEditingImobil}
-              value={formatMpView(activeState.suprafataUtilaMin)}
-              editValue={draft.suprafataUtilaMin}
-              placeholder="ex. 50"
-              onChange={(v) => setField("suprafataUtilaMin", v)}
-            />
-            <InlineDetailField
-              label="Suprafață utilă maximă (mp)"
-              type="text"
-              isEditing={isEditingImobil}
-              value={formatMpView(activeState.suprafataUtilaMax)}
-              editValue={draft.suprafataUtilaMax}
-              placeholder="ex. 90"
-              onChange={(v) => setField("suprafataUtilaMax", v)}
-            />
-          </div>
-
-          {/* Row 10: Suprafață construită minimă (mp) | Suprafață construită maximă (mp) */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <InlineDetailField
-              label="Suprafață construită minimă (mp)"
-              type="text"
-              isEditing={isEditingImobil}
-              value={formatMpView(activeState.suprafataConstruitaMin)}
-              editValue={draft.suprafataConstruitaMin}
-              placeholder="ex. 60"
-              onChange={(v) => setField("suprafataConstruitaMin", v)}
-            />
-            <InlineDetailField
-              label="Suprafață construită maximă (mp)"
-              type="text"
-              isEditing={isEditingImobil}
-              value={formatMpView(activeState.suprafataConstruitaMax)}
-              editValue={draft.suprafataConstruitaMax}
-              placeholder="ex. 110"
-              onChange={(v) => setField("suprafataConstruitaMax", v)}
-            />
-          </div>
 
           {/* Row 11: Sursă încălzire | Metodă încălzire */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -3272,16 +4148,15 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
         <div className="p-5">
           <label className={labelStyle}>Note și observații</label>
           {isEditingAlteInformatii ? (
-            <textarea
-              rows={4}
+            <AutoResizeTextarea
+              sizeVariant="md"
               value={draft.notes}
               onChange={(e) => setField("notes", e.target.value)}
               disabled={savingSection === "alteInformatii"}
               placeholder="Note și observații suplimentare..."
-              className="w-full px-3 py-2 text-[13px] font-normal text-gray-800 border border-gray-200 rounded-md bg-gray-50/90 hover:bg-gray-100/70 focus:bg-amber-50/35 focus:outline-none focus:border-[#BE9662] focus:ring-2 focus:ring-[#BE9662]/15 resize-y transition-colors disabled:opacity-60"
             />
           ) : (
-            <div className="min-h-9 py-1.5 text-[12px] leading-5 text-gray-800 whitespace-pre-wrap break-words">
+            <div className="min-h-9 py-[7px] border border-transparent text-[12px] leading-[20px] font-normal text-gray-900 whitespace-pre-wrap break-words">
               {activeState.notes.trim() ? (
                 activeState.notes
               ) : (

@@ -89,6 +89,7 @@ import {
 } from "../utils/descriptionLayoutUtils";
 import { copyTextToClipboard } from "../utils/clipboardUtils";
 import { sanitizeExternalHttpUrl } from "../utils/urlUtils";
+import { AutoResizeTextarea } from "./AutoResizeTextarea";
 
 export interface PropertyDetailViewProps {
   lead: Lead;
@@ -205,7 +206,7 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
 
   const activeFocus = isEditing && isFocused;
   const focusBoxClasses = activeFocus
-    ? "!bg-amber-50/35 !border-[#BE9662] ring-2 ring-[#BE9662]/15 text-[#051D35]"
+    ? "!bg-amber-50/35 !border-[#BE9662] text-[#051D35]"
     : "bg-gray-50/90 hover:bg-gray-100/70 border-gray-200 text-gray-900";
 
   return (
@@ -220,7 +221,7 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
         }}
         className={`flex items-center gap-2 px-2 text-[12px] leading-4 ${
           isPublicShared && !isEditing ? "mb-[8px]" : "mb-1"
-        } font-semibold text-[#051D35] transition-colors select-none ${
+        } font-semibold text-[#051D35] select-none ${
           isEditing ? "cursor-pointer" : ""
         }`}
       >
@@ -237,7 +238,7 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
               onChange={(e) => onEditChange?.(e.target.value)}
               onFocus={() => setIsFocused(true)}
               onBlur={() => setIsFocused(false)}
-              className={`w-full !h-9 !pl-2 !pr-7 !py-0 rounded-md border text-[12px] leading-5 font-sans font-normal outline-none shadow-none cursor-pointer appearance-none transition-all ${focusBoxClasses}`}
+              className={`w-full !h-9 !pl-2 !pr-7 !py-0 rounded-md border text-[12px] leading-5 font-sans font-normal outline-none shadow-none cursor-pointer appearance-none transition-colors ${focusBoxClasses}`}
             >
               {options.map((opt) => (
                 <option key={opt} value={opt} className="bg-white text-gray-900 font-sans font-normal">
@@ -253,17 +254,14 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
             />
           </div>
         ) : useMultiline ? (
-          <textarea
+          <AutoResizeTextarea
             ref={textareaRef}
-            rows={2}
+            sizeVariant="md"
             value={editValue ?? (typeof value === "string" ? value : "")}
             onChange={(e) => onEditChange?.(e.target.value)}
             onFocus={() => setIsFocused(true)}
             onBlur={() => setIsFocused(false)}
-            onKeyDown={(e) => {
-              if (e.key === "Escape") (e.target as HTMLElement).blur();
-            }}
-            className={`w-full !px-2 !py-2 !min-h-[56px] rounded-md border text-[12px] leading-5 font-sans font-normal outline-none shadow-none resize-y transition-all ${focusBoxClasses}`}
+            className={`!px-2 transition-colors ${focusBoxClasses}`}
           />
         ) : (
           <input
@@ -274,19 +272,19 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
             onFocus={() => setIsFocused(true)}
             onBlur={() => setIsFocused(false)}
             onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === "Escape") (e.target as HTMLElement).blur();
+              if (e.key === "Enter") (e.target as HTMLElement).blur();
             }}
-            className={`w-full !h-9 !px-2 !py-0 rounded-md border text-[12px] leading-5 font-sans font-normal outline-none shadow-none transition-all ${focusBoxClasses}`}
+            className={`w-full !h-9 !px-2 !py-0 rounded-md border text-[12px] leading-5 font-sans font-normal outline-none shadow-none transition-colors ${focusBoxClasses}`}
           />
         )
       ) : (
         <div
-          className={`relative w-full px-2 rounded-md border border-transparent bg-transparent text-[12px] font-normal text-gray-900 select-text leading-5 ${
+          className={`relative w-full px-2 rounded-md border border-transparent bg-transparent text-[12px] font-normal text-gray-900 select-text leading-[20px] ${
             isPublicShared
               ? "h-auto py-0 whitespace-pre-wrap break-words pr-8"
               : useMultiline
-                ? "min-h-[56px] py-2 whitespace-pre-wrap break-words pr-8"
-                : "h-9 flex items-center pr-8"
+                ? "min-h-9 py-[7px] whitespace-pre-wrap break-words"
+                : "h-9 flex items-center"
           }`}
         >
           <span className={isPublicShared || useMultiline ? "block w-full" : "truncate block w-full"}>
@@ -1456,7 +1454,7 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
   const [draftSectionData, setDraftSectionData] = useState<Record<string, Record<string, string>>>({});
   const [titleFocused, setTitleFocused] = useState(false);
   const [introFocused, setIntroFocused] = useState(false);
-  const introTitleInputRef = useRef<HTMLInputElement>(null);
+  const introTitleInputRef = useRef<HTMLTextAreaElement>(null);
   const introTextareaRef = useRef<HTMLTextAreaElement>(null);
 
   // Photos state and inline editing
@@ -1469,7 +1467,6 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
   const [isDraggingOverCard, setIsDraggingOverCard] = useState<boolean>(false);
   const [draggedSlotIndex, setDraggedSlotIndex] = useState<number | null>(null);
   const [dropTargetIndex, setDropTargetIndex] = useState<number | null>(null);
-  const [slotPage, setSlotPage] = useState<number>(0);
   const photoFileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -1592,13 +1589,6 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
       if (url) prefetchProtectedPublicImage(url, "normal");
     }
   }, [isGalleryOpen, isPublicShared, selectedPhotoIndex, galleryImages]);
-
-  useEffect(() => {
-    const page = Math.floor(carouselIndex / 4);
-    if (page !== slotPage) {
-      setSlotPage(page);
-    }
-  }, [carouselIndex]);
 
   const handleSavePhotos = async () => {
     if (!lead?.id || isSavingPhotos) return;
@@ -1905,6 +1895,32 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
       return copy;
     });
   };
+
+  useEffect(() => {
+    if (isGalleryOpen) return;
+    if (!editingSection && !isEditingPhotos) return;
+    const handleEscapeCancelEdit = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      if (document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur();
+      }
+      if (editingSection) {
+        setEditingSection(null);
+        setDraftSectionData((prev) => {
+          const copy = { ...prev };
+          delete copy[editingSection];
+          return copy;
+        });
+      } else if (isEditingPhotos && !isSavingPhotos) {
+        setImagesList(allImages);
+        setIsEditingPhotos(false);
+        setIsPhotosDirty(false);
+      }
+    };
+    window.addEventListener("keydown", handleEscapeCancelEdit);
+    return () => window.removeEventListener("keydown", handleEscapeCancelEdit);
+  }, [isGalleryOpen, editingSection, isEditingPhotos, isSavingPhotos, allImages]);
 
   const handleFieldChange = (sectionId: string, label: string, value: string) => {
     setDraftSectionData(prev => ({
@@ -2417,9 +2433,9 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
       {/* Header Container: 100% full-width fixed bar at the top for public shared page */}
       {isPublicShared ? (
         <header className="fixed top-0 left-0 right-0 w-full z-40 bg-white select-none shadow-none">
-          {/* Row 1: Logo & Actions (100% full-width bar with 1px solid border, no shadow, boxed 1280px content) */}
+          {/* Row 1: Logo & Actions (no divider border between logo and tabs) */}
           {showTopNavbar && (
-            <div className="w-full border-b border-gray-200 h-12 bg-white">
+            <div className="w-full h-12 bg-white">
               <div className="w-full max-w-[1280px] mx-auto px-4 sm:px-6 xl:px-0 h-12 flex items-center justify-between">
                 <div className="flex items-center h-full">
                   <a 
@@ -2447,10 +2463,10 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
             </div>
           )}
 
-          {/* Row 2: Jump Links toolbar (100% full-width bar with 1px solid border, NO shadow, boxed 1280px content) */}
+          {/* Row 2: Jump Links toolbar matching main menu items with active gold line at the bottom */}
           <div className="w-full border-b border-gray-200 h-10 bg-white">
-            <div className="w-full max-w-[1280px] mx-auto px-4 sm:px-6 xl:px-0 h-10 flex items-center justify-between gap-4 overflow-x-auto no-scrollbar">
-              <div className="flex items-center gap-2 shrink-0 overflow-x-auto no-scrollbar py-1">
+            <div className="w-full max-w-[1280px] mx-auto px-4 sm:px-6 xl:px-0 h-10 flex items-stretch justify-between gap-4 overflow-x-auto no-scrollbar">
+              <div className="flex items-stretch shrink-0 overflow-x-auto no-scrollbar">
                 {visiblePublicNavSections.map((sect) => {
                   const Icon = sect.icon;
                   const isActive = activeSection === sect.id;
@@ -2460,14 +2476,14 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
                       key={sect.id}
                       type="button"
                       onClick={() => scrollToSection(sect.id)}
-                      className={`h-7 px-3 flex items-center gap-2 text-xs rounded-md transition-colors whitespace-nowrap cursor-pointer group font-sans ${
+                      className={`h-full px-4 rounded-none flex items-center gap-2.5 text-[13px] transition-colors whitespace-nowrap cursor-pointer select-none group font-sans focus:outline-none border-b-4 ${
                         isActive
-                          ? "bg-[#051D35] text-white font-medium shadow-xs"
-                          : "text-gray-600 hover:text-[#051D35] hover:bg-gray-100"
+                          ? "bg-gray-100 text-gray-900 font-semibold border-b-[#BE9662]"
+                          : "text-gray-700 hover:bg-gray-50 hover:text-gray-900 font-medium border-b-transparent"
                       }`}
                     >
-                      <Icon size={14} className={isActive ? "text-[#BE9662]" : "text-gray-500 group-hover:text-[#051D35] transition-colors"} />
-                      <span>{sect.id === "photos" ? "Poze" : sect.label}</span>
+                      <Icon size={15} className={isActive ? "text-[#BE9662]" : "text-gray-500 group-hover:text-gray-900 transition-colors"} />
+                      <span className="truncate">{sect.id === "photos" ? "Poze" : sect.label}</span>
                     </button>
                   );
                 })}
@@ -2695,22 +2711,28 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
                           <span>Titlu proprietate</span>
                         </label>
                         {editingSection === "introducere" ? (
-                          <input
+                          <AutoResizeTextarea
                             ref={introTitleInputRef}
-                            type="text"
+                            sizeVariant="md"
                             value={draftSectionData.introducere?.titlu ?? sectionData.introducere?.titlu ?? displayTitle}
                             onChange={(e) => handleFieldChange("introducere", "titlu", e.target.value)}
                             onFocus={() => setTitleFocused(true)}
                             onBlur={() => setTitleFocused(false)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                e.preventDefault();
+                                (e.target as HTMLElement).blur();
+                              }
+                            }}
                             placeholder="Titlul proprietății afișat pe pagina publică..."
-                            className={`w-full !h-9 !px-2 !py-0 rounded-md border text-[12px] leading-5 font-sans font-normal outline-none shadow-none transition-all ${
+                            className={`!px-2 transition-colors ${
                               titleFocused
-                                ? "!bg-amber-50/35 !border-[#BE9662] ring-2 ring-[#BE9662]/15 text-[#051D35]"
+                                ? "!bg-amber-50/35 !border-[#BE9662] text-[#051D35]"
                                 : "bg-gray-50/90 hover:bg-gray-100/70 border-gray-200 text-gray-900"
                             }`}
                           />
                         ) : (
-                          <div className="relative w-full min-h-9 px-2 py-2 rounded-md border border-transparent bg-transparent text-[12px] font-normal text-gray-900 select-text leading-5 break-words pr-8">
+                          <div className="relative w-full min-h-9 px-2 py-[7px] rounded-md border border-transparent bg-transparent text-[12px] font-normal text-gray-900 select-text leading-[20px] whitespace-pre-wrap break-words">
                             <span>{sectionData.introducere?.titlu || displayTitle || "-"}</span>
                             {(sectionData.introducere?.titlu || displayTitle) && (
                               <button
@@ -2743,22 +2765,22 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
                           <span>Descriere</span>
                         </label>
                         {editingSection === "introducere" ? (
-                          <textarea
+                          <AutoResizeTextarea
                             ref={introTextareaRef}
-                            rows={6}
+                            sizeVariant="md"
                             value={draftSectionData.introducere?.summary ?? sectionData.introducere?.summary ?? ""}
                             onChange={(e) => handleFieldChange("introducere", "summary", e.target.value)}
                             onFocus={() => setIntroFocused(true)}
                             onBlur={() => setIntroFocused(false)}
                             placeholder="Descrierea proprietății afișată pe pagina publică..."
-                            className={`w-full !px-2 !py-2 !min-h-[120px] rounded-md border text-[12px] leading-5 font-sans font-normal outline-none shadow-none resize-y transition-all ${
+                            className={`!px-2 transition-colors ${
                               introFocused
-                                ? "!bg-amber-50/35 !border-[#BE9662] ring-2 ring-[#BE9662]/15 text-[#051D35]"
+                                ? "!bg-amber-50/35 !border-[#BE9662] text-[#051D35]"
                                 : "bg-gray-50/90 hover:bg-gray-100/70 border-gray-200 text-gray-900"
                             }`}
                           />
                         ) : (
-                          <div className="relative w-full min-h-[56px] px-2 py-2 rounded-md border border-transparent bg-transparent text-[12px] font-normal text-gray-900 select-text leading-5 whitespace-pre-wrap break-words pr-8">
+                          <div className="relative w-full min-h-9 px-2 py-[7px] rounded-md border border-transparent bg-transparent text-[12px] font-normal text-gray-900 select-text leading-[20px] whitespace-pre-wrap break-words">
                             {sectionData.introducere?.summary?.trim() ? (
                               <span>{sectionData.introducere.summary}</span>
                             ) : (
@@ -2939,127 +2961,88 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
                   )}
                 </div>
 
-                {/* Thumbnails Slots & Pagination */}
-                <div className="space-y-2 pt-1">
-                  {imagesList.length > 4 && (
-                    <div className="flex items-center justify-between text-[11px] text-gray-500 font-sans px-1">
-                      <span>Sloturi {slotPage * 4 + 1} - {Math.min((slotPage + 1) * 4, imagesList.length)} din {imagesList.length}</span>
-                      <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          disabled={slotPage === 0}
-                          onClick={() => setSlotPage(p => Math.max(0, p - 1))}
-                          className="w-5 h-5 rounded flex items-center justify-center border border-gray-200 bg-white hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
-                          title="Sloturile anterioare"
-                        >
-                          <ChevronLeft size={12} />
-                        </button>
-                        <span className="text-[10px] px-1 tabular-nums">{slotPage + 1}/{Math.ceil(imagesList.length / 4)}</span>
-                        <button
-                          type="button"
-                          disabled={(slotPage + 1) * 4 >= imagesList.length}
-                          onClick={() => setSlotPage(p => (p + 1) * 4 < imagesList.length ? p + 1 : p)}
-                          className="w-5 h-5 rounded flex items-center justify-center border border-gray-200 bg-white hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
-                          title="Sloturile următoare"
-                        >
-                          <ChevronRight size={12} />
-                        </button>
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="grid grid-cols-5 gap-2">
-                    {[0, 1, 2, 3].map((offset) => {
-                      const actualIndex = slotPage * 4 + offset;
-                      const imgUrl = imagesList[actualIndex];
-                      if (imgUrl) {
-                        const isSelected = carouselIndex === actualIndex;
-                        const isDragTarget = dropTargetIndex === actualIndex;
-                        return (
-                          <div
-                            key={actualIndex}
-                            draggable={true}
-                            onDragStart={(e) => {
-                              e.dataTransfer.setData("text/plain", String(actualIndex));
-                              setDraggedSlotIndex(actualIndex);
-                            }}
-                            onDragOver={(e) => {
-                              e.preventDefault();
-                              if (draggedSlotIndex !== null && draggedSlotIndex !== actualIndex) {
-                                setDropTargetIndex(actualIndex);
-                              }
-                            }}
-                            onDragLeave={() => {
-                              if (dropTargetIndex === actualIndex) setDropTargetIndex(null);
-                            }}
-                            onDrop={(e) => {
-                              e.preventDefault();
-                              const fromIdxStr = e.dataTransfer.getData("text/plain");
-                              const fromIdx = fromIdxStr !== "" ? parseInt(fromIdxStr, 10) : draggedSlotIndex;
-                              if (fromIdx !== null && !isNaN(fromIdx) && fromIdx !== actualIndex) {
-                                setImagesList(prev => {
-                                  const next = [...prev];
-                                  const [moved] = next.splice(fromIdx, 1);
-                                  next.splice(actualIndex, 0, moved);
-                                  return next;
-                                });
-                                setIsPhotosDirty(true);
-                                setIsEditingPhotos(true);
-                                setCarouselIndex(actualIndex);
-                              }
-                              setDraggedSlotIndex(null);
-                              setDropTargetIndex(null);
-                            }}
-                            onDragEnd={() => {
-                              setDraggedSlotIndex(null);
-                              setDropTargetIndex(null);
-                            }}
-                            onClick={() => setCarouselIndex(actualIndex)}
-                            className={`relative aspect-square rounded-lg overflow-hidden border cursor-pointer transition-all group ${
-                              isSelected
-                                ? "border-[#BE9662] ring-2 ring-[#BE9662] shadow-xs"
-                                : "border-gray-200 hover:border-gray-400"
-                            } ${isDragTarget ? "scale-105 ring-2 ring-[#051D35] border-[#051D35]" : ""}`}
-                            title={`Foto ${actualIndex + 1} (Trage pentru rearanjare)`}
-                          >
-                            <img
-                              src={getThumbnailImageUrl(imgUrl, 180)}
-                              alt={`Foto ${actualIndex + 1}`}
-                              loading="lazy"
-                              decoding="async"
-                              className="w-full h-full object-cover select-none"
-                              referrerPolicy="no-referrer"
-                            />
-                            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors pointer-events-none" />
-                            <span className="absolute bottom-1 left-1 px-1 py-0 rounded bg-black/60 text-white text-[9px] pointer-events-none tabular-nums">
-                              {actualIndex + 1}
-                            </span>
-                            {isEditingPhotos && (
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setImagesList(prev => prev.filter((_, i) => i !== actualIndex));
-                                  setIsPhotosDirty(true);
-                                  if (carouselIndex >= imagesList.length - 1) {
-                                    setCarouselIndex(Math.max(0, imagesList.length - 2));
-                                  }
-                                }}
-                                className="absolute top-1 right-1 w-4 h-4 rounded-full bg-red-600 hover:bg-red-700 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer shadow-xs"
-                                title="Șterge fotografia"
-                              >
-                                <X size={10} />
-                              </button>
-                            )}
-                          </div>
-                        );
-                      }
+                {/* All Thumbnails Grid (no hidden/paginated slots) */}
+                <div className="pt-1">
+                  <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2">
+                    {imagesList.map((imgUrl, actualIndex) => {
+                      const isSelected = carouselIndex === actualIndex;
+                      const isDragTarget = dropTargetIndex === actualIndex;
                       return (
                         <div
-                          key={`empty-${offset}`}
-                          className="aspect-square rounded-lg border border-dashed border-gray-200 bg-gray-50/50 flex items-center justify-center text-gray-300"
+                          key={`${actualIndex}-${imgUrl}`}
+                          draggable={true}
+                          onDragStart={(e) => {
+                            e.dataTransfer.setData("text/plain", String(actualIndex));
+                            setDraggedSlotIndex(actualIndex);
+                          }}
+                          onDragOver={(e) => {
+                            e.preventDefault();
+                            if (draggedSlotIndex !== null && draggedSlotIndex !== actualIndex) {
+                              setDropTargetIndex(actualIndex);
+                            }
+                          }}
+                          onDragLeave={() => {
+                            if (dropTargetIndex === actualIndex) setDropTargetIndex(null);
+                          }}
+                          onDrop={(e) => {
+                            e.preventDefault();
+                            const fromIdxStr = e.dataTransfer.getData("text/plain");
+                            const fromIdx = fromIdxStr !== "" ? parseInt(fromIdxStr, 10) : draggedSlotIndex;
+                            if (fromIdx !== null && !isNaN(fromIdx) && fromIdx !== actualIndex) {
+                              setImagesList(prev => {
+                                const next = [...prev];
+                                const [moved] = next.splice(fromIdx, 1);
+                                next.splice(actualIndex, 0, moved);
+                                return next;
+                              });
+                              setIsPhotosDirty(true);
+                              setIsEditingPhotos(true);
+                              setCarouselIndex(actualIndex);
+                            }
+                            setDraggedSlotIndex(null);
+                            setDropTargetIndex(null);
+                          }}
+                          onDragEnd={() => {
+                            setDraggedSlotIndex(null);
+                            setDropTargetIndex(null);
+                          }}
+                          onClick={() => setCarouselIndex(actualIndex)}
+                          className={`relative aspect-square rounded-lg overflow-hidden border cursor-pointer transition-all group ${
+                            isSelected
+                              ? "border-[#BE9662] ring-2 ring-[#BE9662] shadow-xs"
+                              : "border-gray-200 hover:border-gray-400"
+                          } ${isDragTarget ? "scale-105 ring-2 ring-[#051D35] border-[#051D35]" : ""}`}
+                          title={`Foto ${actualIndex + 1} (Trage pentru rearanjare)`}
                         >
-                          <span className="text-[10px] text-gray-300 tabular-nums">{slotPage * 4 + offset + 1}</span>
+                          <img
+                            src={getThumbnailImageUrl(imgUrl, 180)}
+                            alt={`Foto ${actualIndex + 1}`}
+                            loading="lazy"
+                            decoding="async"
+                            className="w-full h-full object-cover select-none"
+                            referrerPolicy="no-referrer"
+                          />
+                          <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors pointer-events-none" />
+                          <span className="absolute bottom-1 left-1 px-1 py-0 rounded bg-black/60 text-white text-[9px] pointer-events-none tabular-nums">
+                            {actualIndex + 1}
+                          </span>
+                          {isEditingPhotos && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setImagesList(prev => prev.filter((_, i) => i !== actualIndex));
+                                setIsPhotosDirty(true);
+                                if (carouselIndex >= imagesList.length - 1) {
+                                  setCarouselIndex(Math.max(0, imagesList.length - 2));
+                                }
+                              }}
+                              className="absolute top-1 right-1 w-4 h-4 rounded-full bg-red-600 hover:bg-red-700 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer shadow-xs"
+                              title="Șterge fotografia"
+                            >
+                              <X size={10} />
+                            </button>
+                          )}
                         </div>
                       );
                     })}
@@ -3504,21 +3487,19 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
                         {renderPublicField("Utilare", syncedCriteria.utilare)}
                         {renderPublicField("Tip parcare", syncedCriteria.tipParcare)}
                         {renderPublicField("Locuri parcare", syncedCriteria.numarLocuriParcare)}
-                        {renderPublicField("Țară", syncedCriteria.propertyCountry || "România")}
                         {renderPublicField("Oraș", syncedCriteria.propertyCity)}
+                        {renderPublicField("Sector", syncedCriteria.sector)}
                       </div>
 
-                      {renderPublicTags("Zone preferate", syncedCriteria.zoneList)}
+                      {renderPublicTags("Zonă", syncedCriteria.zoneList)}
 
                       <DashedAccordionDivider className="-mx-5 w-[calc(100%+2.5rem)]" />
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-[20px]">
-                        {renderPublicField("Anul construcției minim", syncedCriteria.anConstructieMin)}
-                        {renderPublicField("Anul construcției maxim", syncedCriteria.anConstructieMax)}
-                        {renderPublicField("Suprafață utilă minimă (mp)", formatMp(syncedCriteria.suprafataUtilaMin))}
-                        {renderPublicField("Suprafață utilă maximă (mp)", formatMp(syncedCriteria.suprafataUtilaMax))}
-                        {renderPublicField("Suprafață construită minimă (mp)", formatMp(syncedCriteria.suprafataConstruitaMin))}
-                        {renderPublicField("Suprafață construită maximă (mp)", formatMp(syncedCriteria.suprafataConstruitaMax))}
+                        {renderPublicField("Anul construcției", syncedCriteria.anulConstructiei)}
+                        {renderPublicField("Anul ultimei renovări", syncedCriteria.anulUltimeiRenovari)}
+                        {renderPublicField("Suprafață utilă (mp)", formatMp(syncedCriteria.suprafataUtila))}
+                        {renderPublicField("Suprafață construită (mp)", formatMp(syncedCriteria.suprafataConstruita))}
                         {renderPublicField("Sursă încălzire", syncedCriteria.sistemIncalzire)}
                         {renderPublicField("Metodă încălzire", syncedCriteria.metodaIncalzire)}
                         {renderPublicField("Sursă răcire", syncedCriteria.sursaRacire)}
@@ -3942,133 +3923,93 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
                   )}
                 </div>
 
-                {/* Thumbnails Slots & Pagination */}
-                <div className="space-y-2 pt-1">
-                  {imagesList.length > 4 && (
-                    <div className="flex items-center justify-between text-[11px] text-gray-500 font-sans px-1">
-                      <span>Sloturi {slotPage * 4 + 1} - {Math.min((slotPage + 1) * 4, imagesList.length)} din {imagesList.length}</span>
-                      <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          disabled={slotPage === 0}
-                          onClick={() => setSlotPage(p => Math.max(0, p - 1))}
-                          className="w-5 h-5 rounded flex items-center justify-center border border-gray-200 bg-white hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
-                          title="Sloturile anterioare"
-                        >
-                          <ChevronLeft size={12} />
-                        </button>
-                        <span className="text-[10px] px-1 tabular-nums">{slotPage + 1}/{Math.ceil(imagesList.length / 4)}</span>
-                        <button
-                          type="button"
-                          disabled={(slotPage + 1) * 4 >= imagesList.length}
-                          onClick={() => setSlotPage(p => (p + 1) * 4 < imagesList.length ? p + 1 : p)}
-                          className="w-5 h-5 rounded flex items-center justify-center border border-gray-200 bg-white hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
-                          title="Sloturile următoare"
-                        >
-                          <ChevronRight size={12} />
-                        </button>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* 5-slot grid: 4 photo slots + 1 fixed browse slot */}
-                  <div className="grid grid-cols-5 gap-2">
-                    {[0, 1, 2, 3].map((offset) => {
-                      const actualIndex = slotPage * 4 + offset;
-                      const imgUrl = imagesList[actualIndex];
-                      if (imgUrl) {
-                        const isSelected = carouselIndex === actualIndex;
-                        const isDragTarget = dropTargetIndex === actualIndex;
-                        return (
-                          <div
-                            key={actualIndex}
-                            draggable={true}
-                            onDragStart={(e) => {
-                              e.dataTransfer.setData("text/plain", String(actualIndex));
-                              setDraggedSlotIndex(actualIndex);
-                            }}
-                            onDragOver={(e) => {
-                              e.preventDefault();
-                              if (draggedSlotIndex !== null && draggedSlotIndex !== actualIndex) {
-                                setDropTargetIndex(actualIndex);
-                              }
-                            }}
-                            onDragLeave={() => {
-                              if (dropTargetIndex === actualIndex) setDropTargetIndex(null);
-                            }}
-                            onDrop={(e) => {
-                              e.preventDefault();
-                              const fromIdxStr = e.dataTransfer.getData("text/plain");
-                              const fromIdx = fromIdxStr !== "" ? parseInt(fromIdxStr, 10) : draggedSlotIndex;
-                              if (fromIdx !== null && !isNaN(fromIdx) && fromIdx !== actualIndex) {
-                                setImagesList(prev => {
-                                  const next = [...prev];
-                                  const [moved] = next.splice(fromIdx, 1);
-                                  next.splice(actualIndex, 0, moved);
-                                  return next;
-                                });
-                                setIsPhotosDirty(true);
-                                setIsEditingPhotos(true);
-                                setCarouselIndex(actualIndex);
-                              }
-                              setDraggedSlotIndex(null);
-                              setDropTargetIndex(null);
-                            }}
-                            onDragEnd={() => {
-                              setDraggedSlotIndex(null);
-                              setDropTargetIndex(null);
-                            }}
-                            onClick={() => setCarouselIndex(actualIndex)}
-                            className={`relative aspect-square rounded-lg overflow-hidden border cursor-pointer transition-all group ${
-                              isSelected 
-                                ? "border-[#BE9662] ring-2 ring-[#BE9662] shadow-xs" 
-                                : "border-gray-200 hover:border-gray-400"
-                            } ${isDragTarget ? "scale-105 ring-2 ring-[#051D35] border-[#051D35]" : ""}`}
-                            title={`Foto ${actualIndex + 1} (Trage pentru rearanjare)`}
-                          >
-                            <img
-                              src={getThumbnailImageUrl(imgUrl, 180)}
-                              alt={`Foto ${actualIndex + 1}`}
-                              loading="lazy"
-                              decoding="async"
-                              className="w-full h-full object-cover select-none"
-                              referrerPolicy="no-referrer"
-                            />
-                            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors pointer-events-none" />
-                            <span className="absolute bottom-1 left-1 px-1 py-0 rounded bg-black/60 text-white text-[9px] pointer-events-none tabular-nums">
-                              {actualIndex + 1}
-                            </span>
-                            {isEditingPhotos && (
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setImagesList(prev => prev.filter((_, i) => i !== actualIndex));
-                                  setIsPhotosDirty(true);
-                                  if (carouselIndex >= imagesList.length - 1) {
-                                    setCarouselIndex(Math.max(0, imagesList.length - 2));
-                                  }
-                                }}
-                                className="absolute top-1 right-1 w-4 h-4 rounded-full bg-red-600 hover:bg-red-700 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer shadow-xs"
-                                title="Șterge fotografia"
-                              >
-                                <X size={10} />
-                              </button>
-                            )}
-                          </div>
-                        );
-                      }
+                {/* All Thumbnails Grid (no hidden/paginated slots) */}
+                <div className="pt-1">
+                  <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2">
+                    {imagesList.map((imgUrl, actualIndex) => {
+                      const isSelected = carouselIndex === actualIndex;
+                      const isDragTarget = dropTargetIndex === actualIndex;
                       return (
                         <div
-                          key={`empty-${offset}`}
-                          className="aspect-square rounded-lg border border-dashed border-gray-200 bg-gray-50/50 flex items-center justify-center text-gray-300"
+                          key={`${actualIndex}-${imgUrl}`}
+                          draggable={true}
+                          onDragStart={(e) => {
+                            e.dataTransfer.setData("text/plain", String(actualIndex));
+                            setDraggedSlotIndex(actualIndex);
+                          }}
+                          onDragOver={(e) => {
+                            e.preventDefault();
+                            if (draggedSlotIndex !== null && draggedSlotIndex !== actualIndex) {
+                              setDropTargetIndex(actualIndex);
+                            }
+                          }}
+                          onDragLeave={() => {
+                            if (dropTargetIndex === actualIndex) setDropTargetIndex(null);
+                          }}
+                          onDrop={(e) => {
+                            e.preventDefault();
+                            const fromIdxStr = e.dataTransfer.getData("text/plain");
+                            const fromIdx = fromIdxStr !== "" ? parseInt(fromIdxStr, 10) : draggedSlotIndex;
+                            if (fromIdx !== null && !isNaN(fromIdx) && fromIdx !== actualIndex) {
+                              setImagesList(prev => {
+                                const next = [...prev];
+                                const [moved] = next.splice(fromIdx, 1);
+                                next.splice(actualIndex, 0, moved);
+                                return next;
+                              });
+                              setIsPhotosDirty(true);
+                              setIsEditingPhotos(true);
+                              setCarouselIndex(actualIndex);
+                            }
+                            setDraggedSlotIndex(null);
+                            setDropTargetIndex(null);
+                          }}
+                          onDragEnd={() => {
+                            setDraggedSlotIndex(null);
+                            setDropTargetIndex(null);
+                          }}
+                          onClick={() => setCarouselIndex(actualIndex)}
+                          className={`relative aspect-square rounded-lg overflow-hidden border cursor-pointer transition-all group ${
+                            isSelected 
+                              ? "border-[#BE9662] ring-2 ring-[#BE9662] shadow-xs" 
+                              : "border-gray-200 hover:border-gray-400"
+                          } ${isDragTarget ? "scale-105 ring-2 ring-[#051D35] border-[#051D35]" : ""}`}
+                          title={`Foto ${actualIndex + 1} (Trage pentru rearanjare)`}
                         >
-                          <span className="text-[10px] text-gray-300 tabular-nums">{slotPage * 4 + offset + 1}</span>
+                          <img
+                            src={getThumbnailImageUrl(imgUrl, 180)}
+                            alt={`Foto ${actualIndex + 1}`}
+                            loading="lazy"
+                            decoding="async"
+                            className="w-full h-full object-cover select-none"
+                            referrerPolicy="no-referrer"
+                          />
+                          <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors pointer-events-none" />
+                          <span className="absolute bottom-1 left-1 px-1 py-0 rounded bg-black/60 text-white text-[9px] pointer-events-none tabular-nums">
+                            {actualIndex + 1}
+                          </span>
+                          {isEditingPhotos && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setImagesList(prev => prev.filter((_, i) => i !== actualIndex));
+                                setIsPhotosDirty(true);
+                                if (carouselIndex >= imagesList.length - 1) {
+                                  setCarouselIndex(Math.max(0, imagesList.length - 2));
+                                }
+                              }}
+                              className="absolute top-1 right-1 w-4 h-4 rounded-full bg-red-600 hover:bg-red-700 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer shadow-xs"
+                              title="Șterge fotografia"
+                            >
+                              <X size={10} />
+                            </button>
+                          )}
                         </div>
                       );
                     })}
 
-                    {/* Slot 5: Fixed Browse Button */}
+                    {/* Fixed Browse Button */}
                     <button
                       type="button"
                       onClick={() => photoFileInputRef.current?.click()}

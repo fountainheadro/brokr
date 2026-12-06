@@ -104,6 +104,20 @@ export const ContactDetailView: React.FC<ContactDetailViewProps> = ({
     setIsEditing(false);
   };
 
+  useEffect(() => {
+    if (!isEditing || isSaving) return;
+    const handleEscapeCancel = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      if (document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur();
+      }
+      setIsEditing(false);
+    };
+    window.addEventListener("keydown", handleEscapeCancel);
+    return () => window.removeEventListener("keydown", handleEscapeCancel);
+  }, [isEditing, isSaving]);
+
   const handleSave = async () => {
     if (!contact.id) {
       setIsEditing(false);

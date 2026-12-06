@@ -197,12 +197,12 @@ export const DocumentsOverviewView: React.FC<DocumentsOverviewViewProps> = ({
       />
 
       <div className="flex-1 overflow-y-auto p-6 space-y-6">
-        {/* Section 1: Maximum 3 Modele */}
+        {/* Section 1: Maximum 3 Șabloane */}
         <section className="space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <FileSignature size={14} className="text-[#BE9662]" />
-              <h2 className="font-title text-[13px] font-semibold text-[#051D35]">Modele</h2>
+              <h2 className="font-title text-[13px] font-semibold text-[#051D35]">Șabloane</h2>
               <span className="px-1.5 py-0.5 rounded bg-gray-200/80 text-gray-700 text-[10px] font-semibold tabular-nums">
                 {templates.length}
               </span>
@@ -214,7 +214,7 @@ export const DocumentsOverviewView: React.FC<DocumentsOverviewViewProps> = ({
                 onClick={onGoToTemplates}
                 className="text-xs font-medium text-[#051D35] hover:text-[#BE9662] flex items-center gap-1 transition-colors cursor-pointer"
               >
-                <span>Vezi toate modelele</span>
+                <span>Vezi toate șabloanele</span>
                 <ArrowRight size={13} />
               </button>
             )}
@@ -226,10 +226,10 @@ export const DocumentsOverviewView: React.FC<DocumentsOverviewViewProps> = ({
                 <FileSignature size={18} />
               </div>
               <h3 className="font-title text-sm font-semibold text-gray-900">
-                Niciun model configurat
+                Niciun șablon configurat
               </h3>
               <p className="text-xs text-gray-500 mt-1 max-w-md">
-                Modelele de contract sunt configurate de administratorul agenției.
+                Șabloanele de contract sunt configurate de administratorul agenției.
               </p>
             </div>
           ) : (
@@ -313,7 +313,7 @@ export const DocumentsOverviewView: React.FC<DocumentsOverviewViewProps> = ({
                         type="button"
                         onClick={() => handlePrintTemplate(tpl)}
                         disabled={busyActionId !== null}
-                        title="Printează PDF model"
+                        title="Printează PDF șablon"
                         className="h-8 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-xs font-medium flex items-center gap-1 transition-colors cursor-pointer"
                       >
                         {isPrinting ? (
@@ -328,7 +328,7 @@ export const DocumentsOverviewView: React.FC<DocumentsOverviewViewProps> = ({
                         type="button"
                         onClick={() => handleDownloadTemplate(tpl)}
                         disabled={busyActionId !== null}
-                        title="Descarcă PDF model"
+                        title="Descarcă PDF șablon"
                         className="h-8 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-xs font-medium flex items-center gap-1 transition-colors cursor-pointer"
                       >
                         {isDownloading ? (
@@ -352,7 +352,7 @@ export const DocumentsOverviewView: React.FC<DocumentsOverviewViewProps> = ({
             <div className="flex items-center gap-2">
               <FileCheck2 size={14} className="text-[#BE9662]" />
               <h2 className="font-title text-[13px] font-semibold text-[#051D35]">
-                Ultimele documente generate
+                Generate
               </h2>
               <span className="px-1.5 py-0.5 rounded bg-gray-200/80 text-gray-700 text-[10px] font-semibold tabular-nums">
                 {contracts.length}
@@ -365,7 +365,7 @@ export const DocumentsOverviewView: React.FC<DocumentsOverviewViewProps> = ({
                 onClick={onGoToGenerated}
                 className="text-xs font-medium text-[#051D35] hover:text-[#BE9662] flex items-center gap-1 transition-colors cursor-pointer"
               >
-                <span>Vezi toate documentele</span>
+                <span>Vezi toate generate</span>
                 <ArrowRight size={13} />
               </button>
             )}

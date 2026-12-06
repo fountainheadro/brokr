@@ -216,7 +216,7 @@ export const ContractTemplatesView: React.FC<ContractTemplatesViewProps> = ({
               className="h-8 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
             >
               <ArrowLeft size={14} />
-              <span>Înapoi la Modele</span>
+              <span>Înapoi la Șabloane</span>
             </button>
 
             <span className="px-2 py-0.5 rounded bg-[#051D35]/5 text-[#051D35] border border-[#051D35]/15 text-[11px] font-semibold shrink-0">
@@ -357,7 +357,7 @@ export const ContractTemplatesView: React.FC<ContractTemplatesViewProps> = ({
       {/* Top Page Header */}
       <MolPageHeaderBar
         icon={<FileSignature size={16} className="text-[#BE9662] shrink-0" />}
-        title="Documente — Modele"
+        title="Documente — Șabloane"
         titleClassName="text-gray-900"
         totalCount={templates.length}
         rightSlot={
@@ -371,7 +371,7 @@ export const ContractTemplatesView: React.FC<ContractTemplatesViewProps> = ({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Caută model..."
+                placeholder="Caută șablon..."
                 className="h-8 w-52 pl-8 pr-3 rounded-md border border-gray-200 bg-white text-xs text-gray-800 focus:outline-none focus:border-[#BE9662]"
               />
             </div>
@@ -388,11 +388,11 @@ export const ContractTemplatesView: React.FC<ContractTemplatesViewProps> = ({
               <FileSignature size={22} />
             </div>
             <h3 className="font-title text-sm font-semibold text-gray-900">
-              {templates.length === 0 ? "Niciun model de contract configurat" : "Niciun model găsit"}
+              {templates.length === 0 ? "Niciun șablon de contract configurat" : "Niciun șablon găsit"}
             </h3>
             <p className="text-xs text-gray-500 mt-1 max-w-md">
               {templates.length === 0
-                ? "Modelele de contract sunt configurate de administratorul agenției."
+                ? "Șabloanele de contract sunt configurate de administratorul agenției."
                 : "Încearcă un alt termen de căutare."}
             </p>
           </div>
@@ -402,7 +402,7 @@ export const ContractTemplatesView: React.FC<ContractTemplatesViewProps> = ({
               <thead>
                 <tr className="bg-gray-50/80 border-b border-gray-200 text-[11px] font-semibold text-gray-500">
                   <AtmSortableTh label="ID" sortKey="id" activeSort={sortState} onSort={handleSort} compact />
-                  <AtmSortableTh label="Nume Model" sortKey="name" activeSort={sortState} onSort={handleSort} />
+                  <AtmSortableTh label="Nume Șablon" sortKey="name" activeSort={sortState} onSort={handleSort} />
                   <AtmSortableTh label="Tip Document" sortKey="type" activeSort={sortState} onSort={handleSort} compact />
                   <AtmSortableTh label="Semnatari" sortKey="signers" activeSort={sortState} onSort={handleSort} compact />
                   <AtmSortableTh label="Pagini" sortKey="pages" activeSort={sortState} onSort={handleSort} compact />

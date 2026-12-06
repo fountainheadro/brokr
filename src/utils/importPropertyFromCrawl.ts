@@ -249,7 +249,7 @@ export async function importPropertyFromCrawl({
       price: resolvedPrice,
       transactionType: effectiveTransactionType,
       categoria: crawledCat || "Apartament",
-      notes: originalDescription,
+      notes: "",
       extractedData: draftExtractedData as any,
     },
     targetKind: "property",
@@ -257,7 +257,6 @@ export async function importPropertyFromCrawl({
   });
 
   const resolvedTitle = processed.formattedTitle || finalTitle;
-  const resolvedDescription = processed.formattedDescription || originalDescription;
 
   const resolvedStatus = targetEntityKind === "property" ? "Disponibile" : "Nou";
 
@@ -276,7 +275,7 @@ export async function importPropertyFromCrawl({
     leadType: "Proprietar",
     coverImage: cleanCover,
     images: cleanImages,
-    notes: resolvedDescription,
+    notes: "",
     createdByName: creatorName,
     createdByEmail: creatorEmail,
     author: creatorName,

@@ -68,6 +68,20 @@ export const StaffDetailView: React.FC<StaffDetailViewProps> = ({
     setIsEditing(true);
   };
 
+  useEffect(() => {
+    if (!isEditing || isSaving) return;
+    const handleEscapeCancel = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      if (document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur();
+      }
+      setIsEditing(false);
+    };
+    window.addEventListener("keydown", handleEscapeCancel);
+    return () => window.removeEventListener("keydown", handleEscapeCancel);
+  }, [isEditing, isSaving]);
+
   const handleSave = async () => {
     const cleanName = nameDraft.trim();
     if (!cleanName) {

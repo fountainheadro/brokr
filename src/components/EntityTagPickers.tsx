@@ -201,14 +201,14 @@ export const ReadOnlyEntityTags: React.FC<{
     <div className="text-[12px] leading-4 mb-1 font-semibold text-[#051D35] select-none">
       {label}
     </div>
-    <div className="min-h-9 py-1.5 flex flex-wrap items-center gap-1.5">
+    <div className="min-h-9 p-[4px] border border-transparent flex flex-wrap items-center gap-1">
       {items.length === 0 ? (
-        <span className="text-[12px] text-gray-400 font-normal">{emptyText}</span>
+        <span className="inline-flex items-center h-[26px] text-[12px] text-gray-400 font-normal">{emptyText}</span>
       ) : (
         items.map((item) => (
           <span
             key={item.key}
-            className="inline-flex items-stretch h-6 max-w-full rounded border border-gray-200 bg-gray-100 text-gray-800 text-[11px] font-normal overflow-hidden"
+            className="inline-flex items-stretch h-[26px] max-w-full rounded border border-gray-200 bg-gray-100 text-gray-800 text-[11px] font-normal overflow-hidden"
           >
             {item.code && (
               <span className="inline-flex items-center px-1.5 bg-[#BE9662]/15 text-[#051D35] border-r border-[#BE9662]/30 text-[10px] font-sans font-semibold tabular-nums shrink-0">
@@ -252,8 +252,8 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
   allowInlineEdit = true,
   onSwitchToManual,
   firstInputRef,
-  labelClassName = "block text-[11px] font-semibold text-gray-700 mb-1",
-  containerClassName = "min-h-[32px] h-auto border border-gray-200 rounded-md p-1 bg-white focus-within:border-[#BE9662] focus-within:ring-1 focus-within:ring-[#BE9662] flex flex-wrap gap-1.5 items-center transition-colors cursor-text",
+  labelClassName = "block text-[11px] leading-4 font-semibold text-gray-700 mb-1 select-none",
+  containerClassName = "min-h-8 h-auto border border-gray-200 rounded-md p-[3px] bg-white focus-within:border-[#BE9662] flex flex-wrap gap-1 items-center transition-colors cursor-text",
   singleSelect = false,
   autoEditContactKey = null,
   onAutoEditHandled,
@@ -275,6 +275,18 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
   const wrapperRef = useRef<HTMLDivElement>(null);
   const localInputRef = useRef<HTMLInputElement>(null);
   const inputRef = firstInputRef || localInputRef;
+
+  useEffect(() => {
+    if (!editingContact) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        setEditingContact(null);
+      }
+    };
+    window.addEventListener("keydown", handleEsc, true);
+    return () => window.removeEventListener("keydown", handleEsc, true);
+  }, [editingContact]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -520,6 +532,7 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
             <input
               ref={inputRef}
               type="text"
+              data-tag-inline="true"
               disabled={disabled}
               value={query}
               onFocus={() => setIsOpen(true)}
@@ -538,7 +551,7 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
                   : "Adaugă încă un contact..."
               }
               autoComplete="off"
-              className="w-full h-6 pl-6 pr-6 text-xs font-normal bg-transparent border-0 placeholder:text-gray-400 focus:outline-none focus:ring-0"
+              className="w-full h-6 leading-6 py-0 pl-6 pr-6 text-xs font-normal bg-transparent border-0 outline-none shadow-none ring-0 placeholder:text-gray-400"
             />
             {query && (
               <button
@@ -790,8 +803,8 @@ export const StaffSingleSelectPicker: React.FC<StaffSingleSelectPickerProps> = (
   onChange,
   disabled = false,
   placeholder = "Caută agent (ID #S..., nume, rol, telefon)...",
-  labelClassName = "block text-[11px] font-semibold text-gray-700 mb-1",
-  containerClassName = "min-h-[32px] h-auto border border-gray-200 rounded-md p-1 bg-white focus-within:border-[#BE9662] focus-within:ring-1 focus-within:ring-[#BE9662] flex flex-wrap gap-1.5 items-center transition-colors cursor-text",
+  labelClassName = "block text-[11px] leading-4 font-semibold text-gray-700 mb-1 select-none",
+  containerClassName = "min-h-8 h-auto border border-gray-200 rounded-md p-[3px] bg-white focus-within:border-[#BE9662] flex flex-wrap gap-1 items-center transition-colors cursor-text",
 }) => {
   const [query, setQuery] = useState("");
   const [isOpen, setIsOpen] = useState(false);
@@ -891,6 +904,7 @@ export const StaffSingleSelectPicker: React.FC<StaffSingleSelectPickerProps> = (
           <input
             ref={inputRef}
             type="text"
+            data-tag-inline="true"
             disabled={disabled}
             value={query}
             onFocus={() => setIsOpen(true)}
@@ -903,7 +917,7 @@ export const StaffSingleSelectPicker: React.FC<StaffSingleSelectPickerProps> = (
             }}
             placeholder={value && (value.name || value.code) ? "Schimbă agentul..." : placeholder}
             autoComplete="off"
-            className="w-full h-6 pl-6 pr-6 text-xs font-normal bg-transparent border-0 placeholder:text-gray-400 focus:outline-none focus:ring-0"
+            className="w-full h-6 leading-6 py-0 pl-6 pr-6 text-xs font-normal bg-transparent border-0 outline-none shadow-none ring-0 placeholder:text-gray-400"
           />
           {query && (
             <button
@@ -1007,8 +1021,8 @@ export const StaffTagsPicker: React.FC<StaffTagsPickerProps> = ({
   onChange,
   disabled = false,
   placeholder = "Caută agent (ID #S..., nume, rol, telefon)...",
-  labelClassName = "text-[12px] font-semibold text-[#051D35]",
-  containerClassName = "min-h-[32px] h-auto border border-gray-200 rounded-md p-1 bg-white focus-within:border-[#BE9662] focus-within:ring-1 focus-within:ring-[#BE9662] flex flex-wrap gap-1.5 items-center transition-colors cursor-text",
+  labelClassName = "block text-[12px] leading-4 font-semibold text-[#051D35] select-none",
+  containerClassName = "min-h-8 h-auto border border-gray-200 rounded-md p-[3px] bg-white focus-within:border-[#BE9662] flex flex-wrap gap-1 items-center transition-colors cursor-text",
 }) => {
   const [query, setQuery] = useState("");
   const [isOpen, setIsOpen] = useState(false);
@@ -1177,6 +1191,7 @@ export const StaffTagsPicker: React.FC<StaffTagsPickerProps> = ({
           <input
             ref={inputRef}
             type="text"
+            data-tag-inline="true"
             disabled={disabled}
             value={query}
             onFocus={() => setIsOpen(true)}
@@ -1193,7 +1208,7 @@ export const StaffTagsPicker: React.FC<StaffTagsPickerProps> = ({
             }}
             placeholder={selectedNames.length > 0 ? "Adaugă agent..." : placeholder}
             autoComplete="off"
-            className="w-full h-6 pl-6 pr-6 text-xs font-normal bg-transparent border-0 placeholder:text-gray-400 focus:outline-none focus:ring-0"
+            className="w-full h-6 leading-6 py-0 pl-6 pr-6 text-xs font-normal bg-transparent border-0 outline-none shadow-none ring-0 placeholder:text-gray-400"
           />
           {query && (
             <button
@@ -1289,8 +1304,8 @@ export const PropertyTagsPicker: React.FC<PropertyTagsPickerProps> = ({
   onChange,
   disabled = false,
   placeholder = "Caută proprietăți (ID #P..., titlu, zonă, preț)...",
-  labelClassName = "block text-[11px] font-semibold text-gray-700 mb-1",
-  containerClassName = "min-h-[32px] h-auto border border-gray-200 rounded-md p-1 bg-white focus-within:border-[#BE9662] focus-within:ring-1 focus-within:ring-[#BE9662] flex flex-wrap gap-1.5 items-center transition-colors cursor-text",
+  labelClassName = "block text-[11px] leading-4 font-semibold text-gray-700 mb-1 select-none",
+  containerClassName = "min-h-8 h-auto border border-gray-200 rounded-md p-[3px] bg-white focus-within:border-[#BE9662] flex flex-wrap gap-1 items-center transition-colors cursor-text",
 }) => {
   const [query, setQuery] = useState("");
   const [isOpen, setIsOpen] = useState(false);
@@ -1415,6 +1430,7 @@ export const PropertyTagsPicker: React.FC<PropertyTagsPickerProps> = ({
           <input
             ref={inputRef}
             type="text"
+            data-tag-inline="true"
             disabled={disabled}
             value={query}
             onFocus={() => setIsOpen(true)}
@@ -1427,7 +1443,7 @@ export const PropertyTagsPicker: React.FC<PropertyTagsPickerProps> = ({
             }}
             placeholder={selected.length === 0 ? placeholder : "Adaugă încă o proprietate..."}
             autoComplete="off"
-            className="w-full h-6 pl-6 pr-6 text-xs font-normal bg-transparent border-0 placeholder:text-gray-400 focus:outline-none focus:ring-0"
+            className="w-full h-6 leading-6 py-0 pl-6 pr-6 text-xs font-normal bg-transparent border-0 outline-none shadow-none ring-0 placeholder:text-gray-400"
           />
           {query && (
             <button

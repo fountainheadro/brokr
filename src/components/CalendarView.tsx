@@ -11,6 +11,7 @@ import {
   Compass,
   CalendarDays,
   CalendarRange,
+  SlidersHorizontal,
 } from "lucide-react";
 import {
   format,
@@ -31,13 +32,24 @@ import {
 } from "date-fns";
 import { ro } from "date-fns/locale";
 import { viewingsService, Viewing } from "../services/viewingsService";
+import { activityService, Activity, ActivityType, ActivityStatus } from "../services/activityService";
 import { Lead } from "../services/leadsService";
 import { Contact } from "../services/contactsService";
+import type { StaffMember } from "../services/staffService";
 import { AtmInlineSearchInput } from "../ui/atoms/common/atm_inline-search-input";
 import { AtmPrimaryActionButton } from "../ui/atoms/common/atm_primary-action-button";
 import { MolPageHeaderBar } from "../ui/molecules/common/mol_page-header-bar";
 import { MolPageSubmenuBar } from "../ui/molecules/common/mol_page-submenu-bar";
 import { MolSubmenuTabs } from "../ui/molecules/common/mol_submenu-tabs";
+import { ActiveFilterTagsBar } from "./ActiveFilterTagsBar";
+import {
+  CalendarFilterDrawer,
+  type CalendarFilters,
+  DEFAULT_CALENDAR_FILTERS,
+  countActiveCalendarFilters,
+  buildCalendarActiveFilterTags,
+} from "./CalendarFilterDrawer";
+import { normalizeRoText } from "../utils/olxFilterUtils";
 
 const ViewingDetailsModal = lazyWithRetry(() =>
   import("./ViewingDetailsModal").then((m) => ({ default: m.ViewingDetailsModal }))
@@ -48,28 +60,39 @@ export type CalendarViewMode = "month" | "week" | "day";
 interface CalendarViewProps {
   leads?: Lead[];
   contacts?: Contact[];
+  staffMembers?: StaffMember[];
   onAddActivityClick?: (defaultDate?: string, defaultHour?: string) => void;
 }
 
 export const CalendarView: React.FC<CalendarViewProps> = ({
   leads = [],
   contacts = [],
+  staffMembers = [],
   onAddActivityClick,
 }) => {
   const [viewMode, setViewMode] = useState<CalendarViewMode>("month");
   const [currentDate, setCurrentDate] = useState<Date>(new Date());
   const [viewings, setViewings] = useState<Viewing[]>([]);
+  const [activities, setActivities] = useState<Activity[]>([]);
   const [search, setSearch] = useState("");
+  const [filters, setFilters] = useState<CalendarFilters>({ ...DEFAULT_CALENDAR_FILTERS });
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [selectedViewing, setSelectedViewing] = useState<Viewing | null>(null);
   const [isViewingDetailsOpen, setIsViewingDetailsOpen] = useState(false);
   const [viewingDetailsReady, setViewingDetailsReady] = useState(false);
 
-  // Subscribe to all viewings / activities while mounted
+  // Subscribe to all viewings and activities while mounted
   useEffect(() => {
-    const unsub = viewingsService.subscribeToAllViewings((v) => {
+    const unsubViewings = viewingsService.subscribeToAllViewings((v) => {
       setViewings(v);
     });
-    return () => unsub();
+    const unsubActivities = activityService.subscribeToAllActivities((acts) => {
+      setActivities(acts);
+    });
+    return () => {
+      unsubViewings();
+      unsubActivities();
+    };
   }, []);
 
   // Navigation handlers
@@ -142,33 +165,203 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
     return map;
   }, [contacts]);
 
-  // Helper to resolve lead / property / contact metadata in O(1)
+  // O(1) lookup map from mirrored viewing id / activityId to full Activity metadata
+  const activitiesByKey = useMemo(() => {
+    const map = new Map<string, Activity>();
+    for (const act of activities) {
+      if (act.id) {
+        map.set(act.id, act);
+        map.set(`view_${act.id}`, act);
+      }
+      if (act.activityId) {
+        map.set(act.activityId, act);
+      }
+    }
+    return map;
+  }, [activities]);
+
+  // Unified calendar entries: all viewings + any standalone activities not mirrored as viewings
+  const allCalendarItems = useMemo<Viewing[]>(() => {
+    const merged: Viewing[] = [...viewings];
+    const seenIds = new Set<string>();
+    const seenActivityIds = new Set<string>();
+
+    for (const v of viewings) {
+      if (v.id) {
+        seenIds.add(v.id);
+        if (v.id.startsWith("view_")) {
+          seenIds.add(v.id.slice(5));
+        }
+      }
+      if (v.activityId) seenActivityIds.add(v.activityId);
+    }
+
+    for (const act of activities) {
+      const alreadyPresent =
+        (act.id && (seenIds.has(act.id) || seenIds.has(`view_${act.id}`))) ||
+        (act.activityId && seenActivityIds.has(act.activityId));
+      if (!alreadyPresent) {
+        merged.push({
+          id: act.id ? `view_${act.id}` : undefined,
+          activityId: act.activityId,
+          propertyId: act.propertyId || "",
+          contactId: act.clientId || act.activityId || "",
+          contactName: act.clientName || "Client",
+          agentId: act.staffId,
+          agentName: act.staffName,
+          date: act.date,
+          hour: act.hour,
+          createdAt: act.createdAt,
+          updatedAt: act.updatedAt,
+        });
+      }
+    }
+
+    return merged;
+  }, [viewings, activities]);
+
+  // Extra agent/staff names present on activities & viewings for StaffTagsPicker
+  const extraStaffNames = useMemo(() => {
+    const names = new Set<string>();
+    for (const v of allCalendarItems) {
+      if (v.agentName?.trim()) names.add(v.agentName.trim());
+    }
+    for (const a of activities) {
+      if (a.staffName?.trim()) names.add(a.staffName.trim());
+    }
+    return Array.from(names).sort((a, b) => a.localeCompare(b, "ro"));
+  }, [allCalendarItems, activities]);
+
+  // Helper to resolve lead / property / contact / activity metadata in O(1)
   const getViewingMeta = (viewing: Viewing) => {
-    const lead = viewing.propertyId ? leadsByKey.get(viewing.propertyId) : undefined;
-    const contactKey = viewing.contactName?.trim() || "";
+    const linkedActivity =
+      (viewing.id ? activitiesByKey.get(viewing.id) : undefined) ||
+      (viewing.id?.startsWith("view_") ? activitiesByKey.get(viewing.id.slice(5)) : undefined) ||
+      (viewing.activityId ? activitiesByKey.get(viewing.activityId) : undefined);
+
+    const effectivePropertyId = viewing.propertyId || linkedActivity?.propertyId || "";
+    const lead = effectivePropertyId ? leadsByKey.get(effectivePropertyId) : undefined;
+    const contactKey = (viewing.contactName || linkedActivity?.clientName || "").trim();
     const contact = contactKey ? contactsByFullName.get(contactKey) : undefined;
     const loc = lead?.extractedData?.crmData?.detaliiGenerale?.localizare;
     const address = loc ? `${loc.strada || ""} ${loc.numar || ""}`.trim() : lead?.zone || "";
-    const propertyId = lead?.propertyId || viewing.propertyId || "";
-    return { lead, contact, address, propertyId };
+    const propertyId = lead?.propertyId || effectivePropertyId;
+    const activityType: ActivityType = linkedActivity?.type || "Vizionare";
+    const activityStatus: ActivityStatus = linkedActivity?.status || "Programată";
+    const clientPhone = linkedActivity?.clientPhone || contact?.phone || "";
+    const staffName = (viewing.agentName || linkedActivity?.staffName || "").trim();
+    const notes = linkedActivity?.notes || "";
+
+    return {
+      lead,
+      contact,
+      address,
+      propertyId,
+      activityType,
+      activityStatus,
+      clientPhone,
+      staffName,
+      notes,
+    };
   };
 
+  const activeFilterCount = useMemo(() => countActiveCalendarFilters(filters), [filters]);
+  const activeFilterTags = useMemo(() => buildCalendarActiveFilterTags(filters), [filters]);
+
   const filteredViewings = useMemo(() => {
-    const q = search.toLowerCase().trim();
-    if (!q) return viewings;
-    return viewings.filter((v) => {
-      const { address, propertyId } = getViewingMeta(v);
-      return (
-        (v.activityId || "").toLowerCase().includes(q) ||
-        (v.contactName || "").toLowerCase().includes(q) ||
-        (v.agentName || "").toLowerCase().includes(q) ||
-        (v.hour || "").toLowerCase().includes(q) ||
-        (v.date || "").toLowerCase().includes(q) ||
-        address.toLowerCase().includes(q) ||
-        propertyId.toLowerCase().includes(q)
-      );
+    const q = normalizeRoText(search);
+    const clientNameQuery = normalizeRoText(filters.clientName);
+    const clientPhoneDigits = filters.clientPhone.replace(/\D/g, "");
+    const clientPhoneRaw = filters.clientPhone.trim().toLowerCase();
+    const propertyQuery = normalizeRoText(filters.propertyId).replace(/^#/, "");
+    const notesQuery = normalizeRoText(filters.notes);
+    const normalizedStaffFilter = filters.staffNames.map((n) => normalizeRoText(n));
+
+    return allCalendarItems.filter((v) => {
+      const meta = getViewingMeta(v);
+
+      // Free-text top search
+      if (q) {
+        const hay = normalizeRoText(
+          [
+            v.activityId,
+            v.contactName,
+            meta.staffName,
+            meta.activityType,
+            meta.clientPhone,
+            meta.notes,
+            v.hour,
+            v.date,
+            meta.address,
+            meta.propertyId,
+          ]
+            .filter(Boolean)
+            .join(" ")
+        );
+        if (!hay.includes(q)) return false;
+      }
+
+      // 1. Tip Activitate
+      if (filters.types.length > 0) {
+        const matchesType = filters.types.some((selectedType) => {
+          if (selectedType === meta.activityType) return true;
+          if (selectedType === "Semnare" && meta.activityType === "Semnare Contract") return true;
+          return false;
+        });
+        if (!matchesType) return false;
+      }
+
+      // 2. Nume Client
+      if (clientNameQuery) {
+        if (!normalizeRoText(v.contactName || "").includes(clientNameQuery)) return false;
+      }
+
+      // 3. Telefon Client
+      if (clientPhoneRaw) {
+        const phoneDigits = meta.clientPhone.replace(/\D/g, "");
+        const phoneLower = meta.clientPhone.toLowerCase();
+        const matchesDigits = clientPhoneDigits.length > 0 && phoneDigits.includes(clientPhoneDigits);
+        const matchesRaw = phoneLower.includes(clientPhoneRaw);
+        if (!matchesDigits && !matchesRaw) return false;
+      }
+
+      // 4. ID Proprietate
+      if (propertyQuery) {
+        const propHay = normalizeRoText(
+          `${meta.propertyId} ${v.propertyId || ""} ${meta.lead?.title || ""} ${meta.address}`
+        );
+        if (!propHay.includes(propertyQuery)) return false;
+      }
+
+      // 5. Agent / Responsabil
+      if (normalizedStaffFilter.length > 0) {
+        const agentNorm = normalizeRoText(meta.staffName);
+        if (!agentNorm || !normalizedStaffFilter.some((f) => agentNorm.includes(f) || f.includes(agentNorm))) {
+          return false;
+        }
+      }
+
+      // 6. Data (interval)
+      if (filters.dateFrom && (v.date || "") < filters.dateFrom) return false;
+      if (filters.dateTo && (v.date || "") > filters.dateTo) return false;
+
+      // 7. Ora (interval)
+      if (filters.hourFrom && (v.hour || "") < filters.hourFrom) return false;
+      if (filters.hourTo && (v.hour || "") > filters.hourTo) return false;
+
+      // 8. Observații / Detalii
+      if (notesQuery) {
+        if (!normalizeRoText(meta.notes).includes(notesQuery)) return false;
+      }
+
+      // 9. Status
+      if (filters.statuses.length > 0) {
+        if (!filters.statuses.includes(meta.activityStatus)) return false;
+      }
+
+      return true;
     });
-  }, [viewings, search, leadsByKey, contactsByFullName]);
+  }, [allCalendarItems, search, filters, leadsByKey, contactsByFullName, activitiesByKey]);
 
   const viewModeTabs = useMemo(
     () => [
@@ -388,7 +581,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                           )}
 
                           <div className="mt-2 pt-2 border-t border-gray-100 flex items-center justify-between text-[9px] text-gray-400">
-                            <span className="font-semibold text-gray-600">Activitate</span>
+                            <span className="font-semibold text-gray-600">{getViewingMeta(viewing).activityType}</span>
                             {contact?.phone && (
                               <span className="text-emerald-700 font-sans">WhatsApp</span>
                             )}
@@ -612,9 +805,9 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
       <MolPageHeaderBar
         icon={<CalendarIcon size={16} className="text-[#BE9662] shrink-0" />}
         title="Calendar"
-        totalCount={viewings.length}
+        totalCount={filteredViewings.length}
         rightSlot={
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
             <AtmInlineSearchInput
               value={search}
               onChange={setSearch}
@@ -622,6 +815,24 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               clearable
               clearTitle="Șterge căutarea"
             />
+            <button
+              type="button"
+              onClick={() => setIsFilterOpen((prev) => !prev)}
+              title="Filtrare activități"
+              className={`h-8 px-2.5 flex items-center justify-center gap-1.5 rounded-md border text-xs transition-colors cursor-pointer shrink-0 ${
+                isFilterOpen || activeFilterCount > 0
+                  ? "bg-[#051D35] text-white border-[#051D35]"
+                  : "bg-gray-50 text-gray-600 border-gray-200 hover:text-[#051D35] hover:bg-gray-100"
+              }`}
+            >
+              <SlidersHorizontal size={13} />
+              <span>Filtre</span>
+              {activeFilterCount > 0 && (
+                <span className="text-[10px] font-semibold px-1 rounded bg-[#BE9662] text-white tabular-nums">
+                  {activeFilterCount}
+                </span>
+              )}
+            </button>
             <AtmPrimaryActionButton
               label="Adaugă Activitate"
               onClick={() => onAddActivityClick?.(format(currentDate, "yyyy-MM-dd"))}
@@ -640,41 +851,60 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
           className="flex items-center gap-2 shrink-0"
         />
 
-        {/* Right: Period Navigation */}
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={handleToday}
-            className="h-7 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-xs font-semibold transition-colors cursor-pointer"
-          >
-            Azi
-          </button>
+        {/* Center/Right: Active Filter Tags + Period Navigation */}
+        <div className="flex items-center justify-end gap-2 flex-1 min-w-0">
+          <ActiveFilterTagsBar
+            tags={activeFilterTags}
+            onRemoveTag={(tag) => setFilters((prev) => tag.remove(prev))}
+            onOpenDrawer={() => setIsFilterOpen(true)}
+          />
 
-          <div className="flex items-center gap-1 bg-gray-100 p-1 rounded-md">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={handlePrev}
-              className="h-5 w-6 flex items-center justify-center rounded text-gray-600 hover:bg-white hover:text-[#051D35] transition-colors cursor-pointer"
-              title="Perioada precedentă"
+              onClick={handleToday}
+              className="h-7 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-xs font-semibold transition-colors cursor-pointer"
             >
-              <ChevronLeft size={14} />
+              Azi
             </button>
 
-            <span className="text-[11px] font-semibold text-[#051D35] px-2 min-w-[140px] text-center capitalize select-none">
-              {currentPeriodLabel}
-            </span>
+            <div className="flex items-center gap-1 bg-gray-100 p-1 rounded-md">
+              <button
+                type="button"
+                onClick={handlePrev}
+                className="h-5 w-6 flex items-center justify-center rounded text-gray-600 hover:bg-white hover:text-[#051D35] transition-colors cursor-pointer"
+                title="Perioada precedentă"
+              >
+                <ChevronLeft size={14} />
+              </button>
 
-            <button
-              type="button"
-              onClick={handleNext}
-              className="h-5 w-6 flex items-center justify-center rounded text-gray-600 hover:bg-white hover:text-[#051D35] transition-colors cursor-pointer"
-              title="Perioada următoare"
-            >
-              <ChevronRight size={14} />
-            </button>
+              <span className="text-[11px] font-semibold text-[#051D35] px-2 min-w-[140px] text-center capitalize select-none">
+                {currentPeriodLabel}
+              </span>
+
+              <button
+                type="button"
+                onClick={handleNext}
+                className="h-5 w-6 flex items-center justify-center rounded text-gray-600 hover:bg-white hover:text-[#051D35] transition-colors cursor-pointer"
+                title="Perioada următoare"
+              >
+                <ChevronRight size={14} />
+              </button>
+            </div>
           </div>
         </div>
       </MolPageSubmenuBar>
+
+      {/* Calendar Filter Drawer */}
+      <CalendarFilterDrawer
+        isOpen={isFilterOpen}
+        onClose={() => setIsFilterOpen(false)}
+        filters={filters}
+        onChange={setFilters}
+        onReset={() => setFilters({ ...DEFAULT_CALENDAR_FILTERS })}
+        staffMembers={staffMembers}
+        extraStaffNames={extraStaffNames}
+      />
 
       {/* Main Calendar Canvas */}
       <div className="flex-1 overflow-hidden p-6 min-h-0 flex flex-col">

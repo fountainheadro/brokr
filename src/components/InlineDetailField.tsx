@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Check, ChevronDown, Copy } from "lucide-react";
 import toast from "react-hot-toast";
 import { copyTextToClipboard } from "../utils/clipboardUtils";
+import { AutoResizeTextarea } from "./AutoResizeTextarea";
 
 export interface InlineDetailFieldProps {
   label: string;
@@ -70,14 +71,7 @@ export const InlineDetailField: React.FC<InlineDetailFieldProps> = ({
         ? String(value)
         : "";
 
-  const autoMaxHeightPx = autoHeightMaxRows ? 16 + Math.round(autoHeightMaxRows * 18.6) : undefined;
-
-  useEffect(() => {
-    if (!multiline || !isEditing || !autoMaxHeightPx || !textareaRef.current) return;
-    const el = textareaRef.current;
-    el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, autoMaxHeightPx)}px`;
-  }, [multiline, isEditing, rawStringVal, autoMaxHeightPx]);
+  const autoMaxHeightPx = autoHeightMaxRows ? 16 + Math.round(autoHeightMaxRows * 20) : undefined;
 
   // Resolve matching select option cleanly when options are provided
   let resolvedSelectValue = rawStringVal;
@@ -135,7 +129,7 @@ export const InlineDetailField: React.FC<InlineDetailFieldProps> = ({
     (typeof value === "string" && value.trim() === "-");
 
   const focusBoxClasses = activeFocus
-    ? "!bg-amber-50/35 !border-[#BE9662] ring-2 ring-[#BE9662]/15 text-[#051D35]"
+    ? "!bg-amber-50/35 !border-[#BE9662] text-[#051D35]"
     : "bg-gray-50/90 hover:bg-gray-100/70 border-gray-200 text-gray-900";
 
   return (
@@ -148,7 +142,7 @@ export const InlineDetailField: React.FC<InlineDetailFieldProps> = ({
           else if (options && options.length > 0) selectRef.current?.focus();
           else inputRef.current?.focus();
         }}
-        className={`flex items-center gap-2 text-[12px] leading-4 mb-1 font-semibold text-[#051D35] transition-colors select-none ${
+        className={`flex items-center gap-2 text-[12px] leading-4 mb-1 font-semibold text-[#051D35] select-none ${
           isEditing ? "cursor-pointer" : ""
         }`}
       >
@@ -159,9 +153,10 @@ export const InlineDetailField: React.FC<InlineDetailFieldProps> = ({
       {/* Reserved Information / Input Area Below (exact matching geometry -> 0px layout shift) */}
       {multiline ? (
         isEditing ? (
-          <textarea
+          <AutoResizeTextarea
             ref={textareaRef}
-            rows={autoHeightMaxRows ? 1 : rows}
+            sizeVariant="md"
+            maxHeightPx={autoMaxHeightPx}
             value={rawStringVal}
             onChange={(e) => onChange?.(e.target.value)}
             onFocus={() => setIsFocused(true)}
@@ -170,17 +165,14 @@ export const InlineDetailField: React.FC<InlineDetailFieldProps> = ({
               if (e.key === "Escape") (e.target as HTMLElement).blur();
             }}
             placeholder={placeholder}
-            style={autoMaxHeightPx ? { maxHeight: `${autoMaxHeightPx}px` } : undefined}
-            className={`w-full !px-3 !py-2 ${
-              autoHeightMaxRows ? "!min-h-[36px] overflow-y-auto custom-scrollbar resize-none" : "!min-h-[96px] resize-y"
-            } rounded-md border text-[12px] leading-[1.55] font-sans font-normal outline-none shadow-none transition-all ${focusBoxClasses} ${valueClassName}`}
+            className={`${autoMaxHeightPx ? "custom-scrollbar" : ""} ${focusBoxClasses} ${valueClassName}`}
           />
         ) : (
           <div
             style={autoMaxHeightPx ? { maxHeight: `${autoMaxHeightPx}px` } : undefined}
-            className={`-mx-3 w-[calc(100%+1.5rem)] px-3 py-2 ${
-              autoHeightMaxRows ? "min-h-[36px] h-auto overflow-y-auto custom-scrollbar" : "min-h-[96px]"
-            } rounded-md border border-transparent bg-transparent text-[12px] leading-[1.55] font-normal whitespace-pre-wrap break-words select-text ${
+            className={`-mx-3 w-[calc(100%+1.5rem)] px-3 py-[7px] min-h-9 ${
+              autoMaxHeightPx ? "overflow-y-auto custom-scrollbar" : ""
+            } rounded-md border border-transparent bg-transparent text-[12px] leading-[20px] font-normal whitespace-pre-wrap break-words select-text ${
               isEmptyDisplay ? "text-gray-400 font-normal" : valueClassName
             }`}
           >

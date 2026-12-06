@@ -1387,148 +1387,208 @@ async function startServer() {
     };
 
     const generateLocalTemplateText = (body: any) => {
-      const { category, transactionType, zone, price, specs, propertyId, forcedTitle, originalTitle, originalDescription } = body;
-      const cat = category || "Apartament";
-      const z = zone || "București";
-      const p = price || "N/A";
+      const {
+        category,
+        transactionType,
+        zone,
+        specs,
+        dotari,
+        utilitati,
+        propertyId,
+        forcedTitle,
+        originalTitle,
+        originalDescription,
+      } = body;
+      const catRaw = String(category || "Apartament").trim();
+      const z = String(zone || "").trim();
       const idStr = propertyId ? String(propertyId).trim() : "";
-      const camere = specs?.detalii?.camere || "2";
-      const suprafata = specs?.suprafete?.utila || "";
-      const etaj = specs?.detalii?.etaj || "-";
-      const bai = specs?.detalii?.bai || "1";
-      const compartimentare = specs?.detalii?.compartimentare || "decomandat";
+      const camereRaw = String(specs?.detalii?.camere || "").trim();
+      const suprafataRaw = String(specs?.suprafete?.utila || "").replace(/\s*mp$/i, "").trim();
+      const etajRaw = String(specs?.detalii?.etaj || "").trim();
+      const totalEtajeRaw = String(specs?.detalii?.totalEtaje || specs?.alteDetalii?.nrEtaje || "").trim();
+      const compartimentareRaw = String(specs?.detalii?.compartimentare || "").trim();
+      const anConstructieRaw = String(specs?.detalii?.anConstructie || specs?.alteDetalii?.anConstructie || "").trim();
+      const anRenovareRaw = String(specs?.detalii?.anRenovare || specs?.alteDetalii?.anRenovare || "").trim();
+      const rawSource = `${originalTitle || ""}\n${originalDescription || ""}`;
+      const normSource = rawSource
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
 
       const resolvedTitle =
         (typeof forcedTitle === "string" && forcedTitle.trim()) ||
         generateStandardAdTitle({
           transactionType,
-          categoria: cat,
-          camere,
-          suprafataUtila: suprafata,
-          etaj,
+          categoria: catRaw,
+          camere: camereRaw,
+          suprafataUtila: suprafataRaw,
+          etaj: etajRaw,
           zona: z,
-          compartimentare,
+          compartimentare: compartimentareRaw,
           propertyId: idStr,
           rawTitle: originalTitle || "",
           rawText: originalDescription || "",
         }) ||
-        `${cat} ${camere} camere | ${z} | Mutare imediată`;
+        `${catRaw}${camereRaw ? ` ${camereRaw}` : ""}${z ? ` | ${z}` : ""}`;
 
-      const isRent = transactionType === "Închiriere";
-      const transLabel = isRent ? "ÎNCHIRIERE" : "VÂNZARE";
-      const isCommercial = /birou|comercial|industrial|hala|depozit/i.test(String(cat));
+      const isGarsoniera =
+        /garsonier|studio/i.test(catRaw) ||
+        camereRaw === "1" ||
+        /^1\s*camer/i.test(camereRaw) ||
+        /\bgarsonier[aă]\b/i.test(rawSource);
+      const isCommercial = /birou|comercial|industrial|hala|depozit/i.test(catRaw);
+      const isCasa = /cas[aă]|vil[aă]/i.test(catRaw);
 
-      if (isCommercial) {
-        const description = `📌 ID Proprietate: ${idStr}
-🏢 ${resolvedTitle}
+      const roomsNumMatch = camereRaw.match(/\d+/);
+      const subjectLabel = isCommercial
+        ? catRaw
+        : isCasa
+          ? `Casă${roomsNumMatch ? ` ${roomsNumMatch[0]} camere` : ""}`
+          : isGarsoniera
+            ? "Garsonieră"
+            : `Apartament${roomsNumMatch ? ` ${roomsNumMatch[0]} camere` : ""}`;
 
-Spațiu pregătit pentru activitate, situat în ${z}, cu acces rapid, expunere bună și configurare eficientă pentru multiple tipuri de business.
+      const nounPronoun = isCommercial
+        ? "Spațiul"
+        : isCasa
+          ? "Casa"
+          : isGarsoniera
+            ? "Garsoniera"
+            : "Apartamentul";
+      const situatWord = isCasa || isGarsoniera ? "situată" : "situat";
 
-Potrivit pentru retail, showroom, office, clinică, beauty, servicii sau activități comerciale mixte.
+      // Sentence 1: Type + compartimentare + area + floor + zone + verified metro proximity
+      const s1Parts: string[] = [];
+      const headChunks: string[] = [subjectLabel];
+      if (compartimentareRaw && compartimentareRaw !== "-") {
+        headChunks.push(compartimentareRaw.toLowerCase());
+      }
+      if (suprafataRaw && suprafataRaw !== "-") {
+        headChunks.push(`cu o suprafață utilă de ${suprafataRaw} mp`);
+      }
+      s1Parts.push(headChunks.join(" "));
 
-━━━━━━━━━━━━━━━━━━
+      if (etajRaw && etajRaw !== "-") {
+        const etajLower = etajRaw.toLowerCase();
+        const etajPhrase =
+          etajLower === "parter" || etajLower === "demisol" || etajLower === "mansardă" || etajLower === "mansarda"
+            ? `la ${etajLower}`
+            : `la etajul ${etajRaw}${totalEtajeRaw && totalEtajeRaw !== "-" ? `/${totalEtajeRaw}` : ""}`;
+        s1Parts.push(etajPhrase);
+      }
+      if (z && z.toLowerCase() !== "nespecificat" && z.toLowerCase() !== "bucurești") {
+        s1Parts.push(`${situatWord} în zona ${z}`);
+      } else if (z) {
+        s1Parts.push(`${situatWord} în ${z}`);
+      }
+      const metroMatch = rawSource.match(
+        /la\s+(?:aprox\.?\s*|circa\s*)?\d+\s*(?:m|metri|min(?:ute)?)\s*(?:de\s+(?:mers(?:\s+pe\s+jos)?\s+)?)?(?:de\s+|față\s+de\s+|fata\s+de\s+)?(?:sta[țt]ia\s+de\s+)?metrou(?:\s+[A-Z0-9][A-Za-zĂÂÎȘȚăâîșț0-9\-]*(?:\s+[A-Z][A-Za-zĂÂÎȘȚăâîșț0-9\-]*){0,3})?/i
+      );
+      if (metroMatch) {
+        s1Parts.push(metroMatch[0].replace(/\s+/g, " ").trim());
+      }
+      const sentence1 = `${s1Parts.join(", ")}.`;
 
-⭐ PUNCTE CHEIE
+      // Sentence 2: Furnishing/appliances + parking
+      const s2Clauses: string[] = [];
+      const mobilatVal = Array.isArray(dotari?.mobilat)
+        ? dotari.mobilat[0]
+        : typeof dotari?.mobilat === "string"
+          ? dotari.mobilat
+          : "";
+      const utilareVal = String(dotari?.utilare || "").trim();
+      const isMobilatComplet =
+        /complet|lux|modern/i.test(mobilatVal) ||
+        /\bmobilat[aă]?\s*(si|și)\s*utilat[aă]?\s*complet/i.test(rawSource);
+      const isUtilatComplet =
+        /complet/i.test(utilareVal) ||
+        /\bmobilat[aă]?\s*(si|și)\s*utilat[aă]?\s*complet/i.test(rawSource);
+      const isNemobilat = /nemobilat|f[aă]r[aă]/i.test(mobilatVal);
 
-- ${suprafata ? `${suprafata} mp utili` : "suprafață eficientă"}
-- ${compartimentare}
-- vizibilitate comercială foarte bună
-- acces facil pentru clienți și aprovizionare
-- disponibil imediat
-- flexibil pentru multiple activități
-
-━━━━━━━━━━━━━━━━━━
-
-🛠️ SPAȚIUL
-
-- ${camere || "1"} încăperi
-- ${bai} băi
-- etaj ${etaj}
-
-━━━━━━━━━━━━━━━━━━
-
-📍 LOCAȚIE & ACCES
-
-Situat în ${z}, cu acces rapid către:
-
-- transport public
-- zone office & comerciale
-- artere principale
-
-━━━━━━━━━━━━━━━━━━
-
-💼 CONDIȚII ${transLabel}
-
-- ${isRent ? `chirie: ${p}` : `preț: ${p}`}
-${isRent ? "- garanție: 1 lună\n" : ""}- disponibilitate: imediată
-
-━━━━━━━━━━━━━━━━━━
-
-🤝 SUPORT ${transLabel}
-
-- consultanță dedicată din partea agenției brokr
-- suport negociere și contractare
-- analiză compatibilitate activitate
-- posibilitate de vizionare rapidă și flexibilă
-
-📞 Pentru vizionare sau detalii suplimentare, contactează-ne telefonic.`;
-        return { title: resolvedTitle, description };
+      if (isMobilatComplet && isUtilatComplet) {
+        s2Clauses.push(
+          isCasa || isGarsoniera
+            ? "este mobilată și utilată complet"
+            : "este mobilat și utilat complet"
+        );
+      } else if (isMobilatComplet) {
+        s2Clauses.push(isCasa || isGarsoniera ? "este mobilată complet" : "este mobilat complet");
+      } else if (/par[țt]ial/i.test(mobilatVal)) {
+        s2Clauses.push(isCasa || isGarsoniera ? "este mobilată parțial" : "este mobilat parțial");
+      } else if (isNemobilat) {
+        s2Clauses.push(isCasa || isGarsoniera ? "se predă nemobilată" : "se predă nemobilat");
       }
 
-      const description = `📌 ID ${idStr}
-🏡 ${resolvedTitle}
+      const locuriParcare = String(dotari?.numarLocuriParcare || "").trim();
+      const tipParcare = String(dotari?.tipParcare || "").trim();
+      const hasNegativeParking = /f[aă]r[aă]|nu\b/i.test(locuriParcare) || /f[aă]r[aă]|nu\b/i.test(tipParcare);
+      if (!hasNegativeParking && (locuriParcare || tipParcare)) {
+        const parkText = [locuriParcare || "loc de parcare", tipParcare && !/inclus/i.test(tipParcare) ? `(${tipParcare.toLowerCase()})` : ""]
+          .filter(Boolean)
+          .join(" ");
+        s2Clauses.push(`are inclus ${parkText}`);
+      } else if (!hasNegativeParking && /\bloc\s+de\s+parcare\b/i.test(normSource)) {
+        s2Clauses.push("dispune de loc de parcare");
+      }
 
-${suprafata ? `${suprafata} mp utili, ` : ""}proprietate spațioasă și luminoasă, situată în zona ${z}, oferind acces facil către toate punctele de interes din oraș.
-Spațiul este ideal atât pentru locuință, cât și pentru investiție.
+      const sentences: string[] = [sentence1];
+      if (s2Clauses.length > 0) {
+        sentences.push(`${nounPronoun} ${s2Clauses.join(" și ")}.`);
+      }
 
-━━━━━━━━━━━━━━━━━━
+      // Sentence 3: Notable technical & comfort highlights (only verified facts)
+      const highlights: string[] = [];
+      if (anConstructieRaw && /^\d{4}$/.test(anConstructieRaw)) {
+        highlights.push(`imobil construit în ${anConstructieRaw}`);
+      }
+      if (anRenovareRaw && /^\d{4}$/.test(anRenovareRaw)) {
+        highlights.push(`renovat în ${anRenovareRaw}`);
+      }
+      const incalzireArr = Array.isArray(utilitati?.sistemIncalzire)
+        ? utilitati.sistemIncalzire
+        : utilitati?.sistemIncalzire
+          ? [utilitati.sistemIncalzire]
+          : [];
+      const incalzireStr = incalzireArr.join(" ").toLowerCase();
+      if (/central[aă]\s*proprie/i.test(incalzireStr) || /\bcentral[aă]\s*proprie\b/i.test(normSource)) {
+        highlights.push("centrală proprie");
+      }
+      if (/\bincalzire\s+in\s+pardoseala\b/i.test(normSource)) {
+        highlights.push("încălzire în pardoseală");
+      }
+      if (/\baer\s+conditionat\b|\bac\b/i.test(normSource)) {
+        highlights.push("aer condiționat");
+      }
+      if (/\bteras[aă]\b/i.test(normSource)) {
+        highlights.push("terasă");
+      } else if (/\bbalcon\b/i.test(normSource) || Number(specs?.detalii?.balcoane) > 0) {
+        highlights.push("balcon");
+      }
+      if (/\bprima\s+inchiriere\b/i.test(normSource)) {
+        highlights.push("prima închiriere");
+      }
+      if (highlights.length > 0) {
+        sentences.push(`Printre dotări și beneficii se numără: ${highlights.join(", ")}.`);
+      }
 
-⭐ AVANTAJE PRINCIPALE
-
--${compartimentare}
--amplasare excelentă în zonă liniștită
--lumină naturală generoasă pe parcursul întregii zile
--acces rapid la mijloacele de transport în comun
-
-━━━━━━━━━━━━━━━━━━
-
-🛋️ DOTĂRI
-
--centrală proprie
--finisaje moderne și calitate superioară
--spații bine organizate pentru depozitare
-
-━━━━━━━━━━━━━━━━━━
-
-📍 LOCAȚIE
-
-Acces rapid către:
--mijloace de transport în comun
--magazine, supermarketuri și centre comerciale
--zone verzi și parcuri în apropiere
-
-━━━━━━━━━━━━━━━━━━
-
-💰 ${transLabel}
-
-${isRent ? `${p}\n1 lună garanție\nComision 50% + TVA\nDisponibil imediat` : `${p}\nDisponibil imediat`}
-
-━━━━━━━━━━━━━━━━━━
-
-🤝 SUPORT ${transLabel}
-
--consultanță dedicată din partea agenției brokr
--asistență completă în întocmirea contractului și înregistrarea ANAF
--posibilitate de vizionare rapidă și flexibilă
-
-📞 Pentru vizionare sau detalii suplimentare, contactează-ne telefonic.`;
-
-      return { title: resolvedTitle, description };
+      return { title: resolvedTitle, description: sentences.join(" ") };
     };
 
     let reservationId: string | null = null;
     try {
-      const { category, transactionType, zone, price, specs, originalTitle, originalDescription, propertyId, forcedTitle } = req.body;
+      const {
+        category,
+        transactionType,
+        zone,
+        price,
+        specs,
+        dotari,
+        utilitati,
+        originalTitle,
+        originalDescription,
+        propertyId,
+        forcedTitle,
+      } = req.body;
       const cleanForcedTitle = typeof forcedTitle === "string" ? forcedTitle.trim() : "";
       const tenantId = req.tenantContext!.tenantId;
       if (!process.env.GEMINI_API_KEY) {
@@ -1538,12 +1598,12 @@ ${isRent ? `${p}\n1 lună garanție\nComision 50% + TVA\nDisponibil imediat` : `
       reservationId = QuotaService.reserveAiQuota(tenantId, 1200);
 
       const forcedTitleInstruction = cleanForcedTitle
-        ? `\n- TITLU OBLIGATORIU (din regula agenției): "${cleanForcedTitle}" — folosește EXACT acest titlu atât în câmpul 'title', cât și în antetul descrierii după emojiul 🏡 sau 🏢.`
+        ? `\n- TITLU OBLIGATORIU (din regula agenției): "${cleanForcedTitle}" — returnează EXACT acest titlu în câmpul 'title'.`
         : "";
 
       const prompt = `
-ESTI UN EXPERT IMOBILIAR DE TOP.
-Sarcina ta este să generezi un TITLU și o DESCRIERE DE MARKETING conform regulilor stricte de mai jos.
+EȘTI UN COPYWRITER IMOBILIAR DE TOP.
+Sarcina ta este să generezi un TITLU și o DESCRIERE SCURTĂ, FLUENTĂ ȘI CONCISĂ sub forma unui rezumat al celor mai importante atribute ale proprietății.
 
 DATE PROPRIETATE:
 - Categorie: ${category || "Apartament"}
@@ -1552,71 +1612,26 @@ DATE PROPRIETATE:
 - Preț: ${price || "N/A"}
 - ID Proprietate: ${propertyId ? propertyId.trim() : ""}
 - Specificații tehnice: ${JSON.stringify(specs || {})}
+- Dotări: ${JSON.stringify(dotari || {})}
+- Utilități: ${JSON.stringify(utilitati || {})}
 - Titlu original: "${originalTitle || ""}"
-- Descriere originală: "${(originalDescription || "").substring(0, 3000)}"${forcedTitleInstruction}
+- Descriere originală (din pagina externă): "${(originalDescription || "").substring(0, 3500)}"${forcedTitleInstruction}
 
-REGULI STRICTE MANDATATE:
-0. EXCLUSIV DATE REALE DIN ANUNȚ: Folosește STRICT informațiile reale din datele proprietății, titlul original și descrierea originală. NICIODATĂ nu inventa, nu presupune și nu substitui cartiere/zone, stații de metrou, parcuri, puncte de interes, suprafețe, camere sau dotări care nu sunt menționate explicit în anunțul original! Dacă zona lipsește, NU adăuga un alt cartier.
-1. TITLUL IDENTIC: Titlul din câmpul 'title' TREBUIE să fie ABSOLUT IDENTIC cu titlul din corpul descrierii (situat pe linia direct de sub 📌 ID, după emojiul 🏡 sau 🏢).
-2. STRUCTURĂ TITLU: Tip imobil + număr camere/încăperi sau suprafață mp | Zonă | Pct. de interes | Pct forte imobil | Dotări | Parcare. Titlul TREBUIE să aibă SUB 70 de caractere (cu excepția cazului în care există un TITLU OBLIGATORIU furnizat mai sus).
-3. FĂRĂ NUMĂR STRADĂ, FĂRĂ COMPLEX REZIDENȚIAL: Niciodată nu include numărul străzii, numărul blocului, scara, apartamentul sau denumiri de complexe rezidențiale (ex: Astorium, Hills, etc.) nici în titlu, nici în descriere! Folosește doar zona/cartierul general.
-4. FĂRĂ COMISION 0%: Elimină complet orice referire la "0% comision", "comision 0", "fără comision".
-5. ȘABLON DESCRIERE APARTAMENTE ȘI CASE / VILE:
-Folosește cu sfințenie următorul șablon structural:
-📌 ID ${propertyId ? propertyId.trim() : ""}
-🏡 [Titlul identic cu cel din campul de titlu]
-
-[O singură propoziție scurtă tip teaser]
-[Un scurt paragraf descriptiv al imobilului]
-
-━━━━━━━━━━━━━━━━━━
-
-⭐ AVANTAJE PRINCIPALE
-
--[Compartimentare, ex: -decomandat]
--[avantaj_1]
--[avantaj_2]
-
-━━━━━━━━━━━━━━━━━━
-
-🛋️ DOTĂRI
-
--[dotare_1]
--[dotare_2]
-
-[Scurt comentariu opțional despre organizarea spațiului]
-
-━━━━━━━━━━━━━━━━━━
-
-📍 LOCAȚIE
-
-Acces rapid către:
--[punct_interes_1]
--[punct_interes_2]
-
-━━━━━━━━━━━━━━━━━━
-
-💰 ${transactionType === "Închiriere" ? "ÎNCHIRIERE" : "VÂNZARE"}
-
-${transactionType === "Închiriere" ? `${price || "N/A"}\n1 lună garanție\nComision 50% + TVA\nDisponibil imediat` : `${price || "N/A"}\nDisponibil imediat`}
-
-━━━━━━━━━━━━━━━━━━
-
-🤝 ${transactionType === "Închiriere" ? "SUPORT ÎNCHIRIERE" : "SUPORT VÂNZARE"}
-
--consultanță dedicată din partea agenției brokr
--asistență completă în întocmirea contractului și înregistrarea ANAF
--posibilitate de vizionare rapidă și flexibilă
-
-📞 Pentru vizionare sau detalii suplimentare, contactează-ne telefonic.
-
-6. DACĂ ESTE BIROU, SPAȚIU COMERCIAL SAU INDUSTRIAL:
-Folosește șablonul dedicat pentru spații comerciale (cu 📌 ID Proprietate, 🏢 Titlu, ⭐ PUNCTE CHEIE, 🛠️ SPAȚIUL, 📍 LOCAȚIE & ACCES, 💼 POTRIVIT PENTRU, 💰 CONDIȚII, 🤝 SUPORT), eliminând complet parantezele.
+REGULI STRICTE:
+1. EXCLUSIV DATE REALE: Folosește STRICT informațiile reale din datele proprietății, titlul original și descrierea originală. NICIODATĂ nu inventa și nu presupune cartiere/zone, stații de metrou, distanțe, parcuri, suprafețe, locuri de parcare, an construcție, dotări sau finisaje care nu apar explicit în datele primite!
+2. STILUL DESCRIERII (REZUMAT DE ATRIBUTE):
+   - Scrie un text natural, clar, profesionist în limba română (2–4 propoziții fluide, un singur paragraf sau două paragrafe scurte), care rezumă cele mai importante atribute reale ale proprietății.
+   - Exemplu de stil dorit: "Apartament 2 camere decomandat cu o suprafață de 45 mp, situat în zona Aviației, la 300m de stația de metrou M2 Aurel Vlaicu. Apartamentul este mobilat și utilat complet și are inclus 1 loc de parcare."
+   - Îmbogățește rezumatul cu orice alte aspecte importante detectate în textul original al anunțului (de ex.: etaj / regim de înălțime, an construcție sau renovare, balcon/terasă, centrală proprie, încălzire în pardoseală, aer condiționat, prima închiriere, lift, boxă, vedere liberă, proximități reale față de transport/parcuri/centre de interes, condiții relevante).
+   - FĂRĂ emoji-uri, FĂRĂ linii separatoare (━━━━━), FĂRĂ secțiuni cu titluri (ex. AVANTAJE, DOTĂRI, SUPORT), FĂRĂ texte standard de agenție (fără "consultanță dedicată", "ANAF", "contactează-ne telefonic") și FĂRĂ antet cu ID sau titlu repetat în descriere.
+3. CONFIDENȚIALITATE ADRESĂ: Niciodată nu include numărul străzii, numele străzii exacte cu număr, numărul blocului, scara, apartamentul sau denumiri de complexe rezidențiale în titlu ori descriere. Folosește exclusiv zona/cartierul general.
+4. FĂRĂ COMISION 0%: Elimină complet orice mențiune de "0% comision", "comision 0", "fără comision".
+5. STRUCTURĂ TITLU: Tip imobil + număr camere/încăperi sau suprafață mp | Zonă | Pct. de interes | Dotări | Parcare (sub 70 de caractere, cu excepția cazului în care există un TITLU OBLIGATORIU furnizat mai sus).
 
 Returnează un JSON strict cu următoarele chei:
 {
-  "title": "Titlul proprietatii",
-  "description": "Textul complet al descrierii conform sablonului"
+  "title": "Titlul proprietății",
+  "description": "Rezumatul concis și natural al atributelor proprietății"
 }
 `;
 
@@ -5726,7 +5741,7 @@ Returnează un JSON strict cu următoarele chei:
           leadType: "Proprietar",
           coverImage: proxiedImages[0] || undefined,
           images: proxiedImages,
-          notes: rawDesc || rawTitle,
+          notes: "",
           extractedData: {
             crmData,
             originalTitle: rawTitle,

@@ -12,6 +12,7 @@ import {
 import { InlineDetailField } from "./InlineDetailField";
 import { ProtectedPublicImage } from "./ProtectedPublicImage";
 import { TagMultiSelect } from "./TagMultiSelect";
+import { AutoResizeTextarea } from "./AutoResizeTextarea";
 import { getThumbnailImageUrl } from "../utils/imageUtils";
 import type { SimilarPublicPropertySummary } from "../services/leadsService";
 
@@ -129,16 +130,13 @@ export const ACTE_SARCINI_OPTIONS = [
 ] as const;
 
 const FORM_INPUT_CLASS =
-  "w-full h-8 px-2.5 text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-[#BE9662] focus:ring-1 focus:ring-[#BE9662] bg-white disabled:opacity-60";
+  "w-full h-8 px-2.5 text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-[#BE9662] bg-white disabled:opacity-60";
 
 const FORM_SELECT_CLASS =
-  "w-full h-8 px-2.5 text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-[#BE9662] focus:ring-1 focus:ring-[#BE9662] bg-white cursor-pointer disabled:opacity-60";
+  "w-full h-8 px-2.5 text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-[#BE9662] bg-white cursor-pointer disabled:opacity-60";
 
-const FORM_TEXTAREA_CLASS =
-  "w-full px-2.5 py-2 text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-[#BE9662] focus:ring-1 focus:ring-[#BE9662] bg-white resize-y disabled:opacity-60";
-
-const DETAIL_TEXTAREA_CLASS =
-  "w-full px-3 py-2 text-[12px] font-normal text-gray-800 border border-gray-200 rounded-md bg-gray-50/90 hover:bg-gray-100/70 focus:bg-amber-50/35 focus:outline-none focus:border-[#BE9662] focus:ring-2 focus:ring-[#BE9662]/15 resize-y transition-colors disabled:opacity-60";
+const FORM_LABEL_CLASS =
+  "block text-[11px] leading-4 font-semibold text-gray-700 mb-1 select-none";
 
 const ReadOnlyChipsRow: React.FC<{
   label: string;
@@ -148,14 +146,14 @@ const ReadOnlyChipsRow: React.FC<{
     <div className="text-[12px] leading-4 mb-1 font-semibold text-[#051D35] select-none">
       {label}
     </div>
-    <div className="min-h-8 py-1 flex flex-wrap items-center gap-1.5">
+    <div className="min-h-9 p-[4px] border border-transparent flex flex-wrap items-center gap-1">
       {items.length === 0 ? (
-        <span className="text-[12px] text-gray-400 font-normal">-</span>
+        <span className="inline-flex items-center h-[26px] text-[12px] text-gray-400 font-normal">-</span>
       ) : (
         items.map((item) => (
           <span
             key={item}
-            className="inline-flex items-center px-2 py-0.5 rounded border border-gray-200 bg-gray-100 text-gray-800 text-[11px] font-normal"
+            className="inline-flex items-center h-[26px] px-2 rounded border border-gray-200 bg-gray-100 text-gray-800 text-[11px] font-normal leading-none"
           >
             {item}
           </span>
@@ -293,16 +291,15 @@ export const IntermediereDetailFields: React.FC<{
           Observații intermediere
         </label>
         {isEditing ? (
-          <textarea
-            rows={2}
+          <AutoResizeTextarea
+            sizeVariant="md"
             value={draft.intermediereObservatii}
             onChange={(e) => onChange("intermediereObservatii", e.target.value)}
             disabled={disabled}
             placeholder="Detalii reprezentare / colaborare..."
-            className={DETAIL_TEXTAREA_CLASS}
           />
         ) : (
-          <div className="min-h-8 py-1 text-[12px] leading-5 text-gray-800 whitespace-pre-wrap break-words">
+          <div className="min-h-9 py-[7px] border border-transparent text-[12px] leading-[20px] font-normal text-gray-900 whitespace-pre-wrap break-words">
             {values.intermediereObservatii.trim() || <span className="text-gray-400">-</span>}
           </div>
         )}
@@ -354,6 +351,8 @@ export const ChiriasDoritFormFields: React.FC<{
           onChange={handleCategoriiDoriteChange}
           placeholder="Selectează categorii..."
           disabled={disabled}
+          size="sm"
+          labelClassName={FORM_LABEL_CLASS}
         />
         <TagMultiSelect
           label="Categorii de evitat"
@@ -362,6 +361,8 @@ export const ChiriasDoritFormFields: React.FC<{
           onChange={handleCategoriiEvitatChange}
           placeholder="Selectează categorii..."
           disabled={disabled}
+          size="sm"
+          labelClassName={FORM_LABEL_CLASS}
         />
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -406,13 +407,12 @@ export const ChiriasDoritFormFields: React.FC<{
         <label className="block text-[11px] font-semibold text-gray-700 mb-1">
           Observații profil chiriaș
         </label>
-        <textarea
-          rows={2}
+        <AutoResizeTextarea
+          sizeVariant="sm"
           value={values.chiriasDoritObservatii}
           onChange={(e) => onChange("chiriasDoritObservatii", e.target.value)}
           placeholder="Preferințe proprietar privind chiriașul..."
           disabled={disabled}
-          className={FORM_TEXTAREA_CLASS}
         />
       </div>
     </div>
@@ -499,16 +499,15 @@ export const ChiriasDoritDetailFields: React.FC<{
           Observații profil chiriaș
         </label>
         {isEditing ? (
-          <textarea
-            rows={2}
+          <AutoResizeTextarea
+            sizeVariant="md"
             value={draft.chiriasDoritObservatii}
             onChange={(e) => onChange("chiriasDoritObservatii", e.target.value)}
             disabled={disabled}
             placeholder="Preferințe proprietar privind chiriașul..."
-            className={DETAIL_TEXTAREA_CLASS}
           />
         ) : (
-          <div className="min-h-8 py-1 text-[12px] leading-5 text-gray-800 whitespace-pre-wrap break-words">
+          <div className="min-h-9 py-[7px] border border-transparent text-[12px] leading-[20px] font-normal text-gray-900 whitespace-pre-wrap break-words">
             {values.chiriasDoritObservatii.trim() || <span className="text-gray-400">-</span>}
           </div>
         )}
@@ -781,13 +780,12 @@ export const SituatieActeFormFields: React.FC<{
       <label className="block text-[11px] font-semibold text-gray-700 mb-1">
         Observații acte
       </label>
-      <textarea
-        rows={2}
+      <AutoResizeTextarea
+        sizeVariant="sm"
         value={values.acteObservatii}
         onChange={(e) => onChange("acteObservatii", e.target.value)}
         placeholder="Note juridice, extras CF, disponibilitate acte pentru credit..."
         disabled={disabled}
-        className={FORM_TEXTAREA_CLASS}
       />
     </div>
   </div>
@@ -842,16 +840,15 @@ export const SituatieActeDetailFields: React.FC<{
         Observații acte
       </label>
       {isEditing ? (
-        <textarea
-          rows={2}
+        <AutoResizeTextarea
+          sizeVariant="md"
           value={draft.acteObservatii}
           onChange={(e) => onChange("acteObservatii", e.target.value)}
           disabled={disabled}
           placeholder="Note juridice, extras CF, disponibilitate acte pentru credit..."
-          className={DETAIL_TEXTAREA_CLASS}
         />
       ) : (
-        <div className="min-h-8 py-1 text-[12px] leading-5 text-gray-800 whitespace-pre-wrap break-words">
+        <div className="min-h-9 py-[7px] border border-transparent text-[12px] leading-[20px] font-normal text-gray-900 whitespace-pre-wrap break-words">
           {values.acteObservatii.trim() || <span className="text-gray-400">-</span>}
         </div>
       )}

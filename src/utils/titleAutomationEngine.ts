@@ -1331,16 +1331,20 @@ export function extractTitleInputFromLead(
 
   const suprafataUtila = pickNonEmptyValue(
     overrides?.suprafataUtila,
+    cf?.suprafataUtila,
+    lead?.suprafataUtila,
     specs?.suprafete?.utila,
+    lead?.usefulArea ? String(lead.usefulArea) : "",
     lead?.suprafataUtilaMin,
     cf?.suprafataUtilaMin,
-    lead?.usefulArea ? String(lead.usefulArea) : "",
     presCfg?.["Suprafață utilă"],
     allowSavedFallback ? savedSource?.suprafataUtila : ""
   );
 
   const suprafataConstruita = pickNonEmptyValue(
     overrides?.suprafataConstruita,
+    cf?.suprafataConstruita,
+    lead?.suprafataConstruita,
     specs?.suprafete?.construita,
     lead?.suprafataConstruitaMin,
     cf?.suprafataConstruitaMin,
@@ -1373,6 +1377,8 @@ export function extractTitleInputFromLead(
   );
 
   const rawZoneVal =
+    cf?.zona ||
+    lead?.zona ||
     (Array.isArray(lead?.zoneList) && lead.zoneList.length > 0 ? lead.zoneList[0] : "") ||
     (Array.isArray(cf?.zoneList) && cf.zoneList.length > 0 ? cf.zoneList[0] : "") ||
     (Array.isArray(crmData?.detaliiGenerale?.localizare?.zona)
@@ -1623,6 +1629,8 @@ function extractDescriptionSpecs(
   );
 
   const anConstructie = pickNonEmptyValue(
+    cf?.anulConstructiei,
+    lead?.anulConstructiei,
     lead?.constructionYear,
     lead?.anConstructieMin,
     cf?.anConstructieMin,

@@ -56,9 +56,13 @@ import {
   CHIRIAS_DORIT_DURATA_OPTIONS,
 } from "./DomainExtraSections";
 import { TagMultiSelect, type TagMultiSelectProps } from "./TagMultiSelect";
+import { AutoResizeTextarea } from "./AutoResizeTextarea";
 
 export { TagMultiSelect, type TagMultiSelectProps };
 export type { SelectedContactItem, SelectedStaffItem, SelectedPropertyItem, ManualContactFormData };
+
+const FORM_FIELD_LABEL_CLASS =
+  "block text-[11px] leading-4 font-semibold text-gray-700 mb-1 select-none";
 
 export const CETATENIE_OPTIONS = [
   "Orice",
@@ -268,6 +272,15 @@ export const AVANS_GARANTIE_OPTIONS = [
   "6 luni",
 ];
 
+export const SECTOR_OPTIONS = [
+  "Sector 1",
+  "Sector 2",
+  "Sector 3",
+  "Sector 4",
+  "Sector 5",
+  "Sector 6",
+];
+
 export interface PropertyCriteriaFormState {
   clientName: string;
   clientPhone: string;
@@ -321,12 +334,24 @@ export interface PropertyCriteriaFormState {
   numarLocuriParcare: string;
   propertyCountry: string;
   propertyCity: string;
+  sector: string;
+  strada: string;
+  numar: string;
+  bloc: string;
+  scara: string;
+  adresaEtaj: string;
+  apartament: string;
+  zona: string;
   zoneList: string[];
   propertyTitle: string;
   requirements: string;
   notes: string;
+  anulConstructiei: string;
+  anulUltimeiRenovari: string;
   anConstructieMin: string;
   anConstructieMax: string;
+  suprafataUtila: string;
+  suprafataConstruita: string;
   suprafataUtilaMin: string;
   suprafataUtilaMax: string;
   suprafataConstruitaMin: string;
@@ -450,12 +475,24 @@ export function createInitialPropertyCriteriaState(): PropertyCriteriaFormState 
     numarLocuriParcare: "",
     propertyCountry: "România",
     propertyCity: "",
+    sector: "",
+    strada: "",
+    numar: "",
+    bloc: "",
+    scara: "",
+    adresaEtaj: "",
+    apartament: "",
+    zona: "",
     zoneList: [],
     propertyTitle: "",
     requirements: "",
     notes: "",
+    anulConstructiei: "",
+    anulUltimeiRenovari: "",
     anConstructieMin: "",
     anConstructieMax: "",
+    suprafataUtila: "",
+    suprafataConstruita: "",
     suprafataUtilaMin: "",
     suprafataUtilaMax: "",
     suprafataConstruitaMin: "",
@@ -531,6 +568,8 @@ export interface MultiSelectDropdownProps {
   onClose: () => void;
   disabled?: boolean;
   placeholder?: string;
+  size?: "sm" | "md";
+  labelClassName?: string;
 }
 
 export const MultiSelectDropdown: React.FC<MultiSelectDropdownProps> = ({
@@ -543,6 +582,8 @@ export const MultiSelectDropdown: React.FC<MultiSelectDropdownProps> = ({
   onClose,
   disabled = false,
   placeholder = "Selectează...",
+  size = "md",
+  labelClassName = "block text-[12px] leading-4 mb-1 font-semibold text-[#051D35] select-none",
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -579,9 +620,11 @@ export const MultiSelectDropdown: React.FC<MultiSelectDropdownProps> = ({
         ? selected[0]
         : `${selected.length} selectate`;
 
+  const isSm = size === "sm";
+
   return (
     <div ref={containerRef} className="relative">
-      <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+      <label className={labelClassName}>
         {label}
       </label>
       <button
@@ -589,10 +632,14 @@ export const MultiSelectDropdown: React.FC<MultiSelectDropdownProps> = ({
         disabled={disabled}
         onClick={onToggleOpen}
         title={selected.length > 0 ? selected.join(", ") : placeholder}
-        className={`w-full h-8 px-2.5 text-xs font-normal border rounded-md bg-white flex items-center justify-between gap-1.5 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${
+        className={`w-full ${isSm ? "h-8 px-2.5 text-xs" : "h-9 px-3 text-[12px]"} font-normal border rounded-md flex items-center justify-between gap-1.5 transition-colors outline-none cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${
           isOpen
-            ? "border-[#BE9662] ring-1 ring-[#BE9662]"
-            : "border-gray-200 hover:border-gray-300"
+            ? isSm
+              ? "border-[#BE9662] bg-white"
+              : "border-[#BE9662] bg-amber-50/35"
+            : isSm
+              ? "border-gray-200 bg-white hover:border-gray-300"
+              : "border-gray-200 bg-gray-50/90 hover:bg-gray-100/70"
         }`}
       >
         <span className={`truncate ${selected.length === 0 ? "text-gray-400" : "text-gray-800"}`}>
@@ -1031,6 +1078,8 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
         propertyCity: nextCity,
         ...(cityChanged
           ? {
+              sector: "",
+              zona: "",
               zoneList: [],
               transportTramvaie: [],
               transportAutobuze: [],
@@ -1614,12 +1663,12 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
             <label className="block text-[11px] font-semibold text-gray-700 mb-1">
               Descriere
             </label>
-            <textarea
-              rows={4}
+            <AutoResizeTextarea
+              sizeVariant="sm"
               value={state.requirements}
               onChange={(e) => setField("requirements", e.target.value)}
               placeholder="Descrierea proprietății..."
-              className="w-full px-2.5 py-2 text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-[#BE9662] focus:ring-1 focus:ring-[#BE9662] bg-white resize-y disabled:opacity-60"
+              disabled={disabled}
             />
           </div>
         </AccordionSection>
@@ -1680,6 +1729,8 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
               setOpenMultiDropdown((prev) => (prev === "rooms" ? null : prev))
             }
             disabled={disabled}
+            size="sm"
+            labelClassName={FORM_FIELD_LABEL_CLASS}
           />
 
           <MultiSelectDropdown
@@ -1695,6 +1746,8 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
               setOpenMultiDropdown((prev) => (prev === "baths" ? null : prev))
             }
             disabled={disabled}
+            size="sm"
+            labelClassName={FORM_FIELD_LABEL_CLASS}
           />
         </div>
 
@@ -1713,6 +1766,8 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
               setOpenMultiDropdown((prev) => (prev === "floors" ? null : prev))
             }
             disabled={disabled}
+            size="sm"
+            labelClassName={FORM_FIELD_LABEL_CLASS}
           />
 
           <div>
@@ -1801,163 +1856,306 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
           </div>
         </div>
 
-        {/* Row 6: Țară (blocat România) | Oraș */}
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-              Țară
-            </label>
-            <div className="relative">
-              <input
-                type="text"
-                value="România"
-                disabled
-                readOnly
-                className="w-full h-8 pl-2.5 pr-7 text-xs font-normal border border-gray-200 rounded-md bg-gray-100 text-gray-500 cursor-not-allowed"
-              />
-              <Lock
-                size={12}
-                className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-              Oraș
-            </label>
-            <select
-              value={state.propertyCity}
-              onChange={(e) => handlePropertyCityChange(e.target.value)}
-              disabled={disabled}
-              className={selectClass}
-            >
-              <option value="">Selectează orașul...</option>
-              {ROMANIAN_CITIES.map((city) => (
-                <option key={city} value={city}>
-                  {city}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        {/* Row 7: Zone preferate (multiselect as tags) */}
-        <TagMultiSelect
-          label="Zone preferate"
-          options={cityProfile?.zones || ZONA_OPTIONS}
-          selected={state.zoneList}
-          onChange={(next) => setField("zoneList", next)}
-          placeholder={
-            detectedCity
-              ? `Caută zonă în ${detectedCity}...`
-              : "Caută zonă..."
-          }
-          requireQueryToOpen={!cityProfile}
-          maxVisibleOptions={10}
-          allowCustom
-          disabled={disabled}
-        />
-
-        {isPropertyMode && (
+        {isPropertyMode ? (
           <>
+            {/* Row 6: Oraș | Sector */}
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                  Oraș
+                </label>
+                <select
+                  value={state.propertyCity}
+                  onChange={(e) => handlePropertyCityChange(e.target.value)}
+                  disabled={disabled}
+                  className={selectClass}
+                >
+                  <option value="">Selectează orașul...</option>
+                  {ROMANIAN_CITIES.map((city) => (
+                    <option key={city} value={city}>
+                      {city}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                  Sector
+                </label>
+                {!state.propertyCity || detectedCity === "București" ? (
+                  <select
+                    value={state.sector}
+                    onChange={(e) => setField("sector", e.target.value)}
+                    disabled={disabled}
+                    className={selectClass}
+                  >
+                    <option value="">Selectează sectorul...</option>
+                    {SECTOR_OPTIONS.map((sec) => (
+                      <option key={sec} value={sec}>
+                        {sec}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    type="text"
+                    value={state.sector}
+                    onChange={(e) => setField("sector", e.target.value)}
+                    disabled={disabled}
+                    placeholder="ex. Sector / Cartier"
+                    className={inputClass}
+                  />
+                )}
+              </div>
+            </div>
+
+            {/* Row 7: Strada | Numărul */}
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                  Strada
+                </label>
+                <input
+                  type="text"
+                  value={state.strada}
+                  onChange={(e) => setField("strada", e.target.value)}
+                  disabled={disabled}
+                  placeholder="ex. Bd. Aviatorilor"
+                  className={inputClass}
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                  Numărul
+                </label>
+                <input
+                  type="text"
+                  value={state.numar}
+                  onChange={(e) => setField("numar", e.target.value)}
+                  disabled={disabled}
+                  placeholder="ex. 12A"
+                  className={inputClass}
+                />
+              </div>
+            </div>
+
+            {/* Row 8: Bloc | Scară */}
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                  Bloc
+                </label>
+                <input
+                  type="text"
+                  value={state.bloc}
+                  onChange={(e) => setField("bloc", e.target.value)}
+                  disabled={disabled}
+                  placeholder="ex. B2"
+                  className={inputClass}
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                  Scară
+                </label>
+                <input
+                  type="text"
+                  value={state.scara}
+                  onChange={(e) => setField("scara", e.target.value)}
+                  disabled={disabled}
+                  placeholder="ex. A"
+                  className={inputClass}
+                />
+              </div>
+            </div>
+
+            {/* Row 9: Etaj | Apartament */}
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                  Etaj
+                </label>
+                <input
+                  type="text"
+                  value={state.adresaEtaj}
+                  onChange={(e) => setField("adresaEtaj", e.target.value)}
+                  disabled={disabled}
+                  placeholder="ex. 4"
+                  className={inputClass}
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                  Apartament
+                </label>
+                <input
+                  type="text"
+                  value={state.apartament}
+                  onChange={(e) => setField("apartament", e.target.value)}
+                  disabled={disabled}
+                  placeholder="ex. 18"
+                  className={inputClass}
+                />
+              </div>
+            </div>
+
+            {/* Row 10: Zonă */}
+            <TagMultiSelect
+              label="Zonă"
+              options={cityProfile?.zones || ZONA_OPTIONS}
+              selected={state.zoneList}
+              onChange={(next) =>
+                onChange((prev) => ({
+                  ...prev,
+                  zoneList: next,
+                  zona: next.join(", "),
+                }))
+              }
+              placeholder={
+                detectedCity
+                  ? `Caută zonă în ${detectedCity}...`
+                  : "Caută zonă..."
+              }
+              requireQueryToOpen={!cityProfile}
+              maxVisibleOptions={10}
+              allowCustom
+              disabled={disabled}
+              size="sm"
+              labelClassName={FORM_FIELD_LABEL_CLASS}
+            />
+
             {/* Horizontal dashed divider */}
             <DashedAccordionDivider className="-mx-3.5 w-[calc(100%+1.75rem)] my-1" />
 
-            {/* Row 7: Anul construcției minim | Anul construcției maxim */}
+            {/* Row 11: Anul construcției | Anul ultimei renovări */}
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                  Anul construcției minim
+                  Anul construcției
                 </label>
                 <input
                   type="number"
                   min={1900}
                   max={2035}
-                  value={state.anConstructieMin}
-                  onChange={(e) => setField("anConstructieMin", e.target.value)}
-                  placeholder="ex. 2005"
+                  value={state.anulConstructiei}
+                  onChange={(e) => setField("anulConstructiei", e.target.value)}
+                  placeholder="ex. 2018"
                   className={inputClass}
                 />
               </div>
 
               <div>
                 <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                  Anul construcției maxim
+                  Anul ultimei renovări
                 </label>
                 <input
                   type="number"
                   min={1900}
                   max={2035}
-                  value={state.anConstructieMax}
-                  onChange={(e) => setField("anConstructieMax", e.target.value)}
-                  placeholder="ex. 2025"
+                  value={state.anulUltimeiRenovari}
+                  onChange={(e) => setField("anulUltimeiRenovari", e.target.value)}
+                  placeholder="ex. 2024"
                   className={inputClass}
                 />
               </div>
             </div>
 
-            {/* Row 8: Suprafață utilă minimă (mp) | Suprafață utilă maximă (mp) */}
+            {/* Row 12: Suprafață utilă (mp) | Suprafață construită (mp) */}
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                  Suprafață utilă minimă (mp)
+                  Suprafață utilă (mp)
                 </label>
                 <input
                   type="number"
                   min={0}
-                  value={state.suprafataUtilaMin}
-                  onChange={(e) => setField("suprafataUtilaMin", e.target.value)}
-                  placeholder="ex. 50"
+                  value={state.suprafataUtila}
+                  onChange={(e) => setField("suprafataUtila", e.target.value)}
+                  placeholder="ex. 55"
                   className={inputClass}
                 />
               </div>
 
               <div>
                 <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                  Suprafață utilă maximă (mp)
+                  Suprafață construită (mp)
                 </label>
                 <input
                   type="number"
                   min={0}
-                  value={state.suprafataUtilaMax}
-                  onChange={(e) => setField("suprafataUtilaMax", e.target.value)}
-                  placeholder="ex. 90"
+                  value={state.suprafataConstruita}
+                  onChange={(e) => setField("suprafataConstruita", e.target.value)}
+                  placeholder="ex. 66"
                   className={inputClass}
                 />
               </div>
             </div>
-
-            {/* Row 9: Suprafață construită minimă (mp) | Suprafață construită maximă (mp) */}
+          </>
+        ) : (
+          <>
+            {/* Row 6: Țară (blocat România) | Oraș */}
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                  Suprafață construită minimă (mp)
+                  Țară
                 </label>
-                <input
-                  type="number"
-                  min={0}
-                  value={state.suprafataConstruitaMin}
-                  onChange={(e) => setField("suprafataConstruitaMin", e.target.value)}
-                  placeholder="ex. 60"
-                  className={inputClass}
-                />
+                <div className="relative">
+                  <input
+                    type="text"
+                    value="România"
+                    disabled
+                    readOnly
+                    className="w-full h-8 pl-2.5 pr-7 text-xs font-normal border border-gray-200 rounded-md bg-gray-100 text-gray-500 cursor-not-allowed"
+                  />
+                  <Lock
+                    size={12}
+                    className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400"
+                  />
+                </div>
               </div>
 
               <div>
                 <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                  Suprafață construită maximă (mp)
+                  Oraș
                 </label>
-                <input
-                  type="number"
-                  min={0}
-                  value={state.suprafataConstruitaMax}
-                  onChange={(e) => setField("suprafataConstruitaMax", e.target.value)}
-                  placeholder="ex. 110"
-                  className={inputClass}
-                />
+                <select
+                  value={state.propertyCity}
+                  onChange={(e) => handlePropertyCityChange(e.target.value)}
+                  disabled={disabled}
+                  className={selectClass}
+                >
+                  <option value="">Selectează orașul...</option>
+                  {ROMANIAN_CITIES.map((city) => (
+                    <option key={city} value={city}>
+                      {city}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
+
+            {/* Row 7: Zone preferate (multiselect as tags) */}
+            <TagMultiSelect
+              label="Zone preferate"
+              options={cityProfile?.zones || ZONA_OPTIONS}
+              selected={state.zoneList}
+              onChange={(next) => setField("zoneList", next)}
+              placeholder={
+                detectedCity
+                  ? `Caută zonă în ${detectedCity}...`
+                  : "Caută zonă..."
+              }
+              requireQueryToOpen={!cityProfile}
+              maxVisibleOptions={10}
+              allowCustom
+              disabled={disabled}
+              size="sm"
+              labelClassName={FORM_FIELD_LABEL_CLASS}
+            />
           </>
         )}
       </AccordionSection>
@@ -2208,6 +2406,8 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
             placeholder="Selectează spații..."
             allowCustom
             disabled={disabled}
+            size="sm"
+            labelClassName={FORM_FIELD_LABEL_CLASS}
           />
         </div>
 
@@ -2227,6 +2427,8 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
             placeholder="Selectează dotări..."
             allowCustom
             disabled={disabled}
+            size="sm"
+            labelClassName={FORM_FIELD_LABEL_CLASS}
           />
 
           <TagMultiSelect
@@ -2243,6 +2445,8 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
             placeholder="Selectează servicii..."
             allowCustom
             disabled={disabled}
+            size="sm"
+            labelClassName={FORM_FIELD_LABEL_CLASS}
           />
         </div>
       </AccordionSection>
@@ -2280,6 +2484,8 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
             }
             allowCustom
             disabled={disabled || !cityProfile}
+            size="sm"
+            labelClassName={FORM_FIELD_LABEL_CLASS}
           />
 
           <TagMultiSelect
@@ -2292,6 +2498,8 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
             }
             allowCustom
             disabled={disabled || !cityProfile}
+            size="sm"
+            labelClassName={FORM_FIELD_LABEL_CLASS}
           />
         </div>
 
@@ -2306,6 +2514,8 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
             }
             allowCustom
             disabled={disabled || !cityProfile}
+            size="sm"
+            labelClassName={FORM_FIELD_LABEL_CLASS}
           />
 
           <TagMultiSelect
@@ -2318,6 +2528,8 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
             }
             allowCustom
             disabled={disabled || !cityProfile}
+            size="sm"
+            labelClassName={FORM_FIELD_LABEL_CLASS}
           />
         </div>
 
@@ -2332,6 +2544,8 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
             }
             allowCustom
             disabled={disabled || !cityProfile}
+            size="sm"
+            labelClassName={FORM_FIELD_LABEL_CLASS}
           />
 
           <TagMultiSelect
@@ -2344,6 +2558,8 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
             }
             allowCustom
             disabled={disabled || !cityProfile}
+            size="sm"
+            labelClassName={FORM_FIELD_LABEL_CLASS}
           />
         </div>
 
@@ -2357,6 +2573,8 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
           }
           allowCustom
           disabled={disabled || !cityProfile}
+          size="sm"
+          labelClassName={FORM_FIELD_LABEL_CLASS}
         />
       </AccordionSection>
 
@@ -2397,6 +2615,8 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
             }
             allowCustom={Boolean(cityProfile && cityProfile.transport.tramvaie.length > 0)}
             disabled={disabled || !cityProfile || cityProfile.transport.tramvaie.length === 0}
+            size="sm"
+            labelClassName={FORM_FIELD_LABEL_CLASS}
           />
 
           <TagMultiSelect
@@ -2411,6 +2631,8 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
             }
             allowCustom={Boolean(cityProfile)}
             disabled={disabled || !cityProfile}
+            size="sm"
+            labelClassName={FORM_FIELD_LABEL_CLASS}
           />
         </div>
 
@@ -2429,6 +2651,8 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
             }
             allowCustom={Boolean(cityProfile && cityProfile.transport.troleibuze.length > 0)}
             disabled={disabled || !cityProfile || cityProfile.transport.troleibuze.length === 0}
+            size="sm"
+            labelClassName={FORM_FIELD_LABEL_CLASS}
           />
 
           <TagMultiSelect
@@ -2445,6 +2669,8 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
             }
             allowCustom={Boolean(cityProfile && cityProfile.transport.metrou.length > 0)}
             disabled={disabled || !cityProfile || cityProfile.transport.metrou.length === 0}
+            size="sm"
+            labelClassName={FORM_FIELD_LABEL_CLASS}
           />
         </div>
       </AccordionSection>
@@ -2459,12 +2685,12 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
           <label className="block text-[11px] font-semibold text-gray-700 mb-1">
             Note și observații
           </label>
-          <textarea
-            rows={3}
+          <AutoResizeTextarea
+            sizeVariant="sm"
             value={state.notes}
             onChange={(e) => setField("notes", e.target.value)}
             placeholder="Note și observații suplimentare..."
-            className="w-full px-2.5 py-2 text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-[#BE9662] focus:ring-1 focus:ring-[#BE9662] bg-white resize-y disabled:opacity-60"
+            disabled={disabled}
           />
         </div>
       </AccordionSection>
@@ -2634,7 +2860,7 @@ export function buildLeadPayloadFromCriteria(params: {
             : "La cerere";
 
   const numericPrice = parseFloat((rawPret || rawMaxB || rawMinB).replace(/[^\d.]/g, ""));
-  const realZoneStr = state.zoneList.join(", ");
+  const realZoneStr = (state.zona || "").trim() || state.zoneList.join(", ");
   const zoneStr = realZoneStr || "Nespecificat";
   const roomsStr = state.selectedRooms.join(", ");
   const bathsStr = state.selectedBaths.join(", ");
@@ -2651,6 +2877,18 @@ export function buildLeadPayloadFromCriteria(params: {
 
   const titleZoneSuffix = realZoneStr ? ` - ${realZoneStr}` : "";
 
+  const anulConstructiei = state.anulConstructiei.trim();
+  const anulUltimeiRenovari = state.anulUltimeiRenovari.trim();
+  const suprafataUtilaVal = state.suprafataUtila.trim();
+  const suprafataConstruitaVal = state.suprafataConstruita.trim();
+  const sectorVal = state.sector.trim();
+  const stradaVal = state.strada.trim();
+  const numarVal = state.numar.trim();
+  const blocVal = state.bloc.trim();
+  const scaraVal = state.scara.trim();
+  const adresaEtajVal = state.adresaEtaj.trim();
+  const apartamentVal = state.apartament.trim();
+
   let automatedPropertyTitle = "";
   if (isProperty && !state.propertyTitle.trim()) {
     const cachedRule = automationSettingsService.getCachedTitleRule();
@@ -2659,8 +2897,8 @@ export function buildLeadPayloadFromCriteria(params: {
         transactionType,
         categoria: canonicalCategory,
         camere: roomsStr,
-        suprafataUtila: state.suprafataUtilaMin.trim() || state.suprafataUtilaMax.trim(),
-        suprafataConstruita: state.suprafataConstruitaMin.trim() || state.suprafataConstruitaMax.trim(),
+        suprafataUtila: suprafataUtilaVal,
+        suprafataConstruita: suprafataConstruitaVal,
         etaj: floorStr,
         etajeTotal: state.totalFloors.trim(),
         zona: realZoneStr,
@@ -2682,15 +2920,15 @@ export function buildLeadPayloadFromCriteria(params: {
         `${categoryDisplay}${roomsStr ? ` ${roomsStr}` : ""} de ${transactionType === "Vânzare" ? "vânzare" : "închiriat"}${titleZoneSuffix}`
       : `${roleLabel}: ${categoryDisplay} ${transactionType === "Vânzare" ? "Cumpărare" : "Închiriere"}${titleZoneSuffix}`;
 
-  const anMin = state.anConstructieMin.trim();
-  const anMax = state.anConstructieMax.trim();
-  const utilaMin = state.suprafataUtilaMin.trim();
-  const utilaMax = state.suprafataUtilaMax.trim();
-  const constrMin = state.suprafataConstruitaMin.trim();
-  const constrMax = state.suprafataConstruitaMax.trim();
+  const anMin = isProperty ? "" : state.anConstructieMin.trim();
+  const anMax = isProperty ? "" : state.anConstructieMax.trim();
+  const utilaMin = isProperty ? "" : state.suprafataUtilaMin.trim();
+  const utilaMax = isProperty ? "" : state.suprafataUtilaMax.trim();
+  const constrMin = isProperty ? "" : state.suprafataConstruitaMin.trim();
+  const constrMax = isProperty ? "" : state.suprafataConstruitaMax.trim();
 
-  const anConstructieValue = formatRange(anMin, anMax);
-  const parsedUsefulArea = parseFloat(utilaMin || utilaMax);
+  const anConstructieValue = isProperty ? anulConstructiei : formatRange(anMin, anMax);
+  const parsedUsefulArea = parseFloat(isProperty ? suprafataUtilaVal : utilaMin || utilaMax);
 
   const blocSpatiiStr = state.blocSpatiiList.join(", ") || state.blocSpatii.trim();
   const blocDotariStr = state.blocDotariList.join(", ") || state.blocDotari.trim();
@@ -2702,22 +2940,16 @@ export function buildLeadPayloadFromCriteria(params: {
         .join(" ")
     : "";
 
-  const noteParts: string[] = [];
-  if (state.compartimentare) noteParts.push(`Compartimentare: ${state.compartimentare}`);
-  if (roomsStr) noteParts.push(`Camere: ${roomsStr}`);
-  if (bathsStr) noteParts.push(`Băi: ${bathsStr}`);
-  if (floorStr) noteParts.push(`Etaj: ${floorStr}`);
-  if (state.totalFloors.trim()) noteParts.push(`Etaje bloc: ${state.totalFloors.trim()}`);
-  if (state.mobilare) noteParts.push(`Mobilare: ${state.mobilare}`);
-  if (state.utilare) noteParts.push(`Utilare: ${state.utilare}`);
-  if (parcareSummary) noteParts.push(`Parcare: ${parcareSummary}`);
-  if (anConstructieValue) noteParts.push(`An construcție: ${anConstructieValue}`);
-  const utilaRange = formatRange(utilaMin, utilaMax, " mp");
-  if (utilaRange) noteParts.push(`Suprafață utilă: ${utilaRange}`);
-  const constrRange = formatRange(constrMin, constrMax, " mp");
-  if (constrRange) noteParts.push(`Suprafață construită: ${constrRange}`);
-  if (state.lift) noteParts.push(`Lift: ${state.lift}`);
-  if (state.rampeDizabilitati) noteParts.push(`Rampe persoane dizabilități: ${state.rampeDizabilitati}`);
+  const utilaDisplay = isProperty
+    ? suprafataUtilaVal
+      ? `${suprafataUtilaVal} mp`
+      : ""
+    : formatRange(utilaMin, utilaMax, " mp");
+  const constrDisplay = isProperty
+    ? suprafataConstruitaVal
+      ? `${suprafataConstruitaVal} mp`
+      : ""
+    : formatRange(constrMin, constrMax, " mp");
 
   const criteriiFormular = {
     buildingType: state.buildingType,
@@ -2748,11 +2980,23 @@ export function buildLeadPayloadFromCriteria(params: {
     tipParcare: state.tipParcare,
     numarLocuriParcare: state.numarLocuriParcare,
     zoneList: [...state.zoneList],
+    zona: realZoneStr,
+    sector: sectorVal,
+    strada: stradaVal,
+    numar: numarVal,
+    bloc: blocVal,
+    scara: scaraVal,
+    adresaEtaj: adresaEtajVal,
+    apartament: apartamentVal,
     propertyTitle: state.propertyTitle.trim(),
     requirements: state.requirements.trim(),
     notes: state.notes.trim(),
+    anulConstructiei,
+    anulUltimeiRenovari,
     anConstructieMin: anMin,
     anConstructieMax: anMax,
+    suprafataUtila: suprafataUtilaVal,
+    suprafataConstruita: suprafataConstruitaVal,
     suprafataUtilaMin: utilaMin,
     suprafataUtilaMax: utilaMax,
     suprafataConstruitaMin: constrMin,
@@ -2881,20 +3125,31 @@ export function buildLeadPayloadFromCriteria(params: {
       "Tip parcare": state.tipParcare || "",
       "Locuri parcare": state.numarLocuriParcare || "",
       "Număr locuri parcare": state.numarLocuriParcare || "",
-      "Țară": "România",
       "Oraș": state.propertyCity || "",
-      "Zone preferate": realZoneStr || "",
+      "Sector": sectorVal || "",
       "Zonă": realZoneStr || "",
-      "Anul construcției minim": anMin || "",
-      "Anul construcției maxim": anMax || "",
-      "Anul construcției": anConstructieValue || "",
-      "An construcție": anConstructieValue || "",
-      "Suprafață utilă minimă (mp)": utilaMin ? `${utilaMin} mp` : "",
-      "Suprafață utilă maximă (mp)": utilaMax ? `${utilaMax} mp` : "",
-      "Suprafață utilă": utilaRange || "",
-      "Suprafață construită minimă (mp)": constrMin ? `${constrMin} mp` : "",
-      "Suprafață construită maximă (mp)": constrMax ? `${constrMax} mp` : "",
-      "Suprafață construită": constrRange || "",
+      ...(isProperty
+        ? {
+            "Anul construcției": anulConstructiei || "",
+            "Anul ultimei renovări": anulUltimeiRenovari || "",
+            "An construcție": anulConstructiei || "",
+            "Suprafață utilă": utilaDisplay || "",
+            "Suprafață construită": constrDisplay || "",
+          }
+        : {
+            "Țară": "România",
+            "Zone preferate": realZoneStr || "",
+            "Anul construcției minim": anMin || "",
+            "Anul construcției maxim": anMax || "",
+            "Anul construcției": anConstructieValue || "",
+            "An construcție": anConstructieValue || "",
+            "Suprafață utilă minimă (mp)": utilaMin ? `${utilaMin} mp` : "",
+            "Suprafață utilă maximă (mp)": utilaMax ? `${utilaMax} mp` : "",
+            "Suprafață utilă": utilaDisplay || "",
+            "Suprafață construită minimă (mp)": constrMin ? `${constrMin} mp` : "",
+            "Suprafață construită maximă (mp)": constrMax ? `${constrMax} mp` : "",
+            "Suprafață construită": constrDisplay || "",
+          }),
     },
     bloc: {
       "Lift": state.lift || "",
@@ -2928,7 +3183,15 @@ export function buildLeadPayloadFromCriteria(params: {
     url: "",
     title,
     zone: zoneStr,
+    zona: realZoneStr,
     zoneList: [...state.zoneList],
+    ...(sectorVal ? { sector: sectorVal } : {}),
+    ...(stradaVal ? { strada: stradaVal } : {}),
+    ...(numarVal ? { numar: numarVal } : {}),
+    ...(blocVal ? { bloc: blocVal } : {}),
+    ...(scaraVal ? { scara: scaraVal } : {}),
+    ...(adresaEtajVal ? { adresaEtaj: adresaEtajVal } : {}),
+    ...(apartamentVal ? { apartament: apartamentVal } : {}),
     price: displayBudget,
     ...(Number.isFinite(numericPrice) && numericPrice > 0 ? { priceNumeric: numericPrice } : {}),
     ownerName:
@@ -2989,9 +3252,13 @@ export function buildLeadPayloadFromCriteria(params: {
     ...(parcareSummary ? { parcare: parcareSummary } : {}),
     ...(state.tipParcare ? { tipParcare: state.tipParcare } : {}),
     ...(state.numarLocuriParcare ? { numarLocuriParcare: state.numarLocuriParcare } : {}),
+    ...(anulConstructiei ? { anulConstructiei } : {}),
+    ...(anulUltimeiRenovari ? { anulUltimeiRenovari } : {}),
     ...(anMin ? { anConstructieMin: anMin } : {}),
     ...(anMax ? { anConstructieMax: anMax } : {}),
     ...(anConstructieValue ? { constructionYear: anConstructieValue } : {}),
+    ...(suprafataUtilaVal ? { suprafataUtila: suprafataUtilaVal } : {}),
+    ...(suprafataConstruitaVal ? { suprafataConstruita: suprafataConstruitaVal } : {}),
     ...(utilaMin ? { suprafataUtilaMin: utilaMin } : {}),
     ...(utilaMax ? { suprafataUtilaMax: utilaMax } : {}),
     ...(constrMin ? { suprafataConstruitaMin: constrMin } : {}),
@@ -3001,7 +3268,7 @@ export function buildLeadPayloadFromCriteria(params: {
     ...(state.lift ? { lift: state.lift } : {}),
     ...(state.rampeDizabilitati ? { rampeDizabilitati: state.rampeDizabilitati } : {}),
     criteriiFormular,
-    notes: state.notes.trim() || (isProperty && noteParts.length > 0 ? `Detalii proprietate: ${noteParts.join(" | ")}` : ""),
+    notes: state.notes.trim(),
     extractedData: {
       originalTitle: title,
       originalDescription: state.requirements.trim(),
@@ -3012,12 +3279,19 @@ export function buildLeadPayloadFromCriteria(params: {
           localizare: {
             tara: "România",
             ...(state.propertyCity ? { oras: state.propertyCity } : {}),
+            ...(sectorVal ? { sector: sectorVal } : {}),
+            ...(stradaVal ? { strada: stradaVal } : {}),
+            ...(numarVal ? { numar: numarVal } : {}),
+            ...(blocVal ? { bloc: blocVal } : {}),
+            ...(scaraVal ? { scara: scaraVal } : {}),
+            ...(adresaEtajVal ? { etaj: adresaEtajVal } : {}),
+            ...(apartamentVal ? { apartament: apartamentVal } : {}),
             zona: [...state.zoneList],
           },
         },
         descriere: {
           titlu: title,
-          continut: state.requirements.trim() || noteParts.join(" | "),
+          continut: state.requirements.trim(),
         },
         caracteristici: {
           detalii: {
@@ -3027,13 +3301,15 @@ export function buildLeadPayloadFromCriteria(params: {
             ...(state.totalFloors.trim() ? { totalEtaje: state.totalFloors.trim() } : {}),
             ...(state.compartimentare ? { compartimentare: state.compartimentare } : {}),
             ...(anConstructieValue ? { anConstructie: anConstructieValue } : {}),
+            ...(anulUltimeiRenovari ? { anRenovare: anulUltimeiRenovari } : {}),
           },
           suprafete: {
-            utila: formatRange(utilaMin, utilaMax),
-            construita: formatRange(constrMin, constrMax),
+            utila: isProperty ? suprafataUtilaVal : formatRange(utilaMin, utilaMax),
+            construita: isProperty ? suprafataConstruitaVal : formatRange(constrMin, constrMax),
           },
           alteDetalii: {
             ...(anConstructieValue ? { anConstructie: anConstructieValue } : {}),
+            ...(anulUltimeiRenovari ? { anRenovare: anulUltimeiRenovari } : {}),
             ...(state.lift ? { lift: state.lift } : {}),
             ...(state.rampeDizabilitati ? { rampeDizabilitati: state.rampeDizabilitati } : {}),
           },

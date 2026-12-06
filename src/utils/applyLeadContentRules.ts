@@ -21,120 +21,174 @@ function buildLocalFallbackDescription(params: {
   zone: string;
   price: string;
   specs: any;
+  dotari?: any;
+  utilitati?: any;
+  originalTitle?: string;
+  originalDescription?: string;
   propertyId?: string;
 }): string {
-  const { title, category, transactionType, zone, price, specs, propertyId } = params;
-  const idStr = propertyId ? propertyId.trim() : "";
-  const isCommercial = /birou|comercial|industrial|hala|depozit/i.test(category || "");
-  const isRent = transactionType === "Închiriere";
-  const transLabel = isRent ? "ÎNCHIRIERE" : "VÂNZARE";
-  const suprafata = specs?.suprafete?.utila || "";
-  const camere = specs?.detalii?.camere || "";
-  const bai = specs?.detalii?.bai || "1";
-  const etaj = specs?.detalii?.etaj || "-";
-  const compartimentare = specs?.detalii?.compartimentare || "decomandat";
+  const {
+    category,
+    zone,
+    specs,
+    dotari,
+    utilitati,
+    originalTitle = "",
+    originalDescription = "",
+  } = params;
+  const catRaw = String(category || "Apartament").trim();
+  const z = String(zone || "").trim();
+  const camereRaw = String(specs?.detalii?.camere || "").trim();
+  const suprafataRaw = String(specs?.suprafete?.utila || "").replace(/\s*mp$/i, "").trim();
+  const etajRaw = String(specs?.detalii?.etaj || "").trim();
+  const totalEtajeRaw = String(specs?.detalii?.totalEtaje || specs?.alteDetalii?.nrEtaje || "").trim();
+  const compartimentareRaw = String(specs?.detalii?.compartimentare || "").trim();
+  const anConstructieRaw = String(specs?.detalii?.anConstructie || specs?.alteDetalii?.anConstructie || "").trim();
+  const anRenovareRaw = String(specs?.detalii?.anRenovare || specs?.alteDetalii?.anRenovare || "").trim();
+  const rawSource = `${originalTitle}\n${originalDescription}`;
+  const normSource = rawSource
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
 
-  if (isCommercial) {
-    return `📌 ID Proprietate: ${idStr}
-🏢 ${title}
+  const isGarsoniera =
+    /garsonier|studio/i.test(catRaw) ||
+    camereRaw === "1" ||
+    /^1\s*camer/i.test(camereRaw) ||
+    /\bgarsonier[aă]\b/i.test(rawSource);
+  const isCommercial = /birou|comercial|industrial|hala|depozit/i.test(catRaw);
+  const isCasa = /cas[aă]|vil[aă]/i.test(catRaw);
 
-Spațiu pregătit pentru activitate, situat în ${zone || "București"}, cu acces rapid, expunere bună și configurare eficientă pentru multiple tipuri de business.
+  const roomsNumMatch = camereRaw.match(/\d+/);
+  const subjectLabel = isCommercial
+    ? catRaw
+    : isCasa
+      ? `Casă${roomsNumMatch ? ` ${roomsNumMatch[0]} camere` : ""}`
+      : isGarsoniera
+        ? "Garsonieră"
+        : `Apartament${roomsNumMatch ? ` ${roomsNumMatch[0]} camere` : ""}`;
 
-Potrivit pentru retail, showroom, office, clinică, beauty, servicii sau activități comerciale mixte.
+  const nounPronoun = isCommercial
+    ? "Spațiul"
+    : isCasa
+      ? "Casa"
+      : isGarsoniera
+        ? "Garsoniera"
+        : "Apartamentul";
+  const situatWord = isCasa || isGarsoniera ? "situată" : "situat";
 
-━━━━━━━━━━━━━━━━━━
+  const s1Parts: string[] = [];
+  const headChunks: string[] = [subjectLabel];
+  if (compartimentareRaw && compartimentareRaw !== "-") {
+    headChunks.push(compartimentareRaw.toLowerCase());
+  }
+  if (suprafataRaw && suprafataRaw !== "-") {
+    headChunks.push(`cu o suprafață utilă de ${suprafataRaw} mp`);
+  }
+  s1Parts.push(headChunks.join(" "));
 
-⭐ PUNCTE CHEIE
-
-- ${suprafata ? `${suprafata} mp utili` : "suprafață eficientă"}
-- ${compartimentare}
-- vizibilitate comercială foarte bună
-- acces facil pentru clienți și aprovizionare
-- disponibil imediat
-
-━━━━━━━━━━━━━━━━━━
-
-🛠️ SPAȚIUL
-
-- ${camere || "1"} încăperi
-- ${bai} băi
-- etaj ${etaj}
-
-━━━━━━━━━━━━━━━━━━
-
-📍 LOCAȚIE & ACCES
-
-Situat în ${zone || "București"}, cu acces rapid către:
-
-- transport public
-- zone office & comerciale
-- artere principale
-
-━━━━━━━━━━━━━━━━━━
-
-💼 CONDIȚII ${transLabel}
-
-- ${isRent ? `chirie: ${price || "N/A"}` : `preț: ${price || "N/A"}`}
-${isRent ? "- garanție: 1 lună\n" : ""}- disponibilitate: imediată
-
-━━━━━━━━━━━━━━━━━━
-
-🤝 SUPORT ${transLabel}
-
-- consultanță dedicată din partea agenției brokr
-- suport negociere și contractare
-- analiză compatibilitate activitate
-- posibilitate de vizionare rapidă și flexibilă
-
-📞 Pentru vizionare sau detalii suplimentare, contactează-ne telefonic.`;
+  if (etajRaw && etajRaw !== "-") {
+    const etajLower = etajRaw.toLowerCase();
+    const etajPhrase =
+      etajLower === "parter" || etajLower === "demisol" || etajLower === "mansardă" || etajLower === "mansarda"
+        ? `la ${etajLower}`
+        : `la etajul ${etajRaw}${totalEtajeRaw && totalEtajeRaw !== "-" ? `/${totalEtajeRaw}` : ""}`;
+    s1Parts.push(etajPhrase);
+  }
+  if (z && z.toLowerCase() !== "nespecificat" && z.toLowerCase() !== "bucurești") {
+    s1Parts.push(`${situatWord} în zona ${z}`);
+  } else if (z) {
+    s1Parts.push(`${situatWord} în ${z}`);
+  }
+  const metroMatch = rawSource.match(
+    /la\s+(?:aprox\.?\s*|circa\s*)?\d+\s*(?:m|metri|min(?:ute)?)\s*(?:de\s+(?:mers(?:\s+pe\s+jos)?\s+)?)?(?:de\s+|față\s+de\s+|fata\s+de\s+)?(?:sta[țt]ia\s+de\s+)?metrou(?:\s+[A-Z0-9][A-Za-zĂÂÎȘȚăâîșț0-9\-]*(?:\s+[A-Z][A-Za-zĂÂÎȘȚăâîșț0-9\-]*){0,3})?/i
+  );
+  if (metroMatch) {
+    s1Parts.push(metroMatch[0].replace(/\s+/g, " ").trim());
   }
 
-  return `📌 ID ${idStr}
-🏡 ${title}
+  const sentences: string[] = [`${s1Parts.join(", ")}.`];
 
-${suprafata ? `${suprafata} mp utili, ` : ""}proprietate situată în zona ${zone || "București"}, disponibilă imediat.
-Spațiul este luminos, bine compartimentat și oferă acces facil către toate punctele de interes din oraș.
+  const s2Clauses: string[] = [];
+  const mobilatVal = Array.isArray(dotari?.mobilat)
+    ? dotari.mobilat[0]
+    : typeof dotari?.mobilat === "string"
+      ? dotari.mobilat
+      : "";
+  const utilareVal = String(dotari?.utilare || "").trim();
+  const isMobilatComplet =
+    /complet|lux|modern/i.test(mobilatVal) ||
+    /\bmobilat[aă]?\s*(si|și)\s*utilat[aă]?\s*complet/i.test(rawSource);
+  const isUtilatComplet =
+    /complet/i.test(utilareVal) ||
+    /\bmobilat[aă]?\s*(si|și)\s*utilat[aă]?\s*complet/i.test(rawSource);
+  const isNemobilat = /nemobilat|f[aă]r[aă]/i.test(mobilatVal);
 
-━━━━━━━━━━━━━━━━━━
+  if (isMobilatComplet && isUtilatComplet) {
+    s2Clauses.push(
+      isCasa || isGarsoniera ? "este mobilată și utilată complet" : "este mobilat și utilat complet"
+    );
+  } else if (isMobilatComplet) {
+    s2Clauses.push(isCasa || isGarsoniera ? "este mobilată complet" : "este mobilat complet");
+  } else if (/par[țt]ial/i.test(mobilatVal)) {
+    s2Clauses.push(isCasa || isGarsoniera ? "este mobilată parțial" : "este mobilat parțial");
+  } else if (isNemobilat) {
+    s2Clauses.push(isCasa || isGarsoniera ? "se predă nemobilată" : "se predă nemobilat");
+  }
 
-⭐ AVANTAJE PRINCIPALE
+  const locuriParcare = String(dotari?.numarLocuriParcare || "").trim();
+  const tipParcare = String(dotari?.tipParcare || "").trim();
+  const hasNegativeParking = /f[aă]r[aă]|nu\b/i.test(locuriParcare) || /f[aă]r[aă]|nu\b/i.test(tipParcare);
+  if (!hasNegativeParking && (locuriParcare || tipParcare)) {
+    const parkText = [
+      locuriParcare || "loc de parcare",
+      tipParcare && !/inclus/i.test(tipParcare) ? `(${tipParcare.toLowerCase()})` : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+    s2Clauses.push(`are inclus ${parkText}`);
+  } else if (!hasNegativeParking && /\bloc\s+de\s+parcare\b/i.test(normSource)) {
+    s2Clauses.push("dispune de loc de parcare");
+  }
 
--${compartimentare}
--poziționare excelentă în zona ${zone || "București"}
--lumină naturală generoasă și compartimentare eficientă
--acces rapid la mijloacele de transport în comun
+  if (s2Clauses.length > 0) {
+    sentences.push(`${nounPronoun} ${s2Clauses.join(" și ")}.`);
+  }
 
-━━━━━━━━━━━━━━━━━━
+  const highlights: string[] = [];
+  if (anConstructieRaw && /^\d{4}$/.test(anConstructieRaw)) {
+    highlights.push(`imobil construit în ${anConstructieRaw}`);
+  }
+  if (anRenovareRaw && /^\d{4}$/.test(anRenovareRaw)) {
+    highlights.push(`renovat în ${anRenovareRaw}`);
+  }
+  const incalzireArr = Array.isArray(utilitati?.sistemIncalzire)
+    ? utilitati.sistemIncalzire
+    : utilitati?.sistemIncalzire
+      ? [utilitati.sistemIncalzire]
+      : [];
+  if (/central[aă]\s*proprie/i.test(incalzireArr.join(" ")) || /\bcentral[aă]\s*proprie\b/i.test(normSource)) {
+    highlights.push("centrală proprie");
+  }
+  if (/\bincalzire\s+in\s+pardoseala\b/i.test(normSource)) {
+    highlights.push("încălzire în pardoseală");
+  }
+  if (/\baer\s+conditionat\b|\bac\b/i.test(normSource)) {
+    highlights.push("aer condiționat");
+  }
+  if (/\bteras[aă]\b/i.test(normSource)) {
+    highlights.push("terasă");
+  } else if (/\bbalcon\b/i.test(normSource) || Number(specs?.detalii?.balcoane) > 0) {
+    highlights.push("balcon");
+  }
+  if (/\bprima\s+inchiriere\b/i.test(normSource)) {
+    highlights.push("prima închiriere");
+  }
+  if (highlights.length > 0) {
+    sentences.push(`Printre dotări și beneficii se numără: ${highlights.join(", ")}.`);
+  }
 
-🛋️ DOTĂRI
-
--centrală proprie
--finisaje moderne și spații optime de depozitare
-
-━━━━━━━━━━━━━━━━━━
-
-📍 LOCAȚIE
-
-Acces rapid către:
--stații de transport în comun
--magazine, supermarketuri și servicii de proximitate
--parcuri și spații verzi în zonă
-
-━━━━━━━━━━━━━━━━━━
-
-💰 ${transLabel}
-
-${isRent ? `${price || "N/A"}\n1 lună garanție\nComision 50% + TVA\nDisponibil imediat` : `${price || "N/A"}\nDisponibil imediat`}
-
-━━━━━━━━━━━━━━━━━━
-
-🤝 SUPORT ${transLabel}
-
--consultanță dedicată din partea agenției brokr
--asistență completă în întocmirea contractului și înregistrarea ANAF
--posibilitate de vizionare rapidă și flexibilă
-
-📞 Pentru vizionare sau detalii suplimentare, contactează-ne telefonic.`;
+  return sentences.join(" ");
 }
 
 function syncTitleInsideDescription(description: string, title: string): string {
@@ -177,7 +231,6 @@ export async function applyLeadTitleAndDescriptionRules(params: {
   const sourceDescription = String(
     extracted?.crawledOriginalDescription ||
       extracted?.originalDescription ||
-      lead.notes ||
       crmData?.descriere?.continut ||
       ""
   ).trim();
@@ -267,6 +320,13 @@ export async function applyLeadTitleAndDescriptionRules(params: {
     }) ||
     sourceTitle;
 
+  const dotari = crmData?.dotari || {
+    mobilat: lead.mobilare ? [lead.mobilare] : [],
+    utilare: lead.utilare || "",
+    tipParcare: lead.tipParcare || "",
+    numarLocuriParcare: lead.numarLocuriParcare || "",
+  };
+
   let formattedTitle = standardFallbackTitle;
   let formattedDescription = buildLocalFallbackDescription({
     title: formattedTitle,
@@ -275,6 +335,10 @@ export async function applyLeadTitleAndDescriptionRules(params: {
     zone: displayZone || oras,
     price,
     specs,
+    dotari,
+    utilitati,
+    originalTitle: sourceTitle,
+    originalDescription: sourceDescription,
     propertyId: propertyId || lead.propertyId || "",
   });
 
@@ -289,6 +353,8 @@ export async function applyLeadTitleAndDescriptionRules(params: {
         zone: displayZone,
         price,
         specs,
+        dotari,
+        utilitati,
         originalTitle: sourceTitle,
         originalDescription: sourceDescription,
         propertyId: propertyId || lead.propertyId || "",
