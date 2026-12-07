@@ -251,18 +251,42 @@ export async function safeHttp2Get(
     }>((resolve, reject) => {
       let settled = false;
       const client = http2.connect(parsed.origin);
+      let req: ReturnType<typeof client.request> | null = null;
+      let hardTimer: ReturnType<typeof setTimeout> | null = null;
+
+      const clearHardTimer = () => {
+        if (hardTimer) {
+          clearTimeout(hardTimer);
+          hardTimer = null;
+        }
+      };
+
       const finishErr = (err: any) => {
         if (settled) return;
         settled = true;
+        clearHardTimer();
         try {
-          client.close();
+          req?.close(http2.constants.NGHTTP2_CANCEL);
+        } catch {}
+        try {
+          client.destroy();
         } catch {}
         reject(err);
       };
 
-      client.on("error", finishErr);
+      hardTimer = setTimeout(() => {
+        finishErr(new Error(`HTTP/2 request timeout after ${timeoutMs}ms`));
+      }, timeoutMs);
+      if (typeof hardTimer.unref === "function") {
+        hardTimer.unref();
+      }
 
-      const req = client.request(reqHeaders);
+      client.on("error", finishErr);
+      client.setTimeout(timeoutMs, () => {
+        finishErr(new Error(`HTTP/2 session timeout after ${timeoutMs}ms`));
+      });
+
+      req = client.request(reqHeaders);
       const chunks: Buffer[] = [];
       let totalBytes = 0;
       let status = 0;
@@ -283,9 +307,6 @@ export async function safeHttp2Get(
         const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
         totalBytes += buf.length;
         if (totalBytes > maxBytes) {
-          try {
-            req.close(http2.constants.NGHTTP2_CANCEL);
-          } catch {}
           finishErr(new Error("maxContentLength exceeded"));
           return;
         }
@@ -295,6 +316,7 @@ export async function safeHttp2Get(
       req.on("end", () => {
         if (settled) return;
         settled = true;
+        clearHardTimer();
         try {
           client.close();
         } catch {}
@@ -312,9 +334,6 @@ export async function safeHttp2Get(
 
       req.on("error", finishErr);
       req.setTimeout(timeoutMs, () => {
-        try {
-          req.close(http2.constants.NGHTTP2_CANCEL);
-        } catch {}
         finishErr(new Error(`HTTP/2 request timeout after ${timeoutMs}ms`));
       });
       req.end();

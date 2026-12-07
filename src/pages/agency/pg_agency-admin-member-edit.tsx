@@ -13,11 +13,14 @@ import {
   X,
   AlertTriangle,
 } from "lucide-react";
+import { updateProfile } from "firebase/auth";
+import { collection, doc, getDoc, getDocs, setDoc } from "firebase/firestore";
 import { CmpAgencyAdminLayout } from "../../ui/agency/cmp_agency-admin-layout";
 import { MolDetailHeaderBar } from "../../ui/molecules/common/mol_detail-header-bar";
 import { useTenantContext } from "../../core/tenancy/ctx_tenant";
-import { auth } from "../../lib/firebase";
+import { auth, db } from "../../lib/firebase";
 import { clientDataHub } from "../../core/crm/svc_client-data-hub";
+import { emitCrmCollectionUpdated } from "../../core/crm/svc_crm-client";
 import type { TenantMembershipStatus, UserRole } from "../../core/tenancy/typ_tenant-context";
 import {
   STATUS_DISPLAY_LABELS,
@@ -78,7 +81,7 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
   const location = useLocation();
   const stateMember = (location.state as { member?: EditableMemberRecord } | null)?.member || null;
 
-  const { tenantContext, refreshTenant } = useTenantContext();
+  const { tenantContext, previewSession } = useTenantContext();
 
   const [member, setMember] = useState<EditableMemberRecord | null>(stateMember);
   const [isLoading, setIsLoading] = useState<boolean>(!stateMember);
@@ -100,6 +103,13 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
   const [startDate, setStartDate] = useState<string>("");
   const [endDate, setEndDate] = useState<string>("");
 
+  const normalizeDateInput = (raw?: string | null): string => {
+    const trimmed = String(raw || "").trim();
+    if (!trimmed) return "";
+    const isoPrefix = /^(\d{4}-\d{2}-\d{2})/.exec(trimmed);
+    return isoPrefix ? isoPrefix[1] : trimmed;
+  };
+
   const hydrateFormFromMember = useCallback((rec: EditableMemberRecord) => {
     const split = splitMemberFullName(rec.name || "");
     const resolvedFirst = (rec.firstName ?? "").trim() || split.firstName;
@@ -113,8 +123,8 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
     setEmail((rec.email || "").trim());
     setRole(normalizeUserRole(rec.role));
     setStatus(rec.status || "active");
-    setStartDate((rec.startDate || "").trim());
-    setEndDate((rec.endDate || "").trim());
+    setStartDate(normalizeDateInput(rec.startDate));
+    setEndDate(normalizeDateInput(rec.endDate));
   }, []);
 
   useEffect(() => {
@@ -144,6 +154,7 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
         const headers = await buildTenantAuthHeaders();
         const res = await fetch(`/api/tenant/members/${encodeURIComponent(memberId)}`, {
           headers,
+          cache: "no-store",
         });
         let json: any = null;
         try {
@@ -156,8 +167,8 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
         }
         if (cancelled) return;
         const fetched: EditableMemberRecord = json.data;
-        setMember(fetched);
         if (!hasUserEditedRef.current) {
+          setMember(fetched);
           hydrateFormFromMember(fetched);
         }
       } catch (err: any) {
@@ -222,8 +233,8 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
     const cleanLast = lastName.trim();
     const cleanEmail = email.trim().toLowerCase();
     const cleanPhone = phone.trim();
-    const cleanStart = startDate.trim();
-    const cleanEnd = endDate.trim();
+    const cleanStart = normalizeDateInput(startDate);
+    const cleanEnd = normalizeDateInput(endDate);
 
     if (!cleanFirst) {
       setSaveError("Prenumele este obligatoriu.");
@@ -249,52 +260,295 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
     setIsSaving(true);
     setSaveError(null);
 
-    try {
-      const headers = await buildTenantAuthHeaders();
-      const targetKey = member.userId || memberId || member.email;
-      const res = await fetch(`/api/tenant/members/${encodeURIComponent(targetKey)}`, {
-        method: "PUT",
-        headers,
-        body: JSON.stringify({
+    const effectiveRole = normalizeUserRole(isSelf ? (tenantContext?.role || member.role) : role);
+    const effectiveStatus: TenantMembershipStatus = isSelf
+      ? "active"
+      : isMemberEndDateExpired(cleanEnd) && status !== "revoked"
+        ? "suspended"
+        : status;
+    const fullName = [cleanFirst, cleanLast].filter(Boolean).join(" ") || cleanEmail.split("@")[0];
+    const nowIso = new Date().toISOString();
+
+    const syncStaffDirectlyInFirestore = async (
+      tenantId: string,
+      savedRec: EditableMemberRecord,
+      previousEmailLower: string
+    ) => {
+      try {
+        const staffSnap = await getDocs(collection(db, "tenants", tenantId, "staff"));
+        const roleLabel = ROLE_DISPLAY_LABELS[normalizeUserRole(savedRec.role)] || "Agent";
+        const staffStatus =
+          savedRec.status === "active" || savedRec.status === "invited" ? "Activ" : "Inactiv";
+        const updates: Promise<void>[] = [];
+        staffSnap.forEach((docSnap) => {
+          const data = docSnap.data() as Record<string, any>;
+          const dEmail = String(data?.email || "").toLowerCase().trim();
+          const dUid = String(data?.userId || "").trim();
+          if (
+            (dUid && (dUid === savedRec.userId || dUid === member.userId)) ||
+            (dEmail && (dEmail === previousEmailLower || dEmail === savedRec.email.toLowerCase()))
+          ) {
+            updates.push(
+              setDoc(
+                doc(db, "tenants", tenantId, "staff", docSnap.id),
+                {
+                  tenantId,
+                  userId: savedRec.userId,
+                  name: savedRec.name,
+                  firstName: savedRec.firstName || "",
+                  lastName: savedRec.lastName || "",
+                  phone: savedRec.phone || "",
+                  email: savedRec.email,
+                  role: roleLabel,
+                  status: staffStatus,
+                  startDate: savedRec.startDate || "",
+                  endDate: savedRec.endDate || "",
+                  updatedAt: savedRec.updatedAt || nowIso,
+                },
+                { merge: true }
+              ).catch(() => {})
+            );
+          }
+        });
+        if (updates.length > 0) {
+          await Promise.all(updates);
+        }
+      } catch {
+        // Non-fatal: canonical membership doc is already saved
+      }
+    };
+
+    const persistDirectlyToFirestore = async (): Promise<EditableMemberRecord> => {
+      const tenantId = tenantContext?.tenantId;
+      if (!tenantId || previewSession || !auth.currentUser) {
+        throw new Error("Nu s-au putut salva modificările membrului.");
+      }
+
+      const previousEmailLower = (member.email || "").toLowerCase().trim();
+      const canonicalUid = isSelf
+        ? auth.currentUser.uid
+        : member.userId || memberId || member.email;
+
+      if (!isSelf && member.isPendingInvite) {
+        const inviteRef = doc(db, "tenants", tenantId, "invites", cleanEmail);
+        const storedInviteStatus: TenantMembershipStatus =
+          effectiveStatus === "suspended" || effectiveStatus === "revoked"
+            ? effectiveStatus
+            : "active";
+        await setDoc(
+          inviteRef,
+          {
+            id: cleanEmail,
+            tenantId,
+            userId: cleanEmail,
+            email: cleanEmail,
+            name: fullName,
+            firstName: cleanFirst,
+            lastName: cleanLast,
+            phone: cleanPhone,
+            startDate: cleanStart,
+            endDate: cleanEnd,
+            role: effectiveRole,
+            status: storedInviteStatus,
+            updatedAt: nowIso,
+          },
+          { merge: true }
+        );
+        const directUpdated: EditableMemberRecord = {
+          ...member,
+          id: cleanEmail,
+          userId: cleanEmail,
+          email: cleanEmail,
+          name: fullName,
+          firstName: cleanFirst,
+          lastName: cleanLast,
+          phone: cleanPhone,
+          startDate: cleanStart,
+          endDate: cleanEnd,
+          role: effectiveRole,
+          status:
+            storedInviteStatus === "suspended" || storedInviteStatus === "revoked"
+              ? storedInviteStatus
+              : "invited",
+          isPendingInvite: true,
+          updatedAt: nowIso,
+        };
+        await syncStaffDirectlyInFirestore(tenantId, directUpdated, previousEmailLower);
+        return directUpdated;
+      }
+
+      const userDocRef = doc(db, "tenants", tenantId, "users", canonicalUid);
+      const existingSnap = await getDoc(userDocRef).catch(() => null);
+      const existingData = existingSnap?.exists()
+        ? (existingSnap.data() as Record<string, any>)
+        : null;
+
+      if (existingData) {
+        const mutableFields: Record<string, any> = {
+          name: fullName,
           firstName: cleanFirst,
           lastName: cleanLast,
           phone: cleanPhone,
           email: cleanEmail,
-          role: normalizeUserRole(isSelf ? member.role : role),
-          status: isSelf ? member.status : status,
           startDate: cleanStart,
           endDate: cleanEnd,
-        }),
-      });
-      let json: any = null;
-      try {
-        json = await res.json();
-      } catch {
-        json = null;
-      }
-      if (!res.ok || !json?.success) {
-        throw new Error(json?.error?.message || "Nu s-au putut salva modificările membrului.");
+          updatedAt: nowIso,
+        };
+        if (existingData.tenantId !== tenantId) {
+          mutableFields.tenantId = tenantId;
+        }
+        if (!isSelf) {
+          mutableFields.role = effectiveRole;
+          mutableFields.status = effectiveStatus;
+        }
+        await setDoc(userDocRef, mutableFields, { merge: true });
+      } else {
+        await setDoc(userDocRef, {
+          id: canonicalUid,
+          tenantId,
+          userId: canonicalUid,
+          email: cleanEmail,
+          name: fullName,
+          firstName: cleanFirst,
+          lastName: cleanLast,
+          phone: cleanPhone,
+          startDate: cleanStart,
+          endDate: cleanEnd,
+          role: effectiveRole,
+          status: effectiveStatus,
+          permissions: tenantContext?.permissions || ["*"],
+          authVersion: tenantContext?.userAuthVersion ?? 1,
+          createdAt: member.createdAt || nowIso,
+          updatedAt: nowIso,
+        });
       }
 
-      const updated: EditableMemberRecord = json.data;
+      const verifiedSnap = await getDoc(userDocRef);
+      if (!verifiedSnap.exists()) {
+        throw new Error("Salvarea în baza de date nu a putut fi confirmată.");
+      }
+
+      const directUpdated: EditableMemberRecord = {
+        ...member,
+        id: canonicalUid,
+        userId: canonicalUid,
+        email: cleanEmail,
+        name: fullName,
+        firstName: cleanFirst,
+        lastName: cleanLast,
+        phone: cleanPhone,
+        startDate: cleanStart,
+        endDate: cleanEnd,
+        role: effectiveRole,
+        status: effectiveStatus,
+        isPendingInvite: false,
+        updatedAt: nowIso,
+      };
+      await syncStaffDirectlyInFirestore(tenantId, directUpdated, previousEmailLower);
+      return directUpdated;
+    };
+
+    try {
+      const headers = await buildTenantAuthHeaders();
+      const targetKey = isSelf
+        ? currentUserId || member.userId || memberId || member.email
+        : member.userId || memberId || member.email;
+
+      let updated: EditableMemberRecord | null = null;
+      let apiError: Error | null = null;
+      let isBusinessValidationError = false;
+
+      try {
+        const res = await fetch(`/api/tenant/members/${encodeURIComponent(targetKey)}`, {
+          method: "PUT",
+          headers,
+          cache: "no-store",
+          body: JSON.stringify({
+            firstName: cleanFirst,
+            lastName: cleanLast,
+            phone: cleanPhone,
+            email: cleanEmail,
+            role: effectiveRole,
+            status: effectiveStatus,
+            startDate: cleanStart,
+            endDate: cleanEnd,
+          }),
+        });
+        let json: any = null;
+        try {
+          json = await res.json();
+        } catch {
+          json = null;
+        }
+        if (res.ok && json?.success && json?.data) {
+          updated = json.data as EditableMemberRecord;
+        } else {
+          if (res.status === 400 || res.status === 409) {
+            isBusinessValidationError = true;
+          }
+          apiError = new Error(
+            json?.error?.message || `Nu s-au putut salva modificările membrului (HTTP ${res.status}).`
+          );
+        }
+      } catch (networkErr: any) {
+        apiError = networkErr instanceof Error ? networkErr : new Error("Eroare de conexiune la salvare.");
+      }
+
+      // If the server route failed for a non-validation reason (e.g. proxy/token hiccup),
+      // persist directly through the authenticated Firebase Client SDK and verify read-back.
+      if (!updated) {
+        if (isBusinessValidationError) {
+          throw apiError || new Error("Datele introduse nu sunt valide.");
+        }
+        try {
+          updated = await persistDirectlyToFirestore();
+        } catch (directErr: any) {
+          throw new Error(
+            apiError?.message ||
+              directErr?.message ||
+              "Nu s-au putut salva modificările membrului."
+          );
+        }
+      } else if (isSelf && !previewSession && tenantContext?.tenantId && auth.currentUser?.uid) {
+        // Double-check the canonical self Firestore doc matches the saved profile
+        try {
+          const selfRef = doc(db, "tenants", tenantContext.tenantId, "users", auth.currentUser.uid);
+          const selfSnap = await getDoc(selfRef);
+          const selfData = selfSnap.exists() ? (selfSnap.data() as Record<string, any>) : null;
+          if (!selfData || selfData.name !== updated.name || selfData.firstName !== (updated.firstName || "")) {
+            await persistDirectlyToFirestore();
+          }
+        } catch {
+          // Already persisted via API
+        }
+      }
+
+      // Keep Firebase Auth displayName aligned when editing own profile
+      if (isSelf && auth.currentUser && updated.name && auth.currentUser.displayName !== updated.name) {
+        void updateProfile(auth.currentUser, { displayName: updated.name }).catch(() => {});
+      }
+
       hasUserEditedRef.current = false;
       setMember(updated);
       hydrateFormFromMember(updated);
 
-      // Immediately propagate changes across CRM UI caches & tenant context
+      // Immediately propagate changes across CRM UI caches, collections, & tenant context
       clientDataHub.invalidateCollection("users");
       clientDataHub.invalidateCollection("staff");
+      clientDataHub.invalidateCollection("personal");
+      emitCrmCollectionUpdated("users");
+      emitCrmCollectionUpdated("staff");
+      emitCrmCollectionUpdated("personal");
       if (typeof window !== "undefined") {
         window.dispatchEvent(new CustomEvent("brokr:member-updated", { detail: updated }));
       }
-      await refreshTenant();
 
       toast.success(
         updated.status === "suspended" && isMemberEndDateExpired(updated.endDate)
           ? `Modificările au fost salvate. Contul ${updated.name} a fost suspendat automat (data de încetare expirată).`
           : `Modificările pentru ${updated.name} au fost salvate și sincronizate.`
       );
-      navigate("/agency/admin/members");
+      navigate("/agency/admin/members", { state: { updatedMember: updated } });
     } catch (err: any) {
       const msg = err?.message || "Eroare la salvarea modificărilor.";
       setSaveError(msg);
@@ -348,8 +602,8 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
               <span>Anulează</span>
             </button>
             <button
-              type="submit"
-              form="agency-edit-member-form"
+              type="button"
+              onClick={() => void handleSave()}
               disabled={isSaving}
               className="h-7 px-3 rounded-md bg-[#051D35] hover:bg-[#0a2b4a] text-white text-[11px] font-semibold flex items-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer shadow-2xs"
             >
@@ -392,6 +646,12 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
           </div>
         ) : member ? (
           <form id="agency-edit-member-form" onSubmit={handleSave} noValidate className="space-y-4">
+            {loadError && (
+              <div className="flex items-center gap-2 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs">
+                <AlertCircle size={14} className="shrink-0" />
+                <span>{loadError}</span>
+              </div>
+            )}
             {saveError && (
               <div className="flex items-center gap-2 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs">
                 <AlertCircle size={14} className="shrink-0" />

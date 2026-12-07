@@ -365,6 +365,19 @@ crmRouter.get("/leads_summary", async (req: Request, res: Response) => {
       typeof req.query.status === "string" && req.query.status.trim()
         ? req.query.status.trim()
         : undefined;
+    const rawEntityKind =
+      typeof req.query.entityKind === "string" ? req.query.entityKind.trim() : "";
+    const entityKind =
+      rawEntityKind === "lead" || rawEntityKind === "property" || rawEntityKind === "cerere"
+        ? rawEntityKind
+        : undefined;
+    const rawTransactionType =
+      typeof req.query.transactionType === "string" ? req.query.transactionType.trim() : "";
+    const transactionType =
+      rawTransactionType === "Închiriere" || rawTransactionType === "Vânzare"
+        ? rawTransactionType
+        : undefined;
+    const excludeDeleted = req.query.excludeDeleted === "true";
     const rawLimit = typeof req.query.limit === "string" ? parseInt(req.query.limit, 10) : NaN;
     const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(2000, rawLimit) : undefined;
     const cursor =
@@ -378,6 +391,9 @@ crmRouter.get("/leads_summary", async (req: Request, res: Response) => {
       const all = await CrmTenantStoreService.listLeadSummaries(ctx.tenantId, {
         propertyId,
         status: statusFilter,
+        entityKind,
+        transactionType,
+        excludeDeleted,
         limit: 2000,
       });
       const startIndex = cursor
@@ -393,6 +409,9 @@ crmRouter.get("/leads_summary", async (req: Request, res: Response) => {
     const summaries = await CrmTenantStoreService.listLeadSummaries(ctx.tenantId, {
       propertyId,
       status: statusFilter,
+      entityKind,
+      transactionType,
+      excludeDeleted,
       limit,
     });
     res.json(createSuccessResponse(summaries));
@@ -616,6 +635,19 @@ crmRouter.get("/:collection", async (req: Request, res: Response) => {
       typeof req.query.status === "string" && req.query.status.trim()
         ? req.query.status.trim()
         : undefined;
+    const rawEntityKind =
+      typeof req.query.entityKind === "string" ? req.query.entityKind.trim() : "";
+    const entityKind =
+      rawEntityKind === "lead" || rawEntityKind === "property" || rawEntityKind === "cerere"
+        ? rawEntityKind
+        : undefined;
+    const rawTransactionType =
+      typeof req.query.transactionType === "string" ? req.query.transactionType.trim() : "";
+    const transactionType =
+      rawTransactionType === "Închiriere" || rawTransactionType === "Vânzare"
+        ? rawTransactionType
+        : undefined;
+    const excludeDeleted = req.query.excludeDeleted === "true";
     const rawLimit = typeof req.query.limit === "string" ? parseInt(req.query.limit, 10) : NaN;
     const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(2000, rawLimit) : undefined;
     const scopeUser =
@@ -679,6 +711,9 @@ crmRouter.get("/:collection", async (req: Request, res: Response) => {
       propertyId,
       userId: scopeUser,
       status: statusFilter,
+      entityKind,
+      transactionType,
+      excludeDeleted,
       limit: rawSearch ? 250 : limit,
     });
     const finalItems = rawSearch

@@ -5,7 +5,9 @@ import {
   Check,
   CornerDownLeft,
   Loader2,
+  Mail,
   Pencil,
+  Phone,
   Search,
   User,
   UserCheck,
@@ -25,6 +27,7 @@ import type { Lead } from "../services/leadsService";
 import { buildContactSearchHaystack } from "../utils/contactFilterUtils";
 import { normalizeRoText } from "../utils/olxFilterUtils";
 import {
+  areContactCodesEquivalent,
   areStaffCodesEquivalent,
   normalizeSequentialEntityCode,
   resolveContactDisplayCode,
@@ -36,6 +39,7 @@ export interface SelectedContactItem {
   code: string;
   name: string;
   phone?: string;
+  email?: string;
 }
 
 export interface SelectedStaffItem {
@@ -73,7 +77,18 @@ export const getContactPhone = (contact: Contact): string => {
   return (
     contact.phone?.trim() ||
     contact.companyDetails?.telefonCompanie?.trim() ||
+    contact.advancedContact?.telefon?.trim() ||
     contact.legalRepresentative?.telefon?.trim() ||
+    ""
+  );
+};
+
+export const getContactEmail = (contact: Contact): string => {
+  return (
+    contact.email?.trim() ||
+    contact.companyDetails?.emailCompanie?.trim() ||
+    contact.advancedContact?.email?.trim() ||
+    contact.legalRepresentative?.email?.trim() ||
     ""
   );
 };
@@ -133,6 +148,7 @@ export const findExistingContactByPhone = (
           code,
           name: getContactDisplayName(contact),
           phone: getContactPhone(contact),
+          email: getContactEmail(contact),
         },
       };
     }
@@ -389,6 +405,50 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
     contactType: ContactType;
   } | null>(null);
   const [isSavingCreate, setIsSavingCreate] = useState(false);
+  const [localUpdatedContacts, setLocalUpdatedContacts] = useState<Record<string, Contact>>({});
+
+  const resolvedContacts = useMemo(() => {
+    const overrideKeys = Object.keys(localUpdatedContacts);
+    if (overrideKeys.length === 0) return contacts;
+    const seenIds = new Set<string>();
+    const merged = contacts.map((contact) => {
+      if (contact.id && localUpdatedContacts[contact.id]) {
+        seenIds.add(contact.id);
+        return { ...contact, ...localUpdatedContacts[contact.id] };
+      }
+      return contact;
+    });
+    for (const id of overrideKeys) {
+      if (!seenIds.has(id)) {
+        merged.unshift(localUpdatedContacts[id]);
+      }
+    }
+    return merged;
+  }, [contacts, localUpdatedContacts]);
+
+  const findMatchingContact = (target: {
+    id?: string;
+    code?: string;
+    phone?: string;
+  }): Contact | undefined => {
+    if (target.id) {
+      const byId = resolvedContacts.find((c) => c.id === target.id);
+      if (byId) return byId;
+    }
+    if (target.code) {
+      const byCode = resolvedContacts.find(
+        (c, idx) =>
+          areContactCodesEquivalent(c.contactId, target.code) ||
+          areContactCodesEquivalent(resolveContactDisplayCode(c.contactId, idx), target.code)
+      );
+      if (byCode) return byCode;
+    }
+    const normPhone = normalizePhoneForMatch(target.phone);
+    if (normPhone.length >= 7) {
+      return resolvedContacts.find((c) => normalizePhoneForMatch(getContactPhone(c)) === normPhone);
+    }
+    return undefined;
+  };
 
   const wrapperRef = useRef<HTMLDivElement>(null);
   const localInputRef = useRef<HTMLInputElement>(null);
@@ -442,7 +502,7 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
       .map((t) => t.replace(/^#/, ""))
       .filter(Boolean);
 
-    return contacts
+    return resolvedContacts
       .map((contact, idx) => ({ contact, idx }))
       .filter(({ contact, idx }) => {
         const displayId = resolveContactDisplayCode(contact.contactId, idx);
@@ -454,17 +514,19 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
         return tokens.every((t) => hay.includes(t));
       })
       .slice(0, 8);
-  }, [contacts, query, selected]);
+  }, [resolvedContacts, query, selected]);
 
   const handleSelect = (contact: Contact, fallbackDisplayId: string) => {
     const displayName = getContactDisplayName(contact);
     const contactCode = (resolveContactDisplayCode(contact.contactId) || fallbackDisplayId || contact.id || "").trim();
     const contactPhone = getContactPhone(contact);
+    const contactEmail = getContactEmail(contact);
     const newItem: SelectedContactItem = {
       id: contact.id || "",
       code: contactCode,
       name: displayName,
       phone: contactPhone,
+      email: contactEmail,
     };
     if (singleSelect) {
       onChange([newItem]);
@@ -505,20 +567,21 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
   };
 
   const handleStartEdit = (item: SelectedContactItem) => {
-    const found = contacts.find(
-      (c) => (item.id && c.id === item.id) || (item.code && c.contactId === item.code)
-    );
+    const found = findMatchingContact(item);
     const isCompany = found?.personType === "juridica";
     const nameParts = item.name.trim().split(/\s+/);
     setEditingContact({
-      id: found?.id || item.id,
+      id: found?.id || item.id || "",
       code: item.code,
       isCompany: Boolean(isCompany),
       firstName: found?.firstName ?? nameParts[0] ?? "",
       lastName: found?.lastName ?? nameParts.slice(1).join(" ") ?? "",
-      companyName: found?.companyDetails?.denumireSocietate ?? (isCompany ? item.name : ""),
+      companyName:
+        found?.companyDetails?.denumireSocietate ||
+        found?.company ||
+        (isCompany ? item.name : ""),
       phone: found ? getContactPhone(found) : item.phone || "",
-      email: found?.email || found?.companyDetails?.emailCompanie || "",
+      email: found ? getContactEmail(found) : item.email || "",
     });
     setCreatingContact(null);
     setIsOpen(false);
@@ -537,57 +600,99 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
   }, [allowInlineEdit, autoEditContactKey, selected]);
 
   const handleSaveEdit = async () => {
-    if (!editingContact) return;
+    if (!editingContact || isSavingEdit) return;
+    const cleanCompany = editingContact.companyName.trim();
+    const cleanFirst = editingContact.firstName.trim();
+    const cleanLast = editingContact.lastName.trim();
+    const cleanPhone = editingContact.phone.trim();
+    const cleanEmail = editingContact.email.trim();
     const updatedName = editingContact.isCompany
-      ? editingContact.companyName.trim()
-      : `${editingContact.firstName.trim()} ${editingContact.lastName.trim()}`.trim();
+      ? cleanCompany
+      : `${cleanFirst} ${cleanLast}`.trim();
     if (!updatedName) {
       toast.error("Numele contactului este obligatoriu.");
       return;
     }
+
+    const found = findMatchingContact(editingContact);
+    const resolvedId = (editingContact.id || found?.id || "").trim();
+    if (!resolvedId) {
+      toast.error("Contactul nu a putut fi identificat pentru salvare.");
+      return;
+    }
+
     setIsSavingEdit(true);
     try {
-      if (editingContact.id) {
-        const found = contacts.find((c) => c.id === editingContact.id);
-        const updates: Partial<Contact> = editingContact.isCompany
-          ? {
-              firstName: editingContact.companyName.trim(),
-              phone: editingContact.phone.trim(),
-              email: editingContact.email.trim(),
-              companyDetails: {
-                ...(found?.companyDetails || {
-                  denumireSocietate: "",
-                  cuiCif: "",
-                  nrRegCom: "",
-                  tipSocietate: "",
-                  taraInregistrare: "România",
-                  telefonCompanie: "",
-                  emailCompanie: "",
-                  website: "",
-                  dataInfiintarii: "",
-                  codCaenPrincipal: "",
-                }),
-                denumireSocietate: editingContact.companyName.trim(),
-                telefonCompanie: editingContact.phone.trim(),
-                emailCompanie: editingContact.email.trim(),
-              },
-            }
-          : {
-              firstName: editingContact.firstName.trim(),
-              lastName: editingContact.lastName.trim(),
-              phone: editingContact.phone.trim(),
-              email: editingContact.email.trim(),
-            };
-        await contactsService.updateContact(editingContact.id, updates);
-      }
+      const updates: Partial<Contact> = editingContact.isCompany
+        ? {
+            firstName: "",
+            lastName: cleanCompany,
+            company: cleanCompany,
+            phone: cleanPhone,
+            email: cleanEmail,
+            companyDetails: {
+              ...(found?.companyDetails || {
+                denumireSocietate: "",
+                cuiCif: "",
+                nrRegCom: "",
+                tipSocietate: "",
+                taraInregistrare: "România",
+                telefonCompanie: "",
+                emailCompanie: "",
+                website: "",
+                dataInfiintarii: "",
+                codCaenPrincipal: "",
+              }),
+              denumireSocietate: cleanCompany,
+              telefonCompanie: cleanPhone,
+              emailCompanie: cleanEmail,
+            },
+          }
+        : {
+            firstName: cleanFirst,
+            lastName: cleanLast,
+            phone: cleanPhone,
+            email: cleanEmail,
+            ...(found?.advancedContact
+              ? {
+                  advancedContact: {
+                    ...found.advancedContact,
+                    telefon: cleanPhone,
+                    email: cleanEmail,
+                  },
+                }
+              : {}),
+          };
+
+      const persisted = await contactsService.updateContact(resolvedId, updates);
+      const mergedContact: Contact = {
+        ...(found || ({} as Contact)),
+        ...updates,
+        ...(persisted || {}),
+        id: resolvedId,
+      };
+
+      setLocalUpdatedContacts((prev) => ({
+        ...prev,
+        [resolvedId]: mergedContact,
+      }));
 
       onChange(
         selected.map((item) => {
           const isTarget =
+            (resolvedId && item.id === resolvedId) ||
             (editingContact.id && item.id === editingContact.id) ||
-            (editingContact.code && item.code === editingContact.code);
+            (editingContact.code &&
+              item.code &&
+              areContactCodesEquivalent(item.code, editingContact.code));
           if (!isTarget) return item;
-          return { ...item, name: updatedName, phone: editingContact.phone.trim() };
+          return {
+            ...item,
+            id: resolvedId,
+            name: updatedName,
+            phone: cleanPhone,
+            email: cleanEmail,
+          };
         })
       );
       setEditingContact(null);
@@ -597,6 +702,22 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
       toast.error("Eroare la actualizarea contactului.");
     } finally {
       setIsSavingEdit(false);
+    }
+  };
+
+  const handleEditInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      e.stopPropagation();
+      void handleSaveEdit();
+    }
+  };
+
+  const handleCreateInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      e.stopPropagation();
+      void handleSaveCreate();
     }
   };
 
@@ -655,7 +776,15 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
         code: createdCode,
         name: fullName,
         phone: creatingContact.phone.trim(),
+        email: creatingContact.email.trim(),
       };
+
+      if (created.id) {
+        setLocalUpdatedContacts((prev) => ({
+          ...prev,
+          [created.id!]: created,
+        }));
+      }
 
       if (singleSelect) {
         onChange([newItem]);
@@ -681,8 +810,8 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
 
   const duplicateCreatePhoneMatch = useMemo(() => {
     if (!creatingContact || !creatingContact.phone.trim()) return null;
-    return findExistingContactByPhone(contacts, creatingContact.phone);
-  }, [contacts, creatingContact]);
+    return findExistingContactByPhone(resolvedContacts, creatingContact.phone);
+  }, [resolvedContacts, creatingContact]);
 
   const resolvedContainerClassName = useMemo(() => {
     if (!allowInlineCreate) return containerClassName;
@@ -708,7 +837,10 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
           className={resolvedContainerClassName}
         >
           <div className="flex-1 min-w-0 flex flex-wrap gap-1 items-center">
-            {selected.map((item) => (
+            {selected.map((item) => {
+              const matched = findMatchingContact(item);
+              const chipDisplayName = matched ? getContactDisplayName(matched) : item.name;
+              return (
               <span
                 key={item.id || item.code || item.name}
                 className="inline-flex items-stretch h-6 max-w-full rounded border border-gray-200 bg-gray-100 text-gray-800 text-[11px] font-normal overflow-hidden"
@@ -719,7 +851,7 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
                   </span>
                 )}
                 <span className="inline-flex items-center px-2 min-w-0">
-                  <span className="truncate">{item.name}</span>
+                  <span className="truncate">{chipDisplayName}</span>
                 </span>
                 {allowInlineEdit && (
                   <button
@@ -750,7 +882,8 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
                   <X size={11} />
                 </button>
               </span>
-            ))}
+              );
+            })}
 
             <div className="relative flex-1 min-w-[96px] flex items-center">
               <Search
@@ -859,7 +992,7 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
                     const displayId = resolveContactDisplayCode(contact.contactId, idx);
                     const isCompany = contact.personType === "juridica";
                     const phone = getContactPhone(contact);
-                    const email = contact.email || contact.companyDetails?.emailCompanie || "";
+                    const email = getContactEmail(contact);
                     return (
                       <button
                         key={contact.id || displayId}
@@ -897,6 +1030,42 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
         )}
       </div>
 
+      {!editingContact && !creatingContact && selected.length > 0 && (
+        <div className="space-y-1">
+          {selected.map((item) => {
+            const matched = findMatchingContact(item);
+            const liveName = matched ? getContactDisplayName(matched) : item.name;
+            const livePhone = matched ? getContactPhone(matched) : item.phone || "";
+            const liveEmail = matched ? getContactEmail(matched) : item.email || "";
+            if (!livePhone && !liveEmail) return null;
+            return (
+              <div
+                key={`summary-${item.id || item.code || item.name}`}
+                className="flex flex-wrap items-center gap-x-3 gap-y-0.5 px-2 py-1 rounded-md bg-gray-50 border border-gray-100 text-[11px] text-gray-600"
+              >
+                {selected.length > 1 && (
+                  <span className="font-medium text-[#051D35] truncate max-w-[140px]">
+                    {liveName}
+                  </span>
+                )}
+                {livePhone && (
+                  <span className="inline-flex items-center gap-1 tabular-nums">
+                    <Phone size={10} className="text-[#BE9662] shrink-0" />
+                    <span>{livePhone}</span>
+                  </span>
+                )}
+                {liveEmail && (
+                  <span className="inline-flex items-center gap-1 min-w-0">
+                    <Mail size={10} className="text-[#BE9662] shrink-0" />
+                    <span className="truncate">{liveEmail}</span>
+                  </span>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
       {allowInlineEdit && editingContact && (
         <div className="p-3 rounded-lg border border-[#BE9662]/40 bg-[#BE9662]/5 space-y-2.5">
           <div className="flex items-center justify-between">
@@ -927,6 +1096,7 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
               <input
                 type="text"
                 value={editingContact.companyName}
+                onKeyDown={handleEditInputKeyDown}
                 onChange={(e) =>
                   setEditingContact((prev) =>
                     prev ? { ...prev, companyName: e.target.value } : null
@@ -944,6 +1114,7 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
                 <input
                   type="text"
                   value={editingContact.firstName}
+                  onKeyDown={handleEditInputKeyDown}
                   onChange={(e) =>
                     setEditingContact((prev) =>
                       prev ? { ...prev, firstName: e.target.value } : null
@@ -959,6 +1130,7 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
                 <input
                   type="text"
                   value={editingContact.lastName}
+                  onKeyDown={handleEditInputKeyDown}
                   onChange={(e) =>
                     setEditingContact((prev) =>
                       prev ? { ...prev, lastName: e.target.value } : null
@@ -978,6 +1150,7 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
               <input
                 type="tel"
                 value={editingContact.phone}
+                onKeyDown={handleEditInputKeyDown}
                 onChange={(e) =>
                   setEditingContact((prev) =>
                     prev ? { ...prev, phone: e.target.value } : null
@@ -994,6 +1167,7 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
               <input
                 type="email"
                 value={editingContact.email}
+                onKeyDown={handleEditInputKeyDown}
                 onChange={(e) =>
                   setEditingContact((prev) =>
                     prev ? { ...prev, email: e.target.value } : null
@@ -1085,6 +1259,7 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
               <input
                 type="text"
                 value={creatingContact.firstName}
+                onKeyDown={handleCreateInputKeyDown}
                 onChange={(e) =>
                   setCreatingContact((prev) =>
                     prev ? { ...prev, firstName: e.target.value } : null
@@ -1101,6 +1276,7 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
               <input
                 type="text"
                 value={creatingContact.lastName}
+                onKeyDown={handleCreateInputKeyDown}
                 onChange={(e) =>
                   setCreatingContact((prev) =>
                     prev ? { ...prev, lastName: e.target.value } : null
@@ -1120,6 +1296,7 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
               <input
                 type="tel"
                 value={creatingContact.phone}
+                onKeyDown={handleCreateInputKeyDown}
                 onChange={(e) =>
                   setCreatingContact((prev) =>
                     prev ? { ...prev, phone: e.target.value } : null
@@ -1136,6 +1313,7 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
               <input
                 type="email"
                 value={creatingContact.email}
+                onKeyDown={handleCreateInputKeyDown}
                 onChange={(e) =>
                   setCreatingContact((prev) =>
                     prev ? { ...prev, email: e.target.value } : null

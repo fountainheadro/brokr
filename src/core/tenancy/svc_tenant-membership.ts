@@ -62,6 +62,15 @@ export function isEndDatePassed(endDate?: string | null, todayIso?: string): boo
   return referenceDay > trimmed;
 }
 
+export function normalizeOptionalIsoDate(raw?: string | null): string {
+  const trimmed = String(raw || "").trim();
+  if (!trimmed) return "";
+  if (ISO_DATE_RE.test(trimmed)) return trimmed;
+  const isoPrefixMatch = /^(\d{4}-\d{2}-\d{2})T/.exec(trimmed);
+  if (isoPrefixMatch) return isoPrefixMatch[1];
+  return trimmed;
+}
+
 export function normalizeMemberProfileFields<T extends TenantMembershipRecord>(record: T): T {
   const existingFirst = String(record.firstName || "").trim();
   const existingLast = String(record.lastName || "").trim();
@@ -76,8 +85,8 @@ export function normalizeMemberProfileFields<T extends TenantMembershipRecord>(r
     firstName,
     lastName,
     phone: String(record.phone || "").trim(),
-    startDate: String(record.startDate || "").trim(),
-    endDate: String(record.endDate || "").trim(),
+    startDate: normalizeOptionalIsoDate(record.startDate),
+    endDate: normalizeOptionalIsoDate(record.endDate),
   };
 }
 
@@ -91,6 +100,60 @@ function getMembershipKey(tenantId: string, userId: string): string {
 
 function getInviteKey(tenantId: string, email: string): string {
   return `${tenantId}::${email.toLowerCase().trim()}`;
+}
+
+export function isSyntheticSeedUserId(userId?: string | null): boolean {
+  const uid = String(userId || "").trim();
+  if (!uid) return true;
+  return (
+    uid.startsWith("usr_") ||
+    uid.startsWith("mem_") ||
+    uid.startsWith("mock_") ||
+    uid.includes("@") ||
+    uid.includes("::")
+  );
+}
+
+function getRecordTimestampMs(rec?: { updatedAt?: string; createdAt?: string } | null): number {
+  if (!rec) return 0;
+  const raw = rec.updatedAt || rec.createdAt || "";
+  const ms = Date.parse(raw);
+  return Number.isNaN(ms) ? 0 : ms;
+}
+
+function getProfileRichnessScore(rec?: TenantMembershipRecord | null): number {
+  if (!rec) return 0;
+  let score = 0;
+  if (String(rec.firstName || "").trim()) score += 2;
+  if (String(rec.lastName || "").trim()) score += 1;
+  if (String(rec.phone || "").trim()) score += 2;
+  if (String(rec.startDate || "").trim()) score += 1;
+  if (String(rec.endDate || "").trim()) score += 1;
+  return score;
+}
+
+/**
+ * Resolves collisions when multiple Firestore documents under `/tenants/{tid}/users`
+ * share the same email (e.g. a legacy seeded `usr_*` doc alongside a real Firebase UID doc).
+ * Real Firebase UID documents ALWAYS take precedence over synthetic `usr_*`/`mock_*` docs;
+ * within the same tier, the most recently updated document wins.
+ */
+function shouldPreferMemberRecord(
+  existing: TenantMembershipRecord | undefined,
+  candidate: TenantMembershipRecord
+): boolean {
+  if (!existing) return true;
+  const existingIsSynthetic = isSyntheticSeedUserId(existing.userId);
+  const candidateIsSynthetic = isSyntheticSeedUserId(candidate.userId);
+  if (existingIsSynthetic !== candidateIsSynthetic) {
+    return !candidateIsSynthetic;
+  }
+  const existingTs = getRecordTimestampMs(existing);
+  const candidateTs = getRecordTimestampMs(candidate);
+  if (candidateTs !== existingTs) {
+    return candidateTs > existingTs;
+  }
+  return getProfileRichnessScore(candidate) >= getProfileRichnessScore(existing);
 }
 
 const SEED_MEMBERSHIPS: TenantMembershipRecord[] = [
@@ -435,18 +498,63 @@ export class TenantMembershipService {
   public static async syncMemberToStaffCollectionAsync(
     tenantId: string,
     member: TenantMembershipRecord,
-    previousEmail?: string
+    previousEmail?: string,
+    extraUserIds?: string[]
   ): Promise<void> {
     if (!tenantId || !member) return;
     const normalized = normalizeMemberProfileFields(member);
     const now = new Date().toISOString();
     const targetEmail = (normalized.email || "").toLowerCase().trim();
     const prevEmail = (previousEmail || "").toLowerCase().trim();
+    const matchUserIds = new Set<string>(
+      [normalized.userId, normalized.id, ...(extraUserIds || [])]
+        .map((v) => String(v || "").trim())
+        .filter(Boolean)
+    );
     const staffStatus =
       normalized.status === "active" || normalized.status === "invited" ? "Activ" : "Inactiv";
     const staffRoleLabel = mapTenantRoleToStaffLabel(normalized.role);
     const useRemote =
       process.env.NODE_ENV !== "test" && PersistentStoreService.isRemoteFirestoreConfigured();
+
+    const matchesStaffRecord = (s: Record<string, any> | null | undefined): boolean => {
+      if (!s) return false;
+      const sUid = String(s?.userId || "").trim();
+      const sEmail = String(s?.email || "").toLowerCase().trim();
+      return (
+        (Boolean(sUid) && matchUserIds.has(sUid)) ||
+        (Boolean(prevEmail) && Boolean(sEmail) && sEmail === prevEmail) ||
+        (Boolean(targetEmail) && Boolean(sEmail) && sEmail === targetEmail)
+      );
+    };
+
+    const buildStaffPayload = (
+      existing: Record<string, any> | undefined,
+      docId: string,
+      staffDisplayId: string
+    ): Record<string, any> => {
+      const payload: Record<string, any> = {
+        ...(existing || {}),
+        id: docId,
+        staffId: staffDisplayId,
+        personalId: staffDisplayId,
+        tenantId,
+        userId: normalized.userId,
+        name: normalized.name || targetEmail,
+        firstName: normalized.firstName || "",
+        lastName: normalized.lastName || "",
+        role: staffRoleLabel,
+        phone: normalized.phone || "",
+        email: targetEmail,
+        status: staffStatus,
+        startDate: normalized.startDate || "",
+        endDate: normalized.endDate || "",
+        createdAt: existing?.createdAt || normalized.createdAt || now,
+        updatedAt: now,
+      };
+      delete payload.tenant_id;
+      return payload;
+    };
 
     if (useRemote) {
       try {
@@ -456,101 +564,112 @@ export class TenantMembershipService {
           10,
           { silentOnStatuses: [403] }
         );
-        const matched = existingStaff.find((s) => {
-          const sUid = String(s?.userId || "").trim();
-          const sEmail = String(s?.email || "").toLowerCase().trim();
-          return (
-            (normalized.userId && sUid && sUid === normalized.userId) ||
-            (prevEmail && sEmail && sEmail === prevEmail) ||
-            (targetEmail && sEmail && sEmail === targetEmail)
+        const matchedStaffList = existingStaff.filter((s) => matchesStaffRecord(s));
+
+        if (matchedStaffList.length > 0) {
+          for (const matched of matchedStaffList) {
+            const staffDocId = String(matched.id || "").trim();
+            if (!staffDocId) continue;
+            const existingNormalizedCode =
+              normalizeStaffCode(matched?.staffId) || normalizeStaffCode(matched?.personalId);
+            const staffDisplayId =
+              existingNormalizedCode ||
+              (await this.allocateAgencyStaffIdAsync(tenantId, existingStaff, true));
+            const staffPayload = buildStaffPayload(matched, staffDocId, staffDisplayId);
+            await PersistentStoreService.remoteSetAtPath(
+              `tenants/${tenantId}/staff/${staffDocId}`,
+              staffPayload
+            );
+            PersistentStoreService.setCacheOnly(`crm:${tenantId}:staff`, staffDocId, staffPayload);
+          }
+        } else {
+          const safeSlug = (normalized.userId || targetEmail || normalized.id || "member")
+            .toLowerCase()
+            .replace(/[^a-z0-9]/g, "_")
+            .slice(0, 64);
+          const staffDocId = `stf_${safeSlug}`;
+          const staffDisplayId = await this.allocateAgencyStaffIdAsync(tenantId, existingStaff, true);
+          const staffPayload = buildStaffPayload(undefined, staffDocId, staffDisplayId);
+          await PersistentStoreService.remoteSetAtPath(
+            `tenants/${tenantId}/staff/${staffDocId}`,
+            staffPayload
           );
-        });
+          PersistentStoreService.setCacheOnly(`crm:${tenantId}:staff`, staffDocId, staffPayload);
+        }
 
-        const safeSlug = (normalized.userId || targetEmail || normalized.id || "member")
-          .toLowerCase()
-          .replace(/[^a-z0-9]/g, "_")
-          .slice(0, 64);
-        const staffDocId = matched?.id || `stf_${safeSlug}`;
-        const existingNormalizedCode =
-          normalizeStaffCode(matched?.staffId) || normalizeStaffCode(matched?.personalId);
-        const staffDisplayId =
-          existingNormalizedCode ||
-          (await this.allocateAgencyStaffIdAsync(tenantId, existingStaff, true));
-
-        const staffPayload: Record<string, any> = {
-          ...(matched || {}),
-          id: staffDocId,
-          staffId: staffDisplayId,
-          personalId: staffDisplayId,
-          tenantId,
-          userId: normalized.userId,
-          name: normalized.name || targetEmail,
-          firstName: normalized.firstName || "",
-          lastName: normalized.lastName || "",
-          role: staffRoleLabel,
-          phone: normalized.phone || "",
-          email: targetEmail,
-          status: staffStatus,
-          startDate: normalized.startDate || "",
-          endDate: normalized.endDate || "",
-          createdAt: matched?.createdAt || normalized.createdAt || now,
-          updatedAt: now,
-        };
-        delete staffPayload.tenant_id;
-
-        await PersistentStoreService.remoteSetAtPath(
-          `tenants/${tenantId}/staff/${staffDocId}`,
-          staffPayload
-        );
+        // Also propagate into any matching legacy `/tenants/{tenantId}/personal` records so
+        // Personal view & ClientDataHub merges never surface stale name/phone/role/email values.
+        try {
+          const existingLegacyPersonal = await PersistentStoreService.remoteListAtPath<Record<string, any>>(
+            `tenants/${tenantId}/personal`,
+            300,
+            5,
+            { silentOnStatuses: [403, 404] }
+          );
+          const matchedLegacyList = existingLegacyPersonal.filter((p) => matchesStaffRecord(p));
+          for (const legacyMatch of matchedLegacyList) {
+            const legacyDocId = String(legacyMatch.id || "").trim();
+            if (!legacyDocId) continue;
+            const legacyCode =
+              normalizeStaffCode(legacyMatch?.staffId) ||
+              normalizeStaffCode(legacyMatch?.personalId) ||
+              (await this.allocateAgencyStaffIdAsync(tenantId, existingStaff, true));
+            const legacyPayload = buildStaffPayload(legacyMatch, legacyDocId, legacyCode);
+            await PersistentStoreService.remoteSetAtPath(
+              `tenants/${tenantId}/personal/${legacyDocId}`,
+              legacyPayload
+            );
+            PersistentStoreService.setCacheOnly(`crm:${tenantId}:personal`, legacyDocId, legacyPayload);
+          }
+        } catch {
+          // Legacy personal collection may be empty or restricted; non-fatal
+        }
       } catch {
         // Non-fatal: membership document itself is already persisted
       }
       return;
     }
 
-    // Local / unit-test store mirror (`crm:${tenantId}:staff`)
+    // Local / unit-test store mirror (`crm:${tenantId}:staff` + legacy `crm:${tenantId}:personal`)
     const storeKey = `crm:${tenantId}:staff`;
     const allLocalStaff = PersistentStoreService.getAll<Record<string, any>>(storeKey);
     const allLocalStaffList = Object.values(allLocalStaff);
-    const matchedLocal = allLocalStaffList.find((s) => {
-      const sUid = String(s?.userId || "").trim();
-      const sEmail = String(s?.email || "").toLowerCase().trim();
-      return (
-        (normalized.userId && sUid && sUid === normalized.userId) ||
-        (prevEmail && sEmail && sEmail === prevEmail) ||
-        (targetEmail && sEmail && sEmail === targetEmail)
-      );
-    });
-    const safeSlug = (normalized.userId || targetEmail || normalized.id || "member")
-      .toLowerCase()
-      .replace(/[^a-z0-9]/g, "_")
-      .slice(0, 64);
-    const staffDocId = matchedLocal?.id || `stf_${safeSlug}`;
-    const existingLocalCode =
-      normalizeStaffCode(matchedLocal?.staffId) || normalizeStaffCode(matchedLocal?.personalId);
-    const staffDisplayId =
-      existingLocalCode ||
-      (await this.allocateAgencyStaffIdAsync(tenantId, allLocalStaffList, false));
-    const localPayload: Record<string, any> = {
-      ...(matchedLocal || {}),
-      id: staffDocId,
-      staffId: staffDisplayId,
-      personalId: staffDisplayId,
-      tenantId,
-      userId: normalized.userId,
-      name: normalized.name || targetEmail,
-      firstName: normalized.firstName || "",
-      lastName: normalized.lastName || "",
-      role: staffRoleLabel,
-      phone: normalized.phone || "",
-      email: targetEmail,
-      status: staffStatus,
-      startDate: normalized.startDate || "",
-      endDate: normalized.endDate || "",
-      createdAt: matchedLocal?.createdAt || normalized.createdAt || now,
-      updatedAt: now,
-    };
-    PersistentStoreService.set(storeKey, staffDocId, localPayload);
+    const matchedLocalList = allLocalStaffList.filter((s) => matchesStaffRecord(s));
+    if (matchedLocalList.length > 0) {
+      for (const matchedLocal of matchedLocalList) {
+        const staffDocId = String(matchedLocal.id || "").trim();
+        if (!staffDocId) continue;
+        const existingLocalCode =
+          normalizeStaffCode(matchedLocal?.staffId) || normalizeStaffCode(matchedLocal?.personalId);
+        const staffDisplayId =
+          existingLocalCode ||
+          (await this.allocateAgencyStaffIdAsync(tenantId, allLocalStaffList, false));
+        const localPayload = buildStaffPayload(matchedLocal, staffDocId, staffDisplayId);
+        PersistentStoreService.set(storeKey, staffDocId, localPayload);
+      }
+    } else {
+      const safeSlug = (normalized.userId || targetEmail || normalized.id || "member")
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, "_")
+        .slice(0, 64);
+      const staffDocId = `stf_${safeSlug}`;
+      const staffDisplayId = await this.allocateAgencyStaffIdAsync(tenantId, allLocalStaffList, false);
+      const localPayload = buildStaffPayload(undefined, staffDocId, staffDisplayId);
+      PersistentStoreService.set(storeKey, staffDocId, localPayload);
+    }
+
+    const legacyStoreKey = `crm:${tenantId}:personal`;
+    const allLocalLegacy = Object.values(PersistentStoreService.getAll<Record<string, any>>(legacyStoreKey));
+    for (const legacyMatch of allLocalLegacy.filter((p) => matchesStaffRecord(p))) {
+      const legacyDocId = String(legacyMatch.id || "").trim();
+      if (!legacyDocId) continue;
+      const legacyCode =
+        normalizeStaffCode(legacyMatch?.staffId) ||
+        normalizeStaffCode(legacyMatch?.personalId) ||
+        (await this.allocateAgencyStaffIdAsync(tenantId, allLocalStaffList, false));
+      const legacyPayload = buildStaffPayload(legacyMatch, legacyDocId, legacyCode);
+      PersistentStoreService.set(legacyStoreKey, legacyDocId, legacyPayload);
+    }
   }
 
   /**
@@ -984,20 +1103,25 @@ export class TenantMembershipService {
 
           // Auto-provision /tenants/{tenantId}/users/{uid} in Firestore so subsequent Firestore Rules
           // & client SDK onSnapshot subscriptions work seamlessly for this user.
+          let provisionedRemote = false;
           try {
             await PersistentStoreService.remoteSetAtPath(
               `tenants/${tenantId}/users/${userId}`,
               boundRecord
             );
+            provisionedRemote = true;
           } catch {
             // If rules blocked auto-provision (e.g. non-admin pilot seed without invite doc), continue
           }
 
           PersistentStoreService.setCacheOnly(
             COL_MEMBERSHIPS,
-            getMembershipKey(tenantId, userId),
+            membershipCacheKey,
             boundRecord
           );
+          if (provisionedRemote && boundRecord.status === "active") {
+            this.membershipVerifiedAt.set(membershipCacheKey, Date.now());
+          }
           if (isFullAgencyAdminRole(boundRecord.role)) {
             const reqAuth = PersistentStoreService.getRequestAuth();
             const syncPromise = reqAuth
@@ -1144,12 +1268,6 @@ export class TenantMembershipService {
     options?: { updateMask?: string[] }
   ): Promise<TenantMembershipRecord> {
     const key = getMembershipKey(membership.tenantId, membership.userId);
-    PersistentStoreService.setCacheOnly(COL_MEMBERSHIPS, key, membership);
-    if (membership.status === "active") {
-      this.membershipVerifiedAt.set(key, Date.now());
-    } else {
-      this.membershipVerifiedAt.delete(key);
-    }
     if (process.env.NODE_ENV !== "test" && PersistentStoreService.isRemoteFirestoreConfigured()) {
       await PersistentStoreService.remoteSetAtPath(
         `tenants/${membership.tenantId}/users/${membership.userId}`,
@@ -1158,6 +1276,12 @@ export class TenantMembershipService {
       );
     } else {
       PersistentStoreService.set(COL_MEMBERSHIPS, key, membership);
+    }
+    PersistentStoreService.setCacheOnly(COL_MEMBERSHIPS, key, membership);
+    if (membership.status === "active") {
+      this.membershipVerifiedAt.set(key, Date.now());
+    } else {
+      this.membershipVerifiedAt.delete(key);
     }
     return membership;
   }
@@ -1379,25 +1503,60 @@ export class TenantMembershipService {
       throw new ForbiddenError("Nu aveți permisiunea de a modifica rolurile membrilor.");
     }
 
-    const target = await this.getMembershipAsync(actorMembership.tenantId, targetUserId);
-    if (!target) {
+    const resolvedTarget =
+      (await this.getMembershipAsync(actorMembership.tenantId, targetUserId)) ||
+      (await this.getMemberByIdentifierAsync(actorMembership.tenantId, targetUserId));
+    if (!resolvedTarget) {
       throw new NotFoundError("Membrul agenției", targetUserId);
+    }
+    if (
+      resolvedTarget.userId === actorMembership.userId ||
+      (actorMembership.email &&
+        resolvedTarget.email &&
+        resolvedTarget.email.toLowerCase().trim() === actorMembership.email.toLowerCase().trim())
+    ) {
+      throw new ForbiddenError("Nu vă puteți modifica propriul rol sau nivel de permisiune.");
     }
 
     const canonicalNewRole = normalizeUserRole(newRole);
-    if (!canModifyTargetMember(actorMembership.role, target.role, false)) {
+    if (!canModifyTargetMember(actorMembership.role, resolvedTarget.role, false)) {
       throw new ForbiddenError("Doar un Administrator poate modifica rolul unui alt Administrator.");
     }
     if (canonicalNewRole === "administrator" && !isFullAgencyAdminRole(actorMembership.role)) {
       throw new ForbiddenError("Doar un Administrator poate atribui rolul de Administrator.");
     }
 
+    const target: TenantMembershipRecord = { ...resolvedTarget };
     const roleChanged = normalizeUserRole(target.role) !== canonicalNewRole;
     target.role = canonicalNewRole;
     target.permissions = defaultPermissionsForRole(canonicalNewRole);
     target.authVersion = roleChanged ? (target.authVersion ?? 1) + 1 : (target.authVersion ?? 1);
     target.updatedAt = new Date().toISOString();
     const saved = await this.setMembershipAsync(normalizeMemberProfileFields(target));
+    this.invalidateMembershipCache(actorMembership.tenantId, saved.userId);
+    if (process.env.NODE_ENV !== "test" && PersistentStoreService.isRemoteFirestoreConfigured() && saved.email) {
+      const emailKey = saved.email.toLowerCase().trim();
+      try {
+        const existingInvite = await PersistentStoreService.remoteGetAtPath<TenantMembershipRecord>(
+          `tenants/${actorMembership.tenantId}/invites/${emailKey}`,
+          { silentOnStatuses: [403, 404] }
+        );
+        if (existingInvite) {
+          await PersistentStoreService.remoteSetAtPath(
+            `tenants/${actorMembership.tenantId}/invites/${emailKey}`,
+            {
+              ...existingInvite,
+              tenantId: actorMembership.tenantId,
+              role: saved.role,
+              permissions: saved.permissions,
+              updatedAt: saved.updatedAt,
+            }
+          );
+        }
+      } catch {
+        // Best-effort invite sync
+      }
+    }
     await this.syncMemberToStaffCollectionAsync(actorMembership.tenantId, saved);
 
     if (roleChanged) {
@@ -1470,20 +1629,54 @@ export class TenantMembershipService {
       throw new ForbiddenError("Nu aveți permisiunea de a modifica statusul membrilor.");
     }
 
-    const target = await this.getMembershipAsync(actorMembership.tenantId, targetUserId);
-    if (!target) {
+    const resolvedTarget =
+      (await this.getMembershipAsync(actorMembership.tenantId, targetUserId)) ||
+      (await this.getMemberByIdentifierAsync(actorMembership.tenantId, targetUserId));
+    if (!resolvedTarget) {
       throw new NotFoundError("Membrul agenției", targetUserId);
     }
+    if (
+      resolvedTarget.userId === actorMembership.userId ||
+      (actorMembership.email &&
+        resolvedTarget.email &&
+        resolvedTarget.email.toLowerCase().trim() === actorMembership.email.toLowerCase().trim())
+    ) {
+      throw new ForbiddenError("Nu vă puteți modifica propriul status de membru.");
+    }
 
-    if (!canModifyTargetMember(actorMembership.role, target.role, false)) {
+    if (!canModifyTargetMember(actorMembership.role, resolvedTarget.role, false)) {
       throw new ForbiddenError("Doar un Administrator poate modifica statusul unui alt Administrator.");
     }
 
+    const target: TenantMembershipRecord = { ...resolvedTarget };
     const statusChanged = target.status !== newStatus;
     target.status = newStatus;
     target.authVersion = statusChanged ? (target.authVersion ?? 1) + 1 : (target.authVersion ?? 1);
     target.updatedAt = new Date().toISOString();
     const saved = await this.setMembershipAsync(normalizeMemberProfileFields(target));
+    this.invalidateMembershipCache(actorMembership.tenantId, saved.userId);
+    if (process.env.NODE_ENV !== "test" && PersistentStoreService.isRemoteFirestoreConfigured() && saved.email) {
+      const emailKey = saved.email.toLowerCase().trim();
+      try {
+        const existingInvite = await PersistentStoreService.remoteGetAtPath<TenantMembershipRecord>(
+          `tenants/${actorMembership.tenantId}/invites/${emailKey}`,
+          { silentOnStatuses: [403, 404] }
+        );
+        if (existingInvite) {
+          await PersistentStoreService.remoteSetAtPath(
+            `tenants/${actorMembership.tenantId}/invites/${emailKey}`,
+            {
+              ...existingInvite,
+              tenantId: actorMembership.tenantId,
+              status: saved.status,
+              updatedAt: saved.updatedAt,
+            }
+          );
+        }
+      } catch {
+        // Best-effort invite sync
+      }
+    }
     await this.syncMemberToStaffCollectionAsync(actorMembership.tenantId, saved);
 
     if (statusChanged) {
@@ -1537,6 +1730,7 @@ export class TenantMembershipService {
         );
         const byEmail = new Map<string, TenantMembershipRecord>();
         const seenUserIds = new Set<string>();
+        const seenOriginEmails = new Set<string>();
         for (const { docId, data: u } of remoteEntries) {
           const resolvedUid = docId || u?.userId || u?.id;
           if (u && resolvedUid) {
@@ -1552,14 +1746,20 @@ export class TenantMembershipService {
               checked
             );
             seenUserIds.add(checked.userId);
-            byEmail.set((checked.email || checked.userId).toLowerCase().trim(), checked);
+            const originEmail = String((u as any)?.seedOriginEmail || "").toLowerCase().trim();
+            if (originEmail) seenOriginEmails.add(originEmail);
+            const emailKey = (checked.email || checked.userId).toLowerCase().trim();
+            const existing = byEmail.get(emailKey);
+            if (shouldPreferMemberRecord(existing, checked)) {
+              byEmail.set(emailKey, checked);
+            }
           }
         }
         // Include any seed defaults not yet present in Firestore
         for (const seed of SEED_MEMBERSHIPS) {
           if (seed.tenantId === tenantId) {
             const key = seed.email.toLowerCase().trim();
-            if (!byEmail.has(key) && !seenUserIds.has(seed.userId)) {
+            if (!byEmail.has(key) && !seenUserIds.has(seed.userId) && !seenOriginEmails.has(key)) {
               byEmail.set(key, normalizeMemberProfileFields(seed));
             }
           }
@@ -1576,7 +1776,8 @@ export class TenantMembershipService {
   /**
    * Lists all agency members AND pending email invitations from Cloud Firestore
    * (`/tenants/{tenantId}/users` + `/tenants/{tenantId}/invites`).
-   * Bound users take precedence over pending invites with the same email.
+   * Bound real-UID users always take precedence over synthetic `usr_*` seed docs
+   * and over pending invites with the same email.
    */
   public static async listTenantMembersWithInvitesAsync(
     tenantId: string
@@ -1587,7 +1788,10 @@ export class TenantMembershipService {
       for (const mem of this.listTenantMembers(tenantId)) {
         const checked = await this.enforceEndDateSuspensionIfExpiredAsync(mem);
         const key = (checked.email || checked.userId).toLowerCase().trim();
-        byEmail.set(key, { ...checked, isPendingInvite: false });
+        const existing = byEmail.get(key);
+        if (shouldPreferMemberRecord(existing, checked)) {
+          byEmail.set(key, { ...checked, isPendingInvite: false });
+        }
       }
       const cachedInvites = PersistentStoreService.getAll<TenantMembershipRecord>(COL_INVITES);
       for (const [k, inv] of Object.entries(cachedInvites)) {
@@ -1619,7 +1823,13 @@ export class TenantMembershipService {
           300,
           20,
           { silentOnStatuses: [403] }
-        ).catch(() => [] as Array<{ docId: string; data: TenantMembershipRecord }>),
+        ).catch((err: any) => {
+          const status = err instanceof AppError ? err.statusCode : Number(err?.response?.status || 0);
+          if (status === 403 || status === 404) {
+            return [] as Array<{ docId: string; data: TenantMembershipRecord }>;
+          }
+          throw err;
+        }),
         PersistentStoreService.remoteListAtPath<
           TenantMembershipRecord & { invitedByEmail?: string }
         >(`tenants/${tenantId}/invites`, 300, 20, { silentOnStatuses: [403] }).catch(
@@ -1628,6 +1838,7 @@ export class TenantMembershipService {
       ]);
 
       const seenUserIds = new Set<string>();
+      const seenOriginEmails = new Set<string>();
       for (const { docId, data: u } of remoteUserEntries) {
         const resolvedUid = docId || u?.userId || u?.id;
         if (u && resolvedUid) {
@@ -1643,11 +1854,16 @@ export class TenantMembershipService {
             checked
           );
           seenUserIds.add(checked.userId);
+          const originEmail = String((u as any)?.seedOriginEmail || "").toLowerCase().trim();
+          if (originEmail) seenOriginEmails.add(originEmail);
           const emailKey = (checked.email || checked.userId).toLowerCase().trim();
-          byEmail.set(emailKey, {
-            ...checked,
-            isPendingInvite: false,
-          });
+          const existing = byEmail.get(emailKey);
+          if (shouldPreferMemberRecord(existing, checked)) {
+            byEmail.set(emailKey, {
+              ...checked,
+              isPendingInvite: false,
+            });
+          }
         }
       }
 
@@ -1689,7 +1905,7 @@ export class TenantMembershipService {
       for (const seed of SEED_MEMBERSHIPS) {
         if (seed.tenantId === tenantId) {
           const emailKey = seed.email.toLowerCase().trim();
-          if (!byEmail.has(emailKey) && !seenUserIds.has(seed.userId)) {
+          if (!byEmail.has(emailKey) && !seenUserIds.has(seed.userId) && !seenOriginEmails.has(emailKey)) {
             byEmail.set(emailKey, {
               ...normalizeMemberProfileFields(seed),
               isPendingInvite: false,
@@ -1727,13 +1943,69 @@ export class TenantMembershipService {
         m.id === decoded ||
         (m.email && m.email.toLowerCase().trim() === lowered)
     );
-    return match ? normalizeMemberProfileFields(match) : null;
+    if (match) {
+      return normalizeMemberProfileFields(match);
+    }
+
+    // Fallback 1: if identifier points to a synthetic seed userId whose email is now bound
+    // under a real Firebase UID document, resolve to that canonical bound member.
+    const seedById = SEED_MEMBERSHIPS.find(
+      (s) => s.tenantId === tenantId && (s.userId === decoded || s.id === decoded)
+    );
+    if (seedById) {
+      const seedEmail = seedById.email.toLowerCase().trim();
+      const boundBySeedEmail = all.find(
+        (m) => (m.email || "").toLowerCase().trim() === seedEmail
+      );
+      if (boundBySeedEmail) {
+        return normalizeMemberProfileFields(boundBySeedEmail);
+      }
+    }
+
+    // Fallback 2: if identifier points to an existing duplicate/legacy doc in Firestore or local store
+    // that was deduplicated in favor of a canonical real-UID doc sharing the same email, resolve via its email.
+    const isRemote =
+      process.env.NODE_ENV !== "test" && PersistentStoreService.isRemoteFirestoreConfigured();
+    let rawDoc: TenantMembershipRecord | null = null;
+    if (isRemote) {
+      rawDoc = await PersistentStoreService.remoteGetAtPath<TenantMembershipRecord>(
+        `tenants/${tenantId}/users/${decoded}`,
+        { silentOnStatuses: [403, 404] }
+      );
+    } else {
+      rawDoc =
+        PersistentStoreService.get<TenantMembershipRecord>(
+          COL_MEMBERSHIPS,
+          getMembershipKey(tenantId, decoded)
+        ) || null;
+    }
+    if (rawDoc?.email) {
+      const rawEmail = rawDoc.email.toLowerCase().trim();
+      const canonicalByEmail = all.find(
+        (m) => (m.email || "").toLowerCase().trim() === rawEmail
+      );
+      if (canonicalByEmail) {
+        return normalizeMemberProfileFields(canonicalByEmail);
+      }
+      return {
+        ...normalizeMemberProfileFields({
+          ...rawDoc,
+          id: rawDoc.id || decoded,
+          tenantId,
+          userId: rawDoc.userId || decoded,
+        }),
+        isPendingInvite: false,
+      };
+    }
+
+    return null;
   }
 
   /**
    * Updates an agency member's complete profile (firstName, lastName, phone, email, role,
    * status, startDate, endDate), automatically suspends them if `endDate` has passed,
-   * persists to Firestore/store, syncs `/tenants/{tenantId}/staff`, and revokes tokens if suspended.
+   * persists to Firestore/store, cleans up any legacy duplicate `usr_*` docs,
+   * syncs `/tenants/{tenantId}/staff` (+ legacy `personal`), and revokes tokens if suspended.
    */
   public static async updateMemberProfileAsync(
     actorMembership: TenantMembershipRecord,
@@ -1745,15 +2017,37 @@ export class TenantMembershipService {
     }
 
     const tenantId = actorMembership.tenantId;
-    const target = await this.getMemberByIdentifierAsync(tenantId, targetIdentifier);
+    let decodedIdentifier = String(targetIdentifier || "").trim();
+    try {
+      decodedIdentifier = decodeURIComponent(decodedIdentifier).trim();
+    } catch {
+      // keep raw
+    }
+    const loweredIdentifier = decodedIdentifier.toLowerCase();
+    const actorEmailLower = (actorMembership.email || "").toLowerCase().trim();
+
+    let target = await this.getMemberByIdentifierAsync(tenantId, targetIdentifier);
+    if (
+      !target &&
+      (decodedIdentifier === actorMembership.userId ||
+        decodedIdentifier === actorMembership.id ||
+        (actorEmailLower && loweredIdentifier === actorEmailLower))
+    ) {
+      target = {
+        ...normalizeMemberProfileFields(actorMembership),
+        isPendingInvite: false,
+      };
+    }
     if (!target) {
       throw new NotFoundError("Membrul agenției", targetIdentifier);
     }
 
     const isSelf =
       target.userId === actorMembership.userId ||
-      (Boolean(actorMembership.email) &&
-        target.email.toLowerCase().trim() === actorMembership.email.toLowerCase().trim());
+      decodedIdentifier === actorMembership.userId ||
+      (Boolean(actorEmailLower) &&
+        ((target.email || "").toLowerCase().trim() === actorEmailLower ||
+          loweredIdentifier === actorEmailLower));
 
     const canonicalInputRole = normalizeUserRole(input.role);
     if (!isSelf && !canModifyTargetMember(actorMembership.role, target.role, false)) {
@@ -1767,8 +2061,8 @@ export class TenantMembershipService {
     const cleanLastName = String(input.lastName || "").trim();
     const cleanPhone = String(input.phone || "").trim();
     const cleanEmail = String(input.email || "").trim().toLowerCase();
-    const cleanStartDate = String(input.startDate || "").trim();
-    const cleanEndDate = String(input.endDate || "").trim();
+    const cleanStartDate = normalizeOptionalIsoDate(input.startDate);
+    const cleanEndDate = normalizeOptionalIsoDate(input.endDate);
 
     if (!cleanFirstName) {
       throw new AppError({
@@ -1792,11 +2086,24 @@ export class TenantMembershipService {
       });
     }
 
+    const authoritativeSelfRole = normalizeUserRole(actorMembership.role || target.role);
+    const authoritativeSelfStatus: TenantMembershipStatus =
+      actorMembership.status && actorMembership.status !== "invited"
+        ? actorMembership.status
+        : target.status && target.status !== "invited"
+          ? target.status
+          : "active";
+
     if (isSelf) {
-      if (canonicalInputRole !== normalizeUserRole(target.role)) {
+      if (input.role && canonicalInputRole !== authoritativeSelfRole) {
         throw new ForbiddenError("Nu vă puteți modifica propriul rol sau nivel de permisiune.");
       }
-      if (input.status && input.status !== target.status) {
+      if (
+        input.status &&
+        input.status !== authoritativeSelfStatus &&
+        input.status !== target.status &&
+        (input.status === "suspended" || input.status === "revoked")
+      ) {
         throw new ForbiddenError("Nu vă puteți modifica propriul status de membru.");
       }
       if (isEndDatePassed(cleanEndDate)) {
@@ -1806,13 +2113,18 @@ export class TenantMembershipService {
       }
     }
 
-    const previousEmail = (target.email || "").toLowerCase().trim();
+    const previousEmail = (target.email || actorMembership.email || "").toLowerCase().trim();
+    const canonicalUserId = isSelf
+      ? actorMembership.userId || target.userId
+      : target.userId;
+
     if (cleanEmail !== previousEmail) {
       const existingMembers = await this.listTenantMembersWithInvitesAsync(tenantId);
       const conflict = existingMembers.find(
         (m) =>
-          m.userId !== target.userId &&
-          m.id !== target.id &&
+          m.userId !== target!.userId &&
+          m.userId !== canonicalUserId &&
+          m.id !== target!.id &&
           (m.email || "").toLowerCase().trim() === cleanEmail
       );
       if (conflict) {
@@ -1825,9 +2137,9 @@ export class TenantMembershipService {
     }
 
     const fullName = joinFullName(cleanFirstName, cleanLastName, cleanEmail.split("@")[0]);
-    const nextRole: UserRole = isSelf ? normalizeUserRole(target.role) : canonicalInputRole;
+    const nextRole: UserRole = isSelf ? authoritativeSelfRole : canonicalInputRole;
     const requestedStatus: TenantMembershipStatus = isSelf
-      ? target.status
+      ? authoritativeSelfStatus
       : input.status || target.status;
     const endDateExpired = isEndDatePassed(cleanEndDate);
     const effectiveStatus: TenantMembershipStatus =
@@ -1836,7 +2148,9 @@ export class TenantMembershipService {
     const isRemote =
       process.env.NODE_ENV !== "test" && PersistentStoreService.isRemoteFirestoreConfigured();
 
-    if (target.isPendingInvite) {
+    // Pending invite branch ONLY applies to non-self invited users (an authenticated user
+    // editing themselves always persists to their canonical `/users/{uid}` document).
+    if (!isSelf && target.isPendingInvite) {
       const storedInviteStatus: TenantMembershipStatus =
         effectiveStatus === "suspended" || effectiveStatus === "revoked"
           ? effectiveStatus
@@ -1906,73 +2220,215 @@ export class TenantMembershipService {
       return returnedEntry;
     }
 
+    const existingRemoteDoc =
+      isRemote
+        ? await PersistentStoreService.remoteGetAtPath<TenantMembershipRecord & { seedOriginEmail?: string }>(
+            `tenants/${tenantId}/users/${canonicalUserId}`,
+            { silentOnStatuses: [403, 404] }
+          ).catch(() => null)
+        : null;
+
     const privilegeChanged =
       !isSelf && (nextRole !== normalizeUserRole(target.role) || effectiveStatus !== target.status);
-    const nextAuthVersion = privilegeChanged
-      ? (target.authVersion ?? 1) + 1
-      : (target.authVersion ?? 1);
+    const baseAuthVersion = existingRemoteDoc?.authVersion ?? target.authVersion ?? actorMembership.authVersion ?? 1;
+    const nextAuthVersion = privilegeChanged ? baseAuthVersion + 1 : baseAuthVersion;
 
-    const updatedUser: TenantMembershipRecord = normalizeMemberProfileFields({
-      id: target.id || target.userId,
-      tenantId,
-      userId: target.userId,
-      email: cleanEmail,
-      name: fullName,
-      firstName: cleanFirstName,
-      lastName: cleanLastName,
-      phone: cleanPhone,
-      startDate: cleanStartDate,
-      endDate: cleanEndDate,
-      role: nextRole,
-      status: effectiveStatus,
-      permissions:
-        isSelf && Array.isArray(target.permissions) && target.permissions.length > 0
-          ? target.permissions
-          : defaultPermissionsForRole(nextRole),
-      authVersion: nextAuthVersion,
-      createdAt: target.createdAt || now,
-      updatedAt: now,
-    });
+    const matchesBuiltInSeed = SEED_MEMBERSHIPS.some(
+      (s) => s.tenantId === tenantId && s.email.toLowerCase().trim() === previousEmail
+    );
+    const seedOriginEmail =
+      existingRemoteDoc?.seedOriginEmail ||
+      (target as any)?.seedOriginEmail ||
+      (matchesBuiltInSeed && previousEmail !== cleanEmail ? previousEmail : undefined);
 
-    let useSelfProfileMask = false;
-    if (isSelf && isRemote) {
-      const existingRemoteDoc = await PersistentStoreService.remoteGetAtPath<TenantMembershipRecord>(
-        `tenants/${tenantId}/users/${updatedUser.userId}`,
-        { silentOnStatuses: [403, 404] }
-      ).catch(() => null);
-      if (existingRemoteDoc && existingRemoteDoc.tenantId === tenantId) {
-        useSelfProfileMask = true;
+    const updatedUser: TenantMembershipRecord & { seedOriginEmail?: string } =
+      normalizeMemberProfileFields({
+        id: existingRemoteDoc?.id || (isSelf ? canonicalUserId : target.id || canonicalUserId),
+        tenantId,
+        userId: canonicalUserId,
+        email: cleanEmail,
+        name: fullName,
+        firstName: cleanFirstName,
+        lastName: cleanLastName,
+        phone: cleanPhone,
+        startDate: cleanStartDate,
+        endDate: cleanEndDate,
+        role: nextRole,
+        status: effectiveStatus,
+        permissions:
+          isSelf && Array.isArray(existingRemoteDoc?.permissions) && existingRemoteDoc.permissions.length > 0
+            ? existingRemoteDoc.permissions
+            : isSelf && Array.isArray(actorMembership.permissions) && actorMembership.permissions.length > 0
+              ? actorMembership.permissions
+              : defaultPermissionsForRole(nextRole),
+        authVersion: nextAuthVersion,
+        createdAt: existingRemoteDoc?.createdAt || target.createdAt || now,
+        updatedAt: now,
+        ...(seedOriginEmail ? { seedOriginEmail } : {}),
+      });
+
+    // When editing self on an existing Firestore doc, use an explicit updateMask that ONLY
+    // touches mutable profile fields (never id/userId/role/status/permissions/authVersion) so
+    // non-platform-admin roles (Administrator, Manager, Back Office) always pass firestore.rules.
+    // Always include `tenantId` in the mask whenever the existing doc lacks or mismatches `tenantId`.
+    let writeOptions: { updateMask?: string[] } | undefined;
+    if (isSelf && isRemote && existingRemoteDoc) {
+      const maskFields = [
+        "name",
+        "firstName",
+        "lastName",
+        "phone",
+        "email",
+        "startDate",
+        "endDate",
+        "updatedAt",
+      ];
+      if (seedOriginEmail) {
+        maskFields.push("seedOriginEmail");
+      }
+      if (existingRemoteDoc.tenantId !== tenantId) {
+        maskFields.push("tenantId");
+      }
+      writeOptions = { updateMask: maskFields };
+    }
+
+    let saved: TenantMembershipRecord;
+    try {
+      saved = await this.setMembershipAsync(updatedUser, writeOptions);
+    } catch (writeErr: any) {
+      // Fallback: if a masked self-update failed (e.g. legacy doc missing/mismatched fields),
+      // retry once with a full merged document preserving existing security fields.
+      if (writeOptions?.updateMask && existingRemoteDoc) {
+        const mergedFallback: TenantMembershipRecord & { seedOriginEmail?: string } = {
+          ...existingRemoteDoc,
+          ...updatedUser,
+          id: existingRemoteDoc.id || updatedUser.id,
+          userId: existingRemoteDoc.userId || updatedUser.userId,
+          tenantId,
+          role: existingRemoteDoc.role || updatedUser.role,
+          status: existingRemoteDoc.status || updatedUser.status,
+          permissions:
+            Array.isArray(existingRemoteDoc.permissions) && existingRemoteDoc.permissions.length > 0
+              ? existingRemoteDoc.permissions
+              : updatedUser.permissions,
+          authVersion: existingRemoteDoc.authVersion ?? updatedUser.authVersion,
+          createdAt: existingRemoteDoc.createdAt || updatedUser.createdAt,
+        };
+        saved = await this.setMembershipAsync(mergedFallback);
+      } else {
+        throw writeErr;
       }
     }
 
-    const saved = await this.setMembershipAsync(
-      updatedUser,
-      useSelfProfileMask
-        ? {
-            updateMask: [
-              "name",
-              "firstName",
-              "lastName",
-              "phone",
-              "email",
-              "startDate",
-              "endDate",
-              "updatedAt",
-            ],
-          }
-        : undefined
-    );
-    this.invalidateMembershipCache(tenantId, saved.userId);
+    // Keep verified cache fresh for the canonical saved userId (setMembershipAsync just persisted it)
+    // and invalidate any legacy/alternate IDs so no stale copy can survive.
+    if (target.userId && target.userId !== saved.userId) {
+      this.invalidateMembershipCache(tenantId, target.userId);
+    }
     if (actorMembership.userId && actorMembership.userId !== saved.userId) {
       this.invalidateMembershipCache(tenantId, actorMembership.userId);
+    }
+
+    // Deduplicate / clean up any legacy synthetic `usr_*`/`mem_*` or duplicate documents under
+    // `/tenants/{tenantId}/users` sharing the same email so a stale doc can NEVER shadow the canonical user.
+    const cleanedDuplicateIds: string[] = [];
+    if (target.userId && target.userId !== saved.userId) {
+      cleanedDuplicateIds.push(target.userId);
+    }
+    if (isRemote && !isSyntheticSeedUserId(saved.userId)) {
+      try {
+        const allUserEntries = await PersistentStoreService.remoteListEntriesAtPath<TenantMembershipRecord>(
+          `tenants/${tenantId}/users`,
+          300,
+          10,
+          { silentOnStatuses: [403] }
+        );
+        for (const { docId, data: dup } of allUserEntries) {
+          if (!docId || docId === saved.userId) continue;
+          const dupEmail = String(dup?.email || "").toLowerCase().trim();
+          const isSameMemberEmail =
+            (Boolean(previousEmail) && dupEmail === previousEmail) ||
+            (Boolean(cleanEmail) && dupEmail === cleanEmail);
+          if (!isSameMemberEmail) continue;
+          cleanedDuplicateIds.push(docId);
+          if (isSyntheticSeedUserId(docId)) {
+            const deleted = await PersistentStoreService.remoteDeleteAtPath(
+              `tenants/${tenantId}/users/${docId}`
+            )
+              .then(() => true)
+              .catch(() => false);
+            if (deleted) {
+              PersistentStoreService.deleteCacheOnly(
+                COL_MEMBERSHIPS,
+                getMembershipKey(tenantId, docId)
+              );
+              this.invalidateMembershipCache(tenantId, docId);
+              continue;
+            }
+          }
+          // Keep any non-deleted duplicate aligned so stale values (e.g. "Pilot Owner") can never resurface
+          await PersistentStoreService.remoteSetAtPath(`tenants/${tenantId}/users/${docId}`, {
+            ...dup,
+            id: docId,
+            tenantId,
+            userId: docId,
+            email: saved.email,
+            name: saved.name,
+            firstName: saved.firstName,
+            lastName: saved.lastName,
+            phone: saved.phone,
+            startDate: saved.startDate,
+            endDate: saved.endDate,
+            role: saved.role,
+            status: saved.status,
+            updatedAt: now,
+          }).catch(() => {});
+          PersistentStoreService.setCacheOnly(COL_MEMBERSHIPS, getMembershipKey(tenantId, docId), {
+            ...dup,
+            id: docId,
+            tenantId,
+            userId: docId,
+            email: saved.email,
+            name: saved.name,
+            firstName: saved.firstName,
+            lastName: saved.lastName,
+            phone: saved.phone,
+            startDate: saved.startDate,
+            endDate: saved.endDate,
+            role: saved.role,
+            status: saved.status,
+            updatedAt: now,
+          });
+        }
+      } catch {
+        // Non-fatal cleanup
+      }
+    } else if (!isRemote && !isSyntheticSeedUserId(saved.userId)) {
+      const localDocs = Object.values(
+        PersistentStoreService.getAll<TenantMembershipRecord>(COL_MEMBERSHIPS)
+      );
+      for (const dup of localDocs) {
+        if (!dup || dup.tenantId !== tenantId || !dup.userId || dup.userId === saved.userId) continue;
+        const dupEmail = String(dup.email || "").toLowerCase().trim();
+        const isSameMemberEmail =
+          (Boolean(previousEmail) && dupEmail === previousEmail) ||
+          (Boolean(cleanEmail) && dupEmail === cleanEmail);
+        if (!isSameMemberEmail) continue;
+        cleanedDuplicateIds.push(dup.userId);
+        if (isSyntheticSeedUserId(dup.userId)) {
+          PersistentStoreService.delete(COL_MEMBERSHIPS, getMembershipKey(tenantId, dup.userId));
+          this.invalidateMembershipCache(tenantId, dup.userId);
+        }
+      }
     }
 
     // Keep any matching invite document aligned (best effort)
     if (isRemote && (previousEmail || cleanEmail)) {
       try {
+        const lookupEmail = previousEmail || cleanEmail;
         const existingInvite = await PersistentStoreService.remoteGetAtPath<TenantMembershipRecord>(
-          `tenants/${tenantId}/invites/${previousEmail || cleanEmail}`,
-          { silentOnStatuses: [403] }
+          `tenants/${tenantId}/invites/${lookupEmail}`,
+          { silentOnStatuses: [403, 404] }
         );
         if (existingInvite) {
           await PersistentStoreService.remoteSetAtPath(
@@ -2018,7 +2474,7 @@ export class TenantMembershipService {
       }).catch(() => {});
     }
 
-    await this.syncMemberToStaffCollectionAsync(tenantId, saved, previousEmail);
+    await this.syncMemberToStaffCollectionAsync(tenantId, saved, previousEmail, cleanedDuplicateIds);
     return {
       ...saved,
       isPendingInvite: false,

@@ -769,7 +769,9 @@ export async function handleCrawl(req: Request, res: Response, _next: NextFuncti
               return Array.from(map.values()).filter((u) => !isForbiddenGraphic(u));
             };
 
-            const dedupedImages = deduplicateImages(rawCandidates).slice(0, 100);
+            const dedupedImages = deduplicateImages(rawCandidates)
+              .filter((u) => typeof u === "string" && !u.trim().toLowerCase().startsWith("data:"))
+              .slice(0, 100);
             const uniqueImages = await preCleanCrawlImages(dedupedImages, {
               aggressive: isStoriaPage || isOlxPage || isImobiliarePage,
               syncBudgetMs: isStoriaPage || isImobiliarePage ? 45000 : 35000,
@@ -1165,6 +1167,9 @@ export async function handleCrawl(req: Request, res: Response, _next: NextFuncti
               if (!rawDescription) {
                 rawDescription = ogDescription || "";
               }
+            }
+            if (rawDescription.length > 25_000) {
+              rawDescription = rawDescription.slice(0, 25_000).trim();
             }
 
             const adOnlyText = [title, rawDescription].filter(Boolean).join("\n");

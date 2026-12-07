@@ -44,6 +44,24 @@ export function buildImportBookmarkletCode(origin: string): string {
   return `javascript:${code}`;
 }
 
+const MAX_SAFE_CRAWL_HTML_CHARS = 14 * 1024 * 1024;
+const MAX_SAFE_DESCRIPTION_CHARS = 25_000;
+
+function compactOversizedHtmlForCrawl(rawHtml: string): string {
+  if (rawHtml.length <= MAX_SAFE_CRAWL_HTML_CHARS) return rawHtml;
+  // Strip purely visual bloat (<style>, <svg>, <noscript>, HTML comments) while preserving
+  // <script> tags (__NEXT_DATA__, window.__PRERENDERED_STATE__) and listing DOM text.
+  let compacted = rawHtml
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "")
+    .replace(/<svg\b[^>]*>[\s\S]*?<\/svg>/gi, "")
+    .replace(/<noscript\b[^>]*>[\s\S]*?<\/noscript>/gi, "")
+    .replace(/<!--[\s\S]*?-->/g, "");
+  if (compacted.length > MAX_SAFE_CRAWL_HTML_CHARS) {
+    compacted = compacted.slice(0, MAX_SAFE_CRAWL_HTML_CHARS);
+  }
+  return compacted;
+}
+
 export async function importPropertyFromCrawl({
   url,
   html,
@@ -52,7 +70,8 @@ export async function importPropertyFromCrawl({
   onStatus,
 }: ImportPropertyParams): Promise<ImportPropertyResult> {
   const trimmedUrl = url.trim();
-  const trimmedHtml = typeof html === "string" ? html.trim() : "";
+  const rawTrimmedHtml = typeof html === "string" ? html.trim() : "";
+  const trimmedHtml = rawTrimmedHtml ? compactOversizedHtmlForCrawl(rawTrimmedHtml) : "";
 
   onStatus?.(trimmedHtml ? "Procesare pagină capturată..." : "Accesare URL...");
 
@@ -129,9 +148,13 @@ export async function importPropertyFromCrawl({
   ).trim();
   const finalTitle = originalTitle || "Anunț imobiliar";
 
-  const originalDescription = String(
+  const rawOriginalDescription = String(
     crawlData.description || crmData?.descriere?.continut || ""
   ).trim();
+  const originalDescription =
+    rawOriginalDescription.length > MAX_SAFE_DESCRIPTION_CHARS
+      ? rawOriginalDescription.slice(0, MAX_SAFE_DESCRIPTION_CHARS).trim()
+      : rawOriginalDescription;
 
   if (crmData?.descriere) {
     crmData.descriere.titlu = finalTitle;
@@ -153,14 +176,16 @@ export async function importPropertyFromCrawl({
 
   const toCleanUrl = (u: string | undefined | null) => {
     if (!u || typeof u !== "string") return "";
-    const normalized = u.trim().startsWith("//") ? "https:" + u.trim() : u.trim();
+    const trimmed = u.trim();
+    if (!trimmed || trimmed.toLowerCase().startsWith("data:")) return "";
+    const normalized = trimmed.startsWith("//") ? "https:" + trimmed : trimmed;
     if (normalized.startsWith("http") && !normalized.includes("/api/proxy-image")) {
       return `/api/proxy-image?url=${encodeURIComponent(normalized)}`;
     }
     return normalized;
   };
 
-  const cleanCover = coverImage ? toCleanUrl(coverImage) : null;
+  const cleanCover = coverImage ? toCleanUrl(coverImage) || null : null;
   const rawImages =
     Array.isArray(crawlData.images) && crawlData.images.length > 0
       ? crawlData.images
@@ -173,11 +198,16 @@ export async function importPropertyFromCrawl({
     const categories = ["living", "camera", "bucatarie", "baie", "alteSpatii"] as const;
     categories.forEach((cat) => {
       if (Array.isArray(crmData.imagini[cat])) {
-        crmData.imagini[cat] = crmData.imagini[cat].map((item: any) => {
-          if (typeof item === "string") return toCleanUrl(item);
-          if (item && item.original) return { ...item, original: toCleanUrl(item.original) };
-          return item;
-        });
+        crmData.imagini[cat] = crmData.imagini[cat]
+          .map((item: any) => {
+            if (typeof item === "string") return toCleanUrl(item);
+            if (item && item.original) {
+              const cleaned = toCleanUrl(item.original);
+              return cleaned ? { ...item, original: cleaned } : null;
+            }
+            return item;
+          })
+          .filter(Boolean);
       }
     });
   }

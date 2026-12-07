@@ -1,6 +1,11 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import { toast } from "react-hot-toast";
-import { leadsService, type Lead } from "../services/leadsService";
+import {
+  leadsService,
+  type Lead,
+  type TransactionSection,
+} from "../services/leadsService";
+import type { NavSubItem } from "../components/Sidebar";
 import { contactsService, type Contact } from "../services/contactsService";
 import { staffService, type StaffMember } from "../services/staffService";
 import { contractsService } from "../services/contractsService";
@@ -10,7 +15,10 @@ import {
   type Notification as AppNotification,
 } from "../services/notificationsService";
 import { automationSettingsService } from "../services/automationSettingsService";
-import { clientDataHub } from "../core/crm/svc_client-data-hub";
+import {
+  clientDataHub,
+  type WorkspaceSectionCountsSnapshot,
+} from "../core/crm/svc_client-data-hub";
 import {
   type AgencyMemberSummary,
   buildLeadAgentFilterOptions,
@@ -32,6 +40,8 @@ export interface UseHomeWorkspaceDataParams {
   membership: any;
   tenantContext: any;
   searchQuery: string;
+  activeTransactionSection: TransactionSection;
+  activeSidebarItem: NavSubItem;
   needsContactsSubscription: boolean;
   needsContractTemplatesSubscription: boolean;
   needsGeneratedContractsSubscription: boolean;
@@ -44,6 +54,8 @@ export function useHomeWorkspaceData(params: UseHomeWorkspaceDataParams) {
     membership,
     tenantContext,
     searchQuery,
+    activeTransactionSection,
+    activeSidebarItem,
     needsContactsSubscription,
     needsContractTemplatesSubscription,
     needsGeneratedContractsSubscription,
@@ -51,13 +63,46 @@ export function useHomeWorkspaceData(params: UseHomeWorkspaceDataParams) {
 
   const tenantResetKey = `${user?.uid || ""}:${tenantContext?.tenantId || ""}`;
 
+  const activeEntityKind: "lead" | "cerere" | "property" | undefined =
+    activeSidebarItem === "Lead-uri"
+      ? "lead"
+      : activeSidebarItem === "Cereri"
+        ? "cerere"
+        : activeSidebarItem === "Proprietati" ||
+            activeSidebarItem === "Imobile" ||
+            activeSidebarItem === "Proprietăți"
+          ? "property"
+          : undefined;
+
+  const activeTxFilter: "Închiriere" | "Vânzare" | undefined = activeEntityKind
+    ? activeTransactionSection === "Inchiriere"
+      ? "Închiriere"
+      : "Vânzare"
+    : undefined;
+
+  const sectionScopeKey = activeEntityKind
+    ? `${activeEntityKind}:${activeTxFilter}`
+    : "global";
+
   const leadsCollection = usePaginatedSubscription<Lead>({
     enabled: Boolean(user),
-    resetKey: tenantResetKey,
+    resetKey: `${tenantResetKey}:${sectionScopeKey}`,
     clearLiveWhenDisabled: true,
     pageSize: INITIAL_WORKSPACE_PAGE_SIZE,
-    subscribe: (onData, opts) => leadsService.subscribeToLeads(onData, opts),
-    fetchPage: (opts) => leadsService.fetchLeadsPage(opts),
+    subscribe: (onData, opts) =>
+      leadsService.subscribeToLeads(onData, {
+        ...opts,
+        entityKind: activeEntityKind,
+        transactionType: activeTxFilter,
+        excludeDeleted: true,
+      }),
+    fetchPage: (opts) =>
+      leadsService.fetchLeadsPage({
+        ...opts,
+        entityKind: activeEntityKind,
+        transactionType: activeTxFilter,
+        excludeDeleted: true,
+      }),
     loadMoreErrorMessage: "Nu s-au putut încărca următoarele înregistrări.",
     logLabel: "leads",
   });
@@ -99,7 +144,48 @@ export function useHomeWorkspaceData(params: UseHomeWorkspaceDataParams) {
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [agencyMembers, setAgencyMembers] = useState<AgencyMemberSummary[]>([]);
   const [remoteSearchLeads, setRemoteSearchLeads] = useState<Lead[]>([]);
+  const [remoteSectionCounts, setRemoteSectionCounts] =
+    useState<WorkspaceSectionCountsSnapshot | null>(null);
   const homeSearchSeqRef = useRef(0);
+
+  // Lightweight server-side section counts so Sidebar badges & headers stay accurate
+  // even though each visited section only loads 9 items at a time.
+  useEffect(() => {
+    if (!user || !tenantContext?.tenantId) {
+      setRemoteSectionCounts(null);
+      return;
+    }
+
+    let cancelled = false;
+    let refreshTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const refreshCounts = (force = false) => {
+      void clientDataHub
+        .fetchWorkspaceSectionCounts({ force })
+        .then((snapshot) => {
+          if (!cancelled && snapshot) {
+            setRemoteSectionCounts(snapshot);
+          }
+        })
+        .catch(() => {});
+    };
+
+    refreshCounts(false);
+
+    const unsubscribeInvalidation = clientDataHub.subscribeCountsInvalidation(() => {
+      if (refreshTimer) clearTimeout(refreshTimer);
+      refreshTimer = setTimeout(() => {
+        refreshTimer = null;
+        refreshCounts(true);
+      }, 250);
+    });
+
+    return () => {
+      cancelled = true;
+      if (refreshTimer) clearTimeout(refreshTimer);
+      unsubscribeInvalidation();
+    };
+  }, [user, tenantContext?.tenantId, sectionScopeKey]);
 
   // Lightweight bounded staff directory & recent notifications
   useEffect(() => {
@@ -238,15 +324,51 @@ export function useHomeWorkspaceData(params: UseHomeWorkspaceDataParams) {
     [leadAgentOptions]
   );
 
-  const counts = useMemo(
-    () =>
-      computeWorkspaceCounts(
-        leadsCollection.items,
-        contactsCollection.items.length,
-        personal.length
-      ),
-    [leadsCollection.items, contactsCollection.items.length, personal.length]
-  );
+  const counts = useMemo(() => {
+    const localCounts = computeWorkspaceCounts(
+      leadsCollection.items,
+      contactsCollection.items.length,
+      personal.length
+    );
+    if (!remoteSectionCounts) {
+      return localCounts;
+    }
+    return {
+      inchirieriLeads:
+        activeEntityKind === "lead" && activeTxFilter === "Închiriere"
+          ? Math.max(remoteSectionCounts.inchirieriLeads, localCounts.inchirieriLeads)
+          : remoteSectionCounts.inchirieriLeads,
+      inchirieriCereri:
+        activeEntityKind === "cerere" && activeTxFilter === "Închiriere"
+          ? Math.max(remoteSectionCounts.inchirieriCereri, localCounts.inchirieriCereri)
+          : remoteSectionCounts.inchirieriCereri,
+      inchirieriProprietati:
+        activeEntityKind === "property" && activeTxFilter === "Închiriere"
+          ? Math.max(remoteSectionCounts.inchirieriProprietati, localCounts.inchirieriProprietati)
+          : remoteSectionCounts.inchirieriProprietati,
+      vanzariLeads:
+        activeEntityKind === "lead" && activeTxFilter === "Vânzare"
+          ? Math.max(remoteSectionCounts.vanzariLeads, localCounts.vanzariLeads)
+          : remoteSectionCounts.vanzariLeads,
+      vanzariCereri:
+        activeEntityKind === "cerere" && activeTxFilter === "Vânzare"
+          ? Math.max(remoteSectionCounts.vanzariCereri, localCounts.vanzariCereri)
+          : remoteSectionCounts.vanzariCereri,
+      vanzariProprietati:
+        activeEntityKind === "property" && activeTxFilter === "Vânzare"
+          ? Math.max(remoteSectionCounts.vanzariProprietati, localCounts.vanzariProprietati)
+          : remoteSectionCounts.vanzariProprietati,
+      clienti: Math.max(remoteSectionCounts.contacts, localCounts.clienti),
+      personal: personal.length,
+    };
+  }, [
+    leadsCollection.items,
+    contactsCollection.items.length,
+    personal.length,
+    remoteSectionCounts,
+    activeEntityKind,
+    activeTxFilter,
+  ]);
 
   return {
     leads: leadsCollection.items,

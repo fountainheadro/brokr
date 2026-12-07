@@ -11,7 +11,6 @@ import {
   Compass,
   CalendarDays,
   CalendarRange,
-  SlidersHorizontal,
 } from "lucide-react";
 import {
   format,
@@ -41,6 +40,7 @@ import { AtmPrimaryActionButton } from "../ui/atoms/common/atm_primary-action-bu
 import { MolPageHeaderBar } from "../ui/molecules/common/mol_page-header-bar";
 import { MolPageSubmenuBar } from "../ui/molecules/common/mol_page-submenu-bar";
 import { MolSubmenuTabs } from "../ui/molecules/common/mol_submenu-tabs";
+import { MolFilterTriggerButton } from "../ui/molecules/common/mol_filter-trigger-button";
 import { ActiveFilterTagsBar } from "./ActiveFilterTagsBar";
 import {
   CalendarFilterDrawer,
@@ -996,24 +996,13 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               clearable
               clearTitle="Șterge căutarea"
             />
-            <button
-              type="button"
-              onClick={() => setIsFilterOpen((prev) => !prev)}
+            <MolFilterTriggerButton
+              size="md"
+              isOpen={isFilterOpen}
+              activeCount={activeFilterCount}
               title="Filtrare activități"
-              className={`h-8 px-2.5 flex items-center justify-center gap-1.5 rounded-md border text-xs transition-colors cursor-pointer shrink-0 ${
-                isFilterOpen || activeFilterCount > 0
-                  ? "bg-[#051D35] text-white border-[#051D35]"
-                  : "bg-gray-50 text-gray-600 border-gray-200 hover:text-[#051D35] hover:bg-gray-100"
-              }`}
-            >
-              <SlidersHorizontal size={13} />
-              <span>Filtre</span>
-              {activeFilterCount > 0 && (
-                <span className="text-[10px] font-semibold px-1 rounded bg-[#BE9662] text-white tabular-nums">
-                  {activeFilterCount}
-                </span>
-              )}
-            </button>
+              onClick={() => setIsFilterOpen((prev) => !prev)}
+            />
             <AtmPrimaryActionButton
               label="Adaugă Activitate"
               onClick={() => onAddActivityClick?.(format(currentDate, "yyyy-MM-dd"))}

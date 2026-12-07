@@ -88,7 +88,7 @@ export const VersionFooterBadge: React.FC<VersionFooterBadgeProps> = ({ isCollap
         <button
           type="button"
           onClick={() => setIsOpen((prev) => !prev)}
-          className="w-full h-[48px] px-1 flex flex-col items-center justify-center hover:bg-gray-100/80 transition-colors cursor-pointer font-sans text-center focus:outline-none"
+          className="w-full h-[48px] px-0.5 flex flex-col items-center justify-center hover:bg-gray-100/80 transition-colors cursor-pointer font-sans text-center focus:outline-none"
           title={`${versionInfo.versionCode} / ${versionInfo.aiInputsCount} • ${versionInfo.dateFormatted} (Click pentru istoric)`}
         >
           <span className="text-[10px] font-sans font-semibold text-gray-700 leading-tight tabular-nums">
@@ -103,7 +103,7 @@ export const VersionFooterBadge: React.FC<VersionFooterBadgeProps> = ({ isCollap
       {isOpen && (
         <div
           className={`fixed bottom-12 z-[140] w-[230px] max-w-[calc(100vw-16px)] h-[50vh] flex flex-col bg-white border border-gray-200 shadow-xl overflow-hidden font-sans ${
-            isCollapsed ? "left-[56px] rounded-tr-lg rounded-br-lg" : "left-0 rounded-t-lg"
+            isCollapsed ? "left-12 rounded-tr-lg rounded-br-lg" : "left-0 rounded-t-lg"
           }`}
         >
           {/* Header */}

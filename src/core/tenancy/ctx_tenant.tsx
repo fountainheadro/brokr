@@ -5,7 +5,10 @@ import { useAuth } from "../auth/ctx_auth";
 import { TenantRecord, TenantMembershipRecord, TenantContext, UserRole, DEFAULT_DEV_TENANT } from "./typ_tenant-context";
 import { DEFAULT_PLATFORM_ROOT_DOMAIN, extractRootDomainFromHost } from "./svc_tenant-resolution";
 import { setShareDomainContext } from "../../utils/shareUtils";
-import { setActiveCrmTenantContext } from "../crm/svc_crm-client";
+import {
+  setActiveCrmTenantContext,
+  emitCrmCollectionUpdated,
+} from "../crm/svc_crm-client";
 import { clientDataHub } from "../crm/svc_client-data-hub";
 import { isMemberEndDateExpired, splitMemberFullName } from "../../utils/userProfileSync";
 import { normalizeUserRole } from "./svc_rbac";
@@ -58,9 +61,12 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
     return DEFAULT_PLATFORM_ROOT_DOMAIN;
   });
   const [previewSession, setPreviewSession] = useState<ActivePreviewInfo | null>(null);
+  const latestProfileUpdatedMsRef = useRef<number>(0);
 
-  const resolveTenant = useCallback(async () => {
-    setIsLoading(true);
+  const resolveTenant = useCallback(async (options?: { silent?: boolean }) => {
+    if (!options?.silent) {
+      setIsLoading(true);
+    }
     setIsAccessDenied(false);
     setAccessDeniedReason(null);
 
@@ -116,19 +122,24 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
             };
             setTenant(simTenant);
 
-            const simContext: TenantContext = {
+            setTenantContext((prev) => ({
               tenantId: s.tenantId,
               tenantStatus: "active",
               tenantName: s.tenantName,
               tenantDomain: s.subdomain,
               userId: user?.uid || "usr_superadmin_sim",
-              userEmail: user?.email || s.superAdminEmail || "superadmin@ourcrm.com",
+              userEmail: prev?.userEmail || user?.email || s.superAdminEmail || "superadmin@ourcrm.com",
+              userName: prev?.userName,
+              userFirstName: prev?.userFirstName,
+              userLastName: prev?.userLastName,
+              userPhone: prev?.userPhone,
+              userStartDate: prev?.userStartDate,
+              userEndDate: prev?.userEndDate,
               membershipId: `prev_mem_${s.tenantId}`,
               membershipStatus: "active",
               role: normalizedSimRole,
               permissions: s.effectivePermissions || ["*"],
-            };
-            setTenantContext(simContext);
+            }));
             setIsLoading(false);
             return;
           }
@@ -142,7 +153,7 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
     }
 
     try {
-      const res = await fetch("/api/tenant/resolve");
+      const res = await fetch("/api/tenant/resolve", { cache: "no-store" });
       if (!res.ok) {
         if (res.status === 404) {
           setIsAccessDenied(true);
@@ -201,6 +212,7 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
             headers: {
               Authorization: `Bearer ${token}`,
             },
+            cache: "no-store",
           });
 
           if (!meRes.ok) {
@@ -220,18 +232,47 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
                 ...verifiedContext
               } = meJson.data;
               const normalizedRole = normalizeUserRole(verifiedContext.role);
-              setTenantContext({
-                ...verifiedContext,
-                role: normalizedRole,
-              });
-              setMembership(
+              const incomingMem =
                 hydratedMembership && typeof hydratedMembership === "object"
-                  ? {
+                  ? ({
                       ...(hydratedMembership as TenantMembershipRecord),
                       role: normalizeUserRole((hydratedMembership as TenantMembershipRecord).role, normalizedRole),
-                    }
-                  : null
-              );
+                    } as TenantMembershipRecord)
+                  : null;
+              const incomingUpdatedMs = incomingMem?.updatedAt ? Date.parse(incomingMem.updatedAt) : 0;
+              const isStaleProfile =
+                latestProfileUpdatedMsRef.current > 0 &&
+                (!Number.isFinite(incomingUpdatedMs) || incomingUpdatedMs < latestProfileUpdatedMsRef.current);
+
+              if (!isStaleProfile && Number.isFinite(incomingUpdatedMs) && incomingUpdatedMs > 0) {
+                latestProfileUpdatedMsRef.current = incomingUpdatedMs;
+              }
+
+              setTenantContext((prev) => {
+                if (isStaleProfile && prev && prev.tenantId === verifiedContext.tenantId && prev.userId === verifiedContext.userId) {
+                  return {
+                    ...verifiedContext,
+                    role: normalizedRole,
+                    userName: prev.userName || verifiedContext.userName,
+                    userFirstName: prev.userFirstName ?? verifiedContext.userFirstName,
+                    userLastName: prev.userLastName ?? verifiedContext.userLastName,
+                    userPhone: prev.userPhone ?? verifiedContext.userPhone,
+                    userEmail: prev.userEmail || verifiedContext.userEmail,
+                    userStartDate: prev.userStartDate ?? verifiedContext.userStartDate,
+                    userEndDate: prev.userEndDate ?? verifiedContext.userEndDate,
+                  };
+                }
+                return {
+                  ...verifiedContext,
+                  role: normalizedRole,
+                };
+              });
+              setMembership((prev) => {
+                if (isStaleProfile && prev && prev.tenantId === verifiedContext.tenantId && prev.userId === verifiedContext.userId) {
+                  return prev;
+                }
+                return incomingMem;
+              });
               if (hydratedTenant && typeof hydratedTenant === "object" && hydratedTenant.id) {
                 setTenant(hydratedTenant);
               }
@@ -396,16 +437,111 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
   // Re-sync tenant/user profile immediately when an Agency Admin edits any team member
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const handleMemberUpdated = () => {
+    const handleMemberUpdated = (event: Event) => {
       clientDataHub.invalidateCollection("users");
       clientDataHub.invalidateCollection("staff");
-      void resolveTenant();
+      clientDataHub.invalidateCollection("personal");
+      emitCrmCollectionUpdated("users");
+      emitCrmCollectionUpdated("staff");
+      emitCrmCollectionUpdated("personal");
+
+      const detail = (event as CustomEvent<Partial<TenantMembershipRecord> | undefined>)?.detail;
+      if (detail && typeof detail === "object") {
+        const authUid = user?.uid || "";
+        const authEmail = (user?.email || "").trim().toLowerCase();
+        const detailEmail = String(detail.email || "").trim().toLowerCase();
+        const isCurrentUserUpdate =
+          (Boolean(authUid) && (detail.userId === authUid || detail.id === authUid)) ||
+          (Boolean(authEmail) && Boolean(detailEmail) && detailEmail === authEmail);
+
+        if (isCurrentUserUpdate) {
+          const split = splitMemberFullName(detail.name || "");
+          const nextFirst = (detail.firstName ?? split.firstName ?? "").trim();
+          const nextLast =
+            detail.firstName !== undefined || detail.lastName !== undefined
+              ? (detail.lastName ?? "").trim()
+              : split.lastName;
+          const nextFullName =
+            [nextFirst, nextLast].filter(Boolean).join(" ") ||
+            (detail.name || "").trim() ||
+            (detail.email || "").trim();
+          const nextPhone = String(detail.phone ?? "").trim();
+          const nextEmail = String(detail.email || "").trim();
+          const nextStartDate = String(detail.startDate ?? "").trim();
+          const nextEndDate = String(detail.endDate ?? "").trim();
+
+          const nextUpdatedAt = detail.updatedAt || new Date().toISOString();
+          const parsedUpdatedMs = Date.parse(nextUpdatedAt);
+          if (Number.isFinite(parsedUpdatedMs) && parsedUpdatedMs > latestProfileUpdatedMsRef.current) {
+            latestProfileUpdatedMsRef.current = parsedUpdatedMs;
+          }
+
+          setMembership((prev) => {
+            if (!prev) {
+              if (!tenantContext?.tenantId) return prev;
+              const nextRole = detail.role
+                ? normalizeUserRole(detail.role, tenantContext.role)
+                : tenantContext.role;
+              return {
+                id: detail.id || authUid || tenantContext.userId,
+                tenantId: tenantContext.tenantId,
+                userId: detail.userId || authUid || tenantContext.userId,
+                email: nextEmail || tenantContext.userEmail || authEmail,
+                name: nextFullName,
+                firstName: nextFirst,
+                lastName: nextLast,
+                phone: nextPhone,
+                startDate: nextStartDate,
+                endDate: nextEndDate,
+                role: nextRole,
+                status: (detail.status as TenantMembershipRecord["status"]) || "active",
+                permissions: tenantContext.permissions || [],
+                authVersion: tenantContext.userAuthVersion ?? 1,
+                createdAt: detail.createdAt || nextUpdatedAt,
+                updatedAt: nextUpdatedAt,
+              };
+            }
+            const nextRole = detail.role ? normalizeUserRole(detail.role, prev.role) : prev.role;
+            return {
+              ...prev,
+              email: nextEmail || prev.email,
+              name: nextFullName || prev.name,
+              firstName: nextFirst,
+              lastName: nextLast,
+              phone: nextPhone,
+              startDate: nextStartDate,
+              endDate: nextEndDate,
+              role: nextRole,
+              status: (detail.status as TenantMembershipRecord["status"]) || prev.status,
+              updatedAt: nextUpdatedAt,
+            };
+          });
+
+          setTenantContext((prev) => {
+            if (!prev) return prev;
+            const nextRole = detail.role ? normalizeUserRole(detail.role, prev.role) : prev.role;
+            return {
+              ...prev,
+              role: nextRole,
+              userName: nextFullName || prev.userName,
+              userFirstName: nextFirst,
+              userLastName: nextLast,
+              userPhone: nextPhone,
+              userEmail: nextEmail || prev.userEmail,
+              userStartDate: nextStartDate,
+              userEndDate: nextEndDate,
+            };
+          });
+        }
+      }
+
+      void resolveTenant({ silent: true });
     };
     window.addEventListener("brokr:member-updated", handleMemberUpdated);
     return () => {
       window.removeEventListener("brokr:member-updated", handleMemberUpdated);
     };
-  }, [resolveTenant]);
+  }, [resolveTenant, user?.uid, user?.email, tenantContext?.tenantId, tenantContext?.userId, tenantContext?.userEmail, tenantContext?.role, tenantContext?.permissions, tenantContext?.userAuthVersion]);
 
   // Lightweight live listener on the authenticated user's single membership doc
   // (/tenants/{tid}/users/{uid}) to propagate profile updates, revocations, suspensions, or authVersion bumps immediately.
@@ -461,6 +597,11 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
         const normalizedDocRole = data.role
           ? normalizeUserRole(data.role, tenantContext.role)
           : tenantContext.role;
+
+        const snapUpdatedMs = data.updatedAt ? Date.parse(String(data.updatedAt)) : 0;
+        if (Number.isFinite(snapUpdatedMs) && snapUpdatedMs > latestProfileUpdatedMsRef.current) {
+          latestProfileUpdatedMsRef.current = snapUpdatedMs;
+        }
 
         setMembership((prev) => ({
           id: data.id || prev?.id || user.uid,

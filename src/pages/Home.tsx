@@ -4,7 +4,7 @@ import { Loader2, ShieldAlert } from "lucide-react";
 import { lazyWithRetry } from "../utils/lazyWithRetry";
 import { Header } from "../components/Header";
 import { Sidebar, type CrmEntityNavItem } from "../components/Sidebar";
-import type { Lead, TransactionSection } from "../services/leadsService";
+import { leadsService, type Lead, type TransactionSection } from "../services/leadsService";
 import type { Contact } from "../services/contactsService";
 import type { Viewing } from "../services/viewingsService";
 import type { ContractTemplate, GeneratedContract } from "../types/contracts";
@@ -97,6 +97,8 @@ export const Home: React.FC = () => {
     membership,
     tenantContext,
     searchQuery,
+    activeTransactionSection: nav.activeTransactionSection,
+    activeSidebarItem: nav.activeSidebarItem,
     needsContactsSubscription,
     needsContractTemplatesSubscription,
     needsGeneratedContractsSubscription,
@@ -181,7 +183,24 @@ export const Home: React.FC = () => {
       const lead = data.leads.find((l) => l.propertyId === propId || l.id === propId);
       if (lead) {
         nav.handleLeadClick(lead);
+        return;
       }
+      void leadsService
+        .getLead(propId)
+        .then(async (found) => {
+          if (found) {
+            nav.handleLeadClick(found);
+            return;
+          }
+          const searched = await leadsService.searchLeads(propId, { limit: 5 });
+          const matched = searched.find(
+            (item) => item.propertyId === propId || item.id === propId
+          );
+          if (matched) {
+            nav.handleLeadClick(matched);
+          }
+        })
+        .catch(() => {});
     },
     [data.leads, nav.handleLeadClick]
   );
@@ -331,6 +350,7 @@ export const Home: React.FC = () => {
         leads={data.leads}
         contacts={data.contacts}
         personal={data.personal}
+        workspaceCounts={data.counts}
         contractTemplatesCount={data.contractTemplates.length}
         generatedContractsCount={data.generatedContracts.length}
       />

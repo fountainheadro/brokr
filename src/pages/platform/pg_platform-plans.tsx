@@ -178,10 +178,12 @@ export const PgPlatformPlans: React.FC = () => {
                 });
                 setIsModalOpen(true);
               }}
-              className="h-8 px-3.5 inline-flex items-center gap-2 bg-[#051D35] hover:bg-[#0a2b4a] text-white text-xs font-semibold rounded-md shadow-xs transition-colors cursor-pointer"
+              title="Adaugă Plan"
+              aria-label="Adaugă Plan"
+              className="h-8 w-8 sm:w-auto px-0 sm:px-3.5 inline-flex items-center justify-center sm:gap-2 bg-[#051D35] hover:bg-[#0a2b4a] text-white text-xs font-semibold rounded-md shadow-xs transition-colors cursor-pointer shrink-0"
             >
               <Plus size={14} className="text-[#BE9662]" />
-              <span>Adaugă Plan</span>
+              <span className="hidden sm:inline">Adaugă Plan</span>
             </button>
           </div>
         </div>

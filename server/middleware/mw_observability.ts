@@ -29,7 +29,7 @@ export function mwObservability(req: Request, res: Response, next: NextFunction)
     ProductionObservabilityService.recordApiSample({
       statusCode: res.statusCode,
       durationMs,
-      path: req.path,
+      path: req.originalUrl || req.path,
       tenantId: req.tenantContext?.tenantId ?? null,
     });
 

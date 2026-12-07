@@ -2,6 +2,7 @@ import React, { Suspense, useMemo, useCallback } from "react";
 import { lazyWithRetry } from "../../../utils/lazyWithRetry";
 import type { NavSubItem, CrmEntityNavItem } from "../../../components/Sidebar";
 import {
+  leadsService,
   type Lead,
   type TransactionSection,
   getLeadRole,
@@ -206,13 +207,31 @@ export const OrgWorkspaceModals: React.FC<OrgWorkspaceModalsProps> = React.memo(
           return;
         }
 
-        if (notification.targetType === "cerere") {
-          onSelectSidebarItem("Cereri");
-        } else if (notification.targetType === "property") {
-          onSelectSidebarItem("Proprietati");
-        } else {
-          onSelectSidebarItem("Lead-uri");
+        const fallbackToSection = () => {
+          if (notification.targetType === "cerere") {
+            onSelectSidebarItem("Cereri");
+          } else if (notification.targetType === "property") {
+            onSelectSidebarItem("Proprietati");
+          } else {
+            onSelectSidebarItem("Lead-uri");
+          }
+        };
+
+        if (notification.entityId) {
+          void leadsService
+            .getLead(notification.entityId)
+            .then((fetched) => {
+              if (fetched) {
+                onNavigateToLead(fetched);
+              } else {
+                fallbackToSection();
+              }
+            })
+            .catch(() => fallbackToSection());
+          return;
         }
+
+        fallbackToSection();
       },
       [leads, onSelectSidebarItem, onNavigateToLead]
     );

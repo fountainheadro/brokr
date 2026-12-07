@@ -77,6 +77,55 @@ function isArchivedGlobalLead(raw: Record<string, any> | null | undefined): bool
   return Boolean(raw && raw.globalStatus === "archived");
 }
 
+export type CrawlPortalId = "olx" | "storia" | "publi24";
+
+export interface PortalCrawlSettings {
+  enabled: boolean;
+  filters: OlxLeadFilters;
+}
+
+export interface CrawlPortalMeta {
+  id: CrawlPortalId;
+  label: string;
+  endpoint: string;
+  defaultOwnerLabel: string;
+  defaultTitleLabel: string;
+}
+
+export const CRAWL_PORTAL_ORDER: CrawlPortalId[] = ["olx", "storia", "publi24"];
+
+export const CRAWL_PORTAL_META: Record<CrawlPortalId, CrawlPortalMeta> = {
+  olx: {
+    id: "olx",
+    label: "OLX.ro",
+    endpoint: "/api/crawl-olx-leads",
+    defaultOwnerLabel: "Proprietar OLX",
+    defaultTitleLabel: "Anunț OLX",
+  },
+  storia: {
+    id: "storia",
+    label: "Storia.ro",
+    endpoint: "/api/crawl-storia-leads",
+    defaultOwnerLabel: "Proprietar Storia",
+    defaultTitleLabel: "Anunț Storia.ro",
+  },
+  publi24: {
+    id: "publi24",
+    label: "Publi24.ro",
+    endpoint: "/api/crawl-publi24-leads",
+    defaultOwnerLabel: "Proprietar Publi24",
+    defaultTitleLabel: "Anunț Publi24.ro",
+  },
+};
+
+export function detectLeadPortalFromUrl(url: string | undefined | null): CrawlPortalId | null {
+  const low = String(url || "").toLowerCase();
+  if (low.includes("olx.ro")) return "olx";
+  if (low.includes("storia.ro")) return "storia";
+  if (low.includes("publi24.ro")) return "publi24";
+  return null;
+}
+
 export interface AutoCrawlScanNotice {
   type: "info" | "error" | "success";
   title: string;
@@ -86,6 +135,7 @@ export interface AutoCrawlScanNotice {
 
 export interface PlatformAutoCrawlConfig {
   filters: OlxLeadFilters;
+  portals: Record<CrawlPortalId, PortalCrawlSettings>;
   scanIntervalMinutes: number;
   scanLimit: number;
   minAdAgeHours: number;
@@ -96,8 +146,25 @@ export interface PlatformAutoCrawlConfig {
   updatedAt?: string;
 }
 
+export function createEmptyPortalFilters(): OlxLeadFilters {
+  return {
+    ...DEFAULT_OLX_LEAD_FILTERS,
+    categories: [],
+    rooms: [],
+    compartimentare: [],
+    constructie: [],
+    floors: [],
+    zones: [],
+  };
+}
+
 export const DEFAULT_PLATFORM_AUTO_CRAWL_CONFIG: PlatformAutoCrawlConfig = {
-  filters: { ...DEFAULT_OLX_LEAD_FILTERS, zones: [] },
+  filters: createEmptyPortalFilters(),
+  portals: {
+    olx: { enabled: true, filters: createEmptyPortalFilters() },
+    storia: { enabled: true, filters: createEmptyPortalFilters() },
+    publi24: { enabled: true, filters: createEmptyPortalFilters() },
+  },
   scanIntervalMinutes: 0,
   scanLimit: 6,
   minAdAgeHours: DEFAULT_OLX_MIN_AD_AGE_HOURS,
@@ -149,23 +216,62 @@ export function extractOlxSlugId(url: string): string {
   return match ? match[1].toLowerCase() : "";
 }
 
+export function extractPortalSlugId(url: string): { portal: CrawlPortalId | null; slugId: string } {
+  const portal = detectLeadPortalFromUrl(url);
+  if (portal === "olx") {
+    return { portal, slugId: extractOlxSlugId(url) };
+  }
+  if (portal === "storia") {
+    const match = String(url || "").match(/-ID([A-Za-z0-9]+)(?:\.html|\/|$|\?)/i);
+    return { portal, slugId: match ? match[1].toLowerCase() : "" };
+  }
+  if (portal === "publi24") {
+    const match = String(url || "").match(/\/([a-z0-9]{12,40})\.html(?:$|\?)/i);
+    return { portal, slugId: match ? match[1].toLowerCase() : "" };
+  }
+  return { portal: null, slugId: "" };
+}
+
+function normalizePortalFilters(raw: Partial<OlxLeadFilters> | null | undefined): OlxLeadFilters {
+  const filtersRaw = raw || DEFAULT_OLX_LEAD_FILTERS;
+  return {
+    ...DEFAULT_OLX_LEAD_FILTERS,
+    ...filtersRaw,
+    categories: Array.isArray(filtersRaw.categories) ? filtersRaw.categories : [],
+    rooms: Array.isArray(filtersRaw.rooms) ? filtersRaw.rooms : [],
+    compartimentare: Array.isArray(filtersRaw.compartimentare) ? filtersRaw.compartimentare : [],
+    constructie: Array.isArray(filtersRaw.constructie) ? filtersRaw.constructie : [],
+    floors: Array.isArray(filtersRaw.floors) ? filtersRaw.floors : [],
+    zones: Array.isArray(filtersRaw.zones) ? filtersRaw.zones : [],
+  };
+}
+
 function normalizeConfig(raw: Partial<PlatformAutoCrawlConfig> | null | undefined): PlatformAutoCrawlConfig {
-  const filtersRaw = raw?.filters || DEFAULT_OLX_LEAD_FILTERS;
+  const rawPortals = raw?.portals as Partial<Record<CrawlPortalId, Partial<PortalCrawlSettings>>> | undefined;
+  const olxFilters = normalizePortalFilters(rawPortals?.olx?.filters ?? raw?.filters);
+  const storiaFilters = normalizePortalFilters(rawPortals?.storia?.filters);
+  const publi24Filters = normalizePortalFilters(rawPortals?.publi24?.filters);
+
   const interval = Number(raw?.scanIntervalMinutes ?? 0);
   const limit = Number(raw?.scanLimit ?? 6);
   const minAge = Number(raw?.minAdAgeHours ?? DEFAULT_OLX_MIN_AD_AGE_HOURS);
   const maxAge = Number(raw?.maxAdAgeHours ?? DEFAULT_OLX_MAX_AD_AGE_HOURS);
 
   return {
-    filters: {
-      ...DEFAULT_OLX_LEAD_FILTERS,
-      ...filtersRaw,
-      categories: Array.isArray(filtersRaw.categories) ? filtersRaw.categories : [],
-      rooms: Array.isArray(filtersRaw.rooms) ? filtersRaw.rooms : [],
-      compartimentare: Array.isArray(filtersRaw.compartimentare) ? filtersRaw.compartimentare : [],
-      constructie: Array.isArray(filtersRaw.constructie) ? filtersRaw.constructie : [],
-      floors: Array.isArray(filtersRaw.floors) ? filtersRaw.floors : [],
-      zones: Array.isArray(filtersRaw.zones) ? filtersRaw.zones : [],
+    filters: olxFilters,
+    portals: {
+      olx: {
+        enabled: rawPortals?.olx?.enabled !== false,
+        filters: olxFilters,
+      },
+      storia: {
+        enabled: rawPortals?.storia?.enabled !== false,
+        filters: storiaFilters,
+      },
+      publi24: {
+        enabled: rawPortals?.publi24?.enabled !== false,
+        filters: publi24Filters,
+      },
     },
     scanIntervalMinutes: [0, 1, 5, 15, 30, 60].includes(interval) ? interval : 0,
     scanLimit: [3, 6, 9, 12, 24, 48].includes(limit) ? limit : 6,
@@ -183,9 +289,9 @@ function normalizeConfig(raw: Partial<PlatformAutoCrawlConfig> | null | undefine
 }
 
 function buildSharedLeadDocId(url: string, index: number): string {
-  const slugId = extractOlxSlugId(url);
-  if (slugId) {
-    return `shl_olx_${slugId}`;
+  const { portal, slugId } = extractPortalSlugId(url);
+  if (portal && slugId) {
+    return `shl_${portal}_${slugId}`;
   }
   let hash = 0;
   const norm = normalizeCrawlUrl(url);
@@ -954,15 +1060,35 @@ export const platformAutoCrawlService = {
 
   async runAutoCrawlScan(
     config: PlatformAutoCrawlConfig,
-    existingLeads: Lead[]
+    existingLeads: Lead[],
+    targetPortal?: CrawlPortalId
   ): Promise<AutoCrawlRunResult> {
     if (!auth.currentUser) {
       throw new Error("Autentificarea Super Admin este necesară pentru a rula Auto Crawl.");
     }
 
+    const normalizedCfg = normalizeConfig(config);
+    const portalsToScan: CrawlPortalId[] = targetPortal
+      ? [targetPortal]
+      : CRAWL_PORTAL_ORDER.filter((pid) => normalizedCfg.portals[pid]?.enabled !== false);
+
+    if (portalsToScan.length === 0) {
+      return {
+        addedCount: 0,
+        skippedCount: 0,
+        saveErrors: [],
+        notice: {
+          type: "info",
+          title: "Niciun portal activat pentru Auto Crawl",
+          message: "Activează cel puțin un portal (OLX.ro, Storia.ro sau Publi24.ro) înainte de a rula scanarea.",
+          timestamp: Date.now(),
+        },
+      };
+    }
+
     const authHeaders = await getApiAuthHeaders({ "Content-Type": "application/json" });
     const seenUrls = new Set<string>();
-    const seenSlugIds = new Set<string>();
+    const seenSlugKeys = new Set<string>();
     const existingUrls: string[] = [];
 
     for (const lead of existingLeads) {
@@ -970,53 +1096,111 @@ export const platformAutoCrawlService = {
         existingUrls.push(lead.url);
         const norm = normalizeCrawlUrl(lead.url);
         if (norm) seenUrls.add(norm);
-        const slug = extractOlxSlugId(lead.url);
-        if (slug) seenSlugIds.add(slug);
+        const { portal, slugId } = extractPortalSlugId(lead.url);
+        if (portal && slugId) seenSlugKeys.add(`${portal}:${slugId}`);
       }
     }
 
-    const res = await fetch("/api/crawl-olx-leads", {
-      method: "POST",
-      headers: authHeaders,
-      body: JSON.stringify({
-        filters: config.filters,
-        page: 1,
-        existingUrls,
-        limit: config.scanLimit,
-        minAgeHours: config.minAdAgeHours,
-        maxAgeHours: config.maxAdAgeHours,
-      }),
-    });
+    const crawledWithPortal: Array<{ item: any; portal: CrawlPortalId }> = [];
+    const portalWarnings: string[] = [];
+    const portalAddedCounts: Partial<Record<CrawlPortalId, number>> = {};
+    let allSeenOnly = true;
 
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      const msg =
-        data?.error?.message ||
-        (typeof data?.error === "string" ? data.error : null) ||
-        `Eroare HTTP ${res.status}`;
-      throw new Error(msg);
+    const portalResults = await Promise.all(
+      portalsToScan.map(async (portalId) => {
+        const meta = CRAWL_PORTAL_META[portalId];
+        const portalFilters = normalizedCfg.portals[portalId]?.filters || createEmptyPortalFilters();
+        try {
+          const res = await fetch(meta.endpoint, {
+            method: "POST",
+            headers: authHeaders,
+            body: JSON.stringify({
+              filters: portalFilters,
+              page: 1,
+              existingUrls,
+              limit: normalizedCfg.scanLimit,
+              minAgeHours: normalizedCfg.minAdAgeHours,
+              maxAgeHours: normalizedCfg.maxAdAgeHours,
+            }),
+          });
+
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            const msg =
+              data?.error?.message ||
+              (typeof data?.error === "string" ? data.error : null) ||
+              `Eroare HTTP ${res.status}`;
+            return {
+              portalId,
+              items: [] as any[],
+              warning: `${meta.label}: ${msg}`,
+              allSeenOnly: false,
+            };
+          }
+
+          const items: any[] = Array.isArray(data?.items) ? data.items : [];
+          if (items.length === 0) {
+            if (data?.warning) {
+              return {
+                portalId,
+                items: [] as any[],
+                warning: `${meta.label}: ${String(data.warning)}`,
+                allSeenOnly: false,
+              };
+            }
+            return {
+              portalId,
+              items: [] as any[],
+              warning: null as string | null,
+              allSeenOnly: data?.emptyReason === "all_seen",
+            };
+          }
+
+          return {
+            portalId,
+            items,
+            warning: null as string | null,
+            allSeenOnly: true,
+          };
+        } catch (err: any) {
+          return {
+            portalId,
+            items: [] as any[],
+            warning: `${meta.label}: ${err?.message || "Eroare de conexiune"}`,
+            allSeenOnly: false,
+          };
+        }
+      })
+    );
+
+    for (const pr of portalResults) {
+      if (pr.warning) portalWarnings.push(pr.warning);
+      if (!pr.allSeenOnly) allSeenOnly = false;
+      for (const item of pr.items) {
+        crawledWithPortal.push({ item, portal: pr.portalId });
+      }
     }
 
-    const crawledItems: any[] = Array.isArray(data?.items) ? data.items : [];
-    if (crawledItems.length === 0) {
-      if (data?.warning) {
+    const scannedLabels = portalsToScan.map((p) => CRAWL_PORTAL_META[p].label).join(", ");
+
+    if (crawledWithPortal.length === 0) {
+      if (portalWarnings.length > 0) {
         return {
           addedCount: 0,
           skippedCount: 0,
           saveErrors: [],
-          warning: String(data.warning),
+          warning: portalWarnings.join(" | "),
           notice: {
             type: "error",
-            title: "Eroare la scanarea automată OLX.ro",
-            message: String(data.warning),
+            title: `Eroare la scanarea automată (${scannedLabels})`,
+            message: portalWarnings.join(" • "),
             timestamp: Date.now(),
           },
         };
       }
-      const emptyMsg =
-        data?.emptyReason === "all_seen"
-          ? "Toate anunțurile de pe OLX.ro care corespund filtrelor autocrawler au fost deja preluate."
-          : "Nu mai există anunțuri pe OLX.ro care să corespundă filtrelor și intervalului selectat în autocrawler.";
+      const emptyMsg = allSeenOnly
+        ? `Toate anunțurile de pe ${scannedLabels} care corespund filtrelor autocrawler au fost deja preluate.`
+        : `Nu mai există anunțuri noi pe ${scannedLabels} care să corespundă filtrelor și intervalului selectat.`;
       return {
         addedCount: 0,
         skippedCount: 0,
@@ -1041,18 +1225,19 @@ export const platformAutoCrawlService = {
     let skippedCount = 0;
     const saveErrors: string[] = [];
 
-    const itemsToSave: Array<{ item: any; idx: number; normUrl: string; slugId: string }> = [];
-    for (let idx = 0; idx < crawledItems.length; idx++) {
-      const item = crawledItems[idx];
+    const itemsToSave: Array<{ item: any; portal: CrawlPortalId; idx: number }> = [];
+    for (let idx = 0; idx < crawledWithPortal.length; idx++) {
+      const { item, portal } = crawledWithPortal[idx];
       const normUrl = normalizeCrawlUrl(String(item.url || ""));
-      const slugId = extractOlxSlugId(String(item.url || ""));
-      if ((normUrl && seenUrls.has(normUrl)) || (slugId && seenSlugIds.has(slugId))) {
+      const { portal: detectedPortal, slugId } = extractPortalSlugId(String(item.url || ""));
+      const slugKey = (detectedPortal || portal) && slugId ? `${detectedPortal || portal}:${slugId}` : "";
+      if ((normUrl && seenUrls.has(normUrl)) || (slugKey && seenSlugKeys.has(slugKey))) {
         skippedCount++;
         continue;
       }
       if (normUrl) seenUrls.add(normUrl);
-      if (slugId) seenSlugIds.add(slugId);
-      itemsToSave.push({ item, idx, normUrl, slugId });
+      if (slugKey) seenSlugKeys.add(slugKey);
+      itemsToSave.push({ item, portal, idx });
     }
 
     const todayDateKey = getDailyLeadDateKey();
@@ -1063,7 +1248,8 @@ export const platformAutoCrawlService = {
     );
 
     for (let i = 0; i < itemsToSave.length; i++) {
-      const { item, idx } = itemsToSave[i];
+      const { item, portal, idx } = itemsToSave[i];
+      const portalMeta = CRAWL_PORTAL_META[portal];
       const docId = buildSharedLeadDocId(String(item.url || ""), idx);
       const propertyId = reservedIds[i] || formatDailyLeadId(todayDateKey, i + 1);
       const nowIso = new Date().toISOString();
@@ -1071,7 +1257,7 @@ export const platformAutoCrawlService = {
       const originalTitle = clampString(
         item.extractedData?.olxMeta?.originalTitle || item.extractedData?.originalTitle || item.title,
         500,
-        "Anunț OLX"
+        portalMeta.defaultTitleLabel
       );
       const originalDescription = clampString(
         item.extractedData?.originalDescription || item.notes || "",
@@ -1137,7 +1323,7 @@ export const platformAutoCrawlService = {
         title: originalTitle,
         zone: clampString(resolvedZone, 200, "București"),
         price: clampString(item.price, 100, "N/A"),
-        ownerName: clampString(item.ownerName, 200, "Proprietar OLX"),
+        ownerName: clampString(item.ownerName, 200, portalMeta.defaultOwnerLabel),
         ownerPhone: clampString(item.ownerPhone, 100, "Nespecificat"),
         transactionType: item.transactionType === "Vânzare" ? "Vânzare" : "Închiriere",
         categoria: clampString(item.categoria, 100, "Apartament"),
@@ -1161,11 +1347,18 @@ export const platformAutoCrawlService = {
       try {
         await this.saveSharedLeadDualWrite(docId, docPayload);
         addedCount++;
+        portalAddedCounts[portal] = (portalAddedCounts[portal] || 0) + 1;
       } catch (saveErr: any) {
-        console.warn("[platformAutoCrawlService] Failed saving shared OLX lead:", saveErr);
+        console.warn(`[platformAutoCrawlService] Failed saving shared ${portalMeta.label} lead:`, saveErr);
         saveErrors.push(saveErr?.message || "Eroare la salvarea anunțului în Firestore.");
       }
     }
+
+    const breakdownParts = CRAWL_PORTAL_ORDER.filter((pid) => (portalAddedCounts[pid] || 0) > 0).map(
+      (pid) => `${CRAWL_PORTAL_META[pid].label}: ${portalAddedCounts[pid]}`
+    );
+    const breakdownSuffix = breakdownParts.length > 0 ? ` (${breakdownParts.join(", ")})` : "";
+    const warningSuffix = portalWarnings.length > 0 ? ` Atenționări: ${portalWarnings.join(" • ")}` : "";
 
     let notice: AutoCrawlScanNotice | null = null;
     if (saveErrors.length > 0 && addedCount === 0) {
@@ -1179,26 +1372,32 @@ export const platformAutoCrawlService = {
       notice = {
         type: "error",
         title: "Eroare parțială la salvarea lead-urilor",
-        message: `${addedCount} anunțuri salvate și distribuite către agenții, însă ${saveErrors.length} au eșuat: ${saveErrors[0]}`,
+        message: `${addedCount} anunțuri salvate${breakdownSuffix}, însă ${saveErrors.length} au eșuat: ${saveErrors[0]}`,
         timestamp: Date.now(),
       };
     } else if (addedCount > 0) {
       notice = {
         type: "success",
         title: "Scanare finalizată cu succes",
-        message: `${addedCount} ${addedCount === 1 ? "anunț nou a fost importat" : "anunțuri noi au fost importate"} și distribuite automat către toate agențiile.`,
+        message: `${addedCount} ${addedCount === 1 ? "anunț nou a fost importat" : "anunțuri noi au fost importate"}${breakdownSuffix} și distribuite automat către toate agențiile.${warningSuffix}`,
         timestamp: Date.now(),
       };
     } else {
       notice = {
         type: "info",
         title: "Niciun anunț nou potrivit filtrelor autocrawler",
-        message: "Toate anunțurile găsite care corespund filtrelor autocrawler au fost deja preluate anterior.",
+        message: `Toate anunțurile găsite pe ${scannedLabels} au fost deja preluate anterior.${warningSuffix}`,
         timestamp: Date.now(),
       };
     }
 
-    return { addedCount, skippedCount, saveErrors, notice };
+    return {
+      addedCount,
+      skippedCount,
+      saveErrors,
+      notice,
+      warning: portalWarnings.length > 0 ? portalWarnings.join(" | ") : undefined,
+    };
   },
 
   async importSingleUrlAsSharedLead({

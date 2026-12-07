@@ -10,7 +10,6 @@ import {
   Check, 
   Building2, 
   Percent,
-  SlidersHorizontal,
   RotateCcw,
 } from "lucide-react";
 import { Contact, ContactType, contactsService } from "../services/contactsService";
@@ -28,6 +27,7 @@ import {
 import { MolPageHeaderBar } from "../ui/molecules/common/mol_page-header-bar";
 import { MolPageSubmenuBar } from "../ui/molecules/common/mol_page-submenu-bar";
 import { MolSubmenuTabs } from "../ui/molecules/common/mol_submenu-tabs";
+import { MolFilterTriggerButton } from "../ui/molecules/common/mol_filter-trigger-button";
 import { ActiveFilterTagsBar } from "./ActiveFilterTagsBar";
 import { ContactFilterDrawer } from "./ContactFilterDrawer";
 import {
@@ -296,24 +296,12 @@ export const ContactsView: React.FC<ContactsViewProps> = React.memo(({
             onOpenDrawer={() => setIsFilterOpen(true)}
           />
 
-          <button
-            type="button"
-            onClick={() => setIsFilterOpen((prev) => !prev)}
+          <MolFilterTriggerButton
+            isOpen={isFilterOpen}
+            activeCount={activeFilterCount}
             title="Filtrare contacte"
-            className={`h-7 px-2.5 flex items-center justify-center gap-1.5 rounded-md border text-xs transition-colors cursor-pointer shrink-0 ${
-              isFilterOpen || activeFilterCount > 0
-                ? "bg-[#051D35] text-white border-[#051D35]"
-                : "bg-gray-50 text-gray-600 border-gray-200 hover:text-[#051D35] hover:bg-gray-100"
-            }`}
-          >
-            <SlidersHorizontal size={13} />
-            <span>Filtre</span>
-            {activeFilterCount > 0 && (
-              <span className="text-[10px] font-semibold px-1 rounded bg-[#BE9662] text-white tabular-nums">
-                {activeFilterCount}
-              </span>
-            )}
-          </button>
+            onClick={() => setIsFilterOpen((prev) => !prev)}
+          />
         </div>
       </MolPageSubmenuBar>
 

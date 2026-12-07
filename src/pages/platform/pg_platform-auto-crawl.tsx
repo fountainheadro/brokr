@@ -19,6 +19,7 @@ import {
   Link2,
   Plus,
   Code2,
+  ChevronDown,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { CmpPlatformLayout } from "../../ui/platform/cmp_platform-layout";
@@ -33,7 +34,6 @@ import {
   DEFAULT_OLX_MAX_AD_AGE_HOURS,
 } from "../../components/OlxLeadDrawer";
 import {
-  DEFAULT_OLX_LEAD_FILTERS,
   countActiveOlxFilters,
   type OlxLeadFilters,
 } from "../../utils/olxFilterUtils";
@@ -41,6 +41,11 @@ import { resolveLeadDisplayArea } from "../../utils/zoneResolutionUtils";
 import {
   platformAutoCrawlService,
   DEFAULT_PLATFORM_AUTO_CRAWL_CONFIG,
+  CRAWL_PORTAL_ORDER,
+  CRAWL_PORTAL_META,
+  createEmptyPortalFilters,
+  detectLeadPortalFromUrl,
+  type CrawlPortalId,
   type PlatformAutoCrawlConfig,
 } from "../../services/platformAutoCrawlService";
 import { CrawlBlockedError } from "../../utils/importPropertyFromCrawl";
@@ -62,6 +67,8 @@ export const PgPlatformAutoCrawl: React.FC = () => {
   const [isLoadingConfig, setIsLoadingConfig] = useState<boolean>(true);
   const [isSavingConfig, setIsSavingConfig] = useState<boolean>(false);
   const [isScanning, setIsScanning] = useState<boolean>(false);
+  const [scanningPortal, setScanningPortal] = useState<CrawlPortalId | "all" | null>(null);
+  const [openPortalAccordion, setOpenPortalAccordion] = useState<CrawlPortalId | null>("olx");
   const [isClearingAll, setIsClearingAll] = useState<boolean>(false);
   const [confirmClearAll, setConfirmClearAll] = useState<boolean>(false);
   const [manualUrl, setManualUrl] = useState<string>("");
@@ -175,19 +182,23 @@ export const PgPlatformAutoCrawl: React.FC = () => {
   }, []);
 
   const runScan = useCallback(
-    async (isManual = false) => {
+    async (isManual = false, targetPortal?: CrawlPortalId) => {
       if (isScanningRef.current || !user) return;
       isScanningRef.current = true;
       setIsScanning(true);
+      setScanningPortal(targetPortal ?? "all");
       try {
         const currentCfg = configRef.current;
         const result = await platformAutoCrawlService.runAutoCrawlScan(
           currentCfg,
-          sharedLeadsRef.current
+          sharedLeadsRef.current,
+          targetPortal
         );
 
         const nextInterval =
-          result.addedCount === 0 && (result.warning || result.saveErrors.length > 0 || result.notice?.type === "info")
+          !targetPortal &&
+          result.addedCount === 0 &&
+          (result.warning || result.saveErrors.length > 0 || result.notice?.type === "info")
             ? 0
             : currentCfg.scanIntervalMinutes;
 
@@ -212,13 +223,14 @@ export const PgPlatformAutoCrawl: React.FC = () => {
           }
         }
       } catch (err: any) {
-        const errMsg = err?.message || "Eroare necunoscută la scanarea anunțurilor de pe OLX.ro";
+        const portalName = targetPortal ? CRAWL_PORTAL_META[targetPortal].label : "portale";
+        const errMsg = err?.message || `Eroare necunoscută la scanarea anunțurilor (${portalName})`;
         const nextConfig: PlatformAutoCrawlConfig = {
           ...configRef.current,
-          scanIntervalMinutes: 0,
+          scanIntervalMinutes: targetPortal ? configRef.current.scanIntervalMinutes : 0,
           lastScanNotice: {
             type: "error",
-            title: "Eroare autocrawler OLX.ro",
+            title: `Eroare autocrawler ${portalName}`,
             message: errMsg,
             timestamp: Date.now(),
           },
@@ -228,6 +240,7 @@ export const PgPlatformAutoCrawl: React.FC = () => {
       } finally {
         isScanningRef.current = false;
         setIsScanning(false);
+        setScanningPortal(null);
       }
     },
     [loadInitialSharedLeads, persistConfig, user]
@@ -297,14 +310,60 @@ export const PgPlatformAutoCrawl: React.FC = () => {
     }
   };
 
-  const handleFiltersChange = (nextFilters: OlxLeadFilters) => {
-    setConfig((prev) => ({ ...prev, filters: nextFilters }));
+  const handlePortalFiltersChange = (portalId: CrawlPortalId, nextFilters: OlxLeadFilters) => {
+    setConfig((prev) => ({
+      ...prev,
+      ...(portalId === "olx" ? { filters: nextFilters } : {}),
+      portals: {
+        ...prev.portals,
+        [portalId]: {
+          ...prev.portals[portalId],
+          filters: nextFilters,
+        },
+      },
+    }));
+  };
+
+  const handleTogglePortalEnabled = (portalId: CrawlPortalId) => {
+    const nextEnabled = !config.portals[portalId].enabled;
+    const nextConfig: PlatformAutoCrawlConfig = {
+      ...config,
+      portals: {
+        ...config.portals,
+        [portalId]: {
+          ...config.portals[portalId],
+          enabled: nextEnabled,
+        },
+      },
+    };
+    void persistConfig(nextConfig, false);
+  };
+
+  const handleResetPortalFilters = (portalId: CrawlPortalId) => {
+    const empty = createEmptyPortalFilters();
+    const nextConfig: PlatformAutoCrawlConfig = {
+      ...config,
+      ...(portalId === "olx" ? { filters: empty } : {}),
+      portals: {
+        ...config.portals,
+        [portalId]: {
+          ...config.portals[portalId],
+          filters: empty,
+        },
+      },
+    };
+    void persistConfig(nextConfig, true);
   };
 
   const handleReset = () => {
     const resetCfg: PlatformAutoCrawlConfig = {
       ...DEFAULT_PLATFORM_AUTO_CRAWL_CONFIG,
-      filters: { ...DEFAULT_OLX_LEAD_FILTERS, zones: [] },
+      filters: createEmptyPortalFilters(),
+      portals: {
+        olx: { enabled: true, filters: createEmptyPortalFilters() },
+        storia: { enabled: true, filters: createEmptyPortalFilters() },
+        publi24: { enabled: true, filters: createEmptyPortalFilters() },
+      },
       minAdAgeHours: DEFAULT_OLX_MIN_AD_AGE_HOURS,
       maxAdAgeHours: DEFAULT_OLX_MAX_AD_AGE_HOURS,
       lastScanAt: config.lastScanAt,
@@ -395,10 +454,12 @@ export const PgPlatformAutoCrawl: React.FC = () => {
     }
   };
 
-  const activeFilterCount = countActiveOlxFilters(config.filters);
+  const enabledPortalCount = CRAWL_PORTAL_ORDER.filter(
+    (pid) => config.portals?.[pid]?.enabled !== false
+  ).length;
 
   return (
-    <CmpPlatformLayout title="Auto Crawl OLX.ro (Global)">
+    <CmpPlatformLayout title="Auto Crawl Portale (Global)">
       <div className="space-y-5 pb-8">
         {/* Top Summary Banner */}
         <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden hover:border-[#BE9662]/50 transition-all">
@@ -408,7 +469,7 @@ export const PgPlatformAutoCrawl: React.FC = () => {
                 <Radar size={15} className={config.scanIntervalMinutes > 0 ? "text-[#BE9662]" : "text-[#051D35]"} />
               </div>
               <h2 className="text-xs font-semibold text-[#051D35]">
-                Auto Crawl Global — Distribuire automată către toate agențiile
+                Auto Crawl Global — OLX.ro, Storia.ro & Publi24.ro
               </h2>
               {config.scanIntervalMinutes > 0 ? (
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">
@@ -420,6 +481,9 @@ export const PgPlatformAutoCrawl: React.FC = () => {
                   Manual / Oprit
                 </span>
               )}
+              <span className="text-[11px] font-medium text-[#051D35] bg-[#BE9662]/15 border border-[#BE9662]/30 px-2 py-0.5 rounded tabular-nums">
+                {enabledPortalCount}/3 portale active
+              </span>
             </div>
 
             <div className="flex items-center gap-2 shrink-0 flex-wrap">
@@ -435,17 +499,23 @@ export const PgPlatformAutoCrawl: React.FC = () => {
               <button
                 type="button"
                 onClick={() => void runScan(true)}
-                disabled={isScanning || isLoadingConfig}
+                disabled={isScanning || isLoadingConfig || enabledPortalCount === 0}
                 className="h-8 px-3.5 inline-flex items-center gap-2 text-xs font-semibold text-white bg-[#051D35] hover:bg-[#0a2b4a] rounded-md transition-colors cursor-pointer shadow-xs disabled:opacity-60"
               >
                 {isScanning ? <Loader2 size={13} className="animate-spin text-[#BE9662]" /> : <Play size={13} className="text-[#BE9662]" />}
-                <span>{isScanning ? "Se scanează OLX.ro..." : "Scanează acum"}</span>
+                <span>
+                  {isScanning
+                    ? scanningPortal && scanningPortal !== "all"
+                      ? `Se scanează ${CRAWL_PORTAL_META[scanningPortal].label}...`
+                      : "Se scanează portalele..."
+                    : "Scanează acum"}
+                </span>
               </button>
             </div>
           </div>
           <div className="p-4 bg-white">
             <p className="text-xs text-gray-500 max-w-3xl leading-relaxed">
-              Toate anunțurile preluate aici sunt salvate o singură dată la nivel de platformă și apar automat, complet și identic în secțiunea <strong className="text-[#051D35]">Administrare Agenție → Piața Imobiliară</strong> pentru fiecare agenție.
+              Toate anunțurile preluate de pe OLX.ro, Storia.ro și Publi24.ro sunt salvate o singură dată la nivel de platformă și apar automat, complet și identic în secțiunea <strong className="text-[#051D35]">Administrare Agenție → Piața Imobiliară</strong> pentru fiecare agenție.
             </p>
           </div>
         </div>
@@ -519,7 +589,7 @@ export const PgPlatformAutoCrawl: React.FC = () => {
 
               <div className="p-4 bg-white space-y-3">
                 <p className="text-[11px] text-gray-500 leading-relaxed">
-                  Lipește link-ul direct al unui anunț (ex. OLX.ro) pentru a-l extrage cu titlul și descrierea originală și a-l distribui imediat către toate agențiile.
+                  Lipește link-ul direct al unui anunț (OLX.ro, Storia.ro, Publi24.ro etc.) pentru a-l extrage cu titlul și descrierea originală și a-l distribui imediat către toate agențiile.
                 </p>
 
                 <form onSubmit={(e) => void handleManualUrlImport(e)} className="space-y-3">
@@ -531,7 +601,7 @@ export const PgPlatformAutoCrawl: React.FC = () => {
                         setManualUrl(e.target.value);
                         if (manualUrlError) setManualUrlError(null);
                       }}
-                      placeholder="https://www.olx.ro/d/oferta/..."
+                      placeholder="https://www.olx.ro/... / storia.ro/... / publi24.ro/..."
                       disabled={isImportingUrl}
                       aria-label="URL anunț de importat manual"
                       className="flex-1 h-8 px-3 text-xs bg-gray-50 border border-gray-200 rounded-md text-gray-800 placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors disabled:opacity-60"
@@ -728,25 +798,138 @@ export const PgPlatformAutoCrawl: React.FC = () => {
               )}
             </div>
 
-            {/* OLX Filters Card */}
-            <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden hover:border-[#BE9662]/50 transition-all">
-              <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <Globe size={14} className="text-[#BE9662]" />
-                  <h3 className="text-xs font-semibold text-[#051D35]">
-                    Filtre de Extragere OLX.ro
-                  </h3>
-                </div>
-                {activeFilterCount > 0 && (
-                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30 tabular-nums">
-                    {activeFilterCount} active
-                  </span>
-                )}
-              </div>
+            {/* Portal Filter Accordions — Strictly One Open At A Time (OLX.ro, Storia.ro, Publi24.ro) */}
+            <div className="space-y-3">
+              {CRAWL_PORTAL_ORDER.map((portalId) => {
+                const meta = CRAWL_PORTAL_META[portalId];
+                const portalSettings = config.portals?.[portalId] || {
+                  enabled: true,
+                  filters: createEmptyPortalFilters(),
+                };
+                const portalFilterCount = countActiveOlxFilters(portalSettings.filters);
+                const isOpen = openPortalAccordion === portalId;
+                const isScanningThisPortal = isScanning && scanningPortal === portalId;
 
-              <div className="p-4 bg-white">
-                <OlxLeadFilterForm filters={config.filters} onChange={handleFiltersChange} />
-              </div>
+                return (
+                  <div
+                    key={portalId}
+                    className={`bg-white border rounded-xl shadow-xs overflow-hidden transition-all ${
+                      isOpen
+                        ? "border-[#BE9662]/60"
+                        : "border-gray-200 hover:border-[#BE9662]/50"
+                    }`}
+                  >
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      aria-expanded={isOpen}
+                      aria-controls={`portal-filters-panel-${portalId}`}
+                      onClick={() =>
+                        setOpenPortalAccordion((prev) => (prev === portalId ? null : portalId))
+                      }
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          setOpenPortalAccordion((prev) => (prev === portalId ? null : portalId));
+                        }
+                      }}
+                      className="w-full px-4 py-2.5 bg-gray-50/70 hover:bg-gray-50 flex items-center justify-between gap-2 cursor-pointer select-none transition-colors"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Globe
+                          size={14}
+                          className={
+                            portalSettings.enabled ? "text-[#BE9662] shrink-0" : "text-gray-400 shrink-0"
+                          }
+                        />
+                        <h3 className="text-xs font-semibold text-[#051D35] truncate">
+                          Filtre de Extragere {meta.label}
+                        </h3>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        {portalFilterCount > 0 && (
+                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30 tabular-nums">
+                            {portalFilterCount} active
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleTogglePortalEnabled(portalId);
+                          }}
+                          title={
+                            portalSettings.enabled
+                              ? `Dezactivează scanarea automată pentru ${meta.label}`
+                              : `Activează scanarea automată pentru ${meta.label}`
+                          }
+                          className={`text-[10px] font-semibold px-2 py-0.5 rounded border transition-colors cursor-pointer ${
+                            portalSettings.enabled
+                              ? "text-emerald-700 bg-emerald-50 border-emerald-200 hover:bg-emerald-100"
+                              : "text-gray-500 bg-gray-100 border-gray-200 hover:bg-gray-200"
+                          }`}
+                        >
+                          {portalSettings.enabled ? "Activ" : "Oprit"}
+                        </button>
+                        <ChevronDown
+                          size={15}
+                          className={`text-gray-500 transition-transform duration-200 ${
+                            isOpen ? "rotate-180 text-[#051D35]" : ""
+                          }`}
+                        />
+                      </div>
+                    </div>
+
+                    {isOpen && (
+                      <div
+                        id={`portal-filters-panel-${portalId}`}
+                        className="border-t border-gray-100 bg-white"
+                      >
+                        <div className="px-4 py-2 bg-gray-50/40 border-b border-gray-100 flex items-center justify-between gap-2 flex-wrap">
+                          <span className="text-[11px] text-gray-500">
+                            Filtre dedicate exclusiv pentru <strong className="text-[#051D35]">{meta.label}</strong>
+                          </span>
+                          <div className="flex items-center gap-1.5">
+                            {portalFilterCount > 0 && (
+                              <button
+                                type="button"
+                                onClick={() => handleResetPortalFilters(portalId)}
+                                className="h-7 px-2.5 inline-flex items-center gap-1 text-[11px] font-medium text-gray-600 hover:text-[#051D35] bg-white hover:bg-gray-50 border border-gray-200 rounded-md transition-colors cursor-pointer"
+                              >
+                                <RotateCcw size={11} className="text-[#BE9662]" />
+                                <span>Resetează</span>
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => void runScan(true, portalId)}
+                              disabled={isScanning || isLoadingConfig}
+                              className="h-7 px-2.5 inline-flex items-center gap-1.5 text-[11px] font-semibold text-white bg-[#051D35] hover:bg-[#0a2b4a] rounded-md transition-colors cursor-pointer disabled:opacity-60"
+                            >
+                              {isScanningThisPortal ? (
+                                <Loader2 size={11} className="animate-spin text-[#BE9662]" />
+                              ) : (
+                                <Play size={11} className="text-[#BE9662]" />
+                              )}
+                              <span>
+                                {isScanningThisPortal ? "Se scanează..." : `Scanează ${meta.label}`}
+                              </span>
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="p-4 bg-white">
+                          <OlxLeadFilterForm
+                            filters={portalSettings.filters}
+                            onChange={(next) => handlePortalFiltersChange(portalId, next)}
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>
 
@@ -817,6 +1000,8 @@ export const PgPlatformAutoCrawl: React.FC = () => {
               <div className="divide-y divide-gray-100 max-h-[820px] overflow-y-auto">
                 {sharedLeads.map((lead) => {
                   const thumb = lead.coverImage || (Array.isArray(lead.images) ? lead.images[0] : undefined);
+                  const portalId = detectLeadPortalFromUrl(lead.url);
+                  const portalLabel = portalId ? CRAWL_PORTAL_META[portalId].label : null;
                   const createdDate =
                     lead.createdAt && typeof lead.createdAt?.toDate === "function"
                       ? lead.createdAt.toDate()
@@ -849,6 +1034,11 @@ export const PgPlatformAutoCrawl: React.FC = () => {
                               {lead.propertyId && (
                                 <span className="table-id-badge">
                                   #{lead.propertyId}
+                                </span>
+                              )}
+                              {portalLabel && (
+                                <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#051D35]/5 text-[#051D35] border border-[#051D35]/15">
+                                  {portalLabel}
                                 </span>
                               )}
                               {lead.source === "platform_manual_crawl" && (
@@ -909,7 +1099,7 @@ export const PgPlatformAutoCrawl: React.FC = () => {
                             href={sanitizeExternalHttpUrl(lead.url)!}
                             target="_blank"
                             rel="noopener noreferrer"
-                            title="Deschide anunțul original OLX.ro"
+                            title={portalLabel ? `Deschide anunțul original ${portalLabel}` : "Deschide anunțul original"}
                             className="p-2 text-gray-400 hover:text-[#BE9662] hover:bg-gray-100 rounded-md transition-colors"
                           >
                             <ExternalLink size={14} />

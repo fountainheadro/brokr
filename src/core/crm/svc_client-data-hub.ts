@@ -1,6 +1,7 @@
 import {
   collection,
   documentId,
+  getCountFromServer,
   getDocs,
   limit as firestoreLimit,
   onSnapshot,
@@ -21,8 +22,10 @@ import {
   isSlimSummaryReadsEnabled,
   LEAD_SUMMARY_COLLECTION,
   matchesLeadSearchQuery,
+  projectLeadToSummary,
   SHARED_LEADS_SUMMARY_COLLECTION,
   summaryToLeadRecord,
+  type LeadSummaryEntityKind,
 } from "./svc_lead-projection";
 
 export interface DataHubContext {
@@ -38,9 +41,24 @@ export interface DataHubSlicePageMeta {
   isSlimProjection: boolean;
 }
 
+export type LeadSectionTransactionType = "Închiriere" | "Vânzare";
+
+export interface WorkspaceSectionCountsSnapshot {
+  inchirieriLeads: number;
+  inchirieriCereri: number;
+  inchirieriProprietati: number;
+  vanzariLeads: number;
+  vanzariCereri: number;
+  vanzariProprietati: number;
+  contacts: number;
+}
+
 export interface DataHubQueryOptions<T = Record<string, any>> {
   propertyId?: string;
   onlyMine?: boolean;
+  entityKind?: LeadSummaryEntityKind;
+  transactionType?: LeadSectionTransactionType;
+  excludeDeleted?: boolean;
   limit?: number;
   transform?: (items: T[]) => T[];
   onPageMeta?: (meta: DataHubSlicePageMeta) => void;
@@ -51,6 +69,9 @@ export interface DataHubPageOptions {
   cursor?: unknown;
   propertyId?: string;
   onlyMine?: boolean;
+  entityKind?: LeadSummaryEntityKind;
+  transactionType?: LeadSectionTransactionType;
+  excludeDeleted?: boolean;
   orderByField?: string;
   orderDirection?: "asc" | "desc";
 }
@@ -105,6 +126,9 @@ export interface DataHubTransport {
       collectionName: string;
       propertyId?: string;
       onlyMine?: boolean;
+      entityKind?: LeadSummaryEntityKind;
+      transactionType?: LeadSectionTransactionType;
+      excludeDeleted?: boolean;
       limit: number;
     },
     handlers: {
@@ -131,6 +155,9 @@ export interface DataHubTransport {
     cursor?: unknown;
     propertyId?: string;
     onlyMine?: boolean;
+    entityKind?: LeadSummaryEntityKind;
+    transactionType?: LeadSectionTransactionType;
+    excludeDeleted?: boolean;
     orderByField?: string;
     orderDirection?: "asc" | "desc";
   }) => Promise<DataHubPageResult<T>>;
@@ -149,6 +176,9 @@ interface ActiveSlice<T = any> {
   collectionName: string;
   propertyId?: string;
   onlyMine?: boolean;
+  entityKind?: LeadSummaryEntityKind;
+  transactionType?: LeadSectionTransactionType;
+  excludeDeleted?: boolean;
   limit: number;
   epoch: number;
   subscribers: Map<number, SubscriberEntry<T>>;
@@ -178,7 +208,14 @@ export interface ClientDataHubOptions {
   cacheMode?: FirestoreCacheMode;
   apiListFallback?: <T>(
     collectionName: string,
-    opts?: { propertyId?: string; onlyMine?: boolean; limit?: number }
+    opts?: {
+      propertyId?: string;
+      onlyMine?: boolean;
+      entityKind?: LeadSummaryEntityKind;
+      transactionType?: LeadSectionTransactionType;
+      excludeDeleted?: boolean;
+      limit?: number;
+    }
   ) => Promise<T[]>;
   hydrateRecord?: <T extends Record<string, any>>(record: T) => T;
 }
@@ -187,8 +224,10 @@ const DEFAULT_MAX_DETAIL_CACHE = 50;
 const DEFAULT_TEARDOWN_GRACE_MS = 2500;
 const DEFAULT_LIMIT = 1000;
 const MAX_LIMIT = 2000;
+const ZERO_INDEX_SECTION_SCAN_LIMIT = 500;
 const emptyLegacyPersonalTenants = new Set<string>();
 const unavailableSummaryCollections = new Set<string>();
+const unavailableSectionOrderIndexTenants = new Set<string>();
 const triggeredAutoBackfillTenants = new Set<string>();
 
 interface SummarySyncOutcome {
@@ -263,18 +302,27 @@ function defaultSortItems<T extends Record<string, any>>(items: T[], collectionN
       const parsed = Date.parse(String(v));
       return Number.isNaN(parsed) ? 0 : parsed;
     };
-    return getMs(b.updatedAt || b.createdAt) - getMs(a.updatedAt || a.createdAt);
+    const diff = getMs(b.updatedAt || b.createdAt) - getMs(a.updatedAt || a.createdAt);
+    if (diff !== 0) return diff;
+    return String(b.id || "").localeCompare(String(a.id || ""));
   });
 }
 
 export function buildCanonicalQueryHash(params: {
   propertyId?: string;
   onlyMine?: boolean;
+  entityKind?: LeadSummaryEntityKind;
+  transactionType?: LeadSectionTransactionType;
+  excludeDeleted?: boolean;
   limit: number;
 }): string {
   const prop = params.propertyId ? encodeURIComponent(params.propertyId) : "";
   const mine = params.onlyMine ? "1" : "0";
-  return `lim=${params.limit}|mine=${mine}|prop=${prop}`;
+  const kind = params.entityKind || "";
+  const tx = params.transactionType ? encodeURIComponent(params.transactionType) : "";
+  const del = params.excludeDeleted ? "1" : "0";
+  const sectionPart = kind || tx || del === "1" ? `|kind=${kind}|tx=${tx}|del=${del}` : "";
+  return `lim=${params.limit}|mine=${mine}|prop=${prop}${sectionPart}`;
 }
 
 export function resolveEffectiveReadCollection(
@@ -296,7 +344,14 @@ export function buildCanonicalSliceKey(
   ctx: DataHubContext,
   scope: "tenant" | "platform",
   collectionName: string,
-  params: { propertyId?: string; onlyMine?: boolean; limit: number }
+  params: {
+    propertyId?: string;
+    onlyMine?: boolean;
+    entityKind?: LeadSummaryEntityKind;
+    transactionType?: LeadSectionTransactionType;
+    excludeDeleted?: boolean;
+    limit: number;
+  }
 ): string {
   const scopePrefix = scope === "platform" ? "platform:global" : `tenant:${ctx.tenantId || "none"}`;
   const uidPart = ctx.uid || "anon";
@@ -318,6 +373,14 @@ export class ClientDataHub {
   private detailCache = new Map<string, DetailCacheEntry>();
   private searchCache = new Map<string, { items: any[]; cachedAt: number; epoch: number }>();
   private inFlightSearches = new Map<string, Promise<any[]>>();
+  private sectionCountsCache: {
+    key: string;
+    epoch: number;
+    cachedAt: number;
+    counts: WorkspaceSectionCountsSnapshot;
+  } | null = null;
+  private inFlightSectionCounts: Promise<WorkspaceSectionCountsSnapshot | null> | null = null;
+  private countsInvalidationListeners = new Set<() => void>();
   private syncListeners = new Set<(snapshot: DataHubSyncSnapshot) => void>();
   private isOnline = typeof navigator !== "undefined" ? navigator.onLine !== false : true;
   private lastSyncedAt: number | null = null;
@@ -375,6 +438,28 @@ export class ClientDataHub {
       );
     };
 
+    const isMissingIndexError = (err: any): boolean => {
+      const code = String(err?.code || "").toLowerCase();
+      const msg = String(err?.message || "").toLowerCase();
+      return (
+        code.includes("failed-precondition") ||
+        msg.includes("requires an index") ||
+        msg.includes("composite index")
+      );
+    };
+
+    interface SectionOffsetCursor {
+      __brokrSectionOffset: number;
+    }
+
+    const isSectionOffsetCursor = (cursor: unknown): cursor is SectionOffsetCursor =>
+      Boolean(
+        cursor &&
+          typeof cursor === "object" &&
+          typeof (cursor as any).__brokrSectionOffset === "number" &&
+          Number.isFinite((cursor as any).__brokrSectionOffset)
+      );
+
     return {
       subscribeCollection: <T,>(
         params: {
@@ -385,6 +470,9 @@ export class ClientDataHub {
           collectionName: string;
           propertyId?: string;
           onlyMine?: boolean;
+          entityKind?: LeadSummaryEntityKind;
+          transactionType?: LeadSectionTransactionType;
+          excludeDeleted?: boolean;
           limit: number;
         },
         handlers: {
@@ -459,6 +547,9 @@ export class ClientDataHub {
             const items = await this.apiListFallback<T>(apiCollection, {
               propertyId: params.propertyId,
               onlyMine: params.onlyMine,
+              entityKind: params.entityKind,
+              transactionType: params.transactionType,
+              excludeDeleted: params.excludeDeleted,
               limit: trackPaginationWindow ? params.limit + 1 : params.limit,
             });
             if (!active) return "ok";
@@ -477,10 +568,14 @@ export class ClientDataHub {
                 }
               });
             }
+            const hasSectionFilter = Boolean(
+              params.entityKind || params.transactionType || params.excludeDeleted
+            );
             if (
               apiCollection === LEAD_SUMMARY_COLLECTION &&
               items.length === 0 &&
-              !overrideCollection
+              !overrideCollection &&
+              !hasSectionFilter
             ) {
               inFlight = false;
               return pullViaApi("leads");
@@ -701,7 +796,15 @@ export class ClientDataHub {
             : params.collectionName;
 
         if (canUseDirectSnapshot && params.tenantId) {
-          const attachTenantListener = (targetCol: string, allowCanonicalFallback: boolean) => {
+          const attachTenantListener = (
+            targetCol: string,
+            allowCanonicalFallback: boolean,
+            allowSectionOrderBy = !unavailableSectionOrderIndexTenants.has(params.tenantId!)
+          ) => {
+            const hasSectionFilter =
+              targetCol === LEAD_SUMMARY_COLLECTION &&
+              Boolean(params.entityKind || params.transactionType || params.excludeDeleted);
+            const useZeroIndexSectionMode = hasSectionFilter && !allowSectionOrderBy;
             try {
               let emptySummaryProbed = false;
               const colRef = collection(db, "tenants", params.tenantId!, targetCol);
@@ -710,9 +813,21 @@ export class ClientDataHub {
                 constraints.push(where("propertyId", "==", params.propertyId));
               } else if (targetCol === "notifications" && params.onlyMine) {
                 constraints.push(where("userId", "==", params.uid));
+              } else if (hasSectionFilter) {
+                if (params.entityKind) {
+                  constraints.push(where("entityKind", "==", params.entityKind));
+                }
+                if (params.transactionType) {
+                  constraints.push(where("transactionType", "==", params.transactionType));
+                }
+                if (params.excludeDeleted) {
+                  constraints.push(where("deletedAt", "==", null));
+                }
               }
               const supportsDeterministicOrder =
-                targetCol === LEAD_SUMMARY_COLLECTION && !params.propertyId;
+                targetCol === LEAD_SUMMARY_COLLECTION &&
+                !params.propertyId &&
+                !useZeroIndexSectionMode;
               if (supportsDeterministicOrder) {
                 constraints.push(orderBy("updatedAt", "desc"));
                 constraints.push(orderBy(documentId(), "desc"));
@@ -721,9 +836,12 @@ export class ClientDataHub {
               }
               const trackPaginationWindow =
                 targetCol === LEAD_SUMMARY_COLLECTION || targetCol === "leads";
-              constraints.push(
-                firestoreLimit(trackPaginationWindow ? params.limit + 1 : params.limit)
-              );
+              const effectiveQueryLimit = useZeroIndexSectionMode
+                ? Math.max(params.limit + 1, ZERO_INDEX_SECTION_SCAN_LIMIT)
+                : trackPaginationWindow
+                  ? params.limit + 1
+                  : params.limit;
+              constraints.push(firestoreLimit(effectiveQueryLimit));
 
               const q = query(colRef, ...constraints);
               usingLiveSnapshot = true;
@@ -819,11 +937,33 @@ export class ClientDataHub {
                     // and previously unsynced leads/cereri/properties appear live via onSnapshot.
                     const syncPromise = triggerBestEffortSummaryBackfill(params.tenantId!);
                     if (snapshot.empty) {
-                      void syncPromise.then((syncResult) => {
+                      void syncPromise.then(async (syncResult) => {
                         if (!active) return;
                         // If sync populated summaries, live onSnapshot will receive them immediately.
                         if (syncResult?.ok && syncResult.written > 0) {
                           return;
+                        }
+                        // For section-scoped queries, an empty section is completely normal when
+                        // leads_summary already has documents in other sections. Verify whether
+                        // leads_summary is globally empty before falling back to canonical leads.
+                        if (hasSectionFilter) {
+                          try {
+                            const anySummarySnap = await getDocs(
+                              query(
+                                collection(db, "tenants", params.tenantId!, LEAD_SUMMARY_COLLECTION),
+                                firestoreLimit(1)
+                              )
+                            );
+                            if (!active) return;
+                            if (!anySummarySnap.metadata?.fromCache) {
+                              recordClientFirestoreOps({ reads: 1 });
+                            }
+                            if (!anySummarySnap.empty) {
+                              return;
+                            }
+                          } catch {
+                            return;
+                          }
                         }
                         // Only fall back to canonical leads if summary sync could not populate them
                         // and canonical leads actually exist.
@@ -848,18 +988,32 @@ export class ClientDataHub {
                       });
                     }
                   }
-                  const hasMore =
-                    trackPaginationWindow && snapshot.docs.length > params.limit;
-                  const pageDocs = hasMore
-                    ? snapshot.docs.slice(0, params.limit)
-                    : snapshot.docs;
-                  latestHasMore = hasMore;
-                  latestTailCursor =
-                    hasMore && pageDocs.length > 0 ? pageDocs[pageDocs.length - 1] : null;
-                  latestPrimaryDocs = pageDocs.map((docSnap) => ({
-                    id: docSnap.id,
-                    ...docSnap.data(),
-                  }));
+                  if (useZeroIndexSectionMode) {
+                    const allRawDocs = snapshot.docs.map((docSnap) => ({
+                      id: docSnap.id,
+                      ...docSnap.data(),
+                    }));
+                    const sortedRawDocs = defaultSortItems(allRawDocs, targetCol);
+                    const hasMore = sortedRawDocs.length > params.limit;
+                    latestHasMore = hasMore;
+                    latestTailCursor = hasMore ? { __brokrSectionOffset: params.limit } : null;
+                    latestPrimaryDocs = hasMore
+                      ? sortedRawDocs.slice(0, params.limit)
+                      : sortedRawDocs;
+                  } else {
+                    const hasMore =
+                      trackPaginationWindow && snapshot.docs.length > params.limit;
+                    const pageDocs = hasMore
+                      ? snapshot.docs.slice(0, params.limit)
+                      : snapshot.docs;
+                    latestHasMore = hasMore;
+                    latestTailCursor =
+                      hasMore && pageDocs.length > 0 ? pageDocs[pageDocs.length - 1] : null;
+                    latestPrimaryDocs = pageDocs.map((docSnap) => ({
+                      id: docSnap.id,
+                      ...docSnap.data(),
+                    }));
+                  }
                   hasPrimarySnapshot = true;
                   lastFromCache = Boolean(snapshot.metadata?.fromCache);
                   emitMerged();
@@ -871,6 +1025,26 @@ export class ClientDataHub {
                   usingLiveSnapshot = false;
                   if (isQuotaExhaustedError(err)) {
                     handlers.onError(err instanceof Error ? err : new Error(String(err)));
+                    return;
+                  }
+                  if (hasSectionFilter && allowSectionOrderBy && isMissingIndexError(err)) {
+                    unavailableSectionOrderIndexTenants.add(params.tenantId!);
+                    console.warn(
+                      `[ClientDataHub] Composite index unavailable for section-filtered ${targetCol}; switching to live equality-only Firestore listener:`,
+                      (err as any)?.code || err?.message
+                    );
+                    setTimeout(() => {
+                      if (active) attachTenantListener(targetCol, allowCanonicalFallback, false);
+                    }, 0);
+                    return;
+                  }
+                  if (hasSectionFilter) {
+                    console.warn(
+                      `[ClientDataHub] Section-filtered snapshot fell back to API sync for ${targetCol}:`,
+                      (err as any)?.code || err?.message
+                    );
+                    void pullViaApi(targetCol);
+                    startFallbackPolling();
                     return;
                   }
                   if (allowCanonicalFallback) {
@@ -897,7 +1071,13 @@ export class ClientDataHub {
                 handlers.onError(err instanceof Error ? err : new Error(String(err)));
                 return;
               }
-              if (allowCanonicalFallback) {
+              if (hasSectionFilter && allowSectionOrderBy && isMissingIndexError(err)) {
+                unavailableSectionOrderIndexTenants.add(params.tenantId!);
+                detachSnapshot();
+                attachTenantListener(targetCol, allowCanonicalFallback, false);
+                return;
+              }
+              if (allowCanonicalFallback && !(params.entityKind || params.transactionType || params.excludeDeleted)) {
                 unavailableSummaryCollections.add(tenantSummaryMemoKey);
                 detachSnapshot();
                 attachTenantListener("leads", false);
@@ -941,6 +1121,9 @@ export class ClientDataHub {
         cursor?: unknown;
         propertyId?: string;
         onlyMine?: boolean;
+        entityKind?: LeadSummaryEntityKind;
+        transactionType?: LeadSectionTransactionType;
+        excludeDeleted?: boolean;
         orderByField?: string;
         orderDirection?: "asc" | "desc";
       }): Promise<DataHubPageResult<T>> => {
@@ -951,9 +1134,69 @@ export class ClientDataHub {
           return { items: [], nextCursor: null, hasMore: false, fromCache: false };
         }
 
+        const hasSectionFilter = Boolean(
+          params.entityKind || params.transactionType || params.excludeDeleted
+        );
+        const isNumericApiCursor = typeof params.cursor === "number";
+
         const canUseDirectFirestore =
-          params.scope === "platform" ||
-          (Boolean(params.tenantId) && !params.isPreviewMode && params.collectionName !== "staff");
+          !isNumericApiCursor &&
+          (params.scope === "platform" ||
+            (Boolean(params.tenantId) && !params.isPreviewMode && params.collectionName !== "staff"));
+
+        const fetchViaApiFallback = async (): Promise<DataHubPageResult<T>> => {
+          if (!this.apiListFallback) {
+            return { items: [], nextCursor: null, hasMore: false, fromCache: false };
+          }
+          const offset = typeof params.cursor === "number" && params.cursor >= 0 ? params.cursor : 0;
+          let targetApiCol = params.collectionName;
+          let all: T[] = [];
+          try {
+            all = await this.apiListFallback<T>(targetApiCol, {
+              propertyId: params.propertyId,
+              onlyMine: params.onlyMine,
+              entityKind: params.entityKind,
+              transactionType: params.transactionType,
+              excludeDeleted: params.excludeDeleted,
+              limit: offset + safePageSize + 1,
+            });
+            if (targetApiCol === LEAD_SUMMARY_COLLECTION && all.length === 0 && !hasSectionFilter) {
+              targetApiCol = "leads";
+              all = await this.apiListFallback<T>("leads", {
+                propertyId: params.propertyId,
+                onlyMine: params.onlyMine,
+                entityKind: params.entityKind,
+                transactionType: params.transactionType,
+                excludeDeleted: params.excludeDeleted,
+                limit: offset + safePageSize + 1,
+              });
+            }
+          } catch {
+            if (targetApiCol === LEAD_SUMMARY_COLLECTION) {
+              targetApiCol = "leads";
+              all = await this.apiListFallback<T>("leads", {
+                propertyId: params.propertyId,
+                onlyMine: params.onlyMine,
+                entityKind: params.entityKind,
+                transactionType: params.transactionType,
+                excludeDeleted: params.excludeDeleted,
+                limit: offset + safePageSize + 1,
+              });
+            }
+          }
+          const sliced = all.slice(offset, offset + safePageSize);
+          const adapted =
+            targetApiCol === LEAD_SUMMARY_COLLECTION
+              ? (sliced.map((item: any) => summaryToLeadRecord(item)) as unknown as T[])
+              : sliced;
+          const hasMore = all.length > offset + safePageSize;
+          return {
+            items: adapted,
+            nextCursor: hasMore ? offset + safePageSize : null,
+            hasMore,
+            fromCache: false,
+          };
+        };
 
         if (canUseDirectFirestore) {
           const executeDirectPage = async (
@@ -974,6 +1217,16 @@ export class ClientDataHub {
               constraints.push(where("propertyId", "==", params.propertyId));
             } else if (targetCol === "notifications" && params.onlyMine) {
               constraints.push(where("userId", "==", params.uid));
+            } else if (targetCol === LEAD_SUMMARY_COLLECTION && hasSectionFilter) {
+              if (params.entityKind) {
+                constraints.push(where("entityKind", "==", params.entityKind));
+              }
+              if (params.transactionType) {
+                constraints.push(where("transactionType", "==", params.transactionType));
+              }
+              if (params.excludeDeleted) {
+                constraints.push(where("deletedAt", "==", null));
+              }
             }
             // Firestore Enterprise deterministic pagination: always include documentId() tie-breaker
             if (useOrderByField && params.orderByField && !hasEqualityWhere) {
@@ -1021,6 +1274,52 @@ export class ClientDataHub {
             };
           };
 
+          const executeZeroIndexSectionPage = async (
+            targetCol: string
+          ): Promise<DataHubPageResult<T>> => {
+            const colRef = collection(db, "tenants", params.tenantId!, targetCol);
+            const constraints: QueryConstraint[] = [];
+            if (params.entityKind) {
+              constraints.push(where("entityKind", "==", params.entityKind));
+            }
+            if (params.transactionType) {
+              constraints.push(where("transactionType", "==", params.transactionType));
+            }
+            if (params.excludeDeleted) {
+              constraints.push(where("deletedAt", "==", null));
+            }
+            const offset = isSectionOffsetCursor(params.cursor)
+              ? Math.max(0, Math.floor(params.cursor.__brokrSectionOffset))
+              : 0;
+            constraints.push(
+              firestoreLimit(Math.max(offset + safePageSize + 1, ZERO_INDEX_SECTION_SCAN_LIMIT))
+            );
+
+            const snap = await getDocs(query(colRef, ...constraints));
+            if (!snap.metadata?.fromCache) {
+              recordClientFirestoreOps({ reads: Math.max(1, snap.size) });
+            }
+            const allRaw = snap.docs.map((docSnap) => ({
+              id: docSnap.id,
+              ...docSnap.data(),
+            }));
+            const sortedRaw = defaultSortItems(allRaw, targetCol);
+            const pageRaw = sortedRaw.slice(offset, offset + safePageSize);
+            const hasMore = sortedRaw.length > offset + safePageSize;
+            const items = pageRaw.map((raw) => {
+              if (targetCol === LEAD_SUMMARY_COLLECTION) {
+                return hydrate(summaryToLeadRecord(raw as any)) as T;
+              }
+              return hydrate(normalizeCrmDocument(raw, targetCol)) as T;
+            });
+            return {
+              items,
+              nextCursor: hasMore ? { __brokrSectionOffset: offset + safePageSize } : null,
+              hasMore,
+              fromCache: Boolean(snap.metadata?.fromCache),
+            };
+          };
+
           const memoKey =
             params.scope === "platform"
               ? `platform::${params.collectionName}`
@@ -1037,14 +1336,25 @@ export class ClientDataHub {
               ? canonicalCol
               : params.collectionName;
 
+          const shouldUseZeroIndexSectionPage =
+            effectiveCol === LEAD_SUMMARY_COLLECTION &&
+            hasSectionFilter &&
+            Boolean(params.tenantId) &&
+            (isSectionOffsetCursor(params.cursor) ||
+              unavailableSectionOrderIndexTenants.has(params.tenantId!));
+
           try {
+            if (shouldUseZeroIndexSectionPage) {
+              return await executeZeroIndexSectionPage(effectiveCol);
+            }
             const useOrderBy = effectiveCol !== "leads" && Boolean(params.orderByField);
             const result = await executeDirectPage(effectiveCol, useOrderBy);
             if (
               effectiveCol === LEAD_SUMMARY_COLLECTION &&
               !params.cursor &&
               !result.fromCache &&
-              result.items.length === 0
+              result.items.length === 0 &&
+              !hasSectionFilter
             ) {
               const probe = await getDocs(
                 query(collection(db, "tenants", params.tenantId!, "leads"), firestoreLimit(1))
@@ -1060,6 +1370,19 @@ export class ClientDataHub {
             }
             return result;
           } catch (err) {
+            if (
+              !isQuotaExhaustedError(err) &&
+              effectiveCol === LEAD_SUMMARY_COLLECTION &&
+              hasSectionFilter &&
+              Boolean(params.tenantId) &&
+              isMissingIndexError(err)
+            ) {
+              unavailableSectionOrderIndexTenants.add(params.tenantId!);
+              return await executeZeroIndexSectionPage(effectiveCol);
+            }
+            if (!isQuotaExhaustedError(err) && hasSectionFilter && this.apiListFallback) {
+              return await fetchViaApiFallback();
+            }
             if (!isQuotaExhaustedError(err) && isSummaryTarget && effectiveCol !== canonicalCol) {
               unavailableSummaryCollections.add(memoKey);
               return await executeDirectPage(canonicalCol, false);
@@ -1072,49 +1395,7 @@ export class ClientDataHub {
           }
         }
 
-        if (this.apiListFallback) {
-          const offset = typeof params.cursor === "number" && params.cursor >= 0 ? params.cursor : 0;
-          let targetApiCol = params.collectionName;
-          let all: T[] = [];
-          try {
-            all = await this.apiListFallback<T>(targetApiCol, {
-              propertyId: params.propertyId,
-              onlyMine: params.onlyMine,
-              limit: offset + safePageSize + 1,
-            });
-            if (targetApiCol === LEAD_SUMMARY_COLLECTION && all.length === 0) {
-              targetApiCol = "leads";
-              all = await this.apiListFallback<T>("leads", {
-                propertyId: params.propertyId,
-                onlyMine: params.onlyMine,
-                limit: offset + safePageSize + 1,
-              });
-            }
-          } catch {
-            if (targetApiCol === LEAD_SUMMARY_COLLECTION) {
-              targetApiCol = "leads";
-              all = await this.apiListFallback<T>("leads", {
-                propertyId: params.propertyId,
-                onlyMine: params.onlyMine,
-                limit: offset + safePageSize + 1,
-              });
-            }
-          }
-          const sliced = all.slice(offset, offset + safePageSize);
-          const adapted =
-            targetApiCol === LEAD_SUMMARY_COLLECTION
-              ? (sliced.map((item: any) => summaryToLeadRecord(item)) as unknown as T[])
-              : sliced;
-          const hasMore = all.length > offset + safePageSize;
-          return {
-            items: adapted,
-            nextCursor: hasMore ? offset + safePageSize : null,
-            hasMore,
-            fromCache: false,
-          };
-        }
-
-        return { items: [], nextCursor: null, hasMore: false, fromCache: false };
+        return await fetchViaApiFallback();
       },
     };
   }
@@ -1168,6 +1449,8 @@ export class ClientDataHub {
     this.detailCache.clear();
     this.searchCache.clear();
     this.inFlightSearches.clear();
+    this.sectionCountsCache = null;
+    this.inFlightSectionCounts = null;
 
     // Re-key and re-attach any currently mounted subscribers under the new context epoch
     const existingSlices = Array.from(this.slices.values());
@@ -1191,6 +1474,9 @@ export class ClientDataHub {
       const newKey = buildCanonicalSliceKey(this.context, oldSlice.scope, oldSlice.collectionName, {
         propertyId: oldSlice.propertyId,
         onlyMine: oldSlice.onlyMine,
+        entityKind: oldSlice.entityKind,
+        transactionType: oldSlice.transactionType,
+        excludeDeleted: oldSlice.excludeDeleted,
         limit: oldSlice.limit,
       });
 
@@ -1202,6 +1488,9 @@ export class ClientDataHub {
           collectionName: oldSlice.collectionName,
           propertyId: oldSlice.propertyId,
           onlyMine: oldSlice.onlyMine,
+          entityKind: oldSlice.entityKind,
+          transactionType: oldSlice.transactionType,
+          excludeDeleted: oldSlice.excludeDeleted,
           limit: oldSlice.limit,
           epoch: this.contextEpoch,
           subscribers: new Map(),
@@ -1242,6 +1531,8 @@ export class ClientDataHub {
     this.detailCache.clear();
     this.searchCache.clear();
     this.inFlightSearches.clear();
+    this.sectionCountsCache = null;
+    this.inFlightSectionCounts = null;
     this.lastError = null;
     clearAllRecentSearches();
 
@@ -1281,6 +1572,9 @@ export class ClientDataHub {
     const sliceKey = buildCanonicalSliceKey(this.context, scope, collectionName, {
       propertyId: options?.propertyId,
       onlyMine: options?.onlyMine,
+      entityKind: options?.entityKind,
+      transactionType: options?.transactionType,
+      excludeDeleted: options?.excludeDeleted,
       limit: normalizedLimit,
     });
 
@@ -1292,6 +1586,9 @@ export class ClientDataHub {
         collectionName,
         propertyId: options?.propertyId,
         onlyMine: options?.onlyMine,
+        entityKind: options?.entityKind,
+        transactionType: options?.transactionType,
+        excludeDeleted: options?.excludeDeleted,
         limit: normalizedLimit,
         epoch: this.contextEpoch,
         subscribers: new Map(),
@@ -1412,8 +1709,17 @@ export class ClientDataHub {
     }
 
     const { targetCollection } = resolveEffectiveReadCollection("tenant", collectionName);
-    if (collectionName === "leads" || collectionName === LEAD_SUMMARY_COLLECTION || targetCollection === LEAD_SUMMARY_COLLECTION) {
-      this.searchCache.clear();
+    if (
+      collectionName === "leads" ||
+      collectionName === LEAD_SUMMARY_COLLECTION ||
+      targetCollection === LEAD_SUMMARY_COLLECTION ||
+      collectionName === "contacts"
+    ) {
+      if (collectionName !== "contacts") {
+        this.searchCache.clear();
+      }
+      this.sectionCountsCache = null;
+      this.emitCountsInvalidated();
     }
     const candidateSet = new Set(idCandidates);
 
@@ -1442,7 +1748,23 @@ export class ClientDataHub {
           !slice.propertyId ||
           String(updated.propertyId || "").trim() === slice.propertyId;
 
-        if (updatedId && matchesPropertyFilter) {
+        let matchesSectionFilter = true;
+        if (slice.entityKind || slice.transactionType || slice.excludeDeleted) {
+          const projected = projectLeadToSummary(updated, {
+            tenantId: this.context.tenantId || undefined,
+          });
+          if (slice.entityKind && projected.entityKind !== slice.entityKind) {
+            matchesSectionFilter = false;
+          }
+          if (slice.transactionType && projected.transactionType !== slice.transactionType) {
+            matchesSectionFilter = false;
+          }
+          if (slice.excludeDeleted && (projected.status === "Sterse" || Boolean(projected.deletedAt))) {
+            matchesSectionFilter = false;
+          }
+        }
+
+        if (updatedId && matchesPropertyFilter && matchesSectionFilter) {
           let replaced = false;
           const nextItems = slice.items.map((item: any) => {
             const itemId = String(item?.id || "").trim();
@@ -1459,6 +1781,18 @@ export class ClientDataHub {
           slice.lastUpdatedAt = Date.now();
           for (const sub of slice.subscribers.values()) {
             this.deliverToSubscriber(sub, slice.items);
+          }
+        } else if (updatedId && (!matchesPropertyFilter || !matchesSectionFilter)) {
+          const nextItems = slice.items.filter((item: any) => {
+            const itemId = String(item?.id || "").trim();
+            return itemId !== updatedId && !candidateSet.has(itemId);
+          });
+          if (nextItems.length !== slice.items.length) {
+            slice.items = nextItems;
+            slice.lastUpdatedAt = Date.now();
+            for (const sub of slice.subscribers.values()) {
+              this.deliverToSubscriber(sub, slice.items);
+            }
           }
         }
       }
@@ -1684,6 +2018,157 @@ export class ClientDataHub {
     return promise;
   }
 
+  public subscribeCountsInvalidation(listener: () => void): () => void {
+    this.countsInvalidationListeners.add(listener);
+    return () => {
+      this.countsInvalidationListeners.delete(listener);
+    };
+  }
+
+  private emitCountsInvalidated(): void {
+    for (const listener of this.countsInvalidationListeners) {
+      try {
+        listener();
+      } catch {
+        // ignore listener errors
+      }
+    }
+  }
+
+  /**
+   * Lightweight server-side count aggregation (`getCountFromServer`) for the 6 CRM sections
+   * plus Contacts so Sidebar and page header totals remain accurate while each section only
+   * downloads its bounded 9-item page.
+   */
+  public async fetchWorkspaceSectionCounts(options?: {
+    force?: boolean;
+  }): Promise<WorkspaceSectionCountsSnapshot | null> {
+    if (!this.context.uid && auth?.currentUser?.uid) {
+      this.context = { ...this.context, uid: auth.currentUser.uid };
+    }
+    const tenantId = this.context.tenantId;
+    if (!this.context.uid || !tenantId || this.context.isPreviewMode) {
+      return null;
+    }
+
+    const epochAtStart = this.contextEpoch;
+    const cacheKey = `${tenantId}:${epochAtStart}`;
+    const COUNTS_CACHE_TTL_MS = 30_000;
+
+    if (
+      !options?.force &&
+      this.sectionCountsCache &&
+      this.sectionCountsCache.key === cacheKey &&
+      Date.now() - this.sectionCountsCache.cachedAt < COUNTS_CACHE_TTL_MS
+    ) {
+      return this.sectionCountsCache.counts;
+    }
+
+    if (this.inFlightSectionCounts) {
+      return this.inFlightSectionCounts;
+    }
+
+    const run = async (): Promise<WorkspaceSectionCountsSnapshot | null> => {
+      try {
+        const summaryRef = collection(db, "tenants", tenantId, LEAD_SUMMARY_COLLECTION);
+        const contactsRef = collection(db, "tenants", tenantId, "contacts");
+
+        const [
+          inchirieriLeadsSnap,
+          inchirieriCereriSnap,
+          inchirieriProprietatiSnap,
+          vanzariLeadsSnap,
+          vanzariCereriSnap,
+          vanzariProprietatiSnap,
+          contactsSnap,
+        ] = await Promise.all([
+          getCountFromServer(
+            query(
+              summaryRef,
+              where("entityKind", "==", "lead"),
+              where("transactionType", "==", "Închiriere"),
+              where("deletedAt", "==", null)
+            )
+          ),
+          getCountFromServer(
+            query(
+              summaryRef,
+              where("entityKind", "==", "cerere"),
+              where("transactionType", "==", "Închiriere"),
+              where("deletedAt", "==", null)
+            )
+          ),
+          getCountFromServer(
+            query(
+              summaryRef,
+              where("entityKind", "==", "property"),
+              where("transactionType", "==", "Închiriere"),
+              where("deletedAt", "==", null)
+            )
+          ),
+          getCountFromServer(
+            query(
+              summaryRef,
+              where("entityKind", "==", "lead"),
+              where("transactionType", "==", "Vânzare"),
+              where("deletedAt", "==", null)
+            )
+          ),
+          getCountFromServer(
+            query(
+              summaryRef,
+              where("entityKind", "==", "cerere"),
+              where("transactionType", "==", "Vânzare"),
+              where("deletedAt", "==", null)
+            )
+          ),
+          getCountFromServer(
+            query(
+              summaryRef,
+              where("entityKind", "==", "property"),
+              where("transactionType", "==", "Vânzare"),
+              where("deletedAt", "==", null)
+            )
+          ),
+          getCountFromServer(query(contactsRef)),
+        ]);
+
+        recordClientFirestoreOps({ reads: 7 });
+
+        if (this.contextEpoch !== epochAtStart) {
+          return null;
+        }
+
+        const counts: WorkspaceSectionCountsSnapshot = {
+          inchirieriLeads: inchirieriLeadsSnap.data().count,
+          inchirieriCereri: inchirieriCereriSnap.data().count,
+          inchirieriProprietati: inchirieriProprietatiSnap.data().count,
+          vanzariLeads: vanzariLeadsSnap.data().count,
+          vanzariCereri: vanzariCereriSnap.data().count,
+          vanzariProprietati: vanzariProprietatiSnap.data().count,
+          contacts: contactsSnap.data().count,
+        };
+
+        this.sectionCountsCache = {
+          key: cacheKey,
+          epoch: epochAtStart,
+          cachedAt: Date.now(),
+          counts,
+        };
+
+        return counts;
+      } catch (err) {
+        console.warn("[ClientDataHub] Section count aggregation skipped:", (err as any)?.code || err);
+        return null;
+      } finally {
+        this.inFlightSectionCounts = null;
+      }
+    };
+
+    this.inFlightSectionCounts = run();
+    return this.inFlightSectionCounts;
+  }
+
   public async fetchCollectionPage<T = Record<string, any>>(
     collectionName: string,
     options?: DataHubPageOptions,
@@ -1704,6 +2189,9 @@ export class ClientDataHub {
       cursor: options?.cursor,
       propertyId: options?.propertyId,
       onlyMine: options?.onlyMine,
+      entityKind: options?.entityKind,
+      transactionType: options?.transactionType,
+      excludeDeleted: options?.excludeDeleted,
       orderByField: options?.orderByField,
       orderDirection: options?.orderDirection,
     });
@@ -1826,6 +2314,9 @@ export class ClientDataHub {
         collectionName: resolved.targetCollection,
         propertyId: slice.propertyId,
         onlyMine: slice.onlyMine,
+        entityKind: slice.entityKind,
+        transactionType: slice.transactionType,
+        excludeDeleted: slice.excludeDeleted,
         limit: slice.limit,
       },
       {

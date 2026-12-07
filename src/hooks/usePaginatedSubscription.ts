@@ -89,6 +89,8 @@ export function usePaginatedSubscription<T extends { id?: string }>(
       return;
     }
 
+    setLiveItems([]);
+
     const unsubscribe = subscribeRef.current(
       (updated) => {
         setLiveItems(updated);

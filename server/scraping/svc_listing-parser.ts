@@ -220,6 +220,20 @@ export function parseRomanianPostedAtDate(rawText: string): string | null {
     decembrie: 11, dec: 11,
   };
 
+  const relMatch = norm.match(/\bacum\s+(\d+)\s+(minut|minute|ora|ore|zi|zile)\b/);
+  if (relMatch) {
+    const qty = parseInt(relMatch[1], 10);
+    const unit = relMatch[2];
+    if (Number.isFinite(qty) && qty >= 0) {
+      const deltaMs = unit.startsWith("minut")
+        ? qty * 60 * 1000
+        : unit.startsWith("or")
+          ? qty * 3600 * 1000
+          : qty * 86400 * 1000;
+      return new Date(now.getTime() - deltaMs).toISOString();
+    }
+  }
+
   const roDateMatch = norm.match(/\b(\d{1,2})\s+([a-z]+)\s+(\d{4})\b/);
   if (roDateMatch) {
     const day = parseInt(roDateMatch[1], 10);
@@ -227,6 +241,21 @@ export function parseRomanianPostedAtDate(rawText: string): string | null {
     const year = parseInt(roDateMatch[3], 10);
     if (monthIdx !== undefined && day >= 1 && day <= 31 && year >= 2000 && year <= 2100) {
       return new Date(Date.UTC(year, monthIdx, day, hh, mm, 0)).toISOString();
+    }
+  }
+
+  const roShortDateMatch = norm.match(/\b(\d{1,2})\s+([a-z]{3,12})\b/);
+  if (roShortDateMatch) {
+    const day = parseInt(roShortDateMatch[1], 10);
+    const monthIdx = months[roShortDateMatch[2]];
+    if (monthIdx !== undefined && day >= 1 && day <= 31) {
+      let year = now.getUTCFullYear();
+      let candidate = new Date(Date.UTC(year, monthIdx, day, hh, mm, 0));
+      if (candidate.getTime() - now.getTime() > 7 * 86400 * 1000) {
+        year -= 1;
+        candidate = new Date(Date.UTC(year, monthIdx, day, hh, mm, 0));
+      }
+      return candidate.toISOString();
     }
   }
 

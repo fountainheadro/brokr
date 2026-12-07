@@ -358,7 +358,11 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
             >
               <Suspense fallback={null}>
                 <ContactDetailView
-                  contact={selectedContact}
+                  contact={
+                    (selectedContact.id &&
+                      contacts.find((c) => c.id === selectedContact.id)) ||
+                    selectedContact
+                  }
                   leads={leads}
                   contacts={contacts}
                   onBack={() => onSelectContact(null)}

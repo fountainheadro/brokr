@@ -226,23 +226,26 @@ service cloud.firestore {
           isTenantAdmin(tenantId) ||
           (isTenantAdminOps(tenantId) && isNonAdminAgencyRole(request.resource.data.role))
         );
-        allow update: if isValidId(tenantId) && preservesTenantId(tenantId) && (
+        allow update: if isValidId(tenantId) && hasMatchingTenantId(tenantId) && (
           isPlatformAdmin() || (
+            preservesTenantId(tenantId) &&
             isTenantAdmin(tenantId) &&
             request.auth.uid != userId &&
             isValidAgencyRole(request.resource.data.role) &&
             request.resource.data.status in ['invited', 'active', 'suspended', 'revoked']
           ) || (
+            preservesTenantId(tenantId) &&
             isTenantAdminOps(tenantId) &&
             request.auth.uid != userId &&
             !isAdminRoleValue(resource.data.role) &&
             isNonAdminAgencyRole(request.resource.data.role) &&
             request.resource.data.status in ['invited', 'active', 'suspended', 'revoked']
           ) || (
+            (!('tenantId' in resource.data) || resource.data.tenantId == tenantId || resource.data.tenantId == '' || resource.data.tenantId == null) &&
             isTenantAdminOps(tenantId) &&
             request.auth.uid == userId &&
             !request.resource.data.diff(resource.data).affectedKeys().hasAny([
-              'id', 'tenantId', 'userId', 'role', 'status', 'permissions', 'authVersion'
+              'id', 'userId', 'role', 'status', 'permissions', 'authVersion'
             ])
           )
         );

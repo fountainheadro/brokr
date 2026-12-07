@@ -166,11 +166,18 @@ function sortCrmItems<T extends Record<string, any>>(items: T[], collectionName:
 export const crmApiClient = {
   async list<T = Record<string, any>>(
     collectionName: string,
-    queryOpts?: { propertyId?: string; onlyMine?: boolean; limit?: number }
+    queryOpts?: {
+      propertyId?: string;
+      onlyMine?: boolean;
+      entityKind?: "lead" | "property" | "cerere";
+      transactionType?: "Închiriere" | "Vânzare";
+      excludeDeleted?: boolean;
+      limit?: number;
+    }
   ): Promise<T[]> {
     if (collectionName === "users") {
       const headers = await buildAuthHeaders();
-      const res = await fetch("/api/tenant/members", { headers });
+      const res = await fetch("/api/tenant/members", { headers, cache: "no-store" });
       if (res.status === 401 || res.status === 403) return [];
       const json = await res.json();
       if (!res.ok || !json.success) return [];
@@ -180,12 +187,15 @@ export const crmApiClient = {
     const params = new URLSearchParams();
     if (queryOpts?.propertyId) params.set("propertyId", queryOpts.propertyId);
     if (queryOpts?.onlyMine) params.set("onlyMine", "true");
+    if (queryOpts?.entityKind) params.set("entityKind", queryOpts.entityKind);
+    if (queryOpts?.transactionType) params.set("transactionType", queryOpts.transactionType);
+    if (queryOpts?.excludeDeleted) params.set("excludeDeleted", "true");
     if (queryOpts?.limit) params.set("limit", String(queryOpts.limit));
     const qs = params.toString();
     const url = `/api/crm/${encodeURIComponent(collectionName)}${qs ? `?${qs}` : ""}`;
 
     const headers = await buildAuthHeaders();
-    const res = await fetch(url, { headers });
+    const res = await fetch(url, { headers, cache: "no-store" });
     if (res.status === 401 || res.status === 403) {
       return [];
     }
@@ -526,6 +536,9 @@ export const crmApiClient = {
     options?: {
       propertyId?: string;
       onlyMine?: boolean;
+      entityKind?: "lead" | "property" | "cerere";
+      transactionType?: "Închiriere" | "Vânzare";
+      excludeDeleted?: boolean;
       limit?: number;
       transform?: (items: T[]) => T[];
       onPageMeta?: (meta: DataHubSlicePageMeta) => void;
@@ -567,6 +580,9 @@ export const crmApiClient = {
         const items = await crmApiClient.list<T>(collectionName, {
           propertyId: options?.propertyId,
           onlyMine: options?.onlyMine,
+          entityKind: options?.entityKind,
+          transactionType: options?.transactionType,
+          excludeDeleted: options?.excludeDeleted,
           limit: options?.limit,
         });
         deliver(items);

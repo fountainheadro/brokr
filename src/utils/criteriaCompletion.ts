@@ -221,7 +221,7 @@ export function resolveLeadClientDisplay(params: {
         matchedContact.legalRepresentative?.email ||
         ""
       ).trim()
-    : "";
+    : (primary?.email || "").trim();
 
   return {
     contact: matchedContact,

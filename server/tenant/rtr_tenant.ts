@@ -5,7 +5,12 @@ import {
   TenantResolutionService,
   resolveEffectiveRootDomain,
 } from "../../src/core/tenancy/svc_tenant-resolution";
-import { TenantMembershipService } from "../../src/core/tenancy/svc_tenant-membership";
+import {
+  TenantMembershipService,
+  normalizeMemberProfileFields,
+  normalizeOptionalIsoDate,
+} from "../../src/core/tenancy/svc_tenant-membership";
+import { logger } from "../../src/core/logger/logger";
 import {
   ADMIN_OPS_ROLES,
   FULL_ADMIN_ROLES,
@@ -98,12 +103,14 @@ tenantRouter.get("/resolve", async (req: Request, res: Response) => {
  * the freshly Cloud Firestore-hydrated TenantRecord (name, branding, status).
  */
 tenantRouter.get("/me", requireTenantContext, (req: Request, res: Response) => {
+  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
   const tenant = req.resolvedTenant || TenantResolutionService.getTenantById(req.tenantContext!.tenantId) || null;
+  const membership = req.membership ? normalizeMemberProfileFields(req.membership) : null;
   res.json(
     createSuccessResponse({
       ...req.tenantContext!,
       tenant,
-      membership: req.membership || null,
+      membership,
     })
   );
 });
@@ -215,6 +222,7 @@ tenantRouter.put(
  * - `?includeAll=true` (Administrator / Manager / Back Office): returns all bound members AND pending invitations.
  */
 tenantRouter.get("/members", requireTenantContext, async (req: Request, res: Response) => {
+  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
   try {
     const tenantId = req.tenantContext!.tenantId;
     const includeAll =
@@ -281,6 +289,7 @@ tenantRouter.post(
   requireTenantContext,
   requireRole(ADMIN_OPS_ROLES),
   async (req: Request, res: Response) => {
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
     try {
       const actor = req.membership!;
       const email = String(req.body?.email || "").trim().toLowerCase();
@@ -292,8 +301,8 @@ tenantRouter.post(
         String(req.body?.name || "").trim() ||
         (email.includes("@") ? email.split("@")[0] : "");
       const phone = String(req.body?.phone || "").trim();
-      const startDate = String(req.body?.startDate || "").trim();
-      const endDate = String(req.body?.endDate || "").trim();
+      const startDate = normalizeOptionalIsoDate(req.body?.startDate);
+      const endDate = normalizeOptionalIsoDate(req.body?.endDate);
       const role = normalizeUserRole(req.body?.role || "agent");
 
       const validator = inviteTenantMemberValidator();
@@ -371,6 +380,7 @@ tenantRouter.get(
   requireTenantContext,
   requireRole(ADMIN_OPS_ROLES),
   async (req: Request, res: Response) => {
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
     try {
       const tenantId = req.tenantContext!.tenantId;
       const member = await TenantMembershipService.getMemberByIdentifierAsync(
@@ -421,6 +431,7 @@ tenantRouter.put(
   requireTenantContext,
   requireRole(ADMIN_OPS_ROLES),
   async (req: Request, res: Response) => {
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
     try {
       const actor = req.membership!;
       const payload = {
@@ -430,8 +441,8 @@ tenantRouter.put(
         phone: String(req.body?.phone || "").trim(),
         role: normalizeUserRole(req.body?.role || "agent"),
         status: req.body?.status ? (String(req.body.status).trim() as any) : undefined,
-        startDate: String(req.body?.startDate || "").trim(),
-        endDate: String(req.body?.endDate || "").trim(),
+        startDate: normalizeOptionalIsoDate(req.body?.startDate),
+        endDate: normalizeOptionalIsoDate(req.body?.endDate),
       };
 
       const validator = updateMembershipProfileValidator();
@@ -476,6 +487,16 @@ tenantRouter.put(
         })
       );
     } catch (error: any) {
+      logger.warn("PUT /api/tenant/members/:memberId failed", {
+        module: "tenant-router",
+        action: "update_member_profile",
+        tenantId: req.tenantContext?.tenantId,
+        actorUserId: req.membership?.userId,
+        targetMemberId: req.params.memberId,
+        statusCode: error instanceof AppError ? error.statusCode : 500,
+        code: error instanceof AppError ? error.code : "INTERNAL_ERROR",
+        reason: error?.message || String(error),
+      });
       if (error instanceof AppError) {
         res.status(error.statusCode).json(createErrorResponse(error.code, error.message));
         return;
@@ -596,6 +617,7 @@ tenantRouter.post(
   requireTenantContext,
   requireRole(ADMIN_OPS_ROLES),
   async (req: Request, res: Response) => {
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
     try {
       const actor = req.membership!;
       const targetUserId = req.params.userId;
@@ -632,6 +654,7 @@ tenantRouter.post(
   requireTenantContext,
   requireRole(ADMIN_OPS_ROLES),
   async (req: Request, res: Response) => {
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
     try {
       const actor = req.membership!;
       const targetUserId = req.params.userId;

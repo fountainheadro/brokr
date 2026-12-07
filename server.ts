@@ -65,6 +65,8 @@ import { createPublicShareHandlers } from "./server/public-share/hdl_public-shar
 import { handleParseListingHtml } from "./server/scraping/svc_listing-parser";
 import { handleCrawl, handleCrawlBasic } from "./server/scraping/hdl_crawl-single";
 import { handleCrawlOlxLeads } from "./server/scraping/hdl_crawl-olx-leads";
+import { handleCrawlStoriaLeads } from "./server/scraping/hdl_crawl-storia-leads";
+import { handleCrawlPubli24Leads } from "./server/scraping/hdl_crawl-publi24-leads";
 
 // ESM/CJS compatibility for paths
 const getDirname = () => {
@@ -278,7 +280,7 @@ async function startServer() {
     fs.mkdirSync(uploadsDir, { recursive: true });
   }
 
-  // Cap global JSON/form payloads at 2mb; keep 50mb strictly scoped to media upload routes
+  // Cap global JSON/form payloads at 2mb; keep larger parsers strictly scoped to media, contract, and listing HTML crawl routes
   const standardJsonParser = express.json({
     limit: "2mb",
     verify: (req: any, _res, buf) => {
@@ -289,6 +291,7 @@ async function startServer() {
   });
   const mediaUploadJsonParser = express.json({ limit: "50mb" });
   const contractUploadJsonParser = express.json({ limit: "15mb" });
+  const crawlHtmlJsonParser = express.json({ limit: "20mb" });
   app.use((req, res, next) => {
     if (req.path === "/api/upload-photo" || req.path.startsWith("/api/storage")) {
       return mediaUploadJsonParser(req, res, next);
@@ -299,6 +302,9 @@ async function startServer() {
       req.path.startsWith("/api/crm/generated_contracts")
     ) {
       return contractUploadJsonParser(req, res, next);
+    }
+    if (req.path === "/api/crawl" || req.path === "/api/parse-listing-html") {
+      return crawlHtmlJsonParser(req, res, next);
     }
     return standardJsonParser(req, res, next);
   });
@@ -494,6 +500,8 @@ async function startServer() {
   app.post("/api/parse-listing-html", ...requireTenantContext, crawlRouteLimiter, handleParseListingHtml);
   app.post("/api/crawl", ...requireTenantContext, crawlRouteLimiter, requireQuota("ai_requests", 1), handleCrawl);
   app.post("/api/crawl-olx-leads", mwAuthentication, mwPlatformAuthorization, crawlRouteLimiter, handleCrawlOlxLeads);
+  app.post("/api/crawl-storia-leads", mwAuthentication, mwPlatformAuthorization, crawlRouteLimiter, handleCrawlStoriaLeads);
+  app.post("/api/crawl-publi24-leads", mwAuthentication, mwPlatformAuthorization, crawlRouteLimiter, handleCrawlPubli24Leads);
   app.post("/api/crawl-basic", ...requireTenantContext, crawlRouteLimiter, requireQuota("ai_requests", 1), handleCrawlBasic);
 
   // Image Proxy, Watermark Regeneration & AI Photo Enhancement
@@ -519,9 +527,23 @@ async function startServer() {
   // Global error handler
   app.use((err: any, req: any, res: any, _next: any) => {
     console.error("Global crash handler:", err);
-    const status = typeof err?.statusCode === "number" ? err.statusCode : 500;
-    const code = typeof err?.code === "string" ? err.code : "INTERNAL_ERROR";
-    const message = err?.message || "Internal server error";
+    const isPayloadTooLarge =
+      err?.type === "entity.too.large" || err?.status === 413 || err?.statusCode === 413;
+    const status = isPayloadTooLarge
+      ? 413
+      : typeof err?.statusCode === "number"
+        ? err.statusCode
+        : typeof err?.status === "number"
+          ? err.status
+          : 500;
+    const code = isPayloadTooLarge
+      ? "PAYLOAD_TOO_LARGE"
+      : typeof err?.code === "string"
+        ? err.code
+        : "INTERNAL_ERROR";
+    const message = isPayloadTooLarge
+      ? "Datele trimise depășesc dimensiunea maximă permisă de server."
+      : err?.message || "Internal server error";
     if (status >= 500) {
       ProductionObservabilityService.captureServerError(err, {
         method: req?.method,

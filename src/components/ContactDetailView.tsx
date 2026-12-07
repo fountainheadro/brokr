@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Check, Loader2, Pencil, Phone, User, X } from "lucide-react";
+import { Check, Loader2, Mail, Pencil, Phone, User, X } from "lucide-react";
 import {
   Contact,
   ContactType,
@@ -35,6 +35,31 @@ interface ContactDetailViewProps {
   onSelectLead: (lead: Lead) => void;
 }
 
+const resolveDisplayPhone = (c: Contact): string =>
+  (
+    c.phone ||
+    c.companyDetails?.telefonCompanie ||
+    c.advancedContact?.telefon ||
+    c.legalRepresentative?.telefon ||
+    ""
+  ).trim();
+
+const resolveDisplayEmail = (c: Contact): string =>
+  (
+    c.email ||
+    c.companyDetails?.emailCompanie ||
+    c.advancedContact?.email ||
+    c.legalRepresentative?.email ||
+    ""
+  ).trim();
+
+const resolveCompanyName = (c: Contact): string =>
+  (
+    c.companyDetails?.denumireSocietate ||
+    c.company ||
+    `${c.firstName || ""} ${c.lastName || ""}`.trim()
+  ).trim();
+
 export const ContactDetailView: React.FC<ContactDetailViewProps> = ({
   contact,
   leads,
@@ -43,12 +68,19 @@ export const ContactDetailView: React.FC<ContactDetailViewProps> = ({
   onContactUpdated,
   onSelectLead,
 }) => {
+  const isCompany = contact.personType === "juridica";
+  const resolvedPhone = resolveDisplayPhone(contact);
+  const resolvedEmail = resolveDisplayEmail(contact);
+  const resolvedCompanyName = resolveCompanyName(contact);
+
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
   const [firstNameDraft, setFirstNameDraft] = useState(contact.firstName || "");
   const [lastNameDraft, setLastNameDraft] = useState(contact.lastName || "");
-  const [phoneDraft, setPhoneDraft] = useState(contact.phone || "");
+  const [companyNameDraft, setCompanyNameDraft] = useState(resolvedCompanyName);
+  const [phoneDraft, setPhoneDraft] = useState(resolvedPhone);
+  const [emailDraft, setEmailDraft] = useState(resolvedEmail);
   const [typeDraft, setTypeDraft] = useState<string>(
     CONTACT_TYPE_LABELS[contact.type] || "Proprietar"
   );
@@ -62,12 +94,25 @@ export const ContactDetailView: React.FC<ContactDetailViewProps> = ({
     setIsEditing(false);
     setFirstNameDraft(contact.firstName || "");
     setLastNameDraft(contact.lastName || "");
-    setPhoneDraft(contact.phone || "");
+    setCompanyNameDraft(resolvedCompanyName);
+    setPhoneDraft(resolvedPhone);
+    setEmailDraft(resolvedEmail);
     setTypeDraft(CONTACT_TYPE_LABELS[contact.type] || "Proprietar");
     setStatusDraft(normalizeContactStatusForType(contact.status, contact.type));
     setPropertyIdDraft(contact.propertyId || "");
     setCommissionDraft(contact.commissionValue || "");
-  }, [contact.id, contact.firstName, contact.lastName, contact.phone, contact.type, contact.status, contact.propertyId, contact.commissionValue]);
+  }, [
+    contact.id,
+    contact.firstName,
+    contact.lastName,
+    resolvedCompanyName,
+    resolvedPhone,
+    resolvedEmail,
+    contact.type,
+    contact.status,
+    contact.propertyId,
+    contact.commissionValue,
+  ]);
 
   const activeDraftTypeValue: ContactType = useMemo(() => {
     return (
@@ -93,7 +138,9 @@ export const ContactDetailView: React.FC<ContactDetailViewProps> = ({
   const startEdit = () => {
     setFirstNameDraft(contact.firstName || "");
     setLastNameDraft(contact.lastName || "");
-    setPhoneDraft(contact.phone || "");
+    setCompanyNameDraft(resolvedCompanyName);
+    setPhoneDraft(resolvedPhone);
+    setEmailDraft(resolvedEmail);
     setTypeDraft(CONTACT_TYPE_LABELS[contact.type] || "Proprietar");
     setStatusDraft(normalizeContactStatusForType(contact.status, contact.type));
     setPropertyIdDraft(contact.propertyId || "");
@@ -131,20 +178,61 @@ export const ContactDetailView: React.FC<ContactDetailViewProps> = ({
         ? contact.type
         : "Owner");
     const normalizedStatus = normalizeContactStatusForType(statusDraft, mappedType);
+    const cleanPhone = phoneDraft.trim();
+    const cleanEmail = emailDraft.trim();
 
     setIsSaving(true);
     try {
-      const updates: Partial<Contact> = {
-        firstName: firstNameDraft.trim(),
-        lastName: lastNameDraft.trim(),
-        phone: phoneDraft.trim(),
-        type: mappedType,
-        status: normalizedStatus,
-        propertyId: propertyIdDraft.trim(),
-        commissionValue: commissionDraft.trim(),
-      };
-      await contactsService.updateContact(contact.id, updates);
-      onContactUpdated({ ...contact, ...updates });
+      const updates: Partial<Contact> = isCompany
+        ? {
+            firstName: "",
+            lastName: companyNameDraft.trim(),
+            company: companyNameDraft.trim(),
+            phone: cleanPhone,
+            email: cleanEmail,
+            type: mappedType,
+            status: normalizedStatus,
+            propertyId: propertyIdDraft.trim(),
+            commissionValue: commissionDraft.trim(),
+            companyDetails: {
+              ...(contact.companyDetails || {
+                denumireSocietate: "",
+                cuiCif: "",
+                nrRegCom: "",
+                tipSocietate: "",
+                taraInregistrare: "România",
+                telefonCompanie: "",
+                emailCompanie: "",
+                website: "",
+                dataInfiintarii: "",
+                codCaenPrincipal: "",
+              }),
+              denumireSocietate: companyNameDraft.trim(),
+              telefonCompanie: cleanPhone,
+              emailCompanie: cleanEmail,
+            },
+          }
+        : {
+            firstName: firstNameDraft.trim(),
+            lastName: lastNameDraft.trim(),
+            phone: cleanPhone,
+            email: cleanEmail,
+            type: mappedType,
+            status: normalizedStatus,
+            propertyId: propertyIdDraft.trim(),
+            commissionValue: commissionDraft.trim(),
+            ...(contact.advancedContact
+              ? {
+                  advancedContact: {
+                    ...contact.advancedContact,
+                    telefon: cleanPhone,
+                    email: cleanEmail,
+                  },
+                }
+              : {}),
+          };
+      const persisted = await contactsService.updateContact(contact.id, updates);
+      onContactUpdated({ ...contact, ...updates, ...persisted });
       setIsEditing(false);
       toast.success("Datele contactului au fost salvate!");
     } catch (err) {
@@ -159,13 +247,17 @@ export const ContactDetailView: React.FC<ContactDetailViewProps> = ({
     (l) => l.id === contact.propertyId || (l.propertyId && l.propertyId === contact.propertyId)
   );
 
+  const headerTitle = isCompany
+    ? resolvedCompanyName || "Societate fără nume"
+    : `${contact.firstName || ""} ${contact.lastName || ""}`.trim() || "Contact fără nume";
+
   return (
     <div className="w-full h-full flex flex-col bg-gray-50 overflow-hidden font-sans">
       {/* Top Sticky Header */}
       <MolDetailHeaderBar
         onBack={onBack}
         backTitle="Înapoi la listă"
-        title={`${contact.firstName} ${contact.lastName}`}
+        title={headerTitle}
         entityId={resolveContactDisplayCode(contact.contactId) || contact.contactId}
       />
 
@@ -220,44 +312,81 @@ export const ContactDetailView: React.FC<ContactDetailViewProps> = ({
             </div>
 
             <div className={`grid grid-cols-1 md:grid-cols-2 ${isEditing ? "gap-[16px]" : "gap-4"}`}>
-              <InlineDetailField
-                label="Prenume"
-                value={contact.firstName || "-"}
-                editValue={firstNameDraft}
-                isEditing={isEditing}
-                onChange={setFirstNameDraft}
-                placeholder="Prenume"
-                valueClassName="text-[#051D35] font-normal"
-              />
+              {isCompany ? (
+                <InlineDetailField
+                  label="Denumire societate"
+                  value={resolvedCompanyName || "-"}
+                  editValue={companyNameDraft}
+                  isEditing={isEditing}
+                  onChange={setCompanyNameDraft}
+                  placeholder="Denumire societate"
+                  valueClassName="text-[#051D35] font-normal"
+                />
+              ) : (
+                <>
+                  <InlineDetailField
+                    label="Prenume"
+                    value={contact.firstName || "-"}
+                    editValue={firstNameDraft}
+                    isEditing={isEditing}
+                    onChange={setFirstNameDraft}
+                    placeholder="Prenume"
+                    valueClassName="text-[#051D35] font-normal"
+                  />
 
-              <InlineDetailField
-                label="Nume"
-                value={contact.lastName || "-"}
-                editValue={lastNameDraft}
-                isEditing={isEditing}
-                onChange={setLastNameDraft}
-                placeholder="Nume"
-                valueClassName="text-[#051D35] font-normal"
-              />
+                  <InlineDetailField
+                    label="Nume"
+                    value={contact.lastName || "-"}
+                    editValue={lastNameDraft}
+                    isEditing={isEditing}
+                    onChange={setLastNameDraft}
+                    placeholder="Nume"
+                    valueClassName="text-[#051D35] font-normal"
+                  />
+                </>
+              )}
 
               <InlineDetailField
                 label="Telefon"
                 type="tel"
-                value={contact.phone || "-"}
+                value={resolvedPhone || "-"}
                 editValue={phoneDraft}
                 isEditing={isEditing}
                 onChange={setPhoneDraft}
                 placeholder="07xx xxx xxx"
                 valueClassName="text-gray-900 font-normal tabular-nums"
                 viewActions={
-                  contact.phone ? (
+                  resolvedPhone ? (
                     <a
-                      href={`tel:${contact.phone}`}
+                      href={`tel:${resolvedPhone}`}
                       onClick={(e) => e.stopPropagation()}
                       className="flex items-center justify-center w-6 h-6 rounded-md bg-white border border-gray-200 text-gray-400 hover:text-[#BE9662] hover:border-gray-300 shadow-2xs transition-colors"
                       title="Apelează"
                     >
                       <Phone size={11} />
+                    </a>
+                  ) : undefined
+                }
+              />
+
+              <InlineDetailField
+                label="Email"
+                type="email"
+                value={resolvedEmail || "-"}
+                editValue={emailDraft}
+                isEditing={isEditing}
+                onChange={setEmailDraft}
+                placeholder="email@domeniu.ro"
+                valueClassName="text-gray-900 font-normal break-all"
+                viewActions={
+                  resolvedEmail ? (
+                    <a
+                      href={`mailto:${resolvedEmail}`}
+                      onClick={(e) => e.stopPropagation()}
+                      className="flex items-center justify-center w-6 h-6 rounded-md bg-white border border-gray-200 text-gray-400 hover:text-[#BE9662] hover:border-gray-300 shadow-2xs transition-colors"
+                      title="Trimite email"
+                    >
+                      <Mail size={11} />
                     </a>
                   ) : undefined
                 }

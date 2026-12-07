@@ -907,6 +907,9 @@ export const leadsService = {
     callback: (leads: Lead[]) => void,
     options?: {
       limit?: number;
+      entityKind?: 'lead' | 'property' | 'cerere';
+      transactionType?: 'Închiriere' | 'Vânzare';
+      excludeDeleted?: boolean;
       onPageMeta?: (meta: {
         tailCursor: unknown | null;
         hasMore: boolean;
@@ -923,6 +926,9 @@ export const leadsService = {
       },
       {
         limit: options?.limit,
+        entityKind: options?.entityKind,
+        transactionType: options?.transactionType,
+        excludeDeleted: options?.excludeDeleted,
         onPageMeta: options?.onPageMeta,
         transform: (leads) =>
           leads.map((data) => ({
@@ -936,6 +942,9 @@ export const leadsService = {
   fetchLeadsPage: async (options?: {
     pageSize?: number;
     cursor?: unknown;
+    entityKind?: 'lead' | 'property' | 'cerere';
+    transactionType?: 'Închiriere' | 'Vânzare';
+    excludeDeleted?: boolean;
   }): Promise<{
     items: Lead[];
     nextCursor: unknown | null;
@@ -945,6 +954,9 @@ export const leadsService = {
     const page = await crmApiClient.listPage<Lead>(LEADS_COLLECTION, {
       pageSize: options?.pageSize ?? 50,
       cursor: options?.cursor,
+      entityKind: options?.entityKind,
+      transactionType: options?.transactionType,
+      excludeDeleted: options?.excludeDeleted,
       orderByField: 'updatedAt',
       orderDirection: 'desc',
     });

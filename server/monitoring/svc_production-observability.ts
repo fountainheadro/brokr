@@ -79,6 +79,47 @@ interface RollingApiSample {
   ts: number;
   statusCode: number;
   durationMs: number;
+  longRunning: boolean;
+}
+
+const LONG_RUNNING_API_PREFIXES = [
+  "/api/crawl",
+  "/api/parse-listing-html",
+  "/api/extract-data",
+  "/api/extract-basic",
+  "/api/generate-ai-text",
+  "/api/tenant/ai",
+  "/api/ai-call",
+  "/api/upload-photo",
+  "/api/storage",
+  "/api/proxy-image",
+  "/api/public-image",
+  "/api/portals/properties/",
+  "/api/portals/connections/",
+  "/api/maps/geocode",
+  "/api/maps/reverse-geocode",
+  "/api/contracts/sync-statuses",
+  "/api/public/contracts/sign/",
+  "/api/platform/migration",
+  "/api/workers",
+  "/api/internal/workers",
+  "/internal/workers",
+  "/api/crm/admin/",
+  "/api/crm/sync-lead-summaries",
+  "/api/crm/public-cache/prewarm",
+  "/api/notifications/sync-viewings",
+  "/api/notifications/broadcast/",
+];
+
+/**
+ * Identifies intentionally long-running external I/O, web scraping, AI inference,
+ * media transfer, portal sync, and batch admin endpoints that should not pollute
+ * the fast interactive CRUD API latency P95 SLO.
+ */
+export function isLongRunningApiRoute(rawPath?: string): boolean {
+  if (!rawPath) return false;
+  const normalized = sanitizeRoutePath(rawPath).toLowerCase();
+  return LONG_RUNNING_API_PREFIXES.some((prefix) => normalized.startsWith(prefix));
 }
 
 const MAX_ERROR_GROUPS = 100;
@@ -332,10 +373,12 @@ export class ProductionObservabilityService {
     if (this.apiSamples.length >= MAX_ROLLING_SAMPLES) {
       this.apiSamples.shift();
     }
+    const longRunning = isLongRunningApiRoute(params.path);
     this.apiSamples.push({
       ts: now,
       statusCode: params.statusCode,
       durationMs: Math.max(0, Math.round(params.durationMs)),
+      longRunning,
     });
 
     if (params.statusCode >= 500) {
@@ -349,7 +392,7 @@ export class ProductionObservabilityService {
       });
     }
 
-    this.evaluateAlertsIfDue(params.statusCode >= 500 || params.durationMs >= 2000);
+    this.evaluateAlertsIfDue(params.statusCode >= 500 || (!longRunning && params.durationMs >= 2000));
   }
 
   private static getThresholds() {
@@ -432,7 +475,8 @@ export class ProductionObservabilityService {
     const totalReq = this.apiSamples.length;
     const total5xx = this.apiSamples.filter((s) => s.statusCode >= 500).length;
     const errorRatePct = totalReq > 0 ? roundTwo((total5xx / totalReq) * 100) : 0;
-    const latencyP95Ms = computeP95(this.apiSamples.map((s) => s.durationMs));
+    const interactiveSamples = this.apiSamples.filter((s) => !s.longRunning);
+    const latencyP95Ms = computeP95(interactiveSamples.map((s) => s.durationMs));
     const clientErrorsCount = this.clientErrorTimestamps.length;
 
     const nextActiveIds = new Set<string>();
@@ -477,15 +521,15 @@ export class ProductionObservabilityService {
       }
     };
 
-    // 1. Latency P95 SLO check (require >= 5 samples to avoid single cold-start jitter)
-    if (totalReq >= 5 && latencyP95Ms >= thresholds.latencyP95WarnMs) {
+    // 1. Latency P95 SLO check (interactive API routes only; require >= 5 samples to avoid single cold-start jitter)
+    if (interactiveSamples.length >= 5 && latencyP95Ms >= thresholds.latencyP95WarnMs) {
       const isCrit = latencyP95Ms >= thresholds.latencyP95CritMs;
       upsertAlert({
         id: "slo_api_latency_p95",
         category: "latency",
         severity: isCrit ? "critical" : "warning",
         title: "API P95 Latency High",
-        message: `API p95 latency reached ${latencyP95Ms}ms over ${totalReq} requests in the last 15m.`,
+        message: `API p95 latency reached ${latencyP95Ms}ms over ${interactiveSamples.length} interactive requests in the last 15m.`,
         metricValue: latencyP95Ms,
         thresholdValue: isCrit ? thresholds.latencyP95CritMs : thresholds.latencyP95WarnMs,
         unit: "ms",

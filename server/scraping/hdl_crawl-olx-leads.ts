@@ -461,9 +461,15 @@ export async function handleCrawlOlxLeads(req: Request, res: Response) {
       };
     };
 
+    const getEffectivePostedMs = (ad: any): number => {
+      const createdMs = Date.parse(ad?.createdTime || "") || 0;
+      const refreshMs = Date.parse(ad?.lastRefreshTime || "") || 0;
+      return Math.max(createdMs, refreshMs);
+    };
+
     const passesAgeWindow = (ad: any) => {
       if (!cutoffOldestMs && !cutoffNewestMs) return true;
-      const postedMs = Date.parse(ad?.createdTime || ad?.lastRefreshTime || "") || 0;
+      const postedMs = getEffectivePostedMs(ad);
       if (!postedMs) return true;
       if (cutoffOldestMs && postedMs < cutoffOldestMs) return false;
       if (cutoffNewestMs && postedMs > cutoffNewestMs) return false;
@@ -518,16 +524,13 @@ export async function handleCrawlOlxLeads(req: Request, res: Response) {
       }
     }
 
-    // Sort strictly by newest/fresh published first (createdTime descending, then lastRefreshTime)
+    // Sort strictly by newest/fresh published/refreshed first
     const sortedFreshAds = Array.from(dedupedAdsMap.values())
       .filter(passesAgeWindow)
       .sort((a, b) => {
-        const createdA = Date.parse(a?.createdTime || a?.lastRefreshTime || "") || 0;
-        const createdB = Date.parse(b?.createdTime || b?.lastRefreshTime || "") || 0;
-        if (createdB !== createdA) return createdB - createdA;
-        const refA = Date.parse(a?.lastRefreshTime || "") || 0;
-        const refB = Date.parse(b?.lastRefreshTime || "") || 0;
-        return refB - refA;
+        const effA = getEffectivePostedMs(a);
+        const effB = getEffectivePostedMs(b);
+        return effB - effA;
       });
 
     const matchedCandidates = sortedFreshAds
@@ -538,6 +541,9 @@ export async function handleCrawlOlxLeads(req: Request, res: Response) {
     // upon inspecting div[data-testid="ad-parameters-container"] ("Persoana fizica"),
     // we can still satisfy up to `limit` verified private-owner listings.
     const candidatePool = matchedCandidates.slice(0, Math.min(matchedCandidates.length, Math.max(limit * 2, limit + 4)));
+
+    const BATCH_PHONE_REVEAL_BUDGET_MS = 12_000;
+    const enrichStartedAt = Date.now();
 
     // Enrich each candidate from its actual OLX.ro ad detail HTML page using the exact DOM rules
     const enrichCandidateWithDomAndPhone = async (
@@ -708,8 +714,8 @@ export async function handleCrawlOlxLeads(req: Request, res: Response) {
               }
             }
 
-            // Re-check age window if detail DOM provided a more exact published date
-            if (domPostedAt.isoDate && (cutoffOldestMs || cutoffNewestMs)) {
+            // Re-check age window only when search state lacked a timezone-accurate ISO timestamp
+            if (!item.createdTime && domPostedAt.isoDate && (cutoffOldestMs || cutoffNewestMs)) {
               const detailPostedMs = Date.parse(domPostedAt.isoDate) || 0;
               if (detailPostedMs) {
                 if (cutoffOldestMs && detailPostedMs < cutoffOldestMs) return null;
@@ -761,10 +767,13 @@ export async function handleCrawlOlxLeads(req: Request, res: Response) {
         }
       }
 
-      // Click-to-reveal fallback: click `button[data-cy="ad-contact-phone"]` ("Suna vanzatorul")
-      // and copy the revealed phone number that replaces the initial button text.
-      if (item.url && item.url.toLowerCase().includes("olx.ro")) {
-        const revealedPhone = await revealOlxPhoneByClick(item.url, item.olxAdId, { timeoutMs: 20000 });
+      // Click-to-reveal fallback: bounded by batch time budget so crawling multiple ads stays fast
+      if (
+        item.url &&
+        item.url.toLowerCase().includes("olx.ro") &&
+        Date.now() - enrichStartedAt < BATCH_PHONE_REVEAL_BUDGET_MS
+      ) {
+        const revealedPhone = await revealOlxPhoneByClick(item.url, item.olxAdId, { timeoutMs: 7000 });
         if (revealedPhone) {
           item.ownerPhone = revealedPhone;
           if (item.extractedData?.crmData?.detaliiGenerale) {

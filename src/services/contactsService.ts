@@ -223,8 +223,8 @@ export const contactsService = {
     });
   },
 
-  updateContact: async (contactId: string, data: Partial<Contact>) => {
-    await crmApiClient.update<Contact>(CONTACTS_COLLECTION, contactId, data);
+  updateContact: async (contactId: string, data: Partial<Contact>): Promise<Contact> => {
+    return crmApiClient.update<Contact>(CONTACTS_COLLECTION, contactId, data);
   },
 
   subscribeToContacts: (

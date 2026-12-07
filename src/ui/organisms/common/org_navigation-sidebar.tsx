@@ -31,7 +31,7 @@ export interface OrgNavigationSidebarProps {
 
 /**
  * Unified left navigation sidebar matching the exact look, feel, geometry, and
- * interaction grammar of the main CRM Sidebar (`w-[230px]` / `w-[56px]`, `h-12` header,
+ * interaction grammar of the main CRM Sidebar (`w-[230px]` / `w-12`, `h-12` header,
  * full-bleed rows with `border-l-4 border-l-[#BE9662]` active accent, and bottom version bar).
  */
 export const OrgNavigationSidebar: React.FC<OrgNavigationSidebarProps> = ({
@@ -65,11 +65,15 @@ export const OrgNavigationSidebar: React.FC<OrgNavigationSidebarProps> = ({
   return (
     <aside
       className={`shrink-0 h-full bg-white border-r border-gray-200 flex flex-col select-none transition-[width] duration-200 ease-in-out relative z-30 ${
-        isCollapsed ? "w-[56px]" : "w-[230px]"
+        isCollapsed ? "w-12" : "w-[230px]"
       } ${className}`}
     >
       {/* Top Header Box (Matches main CRM Sidebar & Top Header: exact h-12) */}
-      <div className="h-12 shrink-0 border-b border-gray-200 bg-white flex items-center justify-between px-4">
+      <div
+        className={`h-12 shrink-0 border-b border-gray-200 bg-white flex items-center ${
+          isCollapsed ? "justify-center px-0" : "justify-between px-4"
+        }`}
+      >
         {!isCollapsed ? (
           <>
             <div
@@ -209,7 +213,7 @@ export const OrgNavigationSidebar: React.FC<OrgNavigationSidebarProps> = ({
                   key={item.id}
                   type="button"
                   onClick={item.onClick}
-                  className={`w-full h-12 flex items-center justify-center transition-colors cursor-pointer select-none focus:outline-none ${
+                  className={`w-full h-12 pr-1 flex items-center justify-center transition-colors cursor-pointer select-none focus:outline-none ${
                     item.active
                       ? "bg-gray-100 text-[#051D35] border-l-4 border-l-[#BE9662]"
                       : "text-gray-500 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent"

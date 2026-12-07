@@ -871,18 +871,33 @@ export class CrmTenantStoreService {
    */
   public static async listLeadSummaries(
     tenantId: string,
-    filters?: { propertyId?: string; status?: string; limit?: number }
+    filters?: {
+      propertyId?: string;
+      status?: string;
+      entityKind?: "lead" | "property" | "cerere";
+      transactionType?: "Închiriere" | "Vânzare";
+      excludeDeleted?: boolean;
+      limit?: number;
+    }
   ): Promise<LeadSummary[]> {
     const safeTenant = assertSafePathSegment(tenantId, "tenantId");
+    const hasPostFilter = Boolean(
+      filters?.propertyId ||
+        filters?.status ||
+        filters?.entityKind ||
+        filters?.transactionType ||
+        filters?.excludeDeleted
+    );
     const effectiveLimit = Math.min(2000, Math.max(1, filters?.limit ?? 1000));
+    const readLimit = hasPostFilter ? Math.min(2000, Math.max(effectiveLimit, 1000)) : effectiveLimit;
     let docs: LeadSummary[] = [];
 
     if (this.isUsingLiveFirestore()) {
-      const maxPages = Math.max(1, Math.ceil(effectiveLimit / 300));
+      const maxPages = Math.max(1, Math.ceil(readLimit / 300));
       const isUserScoped = PersistentStoreService.isUsingUserScopedToken();
       const raw = await PersistentStoreService.remoteListAtPath<LeadSummary>(
         this.firestoreCollectionPath(safeTenant, LEAD_SUMMARY_COLLECTION),
-        Math.min(300, effectiveLimit),
+        Math.min(300, readLimit),
         maxPages,
         isUserScoped ? { silentOnStatuses: [403] } : undefined
       );
@@ -899,6 +914,15 @@ export class CrmTenantStoreService {
     }
     if (filters?.status) {
       docs = docs.filter((d) => d.status === filters.status);
+    }
+    if (filters?.entityKind) {
+      docs = docs.filter((d) => d.entityKind === filters.entityKind);
+    }
+    if (filters?.transactionType) {
+      docs = docs.filter((d) => d.transactionType === filters.transactionType);
+    }
+    if (filters?.excludeDeleted) {
+      docs = docs.filter((d) => d.status !== "Sterse" && !d.deletedAt);
     }
 
     docs.sort((a, b) => {
@@ -1192,12 +1216,30 @@ export class CrmTenantStoreService {
   public static async list(
     tenantId: string,
     collectionName: CrmTenantCollection,
-    filters?: { propertyId?: string; userId?: string; status?: string; limit?: number }
+    filters?: {
+      propertyId?: string;
+      userId?: string;
+      status?: string;
+      entityKind?: "lead" | "property" | "cerere";
+      transactionType?: "Închiriere" | "Vânzare";
+      excludeDeleted?: boolean;
+      limit?: number;
+    }
   ): Promise<Array<Record<string, any>>> {
     this.assertValidCollection(collectionName);
     const safeTenant = assertSafePathSegment(tenantId, "tenantId");
 
-    let rawItems = await this.readRawCollection(safeTenant, collectionName, filters);
+    const hasSectionFilter =
+      collectionName === "leads" &&
+      Boolean(filters?.entityKind || filters?.transactionType || filters?.excludeDeleted);
+    const readFilters = hasSectionFilter
+      ? {
+          ...filters,
+          limit: Math.min(2000, Math.max(filters?.limit ?? 1000, 1000)),
+        }
+      : filters;
+
+    let rawItems = await this.readRawCollection(safeTenant, collectionName, readFilters);
 
     // Pure read-only fallback when reading canonical "staff" while legacy "personal" records still exist
     if (collectionName === "staff") {
@@ -1222,6 +1264,19 @@ export class CrmTenantStoreService {
     }
     if (filters?.status) {
       items = items.filter((d) => d.status === filters.status);
+    }
+    if (hasSectionFilter) {
+      items = items.filter((d) => {
+        const projected = projectLeadToSummary(d, { tenantId: safeTenant });
+        if (filters?.entityKind && projected.entityKind !== filters.entityKind) return false;
+        if (filters?.transactionType && projected.transactionType !== filters.transactionType) {
+          return false;
+        }
+        if (filters?.excludeDeleted && (projected.status === "Sterse" || Boolean(projected.deletedAt))) {
+          return false;
+        }
+        return true;
+      });
     }
 
     items.sort((a, b) => {

@@ -10,6 +10,12 @@ import {
 } from "../../utils/olxFilterUtils";
 import { toDisplayLeadStatus } from "./svc_crm-normalizer";
 import {
+  CERERE_BUY_ID_REGEX,
+  CERERE_RENT_ID_REGEX,
+  LEAD_BUY_ID_REGEX,
+  LEAD_RENT_ID_REGEX,
+  PROPERTY_RENT_ID_REGEX,
+  PROPERTY_SALE_ID_REGEX,
   isAgencyCerereId,
   isAgencyLeadId,
   isAgencyPropertyId,
@@ -601,13 +607,36 @@ export function projectLeadToSummary(
   const currency: "EUR" | "RON" =
     lowerPrice.includes("ron") || lowerPrice.includes("lei") ? "RON" : "EUR";
 
+  const rawRoleTx = normalizeRoText(
+    canonical?.leadType || canonical?.role || canonical?.clientType || canonical?.tipLead || ""
+  );
   const rawTx = normalizeRoText(
     canonical?.transactionType ||
       canonical?.extractedData?.crmData?.detaliiGenerale?.tranzactie ||
       ""
   );
-  const transactionType: "Vânzare" | "Închiriere" =
-    rawTx.includes("vanz") ? "Vânzare" : "Închiriere";
+  const rawCodeForTx = String(canonical?.propertyId || "").trim().toUpperCase();
+  const transactionType: "Vânzare" | "Închiriere" = (() => {
+    if (rawRoleTx.includes("chirias") || rawRoleTx === "renter") return "Închiriere";
+    if (rawRoleTx.includes("cumparator") || rawRoleTx === "buyer") return "Vânzare";
+    if (rawTx.includes("inchir")) return "Închiriere";
+    if (rawTx.includes("vanz") || rawTx.includes("cump")) return "Vânzare";
+    if (
+      LEAD_RENT_ID_REGEX.test(rawCodeForTx) ||
+      CERERE_RENT_ID_REGEX.test(rawCodeForTx) ||
+      PROPERTY_RENT_ID_REGEX.test(rawCodeForTx)
+    ) {
+      return "Închiriere";
+    }
+    if (
+      LEAD_BUY_ID_REGEX.test(rawCodeForTx) ||
+      CERERE_BUY_ID_REGEX.test(rawCodeForTx) ||
+      PROPERTY_SALE_ID_REGEX.test(rawCodeForTx)
+    ) {
+      return "Vânzare";
+    }
+    return "Închiriere";
+  })();
 
   const title = clampString(
     canonical?.title || canonical?.extractedData?.crmData?.descriere?.titlu,

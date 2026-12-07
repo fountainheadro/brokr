@@ -326,6 +326,7 @@ async function getSharedBrowser(): Promise<any | null> {
       const puppeteer = puppeteerMod.default || puppeteerMod;
       const browser = await puppeteer.launch({
         headless: true,
+        timeout: 10_000,
         args: [
           "--no-sandbox",
           "--disable-setuid-sandbox",
@@ -764,24 +765,35 @@ export async function revealOlxPhoneByClick(
     return null;
   }
 
+  const effectiveTimeoutMs = Math.max(4000, Math.min(25_000, options?.timeoutMs ?? 15_000));
+
   // Primary strategy: Real headless browser click on the visible `button[data-cy="ad-contact-phone"]`,
   // bounded by the Phase 6 global browser concurrency + per-tenant fairness cap.
   const browserResult = await ScrapeWorkerService.withScrapeSlot(
     {
       tenantId: options?.tenantId || "platform",
       operation: "olx_phone_reveal",
+      queueTimeoutMs: Math.min(15_000, effectiveTimeoutMs),
+      timeoutMs: effectiveTimeoutMs + 3000,
     },
     async () => {
       await acquirePageSlot();
       let page: any = null;
+      let hardTimer: ReturnType<typeof setTimeout> | null = null;
       try {
         const browser = await getSharedBrowser();
         if (browser) {
           page = await browser.newPage();
-          const clickedPhone = await clickAndCopyOlxPhoneFromPage(page, parsedUrl.toString(), {
-            timeoutMs: options?.timeoutMs ?? 20_000,
-            expectedOfferId: olxAdId,
-          });
+          const clickedPhone = await Promise.race([
+            clickAndCopyOlxPhoneFromPage(page, parsedUrl.toString(), {
+              timeoutMs: effectiveTimeoutMs,
+              expectedOfferId: olxAdId,
+            }),
+            new Promise<null>((resolve) => {
+              hardTimer = setTimeout(() => resolve(null), effectiveTimeoutMs);
+              if (typeof hardTimer.unref === "function") hardTimer.unref();
+            }),
+          ]);
           if (clickedPhone) {
             return clickedPhone;
           }
@@ -791,6 +803,10 @@ export async function revealOlxPhoneByClick(
           module: "olx-phone-extractor",
         });
       } finally {
+        if (hardTimer) {
+          clearTimeout(hardTimer);
+          hardTimer = null;
+        }
         if (page) {
           try {
             await page.close();
@@ -802,7 +818,7 @@ export async function revealOlxPhoneByClick(
       }
       return null;
     }
-  );
+  ).catch(() => null);
 
   if (browserResult) {
     return browserResult;

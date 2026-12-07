@@ -119,7 +119,7 @@ export const Header: React.FC<HeaderProps> = React.memo(
               <button
                 type="button"
                 onClick={openProfileDrawer}
-                className="h-full min-w-[192px] flex items-center border-l border-gray-200 pr-3 hover:bg-gray-50 transition-colors text-left focus:outline-none cursor-pointer select-none shrink-0 group"
+                className="h-full w-12 sm:w-auto sm:min-w-[192px] flex items-center border-l border-gray-200 pr-0 sm:pr-3 hover:bg-gray-50 transition-colors text-left focus:outline-none cursor-pointer select-none shrink-0 group"
                 title="Deschide meniul de profil"
                 aria-label={`${userName} - ${userRole}`}
               >
@@ -133,7 +133,7 @@ export const Header: React.FC<HeaderProps> = React.memo(
                   )}
                 </div>
 
-                <div className="flex flex-col justify-center min-w-0 flex-1 pl-3 pr-2">
+                <div className="hidden sm:flex flex-col justify-center min-w-0 flex-1 pl-3 pr-2">
                   <span className="text-[13px] font-semibold tracking-tight text-gray-900 group-hover:text-[#051D35] leading-tight truncate">
                     {userName}
                   </span>
@@ -144,7 +144,7 @@ export const Header: React.FC<HeaderProps> = React.memo(
 
                 <ChevronDown
                   size={14}
-                  className={`shrink-0 text-gray-500 group-hover:text-gray-900 transition-transform duration-200 ${
+                  className={`hidden sm:block shrink-0 text-gray-500 group-hover:text-gray-900 transition-transform duration-200 ${
                     isProfileDrawerOpen ? "rotate-180 text-[#051D35]" : ""
                   }`}
                 />

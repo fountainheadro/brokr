@@ -243,11 +243,12 @@ export const OrgPropertyDetailHeader: React.FC<OrgPropertyDetailHeaderProps> = R
               <button
                 type="button"
                 onClick={onAddActivity}
-                className="h-7 px-3 flex items-center gap-2 text-xs font-medium bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md transition-colors cursor-pointer shrink-0 shadow-xs group"
+                aria-label="Adaugă activitate pentru această proprietate"
+                className="h-7 w-7 sm:w-auto px-0 sm:px-3 inline-flex items-center justify-center sm:gap-2 text-xs font-medium bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md transition-colors cursor-pointer shrink-0 shadow-xs group"
                 title="Adaugă activitate pentru această proprietate"
               >
                 <Plus size={13} className="text-[#BE9662]" />
-                <span>Activitate</span>
+                <span className="hidden sm:inline">Activitate</span>
               </button>
             )}
           </div>

@@ -6,26 +6,31 @@ export interface MolFilterTriggerButtonProps {
   activeCount: number;
   title: string;
   onClick: () => void;
+  size?: "sm" | "md";
 }
 
 export const MolFilterTriggerButton: React.FC<MolFilterTriggerButtonProps> = React.memo(
-  ({ isOpen, activeCount, title, onClick }) => {
+  ({ isOpen, activeCount, title, onClick, size = "sm" }) => {
     const isHighlighted = isOpen || activeCount > 0;
+    const sizeClass = size === "md" ? "w-8 h-8" : "w-7 h-7";
+    const inactiveSurface = size === "md" ? "bg-white" : "bg-gray-50";
+    const tooltip = activeCount > 0 ? `${title} (${activeCount} active)` : title;
+
     return (
       <button
         type="button"
         onClick={onClick}
-        title={title}
-        className={`h-7 px-2.5 flex items-center justify-center gap-1.5 rounded-md border text-xs transition-colors cursor-pointer shrink-0 ${
+        title={tooltip}
+        aria-label={tooltip}
+        className={`relative ${sizeClass} inline-flex items-center justify-center rounded-md border transition-colors cursor-pointer shrink-0 ${
           isHighlighted
             ? "bg-[#051D35] text-white border-[#051D35]"
-            : "bg-gray-50 text-gray-600 border-gray-200 hover:text-[#051D35] hover:bg-gray-100"
+            : `${inactiveSurface} text-gray-600 border-gray-200 hover:text-[#051D35] hover:bg-gray-100`
         }`}
       >
-        <SlidersHorizontal size={13} />
-        <span>Filtre</span>
+        <SlidersHorizontal size={14} />
         {activeCount > 0 && (
-          <span className="text-[10px] font-semibold px-1 rounded bg-[#BE9662] text-white tabular-nums">
+          <span className="absolute -top-1.5 -right-1.5 min-w-[15px] h-[15px] px-1 inline-flex items-center justify-center rounded-full bg-[#BE9662] text-white text-[9px] font-bold leading-none tabular-nums shadow-xs pointer-events-none">
             {activeCount}
           </span>
         )}

@@ -138,6 +138,30 @@ async function runObservabilityTests() {
       Boolean(acked && acked.acknowledgedBy === "admin@brokr.ro" && acked.acknowledgedAt),
       "TEST 5: Alert acknowledgement records operator email and timestamp"
     );
+
+    // 6. Long-running scraping/AI routes do not trigger false interactive latency P95 alerts,
+    //    but their 5xx failures still count toward the API error-rate SLO.
+    DailyQuotaTracker.__resetForTests();
+    ProductionObservabilityService.__resetForTests();
+    for (let i = 0; i < 11; i++) {
+      ProductionObservabilityService.recordApiSample({
+        statusCode: 200,
+        durationMs: 120,
+        path: "/api/crm/leads",
+      });
+    }
+    ProductionObservabilityService.recordApiSample({
+      statusCode: 200,
+      durationMs: 37442,
+      path: "/api/crawl",
+    });
+    const crawlSnap = ProductionObservabilityService.evaluateAlerts();
+    const crawlLatencyAlert = crawlSnap.activeAlerts.find((a) => a.id === "slo_api_latency_p95");
+    assert(
+      !crawlLatencyAlert && crawlSnap.sloSummary.latencyP95Ms === 120,
+      "TEST 6: Long-running /api/crawl request (37.4s) does not trigger interactive latency P95 SLO alert",
+      `alert=${JSON.stringify(crawlLatencyAlert)} p95=${crawlSnap.sloSummary.latencyP95Ms}`
+    );
   } finally {
     delete process.env.OBSERVABILITY_ALERT_WEBHOOK_URL;
     delete process.env.OBSERVABILITY_ALERT_COOLDOWN_MS;

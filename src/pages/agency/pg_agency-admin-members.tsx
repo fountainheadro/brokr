@@ -1,6 +1,7 @@
-import React, { useState, useEffect, useCallback, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
 import toast from "react-hot-toast";
+import { collection, onSnapshot } from "firebase/firestore";
 import { CmpAgencyAdminLayout } from "../../ui/agency/cmp_agency-admin-layout";
 import {
   AtmSortableTh,
@@ -9,13 +10,13 @@ import {
   type TableSortState,
 } from "../../ui/atoms/common/atm_sortable-th";
 import { useTenantContext } from "../../core/tenancy/ctx_tenant";
-import { auth } from "../../lib/firebase";
+import { auth, db } from "../../lib/firebase";
 import { clientDataHub } from "../../core/crm/svc_client-data-hub";
+import { emitCrmCollectionUpdated } from "../../core/crm/svc_crm-client";
 import {
   UserPlus,
   Shield,
   MoreVertical,
-  RefreshCw,
   Trash2,
   Ban,
   CheckCircle2,
@@ -81,21 +82,71 @@ async function buildTenantAuthHeaders(): Promise<Record<string, string>> {
   return headers;
 }
 
-function broadcastMemberChange() {
+function broadcastMemberChange(updatedMember?: Partial<MemberItem>) {
   clientDataHub.invalidateCollection("users");
   clientDataHub.invalidateCollection("staff");
+  clientDataHub.invalidateCollection("personal");
+  emitCrmCollectionUpdated("users");
+  emitCrmCollectionUpdated("staff");
+  emitCrmCollectionUpdated("personal");
   if (typeof window !== "undefined") {
-    window.dispatchEvent(new CustomEvent("brokr:member-updated"));
+    window.dispatchEvent(new CustomEvent("brokr:member-updated", { detail: updatedMember }));
   }
+}
+
+function isSyntheticMemberId(id?: string | null): boolean {
+  const raw = String(id || "").trim();
+  if (!raw) return true;
+  return (
+    raw.startsWith("usr_") ||
+    raw.startsWith("mem_") ||
+    raw.startsWith("mock_") ||
+    raw.includes("@") ||
+    raw.includes("::")
+  );
+}
+
+function getMemberTimestampMs(item?: { updatedAt?: string; createdAt?: string } | null): number {
+  if (!item) return 0;
+  const parsed = Date.parse(item.updatedAt || item.createdAt || "");
+  return Number.isNaN(parsed) ? 0 : parsed;
+}
+
+function mergeUpdatedMemberIntoList(list: MemberItem[], updated: MemberItem): MemberItem[] {
+  const updatedEmail = (updated.email || "").toLowerCase().trim();
+  const idx = list.findIndex(
+    (m) =>
+      (updated.userId && m.userId === updated.userId) ||
+      (updated.id && m.id === updated.id) ||
+      (Boolean(updatedEmail) && m.email.toLowerCase().trim() === updatedEmail)
+  );
+  const normalizedUpdated: MemberItem = {
+    ...updated,
+    role: normalizeUserRole(updated.role),
+  };
+  if (idx === -1) {
+    return list;
+  }
+  const existing = list[idx];
+  const existingTs = getMemberTimestampMs(existing);
+  const updatedTs = getMemberTimestampMs(normalizedUpdated);
+  if (existingTs > 0 && updatedTs > 0 && existingTs > updatedTs) {
+    return list;
+  }
+  const copy = [...list];
+  copy[idx] = { ...existing, ...normalizedUpdated };
+  return copy;
 }
 
 export const PgAgencyAdminMembers: React.FC = () => {
   const navigate = useNavigate();
-  const { tenantContext } = useTenantContext();
+  const location = useLocation();
+  const { tenantContext, previewSession } = useTenantContext();
 
   const [members, setMembers] = useState<MemberItem[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const recentUpdatedMemberRef = useRef<MemberItem | null>(null);
 
   const [isInviteModalOpen, setIsInviteModalOpen] = useState<boolean>(false);
   const [inviteFirstName, setInviteFirstName] = useState<string>("");
@@ -152,22 +203,30 @@ export const PgAgencyAdminMembers: React.FC = () => {
   const currentUserEmail = (tenantContext?.userEmail || auth.currentUser?.email || "").toLowerCase();
   const currentUserId = tenantContext?.userId || auth.currentUser?.uid || "";
 
-  const fetchMembers = useCallback(async () => {
-    setIsLoading(true);
+  const fetchMembers = useCallback(async (options?: { silent?: boolean }) => {
+    if (!options?.silent) {
+      setIsLoading(true);
+    }
     setLoadError(null);
     try {
       const headers = await buildTenantAuthHeaders();
-      const res = await fetch("/api/tenant/members?includeAll=true", { headers });
+      const res = await fetch("/api/tenant/members?includeAll=true", {
+        headers,
+        cache: "no-store",
+      });
       const json = await res.json();
       if (!res.ok || !json.success) {
         throw new Error(json?.error?.message || "Nu s-a putut încărca lista membrilor.");
       }
-      const list: MemberItem[] = Array.isArray(json.data)
+      let list: MemberItem[] = Array.isArray(json.data)
         ? json.data.map((item: any) => ({
             ...item,
             role: normalizeUserRole(item?.role),
           }))
         : [];
+      if (recentUpdatedMemberRef.current) {
+        list = mergeUpdatedMemberIntoList(list, recentUpdatedMemberRef.current);
+      }
       setMembers(list);
     } catch (err: any) {
       setLoadError(err?.message || "Eroare la încărcarea echipei din baza de date.");
@@ -177,10 +236,193 @@ export const PgAgencyAdminMembers: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    const navState = location.state as { updatedMember?: MemberItem } | null;
+    const updated = navState?.updatedMember;
+    if (updated && (updated.userId || updated.id || updated.email)) {
+      recentUpdatedMemberRef.current = updated;
+      setMembers((prev) => mergeUpdatedMemberIntoList(prev, updated));
+    }
+  }, [location.state]);
+
+  useEffect(() => {
     if (tenantContext?.tenantId) {
       void fetchMembers();
     }
   }, [tenantContext?.tenantId, fetchMembers]);
+
+  // Real-time Firestore listener so team changes reflect automatically with zero manual refresh
+  useEffect(() => {
+    const activeTenantId = tenantContext?.tenantId;
+    if (!activeTenantId || previewSession || !auth.currentUser) return;
+
+    let liveUsers: MemberItem[] = [];
+    let liveInvites: MemberItem[] = [];
+    let hasUsersSnapshot = false;
+
+    const reconcileLiveSnapshots = () => {
+      if (!hasUsersSnapshot) return;
+      const byEmail = new Map<string, MemberItem>();
+      for (const u of liveUsers) {
+        const emailKey = (u.email || u.userId || u.id).toLowerCase().trim();
+        if (!emailKey) continue;
+        const existing = byEmail.get(emailKey);
+        if (!existing) {
+          byEmail.set(emailKey, u);
+          continue;
+        }
+        const existingSyn = isSyntheticMemberId(existing.userId);
+        const nextSyn = isSyntheticMemberId(u.userId);
+        if (existingSyn !== nextSyn) {
+          if (!nextSyn) byEmail.set(emailKey, u);
+        } else if (getMemberTimestampMs(u) >= getMemberTimestampMs(existing)) {
+          byEmail.set(emailKey, u);
+        }
+      }
+
+      for (const inv of liveInvites) {
+        const emailKey = (inv.email || inv.id || "").toLowerCase().trim();
+        if (!emailKey || byEmail.has(emailKey)) continue;
+        byEmail.set(emailKey, inv);
+      }
+
+      if (byEmail.size === 0) return;
+
+      setMembers((prev) => {
+        const mergedMap = new Map<string, MemberItem>();
+        // Keep any existing server-provided entries not yet in Firestore, then overwrite with live Firestore docs
+        for (const item of prev) {
+          const emailKey = (item.email || item.userId || item.id).toLowerCase().trim();
+          if (emailKey) mergedMap.set(emailKey, item);
+        }
+        // Remove stale entries that were deleted from Firestore users/invites
+        for (const [key, existing] of mergedMap.entries()) {
+          if (!byEmail.has(key) && !isSyntheticMemberId(existing.userId)) {
+            mergedMap.delete(key);
+          }
+        }
+        for (const [key, liveItem] of byEmail.entries()) {
+          mergedMap.set(key, liveItem);
+        }
+        let result = Array.from(mergedMap.values());
+        if (recentUpdatedMemberRef.current) {
+          result = mergeUpdatedMemberIntoList(result, recentUpdatedMemberRef.current);
+        }
+        return result;
+      });
+      setIsLoading(false);
+    };
+
+    let unsubUsers: (() => void) | null = null;
+    let unsubInvites: (() => void) | null = null;
+
+    unsubUsers = onSnapshot(
+      collection(db, "tenants", activeTenantId, "users"),
+      (snap) => {
+        hasUsersSnapshot = true;
+        liveUsers = snap.docs.map((d) => {
+          const data = d.data() as Record<string, any>;
+          const first = String(data.firstName || "").trim();
+          const last = String(data.lastName || "").trim();
+          const email = String(data.email || "").trim().toLowerCase();
+          const combined = [first, last].filter(Boolean).join(" ");
+          const name = combined || String(data.name || "").trim() || email;
+          return {
+            id: d.id,
+            userId: d.id,
+            name,
+            firstName: first,
+            lastName: last,
+            phone: String(data.phone || "").trim(),
+            email,
+            role: normalizeUserRole(data.role),
+            status: (data.status || "active") as MemberItem["status"],
+            startDate: String(data.startDate || "").trim(),
+            endDate: String(data.endDate || "").trim(),
+            isPendingInvite: false,
+            createdAt: data.createdAt,
+            updatedAt: data.updatedAt,
+          };
+        });
+        reconcileLiveSnapshots();
+      },
+      () => {
+        unsubUsers = null;
+      }
+    );
+
+    unsubInvites = onSnapshot(
+      collection(db, "tenants", activeTenantId, "invites"),
+      (snap) => {
+        liveInvites = snap.docs
+          .map((d) => {
+            const data = d.data() as Record<string, any>;
+            const email = String(data.email || d.id || "").trim().toLowerCase();
+            if (!email || !email.includes("@")) return null;
+            const first = String(data.firstName || "").trim();
+            const last = String(data.lastName || "").trim();
+            const combined = [first, last].filter(Boolean).join(" ");
+            const name = combined || String(data.name || "").trim() || email.split("@")[0];
+            const rawStatus = String(data.status || "active");
+            return {
+              id: email,
+              userId: email,
+              name,
+              firstName: first,
+              lastName: last,
+              phone: String(data.phone || "").trim(),
+              email,
+              role: normalizeUserRole(data.role),
+              status: (rawStatus === "suspended" || rawStatus === "revoked"
+                ? rawStatus
+                : "invited") as MemberItem["status"],
+              startDate: String(data.startDate || "").trim(),
+              endDate: String(data.endDate || "").trim(),
+              isPendingInvite: true,
+              invitedByEmail: data.invitedByEmail,
+              createdAt: data.createdAt,
+              updatedAt: data.updatedAt,
+            } as MemberItem;
+          })
+          .filter((item): item is MemberItem => Boolean(item));
+        reconcileLiveSnapshots();
+      },
+      () => {
+        unsubInvites = null;
+      }
+    );
+
+    return () => {
+      const fnUsers = unsubUsers;
+      const fnInvites = unsubInvites;
+      unsubUsers = null;
+      unsubInvites = null;
+      try {
+        fnUsers?.();
+      } catch {
+        // ignore cleanup errors
+      }
+      try {
+        fnInvites?.();
+      } catch {
+        // ignore cleanup errors
+      }
+    };
+  }, [tenantContext?.tenantId, previewSession]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const handleMemberUpdated = (event: Event) => {
+      const updated = (event as CustomEvent<MemberItem | undefined>)?.detail;
+      if (updated && (updated.userId || updated.id || updated.email)) {
+        recentUpdatedMemberRef.current = updated;
+        setMembers((prev) => mergeUpdatedMemberIntoList(prev, updated));
+      }
+    };
+    window.addEventListener("brokr:member-updated", handleMemberUpdated);
+    return () => {
+      window.removeEventListener("brokr:member-updated", handleMemberUpdated);
+    };
+  }, []);
 
   // Close row action dropdown on outside click
   useEffect(() => {
@@ -368,28 +610,19 @@ export const PgAgencyAdminMembers: React.FC = () => {
             </p>
           </div>
 
-          <div className="flex items-center gap-2 self-start sm:self-auto">
-            <button
-              type="button"
-              onClick={() => void fetchMembers()}
-              disabled={isLoading}
-              className="h-8 px-3 bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 hover:text-[#051D35] rounded-md font-medium text-xs flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
-              title="Reîmprospătează lista din Firestore"
-            >
-              <RefreshCw size={13} className={isLoading ? "animate-spin text-[#BE9662]" : ""} />
-              <span>Actualizează</span>
-            </button>
-
+          <div className="flex items-center gap-2 self-end sm:self-auto">
             <button
               type="button"
               onClick={() => {
                 setSubmitError(null);
                 setIsInviteModalOpen(true);
               }}
-              className="h-8 px-3.5 bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md font-semibold text-xs flex items-center gap-2 shadow-xs transition-colors cursor-pointer"
+              title="Invită Membru Nou"
+              aria-label="Invită Membru Nou"
+              className="h-8 w-8 sm:w-auto px-0 sm:px-3.5 bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md font-semibold text-xs inline-flex items-center justify-center sm:gap-2 shadow-xs transition-colors cursor-pointer shrink-0"
             >
               <UserPlus size={13} className="text-[#BE9662]" />
-              <span>Invită Membru Nou</span>
+              <span className="hidden sm:inline">Invită Membru Nou</span>
             </button>
           </div>
         </div>
