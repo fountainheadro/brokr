@@ -24,6 +24,76 @@ export interface PlanQuotas {
   monthlyAiTokens: number;
   monthlyAiRequests: number;
   storageMb: number;
+  // Per-agency heavy worker isolation & fair-share limits
+  maxConcurrentJobs?: number; // Max simultaneous heavy jobs across all pools
+  maxConcurrentScrapes?: number; // Max simultaneous headless browser / scraping jobs
+  monthlyScrapes?: number; // -1 = unlimited
+  monthlyImageJobs?: number; // -1 = unlimited
+  monthlyPdfJobs?: number; // -1 = unlimited
+  jobTimeoutSec?: number; // Hard per-job timeout in seconds (10-180)
+}
+
+export interface ResolvedWorkloadLimits {
+  maxConcurrentJobs: number;
+  maxConcurrentScrapes: number;
+  monthlyScrapes: number;
+  monthlyImageJobs: number;
+  monthlyPdfJobs: number;
+  jobTimeoutSec: number;
+}
+
+export const DEFAULT_WORKLOAD_LIMITS_BY_PLAN: Record<string, ResolvedWorkloadLimits> = {
+  plan_starter: {
+    maxConcurrentJobs: 2,
+    maxConcurrentScrapes: 1,
+    monthlyScrapes: 200,
+    monthlyImageJobs: 600,
+    monthlyPdfJobs: 150,
+    jobTimeoutSec: 45,
+  },
+  plan_professional: {
+    maxConcurrentJobs: 4,
+    maxConcurrentScrapes: 2,
+    monthlyScrapes: 1000,
+    monthlyImageJobs: 3000,
+    monthlyPdfJobs: 800,
+    jobTimeoutSec: 60,
+  },
+  plan_enterprise: {
+    maxConcurrentJobs: 8,
+    maxConcurrentScrapes: 4,
+    monthlyScrapes: 5000,
+    monthlyImageJobs: 15000,
+    monthlyPdfJobs: 4000,
+    jobTimeoutSec: 90,
+  },
+};
+
+export function resolveWorkloadLimits(
+  quotas?: Partial<PlanQuotas> | null,
+  planId?: string
+): ResolvedWorkloadLimits {
+  const base =
+    (planId && DEFAULT_WORKLOAD_LIMITS_BY_PLAN[planId]) ||
+    DEFAULT_WORKLOAD_LIMITS_BY_PLAN.plan_starter;
+  const pickPos = (val: unknown, fallback: number, min: number, max: number) => {
+    const n = Number(val);
+    return Number.isFinite(n) && n >= min ? Math.min(max, Math.round(n)) : fallback;
+  };
+  const pickQuota = (val: unknown, fallback: number) => {
+    const n = Number(val);
+    if (!Number.isFinite(n)) return fallback;
+    if (n === -1) return -1;
+    return n >= 0 ? Math.round(n) : fallback;
+  };
+  return {
+    maxConcurrentJobs: pickPos(quotas?.maxConcurrentJobs, base.maxConcurrentJobs, 1, 32),
+    maxConcurrentScrapes: pickPos(quotas?.maxConcurrentScrapes, base.maxConcurrentScrapes, 1, 16),
+    monthlyScrapes: pickQuota(quotas?.monthlyScrapes, base.monthlyScrapes),
+    monthlyImageJobs: pickQuota(quotas?.monthlyImageJobs, base.monthlyImageJobs),
+    monthlyPdfJobs: pickQuota(quotas?.monthlyPdfJobs, base.monthlyPdfJobs),
+    jobTimeoutSec: pickPos(quotas?.jobTimeoutSec, base.jobTimeoutSec, 10, 180),
+  };
 }
 
 export interface SubscriptionPlanRecord {
@@ -119,6 +189,9 @@ export interface TenantEffectiveEntitlements {
     aiTokens: number;
     aiRequests: number;
     storageMb: number;
+    scrapeJobs: number;
+    imageJobs: number;
+    pdfJobs: number;
   };
   remainingQuotas: {
     agents: number | null; // null = unlimited
@@ -127,6 +200,9 @@ export interface TenantEffectiveEntitlements {
     aiTokens: number | null;
     aiRequests: number | null;
     storageMb: number | null;
+    scrapeJobs: number | null;
+    imageJobs: number | null;
+    pdfJobs: number | null;
   };
   warnings: string[];
 }
@@ -137,7 +213,10 @@ export type QuotaResourceType =
   | "leads"
   | "ai_tokens"
   | "ai_requests"
-  | "storage_mb";
+  | "storage_mb"
+  | "scrape_jobs"
+  | "image_jobs"
+  | "pdf_jobs";
 
 export interface QuotaCheckResult {
   allowed: boolean;

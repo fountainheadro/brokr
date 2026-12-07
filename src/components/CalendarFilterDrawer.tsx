@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
   X,
@@ -10,7 +10,7 @@ import {
   Clock,
   FileText,
 } from "lucide-react";
-import type { ActivityStatus, ActivityType } from "../services/activityService";
+import { ACTIVITY_TYPES, type ActivityStatus, type ActivityType } from "../services/activityService";
 import type { StaffMember } from "../services/staffService";
 import { StaffTagsPicker } from "./EntityTagPickers";
 import type { BaseFilterTag } from "./ActiveFilterTagsBar";
@@ -43,15 +43,8 @@ export const DEFAULT_CALENDAR_FILTERS: CalendarFilters = {
   statuses: [],
 };
 
-export const CALENDAR_ACTIVITY_TYPE_OPTIONS: Array<{ value: ActivityType; label: string }> = [
-  { value: "Vizionare", label: "Vizionare" },
-  { value: "Întâlnire", label: "Întâlnire" },
-  { value: "Apel", label: "Apel" },
-  { value: "Evaluare", label: "Evaluare" },
-  { value: "Semnare", label: "Semnare" },
-  { value: "Notă", label: "Notă" },
-  { value: "Altele", label: "Altele" },
-];
+export const CALENDAR_ACTIVITY_TYPE_OPTIONS: Array<{ value: ActivityType; label: string }> =
+  ACTIVITY_TYPES.map((t) => ({ value: t, label: t }));
 
 export const CALENDAR_STATUS_OPTIONS: Array<{ value: ActivityStatus; label: string }> = [
   { value: "Programată", label: "Programată" },
@@ -177,16 +170,35 @@ interface CalendarFilterDrawerProps {
   extraStaffNames?: string[];
 }
 
+function cloneCalendarFilters(f: CalendarFilters): CalendarFilters {
+  return {
+    ...DEFAULT_CALENDAR_FILTERS,
+    ...f,
+    types: [...(f.types || [])],
+    staffNames: [...(f.staffNames || [])],
+    statuses: [...(f.statuses || [])],
+  };
+}
+
 export const CalendarFilterDrawer: React.FC<CalendarFilterDrawerProps> = ({
   isOpen,
   onClose,
   filters,
   onChange,
-  onReset,
+  onReset: _onReset,
   staffMembers = [],
   extraStaffNames = [],
 }) => {
-  const activeCount = countActiveCalendarFilters(filters);
+  const [draftFilters, setDraftFilters] = useState<CalendarFilters>(() =>
+    cloneCalendarFilters(filters)
+  );
+  const activeCount = countActiveCalendarFilters(draftFilters);
+
+  useEffect(() => {
+    if (isOpen) {
+      setDraftFilters(cloneCalendarFilters(filters));
+    }
+  }, [isOpen, filters]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -200,17 +212,30 @@ export const CalendarFilterDrawer: React.FC<CalendarFilterDrawerProps> = ({
   }, [isOpen, onClose]);
 
   const toggleType = (val: ActivityType) => {
-    const next = filters.types.includes(val)
-      ? filters.types.filter((t) => t !== val)
-      : [...filters.types, val];
-    onChange({ ...filters, types: next });
+    setDraftFilters((prev) => {
+      const next = prev.types.includes(val)
+        ? prev.types.filter((t) => t !== val)
+        : [...prev.types, val];
+      return { ...prev, types: next };
+    });
   };
 
   const toggleStatus = (val: ActivityStatus) => {
-    const next = filters.statuses.includes(val)
-      ? filters.statuses.filter((s) => s !== val)
-      : [...filters.statuses, val];
-    onChange({ ...filters, statuses: next });
+    setDraftFilters((prev) => {
+      const next = prev.statuses.includes(val)
+        ? prev.statuses.filter((s) => s !== val)
+        : [...prev.statuses, val];
+      return { ...prev, statuses: next };
+    });
+  };
+
+  const handleResetDraft = () => {
+    setDraftFilters(cloneCalendarFilters(DEFAULT_CALENDAR_FILTERS));
+  };
+
+  const handleApplyFilters = () => {
+    onChange(cloneCalendarFilters(draftFilters));
+    onClose();
   };
 
   return (
@@ -232,7 +257,7 @@ export const CalendarFilterDrawer: React.FC<CalendarFilterDrawerProps> = ({
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
             transition={{ type: "tween", ease: "easeInOut", duration: 0.25 }}
-            className="fixed inset-y-0 right-0 w-[calc(100vw-48px)] md:w-full md:max-w-[420px] bg-white shadow-2xl z-[301] flex flex-col border-l border-gray-200"
+            className="fixed inset-y-0 right-0 w-[30%] min-w-[320px] max-w-[30%] bg-white shadow-2xl z-[301] flex flex-col border-l border-gray-200"
           >
             {/* Header */}
             <div className="h-12 px-5 border-b border-gray-100 flex items-center justify-between shrink-0 bg-white">
@@ -252,7 +277,7 @@ export const CalendarFilterDrawer: React.FC<CalendarFilterDrawerProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="p-2 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
+                className="p-2 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-md transition-colors cursor-pointer shrink-0"
                 title="Închide meniul"
               >
                 <X size={16} />
@@ -265,15 +290,15 @@ export const CalendarFilterDrawer: React.FC<CalendarFilterDrawerProps> = ({
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[12px] font-semibold text-[#051D35]">Tip Activitate</span>
-                  {filters.types.length > 0 && (
+                  {draftFilters.types.length > 0 && (
                     <span className="text-[11px] font-normal text-[#BE9662] tabular-nums">
-                      {filters.types.length} selectate
+                      {draftFilters.types.length} selectate
                     </span>
                   )}
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {CALENDAR_ACTIVITY_TYPE_OPTIONS.map((opt) => {
-                    const isSelected = filters.types.includes(opt.value);
+                    const isSelected = draftFilters.types.includes(opt.value);
                     return (
                       <button
                         key={opt.value}
@@ -304,15 +329,17 @@ export const CalendarFilterDrawer: React.FC<CalendarFilterDrawerProps> = ({
                   />
                   <input
                     type="text"
-                    value={filters.clientName}
-                    onChange={(e) => onChange({ ...filters, clientName: e.target.value })}
+                    value={draftFilters.clientName}
+                    onChange={(e) =>
+                      setDraftFilters((prev) => ({ ...prev, clientName: e.target.value }))
+                    }
                     placeholder="ex. Maria Ionescu"
                     className="w-full h-8 pl-8 pr-7 text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-[#051D35] transition-colors"
                   />
-                  {filters.clientName && (
+                  {draftFilters.clientName && (
                     <button
                       type="button"
-                      onClick={() => onChange({ ...filters, clientName: "" })}
+                      onClick={() => setDraftFilters((prev) => ({ ...prev, clientName: "" }))}
                       className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
                       title="Șterge filtrul"
                     >
@@ -334,15 +361,17 @@ export const CalendarFilterDrawer: React.FC<CalendarFilterDrawerProps> = ({
                   />
                   <input
                     type="tel"
-                    value={filters.clientPhone}
-                    onChange={(e) => onChange({ ...filters, clientPhone: e.target.value })}
+                    value={draftFilters.clientPhone}
+                    onChange={(e) =>
+                      setDraftFilters((prev) => ({ ...prev, clientPhone: e.target.value }))
+                    }
                     placeholder="07xxxxxxxx"
                     className="w-full h-8 pl-8 pr-7 text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-[#051D35] transition-colors tabular-nums"
                   />
-                  {filters.clientPhone && (
+                  {draftFilters.clientPhone && (
                     <button
                       type="button"
-                      onClick={() => onChange({ ...filters, clientPhone: "" })}
+                      onClick={() => setDraftFilters((prev) => ({ ...prev, clientPhone: "" }))}
                       className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
                       title="Șterge filtrul"
                     >
@@ -364,15 +393,17 @@ export const CalendarFilterDrawer: React.FC<CalendarFilterDrawerProps> = ({
                   />
                   <input
                     type="text"
-                    value={filters.propertyId}
-                    onChange={(e) => onChange({ ...filters, propertyId: e.target.value })}
+                    value={draftFilters.propertyId}
+                    onChange={(e) =>
+                      setDraftFilters((prev) => ({ ...prev, propertyId: e.target.value }))
+                    }
                     placeholder="ex. P17246 sau ID"
                     className="w-full h-8 pl-8 pr-7 text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-[#051D35] transition-colors"
                   />
-                  {filters.propertyId && (
+                  {draftFilters.propertyId && (
                     <button
                       type="button"
-                      onClick={() => onChange({ ...filters, propertyId: "" })}
+                      onClick={() => setDraftFilters((prev) => ({ ...prev, propertyId: "" }))}
                       className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
                       title="Șterge filtrul"
                     >
@@ -387,27 +418,33 @@ export const CalendarFilterDrawer: React.FC<CalendarFilterDrawerProps> = ({
                 label="Agent / Responsabil"
                 staffMembers={staffMembers}
                 extraNames={extraStaffNames}
-                selectedNames={filters.staffNames}
-                onChange={(nextNames) => onChange({ ...filters, staffNames: nextNames })}
+                selectedNames={draftFilters.staffNames}
+                onChange={(nextNames) =>
+                  setDraftFilters((prev) => ({ ...prev, staffNames: nextNames }))
+                }
               />
 
               {/* 6. Data (interval) */}
               <div className="space-y-1.5">
                 <span className="block text-[12px] font-semibold text-[#051D35]">Data</span>
-                <div className="flex items-center gap-2">
+                <div className="grid grid-cols-1 gap-2">
                   <input
                     type="date"
-                    value={filters.dateFrom}
-                    onChange={(e) => onChange({ ...filters, dateFrom: e.target.value })}
+                    value={draftFilters.dateFrom}
+                    onChange={(e) =>
+                      setDraftFilters((prev) => ({ ...prev, dateFrom: e.target.value }))
+                    }
                     aria-label="Data de la"
-                    className="w-1/2 h-8 px-2.5 text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-[#051D35] transition-colors"
+                    className="w-full h-8 px-2.5 text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-[#051D35] transition-colors"
                   />
                   <input
                     type="date"
-                    value={filters.dateTo}
-                    onChange={(e) => onChange({ ...filters, dateTo: e.target.value })}
+                    value={draftFilters.dateTo}
+                    onChange={(e) =>
+                      setDraftFilters((prev) => ({ ...prev, dateTo: e.target.value }))
+                    }
                     aria-label="Data până la"
-                    className="w-1/2 h-8 px-2.5 text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-[#051D35] transition-colors"
+                    className="w-full h-8 px-2.5 text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-[#051D35] transition-colors"
                   />
                 </div>
               </div>
@@ -415,29 +452,33 @@ export const CalendarFilterDrawer: React.FC<CalendarFilterDrawerProps> = ({
               {/* 7. Ora (interval) */}
               <div className="space-y-1.5">
                 <span className="block text-[12px] font-semibold text-[#051D35]">Ora</span>
-                <div className="flex items-center gap-2">
-                  <div className="relative w-1/2">
+                <div className="grid grid-cols-1 gap-2">
+                  <div className="relative w-full">
                     <Clock
                       size={13}
                       className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
                     />
                     <input
                       type="time"
-                      value={filters.hourFrom}
-                      onChange={(e) => onChange({ ...filters, hourFrom: e.target.value })}
+                      value={draftFilters.hourFrom}
+                      onChange={(e) =>
+                        setDraftFilters((prev) => ({ ...prev, hourFrom: e.target.value }))
+                      }
                       aria-label="Ora de la"
                       className="w-full h-8 pl-8 pr-2.5 text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-[#051D35] transition-colors"
                     />
                   </div>
-                  <div className="relative w-1/2">
+                  <div className="relative w-full">
                     <Clock
                       size={13}
                       className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
                     />
                     <input
                       type="time"
-                      value={filters.hourTo}
-                      onChange={(e) => onChange({ ...filters, hourTo: e.target.value })}
+                      value={draftFilters.hourTo}
+                      onChange={(e) =>
+                        setDraftFilters((prev) => ({ ...prev, hourTo: e.target.value }))
+                      }
                       aria-label="Ora până la"
                       className="w-full h-8 pl-8 pr-2.5 text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-[#051D35] transition-colors"
                     />
@@ -457,15 +498,17 @@ export const CalendarFilterDrawer: React.FC<CalendarFilterDrawerProps> = ({
                   />
                   <input
                     type="text"
-                    value={filters.notes}
-                    onChange={(e) => onChange({ ...filters, notes: e.target.value })}
+                    value={draftFilters.notes}
+                    onChange={(e) =>
+                      setDraftFilters((prev) => ({ ...prev, notes: e.target.value }))
+                    }
                     placeholder="Caută în observații, detalii..."
                     className="w-full h-8 pl-8 pr-7 text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-[#051D35] transition-colors"
                   />
-                  {filters.notes && (
+                  {draftFilters.notes && (
                     <button
                       type="button"
-                      onClick={() => onChange({ ...filters, notes: "" })}
+                      onClick={() => setDraftFilters((prev) => ({ ...prev, notes: "" }))}
                       className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
                       title="Șterge filtrul"
                     >
@@ -479,15 +522,15 @@ export const CalendarFilterDrawer: React.FC<CalendarFilterDrawerProps> = ({
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[12px] font-semibold text-[#051D35]">Status</span>
-                  {filters.statuses.length > 0 && (
+                  {draftFilters.statuses.length > 0 && (
                     <span className="text-[11px] font-normal text-[#BE9662] tabular-nums">
-                      {filters.statuses.length} selectate
+                      {draftFilters.statuses.length} selectate
                     </span>
                   )}
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {CALENDAR_STATUS_OPTIONS.map((opt) => {
-                    const isSelected = filters.statuses.includes(opt.value);
+                    const isSelected = draftFilters.statuses.includes(opt.value);
                     return (
                       <button
                         key={opt.value}
@@ -512,7 +555,7 @@ export const CalendarFilterDrawer: React.FC<CalendarFilterDrawerProps> = ({
               {activeCount > 0 ? (
                 <button
                   type="button"
-                  onClick={onReset}
+                  onClick={handleResetDraft}
                   className="h-8 px-3 flex items-center gap-1.5 text-[12px] font-normal text-gray-600 hover:text-[#051D35] bg-white border border-gray-200 hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
                 >
                   <RotateCcw size={12} />
@@ -526,10 +569,10 @@ export const CalendarFilterDrawer: React.FC<CalendarFilterDrawerProps> = ({
 
               <button
                 type="button"
-                onClick={onClose}
-                className="h-8 px-4 text-[12px] font-semibold bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md transition-colors cursor-pointer"
+                onClick={handleApplyFilters}
+                className="h-8 px-4 text-[12px] font-semibold bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md transition-colors cursor-pointer shadow-xs"
               >
-                Închide
+                Aplică filtrare
               </button>
             </div>
           </motion.div>

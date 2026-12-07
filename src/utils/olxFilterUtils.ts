@@ -1,8 +1,15 @@
+import {
+  matchesMultiLeadAgentFilter,
+  type LeadAgentOption,
+} from "./leadAgentFilterUtils";
+
 export type PropertyFilterPageContext = "Lead-uri" | "Cereri" | "Proprietati" | "autoScan";
 export type LeadRoleFilterValue = "" | "Proprietari" | "Cumparatori" | "Chiriasi";
+export type LeadListSortOption = "newest" | "oldest" | "expensive" | "cheap";
 
 export interface OlxLeadFilters {
   searchText: string;
+  agents?: string[];
   leadRole?: LeadRoleFilterValue;
   transactionType: "" | "Vânzare" | "Închiriere" | "Cumpărare";
   categories: string[];
@@ -19,6 +26,7 @@ export interface OlxLeadFilters {
 
 export const DEFAULT_OLX_LEAD_FILTERS: OlxLeadFilters = {
   searchText: "",
+  agents: [],
   leadRole: "",
   transactionType: "",
   categories: [],
@@ -109,6 +117,7 @@ export function hasActiveOlxFilters(filters: OlxLeadFilters): boolean {
 export function countActiveOlxFilters(filters: OlxLeadFilters): number {
   let count = 0;
   if (filters.searchText.trim()) count++;
+  if ((filters.agents?.length || 0) > 0) count++;
   if (filters.leadRole) count++;
   if (filters.transactionType) count++;
   if (filters.categories.length > 0) count++;
@@ -125,6 +134,7 @@ export function countActiveOlxFilters(filters: OlxLeadFilters): number {
 export function getOlxFilterSignature(filters: OlxLeadFilters): string {
   return JSON.stringify({
     searchText: filters.searchText.trim().toLowerCase(),
+    agents: [...(filters.agents || [])].sort(),
     leadRole: filters.leadRole || "",
     transactionType: filters.transactionType,
     categories: [...filters.categories].sort(),
@@ -152,6 +162,18 @@ export interface ActiveFilterTag {
  */
 export function getActiveFilterTags(filters: OlxLeadFilters): ActiveFilterTag[] {
   const tags: ActiveFilterTag[] = [];
+
+  for (const agentName of filters.agents || []) {
+    if (!agentName) continue;
+    tags.push({
+      id: `agent:${agentName}`,
+      label: `Agent: ${agentName}`,
+      remove: (prev) => ({
+        ...prev,
+        agents: (prev.agents || []).filter((v) => v !== agentName),
+      }),
+    });
+  }
 
   if (filters.leadRole) {
     const roleLabel =
@@ -663,7 +685,11 @@ export function extractNormalizedCategory(lead: any): string {
  * Client & server side matching/pairing function that filters crawled OLX.ro leads
  * (or CRM leads with extracted specs) against the active OlxLeadFilters.
  */
-export function matchesOlxLeadFilter(lead: any, filters: OlxLeadFilters): boolean {
+export function matchesOlxLeadFilter(
+  lead: any,
+  filters: OlxLeadFilters,
+  agentOptions?: LeadAgentOption[]
+): boolean {
   if (!hasActiveOlxFilters(filters)) return true;
 
   // 1. Text search
@@ -691,6 +717,13 @@ export function matchesOlxLeadFilter(lead: any, filters: OlxLeadFilters): boolea
         .join(" ")
     );
     if (!queryTokens.every((t) => haystack.includes(t))) return false;
+  }
+
+  // 1a. Multi-select Agent filter
+  if ((filters.agents?.length || 0) > 0) {
+    if (!matchesMultiLeadAgentFilter(lead, filters.agents, agentOptions)) {
+      return false;
+    }
   }
 
   // 1b. Tip Lead (Proprietari / Cumpărători / Chiriași — only active on Lead-uri page)

@@ -9,10 +9,17 @@ import {
   FileText,
   Cpu,
   HardDrive,
+  Globe,
+  Image,
+  FileCheck2,
+  ShieldCheck,
 } from "lucide-react";
 import { useTenantContext } from "../../core/tenancy/ctx_tenant";
 import { useAuth } from "../../core/auth/ctx_auth";
-import { TenantEffectiveEntitlements } from "../../core/subscription/typ_subscription";
+import {
+  TenantEffectiveEntitlements,
+  resolveWorkloadLimits,
+} from "../../core/subscription/typ_subscription";
 import { CmpAgencyAdminLayout } from "../../ui/agency/cmp_agency-admin-layout";
 import { OrgDrawerBase } from "../../ui/organisms/common/org_drawer-base";
 
@@ -250,6 +257,32 @@ export const PgAgencyAdminSubscription: React.FC = () => {
                       max: entitlements.effectiveQuotas.storageMb,
                       unit: "MB",
                     },
+                    ...(() => {
+                      const wl = resolveWorkloadLimits(entitlements.effectiveQuotas, entitlements.planId);
+                      return [
+                        {
+                          label: "Scraping & Extracții URL",
+                          icon: <Globe size={13} className="text-[#BE9662]" />,
+                          current: entitlements.currentUsage.scrapeJobs ?? 0,
+                          max: wl.monthlyScrapes,
+                          unit: "extracții",
+                        },
+                        {
+                          label: "Procesare Imagini (Sharp)",
+                          icon: <Image size={13} className="text-[#BE9662]" />,
+                          current: entitlements.currentUsage.imageJobs ?? 0,
+                          max: wl.monthlyImageJobs,
+                          unit: "imagini",
+                        },
+                        {
+                          label: "Generare Contracte PDF",
+                          icon: <FileCheck2 size={13} className="text-[#BE9662]" />,
+                          current: entitlements.currentUsage.pdfJobs ?? 0,
+                          max: wl.monthlyPdfJobs,
+                          unit: "PDF-uri",
+                        },
+                      ];
+                    })(),
                   ].map((quota) => (
                     <div
                       key={quota.label}
@@ -267,6 +300,30 @@ export const PgAgencyAdminSubscription: React.FC = () => {
                     </div>
                   ))}
                 </div>
+
+                {/* Agency Worker Isolation Guarantees Strip */}
+                {(() => {
+                  const wl = resolveWorkloadLimits(entitlements.effectiveQuotas, entitlements.planId);
+                  return (
+                    <div className="mt-4 px-4 py-3 bg-gray-50/80 border border-gray-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                      <div className="flex items-center gap-2 text-[#051D35]">
+                        <ShieldCheck size={15} className="text-[#BE9662] shrink-0" />
+                        <span className="font-semibold">Capacitate Workeri Izolată per Agenție</span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-gray-600 tabular-nums">
+                        <span>
+                          Job-uri simultane: <strong className="text-[#051D35]">{wl.maxConcurrentJobs}</strong>
+                        </span>
+                        <span>
+                          Scraping browser simultan: <strong className="text-[#051D35]">{wl.maxConcurrentScrapes}</strong>
+                        </span>
+                        <span>
+                          Timeout execuție / job: <strong className="text-[#051D35]">{wl.jobTimeoutSec}s</strong>
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
             </div>
 

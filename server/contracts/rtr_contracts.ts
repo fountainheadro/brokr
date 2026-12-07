@@ -9,18 +9,14 @@ import { createRateLimiter } from "../middleware/mw_rate-limiter";
 import { PersistentStoreService } from "../../src/core/database/svc_persistent-store";
 import { CrmTenantStoreService } from "../../src/core/crm/svc_crm-tenant-store";
 import { TenantResolutionService } from "../../src/core/tenancy/svc_tenant-resolution";
+import { TenantMembershipService } from "../../src/core/tenancy/svc_tenant-membership";
+import { isFullAgencyAdminRole } from "../../src/core/tenancy/svc_rbac";
 import { createErrorResponse, createSuccessResponse } from "../../src/core/api/api_response";
 import { AppError } from "../../src/core/errors/app_error";
 import { logger } from "../../src/core/logger/logger";
+import { formatSignerNameWithId } from "./utl_signer-format";
 import type { PdfAuditSignerEntry } from "./pdfBuilder";
-
-let _pdfBuilderPromise: Promise<typeof import("./pdfBuilder")> | null = null;
-function loadPdfBuilder() {
-  if (!_pdfBuilderPromise) {
-    _pdfBuilderPromise = import("./pdfBuilder");
-  }
-  return _pdfBuilderPromise;
-}
+import { PdfWorkerService } from "../workers/svc_pdf-worker";
 import {
   applyBracketPlaceholders,
   deriveSignerNameFromFieldValues,
@@ -39,20 +35,130 @@ import {
   type SignerSlotIndex,
 } from "../../src/types/contracts";
 
+import {
+  formatContactCode,
+  formatStaffCode,
+  normalizeContactCode,
+  normalizeStaffCode,
+} from "../../src/utils/entityIdFormat";
+
 const TOKEN_PATTERN = /^[a-zA-Z0-9_-]{32,128}$/;
-const STAFF_ID_PATTERN = /^S\d+$/i;
-const CONTACT_ID_PATTERN = /^C\d+$/i;
 const MAX_DOCX_BASE64_BYTES = 11 * 1024 * 1024; // ~8MB binary
 const MAX_SIGNATURE_DATA_URL_LEN = 420_000;
 
+const notifiedContractSignatures = new Set<string>();
+
+async function emitContractSignedNotification(params: {
+  tenantId: string;
+  contractId: string;
+  contractCode: string;
+  templateName: string;
+  signerIndex: number;
+  signerName: string;
+  signerLabel: string;
+  overallStatus: GeneratedContractStatus | string;
+  creatorUid?: string;
+  agentName?: string;
+  actorUserId?: string;
+}): Promise<boolean> {
+  const dedupeKey = `doc_signed__${params.tenantId}__${params.contractId}__s${params.signerIndex}`;
+  if (notifiedContractSignatures.has(dedupeKey)) {
+    return true;
+  }
+
+  try {
+    const recipientUids = new Set<string>();
+    if (params.creatorUid && params.creatorUid.trim()) {
+      recipientUids.add(params.creatorUid.trim());
+    }
+
+    const agentNameNorm = String(params.agentName || "").trim().toLowerCase();
+    if (agentNameNorm) {
+      const staff = await CrmTenantStoreService.list(params.tenantId, "staff").catch(() => []);
+      for (const s of staff) {
+        const sName = String((s as any)?.name || "").trim().toLowerCase();
+        const sUid = typeof (s as any)?.userId === "string" ? (s as any).userId.trim() : "";
+        if (sUid && sName && sName === agentNameNorm) {
+          recipientUids.add(sUid);
+        }
+      }
+    }
+
+    if (recipientUids.size === 0) {
+      const members = await TenantMembershipService.listTenantMembersAsync(params.tenantId).catch(
+        () => []
+      );
+      for (const m of members) {
+        if (m.status === "active" && m.userId && isFullAgencyAdminRole(m.role)) {
+          recipientUids.add(m.userId);
+        }
+      }
+    }
+
+    if (recipientUids.size === 0 && params.actorUserId && params.actorUserId.trim()) {
+      recipientUids.add(params.actorUserId.trim());
+    }
+
+    if (recipientUids.size === 0) {
+      return false;
+    }
+
+    const docLabel = params.templateName || "Document";
+    const codeSuffix = params.contractCode ? ` #${params.contractCode}` : "";
+    const signerDisplay = params.signerName || params.signerLabel || `Semnatar ${params.signerIndex}`;
+    const roleHint =
+      params.signerLabel && params.signerLabel.toLowerCase() !== signerDisplay.toLowerCase()
+        ? ` (${params.signerLabel})`
+        : "";
+    const allSignedNote =
+      params.overallStatus === "Semnat" ? " Toate părțile au semnat documentul." : "";
+
+    const title = `Document semnat: ${docLabel}`;
+    const message = `${signerDisplay}${roleHint} a semnat documentul${codeSuffix}.${allSignedNote}`;
+
+    let wroteAny = false;
+    for (const uid of recipientUids) {
+      try {
+        await CrmTenantStoreService.create(
+          params.tenantId,
+          "notifications",
+          {
+            title,
+            message,
+            type: "documente",
+            targetType: "document",
+            entityId: params.contractId,
+            read: false,
+            userId: uid,
+            dedupeKey,
+          },
+          params.actorUserId || "system-contract-sign"
+        );
+        wroteAny = true;
+      } catch {
+        // Ignore individual recipient write failure (e.g. Starter tier ADC 403)
+      }
+    }
+
+    if (wroteAny) {
+      if (notifiedContractSignatures.size >= 2000) {
+        const first = notifiedContractSignatures.values().next().value;
+        if (first) notifiedContractSignatures.delete(first);
+      }
+      notifiedContractSignatures.add(dedupeKey);
+    }
+    return wroteAny;
+  } catch {
+    return false;
+  }
+}
+
 function normalizeStaffIdPattern(raw?: unknown): string {
-  const clean = String(raw || "").trim();
-  return STAFF_ID_PATTERN.test(clean) ? clean.toUpperCase() : "";
+  return normalizeStaffCode(raw);
 }
 
 function normalizeContactIdPattern(raw?: unknown): string {
-  const clean = String(raw || "").trim();
-  return CONTACT_ID_PATTERN.test(clean) ? clean.toUpperCase() : "";
+  return normalizeContactCode(raw);
 }
 
 function resolveStaffIdFromList(
@@ -70,7 +176,7 @@ function resolveStaffIdFromList(
     return (
       normalizeStaffIdPattern(st.staffId) ||
       normalizeStaffIdPattern(st.personalId) ||
-      `S${foundIdx + 1}`
+      formatStaffCode(foundIdx + 1)
     );
   }
   return "";
@@ -126,7 +232,7 @@ async function ensureContactForClientSigner(
     if (matchedIdx >= 0) {
       const existing = contacts[matchedIdx];
       const existingCode =
-        normalizeContactIdPattern(existing.contactId) || `C${matchedIdx + 1}`;
+        normalizeContactIdPattern(existing.contactId) || formatContactCode(matchedIdx + 1);
       return {
         contactId: String(existing.id || ""),
         contactDisplayId: existingCode,
@@ -653,17 +759,16 @@ contractsAuthRouter.post("/parse-docx", async (req: Request, res: Response) => {
 
     const cleanB64 = fileBase64.replace(/^data:[^;]+;base64,/, "");
     const buffer = Buffer.from(cleanB64, "base64");
-    const { parseDocxBufferToBlocks, buildContractPdf } = await loadPdfBuilder();
-    const blocks = await parseDocxBufferToBlocks(buffer);
+    const { blocks, pdf } = await PdfWorkerService.parseDocxAndBuildPreviewIsolated(
+      req.tenantContext?.tenantId,
+      {
+        buffer,
+        title: title || "Șablon contract",
+        documentType,
+        showSignaturePlaceholders: false,
+      }
+    );
     const detectedVariables = extractVariablesFromBlocks(blocks);
-
-    const pdf = await buildContractPdf({
-      title: title || "Șablon contract",
-      documentType,
-      blocks,
-      signatureFields: [],
-      showSignaturePlaceholders: false,
-    });
 
     res.json(
       createSuccessResponse({
@@ -675,6 +780,10 @@ contractsAuthRouter.post("/parse-docx", async (req: Request, res: Response) => {
       })
     );
   } catch (err: any) {
+    if (err instanceof AppError) {
+      res.status(err.statusCode).json(createErrorResponse(err.code, err.message));
+      return;
+    }
     res
       .status(400)
       .json(createErrorResponse("VALIDATION_ERROR", err?.message || "Eroare la procesarea fișierului .docx."));
@@ -758,27 +867,30 @@ contractsAuthRouter.post("/render-pdf", async (req: Request, res: Response) => {
 
     const shouldRenderAnnex = includeAuditAnnex && (auditSigners.some((s) => s.status === "signed") || Boolean(creatorAudit));
 
-    const { buildContractPdf } = await loadPdfBuilder();
-    const pdf = await buildContractPdf({
-      title,
-      documentType,
-      documentCode,
-      agencyName,
-      blocks,
-      signatureFields,
-      showSignaturePlaceholders,
-      signers,
-      includeAuditAnnex: shouldRenderAnnex,
-      auditMeta: shouldRenderAnnex
-        ? {
-            contractCode: documentCode,
-            documentHash: typeof req.body?.documentHash === "string" ? req.body.documentHash : undefined,
-            shortHash: typeof req.body?.shortHash === "string" ? req.body.shortHash : undefined,
-            creatorAudit,
-            signers: auditSigners,
-          }
-        : undefined,
-    });
+    const pdf = await PdfWorkerService.buildContractPdfIsolated(
+      req.tenantContext?.tenantId,
+      {
+        title,
+        documentType,
+        documentCode,
+        agencyName,
+        blocks,
+        signatureFields,
+        showSignaturePlaceholders,
+        signers,
+        includeAuditAnnex: shouldRenderAnnex,
+        auditMeta: shouldRenderAnnex
+          ? {
+              contractCode: documentCode,
+              documentHash: typeof req.body?.documentHash === "string" ? req.body.documentHash : undefined,
+              shortHash: typeof req.body?.shortHash === "string" ? req.body.shortHash : undefined,
+              creatorAudit,
+              signers: auditSigners,
+            }
+          : undefined,
+      },
+      { operation: "render_contract_pdf" }
+    );
 
     res.json(
       createSuccessResponse({
@@ -790,6 +902,10 @@ contractsAuthRouter.post("/render-pdf", async (req: Request, res: Response) => {
       })
     );
   } catch (err: any) {
+    if (err instanceof AppError) {
+      res.status(err.statusCode).json(createErrorResponse(err.code, err.message));
+      return;
+    }
     res
       .status(400)
       .json(createErrorResponse("INTERNAL_ERROR", err?.message || "Nu s-a putut genera previzualizarea PDF."));
@@ -814,7 +930,24 @@ contractsAuthRouter.post("/register-sessions", async (req: Request, res: Respons
     let agentDisplayId = normalizeStaffIdPattern(req.body?.agentDisplayId);
     const agentName = String(req.body?.agentName || "").trim().slice(0, 200);
     const agentPhone = String(req.body?.agentPhone || "").trim().slice(0, 60);
-    const agencyName = String(req.body?.agencyName || ctx.tenantName || "").trim().slice(0, 200);
+    const tenantSettingsRecord = ctx.tenantId
+      ? TenantResolutionService.getTenantById(ctx.tenantId)
+      : null;
+    const agencyName = String(
+      tenantSettingsRecord?.branding?.agencyName ||
+        tenantSettingsRecord?.name ||
+        req.body?.agencyName ||
+        ctx.tenantName ||
+        ""
+    )
+      .trim()
+      .slice(0, 200);
+    const agencyPrimaryColor = String(tenantSettingsRecord?.branding?.primaryColor || "#051D35")
+      .trim()
+      .slice(0, 32);
+    const agencyAccentColor = String(tenantSettingsRecord?.branding?.accentColor || "#BE9662")
+      .trim()
+      .slice(0, 32);
     const rawSigners = Array.isArray(req.body?.signers) ? req.body.signers : [];
 
     if (!contractId || !contractCode || rawSigners.length === 0) {
@@ -836,10 +969,10 @@ contractsAuthRouter.post("/register-sessions", async (req: Request, res: Respons
         agentDisplayId = resolveStaffIdFromList(staffList, emailLower, nameLower);
         if (!agentDisplayId) {
           agentDisplayId =
-            normalizeStaffIdPattern(await CrmTenantStoreService.getNextEntityId(ctx.tenantId, "staff")) || "S1";
+            normalizeStaffIdPattern(await CrmTenantStoreService.getNextEntityId(ctx.tenantId, "staff")) || "ST1";
         }
       } catch {
-        agentDisplayId = "S1";
+        agentDisplayId = "ST1";
       }
     }
 
@@ -954,6 +1087,8 @@ contractsAuthRouter.post("/register-sessions", async (req: Request, res: Respons
         agentName,
         agentPhone,
         agencyName,
+        agencyPrimaryColor,
+        agencyAccentColor,
         creatorAudit,
         status: signer.status,
         renderedBlocks,
@@ -982,7 +1117,28 @@ contractsAuthRouter.post("/register-sessions", async (req: Request, res: Respons
 });
 
 // Coalesce concurrent status sync calls per tenant (e.g. StrictMode double-mount or multiple tabs)
-const inFlightSyncByTenant = new Map<string, Promise<{ syncedCount: number; updatedIds: string[]; skipped?: boolean }>>();
+type NewlySignedContractEvent = {
+  contractId: string;
+  contractCode: string;
+  templateName: string;
+  signerIndex: number;
+  signerName: string;
+  signerLabel: string;
+  overallStatus: string;
+  serverNotified: boolean;
+};
+
+const inFlightSyncByTenant = new Map<
+  string,
+  Promise<{
+    syncedCount: number;
+    updatedIds: string[];
+    newlySignedEvents?: NewlySignedContractEvent[];
+    version?: number;
+    skipped?: boolean;
+  }>
+>();
+const syncCooldownUntilByTenant = new Map<string, number>();
 
 const tenantSignatureVersion = new Map<string, number>();
 
@@ -1037,9 +1193,23 @@ contractsAuthRouter.post("/sync-statuses", async (req: Request, res: Response) =
     }
   }
 
+  const cooldownUntil = syncCooldownUntilByTenant.get(tenantId) || 0;
+  if (Date.now() < cooldownUntil) {
+    res.json(
+      createSuccessResponse({
+        syncedCount: 0,
+        updatedIds: [],
+        version: tenantSignatureVersion.get(tenantId) || 0,
+        skipped: true,
+      })
+    );
+    return;
+  }
+
   const runSync = async (): Promise<{
     syncedCount: number;
     updatedIds: string[];
+    newlySignedEvents: NewlySignedContractEvent[];
     version: number;
     skipped?: boolean;
   }> => {
@@ -1049,17 +1219,26 @@ contractsAuthRouter.post("/sync-statuses", async (req: Request, res: Response) =
         tenantId,
         "generated_contracts"
       )) as GeneratedContract[];
+      syncCooldownUntilByTenant.delete(tenantId);
     } catch (listErr: any) {
       const status = listErr instanceof AppError ? listErr.statusCode : listErr?.statusCode;
       if (status === 403 || status === 404 || status === 429) {
-        logger.warn("Skipping background contract status sync due to transient/permission Firestore response", {
-          module: "contracts-sync",
-          tenantId,
-          meta: { statusCode: status, message: listErr?.message },
-        });
+        if (status === 403 || status === 429) {
+          syncCooldownUntilByTenant.set(tenantId, Date.now() + 60_000);
+        }
+        logger.info(
+          `Background contract status sync deferred (HTTP ${status}) — will retry automatically after cooldown.`,
+          {
+            module: "contracts-sync",
+            tenantId,
+            action: "sync_deferred",
+            statusCode: status,
+          }
+        );
         return {
           syncedCount: 0,
           updatedIds: [],
+          newlySignedEvents: [],
           version: tenantSignatureVersion.get(tenantId) || 0,
           skipped: true,
         };
@@ -1068,6 +1247,7 @@ contractsAuthRouter.post("/sync-statuses", async (req: Request, res: Response) =
     }
 
     const updatedIds: string[] = [];
+    const newlySignedEvents: NewlySignedContractEvent[] = [];
 
     for (const contract of contracts) {
       if (!contract.id || !Array.isArray(contract.signers) || contract.signers.length === 0) continue;
@@ -1076,6 +1256,11 @@ contractsAuthRouter.post("/sync-statuses", async (req: Request, res: Response) =
       let changed = false;
       const nextSigners: ContractSigner[] = [];
       const mergedSubmittedValues: Record<string, string> = {};
+      const newlySignedInContract: Array<{
+        signerIndex: number;
+        signerName: string;
+        signerLabel: string;
+      }> = [];
 
       for (const signer of contract.signers) {
         if (signer.submittedFieldValues) {
@@ -1151,6 +1336,11 @@ contractsAuthRouter.post("/sync-statuses", async (req: Request, res: Response) =
             submittedFieldValues: liveSession.submittedFieldValues,
             acceptedTerms: true,
           });
+          newlySignedInContract.push({
+            signerIndex: signer.signerIndex,
+            signerName: resolvedFullName || signer.label || `Semnatar ${signer.signerIndex}`,
+            signerLabel: signer.label || `Semnatar ${signer.signerIndex}`,
+          });
         } else {
           nextSigners.push(signer);
         }
@@ -1159,6 +1349,32 @@ contractsAuthRouter.post("/sync-statuses", async (req: Request, res: Response) =
       const computedStatus = computeContractStatusFromSigners(nextSigners);
       if (computedStatus !== contract.status) {
         changed = true;
+      }
+
+      for (const signedParty of newlySignedInContract) {
+        const serverNotified = await emitContractSignedNotification({
+          tenantId,
+          contractId: contract.id,
+          contractCode: contract.contractCode,
+          templateName: contract.templateName,
+          signerIndex: signedParty.signerIndex,
+          signerName: signedParty.signerName,
+          signerLabel: signedParty.signerLabel,
+          overallStatus: computedStatus,
+          creatorUid: contract.creatorAudit?.creatorUid,
+          agentName: contract.agentName,
+          actorUserId: ctx.userId,
+        });
+        newlySignedEvents.push({
+          contractId: contract.id,
+          contractCode: contract.contractCode,
+          templateName: contract.templateName,
+          signerIndex: signedParty.signerIndex,
+          signerName: signedParty.signerName,
+          signerLabel: signedParty.signerLabel,
+          overallStatus: computedStatus,
+          serverNotified,
+        });
       }
 
       if (changed) {
@@ -1177,36 +1393,39 @@ contractsAuthRouter.post("/sync-statuses", async (req: Request, res: Response) =
         let finalShortHash = lastSigned?.shortHash || contract.shortHash;
         if (nextStatus === "Semnat") {
           try {
-            const { buildContractPdf } = await loadPdfBuilder();
-            const pdf = await buildContractPdf({
-              title: contract.templateName,
-              documentType: contract.documentType,
-              documentCode: contract.contractCode,
-              agencyName: contract.agencyName,
-              blocks: nextRenderedBlocks,
-              signatureFields: contract.signatureFields || [],
-              showSignaturePlaceholders: false,
-              signers: nextSigners,
-              includeAuditAnnex: true,
-              auditMeta: {
-                contractCode: contract.contractCode,
-                creatorAudit: contract.creatorAudit,
-                signers: nextSigners.map((s) => ({
-                  signerIndex: s.signerIndex,
-                  label: s.label,
-                  fullName: s.fullName,
-                  ...(s.isCurrentAgent ? { isCurrentAgent: true } : {}),
-                  ...(s.agentDisplayId ? { agentDisplayId: s.agentDisplayId } : {}),
-                  ...(s.contactDisplayId ? { contactDisplayId: s.contactDisplayId } : {}),
-                  status: s.status,
-                  signedAt: s.signedAt,
-                  signedAtUtc: s.signedAtUtc,
-                  ipAddress: s.ipAddress,
-                  userAgent: s.userAgent,
-                  signatureDataUrl: s.signatureDataUrl,
-                })),
+            const pdf = await PdfWorkerService.buildContractPdfIsolated(
+              ctx.tenantId,
+              {
+                title: contract.templateName,
+                documentType: contract.documentType,
+                documentCode: contract.contractCode,
+                agencyName: contract.agencyName,
+                blocks: nextRenderedBlocks,
+                signatureFields: contract.signatureFields || [],
+                showSignaturePlaceholders: false,
+                signers: nextSigners,
+                includeAuditAnnex: true,
+                auditMeta: {
+                  contractCode: contract.contractCode,
+                  creatorAudit: contract.creatorAudit,
+                  signers: nextSigners.map((s) => ({
+                    signerIndex: s.signerIndex,
+                    label: s.label,
+                    fullName: s.fullName,
+                    ...(s.isCurrentAgent ? { isCurrentAgent: true } : {}),
+                    ...(s.agentDisplayId ? { agentDisplayId: s.agentDisplayId } : {}),
+                    ...(s.contactDisplayId ? { contactDisplayId: s.contactDisplayId } : {}),
+                    status: s.status,
+                    signedAt: s.signedAt,
+                    signedAtUtc: s.signedAtUtc,
+                    ipAddress: s.ipAddress,
+                    userAgent: s.userAgent,
+                    signatureDataUrl: s.signatureDataUrl,
+                  })),
+                },
               },
-            });
+              { operation: "finalize_signed_contract_pdf" }
+            );
             finalHash = pdf.sha256;
             finalShortHash = pdf.shortHash;
           } catch {
@@ -1227,11 +1446,22 @@ contractsAuthRouter.post("/sync-statuses", async (req: Request, res: Response) =
           });
           updatedIds.push(contract.id);
         } catch (updateErr: any) {
-          logger.warn("Failed updating synced contract record", {
-            module: "contracts-sync",
-            tenantId,
-            meta: { contractId: contract.id, statusCode: updateErr?.statusCode, message: updateErr?.message },
-          });
+          const uStatus = updateErr instanceof AppError ? updateErr.statusCode : updateErr?.statusCode;
+          if (uStatus === 403 || uStatus === 429) {
+            logger.info(`Deferred synced contract update for ${contract.id} (HTTP ${uStatus})`, {
+              module: "contracts-sync",
+              tenantId,
+              action: "update_deferred",
+              statusCode: uStatus,
+            });
+          } else {
+            logger.warn("Failed updating synced contract record", {
+              module: "contracts-sync",
+              tenantId,
+              contractId: contract.id,
+              statusCode: uStatus,
+            });
+          }
         }
       }
     }
@@ -1239,6 +1469,7 @@ contractsAuthRouter.post("/sync-statuses", async (req: Request, res: Response) =
     return {
       syncedCount: updatedIds.length,
       updatedIds,
+      newlySignedEvents,
       version: tenantSignatureVersion.get(tenantId) || 0,
     };
   };
@@ -1385,29 +1616,32 @@ contractsPublicRouter.get("/sign/:token", async (req: Request, res: Response) =>
     const mergedSubmitted = mergeSubmittedFieldValuesForSession(session);
     const effectiveBlocks = applyBracketPlaceholders(session.renderedBlocks || [], mergedSubmitted);
 
-    const { buildContractPdf, formatSignerNameWithId } = await loadPdfBuilder();
-    const pdf = await buildContractPdf({
-      title: session.templateName,
-      documentType: session.documentType,
-      documentCode: session.contractCode,
-      agencyName: session.agencyName,
-      blocks: effectiveBlocks,
-      signatureFields: session.signatureFields || [],
-      showSignaturePlaceholders: false,
-      highlightSignerIndex: session.status === "pending" ? session.signerIndex : null,
-      signers: mergedSigners,
-      includeAuditAnnex: session.status === "signed" || hasAnySignature,
-      auditMeta:
-        session.status === "signed" || hasAnySignature
-          ? {
-              contractCode: session.contractCode,
-              documentHash: session.documentHash,
-              shortHash: session.shortHash,
-              creatorAudit: session.creatorAudit,
-              signers: mergedSigners,
-            }
-          : undefined,
-    });
+    const pdf = await PdfWorkerService.buildContractPdfIsolated(
+      session.tenantId,
+      {
+        title: session.templateName,
+        documentType: session.documentType,
+        documentCode: session.contractCode,
+        agencyName: session.agencyName,
+        blocks: effectiveBlocks,
+        signatureFields: session.signatureFields || [],
+        showSignaturePlaceholders: false,
+        highlightSignerIndex: session.status === "pending" ? session.signerIndex : null,
+        signers: mergedSigners,
+        includeAuditAnnex: session.status === "signed" || hasAnySignature,
+        auditMeta:
+          session.status === "signed" || hasAnySignature
+            ? {
+                contractCode: session.contractCode,
+                documentHash: session.documentHash,
+                shortHash: session.shortHash,
+                creatorAudit: session.creatorAudit,
+                signers: mergedSigners,
+              }
+            : undefined,
+      },
+      { operation: "public_sign_view_pdf", meterQuota: false }
+    );
 
     const prefilledFieldValues: Record<string, string> =
       session.signerMode === "client_fills"
@@ -1420,12 +1654,23 @@ contractsPublicRouter.get("/sign/:token", async (req: Request, res: Response) =>
     const resolvedTenant = session.tenantId
       ? TenantResolutionService.getTenantById(session.tenantId)
       : null;
-    const resolvedAgencyName =
-      session.agencyName ||
+    const resolvedAgencyName = (
       resolvedTenant?.branding?.agencyName ||
       resolvedTenant?.name ||
-      "";
+      session.agencyName ||
+      ""
+    ).trim();
     const resolvedAgencyLogoUrl = resolvedTenant?.branding?.logoUrl || "";
+    const resolvedAgencyPrimaryColor = (
+      resolvedTenant?.branding?.primaryColor ||
+      session.agencyPrimaryColor ||
+      "#051D35"
+    ).trim();
+    const resolvedAgencyAccentColor = (
+      resolvedTenant?.branding?.accentColor ||
+      session.agencyAccentColor ||
+      "#BE9662"
+    ).trim();
 
     res.setHeader("Cache-Control", "no-store");
     res.json(
@@ -1435,6 +1680,8 @@ contractsPublicRouter.get("/sign/:token", async (req: Request, res: Response) =>
         documentType: session.documentType,
         agencyName: resolvedAgencyName,
         agencyLogoUrl: resolvedAgencyLogoUrl,
+        agencyPrimaryColor: resolvedAgencyPrimaryColor,
+        agencyAccentColor: resolvedAgencyAccentColor,
         agentName: session.agentName || "",
         agentPhone: session.agentPhone || "",
         signerIndex: session.signerIndex,
@@ -1497,19 +1744,22 @@ contractsPublicRouter.post("/sign/:token/preview", async (req: Request, res: Res
     }));
     const effectiveBlocks = applyBracketPlaceholders(session.renderedBlocks || [], mergedValues);
 
-    const { buildContractPdf } = await loadPdfBuilder();
-    const pdf = await buildContractPdf({
-      title: session.templateName,
-      documentType: session.documentType,
-      documentCode: session.contractCode,
-      agencyName: session.agencyName,
-      blocks: effectiveBlocks,
-      signatureFields: session.signatureFields || [],
-      showSignaturePlaceholders: false,
-      highlightSignerIndex: session.status === "pending" ? session.signerIndex : null,
-      signers: mergedSigners,
-      includeAuditAnnex: false,
-    });
+    const pdf = await PdfWorkerService.buildContractPdfIsolated(
+      session.tenantId,
+      {
+        title: session.templateName,
+        documentType: session.documentType,
+        documentCode: session.contractCode,
+        agencyName: session.agencyName,
+        blocks: effectiveBlocks,
+        signatureFields: session.signatureFields || [],
+        showSignaturePlaceholders: false,
+        highlightSignerIndex: session.status === "pending" ? session.signerIndex : null,
+        signers: mergedSigners,
+        includeAuditAnnex: false,
+      },
+      { operation: "public_sign_preview_pdf", meterQuota: false }
+    );
 
     res.setHeader("Cache-Control", "no-store");
     res.json(
@@ -1645,23 +1895,26 @@ contractsPublicRouter.post("/sign/:token", async (req: Request, res: Response) =
         : s
     );
 
-    const { buildContractPdf } = await loadPdfBuilder();
-    const pdf = await buildContractPdf({
-      title: session.templateName,
-      documentType: session.documentType,
-      documentCode: session.contractCode,
-      agencyName: session.agencyName,
-      blocks: effectiveBlocks,
-      signatureFields: session.signatureFields || [],
-      showSignaturePlaceholders: false,
-      signers: updatedSigners,
-      includeAuditAnnex: true,
-      auditMeta: {
-        contractCode: session.contractCode,
-        creatorAudit: session.creatorAudit,
+    const pdf = await PdfWorkerService.buildContractPdfIsolated(
+      session.tenantId,
+      {
+        title: session.templateName,
+        documentType: session.documentType,
+        documentCode: session.contractCode,
+        agencyName: session.agencyName,
+        blocks: effectiveBlocks,
+        signatureFields: session.signatureFields || [],
+        showSignaturePlaceholders: false,
         signers: updatedSigners,
+        includeAuditAnnex: true,
+        auditMeta: {
+          contractCode: session.contractCode,
+          creatorAudit: session.creatorAudit,
+          signers: updatedSigners,
+        },
       },
-    });
+      { operation: "public_sign_finalize_pdf" }
+    );
 
     const updatedSession: PublicSigningSession = {
       ...session,
@@ -1758,6 +2011,20 @@ contractsPublicRouter.post("/sign/:token", async (req: Request, res: Response) =
       }
     }
 
+    // Emit "Documente" notification immediately when this party signs
+    void emitContractSignedNotification({
+      tenantId: session.tenantId,
+      contractId: session.contractId,
+      contractCode: session.contractCode,
+      templateName: session.templateName,
+      signerIndex: session.signerIndex,
+      signerName: resolvedSignerName,
+      signerLabel: session.signerLabel,
+      overallStatus,
+      creatorUid: session.creatorAudit?.creatorUid,
+      agentName: session.agentName,
+    }).catch(() => {});
+
     res.setHeader("Cache-Control", "no-store");
     res.json(
       createSuccessResponse({
@@ -1808,27 +2075,30 @@ contractsPublicRouter.get("/sign/:token/pdf", async (req: Request, res: Response
     const mergedSubmitted = mergeSubmittedFieldValuesForSession(session);
     const effectiveBlocks = applyBracketPlaceholders(session.renderedBlocks || [], mergedSubmitted);
 
-    const { buildContractPdf } = await loadPdfBuilder();
-    const pdf = await buildContractPdf({
-      title: session.templateName,
-      documentType: session.documentType,
-      documentCode: session.contractCode,
-      agencyName: session.agencyName,
-      blocks: effectiveBlocks,
-      signatureFields: session.signatureFields || [],
-      showSignaturePlaceholders: false,
-      signers: mergedSigners,
-      includeAuditAnnex: hasAnySignature,
-      auditMeta: hasAnySignature
-        ? {
-            contractCode: session.contractCode,
-            documentHash: session.documentHash,
-            shortHash: session.shortHash,
-            creatorAudit: session.creatorAudit,
-            signers: mergedSigners,
-          }
-        : undefined,
-    });
+    const pdf = await PdfWorkerService.buildContractPdfIsolated(
+      session.tenantId,
+      {
+        title: session.templateName,
+        documentType: session.documentType,
+        documentCode: session.contractCode,
+        agencyName: session.agencyName,
+        blocks: effectiveBlocks,
+        signatureFields: session.signatureFields || [],
+        showSignaturePlaceholders: false,
+        signers: mergedSigners,
+        includeAuditAnnex: hasAnySignature,
+        auditMeta: hasAnySignature
+          ? {
+              contractCode: session.contractCode,
+              documentHash: session.documentHash,
+              shortHash: session.shortHash,
+              creatorAudit: session.creatorAudit,
+              signers: mergedSigners,
+            }
+          : undefined,
+      },
+      { operation: "public_sign_download_pdf", meterQuota: false }
+    );
 
     const safeFileName = `${session.contractCode || "contract"}_${session.templateName || "document"}`
       .replace(/[^a-zA-Z0-9_-]+/g, "_")

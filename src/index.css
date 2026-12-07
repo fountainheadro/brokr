@@ -328,4 +328,23 @@ body.public-share-active ::-moz-selection,
   .custom-scrollbar::-webkit-scrollbar-thumb:hover {
     background: #d1d5db;
   }
+
+  .sign-guide-pulse {
+    animation: sign-guide-pulse 2.8s ease-in-out infinite;
+    will-change: box-shadow;
+  }
+}
+
+@keyframes sign-guide-pulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 1px rgba(var(--sign-glow-rgb, 190, 150, 98), 0.03),
+      0 0 6px 0 rgba(var(--sign-glow-rgb, 190, 150, 98), 0.03);
+  }
+  50% {
+    box-shadow:
+      0 0 0 5px rgba(var(--sign-glow-rgb, 190, 150, 98), 0.15),
+      0 0 16px 2px rgba(var(--sign-glow-rgb, 190, 150, 98), 0.15);
+  }
 }

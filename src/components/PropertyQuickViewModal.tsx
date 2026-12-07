@@ -19,7 +19,7 @@ import {
 import { toast } from "react-hot-toast";
 import { contactsService, Contact } from "../services/contactsService";
 import { Lead, getLeadRole, getRecordStatusDisplayLabel, leadsService } from "../services/leadsService";
-import { isSummaryLeadRecord } from "../core/crm/svc_lead-projection";
+import { needsCanonicalHydration } from "../core/crm/svc_lead-projection";
 import { getPublicShareUrl } from "../utils/shareUtils";
 import { publishPublicShareSnapshot } from "../services/publicShareService";
 import { useTenantContext } from "../core/tenancy/ctx_tenant";
@@ -79,7 +79,7 @@ export const PropertyQuickViewModal: React.FC<PropertyQuickViewModalProps> = ({
 
   const handleShare = async () => {
     if (!publicShareUrl) return;
-    if (isSummaryLeadRecord(lead) && lead.id) {
+    if (needsCanonicalHydration(lead) && lead.id) {
       void leadsService.getLead(lead.id).then((canonical) => {
         if (canonical) {
           void publishPublicShareSnapshot(canonical, { tenantId: tenant?.id, force: true });
@@ -276,7 +276,7 @@ export const PropertyQuickViewModal: React.FC<PropertyQuickViewModalProps> = ({
                   <div className="w-full h-28 rounded-lg overflow-hidden bg-gray-100 border border-gray-200 flex items-center justify-center shadow-2xs">
                     {displayImage ? (
                       <img 
-                        src={getThumbnailImageUrl(displayImage, 480)} 
+                        src={getThumbnailImageUrl(displayImage, 640)} 
                         alt={lead.title}
                         decoding="async"
                         className="w-full h-full object-cover"

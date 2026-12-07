@@ -4,19 +4,12 @@ import os from "os";
 import path from "path";
 import { execFile } from "child_process";
 import { promisify } from "util";
-import { defaultFormats, defaultPlugins } from "jimp";
-import { createJimp } from "@jimp/core";
-import webp from "@jimp/wasm-webp";
+import { loadJimpWithWebp } from "../utils/utl_lazy-native";
 import { createThumbnail } from "../utils/img_thumbnail";
 import { detectImageMagicBytes } from "./sec_image-validator";
 import { MediaPipelineService } from "../media/svc_media-pipeline";
 
 const execFileAsync = promisify(execFile);
-
-const Jimp = createJimp({
-  formats: [...defaultFormats, webp],
-  plugins: defaultPlugins,
-});
 
 function resolveRuntimeSecret(): string {
   const fromEnv =
@@ -417,6 +410,7 @@ export function verifyPublicImageToken(
 }
 
 async function readImageWithFallback(buffer: Buffer): Promise<any> {
+  const { Jimp } = await loadJimpWithWebp();
   try {
     return await Jimp.read(buffer);
   } catch {

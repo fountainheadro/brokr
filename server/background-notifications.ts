@@ -10,6 +10,15 @@ import { PersistentStoreService } from "../src/core/database/svc_persistent-stor
 import { FirestoreLeaseService } from "../src/core/jobs/svc_firestore-lease";
 import { DailyQuotaTracker } from "./monitoring/svc_daily-quota-tracker";
 import { AppError } from "../src/core/errors/app_error";
+import { createErrorResponse, createSuccessResponse } from "../src/core/api/api_response";
+import { isFullAgencyAdminRole } from "../src/core/tenancy/svc_rbac";
+import { PlatformAdminService } from "../src/core/platform/svc_platform-admin";
+import { TenantMembershipService } from "../src/core/tenancy/svc_tenant-membership";
+import { TenantResolutionService } from "../src/core/tenancy/svc_tenant-resolution";
+import {
+  getDefaultActivityReminders,
+  resolveActivityReminderOption,
+} from "../src/core/notifications/cfg_notifications";
 
 export const FCM_MESSAGING_SCOPE = "https://www.googleapis.com/auth/firebase.messaging";
 
@@ -19,7 +28,11 @@ interface CachedViewing {
   date: string;
   hour: string;
   agentId?: string;
+  createdByUid?: string;
+  assignedUserId?: string;
   contactName?: string;
+  activityType?: string;
+  reminders?: string[];
   syncedAt: number;
 }
 
@@ -184,13 +197,22 @@ export function registerNotificationRoutes(app: Express) {
       viewings.forEach((v: any) => {
         if (v.id && v.date && v.hour) {
           const partKey = `${ctx.tenantId}::${v.id}`;
+          const activityType = String(v.activityType || v.type || "Vizionare");
+          const reminders =
+            Array.isArray(v.reminders) && v.reminders.length > 0
+              ? v.reminders.map((r: unknown) => String(r)).slice(0, 15)
+              : getDefaultActivityReminders(activityType);
           runtimeMirror.viewings[partKey] = {
             id: v.id,
             tenantId: ctx.tenantId,
             date: v.date,
             hour: v.hour,
             agentId: userId,
+            createdByUid: typeof v.createdByUid === "string" ? v.createdByUid : userId,
+            assignedUserId: typeof v.assignedUserId === "string" ? v.assignedUserId : userId,
             contactName: v.contactName || "clientul",
+            activityType,
+            reminders,
             syncedAt: Date.now(),
           };
 
@@ -206,6 +228,8 @@ export function registerNotificationRoutes(app: Express) {
                   contactId: String(v.contactId || safeId),
                   contactName: String(v.contactName || "clientul"),
                   agentId: userId,
+                  activityType,
+                  reminders,
                   date: String(v.date),
                   hour: String(v.hour),
                   updatedAt: nowIso,
@@ -229,11 +253,11 @@ export function registerNotificationRoutes(app: Express) {
         } catch (persistErr: any) {
           const pStatus = persistErr instanceof AppError ? persistErr.statusCode : persistErr?.statusCode;
           if (pStatus === 403 || pStatus === 429 || pStatus === 401) {
-            logger.warn("Viewings runtime mirror updated; skipping remote Firestore mirror sync", {
+            logger.info(`Viewings runtime mirror updated; remote Firestore sync deferred (HTTP ${pStatus})`, {
               module: "background-notifications",
               tenantId: ctx.tenantId,
               userId,
-              meta: { statusCode: pStatus, message: persistErr?.message },
+              statusCode: pStatus,
             });
           } else {
             throw persistErr;
@@ -297,11 +321,11 @@ export function registerNotificationRoutes(app: Express) {
         } catch (persistErr: any) {
           const pStatus = persistErr instanceof AppError ? persistErr.statusCode : persistErr?.statusCode;
           if (pStatus === 403 || pStatus === 429 || pStatus === 401) {
-            logger.warn("FCM token cached in runtime mirror; remote Firestore persistence skipped", {
+            logger.info(`FCM token cached in runtime mirror; remote Firestore sync deferred (HTTP ${pStatus})`, {
               module: "background-notifications",
               tenantId: ctx.tenantId,
               userId,
-              meta: { statusCode: pStatus, message: persistErr?.message },
+              statusCode: pStatus,
             });
           } else {
             throw persistErr;
@@ -323,6 +347,213 @@ export function registerNotificationRoutes(app: Express) {
         meta: { statusCode: status },
       });
       return res.status(status).json({ error: err?.message || "Eroare internă" });
+    }
+  });
+
+  // Agency Admin broadcast -> category "agentie"
+  app.post("/api/notifications/broadcast/agency", ...requireTenantContext, async (req, res) => {
+    try {
+      const ctx = req.tenantContext!;
+      const isAllowed =
+        isFullAgencyAdminRole(ctx.role) ||
+        PlatformAdminService.isPlatformAdmin(ctx.userId, ctx.userEmail);
+      if (!isAllowed) {
+        return res
+          .status(403)
+          .json(
+            createErrorResponse(
+              "FORBIDDEN",
+              "Doar administratorul agenției poate trimite mesaje din categoria Agenție."
+            )
+          );
+      }
+
+      const title = typeof req.body?.title === "string" ? req.body.title.trim().slice(0, 140) : "";
+      const message =
+        typeof req.body?.message === "string" ? req.body.message.trim().slice(0, 1000) : "";
+      if (!title || !message) {
+        return res
+          .status(400)
+          .json(createErrorResponse("VALIDATION_ERROR", "Titlul și mesajul sunt obligatorii."));
+      }
+
+      const explicitTargetIds = Array.isArray(req.body?.targetUserIds)
+        ? req.body.targetUserIds
+            .map((id: unknown) => String(id || "").trim())
+            .filter(Boolean)
+            .slice(0, 200)
+        : [];
+
+      const allowedTenantUids = new Set<string>();
+      const members = await TenantMembershipService.listTenantMembersAsync(ctx.tenantId).catch(
+        () => []
+      );
+      for (const m of members) {
+        if (m.status === "active" && m.userId) {
+          allowedTenantUids.add(m.userId);
+        }
+      }
+      const staffList = await CrmTenantStoreService.list(ctx.tenantId, "staff", {
+        limit: 200,
+      }).catch(() => []);
+      for (const s of staffList) {
+        const uid = typeof (s as any)?.userId === "string" ? (s as any).userId.trim() : "";
+        if (uid && String((s as any)?.status || "").toLowerCase() !== "inactiv") {
+          allowedTenantUids.add(uid);
+        }
+      }
+      if (ctx.userId) allowedTenantUids.add(ctx.userId);
+
+      const recipientUids = new Set<string>();
+      if (explicitTargetIds.length > 0) {
+        for (const uid of explicitTargetIds) {
+          if (allowedTenantUids.has(uid)) {
+            recipientUids.add(uid);
+          }
+        }
+      } else {
+        for (const uid of allowedTenantUids) {
+          recipientUids.add(uid);
+        }
+      }
+
+      const senderName =
+        ctx.userEmail || req.authUser?.email || "Administrator Agenție";
+
+      let sentCount = 0;
+      for (const uid of recipientUids) {
+        await CrmTenantStoreService.create(
+          ctx.tenantId,
+          "notifications",
+          {
+            title,
+            message,
+            type: "agentie",
+            senderName,
+            senderRole: "agency_admin",
+            read: false,
+            userId: uid,
+          },
+          ctx.userId
+        );
+        sentCount++;
+      }
+
+      return res.status(201).json(createSuccessResponse({ sentCount, tenantId: ctx.tenantId }));
+    } catch (err: any) {
+      const status =
+        err instanceof AppError
+          ? err.statusCode
+          : typeof err?.statusCode === "number" && err.statusCode >= 400 && err.statusCode < 600
+            ? err.statusCode
+            : 500;
+      return res
+        .status(status)
+        .json(createErrorResponse("INTERNAL_ERROR", err?.message || "Eroare la trimiterea mesajului."));
+    }
+  });
+
+  // Super Admin broadcast -> category "platforma"
+  app.post("/api/notifications/broadcast/platform", ...requireTenantContext, async (req, res) => {
+    try {
+      const ctx = req.tenantContext!;
+      if (!PlatformAdminService.isPlatformAdmin(ctx.userId, ctx.userEmail)) {
+        return res
+          .status(403)
+          .json(
+            createErrorResponse(
+              "FORBIDDEN",
+              "Doar Super Admin poate trimite mesaje din categoria Platformă."
+            )
+          );
+      }
+
+      const title = typeof req.body?.title === "string" ? req.body.title.trim().slice(0, 140) : "";
+      const message =
+        typeof req.body?.message === "string" ? req.body.message.trim().slice(0, 1000) : "";
+      const targetTenantId =
+        typeof req.body?.tenantId === "string" && req.body.tenantId.trim()
+          ? req.body.tenantId.trim()
+          : "";
+      if (!title || !message) {
+        return res
+          .status(400)
+          .json(createErrorResponse("VALIDATION_ERROR", "Titlul și mesajul sunt obligatorii."));
+      }
+
+      const allTenants = await TenantResolutionService.hydrateFromFirestore().catch(() =>
+        TenantResolutionService.getAllTenants()
+      );
+      const targetTenantIds = new Set<string>();
+      if (targetTenantId) {
+        const exists =
+          targetTenantId === ctx.tenantId || allTenants.some((t) => t?.id === targetTenantId);
+        if (!exists) {
+          return res
+            .status(404)
+            .json(createErrorResponse("NOT_FOUND", "Agenția selectată nu există."));
+        }
+        targetTenantIds.add(targetTenantId);
+      } else {
+        for (const t of allTenants) {
+          if (t?.id && (t.status === "active" || t.status === "trial")) {
+            targetTenantIds.add(t.id);
+          }
+        }
+        if (ctx.tenantId) targetTenantIds.add(ctx.tenantId);
+      }
+
+      const senderName = ctx.userEmail || req.authUser?.email || "Super Admin Platformă";
+      let sentCount = 0;
+
+      for (const tId of targetTenantIds) {
+        const recipientUids = new Set<string>();
+        const members = await TenantMembershipService.listTenantMembersAsync(tId).catch(() => []);
+        for (const m of members) {
+          if (m.status === "active" && m.userId) {
+            recipientUids.add(m.userId);
+          }
+        }
+        if (tId === ctx.tenantId && ctx.userId) {
+          recipientUids.add(ctx.userId);
+        }
+
+        for (const uid of recipientUids) {
+          try {
+            await CrmTenantStoreService.create(
+              tId,
+              "notifications",
+              {
+                title,
+                message,
+                type: "platforma",
+                senderName,
+                senderRole: "super_admin",
+                read: false,
+                userId: uid,
+              },
+              ctx.userId
+            );
+            sentCount++;
+          } catch {
+            // Continue delivering to remaining recipients
+          }
+        }
+      }
+
+      return res
+        .status(201)
+        .json(createSuccessResponse({ sentCount, tenantCount: targetTenantIds.size }));
+    } catch (err: any) {
+      const status =
+        err instanceof AppError
+          ? err.statusCode
+          : typeof err?.statusCode === "number" && err.statusCode >= 400 && err.statusCode < 600
+            ? err.statusCode
+            : 500;
+      return res
+        .status(status)
+        .json(createErrorResponse("INTERNAL_ERROR", err?.message || "Eroare la trimiterea mesajului."));
     }
   });
 }
@@ -482,12 +713,6 @@ export async function runViewingRemindersTick(options?: {
       dispatchedCount++;
     };
 
-    const thresholds = [
-      { minutes: 180, label: "3 ore" },
-      { minutes: 120, label: "2 ore" },
-      { minutes: 60, label: "1 oră" },
-    ];
-
     for (const viewing of allViewings) {
       const viewingId = viewing.id;
       const viewingTenant = viewing.tenantId || "ten_brokr_default";
@@ -499,38 +724,55 @@ export async function runViewingRemindersTick(options?: {
       const diffMs = viewingDateTime.getTime() - now.getTime();
       const diffMinutes = Math.round(diffMs / (60 * 1000));
 
+      const recipientUserIds = new Set<string>(
+        [viewing.agentId, viewing.createdByUid, viewing.assignedUserId].filter(
+          (v): v is string => typeof v === "string" && v.trim().length > 0
+        )
+      );
+
       const targetTokens = allTokens
         .filter(
           (t) =>
             (t.tenantId || "ten_brokr_default") === viewingTenant &&
-            (!viewing.agentId || t.userId === viewing.agentId)
+            (recipientUserIds.size === 0 || recipientUserIds.has(t.userId))
         )
         .map((t) => t.token);
 
       if (targetTokens.length === 0) continue;
 
-      for (const threshold of thresholds) {
-        if (diffMinutes <= threshold.minutes && diffMinutes > threshold.minutes - 2) {
-          await dispatchOnce(
-            viewingTenant,
-            viewing,
-            `${threshold.minutes}m`,
-            targetTokens,
-            "Vizionare Programată (Brokr)",
-            `Vizionarea cu ${viewing.contactName || "clientul"} este peste ${threshold.label}.`
-          );
-        }
-      }
+      const activityType = viewing.activityType || "Vizionare";
+      const configuredReminders =
+        Array.isArray(viewing.reminders) && viewing.reminders.length > 0
+          ? viewing.reminders
+          : getDefaultActivityReminders(activityType);
 
-      if (diffMinutes <= 0 && diffMinutes > -5) {
-        await dispatchOnce(
-          viewingTenant,
-          viewing,
-          "now",
-          targetTokens,
-          "Vizionare Programată (Brokr)",
-          `Vizionarea cu ${viewing.contactName || "clientul"} începe ACUM!`
-        );
+      for (const rawRem of configuredReminders) {
+        const opt = resolveActivityReminderOption(rawRem);
+        if (!opt) continue;
+
+        if (opt.offsetMinutes === 0) {
+          if (diffMinutes <= 0 && diffMinutes > -5) {
+            await dispatchOnce(
+              viewingTenant,
+              viewing,
+              "now",
+              targetTokens,
+              `${activityType} Programată (Brokr)`,
+              `${activityType} cu ${viewing.contactName || "clientul"} începe ACUM!`
+            );
+          }
+        } else {
+          if (diffMinutes <= opt.offsetMinutes && diffMinutes > opt.offsetMinutes - 2) {
+            await dispatchOnce(
+              viewingTenant,
+              viewing,
+              `${opt.offsetMinutes}m`,
+              targetTokens,
+              `${activityType} Programată (Brokr)`,
+              `${activityType} cu ${viewing.contactName || "clientul"} este ${opt.phraseBefore}.`
+            );
+          }
+        }
       }
     }
 
@@ -592,15 +834,14 @@ export function setupBackgroundNotifications() {
     return;
   }
 
-  // In production (Cloud Run), Cloud Scheduler triggers POST /internal/workers/viewing-reminders
-  // directly with OIDC authentication so multi-instance replicas never run uncoordinated timers.
-  const inProcessDisabled =
-    process.env.ENABLE_IN_PROCESS_SCHEDULERS === "false" ||
-    (process.env.NODE_ENV === "production" && process.env.ENABLE_IN_PROCESS_SCHEDULERS !== "true");
+  // Cloud Scheduler triggers POST /internal/workers/viewing-reminders directly with OIDC auth.
+  // Keep the 45-second in-process polling loop strictly opt-in so neither Cloud Run nor idle
+  // dev instances burn background Firestore reads or prevent scale-to-zero.
+  const inProcessEnabled = process.env.ENABLE_IN_PROCESS_SCHEDULERS === "true";
 
-  if (inProcessDisabled) {
+  if (!inProcessEnabled) {
     logger.info(
-      "In-process notification setInterval disabled (Cloud Scheduler owns /internal/workers/viewing-reminders).",
+      "In-process 45s notification setInterval disabled by default (Cloud Scheduler owns /internal/workers/viewing-reminders; set ENABLE_IN_PROCESS_SCHEDULERS=true only for local timer testing).",
       {
         module: "background-notifications",
       }

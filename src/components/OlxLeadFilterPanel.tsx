@@ -6,10 +6,12 @@ import {
   Inbox,
   Building2,
   CornerDownLeft,
+  ChevronDown,
 } from "lucide-react";
 import {
   OlxLeadFilters,
   PropertyFilterPageContext,
+  LeadListSortOption,
   LEAD_ROLE_FILTER_OPTIONS,
   OLX_CATEGORY_OPTIONS,
   OLX_ROOM_OPTIONS,
@@ -20,6 +22,8 @@ import {
 } from "../utils/olxFilterUtils";
 import { ZONA_OPTIONS } from "../constants";
 import type { Lead } from "../services/leadsService";
+import type { StaffMember } from "../services/staffService";
+import { StaffTagsPicker } from "./EntityTagPickers";
 import {
   getRecentSearches,
   saveRecentSearch,
@@ -37,6 +41,11 @@ interface OlxLeadFilterFormProps {
   pageContext?: PropertyFilterPageContext;
   searchableItems?: Lead[];
   onSelectSearchItem?: (item: Lead) => void;
+  staffMembers?: StaffMember[];
+  extraAgentNames?: string[];
+  sortOption?: LeadListSortOption;
+  onSortChange?: (next: LeadListSortOption) => void;
+  singleColumn?: boolean;
 }
 
 const LOCAL_STATUS_LABELS: Record<string, string> = {
@@ -151,6 +160,11 @@ export const OlxLeadFilterForm: React.FC<OlxLeadFilterFormProps> = ({
   pageContext = "autoScan",
   searchableItems = [],
   onSelectSearchItem,
+  staffMembers = [],
+  extraAgentNames = [],
+  sortOption = "newest",
+  onSortChange,
+  singleColumn = false,
 }) => {
   const [currentZoneInput, setCurrentZoneInput] = useState("");
   const [showZoneDropdown, setShowZoneDropdown] = useState(false);
@@ -363,61 +377,96 @@ export const OlxLeadFilterForm: React.FC<OlxLeadFilterFormProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* Text de căutat (with page-scoped auto-suggest + recent searches) */}
-      <div ref={searchContainerRef} className="space-y-1.5 relative">
-        <label className="block text-[12px] font-semibold text-[#051D35]">
-          Text de căutat
-        </label>
-        <div className="relative">
-          <Search
-            size={13}
-            className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
-          />
-          <input
-            ref={searchInputRef}
-            type="text"
-            value={filters.searchText}
-            onChange={(e) => {
-              onChange({ ...filters, searchText: e.target.value });
-              if (isLocalSuggestEnabled) {
-                setIsSearchDropdownOpen(true);
-              }
-            }}
-            onFocus={() => {
-              if (isLocalSuggestEnabled) {
-                setRecentSearches(getRecentSearches(pageContext));
-                setIsSearchDropdownOpen(true);
-              }
-            }}
-            onBlur={() => {
-              if (isLocalSuggestEnabled && filters.searchText.trim().length >= 2) {
-                commitFreeTextSearch(filters.searchText);
-              }
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && isLocalSuggestEnabled) {
-                e.preventDefault();
-                commitFreeTextSearch(filters.searchText);
-                setIsSearchDropdownOpen(false);
-              } else if (e.key === "Escape") {
-                setIsSearchDropdownOpen(false);
-              }
-            }}
-            placeholder={getPagePlaceholder(pageContext)}
-            className="w-full h-8 pl-8 pr-7 text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-[#051D35] transition-colors"
-          />
-          {filters.searchText && (
-            <button
-              type="button"
-              onClick={() => {
-                onChange({ ...filters, searchText: "" });
-                searchInputRef.current?.focus();
-              }}
-              className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
-              title="Șterge căutarea"
-            >
-              <X size={12} />
-            </button>
+      {/* Text de căutat & Sortare pe același rând (with page-scoped auto-suggest + recent searches) */}
+      <div ref={searchContainerRef} className="relative">
+        <div
+          className={
+            !singleColumn && isLocalSuggestEnabled && onSortChange
+              ? "grid grid-cols-[minmax(0,1fr)_136px] sm:grid-cols-[minmax(0,1fr)_144px] gap-2 items-start"
+              : "grid grid-cols-1"
+          }
+        >
+          <div className="space-y-1.5 min-w-0">
+            <label className="block text-[12px] leading-4 font-semibold text-[#051D35]">
+              Text de căutat
+            </label>
+            <div className="relative">
+              <Search
+                size={13}
+                className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+              />
+              <input
+                ref={searchInputRef}
+                type="text"
+                value={filters.searchText}
+                onChange={(e) => {
+                  onChange({ ...filters, searchText: e.target.value });
+                  if (isLocalSuggestEnabled) {
+                    setIsSearchDropdownOpen(true);
+                  }
+                }}
+                onFocus={() => {
+                  if (isLocalSuggestEnabled) {
+                    setRecentSearches(getRecentSearches(pageContext));
+                    setIsSearchDropdownOpen(true);
+                  }
+                }}
+                onBlur={() => {
+                  if (isLocalSuggestEnabled && filters.searchText.trim().length >= 2) {
+                    commitFreeTextSearch(filters.searchText);
+                  }
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && isLocalSuggestEnabled) {
+                    e.preventDefault();
+                    commitFreeTextSearch(filters.searchText);
+                    setIsSearchDropdownOpen(false);
+                  } else if (e.key === "Escape") {
+                    setIsSearchDropdownOpen(false);
+                  }
+                }}
+                placeholder={getPagePlaceholder(pageContext)}
+                className="w-full h-8 pl-8 pr-7 text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-[#051D35] transition-colors"
+              />
+              {filters.searchText && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onChange({ ...filters, searchText: "" });
+                    searchInputRef.current?.focus();
+                  }}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
+                  title="Șterge căutarea"
+                >
+                  <X size={12} />
+                </button>
+              )}
+            </div>
+          </div>
+
+          {!singleColumn && isLocalSuggestEnabled && onSortChange && (
+            <div className="space-y-1.5 min-w-0">
+              <label className="block text-[12px] leading-4 font-semibold text-[#051D35] select-none">
+                Sortare
+              </label>
+              <div className="relative">
+                <select
+                  aria-label="Sortare"
+                  value={sortOption}
+                  onChange={(e) => onSortChange(e.target.value as LeadListSortOption)}
+                  className="w-full h-8 pl-2.5 pr-6 text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md text-gray-800 appearance-none focus:outline-none focus:bg-white focus:border-[#051D35] transition-colors cursor-pointer truncate"
+                >
+                  <option value="newest">Cele mai noi</option>
+                  <option value="oldest">Cele mai vechi</option>
+                  <option value="expensive">Cele mai scumpe</option>
+                  <option value="cheap">Cele mai ieftine</option>
+                </select>
+                <ChevronDown
+                  size={12}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+                />
+              </div>
+            </div>
           )}
         </div>
 
@@ -575,6 +624,44 @@ export const OlxLeadFilterForm: React.FC<OlxLeadFilterFormProps> = ({
         )}
       </div>
 
+      {/* Sortare în coloană unică (pentru drawer-e) */}
+      {singleColumn && isLocalSuggestEnabled && onSortChange && (
+        <div className="space-y-1.5 min-w-0">
+          <label className="block text-[12px] leading-4 font-semibold text-[#051D35] select-none">
+            Sortare
+          </label>
+          <div className="relative">
+            <select
+              aria-label="Sortare"
+              value={sortOption}
+              onChange={(e) => onSortChange(e.target.value as LeadListSortOption)}
+              className="w-full h-8 pl-2.5 pr-6 text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md text-gray-800 appearance-none focus:outline-none focus:bg-white focus:border-[#051D35] transition-colors cursor-pointer truncate"
+            >
+              <option value="newest">Cele mai noi</option>
+              <option value="oldest">Cele mai vechi</option>
+              <option value="expensive">Cele mai scumpe</option>
+              <option value="cheap">Cele mai ieftine</option>
+            </select>
+            <ChevronDown
+              size={12}
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Agent (multi-select fără editare) */}
+      {isLocalSuggestEnabled && (
+        <StaffTagsPicker
+          label="Agent"
+          staffMembers={staffMembers}
+          extraNames={extraAgentNames}
+          selectedNames={filters.agents || []}
+          onChange={(nextNames) => onChange({ ...filters, agents: nextNames })}
+          placeholder="Caută agent..."
+        />
+      )}
+
       {/* Tip Lead (exclusiv pentru secțiunea Lead-uri) */}
       {pageContext === "Lead-uri" && (
         <div className="space-y-1.5">
@@ -629,14 +716,14 @@ export const OlxLeadFilterForm: React.FC<OlxLeadFilterFormProps> = ({
           <span className="block text-[12px] font-semibold text-[#051D35]">
             Preț (€)
           </span>
-          <div className="flex items-center gap-2">
+          <div className={singleColumn ? "grid grid-cols-1 gap-2" : "flex items-center gap-2"}>
             <input
               type="number"
               min="0"
               value={filters.priceMin}
               onChange={(e) => onChange({ ...filters, priceMin: e.target.value })}
               placeholder="Preț minim"
-              className="w-1/2 h-8 px-2.5 text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-[#051D35] transition-colors"
+              className={`${singleColumn ? "w-full" : "w-1/2"} h-8 px-2.5 text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-[#051D35] transition-colors`}
             />
             <input
               type="number"
@@ -644,7 +731,7 @@ export const OlxLeadFilterForm: React.FC<OlxLeadFilterFormProps> = ({
               value={filters.priceMax}
               onChange={(e) => onChange({ ...filters, priceMax: e.target.value })}
               placeholder="Preț maxim"
-              className="w-1/2 h-8 px-2.5 text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-[#051D35] transition-colors"
+              className={`${singleColumn ? "w-full" : "w-1/2"} h-8 px-2.5 text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-[#051D35] transition-colors`}
             />
           </div>
         </div>
@@ -653,14 +740,14 @@ export const OlxLeadFilterForm: React.FC<OlxLeadFilterFormProps> = ({
           <span className="block text-[12px] font-semibold text-[#051D35]">
             Suprafață utilă (mp)
           </span>
-          <div className="flex items-center gap-2">
+          <div className={singleColumn ? "grid grid-cols-1 gap-2" : "flex items-center gap-2"}>
             <input
               type="number"
               min="0"
               value={filters.surfaceMin}
               onChange={(e) => onChange({ ...filters, surfaceMin: e.target.value })}
               placeholder="Supr. minimă"
-              className="w-1/2 h-8 px-2.5 text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-[#051D35] transition-colors"
+              className={`${singleColumn ? "w-full" : "w-1/2"} h-8 px-2.5 text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-[#051D35] transition-colors`}
             />
             <input
               type="number"
@@ -668,7 +755,7 @@ export const OlxLeadFilterForm: React.FC<OlxLeadFilterFormProps> = ({
               value={filters.surfaceMax}
               onChange={(e) => onChange({ ...filters, surfaceMax: e.target.value })}
               placeholder="Supr. maximă"
-              className="w-1/2 h-8 px-2.5 text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-[#051D35] transition-colors"
+              className={`${singleColumn ? "w-full" : "w-1/2"} h-8 px-2.5 text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-[#051D35] transition-colors`}
             />
           </div>
         </div>

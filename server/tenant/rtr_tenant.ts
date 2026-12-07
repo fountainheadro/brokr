@@ -525,7 +525,10 @@ tenantRouter.get(
       const items = await CrmTenantStoreService.list(tenantId, "leads");
       res.json(createSuccessResponse(items, { total: items.length, tenantId }));
     } catch (err: any) {
-      res.status(500).json(createErrorResponse("INTERNAL_ERROR", err?.message || String(err)));
+      const status = typeof err?.statusCode === "number" ? err.statusCode : 500;
+      res
+        .status(status)
+        .json(createErrorResponse(err?.code || "INTERNAL_ERROR", err?.message || String(err)));
     }
   }
 );

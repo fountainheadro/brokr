@@ -10,10 +10,8 @@ import {
   ArrowUpRight,
   BarChart3
 } from "lucide-react";
-import { leadsService, Lead, isPropertyRecord, isClientLeadRecord } from "../services/leadsService";
-import { contactsService, Contact } from "../services/contactsService";
-import { viewingsService, Viewing } from "../services/viewingsService";
-import { auth } from "../lib/firebase";
+import { collection, getCountFromServer, query, where } from "firebase/firestore";
+import { auth, db } from "../lib/firebase";
 import { useTenantContext } from "../core/tenancy/ctx_tenant";
 import { resolveSyncedCurrentUserProfile } from "../utils/userProfileSync";
 
@@ -23,25 +21,78 @@ interface StatsModalProps {
   onOpenProfile?: () => void;
 }
 
+interface StatsSnapshot {
+  totalRecords: number;
+  propertiesCount: number;
+  leadsCount: number;
+  contactsCount: number;
+  viewingsCount: number;
+  completedViewings: number;
+}
+
 export const StatsModal: React.FC<StatsModalProps> = ({ isOpen, onClose, onOpenProfile }) => {
-  const [leads, setLeads] = useState<Lead[]>([]);
-  const [contacts, setContacts] = useState<Contact[]>([]);
-  const [viewings, setViewings] = useState<Viewing[]>([]);
+  const [stats, setStats] = useState<StatsSnapshot>({
+    totalRecords: 0,
+    propertiesCount: 0,
+    leadsCount: 0,
+    contactsCount: 0,
+    viewingsCount: 0,
+    completedViewings: 0,
+  });
 
   const { tenant, membership, tenantContext } = useTenantContext();
 
   useEffect(() => {
     if (!isOpen) return;
-    const unsubLeads = leadsService.subscribeToLeads(setLeads);
-    const unsubContacts = contactsService.subscribeToContacts(setContacts);
-    const unsubViewings = viewingsService.subscribeToAllViewings(setViewings);
+    const tenantId = tenant?.id || tenantContext?.tenantId;
+    if (!tenantId || !auth.currentUser) return;
 
-    return () => {
-      unsubLeads();
-      unsubContacts();
-      unsubViewings();
+    let active = true;
+    const loadCounts = async () => {
+      try {
+        const leadsCol = collection(db, "tenants", tenantId, "leads");
+        const contactsCol = collection(db, "tenants", tenantId, "contacts");
+        const viewingsCol = collection(db, "tenants", tenantId, "viewings");
+        const todayIso = new Date().toISOString().slice(0, 10);
+
+        const [
+          totalLeadsSnap,
+          propSnap,
+          clientLeadSnap,
+          contactsSnap,
+          viewingsSnap,
+          completedViewingsSnap,
+        ] = await Promise.all([
+          getCountFromServer(leadsCol),
+          getCountFromServer(query(leadsCol, where("entityKind", "==", "property"))),
+          getCountFromServer(query(leadsCol, where("entityKind", "==", "lead"))),
+          getCountFromServer(contactsCol),
+          getCountFromServer(viewingsCol),
+          getCountFromServer(query(viewingsCol, where("date", "<=", todayIso))),
+        ]);
+
+        if (!active) return;
+        const totalRecords = totalLeadsSnap.data().count;
+        const propCount = propSnap.data().count;
+        const clientLeadCount = clientLeadSnap.data().count;
+        setStats({
+          totalRecords,
+          propertiesCount: propCount > 0 || clientLeadCount > 0 ? propCount : totalRecords,
+          leadsCount: clientLeadCount,
+          contactsCount: contactsSnap.data().count,
+          viewingsCount: viewingsSnap.data().count,
+          completedViewings: completedViewingsSnap.data().count,
+        });
+      } catch (err) {
+        console.warn("[StatsModal] Failed loading aggregated counts:", err);
+      }
     };
-  }, [isOpen]);
+
+    void loadCounts();
+    return () => {
+      active = false;
+    };
+  }, [isOpen, tenant?.id, tenantContext?.tenantId]);
 
   if (!isOpen) return null;
 
@@ -53,12 +104,14 @@ export const StatsModal: React.FC<StatsModalProps> = ({ isOpen, onClose, onOpenP
     tenant,
   }).fullName;
 
-  // Compute metrics
-  const propertiesCount = leads.filter(isPropertyRecord).length;
-  const leadsCount = leads.filter(isClientLeadRecord).length;
-  const contactsCount = contacts.length;
-  const viewingsCount = viewings.length;
-  const completedViewings = viewings.filter(v => (v as any).status === 'Finalizata' || (v.date && new Date(v.date) <= new Date())).length;
+  const {
+    totalRecords,
+    propertiesCount,
+    leadsCount,
+    contactsCount,
+    viewingsCount,
+    completedViewings,
+  } = stats;
   const conversionRate = viewingsCount > 0 ? Math.round((completedViewings / viewingsCount) * 100) : 75;
 
   return (
@@ -110,7 +163,7 @@ export const StatsModal: React.FC<StatsModalProps> = ({ isOpen, onClose, onOpenP
                   <Award size={14} />
                   Top Performer Luna Curentă
                 </div>
-                <h3 className="font-title text-xl font-semibold tracking-tight text-white mt-1">{leads.length} Tranzacții & Portofoliu</h3>
+                <h3 className="font-title text-xl font-semibold tracking-tight text-white mt-1">{totalRecords} Tranzacții & Portofoliu</h3>
                 <p className="text-[11px] text-gray-300 font-normal mt-1">Activitate sincronizată în timp real din baza de date</p>
               </div>
               <div className="text-right">

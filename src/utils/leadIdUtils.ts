@@ -10,8 +10,8 @@ export const CERERE_RENT_ID_REGEX = /^RR(\d+)$/i;
 export const CERERE_BUY_ID_REGEX = /^(?:SR|RB)(\d+)$/i;
 export const PROPERTY_RENT_ID_REGEX = /^(?:RP|PR)(\d+)$/i;
 export const PROPERTY_SALE_ID_REGEX = /^(?:SP|PS)(\d+)$/i;
-export const CONTACT_ID_REGEX = /^C(\d+)$/i;
-export const STAFF_ID_REGEX = /^S(\d+)$/i;
+export const CONTACT_ID_REGEX = /^(?:CO|C)(\d+)$/i;
+export const STAFF_ID_REGEX = /^(?:ST|S)(\d+)$/i;
 export const ACTIVITY_ID_REGEX = /^A(\d+)$/i;
 
 // Matches current (RL*/SL*, RR*/SR*, RP*/SP*) as well as legacy (LR*/LB*/L*, RB*/RS*/RE*/R*, PR*/PS*/P*) permanent agency IDs

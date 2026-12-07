@@ -8,6 +8,7 @@ import {
   OrgWorkerHealthMatrix,
   type DeadLetterEventRow,
   type WorkerJobRunRow,
+  type WorkloadPoolSnapshotRow,
 } from "../../ui/organisms/platform/org_worker-health-matrix";
 import {
   OrgAgencyConsumptionTable,
@@ -85,6 +86,7 @@ interface PerformanceApiPayload {
     deadLetterEvents: DeadLetterEventRow[];
     recentRuns: WorkerJobRunRow[];
     activeLeasesCount: number;
+    workloadPools?: WorkloadPoolSnapshotRow[];
   };
   agencies?: AgencyConsumptionRow[];
   rollups?: {
@@ -128,6 +130,7 @@ export const PgPlatformPerformance: React.FC = () => {
   const [flushNotice, setFlushNotice] = useState<string | null>(null);
   const [replayingEventId, setReplayingEventId] = useState<string | null>(null);
   const [replayNotice, setReplayNotice] = useState<{ type: "success" | "error"; message: string } | null>(null);
+  const [resettingTenantId, setResettingTenantId] = useState<string | null>(null);
 
   const loadSnapshot = useCallback(
     async (silent = false) => {
@@ -217,6 +220,35 @@ export const PgPlatformPerformance: React.FC = () => {
       });
     } finally {
       setReplayingEventId(null);
+    }
+  };
+
+  const handleResetAgencyCircuit = async (tenantId: string) => {
+    if (!user || resettingTenantId) return;
+    setResettingTenantId(tenantId);
+    setReplayNotice(null);
+    try {
+      const token = await user.getIdToken();
+      const res = await fetch(`/api/platform/usage/${encodeURIComponent(tenantId)}/reset-circuit`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        throw new Error(json?.error?.message || "Resetarea circuitului a eșuat.");
+      }
+      setReplayNotice({
+        type: "success",
+        message: `Circuit breaker-ul pentru agenția ${tenantId} a fost resetat.`,
+      });
+      await loadSnapshot(true);
+    } catch (err: any) {
+      setReplayNotice({
+        type: "error",
+        message: err?.message || "Eroare la resetarea circuitului agenției.",
+      });
+    } finally {
+      setResettingTenantId(null);
     }
   };
 
@@ -455,6 +487,8 @@ export const PgPlatformPerformance: React.FC = () => {
           <OrgAgencyConsumptionTable
             agencies={agencies}
             provenanceLabel={summary.provenanceLabel}
+            onResetAgencyCircuit={handleResetAgencyCircuit}
+            resettingTenantId={resettingTenantId}
           />
         }
         workerHealthSlot={
@@ -463,6 +497,7 @@ export const PgPlatformPerformance: React.FC = () => {
             activeLeasesCount={workers.activeLeasesCount}
             deadLetterEvents={workers.deadLetterEvents}
             recentRuns={workers.recentRuns}
+            workloadPools={workers.workloadPools}
             provenanceLabel={workers.provenanceLabel}
             replayingEventId={replayingEventId}
             replayNotice={replayNotice}

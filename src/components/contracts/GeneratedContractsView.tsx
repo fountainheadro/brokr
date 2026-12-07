@@ -24,6 +24,7 @@ import {
   toggleTableSort,
   type TableSortState,
 } from "../../ui/atoms/common/atm_sortable-th";
+import { AtmLoadMoreButton } from "../../ui/atoms/common/atm_load-more-button";
 import {
   contractsService,
   downloadPdfFromBase64,
@@ -54,6 +55,9 @@ export interface GeneratedContractsViewProps {
   agencyName?: string;
   onResumeDraft?: (contract: GeneratedContract) => void;
   onGoToTemplates?: () => void;
+  hasMore?: boolean;
+  isLoadingMore?: boolean;
+  onLoadMore?: () => void;
 }
 
 const STATUS_BADGE_STYLES: Record<GeneratedContractStatus, string> = {
@@ -636,6 +640,9 @@ export const GeneratedContractsView: React.FC<GeneratedContractsViewProps> = ({
   agencyName = "",
   onResumeDraft,
   onGoToTemplates,
+  hasMore = false,
+  isLoadingMore = false,
+  onLoadMore,
 }) => {
   const [selectedStatus, setSelectedStatus] = useState<string>("Toate");
   const { syncing, syncNow } = useLiveContractStatusSync(contracts);
@@ -713,6 +720,13 @@ export const GeneratedContractsView: React.FC<GeneratedContractsViewProps> = ({
           onResumeDraft={onResumeDraft}
           onGoToTemplates={onGoToTemplates}
         />
+        {onLoadMore && (
+          <AtmLoadMoreButton
+            hasMore={hasMore}
+            isLoading={isLoadingMore}
+            onLoadMore={onLoadMore}
+          />
+        )}
       </div>
     </div>
   );

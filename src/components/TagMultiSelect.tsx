@@ -23,12 +23,18 @@ const normalizeSearchText = (value: string): string =>
     .toLowerCase()
     .trim();
 
+const buildTagSearchPlaceholder = (label: string): string => {
+  const cleaned = (label || "").replace(/\*/g, "").trim();
+  if (!cleaned) return "Caută...";
+  return `Caută ${cleaned.toLowerCase()}...`;
+};
+
 export const TagMultiSelect: React.FC<TagMultiSelectProps> = ({
   label,
   options,
   selected,
   onChange,
-  placeholder = "Selectează...",
+  placeholder,
   disabled = false,
   allowCustom = false,
   requireQueryToOpen = false,
@@ -214,8 +220,14 @@ export const TagMultiSelect: React.FC<TagMultiSelectProps> = ({
             if (!isOpen) setIsOpen(true);
           }}
           onKeyDown={handleKeyDown}
-          placeholder={selected.length === 0 ? placeholder : ""}
-          className={`flex-1 min-w-[70px] py-0 bg-transparent border-0 outline-none shadow-none ring-0 text-gray-900 placeholder:text-gray-400 font-normal disabled:cursor-not-allowed ${inputGeometry}`}
+          placeholder={
+            selected.length === 0
+              ? placeholder ?? buildTagSearchPlaceholder(label)
+              : disabled
+                ? ""
+                : "Adaugă..."
+          }
+          className={`flex-1 min-w-[88px] py-0 bg-transparent border-0 outline-none shadow-none ring-0 text-gray-900 placeholder:text-gray-400 font-normal disabled:cursor-not-allowed ${inputGeometry}`}
         />
       </div>
 

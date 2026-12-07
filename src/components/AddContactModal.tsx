@@ -138,7 +138,7 @@ export const AddContactModal: React.FC<AddContactModalProps> = ({
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
             transition={{ type: "tween", ease: "easeInOut", duration: 0.25 }}
-            className="fixed inset-y-0 right-0 w-[calc(100vw-48px)] md:w-full md:max-w-[460px] bg-white shadow-2xl z-[301] flex flex-col border-l border-gray-200"
+            className="fixed inset-y-0 right-0 w-[30%] min-w-[320px] max-w-[30%] bg-white shadow-2xl z-[301] flex flex-col border-l border-gray-200"
           >
             {/* Header */}
             <div className="h-12 px-5 border-b border-gray-100 flex items-center justify-between shrink-0 bg-white">
@@ -179,6 +179,7 @@ export const AddContactModal: React.FC<AddContactModalProps> = ({
                       onChange={setForm}
                       disabled={loading}
                       firstInputRef={firstInputRef}
+                      singleColumn
                     />
                   </ContactAccordionSection>
 

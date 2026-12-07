@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, Calendar, Clock, User, Check, Loader2, AlertCircle } from 'lucide-react';
 import { Contact } from '../services/contactsService';
@@ -11,9 +11,20 @@ interface AddViewingModalProps {
   onClose: () => void;
   propertyId: string;
   contacts: Contact[];
+  currentUser?: {
+    uid?: string;
+    email?: string;
+    displayName?: string;
+  } | null;
 }
 
-export const AddViewingModal: React.FC<AddViewingModalProps> = ({ isOpen, onClose, propertyId, contacts }) => {
+export const AddViewingModal: React.FC<AddViewingModalProps> = ({
+  isOpen,
+  onClose,
+  propertyId,
+  contacts,
+  currentUser = null,
+}) => {
   const [selectedContactId, setSelectedContactId] = useState('');
   const [selectedAgentId, setSelectedAgentId] = useState('');
   const [date, setDate] = useState('');
@@ -22,11 +33,34 @@ export const AddViewingModal: React.FC<AddViewingModalProps> = ({ isOpen, onClos
   const [error, setError] = useState<string | null>(null);
 
   const potentialRenters = contacts.filter(c => c.type !== 'Owner' && c.type !== 'Agent');
-  const availableAgents = contacts.filter(c => c.type === 'Agent');
+  const availableAgents = useMemo(() => contacts.filter(c => c.type === 'Agent'), [contacts]);
+
+  const defaultAgentId = useMemo(() => {
+    if (availableAgents.length === 0) return '';
+    const email = (currentUser?.email || '').trim().toLowerCase();
+    const name = (currentUser?.displayName || '').trim().toLowerCase();
+    const matched = availableAgents.find((a) => {
+      const aEmail = (a.email || '').trim().toLowerCase();
+      const aName = `${a.firstName || ''} ${a.lastName || ''}`.trim().toLowerCase();
+      return (Boolean(email) && aEmail === email) || (Boolean(name) && aName === name);
+    });
+    return matched?.id || availableAgents[0]?.id || '';
+  }, [availableAgents, currentUser]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    if (!selectedAgentId && defaultAgentId) {
+      setSelectedAgentId(defaultAgentId);
+    }
+  }, [isOpen, defaultAgentId, selectedAgentId]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedContactId || !date || !hour) return;
+    if (availableAgents.length > 0 && !selectedAgentId) {
+      toast.error('Agentul este obligatoriu.');
+      return;
+    }
 
     setIsSubmitting(true);
     setError(null);
@@ -48,7 +82,9 @@ export const AddViewingModal: React.FC<AddViewingModalProps> = ({ isOpen, onClos
       await notificationsService.addNotification({
         title: 'Vizionare Programată',
         message: `Vizionare nouă cu ${contact ? `${contact.firstName} ${contact.lastName}` : 'un client'} pe data de ${date} la ora ${hour}.`,
-        type: 'viewing'
+        type: 'activitati',
+        targetType: 'activity',
+        propertyId,
       });
 
       toast.success('Vizionare programată cu succes!');
@@ -152,14 +188,14 @@ export const AddViewingModal: React.FC<AddViewingModalProps> = ({ isOpen, onClos
                 {availableAgents.length > 0 && (
                   <div>
                     <label className="block text-[12px] font-semibold text-gray-400 uppercase tracking-widest mb-4 ml-1">
-                      Asistent (Agent/Coleg)
+                      Asistent (Agent/Coleg) *
                     </label>
                     <div className="space-y-4">
                       {availableAgents.map((agent, idx) => (
                         <button
                           key={agent.id || `${agent.firstName}-${agent.lastName}-${agent.phone}-${idx}`}
                           type="button"
-                          onClick={() => setSelectedAgentId(selectedAgentId === agent.id ? '' : agent.id!)}
+                          onClick={() => setSelectedAgentId(agent.id!)}
                           className={`w-full flex items-center justify-between p-4 rounded-[16px] border transition-all text-left ${
                             selectedAgentId === agent.id
                               ? 'border-[--color-brand-gold] bg-[--color-brand-gold-light] shadow-sm'
@@ -226,7 +262,13 @@ export const AddViewingModal: React.FC<AddViewingModalProps> = ({ isOpen, onClos
                 <motion.button
                   whileTap={{ scale: 0.98 }}
                   type="submit"
-                  disabled={isSubmitting || !selectedContactId || !date || !hour}
+                  disabled={
+                    isSubmitting ||
+                    !selectedContactId ||
+                    !date ||
+                    !hour ||
+                    (availableAgents.length > 0 && !selectedAgentId)
+                  }
                   className="w-full h-16 btn-brand-primary text-white rounded-full font-semibold text-[16px] flex items-center justify-center gap-3 shadow-lg disabled:opacity-50 mt-4 cursor-pointer"
                 >
                   {isSubmitting ? (

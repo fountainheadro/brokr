@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import {
   FileSignature,
   Upload,
@@ -30,11 +30,22 @@ import {
   toggleTableSort,
   type TableSortState,
 } from "../../ui/atoms/common/atm_sortable-th";
+import { AtmLoadMoreButton } from "../../ui/atoms/common/atm_load-more-button";
 import { useTenantContext } from "../../core/tenancy/ctx_tenant";
 import { useAuth } from "../../core/auth/ctx_auth";
 import { contractsService, downloadPdfFromBase64 } from "../../services/contractsService";
-import { ContractPdfPreview } from "../../components/contracts/ContractPdfPreview";
-import { ContractWysiwygEditor } from "../../components/contracts/ContractWysiwygEditor";
+import { lazyWithRetry } from "../../utils/lazyWithRetry";
+
+const ContractPdfPreview = lazyWithRetry(() =>
+  import("../../components/contracts/ContractPdfPreview").then((m) => ({
+    default: m.ContractPdfPreview,
+  }))
+);
+const ContractWysiwygEditor = lazyWithRetry(() =>
+  import("../../components/contracts/ContractWysiwygEditor").then((m) => ({
+    default: m.ContractWysiwygEditor,
+  }))
+);
 import {
   CONTRACT_DOCUMENT_TYPES,
   detectTemplatePersonsConfig,
@@ -104,8 +115,62 @@ export const PgAgencyAdminContracts: React.FC = () => {
   const { tenant, membership, tenantContext } = useTenantContext();
   const { user } = useAuth();
 
-  const [templates, setTemplates] = useState<ContractTemplate[]>([]);
+  const [liveTemplates, setLiveTemplates] = useState<ContractTemplate[]>([]);
+  const [olderTemplates, setOlderTemplates] = useState<ContractTemplate[]>([]);
+  const [templatesHeadCursor, setTemplatesHeadCursor] = useState<unknown | null>(null);
+  const [templatesHeadHasMore, setTemplatesHeadHasMore] = useState<boolean>(false);
+  const [templatesExtraCursor, setTemplatesExtraCursor] = useState<unknown | null>(null);
+  const [templatesExtraHasMore, setTemplatesExtraHasMore] = useState<boolean | null>(null);
+  const [isLoadingMoreTemplates, setIsLoadingMoreTemplates] = useState<boolean>(false);
   const [loadingList, setLoadingList] = useState(true);
+
+  const templates = useMemo(() => {
+    if (olderTemplates.length === 0) return liveTemplates;
+    const seen = new Set<string>();
+    const merged: ContractTemplate[] = [];
+    for (const item of liveTemplates) {
+      if (item.id) seen.add(item.id);
+      merged.push(item);
+    }
+    for (const item of olderTemplates) {
+      if (item.id && seen.has(item.id)) continue;
+      if (item.id) seen.add(item.id);
+      merged.push(item);
+    }
+    return merged;
+  }, [liveTemplates, olderTemplates]);
+
+  const hasMoreTemplates = templatesExtraHasMore !== null ? templatesExtraHasMore : templatesHeadHasMore;
+  const activeTemplatesCursor = templatesExtraHasMore !== null ? templatesExtraCursor : templatesHeadCursor;
+
+  const handleLoadMoreTemplates = async () => {
+    if (!hasMoreTemplates || !activeTemplatesCursor || isLoadingMoreTemplates) return;
+    setIsLoadingMoreTemplates(true);
+    try {
+      const page = await contractsService.fetchTemplatesPage({
+        pageSize: 9,
+        cursor: activeTemplatesCursor,
+      });
+      setOlderTemplates((prev) => {
+        if (page.items.length === 0) return prev;
+        const seen = new Set(prev.map((item) => item.id).filter(Boolean));
+        const next = [...prev];
+        for (const item of page.items) {
+          if (item.id && seen.has(item.id)) continue;
+          if (item.id) seen.add(item.id);
+          next.push(item);
+        }
+        return next;
+      });
+      setTemplatesExtraCursor(page.nextCursor);
+      setTemplatesExtraHasMore(page.hasMore);
+    } catch (err) {
+      console.error("[PgAgencyAdminContracts] Failed loading next templates page:", err);
+      toast.error("Nu s-au putut încărca următoarele șabloane.");
+    } finally {
+      setIsLoadingMoreTemplates(false);
+    }
+  };
 
   // 4-step wizard state
   const [currentStep, setCurrentStep] = useState<CreatorStep>(1);
@@ -184,12 +249,26 @@ export const PgAgencyAdminContracts: React.FC = () => {
 
   useEffect(() => {
     setLoadingList(true);
-    const unsub = contractsService.subscribeTemplates((list) => {
-      setTemplates(list);
-      setLoadingList(false);
-    });
+    setOlderTemplates([]);
+    setTemplatesExtraCursor(null);
+    setTemplatesExtraHasMore(null);
+    setTemplatesHeadCursor(null);
+    setTemplatesHeadHasMore(false);
+    const unsub = contractsService.subscribeTemplates(
+      (list) => {
+        setLiveTemplates(list);
+        setLoadingList(false);
+      },
+      {
+        limit: 9,
+        onPageMeta: (meta) => {
+          setTemplatesHeadCursor(meta.tailCursor);
+          setTemplatesHeadHasMore(meta.hasMore);
+        },
+      }
+    );
     return () => unsub();
-  }, []);
+  }, [tenant?.id]);
 
   const effectiveDocumentType = useMemo(() => {
     return useCustomType ? customDocType.trim() : documentType.trim();
@@ -1006,19 +1085,28 @@ export const PgAgencyAdminContracts: React.FC = () => {
           {/* ================= STEP 2: CONTRACT ================= */}
           {currentStep === 2 && (
             <div>
-              <ContractWysiwygEditor
-                blocks={blocks}
-                syncKey={editorSyncKey}
-                enabledSigners={enabledSigners}
-                activeSignerSlot={activeSignerSlot}
-                signerPersonTypes={signerPersonTypes}
-                signer1IsCurrentAgent={signer1IsCurrentAgent}
-                onToggleSigner1IsCurrentAgent={handleToggleSigner1IsCurrentAgent}
-                onSelectSignerSlot={setActiveSignerSlot}
-                onAddSignerSlot={handleAddSignerSlot}
-                onChangeSignerPersonType={handleSignerPersonTypeChange}
-                onChangeBlocks={handleBlocksChange}
-              />
+              <Suspense
+                fallback={
+                  <div className="flex items-center justify-center h-[360px] text-xs text-gray-500 gap-2">
+                    <Loader2 size={16} className="animate-spin text-[#BE9662]" />
+                    <span>Se încarcă editorul de contract...</span>
+                  </div>
+                }
+              >
+                <ContractWysiwygEditor
+                  blocks={blocks}
+                  syncKey={editorSyncKey}
+                  enabledSigners={enabledSigners}
+                  activeSignerSlot={activeSignerSlot}
+                  signerPersonTypes={signerPersonTypes}
+                  signer1IsCurrentAgent={signer1IsCurrentAgent}
+                  onToggleSigner1IsCurrentAgent={handleToggleSigner1IsCurrentAgent}
+                  onSelectSignerSlot={setActiveSignerSlot}
+                  onAddSignerSlot={handleAddSignerSlot}
+                  onChangeSignerPersonType={handleSignerPersonTypeChange}
+                  onChangeBlocks={handleBlocksChange}
+                />
+              </Suspense>
 
               {!hasSigner1Signature && blocks.length > 0 && (
                 <div className="px-6 py-3 border-t border-amber-200 bg-amber-50/70 flex items-center gap-2 text-amber-800 text-xs">
@@ -1176,17 +1264,26 @@ export const PgAgencyAdminContracts: React.FC = () => {
                     </button>
                   </div>
                 ) : (
-                  <ContractPdfPreview
-                    pdfBase64={pdfBase64}
-                    loading={loadingPdf}
-                    editable
-                    signatureFields={signatureFields}
-                    activeSignerSlot={activeSignerSlot}
-                    activeSignerLabel={signerLabels[activeSignerSlot]}
-                    selectedFieldId={selectedFieldId}
-                    onSelectField={setSelectedFieldId}
-                    onChangeFields={setSignatureFields}
-                  />
+                  <Suspense
+                    fallback={
+                      <div className="flex items-center justify-center h-[420px] text-xs text-gray-500 gap-2">
+                        <Loader2 size={16} className="animate-spin text-[#BE9662]" />
+                        <span>Se încarcă previzualizarea PDF...</span>
+                      </div>
+                    }
+                  >
+                    <ContractPdfPreview
+                      pdfBase64={pdfBase64}
+                      loading={loadingPdf}
+                      editable
+                      signatureFields={signatureFields}
+                      activeSignerSlot={activeSignerSlot}
+                      activeSignerLabel={signerLabels[activeSignerSlot]}
+                      selectedFieldId={selectedFieldId}
+                      onSelectField={setSelectedFieldId}
+                      onChangeFields={setSignatureFields}
+                    />
+                  </Suspense>
                 )}
               </div>
             </div>
@@ -1682,6 +1779,11 @@ export const PgAgencyAdminContracts: React.FC = () => {
                   })}
                 </tbody>
               </table>
+              <AtmLoadMoreButton
+                hasMore={hasMoreTemplates}
+                isLoading={isLoadingMoreTemplates}
+                onLoadMore={() => void handleLoadMoreTemplates()}
+              />
             </div>
           )}
         </div>

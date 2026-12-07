@@ -10,6 +10,7 @@ import { MolLoadingScreen } from "./ui/molecules/common/mol_loading-screen";
 import { useDataHubSyncState } from "./core/crm/hooks_crm-hub";
 import { clientDataHub } from "./core/crm/svc_client-data-hub";
 import { lazyWithRetry } from "./utils/lazyWithRetry";
+import { reportClientError } from "./core/observability/svc_client-error-tracker";
 
 // Route-level lazy loading with automatic retry for transient chunk/module fetch errors
 const Home = lazyWithRetry(() => import("./pages/Home").then((m) => ({ default: m.Home })));
@@ -58,8 +59,15 @@ class RouteErrorBoundary extends Component<{ children: React.ReactNode }, RouteE
     return { hasError: true };
   }
 
-  componentDidCatch(error: Error) {
+  componentDidCatch(error: Error, info: React.ErrorInfo) {
     console.error("[App] Route rendering / module load error:", error);
+    reportClientError({
+      name: error?.name || "ReactBoundaryError",
+      message: error?.message || "Route rendering error",
+      stack: error?.stack || info?.componentStack || undefined,
+      component: "RouteErrorBoundary",
+      kind: "react_boundary",
+    });
   }
 
   render() {
@@ -87,7 +95,7 @@ class RouteErrorBoundary extends Component<{ children: React.ReactNode }, RouteE
 }
 
 const RouteLoadingFallback = () => (
-  <MolLoadingScreen message="Se încarcă spațiul de lucru..." backgroundClassName="bg-gray-50" />
+  <MolLoadingScreen message="" backgroundClassName="bg-gray-50" />
 );
 
 const HomeRouteShell = () => {

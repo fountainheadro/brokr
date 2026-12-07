@@ -74,9 +74,12 @@ export function getCleanDisplayImageUrl(
   return trimmed;
 }
 
+export const CARD_THUMBNAIL_MAX_SIDE = 640;
+export const FULL_GALLERY_MAX_SIDE = 1600;
+
 export function getThumbnailImageUrl(
   url: string | undefined | null,
-  width: number
+  width: number = CARD_THUMBNAIL_MAX_SIDE
 ): string {
   return getCleanDisplayImageUrl(url, width);
 }

@@ -2,6 +2,8 @@
 
 Acest document conține reglementările oficiale și exhaustive pentru logica de detecție, regulile de clasificare a imaginilor și regulile de completare a câmpurilor formularului CRM din acest proiect.
 
+> **📘 BIBLIA DE ARHITECTURĂ & COD (OBLIGATORIU):** Pentru orice modificare, funcționalitate nouă sau refactorizare (frontend Atomic Design, limite de mărime fișiere, lazy-loading resurse grele, paginare/cote Firestore, Copy-on-Write multi-tenant, securitate backend), consultă și respectă cu strictețe **`ARCHITECTURE_RULES.md`** din rădăcina proiectului.
+
 ---
 
 ## 🌎 Regulile Generale de Top-Level (Se aplică pentru TOATE Extragerile)
@@ -327,9 +329,90 @@ Când asociezi imaginile pe categorii în JSON, aplică riguros următoarele cri
   - **`X` (Major)**: lansări majore / milestone-uri de produs (`npm run version:major -- --note "..."`).
   - **`Y` (Minor / Feature)**: funcționalități sau module noi (`npm run version:minor -- --note "..."`), sau promovare automată când se adaugă ≥ 3 fișiere noi cu ≥ 40 puncte, ori la depășirea `999` în `ZZZ`.
   - **`ZZZ` (Puncte modificări, `000`–`999`)**: calculat automat și obiectiv la `npm run build` de `scripts/update-version.mjs` pe baza fișierelor și blocurilor de 10 linii modificate față de `.version-snapshot.json`.
+- **REGULĂ OBLIGATORIE — Tipuri standardizate de actualizare (`updateType`) în jurnalul de versiuni**:
+  - Fiecare intrare din istoricul versiunilor (`version.json` / `--type <tip>`) **TREBUIE** etichetată exclusiv cu unul dintre cele 8 tipuri:
+    - `query` — exclusiv întrebări/răspunsuri fără modificări de cod
+    - `bug` — corectare eroare/bug
+    - `upgrade` — transformarea unei funcționalități existente într-o versiune mai complexă/avansată
+    - `modification` — modificare/ajustare a unei funcționalități sau UI existent
+    - `addition` — adăugare funcționalitate/element nou
+    - `removal` — eliminare funcționalitate/element
+    - `documentation` — actualizare documentație/reguli
+    - `mixed` — când se aplică cel puțin două dintre tipurile de mai sus în același prompt
 - **REGULĂ OBLIGATORIE — Contor `/ inputs` la FIECARE prompt/input al utilizatorului**:
   - Contorul `aiInputsCount` reprezintă numărul total de prompt-uri/input-uri de la începutul proiectului și **TREBUIE incrementat cu `+1` la FIECARE input nou al utilizatorului** (exact o singură dată per turn).
-  - **Turn-uri cu modificări de cod**: `npm run build` (sau `node scripts/update-version.mjs --minor --note "..."` înainte de build pentru funcționalități noi, ori `node scripts/update-version.mjs --note "..."`) actualizează automat `X.Y.ZZZ`, crește `aiInputsCount` cu `+1` și actualizează timestamp-ul. Rebuild-urile ulterioare fără modificări din același turn nu dublează contorul.
-  - **Turn-uri fără modificări de cod** (întrebări, explicații, modificări doar în documentație/reguli): rulează obligatoriu `node scripts/update-version.mjs --input --note "Rezumat scurt"` înainte de răspunsul final, astfel încât `aiInputsCount` să crească cu `+1` fără a modifica fals `X.Y.ZZZ`.
+  - **Turn-uri cu modificări de cod**: rulează `node scripts/update-version.mjs --type <tip> --note "Rezumat scurt"` (sau cu `--minor` / `--major` când este cazul) înainte de build. Rebuild-urile ulterioare fără modificări din același turn nu dublează contorul.
+  - **Turn-uri fără modificări de cod** (întrebări, explicații, modificări doar în documentație/reguli): rulează obligatoriu `node scripts/update-version.mjs --input --type query --note "Rezumat scurt"` (sau `--type documentation`) înainte de răspunsul final, astfel încât `aiInputsCount` să crească cu `+1` fără a modifica fals `X.Y.ZZZ`.
   - **Sincronizare manuală contor istoric** (dacă utilizatorul furnizează un număr exact din istoricul de chat): rulează `npm run version:set-inputs -- <număr>`.
+
+---
+
+## 🧹 CLEANING / CLEANING ROUTINE (Autonomous Nightly Maintenance & Optimization Protocol)
+
+> **MANDATORY TRIGGER RULE**: Whenever the user asks to "clean up the app", run "cleaning" / "cleaning routine", or anything similar, **DO NOT execute immediately**. First **ASK the user** whether to apply this CLEANING process **completely (all 10 phases)**, **only one or selected phases/sections**, or **none at all** (and wait for specific instructions).
+
+### Global Architecture & Domain Protection Rules (WHAT NOT TO DO)
+1. **NEVER Alter Domain Business Logic or Romanian Copy:** Strictly preserve all rules in the sections above—including Romanian listing templates (`📌 ID`, `🏡`, `🏢`), Romanian dropdown values (`"Finalizata"`, `"Bloc"`, `"Centrala proprie"`, `"Vopsea lavabila"`, etc.), CRM schema keys (`crmData.descriere.*`, `caracteristici.*`, `utilitati.*`, `pret.*`), and OLX phone extraction selectors (`button[data-cy="ad-contact-phone"]`).
+2. **NEVER Translate Romanian UI Labels or Constants:** Enforce English-only naming strictly for **file names, folder names, TypeScript variables/functions/types, and code comments**.
+3. **NEVER Remove Architectural Prefixes:** Read `docs/design/doc_naming-conventions.md`, `docs/architecture/doc_architecture-overview.md`, and `security_spec.md` before renaming anything. Keep all prefixes intact (`atm_`, `mol_`, `org_`, `tpl_`, `cmp_`, `pg_` in `src/ui/`, `rtr_`, `mw_`, `sec_` in `server/`, `pkg_` in `packages/`, `tst_` in `tests/`, `doc_` in `docs/`).
+4. **NEVER Break Multi-Tenant Isolation:** Never alter `/tenants/{tenantId}/...` Firestore paths, verified tenant claims, or `firestore.rules` unless all tenant isolation tests pass.
+5. **NEVER Commit Directly to `main`:** Always create or checkout branch `chore/nightly-agent-maintenance`.
+6. **NEVER Skip Verification Gates:** After EVERY phase, run `npm run lint`, `npm run build`, and `npm test`. Do NOT advance to the next phase if any check fails.
+7. **Token Budget & Resume Log:** Work incrementally per phase. Before reaching `max_total_tokens`, finish the current file cleanly, commit with `[Phase X]`, and log exact progress plus the next resume point in `AGENT_LOG.md`.
+
+### Phase 1: Baseline, Secrets & Dependency Audit (Priority 1)
+1. Run `npm run lint`, `npm run build`, and `npm test` to confirm a clean baseline.
+2. Scan for leaked secrets, hardcoded Firebase/Gemini keys, or unignored `.env` files.
+3. Check `package.json` for unused dependencies and flag critical vulnerabilities without breaking `local-node-domexception` or lockfiles.
+4. Commit: `[Phase 1] Verified baseline and completed security/dependency audit`.
+
+### Phase 2: Bug Fixes & Defensive Error Handling (Priority 2)
+1. Audit `src/`, `server/`, and `ai/` for runtime bugs, unhandled async rejections, race conditions, null/undefined dereferences, and edge cases in property extraction or area calculations (`* 1.2` / `* 1.1`).
+2. Add defensive error handling and timeouts to Express routers (`rtr_*`), middleware (`mw_*`), Puppeteer OLX scrapers, and Gemini pipelines.
+3. Add or update tests (`tst_*`) for every resolved bug.
+4. Commit: `[Phase 2] Fixed runtime bugs and strengthened error handling`.
+
+### Phase 3: English-Only File, Folder & Code Identifier Consistency (Priority 3)
+1. Scan `src/`, `server/`, `ai/`, `lib/`, `packages/`, `config/`, and `scripts/` for Romanian words, typos, or unclear abbreviations in **file names, folder names, and internal function/variable names** (excluding preserved CRM schema field names and Romanian UI strings).
+2. Rename them to clear, descriptive English words while **preserving all required `doc_naming-conventions.md` prefixes** (`atm_`, `mol_`, `org_`, `tpl_`, `rtr_`, `mw_`, `sec_`, `pkg_`, `tst_`).
+3. Update all import paths and test references across the repository.
+4. Commit: `[Phase 3] Standardized file, folder, and internal identifier names to English`.
+
+### Phase 4: Atomic Design Hierarchy Enforcement (Priority 4)
+1. Audit `src/ui/` and preserved CRM modules in `src/` to ensure UI components strictly follow the `atm_` -> `mol_` -> `org_` -> `tpl_` -> `pg_` hierarchy driven by `design/tokens/`.
+2. Enforce strict downward imports (`atm_` components must never import `mol_` or `org_`).
+3. Migrate any misplaced UI components into their proper `src/ui/` Atomic tier and update all imports.
+4. Commit: `[Phase 4] Enforced Atomic Design hierarchy and token usage in src/ui/`.
+
+### Phase 5: Dead-Code Removal & Deduplication (Priority 5)
+1. Delete unreachable code, unused exports, commented-out blocks, and leftover duplicate files from Phases 3–4.
+2. Consolidate repeated helpers into shared modules (`lib/` or `packages/pkg_*`).
+3. Commit: `[Phase 5] Removed dead code and consolidated duplicate utilities`.
+
+### Phase 6: Runtime Speed & Latency Optimization (Priority 6)
+1. **Algorithmic & Loop Speed:** Replace O(n^2) nested loops with O(n) `Map`/`Set` lookups; eliminate blocking synchronous work on hot paths.
+2. **Firestore, Portal & Gemini Latency:** Fix N+1 Firestore query patterns, batch independent async calls with `Promise.all`, and optimize AI/portal pipeline latency while respecting quota governance.
+3. **React 19 Render Speed:** Eliminate unnecessary re-renders, stabilize props/callbacks, and optimize large property/CRM table rendering.
+4. Commit: `[Phase 6] Optimized execution speed, query batching, and UI render latency`.
+
+### Phase 7: Memory, CPU & Resource Usage Optimization (Priority 7)
+1. **Heavy Media & Browser Worker Hygiene:** Audit `puppeteer`, `sharp`, `jimp`, `pdf-lib`, ImageMagick watermark removal, and `ws` (WebSocket) handlers in `server/` to ensure browser pages, image buffers, streams, and sockets always close in `try/finally` blocks.
+2. **Frontend Memory & CPU:** Ensure every `useEffect` listener, timer, Google Maps instance (`@vis.gl/react-google-maps` / `@react-google-maps/api`), and subscription cleans up properly; debounce search/map pan handlers.
+3. Commit: `[Phase 7] Optimized memory lifecycle, media/Puppeteer cleanup, and CPU load`.
+
+### Phase 8: Bundle Size, Asset & Network Optimization (Priority 8)
+1. **Bundle & Map Library Audit:** Check for duplicate Google Maps wrappers (`@react-google-maps/api` vs `@vis.gl/react-google-maps`) or heavy full-package imports (`lucide-react`, `date-fns`) and optimize tree-shaking/lazy-loading for route pages (`pg_*`).
+2. **Network Payloads:** Ensure Firestore queries use slim projections and pagination where appropriate.
+3. Commit: `[Phase 8] Reduced frontend bundle size and network payload overhead`.
+
+### Phase 9: Strict Linting, Type Safety & Accessibility (Priority 9)
+1. Resolve all `tsc --noEmit` (`npm run lint`) and `eslint.config.js` issues; replace loose `any` types with shared contracts in `packages/`.
+2. Ensure interactive `atm_` and `mol_` components use semantic HTML, keyboard navigation, and valid ARIA attributes.
+3. Commit: `[Phase 9] Enforced strict TypeScript, ESLint, and accessibility standards`.
+
+### Phase 10: English Code Comments & Documentation (Priority 10)
+1. Add concise English JSDoc/TSDoc comments to exported functions, hooks, server routers, and complex algorithms (such as image watermark removal, OLX phone reveal, and AI extraction pipelines) explaining *why* decisions were made.
+2. Update `README.md` and `docs/` if any folder paths changed, and write a full summary of completed phases and metrics in `AGENT_LOG.md`.
+3. Commit: `[Phase 10] Added English code comments and updated documentation`.
+
 

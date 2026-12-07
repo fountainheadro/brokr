@@ -115,6 +115,8 @@ export interface PublicSigningLoadResponse {
   documentType: string;
   agencyName: string;
   agencyLogoUrl?: string;
+  agencyPrimaryColor?: string;
+  agencyAccentColor?: string;
   agentName: string;
   agentPhone: string;
   signerIndex: 1 | 2 | 3 | 4 | 5;
@@ -153,12 +155,43 @@ export interface PublicSigningSubmitResponse {
 
 export const contractsService = {
   // --- Templates ---
-  subscribeTemplates(callback: (templates: ContractTemplate[]) => void): () => void {
-    return crmApiClient.subscribe<ContractTemplate>("contract_templates", callback);
+  subscribeTemplates(
+    callback: (templates: ContractTemplate[]) => void,
+    options?: {
+      limit?: number;
+      onPageMeta?: (meta: {
+        tailCursor: unknown | null;
+        hasMore: boolean;
+        fromCache: boolean;
+        isSlimProjection: boolean;
+      }) => void;
+    }
+  ): () => void {
+    return crmApiClient.subscribe<ContractTemplate>("contract_templates", callback, {
+      limit: options?.limit,
+      onPageMeta: options?.onPageMeta,
+    });
+  },
+
+  async fetchTemplatesPage(options?: {
+    pageSize?: number;
+    cursor?: unknown;
+  }): Promise<{
+    items: ContractTemplate[];
+    nextCursor: unknown | null;
+    hasMore: boolean;
+    fromCache: boolean;
+  }> {
+    return crmApiClient.listPage<ContractTemplate>("contract_templates", {
+      pageSize: options?.pageSize ?? 9,
+      cursor: options?.cursor,
+      orderByField: "updatedAt",
+      orderDirection: "desc",
+    });
   },
 
   async listTemplates(): Promise<ContractTemplate[]> {
-    return crmApiClient.list<ContractTemplate>("contract_templates");
+    return crmApiClient.list<ContractTemplate>("contract_templates", { limit: 50 });
   },
 
   async createTemplate(
@@ -182,12 +215,43 @@ export const contractsService = {
   },
 
   // --- Generated Contracts ---
-  subscribeGeneratedContracts(callback: (contracts: GeneratedContract[]) => void): () => void {
-    return crmApiClient.subscribe<GeneratedContract>("generated_contracts", callback);
+  subscribeGeneratedContracts(
+    callback: (contracts: GeneratedContract[]) => void,
+    options?: {
+      limit?: number;
+      onPageMeta?: (meta: {
+        tailCursor: unknown | null;
+        hasMore: boolean;
+        fromCache: boolean;
+        isSlimProjection: boolean;
+      }) => void;
+    }
+  ): () => void {
+    return crmApiClient.subscribe<GeneratedContract>("generated_contracts", callback, {
+      limit: options?.limit,
+      onPageMeta: options?.onPageMeta,
+    });
+  },
+
+  async fetchGeneratedContractsPage(options?: {
+    pageSize?: number;
+    cursor?: unknown;
+  }): Promise<{
+    items: GeneratedContract[];
+    nextCursor: unknown | null;
+    hasMore: boolean;
+    fromCache: boolean;
+  }> {
+    return crmApiClient.listPage<GeneratedContract>("generated_contracts", {
+      pageSize: options?.pageSize ?? 9,
+      cursor: options?.cursor,
+      orderByField: "updatedAt",
+      orderDirection: "desc",
+    });
   },
 
   async listGeneratedContracts(): Promise<GeneratedContract[]> {
-    return crmApiClient.list<GeneratedContract>("generated_contracts");
+    return crmApiClient.list<GeneratedContract>("generated_contracts", { limit: 50 });
   },
 
   async createGeneratedContract(
@@ -313,7 +377,21 @@ export const contractsService = {
     return Number(json.data?.version || 0);
   },
 
-  async syncSigningStatuses(): Promise<{ syncedCount: number; updatedIds: string[]; version?: number }> {
+  async syncSigningStatuses(): Promise<{
+    syncedCount: number;
+    updatedIds: string[];
+    newlySignedEvents?: Array<{
+      contractId: string;
+      contractCode: string;
+      templateName: string;
+      signerIndex: number;
+      signerName: string;
+      signerLabel: string;
+      overallStatus: string;
+      serverNotified: boolean;
+    }>;
+    version?: number;
+  }> {
     const headers = await buildAuthHeaders();
     const res = await fetch("/api/contracts/sync-statuses", {
       method: "POST",
@@ -323,9 +401,23 @@ export const contractsService = {
     });
     const json = await res.json();
     if (!res.ok || !json?.success) {
-      return { syncedCount: 0, updatedIds: [] };
+      return { syncedCount: 0, updatedIds: [], newlySignedEvents: [] };
     }
-    const data = json.data as { syncedCount: number; updatedIds: string[]; version?: number };
+    const data = json.data as {
+      syncedCount: number;
+      updatedIds: string[];
+      newlySignedEvents?: Array<{
+        contractId: string;
+        contractCode: string;
+        templateName: string;
+        signerIndex: number;
+        signerName: string;
+        signerLabel: string;
+        overallStatus: string;
+        serverNotified: boolean;
+      }>;
+      version?: number;
+    };
     if (data.syncedCount > 0) {
       emitCrmCollectionUpdated("generated_contracts");
     }

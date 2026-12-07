@@ -245,7 +245,16 @@ export class PersistentStoreService {
     targetPath: string,
     options?: { silentOnStatuses?: number[] }
   ): AppError {
-    const appErr = GcpAuthService.sanitizeGcpHttpError(err, "Firestore", operation);
+    const rawErr = GcpAuthService.sanitizeGcpHttpError(err, "Firestore", operation);
+    const isUserScoped403 = rawErr.statusCode === 403 && this.isUsingUserScopedToken();
+    const appErr = isUserScoped403
+      ? new AppError({
+          message: `Firestore: acces refuzat de regulile de securitate la ${operation} (HTTP 403 Permission Denied).`,
+          code: "FORBIDDEN",
+          statusCode: 403,
+        })
+      : rawErr;
+
     const now = Date.now();
     const isQuota429 = appErr.statusCode === 429;
     if (isQuota429 && !this.isTestMode()) {
@@ -260,14 +269,25 @@ export class PersistentStoreService {
       if (isQuota429) {
         this.lastQuotaLogAt = now;
       }
-      this.lastRemoteError = {
-        message: appErr.message,
-        statusCode: appErr.statusCode,
-        at: new Date().toISOString(),
-      };
+      if (!isUserScoped403) {
+        this.lastRemoteError = {
+          message: appErr.message,
+          statusCode: appErr.statusCode,
+          at: new Date().toISOString(),
+        };
+      }
       if (isQuota429) {
         logger.warn(
           `Cotă zilnică Firestore atinsă temporar la ${operation} (${targetPath}) [HTTP 429]; se activează modul de rezervă în memorie pentru 3 minute.`,
+          {
+            module: "persistent-store",
+            action: operation,
+            statusCode: appErr.statusCode,
+          }
+        );
+      } else if (isUserScoped403) {
+        logger.warn(
+          `Acces Firestore refuzat prin reguli de securitate la ${operation} (${targetPath}) [HTTP 403].`,
           {
             module: "persistent-store",
             action: operation,

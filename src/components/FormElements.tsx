@@ -693,7 +693,7 @@ export const ImageCard = ({
   noHoverEffect?: boolean
 }) => {
   const proxiedUrl = getCleanDisplayImageUrl(imageData.original);
-  const gridThumbnailUrl = getThumbnailImageUrl(imageData.original, 480);
+  const gridThumbnailUrl = getThumbnailImageUrl(imageData.original, 640);
 
   const handleDownload = async (e: React.MouseEvent) => {
     e.stopPropagation();

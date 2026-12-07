@@ -1,0 +1,428 @@
+import React, { Suspense, useMemo, useCallback } from "react";
+import { lazyWithRetry } from "../../../utils/lazyWithRetry";
+import type { NavSubItem, CrmEntityNavItem } from "../../../components/Sidebar";
+import {
+  type Lead,
+  type TransactionSection,
+  getLeadRole,
+  getRecordTransactionSection,
+  isPropertyRecord,
+  isClientLeadRecord,
+  isCerereRecord,
+} from "../../../services/leadsService";
+import type { Contact } from "../../../services/contactsService";
+import type { StaffMember } from "../../../services/staffService";
+import type { Viewing } from "../../../services/viewingsService";
+import type { Notification as AppNotification } from "../../../services/notificationsService";
+import type { ContractTemplate, GeneratedContract } from "../../../types/contracts";
+import { resolveStaffDisplayCode } from "../../../utils/entityIdFormat";
+import { findMatchingLeadForNotification } from "../../../utils/homeWorkspaceUtils";
+import { useHasOpened } from "../../../hooks/usePaginatedSubscription";
+import { normalizeNotificationCategory } from "../../../core/notifications/cfg_notifications";
+
+const AddLeadModal = lazyWithRetry(() =>
+  import("../../../components/AddLeadModal").then((m) => ({ default: m.AddLeadModal }))
+);
+const AddContactModal = lazyWithRetry(() =>
+  import("../../../components/AddContactModal").then((m) => ({ default: m.AddContactModal }))
+);
+const AddViewingModal = lazyWithRetry(() =>
+  import("../../../components/AddViewingModal").then((m) => ({ default: m.AddViewingModal }))
+);
+const AddDocumentModal = lazyWithRetry(() =>
+  import("../../../components/AddDocumentModal").then((m) => ({ default: m.AddDocumentModal }))
+);
+const AddActivityModal = lazyWithRetry(() =>
+  import("../../../components/AddActivityModal").then((m) => ({ default: m.AddActivityModal }))
+);
+const PropertyQuickViewModal = lazyWithRetry(() =>
+  import("../../../components/PropertyQuickViewModal").then((m) => ({
+    default: m.PropertyQuickViewModal,
+  }))
+);
+const NotificationsModal = lazyWithRetry(() =>
+  import("../../../components/NotificationsModal").then((m) => ({ default: m.NotificationsModal }))
+);
+const ExtractionRulesModal = lazyWithRetry(() =>
+  import("../../../components/ExtractionRulesModal").then((m) => ({
+    default: m.ExtractionRulesModal,
+  }))
+);
+const ViewingDetailsModal = lazyWithRetry(() =>
+  import("../../../components/ViewingDetailsModal").then((m) => ({
+    default: m.ViewingDetailsModal,
+  }))
+);
+const UseContractDrawer = lazyWithRetry(() =>
+  import("../../../components/contracts/UseContractDrawer").then((m) => ({
+    default: m.UseContractDrawer,
+  }))
+);
+
+export interface OrgWorkspaceModalsProps {
+  user: any;
+  tenant: any;
+  syncedCurrentUserProfile: {
+    uid?: string;
+    email?: string;
+    fullName?: string;
+    phone?: string;
+    agencyName?: string;
+  };
+  activeSidebarItem: NavSubItem;
+  activeTransactionSection: TransactionSection;
+  leads: Lead[];
+  contacts: Contact[];
+  personal: StaffMember[];
+  notifications: AppNotification[];
+  selectedLead: Lead | null;
+  selectedQuickViewLead: Lead | null;
+  selectedViewing: Viewing | null;
+  activeUseTemplate: ContractTemplate | null;
+  activeDraftContract: GeneratedContract | null;
+  isModalOpen: boolean;
+  isContactModalOpen: boolean;
+  isDocumentModalOpen: boolean;
+  isActivityModalOpen: boolean;
+  isTourModalOpen: boolean;
+  activityDefaultDate: string;
+  activityDefaultHour: string;
+  isViewingModalOpen: boolean;
+  isViewingDetailsOpen: boolean;
+  isQuickViewOpen: boolean;
+  isNotificationsOpen: boolean;
+  isExtractionRulesOpen: boolean;
+  onCloseModal: () => void;
+  onCloseContactModal: () => void;
+  onCloseDocumentModal: () => void;
+  onCloseActivityModal: () => void;
+  onCloseViewingModal: () => void;
+  onCloseViewingDetails: () => void;
+  onCloseQuickView: () => void;
+  onCloseNotifications: () => void;
+  onCloseExtractionRules: () => void;
+  onCloseUseTemplate: () => void;
+  onSelectSidebarItem: (subItem: NavSubItem) => void;
+  onNavigateToLead: (lead: Lead) => void;
+  onSelectExistingLeadFromModal: (
+    existingLead: Lead,
+    targetTx: TransactionSection,
+    targetSection: CrmEntityNavItem
+  ) => void;
+  onSelectContact: (contact: Contact) => void;
+  onOpenAddContactFromQuickView: () => void;
+}
+
+/**
+ * Isolated lazy modal & drawer host for the CRM workspace.
+ * Uses `useHasOpened` + `lazyWithRetry` so secondary modals never inflate initial load
+ * or re-render while closed.
+ */
+export const OrgWorkspaceModals: React.FC<OrgWorkspaceModalsProps> = React.memo(
+  ({
+    user,
+    tenant,
+    syncedCurrentUserProfile,
+    activeSidebarItem,
+    activeTransactionSection,
+    leads,
+    contacts,
+    personal,
+    notifications,
+    selectedLead,
+    selectedQuickViewLead,
+    selectedViewing,
+    activeUseTemplate,
+    activeDraftContract,
+    isModalOpen,
+    isContactModalOpen,
+    isDocumentModalOpen,
+    isActivityModalOpen,
+    isTourModalOpen,
+    activityDefaultDate,
+    activityDefaultHour,
+    isViewingModalOpen,
+    isViewingDetailsOpen,
+    isQuickViewOpen,
+    isNotificationsOpen,
+    isExtractionRulesOpen,
+    onCloseModal,
+    onCloseContactModal,
+    onCloseDocumentModal,
+    onCloseActivityModal,
+    onCloseViewingModal,
+    onCloseViewingDetails,
+    onCloseQuickView,
+    onCloseNotifications,
+    onCloseExtractionRules,
+    onCloseUseTemplate,
+    onSelectSidebarItem,
+    onNavigateToLead,
+    onSelectExistingLeadFromModal,
+    onSelectContact,
+    onOpenAddContactFromQuickView,
+  }) => {
+    const notificationsModalReady = useHasOpened(isNotificationsOpen);
+    const addLeadModalReady = useHasOpened(isModalOpen);
+    const addContactModalReady = useHasOpened(isContactModalOpen);
+    const extractionRulesModalReady = useHasOpened(isExtractionRulesOpen);
+    const addViewingModalReady = useHasOpened(isViewingModalOpen);
+    const viewingDetailsModalReady = useHasOpened(isViewingDetailsOpen);
+    const quickViewModalReady = useHasOpened(isQuickViewOpen);
+
+    const allProperties = useMemo(() => leads.filter(isPropertyRecord), [leads]);
+
+    const viewingContacts = useMemo(
+      () => contacts.filter((c) => c.propertyId === selectedLead?.id),
+      [contacts, selectedLead?.id]
+    );
+
+    const quickViewContacts = useMemo(
+      () => contacts.filter((c) => c.propertyId === selectedQuickViewLead?.id),
+      [contacts, selectedQuickViewLead?.id]
+    );
+
+    const handleSelectNotification = useCallback(
+      (notification: AppNotification) => {
+        const category = normalizeNotificationCategory(notification);
+
+        if (category === "activitati") {
+          onSelectSidebarItem("Calendar");
+          return;
+        }
+
+        if (category === "documente") {
+          onSelectSidebarItem("Contracte");
+          return;
+        }
+
+        if (category === "platforma" || category === "agentie") {
+          return;
+        }
+
+        const targetLead = findMatchingLeadForNotification(notification, leads);
+        if (targetLead) {
+          onNavigateToLead(targetLead);
+          return;
+        }
+
+        if (notification.targetType === "cerere") {
+          onSelectSidebarItem("Cereri");
+        } else if (notification.targetType === "property") {
+          onSelectSidebarItem("Proprietati");
+        } else {
+          onSelectSidebarItem("Lead-uri");
+        }
+      },
+      [leads, onSelectSidebarItem, onNavigateToLead]
+    );
+
+    const handleSelectExistingLead = useCallback(
+      (existingLead: Lead) => {
+        const targetTx = getRecordTransactionSection(existingLead);
+        const targetSection: CrmEntityNavItem = isClientLeadRecord(existingLead)
+          ? "Lead-uri"
+          : isCerereRecord(existingLead) && getLeadRole(existingLead) !== "Proprietar"
+            ? "Cereri"
+            : "Proprietati";
+        onSelectExistingLeadFromModal(existingLead, targetTx, targetSection);
+      },
+      [onSelectExistingLeadFromModal]
+    );
+
+    const isPropertySidebar =
+      activeSidebarItem === "Proprietati" ||
+      activeSidebarItem === "Imobile" ||
+      activeSidebarItem === "Proprietăți";
+
+    const addLeadActionLabel = isPropertySidebar
+      ? activeTransactionSection === "Inchiriere"
+        ? "Adaugă Proprietate Închiriere"
+        : "Adaugă Proprietate Vânzare"
+      : activeSidebarItem === "Cereri"
+        ? activeTransactionSection === "Inchiriere"
+          ? "Adaugă Cerere Închiriere"
+          : "Adaugă Cerere Vânzare"
+        : activeTransactionSection === "Inchiriere"
+          ? "Adaugă Lead Închiriere"
+          : "Adaugă Lead Vânzare";
+
+    const contractDrawerAgentInfo = useMemo(() => {
+      if (!activeUseTemplate) return null;
+      const syncedEmailLower = (syncedCurrentUserProfile.email || "").toLowerCase();
+      const syncedNameLower = (syncedCurrentUserProfile.fullName || "").toLowerCase();
+      const matchedStaffIndex = personal.findIndex(
+        (p) =>
+          (p.userId && syncedCurrentUserProfile.uid && p.userId === syncedCurrentUserProfile.uid) ||
+          (p.email && syncedEmailLower && p.email.toLowerCase() === syncedEmailLower) ||
+          (p.name && syncedNameLower && p.name.toLowerCase() === syncedNameLower)
+      );
+      const matchedStaff = matchedStaffIndex >= 0 ? personal[matchedStaffIndex] : undefined;
+      const resolvedAgentDisplayId = matchedStaff
+        ? resolveStaffDisplayCode(matchedStaff.staffId, matchedStaff.personalId, matchedStaffIndex)
+        : "";
+      return {
+        agentName: syncedCurrentUserProfile.fullName || matchedStaff?.name || user?.email || "",
+        agentPhone: syncedCurrentUserProfile.phone || matchedStaff?.phone || "",
+        agentEmail: syncedCurrentUserProfile.email || matchedStaff?.email || user?.email || "",
+        agentUid: user?.uid || "",
+        agentDisplayId: resolvedAgentDisplayId,
+        agencyName: syncedCurrentUserProfile.agencyName || tenant?.name || "",
+      };
+    }, [activeUseTemplate, personal, syncedCurrentUserProfile, user, tenant?.name]);
+
+    return (
+      <Suspense fallback={null}>
+        {notificationsModalReady && (
+          <NotificationsModal
+            isOpen={isNotificationsOpen}
+            onClose={onCloseNotifications}
+            notifications={notifications}
+            onSelectNotification={handleSelectNotification}
+          />
+        )}
+
+        {addLeadModalReady && (
+          <AddLeadModal
+            isOpen={isModalOpen}
+            onClose={onCloseModal}
+            tenantId={tenant?.id}
+            onSelectExistingLead={handleSelectExistingLead}
+            contacts={contacts}
+            staffMembers={personal}
+            properties={allProperties}
+            currentUser={
+              user
+                ? {
+                    uid: syncedCurrentUserProfile.uid || user.uid,
+                    email: syncedCurrentUserProfile.email || user.email || "",
+                    displayName: syncedCurrentUserProfile.fullName || user.displayName || "",
+                  }
+                : null
+            }
+            entityKind={activeSidebarItem === "Cereri" ? "cerere" : "lead"}
+            defaultLeadRole={
+              activeSidebarItem === "Cereri"
+                ? activeTransactionSection === "Inchiriere"
+                  ? "Chirias"
+                  : "Cumparator"
+                : "Proprietar"
+            }
+            defaultPropertyTx={
+              activeTransactionSection === "Inchiriere" ? "Închiriere" : "Vânzare"
+            }
+            showTypeTabs={!isPropertySidebar}
+            actionLabel={addLeadActionLabel}
+            propertyOnly={isPropertySidebar}
+          />
+        )}
+
+        {extractionRulesModalReady && (
+          <ExtractionRulesModal
+            isOpen={isExtractionRulesOpen}
+            onClose={onCloseExtractionRules}
+          />
+        )}
+
+        {addContactModalReady && (
+          <AddContactModal
+            isOpen={isContactModalOpen}
+            onClose={onCloseContactModal}
+            defaultPropertyId={selectedLead?.id}
+            staffMembers={personal}
+            defaultResponsible={syncedCurrentUserProfile.fullName || user?.email || ""}
+          />
+        )}
+
+        {isDocumentModalOpen && (
+          <AddDocumentModal
+            isOpen={isDocumentModalOpen}
+            onClose={onCloseDocumentModal}
+            defaultPropertyId={selectedLead?.propertyId || selectedLead?.id}
+          />
+        )}
+
+        {activeUseTemplate && contractDrawerAgentInfo && (
+          <UseContractDrawer
+            isOpen={Boolean(activeUseTemplate)}
+            template={activeUseTemplate}
+            initialDraft={activeDraftContract}
+            contacts={contacts}
+            leads={leads}
+            agentName={contractDrawerAgentInfo.agentName}
+            agentPhone={contractDrawerAgentInfo.agentPhone}
+            agentEmail={contractDrawerAgentInfo.agentEmail}
+            agentUid={contractDrawerAgentInfo.agentUid}
+            agentDisplayId={contractDrawerAgentInfo.agentDisplayId}
+            agencyName={contractDrawerAgentInfo.agencyName}
+            onClose={onCloseUseTemplate}
+          />
+        )}
+
+        {(isActivityModalOpen || isTourModalOpen) && (
+          <AddActivityModal
+            isOpen={isActivityModalOpen || isTourModalOpen}
+            onClose={onCloseActivityModal}
+            defaultPropertyId={selectedLead?.propertyId || selectedLead?.id}
+            defaultClientName={
+              selectedLead?.ownerName !== "Nespecificat" ? selectedLead?.ownerName : ""
+            }
+            defaultDate={activityDefaultDate}
+            defaultHour={activityDefaultHour}
+            contacts={contacts}
+            properties={allProperties}
+            staffMembers={personal}
+            currentUser={
+              user
+                ? {
+                    uid: syncedCurrentUserProfile.uid || user.uid,
+                    email: syncedCurrentUserProfile.email || user.email || "",
+                    displayName: syncedCurrentUserProfile.fullName || user.displayName || "",
+                  }
+                : null
+            }
+          />
+        )}
+
+        {addViewingModalReady && (
+          <AddViewingModal
+            isOpen={isViewingModalOpen}
+            onClose={onCloseViewingModal}
+            propertyId={selectedLead?.id || ""}
+            contacts={viewingContacts}
+            currentUser={
+              user
+                ? {
+                    uid: syncedCurrentUserProfile.uid || user.uid,
+                    email: syncedCurrentUserProfile.email || user.email || "",
+                    displayName: syncedCurrentUserProfile.fullName || user.displayName || "",
+                  }
+                : null
+            }
+          />
+        )}
+
+        {viewingDetailsModalReady && (
+          <ViewingDetailsModal
+            isOpen={isViewingDetailsOpen}
+            onClose={onCloseViewingDetails}
+            viewing={selectedViewing}
+          />
+        )}
+
+        {quickViewModalReady && (
+          <PropertyQuickViewModal
+            isOpen={isQuickViewOpen}
+            onClose={onCloseQuickView}
+            lead={selectedQuickViewLead}
+            contacts={quickViewContacts}
+            onContactClick={onSelectContact}
+            onAddContactClick={onOpenAddContactFromQuickView}
+          />
+        )}
+      </Suspense>
+    );
+  }
+);
+
+OrgWorkspaceModals.displayName = "OrgWorkspaceModals";

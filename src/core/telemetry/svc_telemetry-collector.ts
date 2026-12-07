@@ -12,6 +12,12 @@ import {
 } from "../jobs/svc_transactional-outbox";
 import { FirestoreLeaseService } from "../jobs/svc_firestore-lease";
 import { PortalPublishingOrchestrator } from "../portals/svc_portal-orchestrator";
+import {
+  HeavyWorkloadOrchestrator,
+  type WorkloadFailureEntry,
+  type WorkloadPool,
+  type WorkloadPoolSnapshot,
+} from "../../../server/workers/svc_heavy-workload-orchestrator";
 
 export const COL_PLATFORM_TELEMETRY_ROLLUPS = "platform_telemetry_rollups";
 export const COL_PLATFORM_AGENCY_USAGE_ROLLUPS = "platform_agency_usage_rollups";
@@ -109,6 +115,23 @@ export interface AgencyAttributionRow {
   portalEnabledProviders: string[];
   portalPublished: number;
   portalErrors: number;
+  workload: {
+    activeTotal: number;
+    queuedTotal: number;
+    maxConcurrentJobs: number;
+    maxConcurrentScrapes: number;
+    jobTimeoutSec: number;
+    scrapeJobs: number;
+    monthlyScrapes: number;
+    imageJobs: number;
+    monthlyImageJobs: number;
+    pdfJobs: number;
+    monthlyPdfJobs: number;
+    openCircuits: WorkloadPool[];
+    p95DurationMs: number;
+    failedTotal: number;
+    timedOutTotal: number;
+  };
   provenance: "core_api_measured";
   provenanceLabel: string;
 }
@@ -180,6 +203,8 @@ export interface PlatformPerformanceSnapshot {
     }>;
     recentRuns: JobRunRecord[];
     activeLeasesCount: number;
+    workloadPools: WorkloadPoolSnapshot[];
+    recentWorkloadFailures: WorkloadFailureEntry[];
   };
   agencies: AgencyAttributionRow[];
   rollups: {
@@ -1068,6 +1093,8 @@ export class TelemetryCollectorService {
         portalPublishedTotal += portalCounts.published;
         portalSyncErrorsTotal += portalCounts.errors;
 
+        const workloadSnap = HeavyWorkloadOrchestrator.getTenantWorkloadSnapshot(agency.id);
+
         return {
           tenantId: agency.id,
           agencyName: agency.name,
@@ -1093,6 +1120,23 @@ export class TelemetryCollectorService {
           portalEnabledProviders: portalCounts.enabledProviders,
           portalPublished: portalCounts.published,
           portalErrors: portalCounts.errors,
+          workload: {
+            activeTotal: workloadSnap.activeTotal,
+            queuedTotal: workloadSnap.queuedTotal,
+            maxConcurrentJobs: workloadSnap.limits.maxConcurrentJobs,
+            maxConcurrentScrapes: workloadSnap.limits.maxConcurrentScrapes,
+            jobTimeoutSec: workloadSnap.limits.jobTimeoutSec,
+            scrapeJobs: quotaUsage.scrapeJobs || 0,
+            monthlyScrapes: workloadSnap.limits.monthlyScrapes,
+            imageJobs: quotaUsage.imageJobs || 0,
+            monthlyImageJobs: workloadSnap.limits.monthlyImageJobs,
+            pdfJobs: quotaUsage.pdfJobs || 0,
+            monthlyPdfJobs: workloadSnap.limits.monthlyPdfJobs,
+            openCircuits: workloadSnap.openCircuits,
+            p95DurationMs: workloadSnap.p95DurationMs,
+            failedTotal: workloadSnap.failedTotal,
+            timedOutTotal: workloadSnap.timedOutTotal,
+          },
           provenance: "core_api_measured",
           provenanceLabel: PROVENANCE_LABELS.core_api_measured,
         };
@@ -1210,6 +1254,8 @@ export class TelemetryCollectorService {
         })),
         recentRuns,
         activeLeasesCount: activeLeases.length,
+        workloadPools: HeavyWorkloadOrchestrator.getPoolSnapshots(),
+        recentWorkloadFailures: HeavyWorkloadOrchestrator.getRecentFailures(25),
       },
       agencies: agencyRows,
       rollups: {

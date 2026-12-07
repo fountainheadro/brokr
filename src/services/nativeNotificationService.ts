@@ -4,26 +4,41 @@ import { crmApiClient } from '../core/crm/svc_crm-client';
 
 // Notification Categories supported by the application
 export interface NotificationPreferences {
-  leads: boolean; // Alerts for new real estate leads
-  viewings: boolean; // Alerts for scheduled property viewings
-  system: boolean; // Administrative or background processing alerts
-  muteAll: boolean; // Option to silence all native sounds & toasts
+  platforma: boolean;  // Messages sent by Super Admin
+  agentie: boolean;    // Messages sent by Agency Admin
+  activitati: boolean; // Activity reminders (created by or assigned to user)
+  documente: boolean;  // Document signed by each party
+  inchirieri: boolean; // Rental lead, cerere, or property assigned to user
+  vanzari: boolean;    // Sales lead, cerere, or property assigned to user
+  muteAll: boolean;    // Option to silence all native sounds & toasts
 }
 
 const DEFAULT_PREFERENCES: NotificationPreferences = {
-  leads: true,
-  viewings: true,
-  system: true,
-  muteAll: false
+  platforma: true,
+  agentie: true,
+  activitati: true,
+  documente: true,
+  inchirieri: true,
+  vanzari: true,
+  muteAll: false,
 };
 
 export const nativeNotificationService = {
-  // Retrieve saved categories preferences from localStorage
+  // Retrieve saved categories preferences from localStorage (migrating legacy keys seamlessly)
   getPreferences(): NotificationPreferences {
     try {
       const stored = localStorage.getItem('brokr_notification_preferences');
       if (stored) {
-        return { ...DEFAULT_PREFERENCES, ...JSON.parse(stored) };
+        const parsed = JSON.parse(stored) as Record<string, any>;
+        return {
+          platforma: typeof parsed.platforma === 'boolean' ? parsed.platforma : (typeof parsed.system === 'boolean' ? parsed.system : DEFAULT_PREFERENCES.platforma),
+          agentie: typeof parsed.agentie === 'boolean' ? parsed.agentie : (typeof parsed.system === 'boolean' ? parsed.system : DEFAULT_PREFERENCES.agentie),
+          activitati: typeof parsed.activitati === 'boolean' ? parsed.activitati : (typeof parsed.viewings === 'boolean' ? parsed.viewings : DEFAULT_PREFERENCES.activitati),
+          documente: typeof parsed.documente === 'boolean' ? parsed.documente : DEFAULT_PREFERENCES.documente,
+          inchirieri: typeof parsed.inchirieri === 'boolean' ? parsed.inchirieri : (typeof parsed.leads === 'boolean' ? parsed.leads : DEFAULT_PREFERENCES.inchirieri),
+          vanzari: typeof parsed.vanzari === 'boolean' ? parsed.vanzari : (typeof parsed.leads === 'boolean' ? parsed.leads : DEFAULT_PREFERENCES.vanzari),
+          muteAll: typeof parsed.muteAll === 'boolean' ? parsed.muteAll : DEFAULT_PREFERENCES.muteAll,
+        };
       }
     } catch (e) {
       console.error('[NotificationService] Failed to read settings from localStorage:', e);

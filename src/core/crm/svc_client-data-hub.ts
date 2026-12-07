@@ -1,5 +1,6 @@
 import {
   collection,
+  documentId,
   getDocs,
   limit as firestoreLimit,
   onSnapshot,
@@ -16,8 +17,10 @@ import { normalizeCrmDocument } from "./svc_crm-normalizer";
 import { clearAllRecentSearches } from "../../utils/recentSearchUtils";
 import { recordClientFirestoreOps } from "../../utils/clientQuotaTelemetry";
 import {
+  extractQuerySearchTokens,
   isSlimSummaryReadsEnabled,
   LEAD_SUMMARY_COLLECTION,
+  matchesLeadSearchQuery,
   SHARED_LEADS_SUMMARY_COLLECTION,
   summaryToLeadRecord,
 } from "./svc_lead-projection";
@@ -28,11 +31,19 @@ export interface DataHubContext {
   isPreviewMode: boolean;
 }
 
+export interface DataHubSlicePageMeta {
+  tailCursor: unknown | null;
+  hasMore: boolean;
+  fromCache: boolean;
+  isSlimProjection: boolean;
+}
+
 export interface DataHubQueryOptions<T = Record<string, any>> {
   propertyId?: string;
   onlyMine?: boolean;
   limit?: number;
   transform?: (items: T[]) => T[];
+  onPageMeta?: (meta: DataHubSlicePageMeta) => void;
 }
 
 export interface DataHubPageOptions {
@@ -97,7 +108,16 @@ export interface DataHubTransport {
       limit: number;
     },
     handlers: {
-      onData: (items: T[], meta: { fromCache: boolean; source: "firestore" | "api" }) => void;
+      onData: (
+        items: T[],
+        meta: {
+          fromCache: boolean;
+          source: "firestore" | "api";
+          tailCursor?: unknown | null;
+          hasMore?: boolean;
+          usedCanonicalFallback?: boolean;
+        }
+      ) => void;
       onError: (err: Error) => void;
     }
   ) => () => void;
@@ -120,6 +140,7 @@ interface SubscriberEntry<T = any> {
   id: number;
   callback: (items: T[]) => void;
   transform?: (items: T[]) => T[];
+  onPageMeta?: (meta: DataHubSlicePageMeta) => void;
 }
 
 interface ActiveSlice<T = any> {
@@ -137,6 +158,9 @@ interface ActiveSlice<T = any> {
   source: "firestore" | "api" | "pending";
   lastUpdatedAt: number | null;
   lastError: string | null;
+  tailCursor: unknown | null;
+  hasMore: boolean;
+  isSlimProjection: boolean;
   unsubscribeTransport: (() => void) | null;
   teardownTimer: ReturnType<typeof setTimeout> | null;
 }
@@ -165,6 +189,52 @@ const DEFAULT_LIMIT = 1000;
 const MAX_LIMIT = 2000;
 const emptyLegacyPersonalTenants = new Set<string>();
 const unavailableSummaryCollections = new Set<string>();
+const triggeredAutoBackfillTenants = new Set<string>();
+
+interface SummarySyncOutcome {
+  ok: boolean;
+  written: number;
+  orphansRemoved: number;
+  totalCanonical: number;
+}
+
+function triggerBestEffortSummaryBackfill(
+  tenantId: string
+): Promise<SummarySyncOutcome | null> {
+  if (!tenantId || triggeredAutoBackfillTenants.has(tenantId)) {
+    return Promise.resolve(null);
+  }
+  if (typeof fetch !== "function" || !auth?.currentUser) {
+    return Promise.resolve(null);
+  }
+  triggeredAutoBackfillTenants.add(tenantId);
+  return auth.currentUser
+    .getIdToken()
+    .then((token) =>
+      fetch("/api/crm/sync-lead-summaries", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({}),
+      })
+    )
+    .then(async (res) => {
+      if (!res.ok) {
+        return { ok: false, written: 0, orphansRemoved: 0, totalCanonical: 0 };
+      }
+      const payload = await res.json().catch(() => null);
+      const data = payload?.data || payload || {};
+      return {
+        ok: true,
+        written: Number(data.written) || 0,
+        orphansRemoved: Number(data.orphansRemoved) || 0,
+        totalCanonical: Number(data.totalCanonical) || 0,
+      };
+    })
+    .catch(() => ({ ok: false, written: 0, orphansRemoved: 0, totalCanonical: 0 }));
+}
 
 export function isClientDataHubEnabled(): boolean {
   try {
@@ -246,6 +316,8 @@ export class ClientDataHub {
   private nextSubscriberId = 1;
   private slices = new Map<string, ActiveSlice>();
   private detailCache = new Map<string, DetailCacheEntry>();
+  private searchCache = new Map<string, { items: any[]; cachedAt: number; epoch: number }>();
+  private inFlightSearches = new Map<string, Promise<any[]>>();
   private syncListeners = new Set<(snapshot: DataHubSyncSnapshot) => void>();
   private isOnline = typeof navigator !== "undefined" ? navigator.onLine !== false : true;
   private lastSyncedAt: number | null = null;
@@ -291,6 +363,18 @@ export class ClientDataHub {
   };
 
   private createDefaultFirestoreTransport(): DataHubTransport {
+    const isQuotaExhaustedError = (err: any): boolean => {
+      const code = String(err?.code || "").toLowerCase();
+      const msg = String(err?.message || "").toLowerCase();
+      return (
+        err?.status === 429 ||
+        err?.statusCode === 429 ||
+        code.includes("resource-exhausted") ||
+        msg.includes("quota") ||
+        msg.includes("429")
+      );
+    };
+
     return {
       subscribeCollection: <T,>(
         params: {
@@ -304,7 +388,16 @@ export class ClientDataHub {
           limit: number;
         },
         handlers: {
-          onData: (items: T[], meta: { fromCache: boolean; source: "firestore" | "api" }) => void;
+          onData: (
+            items: T[],
+            meta: {
+              fromCache: boolean;
+              source: "firestore" | "api";
+              tailCursor?: unknown | null;
+              hasMore?: boolean;
+              usedCanonicalFallback?: boolean;
+            }
+          ) => void;
           onError: (err: Error) => void;
         }
       ) => {
@@ -321,18 +414,6 @@ export class ClientDataHub {
         const QUOTA_BACKOFF_MS = 300_000;
 
         const hydrate = (rec: any) => (this.hydrateRecord ? this.hydrateRecord(rec) : rec);
-
-        const isQuotaExhaustedError = (err: any): boolean => {
-          const code = String(err?.code || "").toLowerCase();
-          const msg = String(err?.message || "").toLowerCase();
-          return (
-            err?.status === 429 ||
-            err?.statusCode === 429 ||
-            code.includes("resource-exhausted") ||
-            msg.includes("quota") ||
-            msg.includes("429")
-          );
-        };
 
         const stopFallback = () => {
           if (fallbackTimer) {
@@ -370,20 +451,55 @@ export class ClientDataHub {
           if (!active || inFlight || !params.uid || !this.apiListFallback) return "ok";
           if (params.scope === "platform") return "ok";
           const apiCollection = overrideCollection || params.collectionName;
+          const trackPaginationWindow =
+            apiCollection === LEAD_SUMMARY_COLLECTION || apiCollection === "leads";
           inFlight = true;
           lastFallbackPullAt = Date.now();
           try {
             const items = await this.apiListFallback<T>(apiCollection, {
               propertyId: params.propertyId,
               onlyMine: params.onlyMine,
-              limit: params.limit,
+              limit: trackPaginationWindow ? params.limit + 1 : params.limit,
             });
             if (!active) return "ok";
+            if (
+              apiCollection === LEAD_SUMMARY_COLLECTION &&
+              !overrideCollection &&
+              params.tenantId
+            ) {
+              void triggerBestEffortSummaryBackfill(params.tenantId).then((syncResult) => {
+                if (
+                  active &&
+                  syncResult?.ok &&
+                  (syncResult.written > 0 || syncResult.orphansRemoved > 0)
+                ) {
+                  void pullViaApi(LEAD_SUMMARY_COLLECTION);
+                }
+              });
+            }
+            if (
+              apiCollection === LEAD_SUMMARY_COLLECTION &&
+              items.length === 0 &&
+              !overrideCollection
+            ) {
+              inFlight = false;
+              return pullViaApi("leads");
+            }
+            const hasMore = trackPaginationWindow && items.length > params.limit;
+            const pageItems = hasMore ? items.slice(0, params.limit) : items;
             const adapted =
               apiCollection === LEAD_SUMMARY_COLLECTION
-                ? (items.map((item: any) => summaryToLeadRecord(item)) as unknown as T[])
-                : items;
-            handlers.onData(adapted, { fromCache: false, source: "api" });
+                ? (pageItems.map((item: any) => summaryToLeadRecord(item)) as unknown as T[])
+                : pageItems;
+            handlers.onData(adapted, {
+              fromCache: false,
+              source: "api",
+              hasMore,
+              tailCursor: hasMore ? params.limit : null,
+              usedCanonicalFallback:
+                params.collectionName === LEAD_SUMMARY_COLLECTION &&
+                apiCollection !== LEAD_SUMMARY_COLLECTION,
+            });
             return "ok";
           } catch (err: any) {
             if (!active) return "error";
@@ -466,10 +582,12 @@ export class ClientDataHub {
               : params.collectionName;
           const attachPlatformListener = (targetCol: string, allowCanonicalFallback: boolean) => {
             try {
+              let emptySummaryProbed = false;
               const q = query(
                 collection(db, targetCol),
                 orderBy("createdAt", "desc"),
-                firestoreLimit(params.limit)
+                orderBy(documentId(), "desc"),
+                firestoreLimit(params.limit + 1)
               );
               usingLiveSnapshot = true;
               unsubSnapshot = onSnapshot(
@@ -483,7 +601,35 @@ export class ClientDataHub {
                         : Math.max(1, snapshot.size);
                     recordClientFirestoreOps({ reads: billed });
                   }
-                  const items = snapshot.docs.map((d) => {
+                  if (
+                    targetCol === SHARED_LEADS_SUMMARY_COLLECTION &&
+                    allowCanonicalFallback &&
+                    !snapshot.metadata?.fromCache &&
+                    snapshot.empty &&
+                    !emptySummaryProbed
+                  ) {
+                    emptySummaryProbed = true;
+                    void getDocs(
+                      query(collection(db, "platform_shared_leads"), firestoreLimit(1))
+                    )
+                      .then((probeSnap) => {
+                        if (!active) return;
+                        if (!probeSnap.metadata?.fromCache) {
+                          recordClientFirestoreOps({ reads: 1 });
+                        }
+                        if (!probeSnap.empty) {
+                          unavailableSummaryCollections.add(summaryMemoKey);
+                          detachSnapshot();
+                          attachPlatformListener("platform_shared_leads", false);
+                        }
+                      })
+                      .catch(() => {});
+                  }
+                  const hasMore = snapshot.docs.length > params.limit;
+                  const pageDocs = hasMore ? snapshot.docs.slice(0, params.limit) : snapshot.docs;
+                  const tailCursor =
+                    hasMore && pageDocs.length > 0 ? pageDocs[pageDocs.length - 1] : null;
+                  const items = pageDocs.map((d) => {
                     const raw = d.data() as Record<string, any>;
                     const base = {
                       ...raw,
@@ -500,6 +646,11 @@ export class ClientDataHub {
                   handlers.onData(items, {
                     fromCache: Boolean(snapshot.metadata?.fromCache),
                     source: "firestore",
+                    tailCursor,
+                    hasMore,
+                    usedCanonicalFallback:
+                      params.collectionName === SHARED_LEADS_SUMMARY_COLLECTION &&
+                      targetCol !== SHARED_LEADS_SUMMARY_COLLECTION,
                   });
                 },
                 (err) => {
@@ -552,6 +703,7 @@ export class ClientDataHub {
         if (canUseDirectSnapshot && params.tenantId) {
           const attachTenantListener = (targetCol: string, allowCanonicalFallback: boolean) => {
             try {
+              let emptySummaryProbed = false;
               const colRef = collection(db, "tenants", params.tenantId!, targetCol);
               const constraints: QueryConstraint[] = [];
               if (params.propertyId) {
@@ -559,7 +711,19 @@ export class ClientDataHub {
               } else if (targetCol === "notifications" && params.onlyMine) {
                 constraints.push(where("userId", "==", params.uid));
               }
-              constraints.push(firestoreLimit(params.limit));
+              const supportsDeterministicOrder =
+                targetCol === LEAD_SUMMARY_COLLECTION && !params.propertyId;
+              if (supportsDeterministicOrder) {
+                constraints.push(orderBy("updatedAt", "desc"));
+                constraints.push(orderBy(documentId(), "desc"));
+              } else if (targetCol === "leads" && !params.propertyId) {
+                constraints.push(orderBy(documentId(), "desc"));
+              }
+              const trackPaginationWindow =
+                targetCol === LEAD_SUMMARY_COLLECTION || targetCol === "leads";
+              constraints.push(
+                firestoreLimit(trackPaginationWindow ? params.limit + 1 : params.limit)
+              );
 
               const q = query(colRef, ...constraints);
               usingLiveSnapshot = true;
@@ -571,6 +735,8 @@ export class ClientDataHub {
               let latestPrimaryDocs: Array<Record<string, any>> = [];
               let hasPrimarySnapshot = false;
               let lastFromCache = false;
+              let latestTailCursor: unknown | null = null;
+              let latestHasMore = false;
 
               const emitMerged = () => {
                 if (!active || !hasPrimarySnapshot) return;
@@ -598,6 +764,11 @@ export class ClientDataHub {
                 handlers.onData(sorted, {
                   fromCache: lastFromCache,
                   source: "firestore",
+                  tailCursor: latestTailCursor,
+                  hasMore: latestHasMore,
+                  usedCanonicalFallback:
+                    params.collectionName === LEAD_SUMMARY_COLLECTION &&
+                    targetCol !== LEAD_SUMMARY_COLLECTION,
                 });
               };
 
@@ -636,7 +807,56 @@ export class ClientDataHub {
                         : Math.max(1, snapshot.size);
                     recordClientFirestoreOps({ reads: billed });
                   }
-                  latestPrimaryDocs = snapshot.docs.map((docSnap) => ({
+                  if (
+                    targetCol === LEAD_SUMMARY_COLLECTION &&
+                    allowCanonicalFallback &&
+                    !snapshot.metadata?.fromCache &&
+                    !emptySummaryProbed
+                  ) {
+                    emptySummaryProbed = true;
+                    // Run one-time-per-session idempotent parity sync even when leads_summary
+                    // is partially populated (not only when completely empty), so historical
+                    // and previously unsynced leads/cereri/properties appear live via onSnapshot.
+                    const syncPromise = triggerBestEffortSummaryBackfill(params.tenantId!);
+                    if (snapshot.empty) {
+                      void syncPromise.then((syncResult) => {
+                        if (!active) return;
+                        // If sync populated summaries, live onSnapshot will receive them immediately.
+                        if (syncResult?.ok && syncResult.written > 0) {
+                          return;
+                        }
+                        // Only fall back to canonical leads if summary sync could not populate them
+                        // and canonical leads actually exist.
+                        void getDocs(
+                          query(
+                            collection(db, "tenants", params.tenantId!, "leads"),
+                            firestoreLimit(1)
+                          )
+                        )
+                          .then((probeSnap) => {
+                            if (!active) return;
+                            if (!probeSnap.metadata?.fromCache) {
+                              recordClientFirestoreOps({ reads: 1 });
+                            }
+                            if (!probeSnap.empty) {
+                              unavailableSummaryCollections.add(tenantSummaryMemoKey);
+                              detachSnapshot();
+                              attachTenantListener("leads", false);
+                            }
+                          })
+                          .catch(() => {});
+                      });
+                    }
+                  }
+                  const hasMore =
+                    trackPaginationWindow && snapshot.docs.length > params.limit;
+                  const pageDocs = hasMore
+                    ? snapshot.docs.slice(0, params.limit)
+                    : snapshot.docs;
+                  latestHasMore = hasMore;
+                  latestTailCursor =
+                    hasMore && pageDocs.length > 0 ? pageDocs[pageDocs.length - 1] : null;
+                  latestPrimaryDocs = pageDocs.map((docSnap) => ({
                     id: docSnap.id,
                     ...docSnap.data(),
                   }));
@@ -736,69 +956,158 @@ export class ClientDataHub {
           (Boolean(params.tenantId) && !params.isPreviewMode && params.collectionName !== "staff");
 
         if (canUseDirectFirestore) {
-          const colRef =
-            params.scope === "platform"
-              ? collection(db, params.collectionName)
-              : collection(db, "tenants", params.tenantId!, params.collectionName);
+          const executeDirectPage = async (
+            targetCol: string,
+            useOrderByField: boolean
+          ): Promise<DataHubPageResult<T>> => {
+            const colRef =
+              params.scope === "platform"
+                ? collection(db, targetCol)
+                : collection(db, "tenants", params.tenantId!, targetCol);
 
-          const constraints: QueryConstraint[] = [];
-          if (params.propertyId) {
-            constraints.push(where("propertyId", "==", params.propertyId));
-          } else if (params.collectionName === "notifications" && params.onlyMine) {
-            constraints.push(where("userId", "==", params.uid));
-          }
-          if (params.orderByField) {
-            constraints.push(orderBy(params.orderByField, params.orderDirection || "desc"));
-          }
-          if (params.cursor) {
-            constraints.push(startAfter(params.cursor as QueryDocumentSnapshot<DocumentData>));
-          }
-          constraints.push(firestoreLimit(safePageSize + 1));
+            const dir = params.orderDirection || "desc";
+            const constraints: QueryConstraint[] = [];
+            const hasEqualityWhere = Boolean(
+              params.propertyId || (targetCol === "notifications" && params.onlyMine)
+            );
+            if (params.propertyId) {
+              constraints.push(where("propertyId", "==", params.propertyId));
+            } else if (targetCol === "notifications" && params.onlyMine) {
+              constraints.push(where("userId", "==", params.uid));
+            }
+            // Firestore Enterprise deterministic pagination: always include documentId() tie-breaker
+            if (useOrderByField && params.orderByField && !hasEqualityWhere) {
+              constraints.push(orderBy(params.orderByField, dir));
+              constraints.push(orderBy(documentId(), dir));
+            } else if (!hasEqualityWhere) {
+              constraints.push(orderBy(documentId(), dir));
+            }
+            if (params.cursor) {
+              constraints.push(startAfter(params.cursor as QueryDocumentSnapshot<DocumentData>));
+            }
+            constraints.push(firestoreLimit(safePageSize + 1));
 
-          const snap = await getDocs(query(colRef, ...constraints));
-          if (!snap.metadata?.fromCache) {
-            recordClientFirestoreOps({ reads: Math.max(1, snap.size) });
-          }
-          const hasMore = snap.docs.length > safePageSize;
-          const pageDocs = hasMore ? snap.docs.slice(0, safePageSize) : snap.docs;
-          const items = pageDocs.map((docSnap) => {
-            const raw = { id: docSnap.id, ...docSnap.data() };
-            if (
-              params.collectionName === LEAD_SUMMARY_COLLECTION ||
-              params.collectionName === SHARED_LEADS_SUMMARY_COLLECTION
-            ) {
-              const base =
+            const snap = await getDocs(query(colRef, ...constraints));
+            if (!snap.metadata?.fromCache) {
+              recordClientFirestoreOps({ reads: Math.max(1, snap.size) });
+            }
+            const hasMore = snap.docs.length > safePageSize;
+            const pageDocs = hasMore ? snap.docs.slice(0, safePageSize) : snap.docs;
+            const items = pageDocs.map((docSnap) => {
+              const raw = { id: docSnap.id, ...docSnap.data() };
+              if (
+                targetCol === LEAD_SUMMARY_COLLECTION ||
+                targetCol === SHARED_LEADS_SUMMARY_COLLECTION
+              ) {
+                const base =
+                  params.scope === "platform"
+                    ? { ...raw, isSharedLead: true, status: (raw as any).status || "Noi" }
+                    : raw;
+                return hydrate(summaryToLeadRecord(base as any)) as T;
+              }
+              const norm =
                 params.scope === "platform"
                   ? { ...raw, isSharedLead: true, status: (raw as any).status || "Noi" }
-                  : raw;
-              return hydrate(summaryToLeadRecord(base as any)) as T;
-            }
-            const norm =
-              params.scope === "platform"
-                ? { ...raw, isSharedLead: true, status: (raw as any).status || "Noi" }
-                : normalizeCrmDocument(raw, params.collectionName);
-            return hydrate(norm) as T;
-          });
-          const nextCursor = hasMore && pageDocs.length > 0 ? pageDocs[pageDocs.length - 1] : null;
-          return {
-            items,
-            nextCursor,
-            hasMore,
-            fromCache: Boolean(snap.metadata?.fromCache),
+                  : normalizeCrmDocument(raw, targetCol);
+              return hydrate(norm) as T;
+            });
+            const nextCursor =
+              hasMore && pageDocs.length > 0 ? pageDocs[pageDocs.length - 1] : null;
+            return {
+              items,
+              nextCursor,
+              hasMore,
+              fromCache: Boolean(snap.metadata?.fromCache),
+            };
           };
+
+          const memoKey =
+            params.scope === "platform"
+              ? `platform::${params.collectionName}`
+              : `${params.tenantId || "none"}::${params.collectionName}`;
+          const isSummaryTarget =
+            params.collectionName === LEAD_SUMMARY_COLLECTION ||
+            params.collectionName === SHARED_LEADS_SUMMARY_COLLECTION;
+          const canonicalCol =
+            params.collectionName === SHARED_LEADS_SUMMARY_COLLECTION
+              ? "platform_shared_leads"
+              : "leads";
+          const effectiveCol =
+            isSummaryTarget && unavailableSummaryCollections.has(memoKey)
+              ? canonicalCol
+              : params.collectionName;
+
+          try {
+            const useOrderBy = effectiveCol !== "leads" && Boolean(params.orderByField);
+            const result = await executeDirectPage(effectiveCol, useOrderBy);
+            if (
+              effectiveCol === LEAD_SUMMARY_COLLECTION &&
+              !params.cursor &&
+              !result.fromCache &&
+              result.items.length === 0
+            ) {
+              const probe = await getDocs(
+                query(collection(db, "tenants", params.tenantId!, "leads"), firestoreLimit(1))
+              );
+              if (!probe.metadata?.fromCache) {
+                recordClientFirestoreOps({ reads: 1 });
+              }
+              if (!probe.empty) {
+                unavailableSummaryCollections.add(memoKey);
+                triggerBestEffortSummaryBackfill(params.tenantId!);
+                return await executeDirectPage("leads", false);
+              }
+            }
+            return result;
+          } catch (err) {
+            if (!isQuotaExhaustedError(err) && isSummaryTarget && effectiveCol !== canonicalCol) {
+              unavailableSummaryCollections.add(memoKey);
+              return await executeDirectPage(canonicalCol, false);
+            }
+            if (!isQuotaExhaustedError(err) && params.orderByField && !params.cursor) {
+              // Retry once without custom field orderBy if a composite index is missing
+              return await executeDirectPage(effectiveCol, false);
+            }
+            throw err;
+          }
         }
 
         if (this.apiListFallback) {
           const offset = typeof params.cursor === "number" && params.cursor >= 0 ? params.cursor : 0;
-          const all = await this.apiListFallback<T>(params.collectionName, {
-            propertyId: params.propertyId,
-            onlyMine: params.onlyMine,
-            limit: offset + safePageSize + 1,
-          });
+          let targetApiCol = params.collectionName;
+          let all: T[] = [];
+          try {
+            all = await this.apiListFallback<T>(targetApiCol, {
+              propertyId: params.propertyId,
+              onlyMine: params.onlyMine,
+              limit: offset + safePageSize + 1,
+            });
+            if (targetApiCol === LEAD_SUMMARY_COLLECTION && all.length === 0) {
+              targetApiCol = "leads";
+              all = await this.apiListFallback<T>("leads", {
+                propertyId: params.propertyId,
+                onlyMine: params.onlyMine,
+                limit: offset + safePageSize + 1,
+              });
+            }
+          } catch {
+            if (targetApiCol === LEAD_SUMMARY_COLLECTION) {
+              targetApiCol = "leads";
+              all = await this.apiListFallback<T>("leads", {
+                propertyId: params.propertyId,
+                onlyMine: params.onlyMine,
+                limit: offset + safePageSize + 1,
+              });
+            }
+          }
           const sliced = all.slice(offset, offset + safePageSize);
+          const adapted =
+            targetApiCol === LEAD_SUMMARY_COLLECTION
+              ? (sliced.map((item: any) => summaryToLeadRecord(item)) as unknown as T[])
+              : sliced;
           const hasMore = all.length > offset + safePageSize;
           return {
-            items: sliced,
+            items: adapted,
             nextCursor: hasMore ? offset + safePageSize : null,
             hasMore,
             fromCache: false,
@@ -857,6 +1166,8 @@ export class ClientDataHub {
     this.contextEpoch += 1;
     this.lastError = null;
     this.detailCache.clear();
+    this.searchCache.clear();
+    this.inFlightSearches.clear();
 
     // Re-key and re-attach any currently mounted subscribers under the new context epoch
     const existingSlices = Array.from(this.slices.values());
@@ -900,6 +1211,12 @@ export class ClientDataHub {
           source: "pending",
           lastUpdatedAt: null,
           lastError: null,
+          tailCursor: null,
+          hasMore: false,
+          isSlimProjection: resolveEffectiveReadCollection(
+            oldSlice.scope,
+            oldSlice.collectionName
+          ).isSlimProjection,
           unsubscribeTransport: null,
           teardownTimer: null,
         };
@@ -923,6 +1240,8 @@ export class ClientDataHub {
   public purgeAllCaches(): void {
     this.contextEpoch += 1;
     this.detailCache.clear();
+    this.searchCache.clear();
+    this.inFlightSearches.clear();
     this.lastError = null;
     clearAllRecentSearches();
 
@@ -982,6 +1301,9 @@ export class ClientDataHub {
         source: "pending",
         lastUpdatedAt: null,
         lastError: null,
+        tailCursor: null,
+        hasMore: false,
+        isSlimProjection: resolveEffectiveReadCollection(scope, collectionName).isSlimProjection,
         unsubscribeTransport: null,
         teardownTimer: null,
       };
@@ -996,12 +1318,18 @@ export class ClientDataHub {
       id: subId,
       callback,
       transform: options?.transform,
+      onPageMeta: options?.onPageMeta,
     };
     slice.subscribers.set(subId, subEntry);
 
     // Warm delivery from shared slice cache immediately (0 extra Firestore reads)
     if (slice.hasInitialData) {
-      this.deliverToSubscriber(subEntry, slice.items);
+      this.deliverToSubscriber(subEntry, slice.items, {
+        tailCursor: slice.tailCursor,
+        hasMore: slice.hasMore,
+        fromCache: slice.fromCache,
+        isSlimProjection: slice.isSlimProjection,
+      });
     }
 
     if (!slice.unsubscribeTransport && this.context.uid) {
@@ -1084,6 +1412,9 @@ export class ClientDataHub {
     }
 
     const { targetCollection } = resolveEffectiveReadCollection("tenant", collectionName);
+    if (collectionName === "leads" || collectionName === LEAD_SUMMARY_COLLECTION || targetCollection === LEAD_SUMMARY_COLLECTION) {
+      this.searchCache.clear();
+    }
     const candidateSet = new Set(idCandidates);
 
     for (const slice of this.slices.values()) {
@@ -1192,6 +1523,165 @@ export class ClientDataHub {
     if (removed) {
       this.emitSyncState();
     }
+  }
+
+  /**
+   * On-demand, bounded, indexed search across `/tenants/{tenantId}/leads_summary`.
+   * - Never attaches a live listener; executes a one-time `getDocs` capped at `limit` (default 20).
+   * - Uses Firestore's built-in single-field indexes (`searchTokens` array-contains + optional
+   *   `propertyId` / `ownerPhone` range prefix) so zero composite indexes are required.
+   * - Deduplicates concurrent callers (e.g. Header dropdown + Home grid) and caches results for 30s.
+   */
+  public async searchTenantLeads<T = Record<string, any>>(
+    rawQuery: string,
+    options?: {
+      limit?: number;
+      apiSearchFallback?: (queryText: string, limit: number) => Promise<T[]>;
+    }
+  ): Promise<T[]> {
+    const trimmed = String(rawQuery || "").trim();
+    if (trimmed.length < 2 || !this.context.uid) {
+      return [];
+    }
+
+    const parsed = extractQuerySearchTokens(trimmed);
+    if (!parsed.normalizedQuery) {
+      return [];
+    }
+
+    const safeLimit = Math.min(40, Math.max(1, options?.limit ?? 20));
+    const epochAtStart = this.contextEpoch;
+    const tenantId = this.context.tenantId;
+    const modePart = this.context.isPreviewMode ? "preview" : "live";
+    const cacheKey = `${tenantId || "none"}::${modePart}::${parsed.normalizedQuery}::${safeLimit}`;
+
+    // 1. Return warm 30s cache hit (0 Firestore reads)
+    const SEARCH_CACHE_TTL_MS = 30_000;
+    const cached = this.searchCache.get(cacheKey);
+    if (cached && cached.epoch === epochAtStart && Date.now() - cached.cachedAt < SEARCH_CACHE_TTL_MS) {
+      return cached.items as T[];
+    }
+
+    // 2. Coalesce simultaneous calls from Header + Home for the exact same query
+    const existingInFlight = this.inFlightSearches.get(cacheKey);
+    if (existingInFlight) {
+      return existingInFlight as Promise<T[]>;
+    }
+
+    const hydrate = (rec: any) => (this.hydrateRecord ? this.hydrateRecord(rec) : rec);
+
+    const runSearch = async (): Promise<T[]> => {
+      const canUseDirectFirestore =
+        Boolean(tenantId) &&
+        !this.context.isPreviewMode &&
+        !unavailableSummaryCollections.has(`${tenantId}::${LEAD_SUMMARY_COLLECTION}`);
+
+      if (canUseDirectFirestore && tenantId) {
+        try {
+          const summaryColRef = collection(db, "tenants", tenantId, LEAD_SUMMARY_COLLECTION);
+          const queriesToRun: Array<ReturnType<typeof query>> = [];
+
+          if (parsed.bestToken) {
+            queriesToRun.push(
+              query(
+                summaryColRef,
+                where("searchTokens", "array-contains", parsed.bestToken),
+                firestoreLimit(safeLimit)
+              )
+            );
+          }
+
+          if (parsed.idPrefix) {
+            queriesToRun.push(
+              query(
+                summaryColRef,
+                where("propertyId", ">=", parsed.idPrefix),
+                where("propertyId", "<=", `${parsed.idPrefix}\uf8ff`),
+                firestoreLimit(Math.min(10, safeLimit))
+              )
+            );
+          }
+
+          if (parsed.phoneDigits) {
+            queriesToRun.push(
+              query(
+                summaryColRef,
+                where("ownerPhone", ">=", parsed.phoneDigits),
+                where("ownerPhone", "<=", `${parsed.phoneDigits}\uf8ff`),
+                firestoreLimit(Math.min(10, safeLimit))
+              )
+            );
+          }
+
+          if (queriesToRun.length > 0) {
+            const settled = await Promise.allSettled(queriesToRun.map((q) => getDocs(q)));
+            const byId = new Map<string, any>();
+            let totalReads = 0;
+
+            for (const outcome of settled) {
+              if (outcome.status !== "fulfilled") continue;
+              const snap = outcome.value;
+              if (!snap.metadata?.fromCache) {
+                totalReads += Math.max(1, snap.size);
+              }
+              for (const docSnap of snap.docs) {
+                if (byId.has(docSnap.id)) continue;
+                const raw = { id: docSnap.id, ...(docSnap.data() as Record<string, any>) };
+                const adapted = hydrate(summaryToLeadRecord(raw as any));
+                byId.set(docSnap.id, adapted);
+              }
+            }
+
+            if (totalReads > 0) {
+              recordClientFirestoreOps({ reads: totalReads });
+            }
+
+            const matched = Array.from(byId.values())
+              .filter((rec) => matchesLeadSearchQuery(rec, trimmed))
+              .slice(0, safeLimit) as T[];
+
+            return matched;
+          }
+        } catch (err) {
+          console.warn("[ClientDataHub] Direct indexed lead search failed, trying fallback:", err);
+        }
+      }
+
+      if (options?.apiSearchFallback) {
+        try {
+          const fallbackItems = await options.apiSearchFallback(trimmed, safeLimit);
+          return fallbackItems
+            .filter((rec) => matchesLeadSearchQuery(rec as any, trimmed))
+            .slice(0, safeLimit);
+        } catch (err) {
+          console.warn("[ClientDataHub] API lead search fallback failed:", err);
+        }
+      }
+
+      return [];
+    };
+
+    const promise = runSearch()
+      .then((items) => {
+        if (this.contextEpoch === epochAtStart) {
+          if (this.searchCache.size >= 40) {
+            const oldestKey = this.searchCache.keys().next().value;
+            if (oldestKey !== undefined) this.searchCache.delete(oldestKey);
+          }
+          this.searchCache.set(cacheKey, {
+            items,
+            cachedAt: Date.now(),
+            epoch: epochAtStart,
+          });
+        }
+        return items;
+      })
+      .finally(() => {
+        this.inFlightSearches.delete(cacheKey);
+      });
+
+    this.inFlightSearches.set(cacheKey, promise);
+    return promise;
   }
 
   public async fetchCollectionPage<T = Record<string, any>>(
@@ -1344,7 +1834,8 @@ export class ClientDataHub {
           if (this.contextEpoch !== attachedEpoch) return;
           if (this.slices.get(slice.key) !== slice) return;
 
-          const adaptedItems = resolved.isSlimProjection
+          const isActuallySlim = resolved.isSlimProjection && !meta.usedCanonicalFallback;
+          const adaptedItems = isActuallySlim
             ? items.map((item) => summaryToLeadRecord(item as any))
             : items;
 
@@ -1352,12 +1843,21 @@ export class ClientDataHub {
           slice.hasInitialData = true;
           slice.fromCache = meta.fromCache;
           slice.source = meta.source;
+          slice.tailCursor = meta.tailCursor ?? null;
+          slice.hasMore = Boolean(meta.hasMore);
+          slice.isSlimProjection = isActuallySlim;
           slice.lastError = null;
           slice.lastUpdatedAt = Date.now();
           this.lastSyncedAt = slice.lastUpdatedAt;
 
+          const pageMeta: DataHubSlicePageMeta = {
+            tailCursor: slice.tailCursor,
+            hasMore: slice.hasMore,
+            fromCache: slice.fromCache,
+            isSlimProjection: slice.isSlimProjection,
+          };
           for (const sub of slice.subscribers.values()) {
-            this.deliverToSubscriber(sub, adaptedItems);
+            this.deliverToSubscriber(sub, adaptedItems, pageMeta);
           }
           this.emitSyncState();
         },
@@ -1419,10 +1919,17 @@ export class ClientDataHub {
     }
   }
 
-  private deliverToSubscriber<T>(sub: SubscriberEntry<T>, items: T[]): void {
+  private deliverToSubscriber<T>(
+    sub: SubscriberEntry<T>,
+    items: T[],
+    pageMeta?: DataHubSlicePageMeta
+  ): void {
     try {
       const payload = sub.transform ? sub.transform(items) : items;
       sub.callback(payload);
+      if (sub.onPageMeta && pageMeta) {
+        sub.onPageMeta(pageMeta);
+      }
     } catch (err) {
       console.warn("[ClientDataHub] Subscriber callback error:", err);
     }

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { Header } from "../components/Header";
 import { Sidebar } from "../components/Sidebar";
 import { viewingsService, Viewing } from "../services/viewingsService";
@@ -21,19 +21,21 @@ import { motion } from "motion/react";
 import { useNavigate } from "react-router-dom";
 import { ViewingDetailsModal } from "../components/ViewingDetailsModal";
 import { NotificationsModal } from "../components/NotificationsModal";
+import { CalendarAgentDropdown } from "../components/CalendarAgentDropdown";
 import { notificationsService, Notification as CrmNotification } from "../services/notificationsService";
-import { leadsService, Lead } from "../services/leadsService";
-import { contactsService, Contact } from "../services/contactsService";
 import { staffService, StaffMember } from "../services/staffService";
 import { auth } from "../lib/firebase";
 import { onAuthStateChanged } from "firebase/auth";
+import { useTenantContext } from "../core/tenancy/ctx_tenant";
+import { resolveSyncedCurrentUserProfile } from "../utils/userProfileSync";
+import { normalizeRoText } from "../utils/olxFilterUtils";
 
 export const Calendar: React.FC = () => {
+  const { tenant, membership, tenantContext } = useTenantContext();
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [viewings, setViewings] = useState<Viewing[]>([]);
-  const [leads, setLeads] = useState<Lead[]>([]);
-  const [contacts, setContacts] = useState<Contact[]>([]);
   const [personal, setPersonal] = useState<StaffMember[]>([]);
+  const [selectedAgentKey, setSelectedAgentKey] = useState<string>("");
   const [selectedViewing, setSelectedViewing] = useState<Viewing | null>(null);
   const [isViewingDetailsOpen, setIsViewingDetailsOpen] = useState(false);
   const [notifications, setNotifications] = useState<CrmNotification[]>([]);
@@ -54,44 +56,138 @@ export const Calendar: React.FC = () => {
     return () => unsubAuth();
   }, [navigate]);
 
+  const currentUserProfile = useMemo(
+    () =>
+      resolveSyncedCurrentUserProfile({
+        user,
+        tenantContext,
+        membership,
+        tenant,
+      }),
+    [user, tenantContext, membership, tenant]
+  );
+
+  const selectableAgents = useMemo(() => {
+    const byNorm = new Map<string, { key: string; name: string; staffId?: string; userId?: string }>();
+    for (const member of personal) {
+      const displayName = (member.name || `${member.firstName || ""} ${member.lastName || ""}`).trim();
+      if (!displayName) continue;
+      const norm = normalizeRoText(displayName);
+      if (!byNorm.has(norm)) {
+        byNorm.set(norm, {
+          key: displayName,
+          name: displayName,
+          staffId: member.staffId || member.id,
+          userId: member.userId,
+        });
+      }
+    }
+    const selfName = (currentUserProfile.fullName || "").trim();
+    if (selfName && !byNorm.has(normalizeRoText(selfName))) {
+      byNorm.set(normalizeRoText(selfName), {
+        key: selfName,
+        name: selfName,
+        userId: currentUserProfile.uid || user?.uid,
+      });
+    }
+    return Array.from(byNorm.values()).sort((a, b) => a.name.localeCompare(b.name, "ro"));
+  }, [personal, currentUserProfile.fullName, currentUserProfile.uid, user?.uid]);
+
+  const defaultAgentKey = useMemo(() => {
+    const uid = currentUserProfile.uid || user?.uid || "";
+    const email = (currentUserProfile.email || user?.email || "").trim().toLowerCase();
+    const selfNameNorm = normalizeRoText(currentUserProfile.fullName || "");
+    const matched = personal.find(
+      (m) =>
+        (uid && m.userId && m.userId === uid) ||
+        (email && m.email && m.email.trim().toLowerCase() === email) ||
+        (selfNameNorm && normalizeRoText(m.name || "") === selfNameNorm)
+    );
+    if (matched?.name?.trim()) return matched.name.trim();
+    if (currentUserProfile.fullName?.trim()) return currentUserProfile.fullName.trim();
+    return selectableAgents[0]?.key || "all";
+  }, [currentUserProfile, user, personal, selectableAgents]);
+
+  const activeAgentKey = selectedAgentKey || defaultAgentKey;
+
+  const visibleMonthRange = useMemo(() => {
+    const monthStart = startOfMonth(currentMonth);
+    const monthEnd = endOfMonth(monthStart);
+    return {
+      start: format(startOfWeek(monthStart, { weekStartsOn: 1 }), "yyyy-MM-dd"),
+      end: format(endOfWeek(monthEnd, { weekStartsOn: 1 }), "yyyy-MM-dd"),
+    };
+  }, [currentMonth]);
+
+  // Bounded lightweight subscriptions (staff + recent notifications only; zero leads/contacts scans)
   useEffect(() => {
     if (!user) {
-      setViewings([]);
-      setLeads([]);
-      setContacts([]);
       setPersonal([]);
+      setNotifications([]);
       return;
     }
 
-    const unsubViewings = viewingsService.subscribeToAllViewings((v) => {
-      setViewings(v);
-    });
-    const unsubLeads = leadsService.subscribeToLeads((l) => {
-      setLeads(l);
-    });
-    const unsubContacts = contactsService.subscribeToContacts((c) => {
-      setContacts(c);
-    });
-    const unsubPersonal = staffService.subscribeToStaff((p) => {
-      setPersonal(p);
-    });
+    const unsubPersonal = staffService.subscribeToStaff(
+      (p) => setPersonal(p),
+      { limit: 50 }
+    );
     const unsubNotifications = notificationsService.getNotifications((n) => {
       setNotifications(n);
     });
     return () => {
-      unsubViewings();
-      unsubLeads();
-      unsubContacts();
       unsubPersonal();
       unsubNotifications();
     };
-  }, [user]);
+  }, [user, tenant?.id]);
+
+  // Fetch ONLY viewings inside the visible month range
+  useEffect(() => {
+    if (!user) {
+      setViewings([]);
+      return;
+    }
+    let active = true;
+    const loadMonthViewings = async () => {
+      const items = await viewingsService.fetchViewingsInDateRange(
+        visibleMonthRange.start,
+        visibleMonthRange.end,
+        { limit: 120 }
+      );
+      if (active) setViewings(items);
+    };
+    void loadMonthViewings();
+    return () => {
+      active = false;
+    };
+  }, [user, tenant?.id, visibleMonthRange.start, visibleMonthRange.end]);
+
+  const scopedViewings = useMemo(() => {
+    if (!activeAgentKey || activeAgentKey === "all") return viewings;
+    const agentRecord = selectableAgents.find((a) => a.key === activeAgentKey);
+    const activeNorm = normalizeRoText(activeAgentKey);
+    return viewings.filter((v) => {
+      const eventAgentNameNorm = normalizeRoText(v.agentName || "");
+      const eventAgentId = (v.agentId || "").trim();
+      const matchesId = Boolean(
+        agentRecord &&
+          eventAgentId &&
+          (eventAgentId === agentRecord.staffId || eventAgentId === agentRecord.userId)
+      );
+      const matchesName = Boolean(
+        eventAgentNameNorm &&
+          (eventAgentNameNorm === activeNorm ||
+            eventAgentNameNorm.includes(activeNorm) ||
+            activeNorm.includes(eventAgentNameNorm))
+      );
+      return matchesId || matchesName;
+    });
+  }, [viewings, activeAgentKey, selectableAgents]);
 
   useEffect(() => {
     if (todayRef.current) {
       todayRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
-  }, [viewings, currentMonth]);
+  }, [scopedViewings, currentMonth]);
 
   const renderHeader = () => {
     return (
@@ -100,22 +196,30 @@ export const Calendar: React.FC = () => {
           <h1 className="font-title text-[20px] md:text-[28px] font-semibold text-gray-900 tracking-tight leading-none mb-1">Calendar Activități</h1>
           <p className="text-[12px] md:text-[13px] text-gray-400 font-normal italic">Gestionează vizionările și activitățile tale cu clienții</p>
         </div>
-        <div className="flex items-center gap-2 md:gap-4 bg-gray-50 p-1 md:p-2 rounded-[16px] border border-gray-100">
-          <button 
-            onClick={() => setCurrentMonth(subMonths(currentMonth, 1))}
-            className="w-8 h-8 md:w-10 md:h-10 flex items-center justify-center rounded-xl bg-white text-gray-600 hover:bg-gray-100 transition-colors shadow-sm"
-          >
-            <ChevronLeft size={20} className="w-4 h-4 md:w-5 md:h-5" />
-          </button>
-          <span className="text-[13px] md:text-[15px] font-semibold text-gray-900 px-2 md:px-4 min-w-[120px] md:min-w-[150px] text-center capitalize">
-            {format(currentMonth, "MMMM yyyy", { locale: ro })}
-          </span>
-          <button 
-            onClick={() => setCurrentMonth(addMonths(currentMonth, 1))}
-            className="w-8 h-8 md:w-10 md:h-10 flex items-center justify-center rounded-xl bg-white text-gray-600 hover:bg-gray-100 transition-colors shadow-sm"
-          >
-            <ChevronRight size={20} className="w-4 h-4 md:w-5 md:h-5" />
-          </button>
+        <div className="flex items-center gap-3 flex-wrap justify-center">
+          <CalendarAgentDropdown
+            agents={selectableAgents}
+            value={activeAgentKey}
+            onChange={setSelectedAgentKey}
+            size="md"
+          />
+          <div className="flex items-center gap-2 md:gap-4 bg-gray-50 p-1 md:p-2 rounded-[16px] border border-gray-100">
+            <button 
+              onClick={() => setCurrentMonth(subMonths(currentMonth, 1))}
+              className="w-8 h-8 md:w-10 md:h-10 flex items-center justify-center rounded-xl bg-white text-gray-600 hover:bg-gray-100 transition-colors shadow-sm"
+            >
+              <ChevronLeft size={20} className="w-4 h-4 md:w-5 md:h-5" />
+            </button>
+            <span className="text-[13px] md:text-[15px] font-semibold text-gray-900 px-2 md:px-4 min-w-[120px] md:min-w-[150px] text-center capitalize">
+              {format(currentMonth, "MMMM yyyy", { locale: ro })}
+            </span>
+            <button 
+              onClick={() => setCurrentMonth(addMonths(currentMonth, 1))}
+              className="w-8 h-8 md:w-10 md:h-10 flex items-center justify-center rounded-xl bg-white text-gray-600 hover:bg-gray-100 transition-colors shadow-sm"
+            >
+              <ChevronRight size={20} className="w-4 h-4 md:w-5 md:h-5" />
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -148,7 +252,13 @@ export const Calendar: React.FC = () => {
     return (
       <div className="flex flex-col md:grid md:grid-cols-7 border-l md:border-t border-gray-100">
         {calendarDays.map((day) => {
-          const dayViewings = viewings.filter(v => isSameDay(parseISO(v.date), day));
+          const dayViewings = scopedViewings.filter((v) => {
+            try {
+              return isSameDay(parseISO(v.date), day);
+            } catch {
+              return false;
+            }
+          });
           const isCurrentMonth = isSameMonth(day, monthStart);
           const isToday = isSameDay(day, new Date());
 
@@ -174,9 +284,7 @@ export const Calendar: React.FC = () => {
               </div>
               <div className="space-y-1 overflow-y-auto max-h-[120px] no-scrollbar">
                 {dayViewings.map((viewing, idx) => {
-                  const lead = leads.find(l => l.id === viewing.propertyId);
-                  const loc = lead?.extractedData?.crmData?.detaliiGenerale?.localizare;
-                  const address = loc ? `${loc.strada || ''} ${loc.numar || ''}`.trim() : viewing.contactName;
+                  const address = viewing.propertyId ? `#${viewing.propertyId}` : viewing.contactName;
 
                   return (
                     <motion.div
@@ -225,8 +333,8 @@ export const Calendar: React.FC = () => {
   return (
     <div className="h-full w-full flex flex-row overflow-hidden bg-[#fbfbfb]">
       <Sidebar 
-        leads={leads}
-        contacts={contacts}
+        leads={[]}
+        contacts={[]}
         personal={personal}
         onSelectSection={(transactionSection, subItem) => {
           navigate('/', { state: { sidebarNav: { transactionSection, subItem } } });

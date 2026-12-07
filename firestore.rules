@@ -88,6 +88,86 @@ service cloud.firestore {
         request.resource.data.tenantId == tenantId;
     }
 
+    // Strict schema & size validator for <=2.5 KB slim LeadSummary projections.
+    // Explicitly whitelists summary keys so heavy/private canonical fields
+    // (images, extractedData, notes, memoPrivat, notePrivate, rawHtml) can never be stored.
+    function isValidLeadSummary(data, leadId, isShared) {
+      return data.keys().hasAll([
+          'id', 'propertyId', 'url', 'title', 'zone', 'city', 'price', 'priceNumeric',
+          'currency', 'transactionType', 'categoria', 'status', 'leadType', 'entityKind',
+          'rooms', 'usefulArea', 'compartimentare', 'floor', 'constructieBuckets',
+          'coverThumbUrl', 'ownerName', 'ownerPhone', 'agent', 'agentUid', 'author',
+          'source', 'isSharedLead', 'publishedAt', 'createdAt', 'updatedAt', 'lastMovedAt',
+          'deletedAt', 'docVersion', 'searchTokens', 'isSummary'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'tenantId', 'propertyId', 'sourcePropertyId', 'sharedLeadId',
+          'sourceGlobalId', 'sourceLeadId', 'convertedCerereId', 'url',
+          'normalizedSourceUrl', 'origin', 'isDetached', 'title', 'zone', 'zoneList',
+          'clientProfile', 'minBudget', 'maxBudget', 'contactId', 'contactCode',
+          'agentCode', 'city', 'price', 'priceNumeric', 'currency', 'transactionType',
+          'categoria', 'status', 'leadType', 'entityKind', 'rooms', 'usefulArea',
+          'compartimentare', 'floor', 'constructieBuckets', 'olxCategoryId',
+          'coverThumbUrl', 'ownerName', 'ownerPhone', 'agent', 'agentUid', 'author',
+          'source', 'isSharedLead', 'publishedAt', 'createdAt', 'updatedAt',
+          'lastMovedAt', 'deletedAt', 'docVersion', 'searchTokens', 'isSummary'
+        ]) &&
+        data.id is string && data.id == leadId &&
+        data.isSummary == true &&
+        data.isSharedLead is bool && data.isSharedLead == isShared &&
+        (isShared
+          ? !('tenantId' in data)
+          : ('tenantId' in data && data.tenantId is string && isValidId(data.tenantId))) &&
+        data.propertyId is string && data.propertyId.size() <= 64 &&
+        data.url is string && data.url.size() <= 512 &&
+        data.title is string && data.title.size() <= 220 &&
+        data.zone is string && data.zone.size() <= 120 &&
+        data.city is string && data.city.size() <= 80 &&
+        data.price is string && data.price.size() <= 64 &&
+        data.priceNumeric is number &&
+        data.currency in ['EUR', 'RON'] &&
+        data.transactionType in ['Vânzare', 'Închiriere'] &&
+        data.categoria is string && data.categoria.size() <= 64 &&
+        data.status is string && data.status.size() <= 64 &&
+        data.leadType is string && data.leadType.size() <= 64 &&
+        data.entityKind in ['lead', 'property', 'cerere'] &&
+        data.rooms is string && data.rooms.size() <= 32 &&
+        data.usefulArea is number &&
+        data.compartimentare is string && data.compartimentare.size() <= 64 &&
+        data.floor is string && data.floor.size() <= 64 &&
+        data.constructieBuckets is list && data.constructieBuckets.size() <= 10 &&
+        data.coverThumbUrl is string && data.coverThumbUrl.size() <= 512 &&
+        data.ownerName is string && data.ownerName.size() <= 120 &&
+        data.ownerPhone is string && data.ownerPhone.size() <= 48 &&
+        data.agent is string && data.agent.size() <= 120 &&
+        data.agentUid is string && data.agentUid.size() <= 128 &&
+        data.author is string && data.author.size() <= 120 &&
+        data.source is string && data.source.size() <= 64 &&
+        data.publishedAt is string && data.publishedAt.size() <= 64 &&
+        data.createdAt is string && data.createdAt.size() <= 64 &&
+        data.updatedAt is string && data.updatedAt.size() <= 64 &&
+        data.lastMovedAt is string && data.lastMovedAt.size() <= 64 &&
+        (data.deletedAt == null || (data.deletedAt is string && data.deletedAt.size() <= 64)) &&
+        data.docVersion is number && data.docVersion >= 1 &&
+        data.searchTokens is list && data.searchTokens.size() <= 30 &&
+        (!('sourcePropertyId' in data) || (data.sourcePropertyId is string && data.sourcePropertyId.size() <= 64)) &&
+        (!('sharedLeadId' in data) || (data.sharedLeadId is string && data.sharedLeadId.size() <= 128)) &&
+        (!('sourceGlobalId' in data) || (data.sourceGlobalId is string && data.sourceGlobalId.size() <= 128)) &&
+        (!('normalizedSourceUrl' in data) || (data.normalizedSourceUrl is string && data.normalizedSourceUrl.size() <= 512)) &&
+        (!('origin' in data) || data.origin in ['global_pool_import', 'agency_url_import', 'agency_manual', 'lead_conversion']) &&
+        (!('isDetached' in data) || data.isDetached is bool) &&
+        (!('sourceLeadId' in data) || (data.sourceLeadId is string && data.sourceLeadId.size() <= 128)) &&
+        (!('convertedCerereId' in data) || (data.convertedCerereId is string && data.convertedCerereId.size() <= 128)) &&
+        (!('zoneList' in data) || (data.zoneList is list && data.zoneList.size() <= 10)) &&
+        (!('clientProfile' in data) || (data.clientProfile is string && data.clientProfile.size() <= 160)) &&
+        (!('minBudget' in data) || (data.minBudget is string && data.minBudget.size() <= 32)) &&
+        (!('maxBudget' in data) || (data.maxBudget is string && data.maxBudget.size() <= 32)) &&
+        (!('contactId' in data) || (data.contactId is string && data.contactId.size() <= 64)) &&
+        (!('contactCode' in data) || (data.contactCode is string && data.contactCode.size() <= 32)) &&
+        (!('agentCode' in data) || (data.agentCode is string && data.agentCode.size() <= 32)) &&
+        (!('olxCategoryId' in data) || (data.olxCategoryId is number && data.olxCategoryId >= 1));
+    }
+
     function isValidTenantUserCreate(tenantId, userId) {
       return request.resource.data.tenantId == tenantId &&
         request.resource.data.userId == userId &&
@@ -245,10 +325,18 @@ service cloud.firestore {
         );
       }
 
-      // 6b. Phase 2 Slim Lead Summary Projections (Read-only for clients; written atomically by Core API)
+      // 6b. Phase 2 Slim Lead Summary Projections (Strict schema + tenant-isolated atomic dual-write)
       match /leads_summary/{leadId} {
         allow get, list: if isValidId(tenantId) && (isPlatformAdmin() || isActiveTenantMember(tenantId));
-        allow write: if false;
+        allow create: if isValidId(tenantId) && isValidId(leadId) && hasMatchingTenantId(tenantId) &&
+          isValidLeadSummary(request.resource.data, leadId, false) &&
+          (isPlatformAdmin() || isActiveTenantMember(tenantId));
+        allow update: if isValidId(tenantId) && isValidId(leadId) && preservesTenantId(tenantId) &&
+          isValidLeadSummary(request.resource.data, leadId, false) &&
+          (isPlatformAdmin() || isActiveTenantMember(tenantId));
+        allow delete: if isValidId(tenantId) && isValidId(leadId) && (
+          isPlatformAdmin() || isActiveTenantMember(tenantId)
+        );
       }
 
       // 7. Agency Contacts
@@ -454,6 +542,9 @@ service cloud.firestore {
         data.isSharedLead == true &&
         data.createdAt is string && data.createdAt.size() <= 64 &&
         data.updatedAt is string && data.updatedAt.size() <= 64 &&
+        (!('globalStatus' in data) || data.globalStatus in ['active', 'archived']) &&
+        (!('archivedAt' in data) || data.archivedAt == null || (data.archivedAt is string && data.archivedAt.size() <= 64)) &&
+        (!('normalizedSourceUrl' in data) || (data.normalizedSourceUrl is string && data.normalizedSourceUrl.size() <= 2048)) &&
         (!('images' in data) || (data.images is list && data.images.size() <= 100));
     }
 
@@ -617,11 +708,13 @@ service cloud.firestore {
       allow delete: if isPlatformAdmin() && isValidId(leadId);
     }
 
-    // Phase 2 Slim Shared Lead Summary Projections (Read-only for clients; written atomically by Core API)
+    // Phase 2 Slim Shared Lead Summary Projections (Verified read; platform admin schema-validated write)
     match /platform_shared_leads_summary/{leadId} {
       allow get: if isSignedIn() && isValidId(leadId);
       allow list: if isSignedIn();
-      allow write: if false;
+      allow create, update: if isPlatformAdmin() && isValidId(leadId) &&
+        isValidLeadSummary(request.resource.data, leadId, true);
+      allow delete: if isPlatformAdmin() && isValidId(leadId);
     }
 
     match /platform_auto_crawl/{configId} {

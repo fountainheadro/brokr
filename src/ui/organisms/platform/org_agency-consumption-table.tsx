@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Search, ArrowUpDown } from "lucide-react";
+import { Search, ArrowUpDown, RotateCcw, Loader2 } from "lucide-react";
 
 export interface AgencyConsumptionRow {
   tenantId: string;
@@ -26,6 +26,23 @@ export interface AgencyConsumptionRow {
   portalEnabledProviders: string[];
   portalPublished: number;
   portalErrors: number;
+  workload?: {
+    activeTotal: number;
+    queuedTotal: number;
+    maxConcurrentJobs: number;
+    maxConcurrentScrapes: number;
+    jobTimeoutSec: number;
+    scrapeJobs: number;
+    monthlyScrapes: number;
+    imageJobs: number;
+    monthlyImageJobs: number;
+    pdfJobs: number;
+    monthlyPdfJobs: number;
+    openCircuits: string[];
+    p95DurationMs: number;
+    failedTotal: number;
+    timedOutTotal: number;
+  };
   provenance: string;
   provenanceLabel: string;
 }
@@ -43,6 +60,8 @@ type SortKey =
 export interface OrgAgencyConsumptionTableProps {
   agencies: AgencyConsumptionRow[];
   provenanceLabel: string;
+  onResetAgencyCircuit?: (tenantId: string) => void;
+  resettingTenantId?: string | null;
 }
 
 function formatCompactNumber(val: number): string {
@@ -54,6 +73,8 @@ function formatCompactNumber(val: number): string {
 export const OrgAgencyConsumptionTable: React.FC<OrgAgencyConsumptionTableProps> = ({
   agencies,
   provenanceLabel,
+  onResetAgencyCircuit,
+  resettingTenantId = null,
 }) => {
   const [search, setSearch] = useState("");
   const [sortKey, setSortKey] = useState<SortKey>("aiTokensUsed");
@@ -193,6 +214,7 @@ export const OrgAgencyConsumptionTable: React.FC<OrgAgencyConsumptionTableProps>
                     <ArrowUpDown size={11} />
                   </button>
                 </th>
+                <th className="py-3 px-3 text-right whitespace-nowrap">Workeri / Izolare</th>
                 <th className="py-3 px-4 text-right whitespace-nowrap">
                   <button
                     type="button"
@@ -254,6 +276,46 @@ export const OrgAgencyConsumptionTable: React.FC<OrgAgencyConsumptionTableProps>
                       </span>
                       {a.outboxPendingOrRetryable > 0 && (
                         <span className="text-[10px] text-gray-400"> (+{a.outboxPendingOrRetryable})</span>
+                      )}
+                    </td>
+                    <td className="py-3 px-3 text-right tabular-nums text-gray-700 whitespace-nowrap">
+                      {a.workload ? (
+                        <div className="flex flex-col items-end gap-0.5">
+                          <div className="text-xs text-[#051D35] font-medium">
+                            {a.workload.activeTotal}/{a.workload.maxConcurrentJobs} activ
+                            {a.workload.queuedTotal > 0 ? (
+                              <span className="text-amber-700"> · +{a.workload.queuedTotal} q</span>
+                            ) : null}
+                          </div>
+                          <div className="text-[10px] text-gray-400">
+                            S:{a.workload.scrapeJobs}/{a.workload.monthlyScrapes} · I:{a.workload.imageJobs}/{a.workload.monthlyImageJobs} · P:{a.workload.pdfJobs}/{a.workload.monthlyPdfJobs}
+                          </div>
+                          {a.workload.openCircuits.length > 0 && (
+                            <div className="flex items-center gap-1.5 mt-0.5">
+                              <span className="inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-semibold bg-rose-50 text-rose-700 border-rose-200">
+                                Izolat: {a.workload.openCircuits.join(", ")}
+                              </span>
+                              {onResetAgencyCircuit && (
+                                <button
+                                  type="button"
+                                  disabled={resettingTenantId === a.tenantId}
+                                  onClick={() => onResetAgencyCircuit(a.tenantId)}
+                                  className="h-5 px-1.5 inline-flex items-center gap-1 rounded border border-gray-200 bg-white text-[10px] font-medium text-gray-700 hover:text-[#051D35] hover:bg-gray-50 disabled:opacity-50 cursor-pointer"
+                                  title="Resetează circuit breaker-ul acestei agenții"
+                                >
+                                  {resettingTenantId === a.tenantId ? (
+                                    <Loader2 size={10} className="animate-spin text-[#BE9662]" />
+                                  ) : (
+                                    <RotateCcw size={10} className="text-[#BE9662]" />
+                                  )}
+                                  <span>Reset</span>
+                                </button>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="text-gray-400">—</span>
                       )}
                     </td>
                     <td className="py-3 px-4 text-right tabular-nums text-gray-700">

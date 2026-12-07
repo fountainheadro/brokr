@@ -1,6 +1,16 @@
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  limit,
+  query,
+  where,
+} from 'firebase/firestore';
+import { auth, db } from '../lib/firebase';
 import { ExtractionResult } from './geminiService';
 import { entityIdService } from './entityIdService';
-import { crmApiClient, getActiveCrmTenantId } from '../core/crm/svc_crm-client';
+import { crmApiClient, getActiveCrmTenantId, hydrateEntityTimestamps } from '../core/crm/svc_crm-client';
 import {
   toCanonicalLeadStatus,
   toDisplayLeadStatus,
@@ -8,7 +18,11 @@ import {
 } from '../core/crm/svc_crm-normalizer';
 import { automationSettingsService } from './automationSettingsService';
 import { buildTitleFromAutomationRule } from '../utils/titleAutomationEngine';
-import { platformAutoCrawlService } from './platformAutoCrawlService';
+import {
+  extractOlxSlugId,
+  normalizeCrawlUrl,
+  platformAutoCrawlService,
+} from './platformAutoCrawlService';
 import {
   CERERE_BUY_ID_REGEX,
   CERERE_RENT_ID_REGEX,
@@ -26,6 +40,17 @@ import type {
   CanonicalPropertySpecs,
   PortalExtensionsMap,
 } from '../core/portals/typ_portal-provider';
+import {
+  hydrateCanonicalLead,
+  isUneditedGlobalPointer,
+  materializeDetachedAgencyCopy,
+  normalizeCanonicalLeadForWrite,
+  normalizeCanonicalSourceUrl,
+  shouldDetachAgencyRecord,
+  type CanonicalDetachReason,
+  type CanonicalLeadOrigin,
+  type GlobalPoolStatus,
+} from '../core/crm/svc_canonical-lead';
 
 export { toCanonicalLeadStatus, toDisplayLeadStatus, type CanonicalLeadStatus };
 
@@ -560,7 +585,18 @@ export interface Lead {
   agentUid?: string;
   isSharedLead?: boolean;
   sharedLeadId?: string;
+  sourceGlobalId?: string;
   sourcePropertyId?: string;
+  normalizedSourceUrl?: string;
+  canonicalVersion?: number;
+  origin?: CanonicalLeadOrigin;
+  isDetached?: boolean;
+  detachedAt?: string | null;
+  detachedReason?: CanonicalDetachReason | null;
+  globalStatus?: GlobalPoolStatus;
+  archivedAt?: string | null;
+  description?: string;
+  _globalHydrated?: boolean;
   source?: string;
   docVersion?: number;
   isSummary?: boolean;
@@ -605,50 +641,92 @@ async function syncLeadPublicShareAfterSave(persisted: Lead | null | undefined):
   }
 }
 
-async function updateOrForkSharedLead(leadId: string, patch: Record<string, any>): Promise<Lead> {
-  try {
-    return await crmApiClient.update<Lead>(LEADS_COLLECTION, leadId, patch);
-  } catch (err: any) {
-    // If this is a shared platform lead not yet copied into this agency's tenant store,
-    // create an agency-local copy in the current agency database so other agencies stay unaffected.
-    const shared = await platformAutoCrawlService.getSharedLeadById(leadId);
-    if (!shared) {
-      throw err;
-    }
-    const { isSharedLead: _ignored, ...rest } = shared;
-    const forkPayload: Record<string, any> = {
-      ...rest,
-      id: leadId,
-      sharedLeadId: shared.id || leadId,
-      isSharedLead: false,
-    };
-
-    for (const [key, val] of Object.entries(patch || {})) {
-      if (key.includes(".")) {
-        const parts = key.split(".");
-        let curr = forkPayload;
-        for (let i = 0; i < parts.length - 1; i++) {
-          const p = parts[i];
-          curr[p] = curr[p] && typeof curr[p] === "object" ? { ...curr[p] } : {};
-          curr = curr[p];
-        }
-        curr[parts[parts.length - 1]] = val;
-      } else {
-        forkPayload[key] = val;
+async function hydrateLeadIfPointer(record: Lead): Promise<Lead> {
+  if (!record) return record;
+  if (isUneditedGlobalPointer(record)) {
+    const globalId = record.sourceGlobalId || record.sharedLeadId;
+    if (globalId) {
+      const globalBase = await platformAutoCrawlService.getSharedLeadById(globalId).catch(() => null);
+      if (globalBase) {
+        return hydrateCanonicalLead<Lead>(record, globalBase);
       }
     }
-
-    const currentPropId = String(forkPayload.propertyId || '').trim();
-    if (!currentPropId || isDailyLeadId(currentPropId)) {
-      if (shared.propertyId && !forkPayload.sourcePropertyId) {
-        forkPayload.sourcePropertyId = shared.propertyId;
-      }
-      // Clear daily/global ID so the agency tenant store allocates a permanent agency P... ID.
-      delete forkPayload.propertyId;
-    }
-
-    return await crmApiClient.create<Lead>(LEADS_COLLECTION, forkPayload);
   }
+  return hydrateCanonicalLead<Lead>(record);
+}
+
+/**
+ * Copy-on-Write (Fork-on-Edit) mutation engine:
+ * - If `leadId` is an unedited 1:1 Global Pool pointer (`isDetached === false`) inside the agency
+ *   and `patch` edits >= 1 property field, touches media, adds CRM links/notes, or moves stage
+ *   out of `Disponibile`, automatically hydrates the Global Pool base, applies `patch`, marks
+ *   `isDetached: true`, and persists a full standalone agency-private copy.
+ * - If `leadId` does not yet exist in the agency (direct action from Global Pool), forks it into
+ *   the current agency tenant only (`isDetached: true`), leaving Global Pool & other agencies 100% untouched.
+ */
+async function updateOrForkSharedLead(leadId: string, patch: Record<string, any>): Promise<Lead> {
+  const currentAgencyDoc = await crmApiClient
+    .getById<Lead>(LEADS_COLLECTION, leadId)
+    .catch(() => null);
+
+  if (currentAgencyDoc) {
+    const detachCheck = shouldDetachAgencyRecord(currentAgencyDoc, patch);
+    if (detachCheck.detach) {
+      const globalId = currentAgencyDoc.sourceGlobalId || currentAgencyDoc.sharedLeadId;
+      const globalBase = globalId
+        ? await platformAutoCrawlService.getSharedLeadById(globalId).catch(() => null)
+        : null;
+      const detachedPayload = materializeDetachedAgencyCopy({
+        agencyDoc: currentAgencyDoc,
+        globalBase,
+        patch,
+        reason: detachCheck.reason || "field_edit",
+      });
+      // Strip immutable server-managed fields before PATCH
+      delete detachedPayload.id;
+      delete detachedPayload.tenantId;
+      delete detachedPayload.createdAt;
+      const persisted = await crmApiClient.update<Lead>(LEADS_COLLECTION, leadId, detachedPayload);
+      return hydrateCanonicalLead<Lead>(persisted);
+    }
+
+    const persisted = await crmApiClient.update<Lead>(LEADS_COLLECTION, leadId, patch);
+    return await hydrateLeadIfPointer(persisted);
+  }
+
+  // Fallback: if this is a shared platform lead not yet copied into this agency's tenant store,
+  // fork a standalone detached agency-local copy so Global Pool & other agencies stay unaffected.
+  const shared = await platformAutoCrawlService.getSharedLeadById(leadId);
+  if (!shared) {
+    return await crmApiClient.update<Lead>(LEADS_COLLECTION, leadId, patch);
+  }
+
+  const detachedFork = materializeDetachedAgencyCopy({
+    agencyDoc: {
+      ...shared,
+      id: leadId,
+      sourceGlobalId: shared.id || leadId,
+      sharedLeadId: shared.id || leadId,
+      sourcePropertyId: shared.propertyId,
+      origin: "global_pool_import",
+      isDetached: false,
+      isSharedLead: false,
+    },
+    globalBase: shared,
+    patch,
+    reason: "manual_fork",
+  });
+
+  const currentPropId = String(detachedFork.propertyId || "").trim();
+  if (!currentPropId || isDailyLeadId(currentPropId)) {
+    if (shared.propertyId && !detachedFork.sourcePropertyId) {
+      detachedFork.sourcePropertyId = shared.propertyId;
+    }
+    delete detachedFork.propertyId;
+  }
+
+  const created = await crmApiClient.create<Lead>(LEADS_COLLECTION, detachedFork);
+  return hydrateCanonicalLead<Lead>(created);
 }
 
 /**
@@ -670,7 +748,11 @@ export function buildCererePayloadFromLead(
     deletedAt: _deletedAt,
     isSharedLead: _isSharedLead,
     sharedLeadId: _sharedLeadId,
+    sourceGlobalId: _sourceGlobalId,
     sourcePropertyId: _origSourcePropertyId,
+    detachedAt: _detachedAt,
+    detachedReason: _detachedReason,
+    _globalHydrated: _ignoredHydrated,
     ...clonedFields
   } = sourceLead as Lead & Record<string, any>;
 
@@ -681,6 +763,8 @@ export function buildCererePayloadFromLead(
     ...clonedFields,
     entityKind: 'cerere',
     status: 'Nou',
+    origin: 'lead_conversion',
+    isDetached: true,
     transactionType: resolvedTransactionType,
     ...(sourceId ? { sourceLeadId: sourceId } : {}),
   };
@@ -773,17 +857,32 @@ export const leadsService = {
       }
     }
 
-    const created = await crmApiClient.create<Lead>(LEADS_COLLECTION, {
-      ...leadData,
-      status: resolvedStatus,
-      title: finalTitle,
-      ...(finalCriteriiFormular ? { criteriiFormular: finalCriteriiFormular } : {}),
-      ...(sourcePropertyId ? { sourcePropertyId } : {}),
-      extractedData: finalExtractedData,
-      propertyId,
-    });
-    await syncLeadPublicShareAfterSave(created);
-    return created;
+    const canonicalCreatePayload = normalizeCanonicalLeadForWrite(
+      {
+        ...leadData,
+        status: resolvedStatus,
+        title: finalTitle,
+        ...(finalCriteriiFormular ? { criteriiFormular: finalCriteriiFormular } : {}),
+        ...(sourcePropertyId ? { sourcePropertyId } : {}),
+        extractedData: finalExtractedData,
+        propertyId,
+        isSharedLead: false,
+        isDetached: true,
+        origin:
+          leadData.origin ||
+          (leadData.sourceLeadId
+            ? 'lead_conversion'
+            : leadData.url
+              ? 'agency_url_import'
+              : 'agency_manual'),
+      },
+      { isGlobalPool: false, preservePointerMode: false }
+    );
+
+    const created = await crmApiClient.create<Lead>(LEADS_COLLECTION, canonicalCreatePayload);
+    const hydrated = hydrateCanonicalLead<Lead>(created);
+    await syncLeadPublicShareAfterSave(hydrated);
+    return hydrated;
   },
 
   updateLeadStatus: async (leadId: string, newStatus: LeadStatus) => {
@@ -804,7 +903,18 @@ export const leadsService = {
     return persisted;
   },
 
-  subscribeToLeads: (callback: (leads: Lead[]) => void) => {
+  subscribeToLeads: (
+    callback: (leads: Lead[]) => void,
+    options?: {
+      limit?: number;
+      onPageMeta?: (meta: {
+        tailCursor: unknown | null;
+        hasMore: boolean;
+        fromCache: boolean;
+        isSlimProjection: boolean;
+      }) => void;
+    }
+  ) => {
     return crmApiClient.subscribe<Lead>(
       LEADS_COLLECTION,
       (items) => {
@@ -812,6 +922,8 @@ export const leadsService = {
         callback(sorted);
       },
       {
+        limit: options?.limit,
+        onPageMeta: options?.onPageMeta,
         transform: (leads) =>
           leads.map((data) => ({
             ...data,
@@ -821,19 +933,170 @@ export const leadsService = {
     );
   },
 
+  fetchLeadsPage: async (options?: {
+    pageSize?: number;
+    cursor?: unknown;
+  }): Promise<{
+    items: Lead[];
+    nextCursor: unknown | null;
+    hasMore: boolean;
+    fromCache: boolean;
+  }> => {
+    const page = await crmApiClient.listPage<Lead>(LEADS_COLLECTION, {
+      pageSize: options?.pageSize ?? 50,
+      cursor: options?.cursor,
+      orderByField: 'updatedAt',
+      orderDirection: 'desc',
+    });
+    return {
+      ...page,
+      items: page.items.map((data) => ({
+        ...data,
+        status: mapStatus(data.status || ''),
+      })),
+    };
+  },
+
+  searchLeads: async (
+    queryText: string,
+    options?: { limit?: number }
+  ): Promise<Lead[]> => {
+    const trimmed = String(queryText || '').trim();
+    if (trimmed.length < 2) return [];
+    const results = await crmApiClient.searchLeads<Lead>(trimmed, {
+      limit: options?.limit ?? 20,
+    });
+    return results
+      .map((data) => ({
+        ...data,
+        status: mapStatus(data.status || ''),
+      }))
+      .sort((a, b) => getLeadTimeMs(b) - getLeadTimeMs(a));
+  },
+
+  findAgencyLeadByUrl: async (rawUrl: string): Promise<Lead | null> => {
+    const trimmed = String(rawUrl || '').trim();
+    if (!trimmed) return null;
+    const withProtocol = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+    const normUrl = normalizeCanonicalSourceUrl(withProtocol);
+    const slugId = extractOlxSlugId(withProtocol);
+    const tenantId = getActiveCrmTenantId();
+
+    const matchesTargetUrl = (candidate: Partial<Lead> | null | undefined): boolean => {
+      if (!candidate || candidate.status === 'Sterse' || candidate.deletedAt || candidate.isSharedLead) {
+        return false;
+      }
+      if (slugId && (candidate.sourceGlobalId === `shl_olx_${slugId}` || candidate.sharedLeadId === `shl_olx_${slugId}`)) {
+        return true;
+      }
+      if (slugId && candidate.id === `shl_olx_${slugId}`) return true;
+      if (normUrl && candidate.normalizedSourceUrl && candidate.normalizedSourceUrl === normUrl) {
+        return true;
+      }
+      if (!candidate.url) return false;
+      const candNorm = normalizeCanonicalSourceUrl(candidate.url);
+      if (normUrl && candNorm && candNorm === normUrl) return true;
+      if (slugId && extractOlxSlugId(candidate.url) === slugId) return true;
+      return false;
+    };
+
+    try {
+      // 1. Direct O(1) lookup if copied from Super Admin shared pool under deterministic OLX doc ID
+      if (tenantId && auth.currentUser && slugId) {
+        const deterministicId = `shl_olx_${slugId}`;
+        const directSnap = await getDoc(doc(db, 'tenants', tenantId, LEADS_COLLECTION, deterministicId));
+        if (directSnap.exists()) {
+          const rec = hydrateEntityTimestamps({
+            ...(directSnap.data() as Record<string, any>),
+            id: directSnap.id,
+          }) as Lead;
+          if (matchesTargetUrl(rec)) {
+            const hydrated = await hydrateLeadIfPointer(rec);
+            return { ...hydrated, status: mapStatus(hydrated.status || '') };
+          }
+        }
+      }
+
+      // 2. Indexed O(1) equality lookup on canonical `normalizedSourceUrl` (finds forked & private URLs)
+      if (tenantId && auth.currentUser && normUrl) {
+        const colRef = collection(db, 'tenants', tenantId, LEADS_COLLECTION);
+        const normSnap = await getDocs(
+          query(colRef, where('normalizedSourceUrl', '==', normUrl), limit(3))
+        );
+        for (const d of normSnap.docs) {
+          const rec = hydrateEntityTimestamps({
+            ...(d.data() as Record<string, any>),
+            id: d.id,
+          }) as Lead;
+          if (matchesTargetUrl(rec)) {
+            const hydrated = await hydrateLeadIfPointer(rec);
+            return { ...hydrated, status: mapStatus(hydrated.status || '') };
+          }
+        }
+      }
+
+      // 3. Indexed equality queries on legacy `url` (bounded to limit(3) — never a collection scan)
+      if (tenantId && auth.currentUser) {
+        const urlCandidates = Array.from(
+          new Set(
+            [
+              withProtocol,
+              trimmed,
+              normUrl,
+              normUrl ? `${normUrl}/` : '',
+              withProtocol.replace(/\/+$/, ''),
+            ].filter(Boolean)
+          )
+        );
+        const colRef = collection(db, 'tenants', tenantId, LEADS_COLLECTION);
+        for (const candidateUrl of urlCandidates) {
+          const snap = await getDocs(
+            query(colRef, where('url', '==', candidateUrl), limit(3))
+          );
+          for (const d of snap.docs) {
+            const rec = hydrateEntityTimestamps({
+              ...(d.data() as Record<string, any>),
+              id: d.id,
+            }) as Lead;
+            if (matchesTargetUrl(rec)) {
+              const hydrated = await hydrateLeadIfPointer(rec);
+              return { ...hydrated, status: mapStatus(hydrated.status || '') };
+            }
+          }
+        }
+      }
+
+      // 4. Indexed searchTokens lookup for OLX slug (e.g. URL query params / path slug changed)
+      if (slugId && slugId.length >= 3) {
+        const tokenCandidates = await leadsService.searchLeads(slugId, { limit: 5 });
+        const matchedSummary = tokenCandidates.find((item) => matchesTargetUrl(item));
+        if (matchedSummary?.id) {
+          const full = await leadsService.getLead(matchedSummary.id);
+          return full || matchedSummary;
+        }
+      }
+
+      return null;
+    } catch (err) {
+      console.warn('[leadsService] findAgencyLeadByUrl failed:', err);
+      return null;
+    }
+  },
+
   getLead: async (leadId: string): Promise<Lead | null> => {
     try {
       const found = await crmApiClient.getById<Lead>(LEADS_COLLECTION, leadId);
       if (found) {
+        const hydrated = await hydrateLeadIfPointer(found);
         return {
-          ...found,
-          status: mapStatus(found.status || ''),
+          ...hydrated,
+          status: mapStatus(hydrated.status || ''),
         };
       }
       const shared = await platformAutoCrawlService.getSharedLeadById(leadId);
       if (!shared) return null;
       return {
-        ...shared,
+        ...hydrateCanonicalLead<Lead>(shared),
         status: mapStatus(shared.status || 'Noi'),
       };
     } catch (error) {
@@ -846,22 +1109,48 @@ export const leadsService = {
     const existingBeforeDelete = await crmApiClient
       .getById<Lead>(LEADS_COLLECTION, leadId)
       .catch(() => null);
+
+    // If this agency record was imported from Global Pool, soft-delete it inside THIS agency ONLY
+    // (`status: "Sterse"`). Global Pool & other agencies remain 100% untouched, and auto-import
+    // sees the agency tombstone so it will never re-import a listing the agency deliberately deleted.
+    if (existingBeforeDelete && (existingBeforeDelete.sourceGlobalId || existingBeforeDelete.sharedLeadId)) {
+      await crmApiClient.update<Lead>(LEADS_COLLECTION, leadId, {
+        status: 'Sterse',
+        deletedAt: new Date().toISOString(),
+      });
+      await deletePublicShareSnapshot(existingBeforeDelete, {
+        tenantId: getActiveCrmTenantId(),
+      }).catch(() => {});
+      return;
+    }
+
     try {
       await crmApiClient.remove(LEADS_COLLECTION, leadId);
       await deletePublicShareSnapshot(existingBeforeDelete || { id: leadId }, {
         tenantId: getActiveCrmTenantId(),
       }).catch(() => {});
     } catch (err) {
-      // If deleting a shared platform lead from an agency view, mark it deleted locally
-      // for this agency only so all other agencies keep access to the global shared lead.
+      // If deleting a shared platform lead from an agency view, write a lightweight agency-local
+      // tombstone so all other agencies keep access to the global shared lead.
       const shared = await platformAutoCrawlService.getSharedLeadById(leadId);
       if (!shared) throw err;
-      const { isSharedLead: _ignored, ...rest } = shared;
       await crmApiClient.create<Lead>(LEADS_COLLECTION, {
-        ...rest,
         id: leadId,
+        origin: 'global_pool_import',
+        isDetached: false,
+        sourceGlobalId: shared.id || leadId,
         sharedLeadId: shared.id || leadId,
+        sourcePropertyId: shared.propertyId,
+        url: shared.url,
+        normalizedSourceUrl: normalizeCanonicalSourceUrl(shared.url) || undefined,
+        title: shared.title,
+        zone: shared.zone,
+        price: shared.price,
+        transactionType: shared.transactionType,
+        categoria: shared.categoria,
         status: 'Sterse',
+        deletedAt: new Date().toISOString(),
+        isSharedLead: false,
       });
     }
   },

@@ -51,6 +51,9 @@ import {
   type AgencyMarketAutoImportConfig,
 } from "../../services/agencyMarketService";
 import { formatEmailToDisplayName } from "../../utils/leadAgentFilterUtils";
+import { AtmLoadMoreButton } from "../../ui/atoms/common/atm_load-more-button";
+
+const MARKET_PAGE_SIZE = 9;
 
 type FeedFilterTab = "all" | "available" | "matched" | "copied";
 
@@ -63,6 +66,10 @@ export const PgAgencyAdminPropertyMarket: React.FC = () => {
     agencyMarketService.getCachedConfig(tenantId)
   );
   const [sharedLeads, setSharedLeads] = useState<Lead[]>([]);
+  const [sharedCursor, setSharedCursor] = useState<unknown | null>(null);
+  const [hasMoreShared, setHasMoreShared] = useState<boolean>(false);
+  const [isLoadingShared, setIsLoadingShared] = useState<boolean>(false);
+  const [isLoadingMoreShared, setIsLoadingMoreShared] = useState<boolean>(false);
   const [agencyLeads, setAgencyLeads] = useState<Lead[]>([]);
   const [isLoadingConfig, setIsLoadingConfig] = useState<boolean>(true);
   const [isSavingConfig, setIsSavingConfig] = useState<boolean>(false);
@@ -127,20 +134,67 @@ export const PgAgencyAdminPropertyMarket: React.FC = () => {
     };
   }, [tenantId, user?.uid]);
 
-  // Subscribe to common Super Admin repository (platform_shared_leads) and current agency's leads
+  const loadInitialSharedLeads = useCallback(async () => {
+    if (!user) return;
+    setIsLoadingShared(true);
+    try {
+      const page = await platformAutoCrawlService.fetchSharedLeadsPage({
+        pageSize: MARKET_PAGE_SIZE,
+      });
+      setSharedLeads(page.items);
+      sharedLeadsRef.current = page.items;
+      setSharedCursor(page.nextCursor);
+      setHasMoreShared(page.hasMore);
+    } catch (err) {
+      console.warn("[PgAgencyAdminPiataImobiliara] Failed loading shared leads page:", err);
+    } finally {
+      setIsLoadingShared(false);
+    }
+  }, [user]);
+
+  const handleLoadMoreSharedLeads = useCallback(async () => {
+    if (!hasMoreShared || !sharedCursor || isLoadingMoreShared) return;
+    setIsLoadingMoreShared(true);
+    try {
+      const page = await platformAutoCrawlService.fetchSharedLeadsPage({
+        pageSize: MARKET_PAGE_SIZE,
+        cursor: sharedCursor,
+      });
+      setSharedLeads((prev) => {
+        const seen = new Set(prev.map((item) => item.id).filter(Boolean));
+        const next = [...prev];
+        for (const item of page.items) {
+          if (item.id && seen.has(item.id)) continue;
+          if (item.id) seen.add(item.id);
+          next.push(item);
+        }
+        sharedLeadsRef.current = next;
+        return next;
+      });
+      setSharedCursor(page.nextCursor);
+      setHasMoreShared(page.hasMore);
+    } catch (err) {
+      console.warn("[PgAgencyAdminPiataImobiliara] Failed loading more shared leads:", err);
+      toast.error("Nu s-au putut încărca următoarele anunțuri.");
+    } finally {
+      setIsLoadingMoreShared(false);
+    }
+  }, [hasMoreShared, sharedCursor, isLoadingMoreShared]);
+
+  // Load initial 9 shared leads from Super Admin pool + bounded agency leads subscription
   useEffect(() => {
     if (!user) return;
-    const unsubShared = platformAutoCrawlService.subscribeToSharedLeads((items) => {
-      setSharedLeads(items);
-    });
-    const unsubAgency = leadsService.subscribeToLeads((items) => {
-      setAgencyLeads(items);
-    });
+    void loadInitialSharedLeads();
+    const unsubAgency = leadsService.subscribeToLeads(
+      (items) => {
+        setAgencyLeads(items);
+      },
+      { limit: 50 }
+    );
     return () => {
-      unsubShared();
       unsubAgency();
     };
-  }, [user?.uid, tenantId]);
+  }, [user?.uid, tenantId, loadInitialSharedLeads]);
 
   const persistConfig = useCallback(
     async (next: AgencyMarketAutoImportConfig, showToast = false) => {
@@ -229,7 +283,10 @@ export const PgAgencyAdminPropertyMarket: React.FC = () => {
     const key = sharedLead.id || sharedLead.url || sharedLead.propertyId || "";
     if (!key || copyingIds[key]) return;
 
-    const existing = findAgencyCopyForSharedLead(sharedLead, agencyLeads);
+    let existing = findAgencyCopyForSharedLead(sharedLead, agencyLeads);
+    if (!existing && sharedLead.url) {
+      existing = await leadsService.findAgencyLeadByUrl(sharedLead.url);
+    }
     if (existing) {
       toast(`Proprietatea este deja în agenție (#${existing.propertyId || existing.id}).`);
       return;
@@ -875,6 +932,11 @@ export const PgAgencyAdminPropertyMarket: React.FC = () => {
                     </div>
                   );
                 })}
+                <AtmLoadMoreButton
+                  hasMore={hasMoreShared}
+                  isLoading={isLoadingMoreShared || isLoadingShared}
+                  onLoadMore={() => void handleLoadMoreSharedLeads()}
+                />
               </div>
             )}
           </div>

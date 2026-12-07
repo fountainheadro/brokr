@@ -9,6 +9,11 @@ import {
   type OutboxEventStatus,
 } from "../../src/core/jobs/svc_transactional-outbox";
 import { ScrapeWorkerService } from "../scraping/svc_scrape-worker";
+import {
+  ALL_WORKLOAD_POOLS,
+  HeavyWorkloadOrchestrator,
+  type WorkloadPool,
+} from "./svc_heavy-workload-orchestrator";
 import { runViewingRemindersTick } from "../background-notifications";
 import { createSuccessResponse, createErrorResponse } from "../../src/core/api/api_response";
 import { AppError } from "../../src/core/errors/app_error";
@@ -209,11 +214,38 @@ workerAdminRouter.get("/status", mwAuthentication, mwPlatformAuthorization, (_re
     createSuccessResponse({
       outboxStats: TransactionalOutboxService.getOutboxStats(),
       scrapeConcurrency: ScrapeWorkerService.getConcurrencyStats(),
+      workloadPools: HeavyWorkloadOrchestrator.getPoolSnapshots(),
+      recentWorkloadFailures: HeavyWorkloadOrchestrator.getRecentFailures(25),
       activeLeases: FirestoreLeaseService.listLeases().slice(0, 25),
       recentRuns: TransactionalOutboxService.listJobRuns({ limit: 25 }),
     })
   );
 });
+
+workerAdminRouter.post(
+  "/circuit/:tenantId/reset",
+  mwAuthentication,
+  mwPlatformAuthorization,
+  (req, res) => {
+    const tenantId = String(req.params.tenantId || "").trim();
+    if (!tenantId) {
+      res.status(400).json(createErrorResponse("VALIDATION_ERROR", "tenantId lipsește."));
+      return;
+    }
+    const rawPool = typeof req.body?.pool === "string" ? req.body.pool.trim() : "";
+    const pool = ALL_WORKLOAD_POOLS.includes(rawPool as WorkloadPool)
+      ? (rawPool as WorkloadPool)
+      : undefined;
+    const result = HeavyWorkloadOrchestrator.resetCircuit(tenantId, pool);
+    res.json(
+      createSuccessResponse({
+        tenantId,
+        resetPools: result.resetPools,
+        workload: HeavyWorkloadOrchestrator.getTenantWorkloadSnapshot(tenantId),
+      })
+    );
+  }
+);
 
 workerAdminRouter.get("/outbox", mwAuthentication, mwPlatformAuthorization, (req, res) => {
   const rawStatus = typeof req.query.status === "string" ? req.query.status : undefined;

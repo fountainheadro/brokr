@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import { logger } from "../../src/core/logger/logger";
 import { TelemetryCollectorService } from "../../src/core/telemetry/svc_telemetry-collector";
+import { ProductionObservabilityService } from "../monitoring/svc_production-observability";
 
 /**
  * Records API request latency, 4xx/5xx operational error counters, and PII-free
@@ -23,6 +24,13 @@ export function mwObservability(req: Request, res: Response, next: NextFunction)
       userId: req.authUser?.uid ?? null,
       statusCode: res.statusCode,
       durationMs,
+    });
+
+    ProductionObservabilityService.recordApiSample({
+      statusCode: res.statusCode,
+      durationMs,
+      path: req.path,
+      tenantId: req.tenantContext?.tenantId ?? null,
     });
 
     if (res.statusCode >= 500) {

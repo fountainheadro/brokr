@@ -1,4 +1,4 @@
-import { SubscriptionPlanRecord } from "./typ_subscription";
+import { SubscriptionPlanRecord, resolveWorkloadLimits } from "./typ_subscription";
 import { PersistentStoreService } from "../database/svc_persistent-store";
 
 const COL_PLANS = "subscription_plans";
@@ -33,6 +33,12 @@ const DEFAULT_PLANS: SubscriptionPlanRecord[] = [
       monthlyAiTokens: 250000,
       monthlyAiRequests: 300,
       storageMb: 5120, // 5 GB
+      maxConcurrentJobs: 2,
+      maxConcurrentScrapes: 1,
+      monthlyScrapes: 200,
+      monthlyImageJobs: 600,
+      monthlyPdfJobs: 150,
+      jobTimeoutSec: 45,
     },
     features: [
       "Până la 3 conturi de broker",
@@ -75,6 +81,12 @@ const DEFAULT_PLANS: SubscriptionPlanRecord[] = [
       monthlyAiTokens: 1000000,
       monthlyAiRequests: 1200,
       storageMb: 25600, // 25 GB
+      maxConcurrentJobs: 4,
+      maxConcurrentScrapes: 2,
+      monthlyScrapes: 1000,
+      monthlyImageJobs: 3000,
+      monthlyPdfJobs: 800,
+      jobTimeoutSec: 60,
     },
     features: [
       "Până la 10 conturi de broker",
@@ -120,6 +132,12 @@ const DEFAULT_PLANS: SubscriptionPlanRecord[] = [
       monthlyAiTokens: 5000000,
       monthlyAiRequests: 6000,
       storageMb: 102400, // 100 GB
+      maxConcurrentJobs: 8,
+      maxConcurrentScrapes: 4,
+      monthlyScrapes: 5000,
+      monthlyImageJobs: 15000,
+      monthlyPdfJobs: 4000,
+      jobTimeoutSec: 90,
     },
     features: [
       "Număr nelimitat de brokeri și manageri",
@@ -144,6 +162,17 @@ function ensureSeeded(): Record<string, SubscriptionPlanRecord> {
   );
 }
 
+function normalizePlan(plan: SubscriptionPlanRecord): SubscriptionPlanRecord {
+  const wl = resolveWorkloadLimits(plan.quotas, plan.id);
+  return {
+    ...plan,
+    quotas: {
+      ...plan.quotas,
+      ...wl,
+    },
+  };
+}
+
 export class PlanRepository {
   public static async hydrateAsync(): Promise<void> {
     if (PersistentStoreService.isRemoteFirestoreConfigured()) {
@@ -152,7 +181,9 @@ export class PlanRepository {
   }
 
   public static list(statusFilter?: string): SubscriptionPlanRecord[] {
-    const all = Object.values(ensureSeeded()).sort((a, b) => a.displayOrder - b.displayOrder);
+    const all = Object.values(ensureSeeded())
+      .map(normalizePlan)
+      .sort((a, b) => a.displayOrder - b.displayOrder);
     if (!statusFilter || statusFilter === "all") {
       return all;
     }
@@ -161,7 +192,8 @@ export class PlanRepository {
 
   public static findById(id: string): SubscriptionPlanRecord | null {
     ensureSeeded();
-    return PersistentStoreService.get<SubscriptionPlanRecord>(COL_PLANS, id);
+    const found = PersistentStoreService.get<SubscriptionPlanRecord>(COL_PLANS, id);
+    return found ? normalizePlan(found) : null;
   }
 
   public static create(plan: SubscriptionPlanRecord): SubscriptionPlanRecord {

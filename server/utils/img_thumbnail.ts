@@ -1,17 +1,5 @@
 import { spawn } from "child_process";
-import sharp from "sharp";
-import { defaultFormats, defaultPlugins } from "jimp";
-import { createJimp } from "@jimp/core";
-import webp from "@jimp/wasm-webp";
-
-const Jimp = createJimp({
-  formats: [...defaultFormats, webp],
-  plugins: defaultPlugins,
-});
-
-// Keep sharp's internal libvips cache lean on small containers while staying blazing fast
-sharp.cache({ memory: 32, files: 0, items: 64 });
-sharp.concurrency(2);
+import { loadJimpWithWebp, loadSharp } from "./utl_lazy-native";
 
 const THUMBNAIL_WIDTH_BUCKETS = [160, 240, 360, 480, 640, 800, 1000, 1280, 1600] as const;
 
@@ -173,8 +161,8 @@ export async function createThumbnail(params: {
 
   const outFormat: "jpeg" | "webp" = forceJpeg || !preferWebp ? "jpeg" : "webp";
   const outMime = outFormat === "webp" ? "image/webp" : "image/jpeg";
-  const resolvedQuality = quality ?? (outFormat === "webp" ? 84 : 86);
-  const fullCacheKey = cacheKey ? `${cacheKey}::w=${targetWidth}::fmt=${outFormat}::q=${resolvedQuality}` : "";
+  const resolvedQuality = quality ?? (outFormat === "webp" ? 80 : 85);
+  const fullCacheKey = cacheKey ? `${cacheKey}::max=${targetWidth}::fmt=${outFormat}::q=${resolvedQuality}` : "";
 
   if (fullCacheKey) {
     const cached = thumbnailCache.get(fullCacheKey);
@@ -185,12 +173,16 @@ export async function createThumbnail(params: {
   }
 
   const work = (async (): Promise<ThumbnailResult> => {
-    // 1. Primary path: native sharp (libvips) — ~15-50ms, strips EXIF by default, minimal RAM
+    // 1. Primary path: native sharp (libvips) — ~15-50ms, strips EXIF by default, minimal RAM.
+    // Bounding both width & height with fit:"inside" enforces a true max-side dimension
+    // for both landscape and portrait photos without enlargement.
     try {
+      const sharp = await loadSharp();
       const pipeline = sharp(buffer, { failOn: "none", limitInputPixels: 40_000_000 })
         .rotate()
         .resize({
           width: targetWidth,
+          height: targetWidth,
           withoutEnlargement: true,
           fit: "inside",
         });
@@ -216,7 +208,7 @@ export async function createThumbnail(params: {
         "-",
         "-auto-orient",
         "-resize",
-        `${targetWidth}x>`,
+        `${targetWidth}x${targetWidth}>`,
         "-strip",
         "-quality",
         String(resolvedQuality),
@@ -233,11 +225,12 @@ export async function createThumbnail(params: {
     } catch {
       // 3. Final fallback: pure-JS Jimp
       try {
+        const { Jimp } = await loadJimpWithWebp();
         const img = await Jimp.read(buffer);
-        if (img.width > targetWidth) {
-          img.scaleToFit({ w: targetWidth, h: Math.round(targetWidth * 4) });
+        if (img.width > targetWidth || img.height > targetWidth) {
+          img.scaleToFit({ w: targetWidth, h: targetWidth });
         }
-        const outBuf: Buffer = await img.getBuffer("image/jpeg" as any, { quality: 86 });
+        const outBuf: Buffer = await img.getBuffer("image/jpeg" as any, { quality: 85 });
         const fallbackResult: ThumbnailResult = { data: outBuf, mimeType: "image/jpeg" };
         if (fullCacheKey) setThumbnailCache(fullCacheKey, fallbackResult);
         return fallbackResult;

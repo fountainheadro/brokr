@@ -1,5 +1,5 @@
 import { PlanRepository } from "./repo_plan";
-import { SubscriptionPlanRecord } from "./typ_subscription";
+import { SubscriptionPlanRecord, resolveWorkloadLimits } from "./typ_subscription";
 import { ValidationError, NotFoundError } from "../errors/app_error";
 
 export class PlanService {
@@ -24,8 +24,11 @@ export class PlanService {
       throw new ValidationError("Prețul lunar trebuie să fie mai mare sau egal cu 0.");
     }
 
+    const planId = data.id.trim().toLowerCase();
+    const wl = resolveWorkloadLimits(data.quotas, planId);
+
     return {
-      id: data.id.trim().toLowerCase(),
+      id: planId,
       name: data.name || data.displayName,
       displayName: data.displayName.trim(),
       description: data.description || "",
@@ -44,6 +47,7 @@ export class PlanService {
         monthlyAiTokens: data.quotas?.monthlyAiTokens ?? 500000,
         monthlyAiRequests: data.quotas?.monthlyAiRequests ?? 500,
         storageMb: data.quotas?.storageMb ?? 10240,
+        ...wl,
       },
       features: data.features || [],
       displayOrder: data.displayOrder ?? 99,

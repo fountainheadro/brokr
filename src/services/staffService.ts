@@ -5,7 +5,7 @@ export type StaffStatus = 'Activ' | 'Inactiv';
 
 export interface StaffMember {
   id?: string;
-  staffId?: string; // S1, S2, S1026...
+  staffId?: string; // ST1, ST2, ST18...
   personalId?: string; // Legacy alias
   userId?: string; // Linked Firebase UID when bound to agency membership
   name: string;
@@ -47,7 +47,21 @@ export const staffService = {
     return crmApiClient.getById<StaffMember>(STAFF_COLLECTION, id);
   },
 
-  subscribeToStaff: (callback: (members: StaffMember[]) => void) => {
-    return crmApiClient.subscribe<StaffMember>(STAFF_COLLECTION, callback);
+  subscribeToStaff: (
+    callback: (members: StaffMember[]) => void,
+    options?: {
+      limit?: number;
+      onPageMeta?: (meta: {
+        tailCursor: unknown | null;
+        hasMore: boolean;
+        fromCache: boolean;
+        isSlimProjection: boolean;
+      }) => void;
+    }
+  ) => {
+    return crmApiClient.subscribe<StaffMember>(STAFF_COLLECTION, callback, {
+      limit: options?.limit ?? 50,
+      onPageMeta: options?.onPageMeta,
+    });
   },
 };

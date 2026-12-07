@@ -1,0 +1,338 @@
+import { useState, useCallback } from "react";
+import type { ContactPersonType } from "../services/contactsService";
+import type {
+  MatchedExistingContact,
+  SelectedContactItem,
+} from "../components/EntityTagPickers";
+import {
+  createInitialManualContactData,
+  splitFullNameToLastAndFirst,
+  formatManualContactFullName,
+  MAX_MANUAL_OWNERS,
+  type ManualContactFormData,
+} from "../components/ManualContactFields";
+import type {
+  BuildingCategoryType,
+  PropertyCriteriaFormState,
+} from "../core/crm/cfg_property-criteria";
+
+export const syncPrimaryContactFields = (
+  nextList: SelectedContactItem[],
+  prev: PropertyCriteriaFormState
+): PropertyCriteriaFormState => {
+  const primary = nextList[0];
+  return {
+    ...prev,
+    selectedContacts: nextList,
+    selectedContactId: primary?.id || "",
+    selectedContactCode: primary?.code || "",
+    selectedContactName: primary?.name || "",
+    clientName: nextList.map((c) => c.name).join(", "),
+    clientPhone: nextList.map((c) => c.phone).filter(Boolean).join(", ") || "",
+    manualContactMode: false,
+  };
+};
+
+export function useCriteriaFormHandlers(
+  onChange: React.Dispatch<React.SetStateAction<PropertyCriteriaFormState>>,
+  firstInputRef?: React.RefObject<HTMLInputElement | null>
+) {
+  const [openAccordion, setOpenAccordion] = useState<string>("persoana");
+  const [openSections, setOpenSections] = useState<Record<string, boolean>>({
+    persoana: true,
+    agent: true,
+    pretConditii: true,
+  });
+  const [pendingAutoEditKey, setPendingAutoEditKey] = useState<string | null>(null);
+
+  const isSectionOpen = useCallback(
+    (key: string): boolean => Boolean(openSections[key]),
+    [openSections]
+  );
+
+  const toggleSection = useCallback((key: string) => {
+    setOpenAccordion(key);
+    setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
+  }, []);
+
+  const setField = useCallback(
+    <K extends keyof PropertyCriteriaFormState>(key: K, value: PropertyCriteriaFormState[K]) => {
+      onChange((prev) => ({ ...prev, [key]: value }));
+    },
+    [onChange]
+  );
+
+  const handleSelectContacts = useCallback(
+    (nextList: SelectedContactItem[]) => {
+      onChange((prev) => syncPrimaryContactFields(nextList, prev));
+    },
+    [onChange]
+  );
+
+  const handleEnableManualContactMode = useCallback(
+    (pendingName = "") => {
+      onChange((prev) => {
+        const currentList =
+          prev.manualContacts && prev.manualContacts.length > 0
+            ? [...prev.manualContacts]
+            : [prev.manualContact];
+        const firstManual = currentList[0];
+        const hasExistingManualName = Boolean(
+          firstManual.personType === "juridica"
+            ? firstManual.denumire.trim()
+            : firstManual.lastName.trim() || firstManual.firstName.trim()
+        );
+        const split = pendingName.trim()
+          ? splitFullNameToLastAndFirst(pendingName)
+          : !hasExistingManualName && prev.clientName.trim()
+            ? splitFullNameToLastAndFirst(prev.clientName)
+            : null;
+        const nextManualContact: ManualContactFormData = {
+          ...firstManual,
+          ...(split
+            ? firstManual.personType === "juridica"
+              ? { denumire: pendingName.trim() || prev.clientName.trim() }
+              : { lastName: split.lastName, firstName: split.firstName }
+            : {}),
+          phone: firstManual.phone || prev.clientPhone || "",
+        };
+        currentList[0] = nextManualContact;
+        return {
+          ...prev,
+          manualContact: nextManualContact,
+          manualContacts: currentList,
+          clientName:
+            currentList.map(formatManualContactFullName).filter(Boolean).join(", ") ||
+            pendingName ||
+            prev.clientName,
+          clientPhone: currentList.map((c) => c.phone.trim()).filter(Boolean).join(", "),
+          selectedContacts: [],
+          selectedContactId: "",
+          selectedContactCode: "",
+          selectedContactName: "",
+          manualContactMode: true,
+        };
+      });
+      setTimeout(() => firstInputRef?.current?.focus(), 0);
+    },
+    [onChange, firstInputRef]
+  );
+
+  const handleManualContactChange = useCallback(
+    (updater: (prev: ManualContactFormData) => ManualContactFormData) => {
+      onChange((prev) => {
+        const nextManual = updater(prev.manualContact);
+        const existingList =
+          prev.manualContacts && prev.manualContacts.length > 0
+            ? [...prev.manualContacts]
+            : [prev.manualContact];
+        const nextList =
+          nextManual.personType === "juridica"
+            ? [nextManual]
+            : [nextManual, ...existingList.slice(1)];
+        return {
+          ...prev,
+          manualContact: nextManual,
+          manualContacts: nextList,
+          clientName: nextList.map(formatManualContactFullName).filter(Boolean).join(", "),
+          clientPhone: nextList.map((c) => c.phone.trim()).filter(Boolean).join(", "),
+        };
+      });
+    },
+    [onChange]
+  );
+
+  const handleManualOwnerChangeAt = useCallback(
+    (index: number, updater: (prev: ManualContactFormData) => ManualContactFormData) => {
+      onChange((prev) => {
+        const currentList =
+          prev.manualContacts && prev.manualContacts.length > 0
+            ? [...prev.manualContacts]
+            : [prev.manualContact];
+        if (!currentList[index]) return prev;
+        currentList[index] = updater(currentList[index]);
+        return {
+          ...prev,
+          manualContact: currentList[0],
+          manualContacts: currentList,
+          clientName: currentList.map(formatManualContactFullName).filter(Boolean).join(", "),
+          clientPhone: currentList.map((c) => c.phone.trim()).filter(Boolean).join(", "),
+        };
+      });
+    },
+    [onChange]
+  );
+
+  const handleManualPersonTypeChange = useCallback(
+    (nextType: ContactPersonType) => {
+      onChange((prev) => {
+        const primary = { ...prev.manualContact, personType: nextType };
+        const existingList =
+          prev.manualContacts && prev.manualContacts.length > 0
+            ? prev.manualContacts.map((item) => ({ ...item, personType: nextType }))
+            : [primary];
+        const nextList = nextType === "juridica" ? [primary] : [primary, ...existingList.slice(1)];
+        return {
+          ...prev,
+          manualContact: primary,
+          manualContacts: nextList,
+          clientName: nextList.map(formatManualContactFullName).filter(Boolean).join(", "),
+          clientPhone: nextList.map((c) => c.phone.trim()).filter(Boolean).join(", "),
+        };
+      });
+    },
+    [onChange]
+  );
+
+  const handleAddManualOwner = useCallback(() => {
+    onChange((prev) => {
+      const currentList =
+        prev.manualContacts && prev.manualContacts.length > 0
+          ? [...prev.manualContacts]
+          : [prev.manualContact];
+      if (currentList.length >= MAX_MANUAL_OWNERS) return prev;
+      const nextList = [...currentList, createInitialManualContactData({ personType: "fizica" })];
+      return { ...prev, manualContact: nextList[0], manualContacts: nextList };
+    });
+  }, [onChange]);
+
+  const handleRemoveManualOwner = useCallback(
+    (index: number) => {
+      onChange((prev) => {
+        const currentList =
+          prev.manualContacts && prev.manualContacts.length > 0
+            ? [...prev.manualContacts]
+            : [prev.manualContact];
+        if (currentList.length <= 1) return prev;
+        const nextList = currentList.filter((_, idx) => idx !== index);
+        return {
+          ...prev,
+          manualContact: nextList[0],
+          manualContacts: nextList,
+          clientName: nextList.map(formatManualContactFullName).filter(Boolean).join(", "),
+          clientPhone: nextList.map((c) => c.phone.trim()).filter(Boolean).join(", "),
+        };
+      });
+    },
+    [onChange]
+  );
+
+  const handleBackToContactSearch = useCallback(() => {
+    setPendingAutoEditKey(null);
+    onChange((prev) => ({ ...prev, manualContactMode: false }));
+    if (
+      openAccordion === "persoanaAvansat" ||
+      openAccordion === "pjAvansat" ||
+      openAccordion === "reprezentant"
+    ) {
+      setOpenAccordion("persoana");
+    }
+    setTimeout(() => firstInputRef?.current?.focus(), 0);
+  }, [onChange, openAccordion, firstInputRef]);
+
+  const handleResolveDuplicateContact = useCallback(
+    (matched: MatchedExistingContact, openEdit: boolean) => {
+      onChange((prev) => syncPrimaryContactFields([matched.item], prev));
+      if (
+        openAccordion === "persoanaAvansat" ||
+        openAccordion === "pjAvansat" ||
+        openAccordion === "reprezentant"
+      ) {
+        setOpenAccordion("persoana");
+      }
+      setPendingAutoEditKey(openEdit ? matched.item.id || matched.item.code : null);
+    },
+    [onChange, openAccordion]
+  );
+
+  const handleBuildingTypeChange = useCallback(
+    (nextType: BuildingCategoryType) => {
+      onChange((prev) => ({ ...prev, buildingType: nextType }));
+    },
+    [onChange]
+  );
+
+  const handlePropertyCityChange = useCallback(
+    (nextCity: string) => {
+      onChange((prev) => {
+        const cityChanged = prev.propertyCity !== nextCity;
+        return {
+          ...prev,
+          propertyCountry: "România",
+          propertyCity: nextCity,
+          ...(cityChanged
+            ? {
+                sector: "",
+                zona: "",
+                zoneList: [],
+                transportTramvaie: [],
+                transportAutobuze: [],
+                transportTroleibuze: [],
+                transportMetrou: [],
+              }
+            : {}),
+        };
+      });
+    },
+    [onChange]
+  );
+
+  const handleZonesChange = useCallback(
+    (next: string[], syncZonaString: boolean) => {
+      onChange((prev) => ({
+        ...prev,
+        zoneList: next,
+        ...(syncZonaString ? { zona: next.join(", ") } : {}),
+      }));
+    },
+    [onChange]
+  );
+
+  const handleBlocListChange = useCallback(
+    (
+      listKey: "blocSpatiiList" | "blocDotariList" | "blocServiciiList",
+      strKey: "blocSpatii" | "blocDotari" | "blocServicii",
+      next: string[]
+    ) => {
+      onChange((prev) => ({ ...prev, [listKey]: next, [strKey]: next.join(", ") }));
+    },
+    [onChange]
+  );
+
+  const handleChangeNotes = useCallback(
+    (next: string) => onChange((prev) => ({ ...prev, notes: next })),
+    [onChange]
+  );
+
+  const handleChangePhotos = useCallback(
+    (updater: (prev: string[]) => string[]) => {
+      onChange((prev) => ({ ...prev, manualPhotos: updater(prev.manualPhotos || []) }));
+    },
+    [onChange]
+  );
+
+  const handleAutoEditHandled = useCallback(() => setPendingAutoEditKey(null), []);
+
+  return {
+    pendingAutoEditKey,
+    isSectionOpen,
+    toggleSection,
+    setField,
+    handleSelectContacts,
+    handleEnableManualContactMode,
+    handleManualContactChange,
+    handleManualOwnerChangeAt,
+    handleManualPersonTypeChange,
+    handleAddManualOwner,
+    handleRemoveManualOwner,
+    handleBackToContactSearch,
+    handleResolveDuplicateContact,
+    handleBuildingTypeChange,
+    handlePropertyCityChange,
+    handleZonesChange,
+    handleBlocListChange,
+    handleChangeNotes,
+    handleChangePhotos,
+    handleAutoEditHandled,
+  };
+}

@@ -18,6 +18,7 @@ import type { StaffMember } from "../services/staffService";
 import { downloadVCard } from "../lib/vcard";
 import { VirtualizedTbody } from "./VirtualizedList";
 import { AtmPrimaryActionButton } from "../ui/atoms/common/atm_primary-action-button";
+import { AtmLoadMoreButton } from "../ui/atoms/common/atm_load-more-button";
 import {
   AtmSortableTh,
   compareTableValues,
@@ -39,6 +40,7 @@ import {
 import toast from "react-hot-toast";
 import { copyTextToClipboard } from "../utils/clipboardUtils";
 import { buildSafeTelHref } from "../utils/urlUtils";
+import { resolveContactDisplayCode } from "../utils/entityIdFormat";
 
 interface ContactsViewProps {
   contacts: Contact[];
@@ -46,6 +48,9 @@ interface ContactsViewProps {
   onAddContactClick: () => void;
   onSelectProperty?: (propertyId: string) => void;
   onContactClick?: (contact: Contact) => void;
+  hasMore?: boolean;
+  isLoadingMore?: boolean;
+  onLoadMore?: () => void;
 }
 
 const TYPE_LABELS: Record<ContactType, string> = {
@@ -77,7 +82,10 @@ export const ContactsView: React.FC<ContactsViewProps> = React.memo(({
   staffMembers = [],
   onAddContactClick,
   onSelectProperty,
-  onContactClick
+  onContactClick,
+  hasMore = false,
+  isLoadingMore = false,
+  onLoadMore,
 }) => {
   const [filters, setFilters] = useState<ContactFilters>(() => ({
     ...DEFAULT_CONTACT_FILTERS,
@@ -181,8 +189,8 @@ export const ContactsView: React.FC<ContactsViewProps> = React.memo(({
       switch (key) {
         case "id":
           return compareTableValues(
-            a.contact.contactId || `C${a.originalIdx + 1}`,
-            b.contact.contactId || `C${b.originalIdx + 1}`,
+            resolveContactDisplayCode(a.contact.contactId, a.originalIdx),
+            resolveContactDisplayCode(b.contact.contactId, b.originalIdx),
             direction
           );
         case "name":
@@ -379,7 +387,7 @@ export const ContactsView: React.FC<ContactsViewProps> = React.memo(({
                 getItemKey={(contact, idx) => contact.id || `contact-${idx}`}
                 className="divide-y divide-gray-100"
                 renderRow={(contact, idx, rowRef) => {
-                  const displayId = contact.contactId || `C${idx + 1}`;
+                  const displayId = resolveContactDisplayCode(contact.contactId, idx);
                   const isConfirmingDelete = confirmDeleteId === contact.id;
                   const isJuridica = contact.personType === "juridica";
                   const displayName =
@@ -555,6 +563,13 @@ export const ContactsView: React.FC<ContactsViewProps> = React.memo(({
                 }}
               />
             </table>
+            {onLoadMore && (
+              <AtmLoadMoreButton
+                hasMore={hasMore}
+                isLoading={isLoadingMore}
+                onLoadMore={onLoadMore}
+              />
+            )}
           </div>
         )}
       </div>

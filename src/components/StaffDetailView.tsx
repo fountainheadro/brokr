@@ -4,6 +4,7 @@ import { StaffMember, StaffStatus, staffService } from "../services/staffService
 import { InlineDetailField } from "./InlineDetailField";
 import { MolDetailHeaderBar } from "../ui/molecules/common/mol_detail-header-bar";
 import { splitMemberFullName } from "../utils/userProfileSync";
+import { resolveStaffDisplayCode } from "../utils/entityIdFormat";
 import toast from "react-hot-toast";
 
 const COMMON_ROLES = [
@@ -132,7 +133,7 @@ export const StaffDetailView: React.FC<StaffDetailViewProps> = ({
         onBack={onBack}
         backTitle="Înapoi la Personal"
         title={member.name}
-        entityId={member.personalId}
+        entityId={resolveStaffDisplayCode(member.staffId, member.personalId) || member.staffId || member.personalId}
       />
 
       {/* Scrollable Content */}

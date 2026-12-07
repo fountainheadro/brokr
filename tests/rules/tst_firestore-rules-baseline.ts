@@ -310,21 +310,27 @@ async function main() {
     "platform_admins allows client writes"
   );
 
-  // Phase 2 Slim Lead Summary projections: tenant-isolated reads, strictly server-only writes
+  // Phase 2 Slim Lead Summary projections: tenant-isolated + strictly schema-validated (no heavy/private fields)
   const leadsSummaryBlock = extractMatchBlock(tenantsBlock, "match /leads_summary/{leadId}");
+  const leadSummaryValidatorBody = extractFunctionBody(rulesSource, "isValidLeadSummary");
   assertCheck(
     leadsSummaryBlock.includes("isActiveTenantMember(tenantId)") &&
-      /allow\s+write:\s*if\s+false;/.test(leadsSummaryBlock),
-    "/tenants/{tenantId}/leads_summary/{leadId} enforces active tenant membership on read and blocks all client writes",
-    "leads_summary rule missing tenant read guard or allow write: if false"
+      leadsSummaryBlock.includes("hasMatchingTenantId(tenantId)") &&
+      leadsSummaryBlock.includes("preservesTenantId(tenantId)") &&
+      leadsSummaryBlock.includes("isValidLeadSummary(request.resource.data, leadId, false)") &&
+      leadSummaryValidatorBody.includes("data.keys().hasOnly") &&
+      leadSummaryValidatorBody.includes("data.isSummary == true"),
+    "/tenants/{tenantId}/leads_summary/{leadId} enforces active tenant membership, tenantId integrity, and strict slim schema validation",
+    "leads_summary rule missing tenant guard or strict isValidLeadSummary validation"
   );
 
   const sharedLeadsSummaryBlock = extractMatchBlock(rulesSource, "match /platform_shared_leads_summary/{leadId}");
   assertCheck(
     sharedLeadsSummaryBlock.includes("isSignedIn()") &&
-      /allow\s+write:\s*if\s+false;/.test(sharedLeadsSummaryBlock),
-    "/platform_shared_leads_summary/{leadId} requires verified sign-in on read and blocks all client writes",
-    "platform_shared_leads_summary rule missing sign-in guard or allow write: if false"
+      sharedLeadsSummaryBlock.includes("isPlatformAdmin()") &&
+      sharedLeadsSummaryBlock.includes("isValidLeadSummary(request.resource.data, leadId, true)"),
+    "/platform_shared_leads_summary/{leadId} requires verified sign-in on read and platform-admin + strict schema validation on write",
+    "platform_shared_leads_summary rule missing sign-in read guard or platform-admin schema-validated write guard"
   );
 
   // 4. Lookup-Cost Audit Baseline (informational + baseline capture for Phase 3 optimization)

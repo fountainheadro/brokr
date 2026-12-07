@@ -21,6 +21,7 @@ import {
   toggleTableSort,
   type TableSortState,
 } from "../../ui/atoms/common/atm_sortable-th";
+import { AtmLoadMoreButton } from "../../ui/atoms/common/atm_load-more-button";
 import { ContractPdfPreview } from "./ContractPdfPreview";
 import {
   contractsService,
@@ -40,12 +41,18 @@ export interface ContractTemplatesViewProps {
   agencyName?: string;
   isAdmin?: boolean;
   onUseContract: (template: ContractTemplate) => void;
+  hasMore?: boolean;
+  isLoadingMore?: boolean;
+  onLoadMore?: () => void;
 }
 
 export const ContractTemplatesView: React.FC<ContractTemplatesViewProps> = ({
   templates,
   agencyName = "",
   onUseContract,
+  hasMore = false,
+  isLoadingMore = false,
+  onLoadMore,
 }) => {
   const [searchQuery, setSearchQuery] = useState("");
   const [viewMode, setViewMode] = useState<ListViewMode>("cards");
@@ -634,59 +641,73 @@ export const ContractTemplatesView: React.FC<ContractTemplatesViewProps> = ({
             })}
           </div>
         )}
+        {onLoadMore && (
+          <AtmLoadMoreButton
+            hasMore={hasMore}
+            isLoading={isLoadingMore}
+            onLoadMore={onLoadMore}
+          />
+        )}
       </div>
 
       {/* Quick View Side Drawer (PDF preview including signature placement markers) */}
       {quickViewTemplate && !selectedDetailTemplate && (
-        <div className="fixed inset-0 z-[300] flex justify-end bg-[#051D35]/40 backdrop-blur-[1px]">
+        <div className="fixed inset-0 z-[300] flex justify-end bg-black/30 backdrop-blur-xs">
           <div className="absolute inset-0" onClick={() => setQuickViewTemplate(null)} />
 
-          <div className="relative z-10 w-full max-w-[740px] bg-white h-full shadow-2xl border-l border-gray-200 flex flex-col">
-            <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between gap-3 shrink-0">
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="px-2 py-0.5 rounded bg-[#051D35]/5 text-[#051D35] border border-[#051D35]/15 text-[11px] font-semibold">
-                    #{quickViewTemplate.templateCode}
-                  </span>
-                  <span className="px-2 py-0.5 rounded bg-[#BE9662]/15 text-[#8B6B3F] text-[11px] font-medium">
-                    {quickViewTemplate.documentType}
-                  </span>
-                </div>
-                <h2 className="font-title text-sm font-semibold text-gray-900 truncate mt-1">
+          <div className="relative z-10 w-[30%] min-w-[320px] max-w-[30%] bg-white h-full shadow-2xl border-l border-gray-200 flex flex-col">
+            <div className="h-12 px-5 border-b border-gray-100 flex items-center justify-between shrink-0 bg-white">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="w-7 h-7 rounded-md bg-[#051D35]/5 border border-[#051D35]/15 flex items-center justify-center text-[#051D35] shrink-0">
+                  <FileSignature size={14} />
+                </span>
+                <h3 className="text-[13px] font-semibold text-[#051D35] truncate">
                   {quickViewTemplate.name}
-                </h2>
+                </h3>
+                <span className="text-[11px] font-normal px-2 py-0.5 rounded bg-[#051D35]/10 text-[#051D35] tabular-nums shrink-0">
+                  #{quickViewTemplate.templateCode}
+                </span>
               </div>
 
-              <div className="flex items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const t = quickViewTemplate;
-                    setQuickViewTemplate(null);
-                    onUseContract(t);
-                  }}
-                  className="h-8 px-3.5 rounded-md bg-[#051D35] hover:bg-[#0a2b4a] text-white text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
-                >
-                  <FileSignature size={13} className="text-[#BE9662]" />
-                  <span>Folosește contract</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setQuickViewTemplate(null)}
-                  className="p-1.5 rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100 cursor-pointer"
-                >
-                  <X size={18} />
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => setQuickViewTemplate(null)}
+                className="p-2 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-md transition-colors cursor-pointer shrink-0"
+                title="Închide meniul"
+              >
+                <X size={16} />
+              </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-6 bg-gray-100/70">
+            <div className="flex-1 overflow-y-auto p-5 bg-gray-100/70 custom-scrollbar">
               <ContractPdfPreview
                 pdfBase64={previewPdfBase64}
                 loading={loadingPreview}
                 signatureFields={quickViewTemplate.signatureFields || []}
                 showOverlayMarkers={false}
               />
+            </div>
+
+            <div className="p-4 border-t border-gray-200 bg-gray-50/80 shrink-0 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setQuickViewTemplate(null)}
+                className="h-8 px-3 text-[12px] font-normal text-gray-600 hover:text-[#051D35] bg-white border border-gray-200 hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
+              >
+                Închide
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const t = quickViewTemplate;
+                  setQuickViewTemplate(null);
+                  onUseContract(t);
+                }}
+                className="h-8 px-4 text-[12px] font-semibold bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md transition-colors flex items-center gap-2 cursor-pointer shadow-xs"
+              >
+                <FileSignature size={14} className="text-[#BE9662]" />
+                <span>Folosește contract</span>
+              </button>
             </div>
           </div>
         </div>

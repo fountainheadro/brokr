@@ -14,7 +14,7 @@ import {
 } from "../media/svc_media-pipeline";
 
 export interface LocalMediaMigrationJobOptions extends FileMigrationOptions {
-  /** Also pre-generate persistent w=400 and w=1200 WebP variants for migrated property images (default: true). */
+  /** Also pre-generate persistent w=640 (max-side) and w=1600 (max-side) WebP variants for migrated property images (default: true). */
   pregenerateWebpVariants?: boolean;
 }
 
@@ -27,7 +27,8 @@ export interface LocalMediaMigrationJobResult {
 /**
  * One-time idempotent migration job that moves existing local files from `./public/uploads`
  * into Cloud Storage (preserving local files untouched), verifies SHA-256 checksums,
- * and pre-generates persistent `w=400` and `w=1200` WebP variants for migrated property photos.
+ * and pre-generates persistent `w=640` (max-side) and `w=1600` (max-side) WebP variants
+ * for migrated property photos.
  */
 export async function runLocalMediaMigrationJob(
   options: LocalMediaMigrationJobOptions

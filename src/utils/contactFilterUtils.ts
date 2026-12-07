@@ -1,5 +1,6 @@
 import type { Contact, ContactPersonType, ContactType } from "../services/contactsService";
 import { normalizeRoText } from "./olxFilterUtils";
+import { resolveContactDisplayCode } from "./entityIdFormat";
 
 export type ContactBooleanFilter = "" | "yes" | "no";
 
@@ -157,7 +158,7 @@ function resolveContactDateIso(contact: Contact): string {
 
 /** Build full searchable haystack across every contact parameter (basic + advanced PF/PJ) */
 export function buildContactSearchHaystack(contact: Contact, fallbackIdx = 0): string {
-  const formattedId = contact.contactId || `C${fallbackIdx + 1}`;
+  const formattedId = resolveContactDisplayCode(contact.contactId, fallbackIdx);
   const parts: Array<string | undefined> = [
     formattedId,
     `#${formattedId}`,

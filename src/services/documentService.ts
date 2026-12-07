@@ -15,7 +15,7 @@ export type DocumentType =
 
 export interface DocumentItem {
   id?: string;
-  documentId?: string; // e.g. D01, D02, D1029
+  documentId?: string; // e.g. D1, D2, D18
   title: string;
   type: DocumentType;
   propertyId?: string;

@@ -1,4 +1,5 @@
 import fs from "fs";
+import os from "os";
 import path from "path";
 import { PersistentStoreService } from "../../src/core/database/svc_persistent-store";
 import { StorageMetadataRepository } from "../../src/core/storage/repo_storage-metadata";
@@ -56,6 +57,64 @@ function parsePositiveEnvInt(name: string, fallback: number): number {
   if (!raw) return fallback;
   const parsed = Number(raw);
   return Number.isFinite(parsed) && parsed > 0 ? Math.round(parsed) : fallback;
+}
+
+let cachedDetectedContainerRamMb: number | null = null;
+
+/**
+ * Resolves the effective server RAM limit (MB):
+ * 1. Explicit `SERVER_MEMORY_LIMIT_MB` environment variable (always wins).
+ * 2. Linux container cgroup v2 (`/sys/fs/cgroup/memory.max`) or cgroup v1
+ *    (`/sys/fs/cgroup/memory/memory.limit_in_bytes`), cached in RAM.
+ * 3. Sensible runtime fallback (`2048` MB in dev/preview with Vite in-process, `1024` MB in prod).
+ */
+function resolveServerRamLimitMb(): number {
+  const envRaw = process.env.SERVER_MEMORY_LIMIT_MB;
+  if (envRaw) {
+    const parsed = Number(envRaw);
+    if (Number.isFinite(parsed) && parsed > 0) {
+      return Math.round(parsed);
+    }
+  }
+
+  if (cachedDetectedContainerRamMb !== null) {
+    return cachedDetectedContainerRamMb;
+  }
+
+  const MIN_VALID_BYTES = 128 * 1024 * 1024; // 128 MB
+  const MAX_VALID_BYTES = 256 * 1024 * 1024 * 1024; // 256 GB (ignores kernel unlimited sentinels)
+  const cgroupPaths = [
+    "/sys/fs/cgroup/memory.max",
+    "/sys/fs/cgroup/memory/memory.limit_in_bytes",
+  ];
+
+  for (const p of cgroupPaths) {
+    try {
+      if (!fs.existsSync(p)) continue;
+      const text = fs.readFileSync(p, "utf8").trim();
+      if (!text || text === "max") continue;
+      const bytes = Number(text);
+      if (Number.isFinite(bytes) && bytes >= MIN_VALID_BYTES && bytes <= MAX_VALID_BYTES) {
+        cachedDetectedContainerRamMb = Math.round(bytes / (1024 * 1024));
+        return cachedDetectedContainerRamMb;
+      }
+    } catch {
+      // Ignore unreadable cgroup files on non-Linux hosts
+    }
+  }
+
+  try {
+    const totalMb = Math.round(os.totalmem() / (1024 * 1024));
+    if (Number.isFinite(totalMb) && totalMb >= 256) {
+      cachedDetectedContainerRamMb = Math.min(totalMb, 8192);
+      return cachedDetectedContainerRamMb;
+    }
+  } catch {
+    // Fallback below
+  }
+
+  cachedDetectedContainerRamMb = process.env.NODE_ENV === "production" ? 1024 : 2048;
+  return cachedDetectedContainerRamMb;
 }
 
 function getPtDateKey(now: Date = new Date()): string {
@@ -388,7 +447,7 @@ export class DailyQuotaTracker {
     const crawlerLimit = parsePositiveEnvInt("QUOTA_LIMIT_CRAWLER_REQUESTS_DAILY", 5_000);
     const fcmLimit = parsePositiveEnvInt("QUOTA_LIMIT_FCM_DAILY", 1_000);
     const aiVoiceLimit = parsePositiveEnvInt("QUOTA_LIMIT_AI_VOICE_DAILY", 100);
-    const serverRamLimitMb = parsePositiveEnvInt("SERVER_MEMORY_LIMIT_MB", 512);
+    const serverRamLimitMb = resolveServerRamLimitMb();
 
     const totalReads = s.firestoreServerReads + s.firestoreClientReads;
     const totalWrites = s.firestoreServerWrites + s.firestoreClientWrites;

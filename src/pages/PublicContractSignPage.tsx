@@ -25,7 +25,7 @@ import {
 } from "../services/contractsService";
 import { ContractPdfPreview } from "../components/contracts/ContractPdfPreview";
 import { buildWhatsAppUrl, type RequestedSignerField } from "../types/contracts";
-import { ALL_COUNTRIES_RO, ROMANIAN_COUNTIES } from "../data/geoData";
+import { ALL_COUNTRIES_RO, ROMANIAN_COUNTIES } from "../data/geoRegions";
 import { CONTACT_DOCUMENT_TYPE_OPTIONS } from "../components/ManualContactFields";
 
 const BASE_INPUT_CLASS =
@@ -51,6 +51,27 @@ const DashedDivider: React.FC<{ className?: string }> = ({ className = "" }) => 
     aria-hidden="true"
   />
 );
+
+function hexToRgbTriplet(color?: string | null): string {
+  const raw = String(color || "").trim();
+  const shortHex = /^#([0-9a-f]{3})$/i.exec(raw);
+  if (shortHex) {
+    const [r, g, b] = shortHex[1].split("").map((ch) => parseInt(ch + ch, 16));
+    return `${r}, ${g}, ${b}`;
+  }
+  const fullHex = /^#([0-9a-f]{6})$/i.exec(raw);
+  if (fullHex) {
+    const r = parseInt(fullHex[1].slice(0, 2), 16);
+    const g = parseInt(fullHex[1].slice(2, 4), 16);
+    const b = parseInt(fullHex[1].slice(4, 6), 16);
+    return `${r}, ${g}, ${b}`;
+  }
+  const rgbMatch = /^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})/i.exec(raw);
+  if (rgbMatch) {
+    return `${Math.min(255, Number(rgbMatch[1]))}, ${Math.min(255, Number(rgbMatch[2]))}, ${Math.min(255, Number(rgbMatch[3]))}`;
+  }
+  return "190, 150, 98";
+}
 
 export const PublicContractSignPage: React.FC = () => {
   const { token = "" } = useParams<{ token: string }>();
@@ -108,6 +129,15 @@ export const PublicContractSignPage: React.FC = () => {
       document.title = previousTitle;
     };
   }, [session, signedResult]);
+
+  // Sync subtle signing-guide glow color from the agency's accent color setting
+  useEffect(() => {
+    const rgb = hexToRgbTriplet(session?.agencyAccentColor);
+    document.documentElement.style.setProperty("--sign-glow-rgb", rgb);
+    return () => {
+      document.documentElement.style.removeProperty("--sign-glow-rgb");
+    };
+  }, [session?.agencyAccentColor]);
 
   // Close contract preview modal on Escape
   useEffect(() => {
@@ -643,72 +673,30 @@ export const PublicContractSignPage: React.FC = () => {
   const finalAgentPhone = signedResult?.agentPhone || session.agentPhone || "";
   const finalPdfBase64 = signedResult?.pdfBase64 || activePdfBase64 || session.pdfBase64;
   const agencyName = (session.agencyName || "").trim();
-  const agencyLogoUrl = (session.agencyLogoUrl || "").trim();
+  const headerContractTitle = agencyName ? `${agencyName}: ${finalTitle}` : finalTitle;
+  const activeSignGuide: "signature" | "terms" | "submit" | null =
+    isCompleted || submitting
+      ? null
+      : !hasDrawnSignature
+        ? "signature"
+        : !acceptedTerms
+          ? "terms"
+          : "submit";
 
   const confirmWhatsAppMessage = `Am semnat contractul ${finalCode} - ${finalTitle}. Cod verificare: ${finalShortHash}`;
   const confirmWhatsAppUrl = buildWhatsAppUrl(finalAgentPhone, confirmWhatsAppMessage);
 
   return (
     <div className="min-h-screen w-full bg-gray-50 font-sans flex flex-col">
-      {/* Top Header — matches app Header / Sidebar logo bar: white, flat border, no shadow, h-12 */}
+      {/* Top Header — centered, showing only Agency Name: Contract Name */}
       <header className="h-12 bg-white border-b border-gray-200 sticky top-0 z-30 shrink-0">
-        <div className="max-w-[1160px] h-full mx-auto px-4 sm:px-6 flex items-center justify-between gap-3">
-          {/* Agency Logo and/or Name */}
-          <div className="flex items-center gap-2.5 min-w-0">
-            {agencyLogoUrl ? (
-              <>
-                <img
-                  src={agencyLogoUrl}
-                  alt={agencyName || "Logo agenție"}
-                  className="h-7 max-w-[130px] object-contain shrink-0"
-                />
-                {agencyName && (
-                  <span className="font-title text-[15px] font-extrabold tracking-tight text-[#051D35] leading-none truncate">
-                    {agencyName}
-                  </span>
-                )}
-              </>
-            ) : agencyName && agencyName.toLowerCase() !== "brokr" ? (
-              <span className="font-title text-[16px] font-extrabold tracking-tight text-[#051D35] leading-none truncate">
-                {agencyName}
-              </span>
-            ) : (
-              <span className="font-title text-[22px] font-extrabold tracking-tight text-[#051D35] leading-none flex items-center shrink-0">
-                brokr<span className="text-[#BE9662]">.</span>
-              </span>
-            )}
-          </div>
-
-          {/* Simple Step Indicator — highlights ONLY the current step */}
-          {!isCompleted && hasStep1 && (
-            <div className="flex items-center gap-2.5 text-[12px] shrink-0 select-none">
-              <span
-                className={
-                  step === 1
-                    ? "font-title font-semibold text-[#051D35] flex items-center gap-1.5"
-                    : "font-normal text-gray-400"
-                }
-              >
-                {step === 1 && (
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#BE9662] shrink-0" />
-                )}
-                <span>1. Date</span>
-              </span>
-              <span className="text-gray-300">/</span>
-              <span
-                className={
-                  step === 2
-                    ? "font-title font-semibold text-[#051D35] flex items-center gap-1.5"
-                    : "font-normal text-gray-400"
-                }
-              >
-                {step === 2 && (
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#BE9662] shrink-0" />
-                )}
-                <span>2. Semnare</span>
-              </span>
-            </div>
-          )}
+        <div className="max-w-[1160px] h-full mx-auto px-4 sm:px-6 flex items-center justify-center">
+          <h1
+            className="font-title text-[14px] sm:text-[15px] font-semibold tracking-tight text-[#051D35] leading-none truncate text-center"
+            title={headerContractTitle}
+          >
+            {headerContractTitle}
+          </h1>
         </div>
       </header>
 
@@ -972,7 +960,11 @@ export const PublicContractSignPage: React.FC = () => {
 
               <div className="p-4 sm:p-5 bg-white space-y-4">
                 <div>
-                  <div className="relative rounded-lg border-2 border-dashed border-gray-300 bg-white overflow-hidden focus-within:border-[#BE9662]">
+                  <div
+                    className={`relative rounded-lg border-2 border-dashed border-gray-300 bg-white overflow-hidden focus-within:border-[#BE9662] transition-shadow ${
+                      activeSignGuide === "signature" ? "sign-guide-pulse" : ""
+                    }`}
+                  >
                     <canvas
                       ref={canvasRef}
                       onPointerDown={handlePointerDown}
@@ -1001,7 +993,11 @@ export const PublicContractSignPage: React.FC = () => {
                   </div>
                 </div>
 
-                <label className="flex items-start gap-2.5 p-2.5 rounded-md bg-gray-50 border border-gray-200 cursor-pointer select-none">
+                <label
+                  className={`flex items-start gap-2.5 p-2.5 rounded-md bg-gray-50 border border-gray-200 cursor-pointer select-none transition-shadow ${
+                    activeSignGuide === "terms" ? "sign-guide-pulse" : ""
+                  }`}
+                >
                   <input
                     type="checkbox"
                     checked={acceptedTerms}
@@ -1027,7 +1023,9 @@ export const PublicContractSignPage: React.FC = () => {
                   type="button"
                   onClick={handleSubmitSignature}
                   disabled={submitting || !acceptedTerms || !hasDrawnSignature}
-                  className="w-full h-9 rounded-md bg-[#051D35] hover:bg-[#0a2b4a] disabled:opacity-50 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  className={`w-full h-9 rounded-md bg-[#051D35] hover:bg-[#0a2b4a] disabled:opacity-50 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                    activeSignGuide === "submit" ? "sign-guide-pulse" : ""
+                  }`}
                 >
                   {submitting ? (
                     <>

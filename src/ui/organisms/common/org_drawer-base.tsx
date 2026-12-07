@@ -40,11 +40,7 @@ export const OrgDrawerBase: React.FC<OrgDrawerBaseProps> = ({
 
   if (!isOpen) return null;
 
-  const widthStyles = {
-    sm: "md:max-w-sm",
-    md: "md:max-w-md",
-    lg: "md:max-w-xl",
-  };
+  void width;
 
   return (
     <div
@@ -55,20 +51,20 @@ export const OrgDrawerBase: React.FC<OrgDrawerBaseProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className={`w-[calc(100vw-48px)] md:w-full bg-white h-full shadow-2xl border-l border-gray-200 flex flex-col animate-in slide-in-from-right duration-250 ${widthStyles[width]} ${className}`}
+        className={`w-[30%] min-w-[320px] max-w-[30%] bg-white h-full shadow-2xl border-l border-gray-200 flex flex-col animate-in slide-in-from-right duration-250 ${className}`}
       >
         {/* Drawer Header */}
         {(title || subtitle) && (
-          <div className="h-12 px-5 border-b border-gray-100 flex items-center justify-between gap-3 bg-white shrink-0 select-none">
-            <div className="flex items-center gap-2.5 min-w-0 flex-1">
+          <div className="h-12 px-5 border-b border-gray-100 flex items-center justify-between gap-2 bg-white shrink-0 select-none">
+            <div className="flex items-center gap-2 min-w-0 flex-1">
               {icon && (
-                <div className="w-7 h-7 rounded-md bg-[#051D35]/5 border border-[#051D35]/15 text-[#BE9662] flex items-center justify-center shrink-0">
+                <span className="w-7 h-7 rounded-md bg-[#051D35]/5 border border-[#051D35]/15 flex items-center justify-center text-[#051D35] shrink-0">
                   {icon}
-                </div>
+                </span>
               )}
               <div className="min-w-0 flex-1">
                 {title && (
-                  <h3 className="font-title text-[13px] font-semibold text-[#051D35] truncate tracking-tight">
+                  <h3 className="text-[13px] font-semibold text-[#051D35] truncate">
                     {title}
                   </h3>
                 )}
@@ -81,7 +77,8 @@ export const OrgDrawerBase: React.FC<OrgDrawerBaseProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer shrink-0"
+              className="p-2 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-md transition-colors cursor-pointer shrink-0"
+              title="Închide meniul"
               aria-label="Închide"
             >
               <X size={16} />
@@ -96,7 +93,7 @@ export const OrgDrawerBase: React.FC<OrgDrawerBaseProps> = ({
 
         {/* Drawer Footer */}
         {footer && (
-          <div className="px-5 py-3 bg-gray-50/70 border-t border-gray-100 flex items-center justify-end gap-2.5 shrink-0">
+          <div className="p-4 border-t border-gray-200 bg-gray-50/80 shrink-0 flex items-center justify-end gap-2">
             {footer}
           </div>
         )}

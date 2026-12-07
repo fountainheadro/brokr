@@ -8,7 +8,7 @@ import {
   type ContactType,
 } from "../services/contactsService";
 import { DashedAccordionDivider } from "./EntityTagPickers";
-import { ALL_COUNTRIES_RO, ROMANIAN_COUNTIES } from "../data/geoData";
+import { ALL_COUNTRIES_RO, ROMANIAN_COUNTIES } from "../data/geoRegions";
 
 export const MAX_REPRESENTATIVES = 5;
 export const MAX_MANUAL_OWNERS = 5;
@@ -432,6 +432,7 @@ interface ManualContactBasicFieldsProps {
   disabled?: boolean;
   firstInputRef?: React.RefObject<HTMLInputElement | null>;
   hidePersonType?: boolean;
+  singleColumn?: boolean;
   phoneWarning?: React.ReactNode;
 }
 
@@ -441,8 +442,10 @@ export const ManualContactBasicFields: React.FC<ManualContactBasicFieldsProps> =
   disabled = false,
   firstInputRef,
   hidePersonType = false,
+  singleColumn = false,
   phoneWarning,
 }) => {
+  const rowGridClass = singleColumn ? "grid grid-cols-1 gap-3" : "grid grid-cols-2 gap-3";
   const setField = <K extends keyof ManualContactFormData>(
     key: K,
     value: ManualContactFormData[K]
@@ -466,7 +469,7 @@ export const ManualContactBasicFields: React.FC<ManualContactBasicFieldsProps> =
       {isJuridica ? (
         <>
           {/* PJ Row 2: Denumire | CIF */}
-          <div className="grid grid-cols-2 gap-3">
+          <div className={rowGridClass}>
             <div>
               <label className={LABEL_CLASS}>Denumire *</label>
               <input
@@ -494,7 +497,7 @@ export const ManualContactBasicFields: React.FC<ManualContactBasicFieldsProps> =
           </div>
 
           {/* PJ Row 3: Telefon | Email */}
-          <div className="grid grid-cols-2 gap-3">
+          <div className={rowGridClass}>
             <div>
               <label className={LABEL_CLASS}>Telefon *</label>
               <input
@@ -523,7 +526,7 @@ export const ManualContactBasicFields: React.FC<ManualContactBasicFieldsProps> =
       ) : (
         <>
           {/* PF Row 2: Nume | Prenume */}
-          <div className="grid grid-cols-2 gap-3">
+          <div className={rowGridClass}>
             <div>
               <label className={LABEL_CLASS}>Nume *</label>
               <input
@@ -552,7 +555,7 @@ export const ManualContactBasicFields: React.FC<ManualContactBasicFieldsProps> =
           </div>
 
           {/* PF Row 3: Telefon | Email */}
-          <div className="grid grid-cols-2 gap-3">
+          <div className={rowGridClass}>
             <div>
               <label className={LABEL_CLASS}>Telefon *</label>
               <input
@@ -606,7 +609,7 @@ export const ManualContactPJAdvancedFields: React.FC<ManualContactPJAdvancedFiel
   return (
     <div className="space-y-3">
       {/* Row 1: Nr.reg com. | EUID */}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3">
         <div>
           <label className={LABEL_CLASS}>Nr.reg com.</label>
           <input
@@ -707,7 +710,7 @@ export const ManualContactRepresentativesFields: React.FC<
   const renderRepFields = (rep: ManualRepresentativeFormData, idx: number) => (
     <div className="space-y-3">
       {/* Row 1: Nume | Prenume */}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3">
         <div>
           <label className={LABEL_CLASS}>Nume</label>
           <input
@@ -733,7 +736,7 @@ export const ManualContactRepresentativesFields: React.FC<
       </div>
 
       {/* Row 2: Telefon | Email */}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3">
         <div>
           <label className={LABEL_CLASS}>Telefon</label>
           <input
@@ -762,7 +765,7 @@ export const ManualContactRepresentativesFields: React.FC<
       <DashedAccordionDivider />
 
       {/* Row 3: CNP | Tip document */}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3">
         <div>
           <label className={LABEL_CLASS}>CNP</label>
           <input
@@ -799,7 +802,7 @@ export const ManualContactRepresentativesFields: React.FC<
       </div>
 
       {/* Row 4: Serie | Număr */}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3">
         <div>
           <label className={LABEL_CLASS}>Serie</label>
           <input
@@ -825,7 +828,7 @@ export const ManualContactRepresentativesFields: React.FC<
       </div>
 
       {/* Row 5: Data emiterii | Data expirării */}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3">
         <div>
           <label className={LABEL_CLASS}>Data emiterii</label>
           <input
@@ -849,7 +852,7 @@ export const ManualContactRepresentativesFields: React.FC<
       </div>
 
       {/* Row 6: Emitent | Cetățenie */}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3">
         <div>
           <label className={LABEL_CLASS}>Emitent</label>
           <input
@@ -886,7 +889,7 @@ export const ManualContactRepresentativesFields: React.FC<
       </div>
 
       {/* Row 7: Data naștere | Locul nașterii */}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3">
         <div>
           <label className={LABEL_CLASS}>Data naștere</label>
           <input
@@ -987,7 +990,7 @@ export const ManualContactAdvancedFields: React.FC<ManualContactAdvancedFieldsPr
   return (
     <div className="space-y-3">
       {/* Row 1: CNP | Tip document */}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3">
         <div>
           <label className={LABEL_CLASS}>CNP</label>
           <input
@@ -1024,7 +1027,7 @@ export const ManualContactAdvancedFields: React.FC<ManualContactAdvancedFieldsPr
       </div>
 
       {/* Row 2: Serie | Număr */}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3">
         <div>
           <label className={LABEL_CLASS}>Serie</label>
           <input
@@ -1050,7 +1053,7 @@ export const ManualContactAdvancedFields: React.FC<ManualContactAdvancedFieldsPr
       </div>
 
       {/* Row 3: Data emiterii | Data expirării */}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3">
         <div>
           <label className={LABEL_CLASS}>Data emiterii</label>
           <input
@@ -1074,7 +1077,7 @@ export const ManualContactAdvancedFields: React.FC<ManualContactAdvancedFieldsPr
       </div>
 
       {/* Row 4: Emitent | Cetățenie */}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3">
         <div>
           <label className={LABEL_CLASS}>Emitent</label>
           <input
@@ -1111,7 +1114,7 @@ export const ManualContactAdvancedFields: React.FC<ManualContactAdvancedFieldsPr
       </div>
 
       {/* Row 5: Data naștere | Locul nașterii */}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3">
         <div>
           <label className={LABEL_CLASS}>Data naștere</label>
           <input
@@ -1139,7 +1142,7 @@ export const ManualContactAdvancedFields: React.FC<ManualContactAdvancedFieldsPr
       <DashedAccordionDivider />
 
       {/* Row 6: Țară | Județ */}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3">
         <div>
           <label className={LABEL_CLASS}>Țară</label>
           <div className="relative">
@@ -1198,7 +1201,7 @@ export const ManualContactAdvancedFields: React.FC<ManualContactAdvancedFieldsPr
       </div>
 
       {/* Row 7: Localitate | Cod poștal */}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3">
         <div>
           <label className={LABEL_CLASS}>Localitate</label>
           <input
@@ -1224,7 +1227,7 @@ export const ManualContactAdvancedFields: React.FC<ManualContactAdvancedFieldsPr
       </div>
 
       {/* Row 8: Stradă | Număr */}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3">
         <div>
           <label className={LABEL_CLASS}>Stradă</label>
           <input
@@ -1250,7 +1253,7 @@ export const ManualContactAdvancedFields: React.FC<ManualContactAdvancedFieldsPr
       </div>
 
       {/* Row 9: Bloc / Scară | Etaj / Apartament */}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3">
         <div>
           <label className={LABEL_CLASS}>Bloc / Scară</label>
           <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1.5">

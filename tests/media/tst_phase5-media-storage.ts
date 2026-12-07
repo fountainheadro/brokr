@@ -2,8 +2,8 @@
  * Phase 5 Verification Suite: Media & Storage Optimization (Cloud Storage Without Premature CDN)
  *
  * Verifies:
- * 1. Content-hashed property photo upload + pre-generated w=400 & w=1200 WebP variants in GCS emulator
- *    with ZERO writes to ./public/uploads and 0 repeated transforms after RAM cache clear.
+ * 1. Content-hashed property photo upload + pre-generated w=640 (max-side) & w=1600 (max-side) WebP variants in GCS emulator
+ *    with ZERO writes to ./public/uploads, portrait max-side <= 640px enforcement, and 0 repeated transforms after RAM cache clear.
  * 2. Persistent OpenGraph 1200x630 baseline JPEG (< 260KB) & protected public share gallery variants
  *    survive simulated cold restarts with 0 repeated ImageMagick/Jimp transforms.
  * 3. Production local-disk write guard blocks fallback writes when NODE_ENV=production without GCS.
@@ -32,7 +32,8 @@ import {
   clearProtectedMemoryCacheForTests,
   getPersistedProtectedPublicImage,
 } from "../../server/security/sec_public-media";
-import { clearAllThumbnailCache } from "../../server/utils/img_thumbnail";
+import { clearAllThumbnailCache, createThumbnail } from "../../server/utils/img_thumbnail";
+import { loadSharp } from "../../server/utils/utl_lazy-native";
 import { runLocalMediaMigrationJob } from "../../server/migration/job_migrate-local-media";
 
 let passed = 0;
@@ -176,12 +177,27 @@ async function runPhase5Tests() {
     const hasOriginalInGcs = emu.objects.has(
       `brokr-phase5-test-bucket/${stored.metadata.objectKey}`
     );
-    const w400Key = stored.variants.w400?.objectKey || "";
-    const w1200Key = stored.variants.w1200?.objectKey || "";
-    const hasW400InGcs = Boolean(w400Key && emu.objects.has(`brokr-phase5-test-bucket/${w400Key}`));
-    const hasW1200InGcs = Boolean(
-      w1200Key && emu.objects.has(`brokr-phase5-test-bucket/${w1200Key}`)
+    const w640Key = stored.variants.w640?.objectKey || "";
+    const w1600Key = stored.variants.w1600?.objectKey || "";
+    const hasW640InGcs = Boolean(w640Key && emu.objects.has(`brokr-phase5-test-bucket/${w640Key}`));
+    const hasW1600InGcs = Boolean(
+      w1600Key && emu.objects.has(`brokr-phase5-test-bucket/${w1600Key}`)
     );
+
+    // Verify portrait photo strictly obeys max(width, height) <= 640px
+    const portraitPng = await createTestPngBuffer(800, 1600);
+    const portraitThumb = await createThumbnail({
+      buffer: portraitPng,
+      mimeType: "image/png",
+      targetWidth: 640,
+      preferWebp: true,
+    });
+    const sharpMod = await loadSharp();
+    const portraitMeta = await sharpMod(portraitThumb.data).metadata();
+    const portraitMaxSideOk =
+      (portraitMeta.width || 0) > 0 &&
+      (portraitMeta.height || 0) > 0 &&
+      Math.max(portraitMeta.width || 0, portraitMeta.height || 0) <= 640;
 
     // Simulate cold container restart: wipe RAM caches and reset transform counters
     clearAllThumbnailCache();
@@ -189,7 +205,7 @@ async function runPhase5Tests() {
     MediaPipelineService.resetTransformCountersForTests();
 
     const variantRes = await axios.get(
-      `http://127.0.0.1:${apiPort}${stored.url}?w=400`,
+      `http://127.0.0.1:${apiPort}${stored.url}?w=640`,
       {
         headers: { Accept: "image/webp,image/*,*/*;q=0.8" },
         responseType: "arraybuffer",
@@ -202,16 +218,19 @@ async function runPhase5Tests() {
       stored.metadata.backend === "gcs_emulator" &&
         CloudStorageService.isContentHashedFileName(stored.metadata.fileName) &&
         hasOriginalInGcs &&
-        hasW400InGcs &&
-        hasW1200InGcs &&
+        hasW640InGcs &&
+        hasW1600InGcs &&
+        stored.thumbUrl.includes("?w=640") &&
+        stored.fullUrl.includes("?w=1600") &&
+        portraitMaxSideOk &&
         uploadsAfter.length === 0 &&
         variantRes.status === 200 &&
         variantRes.headers["cache-control"] === CACHE_CONTROL_PUBLIC_IMMUTABLE &&
         variantRes.headers["x-media-variant-cache"] === "HIT" &&
         countersAfterVariantRead.propertyVariantTransforms === 0 &&
         countersAfterVariantRead.storageVariantHits === 1,
-      "TEST 1: Upload property photo persistă original + variante w=400 & w=1200 în GCS cu 0 scrieri în ./public/uploads și 0 transformări după restart",
-      `backend=${stored.metadata.backend} uploadsNew=${uploadsAfter.length} status=${variantRes.status} cache=${variantRes.headers["cache-control"]} hit=${variantRes.headers["x-media-variant-cache"]} transforms=${countersAfterVariantRead.propertyVariantTransforms}`
+      "TEST 1: Upload property photo persistă original + variante w=640 (max-side) & w=1600 în GCS cu 0 scrieri în ./public/uploads și 0 transformări după restart",
+      `backend=${stored.metadata.backend} portrait=${portraitMeta.width}x${portraitMeta.height} uploadsNew=${uploadsAfter.length} status=${variantRes.status} cache=${variantRes.headers["cache-control"]} hit=${variantRes.headers["x-media-variant-cache"]} transforms=${countersAfterVariantRead.propertyVariantTransforms}`
     );
 
     // ------------------------------------------------------------------
@@ -434,7 +453,7 @@ async function runPhase5Tests() {
       uploadedByUserId: "usr_p5_owner",
     });
     const oldVariantStillPreserved = Boolean(
-      w400Key && emu.objects.has(`brokr-phase5-test-bucket/${w400Key}`)
+      w640Key && emu.objects.has(`brokr-phase5-test-bucket/${w640Key}`)
     );
     process.env.USE_GCS_MEDIA_VARIANTS = "true";
 

@@ -29,6 +29,7 @@ import { motion, AnimatePresence, type Transition } from "motion/react";
 import toast from "react-hot-toast";
 import { copyTextToClipboard } from "../utils/clipboardUtils";
 import { splitMemberFullName } from "../utils/userProfileSync";
+import { resolveStaffDisplayCode } from "../utils/entityIdFormat";
 
 const staffSlideTransition: Transition = {
   type: "tween",
@@ -221,7 +222,7 @@ export const StaffView: React.FC<StaffViewProps> = ({
       const q = search.toLowerCase().trim();
       if (!q) return true;
 
-      const formattedId = (m.personalId || `S${idx + 1}`).toLowerCase();
+      const formattedId = resolveStaffDisplayCode(m.staffId, m.personalId, idx).toLowerCase();
       const nameMatch = (m.name || "").toLowerCase().includes(q);
       const roleMatch = (m.role || "").toLowerCase().includes(q);
       const phoneMatch = (m.phone || "").toLowerCase().includes(q);
@@ -238,7 +239,11 @@ export const StaffView: React.FC<StaffViewProps> = ({
     return [...filteredMembers].sort((a, b) => {
       switch (key) {
         case "id":
-          return compareTableValues(a.personalId || a.id, b.personalId || b.id, direction);
+          return compareTableValues(
+            resolveStaffDisplayCode(a.staffId, a.personalId) || a.id,
+            resolveStaffDisplayCode(b.staffId, b.personalId) || b.id,
+            direction
+          );
         case "name":
           return compareTableValues(a.name, b.name, direction);
         case "role":
@@ -299,7 +304,7 @@ export const StaffView: React.FC<StaffViewProps> = ({
             <AtmInlineSearchInput
               value={search}
               onChange={setSearch}
-              placeholder="Caută după nume, ID (#S...), telefon..."
+              placeholder="Caută după nume, ID (#ST...), telefon..."
             />
             <AtmPrimaryActionButton
               label="Adaugă Personal"
@@ -366,7 +371,7 @@ export const StaffView: React.FC<StaffViewProps> = ({
                 getItemKey={(member, idx) => member.id || `member-${idx}`}
                 className="divide-y divide-gray-100"
                 renderRow={(member, idx, rowRef) => {
-                  const displayId = member.personalId || `S${idx + 1}`;
+                  const displayId = resolveStaffDisplayCode(member.staffId, member.personalId, idx);
                   const isConfirmingDelete = confirmDeleteId === member.id;
 
                   return (
@@ -578,9 +583,9 @@ export const StaffView: React.FC<StaffViewProps> = ({
                   <h3 className="font-title text-sm font-semibold text-[#051D35]">
                     {editingMember ? "Editează membru personal" : "Adaugă membru personal"}
                   </h3>
-                  {editingMember?.personalId && (
+                  {editingMember && resolveStaffDisplayCode(editingMember.staffId, editingMember.personalId) && (
                     <span className="text-[10px] text-[#BE9662] tabular-nums">
-                      ID: #{editingMember.personalId}
+                      ID: #{resolveStaffDisplayCode(editingMember.staffId, editingMember.personalId)}
                     </span>
                   )}
                 </div>
@@ -705,7 +710,7 @@ export const StaffView: React.FC<StaffViewProps> = ({
                   disabled={isSubmitting}
                   className="h-8 px-4 bg-[#051D35] hover:bg-[#0a2b4a] text-white font-medium rounded-md transition-colors shadow-xs disabled:opacity-50"
                 >
-                  {isSubmitting ? "Se salvează..." : editingMember ? "Salvează modificările" : "Creează membru (#S...)"}
+                  {isSubmitting ? "Se salvează..." : editingMember ? "Salvează modificările" : "Creează membru (#ST...)"}
                 </button>
               </div>
             </form>

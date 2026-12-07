@@ -177,7 +177,7 @@ export interface ContactAttachedDocument {
 
 export interface Contact {
   id?: string;
-  contactId?: string; // e.g. C1, C2, C1234
+  contactId?: string; // e.g. CO1, CO2, CO18
   personType?: ContactPersonType;
   firstName: string;
   lastName: string;
@@ -227,12 +227,43 @@ export const contactsService = {
     await crmApiClient.update<Contact>(CONTACTS_COLLECTION, contactId, data);
   },
 
-  subscribeToContacts: (callback: (contacts: Contact[]) => void) => {
-    return crmApiClient.subscribe<Contact>(CONTACTS_COLLECTION, callback);
+  subscribeToContacts: (
+    callback: (contacts: Contact[]) => void,
+    options?: {
+      limit?: number;
+      onPageMeta?: (meta: {
+        tailCursor: unknown | null;
+        hasMore: boolean;
+        fromCache: boolean;
+        isSlimProjection: boolean;
+      }) => void;
+    }
+  ) => {
+    return crmApiClient.subscribe<Contact>(CONTACTS_COLLECTION, callback, {
+      limit: options?.limit,
+      onPageMeta: options?.onPageMeta,
+    });
+  },
+
+  fetchContactsPage: async (options?: {
+    pageSize?: number;
+    cursor?: unknown;
+  }): Promise<{
+    items: Contact[];
+    nextCursor: unknown | null;
+    hasMore: boolean;
+    fromCache: boolean;
+  }> => {
+    return crmApiClient.listPage<Contact>(CONTACTS_COLLECTION, {
+      pageSize: options?.pageSize ?? 9,
+      cursor: options?.cursor,
+      orderByField: 'updatedAt',
+      orderDirection: 'desc',
+    });
   },
 
   subscribeToPropertyContacts: (propertyId: string, callback: (contacts: Contact[]) => void) => {
-    return crmApiClient.subscribe<Contact>(CONTACTS_COLLECTION, callback, { propertyId });
+    return crmApiClient.subscribe<Contact>(CONTACTS_COLLECTION, callback, { propertyId, limit: 25 });
   },
 
   getContact: async (contactId: string) => {

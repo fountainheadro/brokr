@@ -10,11 +10,33 @@ import versionManifest from "../../version.json";
 
 export type VersionBumpType = "major" | "minor" | "patch" | "input";
 
+export type VersionUpdateType =
+  | "query"
+  | "bug"
+  | "upgrade"
+  | "modification"
+  | "addition"
+  | "removal"
+  | "documentation"
+  | "mixed";
+
+export const VALID_VERSION_UPDATE_TYPES: readonly VersionUpdateType[] = [
+  "query",
+  "bug",
+  "upgrade",
+  "modification",
+  "addition",
+  "removal",
+  "documentation",
+  "mixed",
+] as const;
+
 export interface VersionHistoryEntry {
   version: string;
   aiInputsCount: number;
   builtAt: string;
   bumpType: VersionBumpType;
+  updateType: VersionUpdateType;
   pointsAdded: number;
   filesAdded: number;
   filesModified: number;
@@ -57,6 +79,58 @@ export function formatVersionTimestamp(isoString: string): string {
   return `${day}.${month}.${year}, ${hours}:${minutes}`;
 }
 
+function inferUpdateType(
+  rawUpdateType: unknown,
+  bumpType: VersionBumpType,
+  summary: string,
+  filesAdded: number,
+  filesModified: number,
+  filesDeleted: number
+): VersionUpdateType {
+  const normalized = String(rawUpdateType || "").trim().toLowerCase();
+  if ((VALID_VERSION_UPDATE_TYPES as readonly string[]).includes(normalized)) {
+    return normalized as VersionUpdateType;
+  }
+
+  const s = summary.toLowerCase();
+  if (
+    bumpType === "input" &&
+    (s.includes("explicati") ||
+      s.includes("clarific") ||
+      s.includes("estimare") ||
+      s.includes("raspuns") ||
+      s.includes("întrebare") ||
+      s.includes("intrebare"))
+  ) {
+    return "query";
+  }
+  if (s.includes("doc") || s.includes("agents.md") || s.includes("reguli proiect")) {
+    return "documentation";
+  }
+  if (s.includes("remediere") || s.includes("corectare") || s.includes("eroare") || s.includes("fix") || s.includes("bug")) {
+    return "bug";
+  }
+  if (s.includes("eliminare") || s.includes("stergere") || s.includes("ștergere") || s.includes("remove")) {
+    return "removal";
+  }
+  if (bumpType === "minor" || bumpType === "major") {
+    return filesModified > 0 ? "upgrade" : "addition";
+  }
+  if (filesAdded > 0 && filesModified === 0 && filesDeleted === 0) {
+    return "addition";
+  }
+  if (filesDeleted > 0 && filesAdded === 0 && filesModified === 0) {
+    return "removal";
+  }
+  if ((filesAdded > 0 && filesModified > 0) || (filesAdded > 0 && filesDeleted > 0)) {
+    return "mixed";
+  }
+  if (bumpType === "input") {
+    return "query";
+  }
+  return "modification";
+}
+
 function normalizeHistoryEntries(raw: unknown): VersionHistoryEntry[] {
   if (!Array.isArray(raw)) return [];
   return raw
@@ -65,17 +139,30 @@ function normalizeHistoryEntries(raw: unknown): VersionHistoryEntry[] {
       const bumpRaw = String(item.bumpType || "patch");
       const bumpType: VersionBumpType =
         bumpRaw === "major" || bumpRaw === "minor" || bumpRaw === "input" ? bumpRaw : "patch";
+      const filesAdded = Number(item.filesAdded) || 0;
+      const filesModified = Number(item.filesModified) || 0;
+      const filesDeleted = Number(item.filesDeleted) || 0;
+      const summary = String(item.summary || "Actualizare aplicație");
+      const updateType = inferUpdateType(
+        item.updateType,
+        bumpType,
+        summary,
+        filesAdded,
+        filesModified,
+        filesDeleted
+      );
       return {
         version: String(item.version || ""),
         aiInputsCount: Number(item.aiInputsCount) || 0,
         builtAt: String(item.builtAt || versionManifest.builtAt || ""),
         bumpType,
+        updateType,
         pointsAdded: Number(item.pointsAdded) || 0,
-        filesAdded: Number(item.filesAdded) || 0,
-        filesModified: Number(item.filesModified) || 0,
-        filesDeleted: Number(item.filesDeleted) || 0,
+        filesAdded,
+        filesModified,
+        filesDeleted,
         linesChanged: Number(item.linesChanged) || 0,
-        summary: String(item.summary || "Actualizare aplicație"),
+        summary,
       };
     });
 }

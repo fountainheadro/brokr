@@ -375,3 +375,51 @@ export function matchesLeadAgentFilter(
 
   return false;
 }
+
+/**
+ * Returns true if the given lead belongs to ANY of the selected agent display names.
+ * Uses rich LeadAgentOption resolution (UID, email, normalized names) when provided,
+ * with direct normalized-name fallback.
+ */
+export function matchesMultiLeadAgentFilter(
+  lead: Lead,
+  selectedAgentNames?: string[] | null,
+  agentOptions?: LeadAgentOption[]
+): boolean {
+  if (!Array.isArray(selectedAgentNames) || selectedAgentNames.length === 0) {
+    return true;
+  }
+
+  const leadNormalizedNames = [
+    lead.agent,
+    lead.createdByName,
+    lead.author,
+    (lead as any).assignedTo,
+  ]
+    .map((n) => cleanAgentDisplayName(n))
+    .filter(Boolean)
+    .map((n) => normalizeAgentName(n));
+
+  for (const rawName of selectedAgentNames) {
+    const norm = normalizeAgentName(rawName);
+    if (!norm) continue;
+
+    if (agentOptions && agentOptions.length > 0) {
+      const matchedOpt = agentOptions.find(
+        (opt) =>
+          opt.id !== "all" &&
+          (normalizeAgentName(opt.label) === norm || opt.normalizedNames.includes(norm))
+      );
+      if (matchedOpt) {
+        if (matchesLeadAgentFilter(lead, matchedOpt)) return true;
+        continue;
+      }
+    }
+
+    if (leadNormalizedNames.includes(norm)) {
+      return true;
+    }
+  }
+
+  return false;
+}

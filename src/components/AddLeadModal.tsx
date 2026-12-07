@@ -21,7 +21,6 @@ import {
 } from "../services/leadsService";
 import { contactsService, type Contact } from "../services/contactsService";
 import type { StaffMember } from "../services/staffService";
-import { notificationsService } from "../services/notificationsService";
 import toast from "react-hot-toast";
 import {
   PropertyCriteriaAccordionForm,
@@ -30,7 +29,10 @@ import {
   type PropertyCriteriaFormState,
   type SelectedStaffItem,
 } from "./PropertyCriteriaAccordionForm";
-import { getStaffDisplayCode, findExistingContactByPhone } from "./EntityTagPickers";
+import {
+  findExistingContactByPhone,
+  resolveCurrentUserAsStaffItem,
+} from "./EntityTagPickers";
 import {
   buildContactPayloadFromManualData,
   formatManualContactFullName,
@@ -42,10 +44,14 @@ import {
 } from "../utils/importPropertyFromCrawl";
 import { getApiAuthHeaders } from "../lib/apiAuth";
 import { normalizeStoredImageUrl } from "../utils/publicContentUtils";
+import { agencyMarketService } from "../services/agencyMarketService";
+import { getActiveCrmTenantId } from "../core/crm/svc_crm-client";
 
 interface AddLeadModalProps {
   isOpen: boolean;
   onClose: () => void;
+  onSelectExistingLead?: (lead: Lead) => void;
+  tenantId?: string;
   propertyOnly?: boolean;
   entityKind?: "lead" | "cerere";
   showTypeTabs?: boolean;
@@ -66,45 +72,14 @@ function resolveCurrentUserAsAgent(
   currentUser: AddLeadModalProps["currentUser"],
   staffMembers: StaffMember[]
 ): SelectedStaffItem | null {
-  if (!currentUser) return null;
-  const userEmail = (currentUser.email || "").trim().toLowerCase();
-  const userName = (currentUser.displayName || "").trim().toLowerCase();
-
-  if (userEmail || userName) {
-    const matchedIdx = staffMembers.findIndex((m) => {
-      const mEmail = (m.email || "").trim().toLowerCase();
-      const mName = (m.name || "").trim().toLowerCase();
-      return (
-        (Boolean(userEmail) && Boolean(mEmail) && mEmail === userEmail) ||
-        (Boolean(userName) && Boolean(mName) && mName === userName)
-      );
-    });
-    if (matchedIdx >= 0) {
-      const m = staffMembers[matchedIdx];
-      return {
-        id: m.id || "",
-        code: getStaffDisplayCode(m, matchedIdx),
-        name: (m.name || currentUser.displayName || currentUser.email || "Agent").trim(),
-        role: m.role,
-        phone: m.phone,
-        email: m.email || currentUser.email,
-      };
-    }
-  }
-
-  const fallbackName = (currentUser.displayName || currentUser.email || "").trim();
-  if (!fallbackName) return null;
-  return {
-    id: currentUser.uid || "",
-    code: "",
-    name: fallbackName,
-    email: currentUser.email || "",
-  };
+  return resolveCurrentUserAsStaffItem(currentUser, staffMembers);
 }
 
 export const AddLeadModal: React.FC<AddLeadModalProps> = ({
   isOpen,
   onClose,
+  onSelectExistingLead,
+  tenantId,
   propertyOnly = false,
   entityKind = "lead",
   showTypeTabs = false,
@@ -120,6 +95,13 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
   const [pastedHtml, setPastedHtml] = useState("");
   const [showHtmlFallback, setShowHtmlFallback] = useState(false);
   const [wasBlocked, setWasBlocked] = useState(false);
+  const [policyRefusal, setPolicyRefusal] = useState<{
+    message: string;
+    reasons: string[];
+    title?: string;
+    zone?: string;
+    price?: string;
+  } | null>(null);
   const [leadRole, setLeadRole] = useState<"Proprietar" | "Chirias" | "Cumparator">(defaultLeadRole);
   const [propertyInputMode, setPropertyInputMode] = useState<"url" | "manual">("url");
   const [manualPropertyTx, setManualPropertyTx] = useState<"Închiriere" | "Vânzare">(defaultPropertyTx);
@@ -213,8 +195,64 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
       if (!url.trim()) return;
 
       setLoading(true);
-      setStatus(pastedHtml.trim() ? "Procesare pagină capturată..." : "Accesare URL...");
+      setPolicyRefusal(null);
+      setStatus("Verificare în baza agenției și pool-ul global...");
       try {
+        const resolvedTenantId = tenantId || getActiveCrmTenantId() || undefined;
+        const poolCheck = await agencyMarketService.resolveAgentUrlImport({
+          url: url.trim(),
+          tenantId: resolvedTenantId,
+          actor: {
+            name: currentUser?.displayName || currentUser?.email?.split("@")[0] || "Agent",
+            email: currentUser?.email || "",
+            uid: currentUser?.uid || "",
+          },
+        });
+
+        if (poolCheck.outcome === "existing_agency") {
+          const refCode = poolCheck.lead.propertyId ? ` (#${poolCheck.lead.propertyId})` : "";
+          setUrl("");
+          setPastedHtml("");
+          setWasBlocked(false);
+          setShowHtmlFallback(false);
+          setPolicyRefusal(null);
+          onClose();
+          toast.success(
+            `Anunțul există deja în baza agenției${refCode}. Te redirecționăm către fișa existentă.`
+          );
+          onSelectExistingLead?.(poolCheck.lead);
+          return;
+        }
+
+        if (poolCheck.outcome === "imported_from_global") {
+          setUrl("");
+          setPastedHtml("");
+          setWasBlocked(false);
+          setShowHtmlFallback(false);
+          setPolicyRefusal(null);
+          onClose();
+          toast.success(
+            `Importat instant din pool-ul global (#${poolCheck.propertyId}) fără re-crawl!`
+          );
+          onSelectExistingLead?.(poolCheck.lead);
+          return;
+        }
+
+        if (poolCheck.outcome === "refused_by_policy") {
+          setPolicyRefusal({
+            message: poolCheck.message,
+            reasons: poolCheck.reasons,
+            title: poolCheck.sharedLead.title,
+            zone: poolCheck.sharedLead.zone,
+            price: poolCheck.sharedLead.price,
+          });
+          toast.error(
+            "Import refuzat: anunțul nu respectă parametrii de filtrare setați de administratorul agenției."
+          );
+          return;
+        }
+
+        setStatus(pastedHtml.trim() ? "Procesare pagină capturată..." : "Accesare URL...");
         await importPropertyFromCrawl({
           url: url.trim(),
           html: pastedHtml.trim() || undefined,
@@ -227,6 +265,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
         setPastedHtml("");
         setWasBlocked(false);
         setShowHtmlFallback(false);
+        setPolicyRefusal(null);
         onClose();
         toast.success(
           targetEntityKind === "lead"
@@ -355,6 +394,14 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
       return;
     }
 
+    if (
+      !formState.selectedAgent ||
+      !(formState.selectedAgent.name || formState.selectedAgent.code).trim()
+    ) {
+      toast.error("Agentul este obligatoriu.");
+      return;
+    }
+
     const linkSelectedContactsToRecord = async (
       contactDocIdsToLink: string[],
       createdRef?: string
@@ -470,6 +517,8 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
           ...payload,
           entityKind: targetEntityKind,
           leadType: "Proprietar" as const,
+          origin: "agency_manual" as const,
+          isDetached: true,
           ...(uploadedPhotos.length > 0
             ? {
                 images: uploadedPhotos,
@@ -483,22 +532,6 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
           contactDocIdsToLink,
           created?.propertyId || created?.id
         );
-
-        await notificationsService.addNotification({
-          title:
-            targetEntityKind === "lead"
-              ? "Lead Proprietar Nou Adăugat Manual"
-              : targetEntityKind === "cerere"
-                ? "Cerere Proprietar Nouă Adăugată Manual"
-                : "Proprietate Nouă Adăugată Manual",
-          message:
-            targetEntityKind === "lead"
-              ? `${created?.title || payload.title} (${payload.price}) a fost înregistrat în Lead-uri Proprietari.`
-              : targetEntityKind === "cerere"
-                ? `${created?.title || payload.title} (${payload.price}) a fost înregistrată în Cereri Proprietari.`
-                : `${created?.title || payload.title} (${payload.price}) a fost înregistrată în Disponibile.`,
-          type: "lead",
-        });
 
         toast.success(
           targetEntityKind === "lead"
@@ -522,6 +555,8 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
             ? {
                 ...payload,
                 entityKind: "cerere" as const,
+                origin: "agency_manual" as const,
+                isDetached: true,
                 transactionType:
                   activeRole === "Cumparator"
                     ? ("Vânzare" as const)
@@ -530,6 +565,8 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
             : {
                 ...payload,
                 entityKind: "lead" as const,
+                origin: "agency_manual" as const,
+                isDetached: true,
               };
 
         const createdLead = await leadsService.addLead(finalPayload);
@@ -537,24 +574,6 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
           contactDocIdsToLink,
           createdLead?.propertyId || createdLead?.id
         );
-
-        const displayClientNames =
-          effectiveFormState.selectedContacts.length > 0
-            ? effectiveFormState.selectedContacts.map((c) => c.name).join(", ")
-            : effectiveFormState.clientName.trim();
-
-        await notificationsService.addNotification({
-          title:
-            entityKind === "cerere"
-              ? activeRole === "Chirias"
-                ? "Cerere Nouă Închiriere"
-                : "Cerere Nouă Vânzare"
-              : activeRole === "Chirias"
-                ? "Chiriaș Nou Înregistrat"
-                : "Cumpărător Nou Înregistrat",
-          message: `${displayClientNames} caută ${finalPayload.categoria} (${finalPayload.transactionType === "Vânzare" ? "vânzare" : "închiriere"}) în ${finalPayload.zone}.`,
-          type: "lead",
-        });
 
         toast.success(
           entityKind === "cerere"
@@ -595,7 +614,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
             transition={{ type: "tween", ease: "easeInOut", duration: 0.25 }}
-            className="fixed inset-y-0 right-0 w-[calc(100vw-48px)] md:w-full md:max-w-[680px] bg-white shadow-2xl z-[301] flex flex-col border-l border-gray-200"
+            className="fixed inset-y-0 right-0 w-[30%] min-w-[320px] max-w-[30%] bg-white shadow-2xl z-[301] flex flex-col border-l border-gray-200"
           >
             {/* Header */}
             <div className="h-12 px-5 border-b border-gray-100 flex items-center justify-between shrink-0 bg-white">
@@ -736,14 +755,46 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                                 onChange={(e) => {
                                   setUrl(e.target.value);
                                   if (wasBlocked) setWasBlocked(false);
+                                  if (policyRefusal) setPolicyRefusal(null);
                                 }}
                                 className="w-full h-8 pl-8 pr-3 text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-[#BE9662] focus:ring-1 focus:ring-[#BE9662]"
                               />
                             </div>
                             <p className="text-[11px] text-gray-400 font-normal mt-2 leading-relaxed">
-                              Crawlerul va extrage automat detaliile, imaginile, prețul, categoria și contactul.
+                              Se verifică mai întâi baza agenției, apoi pool-ul global (conform filtrelor agenției), și doar la final se extrage live.
                             </p>
                           </div>
+
+                          {policyRefusal && (
+                            <div className="rounded-lg border border-red-200 bg-red-50/90 p-3.5 space-y-2">
+                              <div className="flex items-start gap-2">
+                                <AlertTriangle size={14} className="text-red-600 shrink-0 mt-0.5" />
+                                <div className="min-w-0 flex-1 space-y-1">
+                                  <p className="text-[11px] font-semibold text-red-900">
+                                    Import refuzat conform politicii agenției
+                                  </p>
+                                  <p className="text-[11px] text-red-800 leading-relaxed">
+                                    {policyRefusal.message}
+                                  </p>
+                                  {(policyRefusal.title || policyRefusal.zone || policyRefusal.price) && (
+                                    <p className="text-[10px] text-red-700 font-medium">
+                                      Anunț găsit în pool-ul global:{" "}
+                                      {[policyRefusal.title, policyRefusal.zone, policyRefusal.price]
+                                        .filter(Boolean)
+                                        .join(" • ")}
+                                    </p>
+                                  )}
+                                  {policyRefusal.reasons.length > 0 && (
+                                    <ul className="list-disc pl-4 space-y-0.5 text-[11px] text-red-800 pt-1">
+                                      {policyRefusal.reasons.map((reason, idx) => (
+                                        <li key={idx}>{reason}</li>
+                                      ))}
+                                    </ul>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                          )}
 
                           {/* 1-Click Browser Bookmarklet + Paste HTML fallback */}
                           <div

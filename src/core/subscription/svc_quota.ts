@@ -4,6 +4,8 @@ import {
   QuotaCheckResult,
   TenantEffectiveEntitlements,
   ModuleId,
+  resolveWorkloadLimits,
+  type ResolvedWorkloadLimits,
 } from "./typ_subscription";
 import { SubscriptionRepository } from "./repo_subscription";
 import { PlanService } from "./svc_plan";
@@ -28,6 +30,9 @@ interface TenantUsageState {
   aiTokens: number;
   aiRequests: number;
   storageMb: number;
+  scrapeJobs?: number;
+  imageJobs?: number;
+  pdfJobs?: number;
 }
 
 const COL_TENANT_USAGE = "tenant_usage";
@@ -40,6 +45,9 @@ const INITIAL_USAGE: Record<string, TenantUsageState> = {
     aiTokens: 84200,
     aiRequests: 48,
     storageMb: 1420,
+    scrapeJobs: 24,
+    imageJobs: 96,
+    pdfJobs: 18,
   },
   ten_agency_a: {
     properties: 125,
@@ -47,6 +55,9 @@ const INITIAL_USAGE: Record<string, TenantUsageState> = {
     aiTokens: 620000,
     aiRequests: 412,
     storageMb: 8500,
+    scrapeJobs: 185,
+    imageJobs: 740,
+    pdfJobs: 92,
   },
   ten_agency_b: {
     properties: 12,
@@ -54,6 +65,9 @@ const INITIAL_USAGE: Record<string, TenantUsageState> = {
     aiTokens: 18500,
     aiRequests: 14,
     storageMb: 340,
+    scrapeJobs: 8,
+    imageJobs: 32,
+    pdfJobs: 4,
   },
 };
 
@@ -73,7 +87,7 @@ function ensureUsageSeeded(): void {
 }
 
 function getUsageValue(
-  usage: TenantUsageState & { agents: number },
+  usage: Required<TenantUsageState> & { agents: number },
   resource: QuotaResourceType
 ): number {
   switch (resource) {
@@ -89,25 +103,40 @@ function getUsageValue(
       return usage.aiRequests;
     case "storage_mb":
       return usage.storageMb;
+    case "scrape_jobs":
+      return usage.scrapeJobs;
+    case "image_jobs":
+      return usage.imageJobs;
+    case "pdf_jobs":
+      return usage.pdfJobs;
   }
 }
 
 function addUsageValue(usage: TenantUsageState, resource: Exclude<QuotaResourceType, "agents">, delta: number): void {
   switch (resource) {
     case "properties":
-      usage.properties = Math.max(0, usage.properties + delta);
+      usage.properties = Math.max(0, (usage.properties || 0) + delta);
       break;
     case "leads":
-      usage.leads = Math.max(0, usage.leads + delta);
+      usage.leads = Math.max(0, (usage.leads || 0) + delta);
       break;
     case "ai_tokens":
-      usage.aiTokens = Math.max(0, usage.aiTokens + delta);
+      usage.aiTokens = Math.max(0, (usage.aiTokens || 0) + delta);
       break;
     case "ai_requests":
-      usage.aiRequests = Math.max(0, usage.aiRequests + delta);
+      usage.aiRequests = Math.max(0, (usage.aiRequests || 0) + delta);
       break;
     case "storage_mb":
-      usage.storageMb = Math.max(0, usage.storageMb + delta);
+      usage.storageMb = Math.max(0, (usage.storageMb || 0) + delta);
+      break;
+    case "scrape_jobs":
+      usage.scrapeJobs = Math.max(0, (usage.scrapeJobs || 0) + delta);
+      break;
+    case "image_jobs":
+      usage.imageJobs = Math.max(0, (usage.imageJobs || 0) + delta);
+      break;
+    case "pdf_jobs":
+      usage.pdfJobs = Math.max(0, (usage.pdfJobs || 0) + delta);
       break;
   }
 }
@@ -116,7 +145,7 @@ export class QuotaService {
   /**
    * Returns current raw usage for a tenant.
    */
-  public static getUsage(tenantId: string): TenantUsageState & { agents: number } {
+  public static getUsage(tenantId: string): Required<TenantUsageState> & { agents: number } {
     ensureUsageSeeded();
     let usage = PersistentStoreService.get<TenantUsageState>(COL_TENANT_USAGE, tenantId);
     if (!usage) {
@@ -126,6 +155,9 @@ export class QuotaService {
         aiTokens: 0,
         aiRequests: 0,
         storageMb: 0,
+        scrapeJobs: 0,
+        imageJobs: 0,
+        pdfJobs: 0,
       };
       PersistentStoreService.setCacheOnly(COL_TENANT_USAGE, tenantId, usage);
     }
@@ -148,10 +180,26 @@ export class QuotaService {
     }
 
     return {
-      ...usage,
-      storageMb: Math.max(usage.storageMb || 0, indexedStorageMb),
+      properties: Number(usage.properties || 0),
+      leads: Number(usage.leads || 0),
+      aiTokens: Number(usage.aiTokens || 0),
+      aiRequests: Number(usage.aiRequests || 0),
+      storageMb: Math.max(Number(usage.storageMb || 0), indexedStorageMb),
+      scrapeJobs: Number(usage.scrapeJobs || 0),
+      imageJobs: Number(usage.imageJobs || 0),
+      pdfJobs: Number(usage.pdfJobs || 0),
       agents: activeAgents,
     };
+  }
+
+  /**
+   * Resolves effective per-agency heavy workload isolation limits (concurrency, monthly caps, timeout).
+   */
+  public static getEffectiveWorkloadLimits(tenantId: string): ResolvedWorkloadLimits {
+    const subscription = SubscriptionRepository.findByTenantId(tenantId);
+    const planId = subscription?.planId || "plan_starter";
+    const { quotas } = this.getEffectiveQuotas(tenantId);
+    return resolveWorkloadLimits(quotas, planId);
   }
 
   /**
@@ -161,7 +209,8 @@ export class QuotaService {
     const subscription = SubscriptionRepository.findByTenantId(tenantId);
     const plan = PlanService.getPlanById(subscription?.planId || "plan_starter");
 
-    const effectiveQuotas: PlanQuotas = { ...plan.quotas };
+    const baseWorkload = resolveWorkloadLimits(plan.quotas, plan.id);
+    const effectiveQuotas: PlanQuotas = { ...plan.quotas, ...baseWorkload };
     const effectiveModules = new Set<ModuleId>(plan.includedModules);
 
     // Apply active add-ons
@@ -188,6 +237,21 @@ export class QuotaService {
           if (addon.quotaGrant.storageMb !== undefined) {
             effectiveQuotas.storageMb += addon.quotaGrant.storageMb * qty;
           }
+          if (addon.quotaGrant.monthlyScrapes !== undefined && (effectiveQuotas.monthlyScrapes ?? 0) !== -1) {
+            effectiveQuotas.monthlyScrapes = (effectiveQuotas.monthlyScrapes ?? 0) + addon.quotaGrant.monthlyScrapes * qty;
+          }
+          if (addon.quotaGrant.monthlyImageJobs !== undefined && (effectiveQuotas.monthlyImageJobs ?? 0) !== -1) {
+            effectiveQuotas.monthlyImageJobs = (effectiveQuotas.monthlyImageJobs ?? 0) + addon.quotaGrant.monthlyImageJobs * qty;
+          }
+          if (addon.quotaGrant.monthlyPdfJobs !== undefined && (effectiveQuotas.monthlyPdfJobs ?? 0) !== -1) {
+            effectiveQuotas.monthlyPdfJobs = (effectiveQuotas.monthlyPdfJobs ?? 0) + addon.quotaGrant.monthlyPdfJobs * qty;
+          }
+          if (addon.quotaGrant.maxConcurrentJobs !== undefined) {
+            effectiveQuotas.maxConcurrentJobs = (effectiveQuotas.maxConcurrentJobs ?? 2) + addon.quotaGrant.maxConcurrentJobs * qty;
+          }
+          if (addon.quotaGrant.maxConcurrentScrapes !== undefined) {
+            effectiveQuotas.maxConcurrentScrapes = (effectiveQuotas.maxConcurrentScrapes ?? 1) + addon.quotaGrant.maxConcurrentScrapes * qty;
+          }
           if (addon.includedModules) {
             addon.includedModules.forEach((m) => effectiveModules.add(m));
           }
@@ -204,7 +268,10 @@ export class QuotaService {
     }
 
     return {
-      quotas: effectiveQuotas,
+      quotas: {
+        ...effectiveQuotas,
+        ...resolveWorkloadLimits(effectiveQuotas, plan.id),
+      },
       modules: Array.from(effectiveModules),
     };
   }
@@ -238,6 +305,16 @@ export class QuotaService {
     }
     if (quotas.monthlyAiTokens > 0 && usage.aiTokens / quotas.monthlyAiTokens >= 0.85) {
       warnings.push(`Ați consumat peste 85% din tokenii AI lunari (${usage.aiTokens.toLocaleString()}/${quotas.monthlyAiTokens.toLocaleString()}).`);
+    }
+    const wl = resolveWorkloadLimits(quotas, plan.id);
+    if (wl.monthlyScrapes > 0 && usage.scrapeJobs / wl.monthlyScrapes >= 0.85) {
+      warnings.push(`Scraping lunar aproape de limită (${usage.scrapeJobs}/${wl.monthlyScrapes} job-uri).`);
+    }
+    if (wl.monthlyImageJobs > 0 && usage.imageJobs / wl.monthlyImageJobs >= 0.85) {
+      warnings.push(`Procesarea imaginilor este aproape de limită (${usage.imageJobs}/${wl.monthlyImageJobs} imagini).`);
+    }
+    if (wl.monthlyPdfJobs > 0 && usage.pdfJobs / wl.monthlyPdfJobs >= 0.85) {
+      warnings.push(`Generarea PDF lunară este aproape de limită (${usage.pdfJobs}/${wl.monthlyPdfJobs} PDF-uri).`);
     }
 
     const isTrial = subscription.status === "trialing";
@@ -273,6 +350,9 @@ export class QuotaService {
         aiTokens: calcRemaining(quotas.monthlyAiTokens, usage.aiTokens),
         aiRequests: calcRemaining(quotas.monthlyAiRequests, usage.aiRequests),
         storageMb: calcRemaining(quotas.storageMb, usage.storageMb),
+        scrapeJobs: calcRemaining(wl.monthlyScrapes, usage.scrapeJobs),
+        imageJobs: calcRemaining(wl.monthlyImageJobs, usage.imageJobs),
+        pdfJobs: calcRemaining(wl.monthlyPdfJobs, usage.pdfJobs),
       },
       warnings,
     };
@@ -284,6 +364,7 @@ export class QuotaService {
    */
   public static checkQuota(tenantId: string, resource: QuotaResourceType, requestedAmount = 1): QuotaCheckResult {
     const { quotas } = this.getEffectiveQuotas(tenantId);
+    const wl = resolveWorkloadLimits(quotas);
     const currentUsage = this.getUsage(tenantId);
     const usage = getUsageValue(currentUsage, resource);
 
@@ -306,6 +387,15 @@ export class QuotaService {
         break;
       case "storage_mb":
         limit = quotas.storageMb;
+        break;
+      case "scrape_jobs":
+        limit = wl.monthlyScrapes;
+        break;
+      case "image_jobs":
+        limit = wl.monthlyImageJobs;
+        break;
+      case "pdf_jobs":
+        limit = wl.monthlyPdfJobs;
         break;
     }
 

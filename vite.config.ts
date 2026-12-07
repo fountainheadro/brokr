@@ -28,6 +28,7 @@ export default defineConfig(({mode}) => {
       rollupOptions: {
         output: {
           manualChunks(id) {
+            if (id.includes('/src/data/geoCityProfiles')) return 'data-geo';
             if (!id.includes('node_modules')) return undefined;
             if (id.includes('/react-dom/') || id.includes('/react/') || id.includes('/scheduler/')) {
               return 'vendor-react';

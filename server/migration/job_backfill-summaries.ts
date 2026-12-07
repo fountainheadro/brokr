@@ -51,6 +51,18 @@ export interface BackfillOptions {
   chunkSize?: number;
 }
 
+function isValidFirestoreSummaryDocId(id: unknown): id is string {
+  if (typeof id !== "string") return false;
+  const trimmed = id.trim();
+  return (
+    trimmed.length >= 1 &&
+    trimmed.length <= 128 &&
+    trimmed !== "." &&
+    trimmed !== ".." &&
+    /^[a-zA-Z0-9_.-]+$/.test(trimmed)
+  );
+}
+
 async function commitSummaryBatch(
   collectionPath: string,
   toUpsert: LeadSummary[],
@@ -73,23 +85,49 @@ async function commitSummaryBatch(
   const basePrefix = `projects/${projectId}/databases/${databaseId}/documents/${collectionPath}`;
 
   const writes: Array<Record<string, any>> = [
-    ...toUpsert.map((summary) => ({
-      update: {
-        name: `${basePrefix}/${summary.id}`,
-        fields: PersistentStoreService.encodeDocumentFields(summary),
-      },
-    })),
-    ...orphanIds.map((id) => ({
-      delete: `${basePrefix}/${id}`,
-    })),
+    ...toUpsert
+      .filter((summary) => isValidFirestoreSummaryDocId(summary.id))
+      .map((summary) => ({
+        update: {
+          name: `${basePrefix}/${summary.id}`,
+          fields: PersistentStoreService.encodeDocumentFields(summary),
+        },
+      })),
+    ...orphanIds
+      .filter((id) => isValidFirestoreSummaryDocId(id))
+      .map((id) => ({
+        delete: `${basePrefix}/${id}`,
+      })),
   ];
 
-  const safeChunk = Math.min(400, Math.max(1, chunkSize));
+  const safeChunk = Math.min(200, Math.max(1, chunkSize));
   for (let i = 0; i < writes.length; i += safeChunk) {
-    await PersistentStoreService.remoteCommitWrites(
-      writes.slice(i, i + safeChunk),
-      `backfill_summaries(${collectionPath})`
-    );
+    const slice = writes.slice(i, i + safeChunk);
+    try {
+      await PersistentStoreService.remoteCommitWrites(
+        slice,
+        `backfill_summaries(${collectionPath})`
+      );
+    } catch (chunkErr) {
+      if (slice.length <= 1) throw chunkErr;
+      // Isolate any single malformed legacy document so the remaining valid summaries still sync
+      let succeededCount = 0;
+      let lastErr: unknown = chunkErr;
+      for (const singleWrite of slice) {
+        try {
+          await PersistentStoreService.remoteCommitWrites(
+            [singleWrite],
+            `backfill_summaries_single(${collectionPath})`
+          );
+          succeededCount++;
+        } catch (singleErr) {
+          lastErr = singleErr;
+        }
+      }
+      if (succeededCount === 0) {
+        throw lastErr;
+      }
+    }
   }
 }
 
@@ -99,7 +137,7 @@ export async function backfillTenantLeadSummaries(
 ): Promise<BackfillSummaryReport> {
   const startedAt = Date.now();
   const dryRun = Boolean(options?.dryRun);
-  const chunkSize = options?.chunkSize ?? 200;
+  const chunkSize = options?.chunkSize ?? 100;
   const useLive = CrmTenantStoreService.isUsingLiveFirestore();
 
   const [canonicalLeads, existingSummaries] = await Promise.all([
@@ -119,7 +157,7 @@ export async function backfillTenantLeadSummaries(
   let maxSummaryBytes = 0;
 
   for (const canonical of canonicalLeads) {
-    if (!canonical?.id) continue;
+    if (!isValidFirestoreSummaryDocId(canonical?.id)) continue;
     canonicalIds.add(canonical.id);
 
     const projected = projectLeadToSummary(canonical, {
@@ -145,7 +183,7 @@ export async function backfillTenantLeadSummaries(
 
   const orphanIds: string[] = [];
   for (const id of existingById.keys()) {
-    if (!canonicalIds.has(id)) {
+    if (!canonicalIds.has(id) && isValidFirestoreSummaryDocId(id)) {
       orphanIds.push(id);
     }
   }

@@ -9,13 +9,15 @@
  * - ZZZ (Patch / Modification Points, 000-999): Objective modification score calculated from actual file & 10-line block diffs against .version-snapshot.json.
  * - aiInputsCount: Total user prompts/inputs since project start; increments by +1 on EVERY user input (automatically on code-change builds, or via --input on non-code turns; never double-counts on clean rebuilds).
  *
+ * Update types (--type):
+ *   query | bug | upgrade | modification | addition | removal | documentation | mixed
+ *
  * Usage:
- *   node scripts/update-version.mjs
- *   node scripts/update-version.mjs --minor --note "Adăugat modul nou"
- *   node scripts/update-version.mjs --major --note "Lansare v1.0"
- *   node scripts/update-version.mjs --input --note "Răspuns întrebare utilizator"
+ *   node scripts/update-version.mjs --type modification --note "Ajustat formular lead-uri"
+ *   node scripts/update-version.mjs --minor --type addition --note "Adăugat modul nou"
+ *   node scripts/update-version.mjs --major --type upgrade --note "Lansare v1.0"
+ *   node scripts/update-version.mjs --input --type query --note "Răspuns întrebare utilizator"
  *   node scripts/update-version.mjs --set-inputs 180
- *   node scripts/update-version.mjs --note "Ajustat formular lead-uri"
  *   node scripts/update-version.mjs --init-snapshot
  */
 
@@ -31,6 +33,16 @@ const ROOT_DIR = path.resolve(__dirname, "..");
 const VERSION_FILE = path.join(ROOT_DIR, "version.json");
 const SNAPSHOT_FILE = path.join(ROOT_DIR, ".version-snapshot.json");
 const MAX_HISTORY_ENTRIES = 30;
+const VALID_UPDATE_TYPES = new Set([
+  "query",
+  "bug",
+  "upgrade",
+  "modification",
+  "addition",
+  "removal",
+  "documentation",
+  "mixed",
+]);
 
 const TRACKED_DIRS = ["src", "server", "config", "shared", "ai", "lib", "design"];
 const TRACKED_ROOT_FILES = ["server.ts", "index.html", "vite.config.ts", "firestore.rules"];
@@ -193,6 +205,40 @@ function buildAutoSummary(metrics) {
   return parts.length > 0 ? parts.join(", ") : "Actualizare versiune";
 }
 
+function resolveUpdateType(explicitType, bumpType, metrics, summary) {
+  const normalized = String(explicitType || "").trim().toLowerCase();
+  if (VALID_UPDATE_TYPES.has(normalized)) {
+    return normalized;
+  }
+
+  const s = String(summary || "").toLowerCase();
+  if (bumpType === "input") {
+    if (s.includes("doc") || s.includes("agents.md") || s.includes("reguli")) {
+      return "documentation";
+    }
+    return "query";
+  }
+  if (s.includes("remediere") || s.includes("corectare") || s.includes("eroare") || s.includes("bug") || s.includes("fix")) {
+    return "bug";
+  }
+  if (s.includes("doc") || s.includes("agents.md") || s.includes("readme")) {
+    return "documentation";
+  }
+  if (metrics.filesAdded > 0 && metrics.filesModified === 0 && metrics.filesDeleted === 0) {
+    return "addition";
+  }
+  if (metrics.filesDeleted > 0 && metrics.filesAdded === 0 && metrics.filesModified === 0) {
+    return "removal";
+  }
+  if (bumpType === "major" || bumpType === "minor") {
+    return metrics.filesModified > 0 ? "upgrade" : "addition";
+  }
+  if ((metrics.filesAdded > 0 && metrics.filesModified > 0) || (metrics.filesAdded > 0 && metrics.filesDeleted > 0)) {
+    return "mixed";
+  }
+  return "modification";
+}
+
 function parseArgs(argv) {
   const args = {
     major: false,
@@ -201,6 +247,7 @@ function parseArgs(argv) {
     setInputs: null,
     initSnapshot: false,
     note: process.env.VERSION_NOTE || "",
+    type: process.env.VERSION_TYPE || "",
   };
   for (let i = 0; i < argv.length; i++) {
     const token = argv[i];
@@ -215,6 +262,11 @@ function parseArgs(argv) {
     } else if (token.startsWith("--set-inputs=")) {
       const parsed = Number.parseInt(token.slice("--set-inputs=".length), 10);
       if (Number.isFinite(parsed) && parsed >= 0) args.setInputs = parsed;
+    } else if (token === "--type" && argv[i + 1]) {
+      args.type = argv[i + 1];
+      i++;
+    } else if (token.startsWith("--type=")) {
+      args.type = token.slice("--type=".length);
     } else if (token === "--note" && argv[i + 1]) {
       args.note = argv[i + 1];
       i++;
@@ -344,14 +396,16 @@ function main() {
 
   const versionCode = formatVersionCode(major, minor, patch);
   const defaultSummary =
-    bumpType === "input" ? "Input utilizator (fără modificări de cod)" : buildAutoSummary(metrics);
+    bumpType === "input" ? "Întrebare utilizator (fără modificări de cod)" : buildAutoSummary(metrics);
   const summary = (args.note || "").trim() || defaultSummary;
+  const updateType = resolveUpdateType(args.type, bumpType, metrics, summary);
 
   const entry = {
     version: versionCode,
     aiInputsCount,
     builtAt: nowIso,
     bumpType,
+    updateType,
     pointsAdded: metrics.pointsAdded,
     filesAdded: metrics.filesAdded,
     filesModified: metrics.filesModified,
@@ -379,7 +433,7 @@ function main() {
   );
 
   console.log(
-    `[version] ${bumpType.toUpperCase()} -> ${versionCode} / ${aiInputsCount} (+${metrics.pointsAdded} pct | ${summary})`
+    `[version] ${updateType.toUpperCase()} (${bumpType}) -> ${versionCode} / ${aiInputsCount} (+${metrics.pointsAdded} pct | ${summary})`
   );
 }
 

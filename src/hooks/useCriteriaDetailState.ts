@@ -1,0 +1,548 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import toast from "react-hot-toast";
+import { leadsService, type Lead } from "../services/leadsService";
+import {
+  contactsService,
+  type Contact,
+  type ContactPersonType,
+} from "../services/contactsService";
+import type { StaffMember } from "../services/staffService";
+import { auth } from "../lib/firebase";
+import { useTenantContext } from "../core/tenancy/ctx_tenant";
+import { automationSettingsService } from "../services/automationSettingsService";
+import { publishPublicShareSnapshot } from "../services/publicShareService";
+import { applySyncedTitleAndDescriptionToPatch } from "../utils/titleAutomationEngine";
+import type {
+  BuildingCategoryType,
+  PropertyCriteriaFormState,
+} from "../core/crm/cfg_property-criteria";
+import type {
+  CriteriaDetailVariant,
+  CriteriaSectionKey,
+} from "../utils/criteriaValueParsers";
+import { derivePropertyCriteriaStateFromLead } from "../utils/criteriaStateDerivation";
+import { buildLeadUpdatePatch } from "../utils/criteriaPatchBuilder";
+import {
+  computeCriteriaSectionCompletion,
+  resolveLeadClientDisplay,
+  resolveLeadAgentDisplay,
+} from "../utils/criteriaCompletion";
+import {
+  findExistingContactByPhone,
+  resolveCurrentUserAsStaffItem,
+  type MatchedExistingContact,
+  type SelectedContactItem,
+} from "../components/EntityTagPickers";
+import {
+  createInitialManualContactData,
+  buildContactPayloadFromManualData,
+  splitFullNameToLastAndFirst,
+  formatManualContactFullName,
+  MAX_MANUAL_OWNERS,
+  type ManualContactFormData,
+} from "../components/ManualContactFields";
+
+const syncPrimaryContactFields = (
+  nextList: SelectedContactItem[],
+  prev: PropertyCriteriaFormState
+): PropertyCriteriaFormState => {
+  const primary = nextList[0];
+  return {
+    ...prev,
+    selectedContacts: nextList,
+    selectedContactId: primary?.id || "",
+    selectedContactCode: primary?.code || "",
+    selectedContactName: primary?.name || "",
+    clientName: nextList.map((c) => c.name).join(", "),
+    clientPhone: nextList.map((c) => c.phone).filter(Boolean).join(", "),
+    manualContactMode: false,
+  };
+};
+
+export interface UseCriteriaDetailStateParams {
+  lead: Lead;
+  role: "Chirias" | "Cumparator";
+  mode: "lead" | "property";
+  detailVariant?: CriteriaDetailVariant;
+  isClientLeadLayout: boolean;
+  contacts: Contact[];
+  staffMembers: StaffMember[];
+  properties: Lead[];
+  onUpdateLead: (updatedData: Partial<Lead>) => void;
+  onBuildingTypeDisplayChange?: (buildingType: BuildingCategoryType) => void;
+  onSectionCompletionChange?: (completion: Record<string, number>) => void;
+}
+
+export function useCriteriaDetailState({
+  lead,
+  role,
+  mode,
+  detailVariant,
+  isClientLeadLayout,
+  contacts,
+  staffMembers,
+  properties,
+  onUpdateLead,
+  onBuildingTypeDisplayChange,
+  onSectionCompletionChange,
+}: UseCriteriaDetailStateParams) {
+  const { tenant } = useTenantContext();
+
+  const persistedState = useMemo(
+    () => derivePropertyCriteriaStateFromLead(lead, { contacts, staffMembers, properties }),
+    [lead, contacts, staffMembers, properties]
+  );
+
+  const [draft, setDraft] = useState<PropertyCriteriaFormState>(persistedState);
+  const [editingSection, setEditingSection] = useState<CriteriaSectionKey | null>(null);
+  const [savingSection, setSavingSection] = useState<CriteriaSectionKey | null>(null);
+  const [pendingAutoEditKey, setPendingAutoEditKey] = useState<string | null>(null);
+
+  useEffect(() => {
+    setEditingSection(null);
+    setSavingSection(null);
+    setPendingAutoEditKey(null);
+    setDraft(derivePropertyCriteriaStateFromLead(lead, { contacts, staffMembers, properties }));
+  }, [lead.id]);
+
+  useEffect(() => {
+    if (!editingSection) {
+      setDraft(persistedState);
+    }
+  }, [editingSection, persistedState]);
+
+  const activeState = editingSection ? draft : persistedState;
+  const isPropertyMode = mode === "property";
+  const resolvedVariant: CriteriaDetailVariant =
+    detailVariant ||
+    (isPropertyMode ? "propertyInternal" : isClientLeadLayout ? "client" : "ownerLead");
+  const isOwnerVariant =
+    resolvedVariant === "ownerLead" || resolvedVariant === "propertyInternal";
+  const isVanzari = role === "Cumparator";
+  const isInchirieri = role === "Chirias";
+
+  useEffect(() => {
+    onBuildingTypeDisplayChange?.(activeState.buildingType);
+  }, [activeState.buildingType, onBuildingTypeDisplayChange]);
+
+  const sectionCompletion = useMemo(
+    () => computeCriteriaSectionCompletion(activeState, { isOwnerVariant, isInchirieri }),
+    [activeState, isOwnerVariant, isInchirieri]
+  );
+
+  const lastCompletionSignatureRef = useRef<string>("");
+  useEffect(() => {
+    if (!onSectionCompletionChange) return;
+    const signature = JSON.stringify(sectionCompletion);
+    if (signature !== lastCompletionSignatureRef.current) {
+      lastCompletionSignatureRef.current = signature;
+      onSectionCompletionChange(sectionCompletion);
+    }
+  }, [sectionCompletion, onSectionCompletionChange]);
+
+  const setField = useCallback(
+    <K extends keyof PropertyCriteriaFormState>(key: K, value: PropertyCriteriaFormState[K]) => {
+      setDraft((prev) => ({ ...prev, [key]: value }));
+    },
+    []
+  );
+
+  const handleSelectOwnerContacts = useCallback((nextList: SelectedContactItem[]) => {
+    setDraft((prev) => syncPrimaryContactFields(nextList, prev));
+  }, []);
+
+  const handleEnableManualContactMode = useCallback((prefillName?: string) => {
+    setDraft((prev) => {
+      const nextManual = { ...prev.manualContact };
+      if (prefillName && prefillName.trim()) {
+        if (nextManual.personType === "juridica") {
+          if (!nextManual.denumire.trim()) nextManual.denumire = prefillName.trim();
+        } else if (!nextManual.lastName.trim() && !nextManual.firstName.trim()) {
+          const { lastName, firstName } = splitFullNameToLastAndFirst(prefillName);
+          nextManual.lastName = lastName;
+          nextManual.firstName = firstName;
+        }
+      }
+      const existingOwners =
+        prev.manualContacts && prev.manualContacts.length > 0
+          ? prev.manualContacts
+          : [createInitialManualContactData({ personType: "fizica" })];
+      const nextOwners = existingOwners.map((owner, idx) =>
+        idx === 0 ? { ...owner, ...nextManual, personType: "fizica" as ContactPersonType } : owner
+      );
+      return {
+        ...prev,
+        manualContactMode: true,
+        manualContact: nextManual,
+        manualContacts: nextOwners,
+      };
+    });
+  }, []);
+
+  const handleBackToContactSearch = useCallback(() => {
+    setDraft((prev) => ({ ...prev, manualContactMode: false }));
+  }, []);
+
+  const handleManualPersonTypeChange = useCallback((nextType: ContactPersonType) => {
+    setDraft((prev) => {
+      const nextManual = { ...prev.manualContact, personType: nextType };
+      const existingOwners =
+        prev.manualContacts && prev.manualContacts.length > 0
+          ? prev.manualContacts
+          : [createInitialManualContactData({ personType: "fizica" })];
+      const nextOwners =
+        nextType === "fizica"
+          ? existingOwners.map((o, idx) =>
+              idx === 0 ? { ...o, ...nextManual, personType: "fizica" as ContactPersonType } : o
+            )
+          : existingOwners;
+      return { ...prev, manualContact: nextManual, manualContacts: nextOwners };
+    });
+  }, []);
+
+  const handleManualContactChange = useCallback(
+    (updater: (prev: ManualContactFormData) => ManualContactFormData) => {
+      setDraft((prev) => {
+        const nextManual = updater(prev.manualContact);
+        const existingOwners =
+          prev.manualContacts && prev.manualContacts.length > 0
+            ? prev.manualContacts
+            : [createInitialManualContactData({ personType: "fizica" })];
+        const nextOwners =
+          nextManual.personType === "fizica"
+            ? existingOwners.map((o, idx) =>
+                idx === 0 ? { ...nextManual, personType: "fizica" as ContactPersonType } : o
+              )
+            : existingOwners;
+        return { ...prev, manualContact: nextManual, manualContacts: nextOwners };
+      });
+    },
+    []
+  );
+
+  const handleManualOwnerChangeAt = useCallback(
+    (index: number, updater: (prev: ManualContactFormData) => ManualContactFormData) => {
+      setDraft((prev) => {
+        const baseList =
+          prev.manualContacts && prev.manualContacts.length > 0
+            ? prev.manualContacts
+            : [prev.manualContact];
+        const nextOwners = baseList.map((owner, idx) => (idx === index ? updater(owner) : owner));
+        return {
+          ...prev,
+          manualContacts: nextOwners,
+          manualContact: index === 0 ? nextOwners[0] : prev.manualContact,
+        };
+      });
+    },
+    []
+  );
+
+  const handleAddManualOwner = useCallback(() => {
+    setDraft((prev) => {
+      const baseList =
+        prev.manualContacts && prev.manualContacts.length > 0
+          ? prev.manualContacts
+          : [prev.manualContact];
+      if (baseList.length >= MAX_MANUAL_OWNERS) return prev;
+      return {
+        ...prev,
+        manualContacts: [...baseList, createInitialManualContactData({ personType: "fizica" })],
+      };
+    });
+  }, []);
+
+  const handleRemoveManualOwner = useCallback((index: number) => {
+    setDraft((prev) => {
+      const baseList =
+        prev.manualContacts && prev.manualContacts.length > 0
+          ? prev.manualContacts
+          : [prev.manualContact];
+      if (baseList.length <= 1) return prev;
+      const nextOwners = baseList.filter((_, idx) => idx !== index);
+      return {
+        ...prev,
+        manualContacts: nextOwners,
+        manualContact: nextOwners[0] || prev.manualContact,
+      };
+    });
+  }, []);
+
+  const handleResolveDuplicateContact = useCallback(
+    (matched: MatchedExistingContact, openEdit: boolean) => {
+      setDraft((prev) => {
+        const alreadyExists = prev.selectedContacts.some(
+          (c) =>
+            (c.id && matched.item.id && c.id === matched.item.id) ||
+            (c.code && matched.item.code && c.code === matched.item.code)
+        );
+        const nextList = alreadyExists
+          ? prev.selectedContacts
+          : [...prev.selectedContacts, matched.item];
+        return syncPrimaryContactFields(nextList, prev);
+      });
+      setPendingAutoEditKey(openEdit ? matched.item.id || matched.item.code : null);
+    },
+    []
+  );
+
+  const handlePropertyCityChange = useCallback((nextCity: string) => {
+    setDraft((prev) => {
+      const cityChanged = prev.propertyCity !== nextCity;
+      return {
+        ...prev,
+        propertyCountry: "România",
+        propertyCity: nextCity,
+        ...(cityChanged
+          ? {
+              sector: "",
+              zona: "",
+              zoneList: [],
+              transportTramvaie: [],
+              transportAutobuze: [],
+              transportTroleibuze: [],
+              transportMetrou: [],
+            }
+          : {}),
+      };
+    });
+  }, []);
+
+  const handleZonesChange = useCallback((next: string[], syncZonaString: boolean) => {
+    setDraft((prev) => ({
+      ...prev,
+      zoneList: next,
+      ...(syncZonaString ? { zona: next.join(", ") } : {}),
+    }));
+  }, []);
+
+  const defaultCurrentAgent = useMemo(
+    () => resolveCurrentUserAsStaffItem(auth.currentUser, staffMembers),
+    [staffMembers]
+  );
+
+  const startEdit = useCallback(
+    (section: CriteriaSectionKey) => {
+      setPendingAutoEditKey(null);
+      setDraft({
+        ...persistedState,
+        ...(section === "agent" && !persistedState.selectedAgent && defaultCurrentAgent
+          ? { selectedAgent: defaultCurrentAgent }
+          : {}),
+        manualContactMode: false,
+        manualContact: createInitialManualContactData(),
+        manualContacts: [createInitialManualContactData()],
+      });
+      setEditingSection(section);
+    },
+    [persistedState, defaultCurrentAgent]
+  );
+
+  const cancelEdit = useCallback(() => {
+    setPendingAutoEditKey(null);
+    setDraft(persistedState);
+    setEditingSection(null);
+  }, [persistedState]);
+
+  useEffect(() => {
+    if (!editingSection || savingSection) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        if (document.activeElement instanceof HTMLElement) {
+          document.activeElement.blur();
+        }
+        cancelEdit();
+      }
+    };
+    window.addEventListener("keydown", handleEsc);
+    return () => window.removeEventListener("keydown", handleEsc);
+  }, [editingSection, savingSection, cancelEdit]);
+
+  const saveSection = useCallback(
+    async (section: CriteriaSectionKey) => {
+      if (!lead.id) return;
+      let effectiveDraft = draft;
+
+      if (
+        section === "agent" &&
+        (!draft.selectedAgent || !(draft.selectedAgent.name || draft.selectedAgent.code).trim())
+      ) {
+        toast.error("Agentul este obligatoriu.");
+        return;
+      }
+
+      if (section === "persoana" && isOwnerVariant && draft.manualContactMode) {
+        const ownerLabelGenitive = isVanzari ? "vânzătorului" : "proprietarului";
+        const entriesToCreate =
+          draft.manualContact.personType === "fizica"
+            ? draft.manualContacts && draft.manualContacts.length > 0
+              ? draft.manualContacts
+              : [draft.manualContact]
+            : [draft.manualContact];
+
+        for (let i = 0; i < entriesToCreate.length; i++) {
+          const entry = entriesToCreate[i];
+          const prefix =
+            entriesToCreate.length > 1
+              ? `${isVanzari ? "Vânzător" : "Proprietar"} ${i + 1}: `
+              : "";
+          if (entry.personType === "juridica") {
+            if (!entry.denumire.trim()) {
+              toast.error(`${prefix}Denumirea ${ownerLabelGenitive} este obligatorie.`);
+              return;
+            }
+            if (!entry.phone.trim()) {
+              toast.error(`${prefix}Telefonul ${ownerLabelGenitive} este obligatoriu.`);
+              return;
+            }
+          } else {
+            if (!entry.lastName.trim() || !entry.firstName.trim()) {
+              toast.error(`${prefix}Numele și prenumele ${ownerLabelGenitive} sunt obligatorii.`);
+              return;
+            }
+            if (!entry.phone.trim()) {
+              toast.error(`${prefix}Telefonul ${ownerLabelGenitive} este obligatoriu.`);
+              return;
+            }
+          }
+          const existingMatch = findExistingContactByPhone(contacts, entry.phone);
+          if (existingMatch) {
+            toast.error(
+              `Există deja un contact cu acest număr de telefon (${existingMatch.item.name}). Folosește sau editează contactul existent.`
+            );
+            return;
+          }
+        }
+
+        setSavingSection(section);
+        try {
+          const createdItems: SelectedContactItem[] = [];
+          for (const entry of entriesToCreate) {
+            const createdContact = await contactsService.addContact(
+              buildContactPayloadFromManualData(entry, {
+                type: "Owner",
+                propertyId: lead.propertyId || "",
+              })
+            );
+            createdItems.push({
+              id: createdContact.id || "",
+              code: createdContact.contactId || "",
+              name: formatManualContactFullName(entry),
+              phone: entry.phone.trim(),
+            });
+          }
+          effectiveDraft = syncPrimaryContactFields(
+            [...draft.selectedContacts, ...createdItems],
+            draft
+          );
+          setDraft(effectiveDraft);
+        } catch (createErr) {
+          console.error("[CriteriaDetailSections] Failed to create manual owner contact:", createErr);
+          toast.error("Eroare la crearea contactului. Încercați din nou.");
+          setSavingSection(null);
+          return;
+        }
+      } else {
+        setSavingSection(section);
+      }
+
+      try {
+        const rawPatch = buildLeadUpdatePatch({
+          lead,
+          state: effectiveDraft,
+          mode,
+          isOwnerVariant,
+        });
+        let patch = rawPatch;
+        if (isPropertyMode) {
+          const titleRule = automationSettingsService.getCachedTitleRule(tenant?.id);
+          patch = applySyncedTitleAndDescriptionToPatch({
+            prevLead: lead,
+            patch: rawPatch,
+            titleRule,
+          });
+        }
+        const persisted = await leadsService.updateLeadData(lead.id, patch);
+        const mergedPatch: Partial<Lead> = {
+          ...patch,
+          ...(persisted?.title ? { title: persisted.title } : {}),
+          ...(persisted?.requirements !== undefined ? { requirements: persisted.requirements } : {}),
+          ...(persisted?.criteriiFormular ? { criteriiFormular: persisted.criteriiFormular } : {}),
+          ...(persisted?.extractedData ? { extractedData: persisted.extractedData } : {}),
+          ...(persisted?.propertyId ? { propertyId: persisted.propertyId } : {}),
+          ...(persisted?.sourcePropertyId ? { sourcePropertyId: persisted.sourcePropertyId } : {}),
+          ...(persisted?.isSharedLead === false ? { isSharedLead: false } : {}),
+          ...(persisted?.docVersion !== undefined ? { docVersion: persisted.docVersion } : {}),
+          ...(persisted?.updatedAt ? { updatedAt: persisted.updatedAt } : {}),
+        };
+        onUpdateLead(mergedPatch);
+        await publishPublicShareSnapshot(
+          { ...lead, ...(persisted || {}), ...mergedPatch, isSummary: false },
+          { tenantId: (persisted as any)?.tenantId || tenant?.id, force: true }
+        );
+        setEditingSection(null);
+        toast.success("Modificările au fost salvate!");
+      } catch (err) {
+        console.error("[CriteriaDetailSections] Failed to save section:", err);
+        toast.error("Eroare la salvare. Încercați din nou.");
+      } finally {
+        setSavingSection(null);
+      }
+    },
+    [lead, draft, isOwnerVariant, isVanzari, contacts, mode, isPropertyMode, tenant?.id, onUpdateLead]
+  );
+
+  const resolvedLeadClient = useMemo(
+    () =>
+      resolveLeadClientDisplay({
+        sourceContacts:
+          editingSection === "persoana" ? draft.selectedContacts : activeState.selectedContacts,
+        contacts,
+        role,
+        isOwnerVariant,
+      }),
+    [editingSection, draft.selectedContacts, activeState.selectedContacts, contacts, role, isOwnerVariant]
+  );
+
+  const resolvedLeadAgent = useMemo(
+    () =>
+      resolveLeadAgentDisplay(
+        editingSection === "agent" ? draft.selectedAgent : activeState.selectedAgent,
+        staffMembers
+      ),
+    [editingSection, draft.selectedAgent, activeState.selectedAgent, staffMembers]
+  );
+
+  const handleAutoEditHandled = useCallback(() => setPendingAutoEditKey(null), []);
+
+  return {
+    activeState,
+    draft,
+    editingSection,
+    savingSection,
+    pendingAutoEditKey,
+    resolvedVariant,
+    isOwnerVariant,
+    isVanzari,
+    isInchirieri,
+    resolvedLeadClient,
+    resolvedLeadAgent,
+    setField,
+    startEdit,
+    cancelEdit,
+    saveSection,
+    handleSelectOwnerContacts,
+    handleEnableManualContactMode,
+    handleBackToContactSearch,
+    handleManualPersonTypeChange,
+    handleManualContactChange,
+    handleManualOwnerChangeAt,
+    handleAddManualOwner,
+    handleRemoveManualOwner,
+    handleResolveDuplicateContact,
+    handlePropertyCityChange,
+    handleZonesChange,
+    handleAutoEditHandled,
+  };
+}

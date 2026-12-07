@@ -1,13 +1,33 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { contractsService } from "../../services/contractsService";
+import { notificationsService } from "../../services/notificationsService";
 import type { GeneratedContract } from "../../types/contracts";
 
 export const CONTRACT_SIGNED_BROADCAST_CHANNEL = "brokr_contracts_status_sync";
 export const CONTRACT_SIGNED_STORAGE_KEY = "brokr_contract_signed_ping";
+const DOC_SIGNED_NOTIF_STORAGE_KEY = "brokr_doc_signed_notif_v1";
 
-let sharedSyncPromise: Promise<{ syncedCount: number; updatedIds: string[]; version?: number }> | null =
-  null;
+function loadClientDocSignedKeys(): Set<string> {
+  try {
+    const raw = localStorage.getItem(DOC_SIGNED_NOTIF_STORAGE_KEY);
+    if (!raw) return new Set();
+    const arr = JSON.parse(raw);
+    return Array.isArray(arr) ? new Set(arr.filter((v): v is string => typeof v === "string")) : new Set();
+  } catch {
+    return new Set();
+  }
+}
+
+function saveClientDocSignedKeys(keys: Set<string>): void {
+  try {
+    localStorage.setItem(DOC_SIGNED_NOTIF_STORAGE_KEY, JSON.stringify(Array.from(keys).slice(-300)));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+let sharedSyncPromise: ReturnType<typeof contractsService.syncSigningStatuses> | null = null;
 
 function runDeduplicatedSync() {
   if (!sharedSyncPromise) {
@@ -48,6 +68,35 @@ export function useLiveContractStatusSync(contracts: GeneratedContract[]) {
       const res = await runDeduplicatedSync();
       if (typeof res.version === "number") {
         lastVersionRef.current = res.version;
+      }
+      if (Array.isArray(res.newlySignedEvents) && res.newlySignedEvents.length > 0) {
+        const sentKeys = loadClientDocSignedKeys();
+        let mutated = false;
+        for (const ev of res.newlySignedEvents) {
+          if (ev.serverNotified) continue;
+          const key = `${ev.contractId}::s${ev.signerIndex}`;
+          if (sentKeys.has(key)) continue;
+          sentKeys.add(key);
+          mutated = true;
+          const roleHint =
+            ev.signerLabel && ev.signerLabel.toLowerCase() !== ev.signerName.toLowerCase()
+              ? ` (${ev.signerLabel})`
+              : "";
+          const codeSuffix = ev.contractCode ? ` #${ev.contractCode}` : "";
+          const allSignedNote =
+            ev.overallStatus === "Semnat" ? " Toate părțile au semnat documentul." : "";
+          void notificationsService
+            .addNotification({
+              title: `Document semnat: ${ev.templateName || "Document"}`,
+              message: `${ev.signerName || ev.signerLabel}${roleHint} a semnat documentul${codeSuffix}.${allSignedNote}`,
+              type: "documente",
+              targetType: "document",
+              entityId: ev.contractId,
+              dedupeKey: `doc_signed__${ev.contractId}__s${ev.signerIndex}`,
+            })
+            .catch(() => {});
+        }
+        if (mutated) saveClientDocSignedKeys(sentKeys);
       }
       if (!silent) {
         if (res.syncedCount > 0) {
@@ -137,7 +186,7 @@ export function useLiveContractStatusSync(contracts: GeneratedContract[]) {
 
     const intervalId = window.setInterval(() => {
       void checkVersion();
-    }, 2000);
+    }, 6000);
 
     return () => {
       cancelled = true;

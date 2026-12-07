@@ -11,6 +11,7 @@ import {
   canManageAgencyMembersRole,
   canModifyTargetMember,
 } from "./svc_rbac";
+import { formatStaffCode, normalizeStaffCode } from "../../utils/entityIdFormat";
 
 const COL_MEMBERSHIPS = "tenant_memberships";
 const COL_INVITES = "tenant_invites";
@@ -355,6 +356,78 @@ export class TenantMembershipService {
   private static syncedSeedInvites = new Set<string>();
 
   /**
+   * Allocates the next agency-local sequential staff ID (`ST1`, `ST2`, ...)
+   * using the same per-tenant sharded atomic counter `/tenants/{tenantId}/counters/staff`
+   * and mutex key as `CrmTenantStoreService.getNextEntityId(tenantId, "staff")`.
+   */
+  private static async allocateAgencyStaffIdAsync(
+    tenantId: string,
+    existingStaffDocs: Array<Record<string, any>>,
+    useRemote: boolean
+  ): Promise<string> {
+    const computeMaxFromDocs = (): number => {
+      let max = 0;
+      for (const s of existingStaffDocs) {
+        for (const candidate of [s?.staffId, s?.personalId]) {
+          const m = String(candidate || "").trim().match(/^(?:ST|S)(\d+)$/i);
+          if (m && m[1]) {
+            const n = parseInt(m[1], 10);
+            if (!Number.isNaN(n) && n > max) max = n;
+          }
+        }
+      }
+      return max;
+    };
+
+    const nextNum = await PersistentStoreService.withKeyMutex(
+      `crm_counter::${tenantId}::staff`,
+      async () => {
+        if (useRemote) {
+          const shardedPath = `tenants/${tenantId}/counters/staff`;
+          const now = new Date().toISOString();
+          const incremented = await PersistentStoreService.remoteAtomicIncrement(
+            shardedPath,
+            "value",
+            1,
+            { tenantId, key: "staff", updatedAt: now }
+          );
+          if (incremented === 1) {
+            const baseline = computeMaxFromDocs();
+            if (baseline > 0) {
+              return await PersistentStoreService.remoteAtomicIncrement(
+                shardedPath,
+                "value",
+                baseline,
+                { tenantId, key: "staff", updatedAt: new Date().toISOString() }
+              );
+            }
+          }
+          return incremented;
+        }
+
+        const counterStoreKey = `crm:${tenantId}:counters`;
+        let counters = PersistentStoreService.get<Record<string, any>>(counterStoreKey, "entities") || null;
+        if (!counters || typeof counters.staff !== "number") {
+          counters = {
+            ...(counters || {}),
+            tenantId,
+            staff: computeMaxFromDocs(),
+          };
+        }
+        const newCount = Number(counters.staff || 0) + 1;
+        counters.staff = newCount;
+        counters.tenantId = tenantId;
+        delete counters.tenant_id;
+        counters.updatedAt = new Date().toISOString();
+        PersistentStoreService.set(counterStoreKey, "entities", counters);
+        return newCount;
+      }
+    );
+
+    return formatStaffCode(nextNum);
+  }
+
+  /**
    * Synchronizes an Agency Admin member record into `/tenants/{tenantId}/staff`
    * (or local test store) so that names, phones, emails, roles, dates, and active/inactive
    * status are immediately reflected across Personal, agent pickers, contracts, and CRM forms.
@@ -398,7 +471,11 @@ export class TenantMembershipService {
           .replace(/[^a-z0-9]/g, "_")
           .slice(0, 64);
         const staffDocId = matched?.id || `stf_${safeSlug}`;
-        const staffDisplayId = matched?.staffId || matched?.personalId || staffDocId;
+        const existingNormalizedCode =
+          normalizeStaffCode(matched?.staffId) || normalizeStaffCode(matched?.personalId);
+        const staffDisplayId =
+          existingNormalizedCode ||
+          (await this.allocateAgencyStaffIdAsync(tenantId, existingStaff, true));
 
         const staffPayload: Record<string, any> = {
           ...(matched || {}),
@@ -434,7 +511,8 @@ export class TenantMembershipService {
     // Local / unit-test store mirror (`crm:${tenantId}:staff`)
     const storeKey = `crm:${tenantId}:staff`;
     const allLocalStaff = PersistentStoreService.getAll<Record<string, any>>(storeKey);
-    const matchedLocal = Object.values(allLocalStaff).find((s) => {
+    const allLocalStaffList = Object.values(allLocalStaff);
+    const matchedLocal = allLocalStaffList.find((s) => {
       const sUid = String(s?.userId || "").trim();
       const sEmail = String(s?.email || "").toLowerCase().trim();
       return (
@@ -448,7 +526,11 @@ export class TenantMembershipService {
       .replace(/[^a-z0-9]/g, "_")
       .slice(0, 64);
     const staffDocId = matchedLocal?.id || `stf_${safeSlug}`;
-    const staffDisplayId = matchedLocal?.staffId || matchedLocal?.personalId || staffDocId;
+    const existingLocalCode =
+      normalizeStaffCode(matchedLocal?.staffId) || normalizeStaffCode(matchedLocal?.personalId);
+    const staffDisplayId =
+      existingLocalCode ||
+      (await this.allocateAgencyStaffIdAsync(tenantId, allLocalStaffList, false));
     const localPayload: Record<string, any> = {
       ...(matchedLocal || {}),
       id: staffDocId,
@@ -603,12 +685,13 @@ export class TenantMembershipService {
           (s) => String(s?.email || "").toLowerCase().trim() === normalizedEmail
         );
         if (!alreadyInStaff) {
+          const allocatedStaffId = await this.allocateAgencyStaffIdAsync(tenantId, existingStaff, true);
           await PersistentStoreService.remoteSetAtPath(
             `tenants/${tenantId}/staff/${entry.staffDocId}`,
             {
               id: entry.staffDocId,
-              staffId: entry.staffDocId,
-              personalId: entry.staffDocId,
+              staffId: allocatedStaffId,
+              personalId: allocatedStaffId,
               tenantId,
               tenant_id: tenantId,
               name: entry.name,

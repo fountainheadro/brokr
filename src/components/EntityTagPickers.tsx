@@ -14,11 +14,22 @@ import {
   X,
 } from "lucide-react";
 import toast from "react-hot-toast";
-import { contactsService, type Contact } from "../services/contactsService";
+import {
+  contactsService,
+  getDefaultContactStatus,
+  type Contact,
+  type ContactType,
+} from "../services/contactsService";
 import type { StaffMember } from "../services/staffService";
 import type { Lead } from "../services/leadsService";
 import { buildContactSearchHaystack } from "../utils/contactFilterUtils";
 import { normalizeRoText } from "../utils/olxFilterUtils";
+import {
+  areStaffCodesEquivalent,
+  normalizeSequentialEntityCode,
+  resolveContactDisplayCode,
+  resolveStaffDisplayCode,
+} from "../utils/entityIdFormat";
 
 export interface SelectedContactItem {
   id: string;
@@ -114,7 +125,7 @@ export const findExistingContactByPhone = (
     });
 
     if (hasMatch) {
-      const code = (contact.contactId || `C${idx + 1}`).trim();
+      const code = resolveContactDisplayCode(contact.contactId, idx);
       return {
         contact,
         item: {
@@ -178,11 +189,102 @@ export const DuplicateContactPhoneWarning: React.FC<{
 );
 
 export const getStaffDisplayCode = (member: StaffMember, idx?: number): string => {
-  return (member.staffId || member.personalId || (idx !== undefined ? `S${idx + 1}` : member.id || "")).trim();
+  return resolveStaffDisplayCode(member.staffId, member.personalId, idx) || (member.id || "").trim();
 };
 
+export function resolveCurrentUserAsStaffItem(
+  currentUser:
+    | { uid?: string | null; email?: string | null; displayName?: string | null }
+    | null
+    | undefined,
+  staffMembers: StaffMember[]
+): SelectedStaffItem | null {
+  if (!currentUser) return null;
+  const uid = (currentUser.uid || "").trim();
+  const email = (currentUser.email || "").trim().toLowerCase();
+  const name = (currentUser.displayName || "").trim().toLowerCase();
+
+  const activeStaff = staffMembers.filter(
+    (m) => String(m.status || "").toLowerCase() !== "inactiv" && Boolean((m.name || "").trim())
+  );
+  const candidates = activeStaff.length > 0 ? activeStaff : staffMembers;
+
+  if (uid || email || name) {
+    const idx = candidates.findIndex((m) => {
+      const mEmail = (m.email || "").trim().toLowerCase();
+      const mName = (m.name || "").trim().toLowerCase();
+      return (
+        (Boolean(uid) && Boolean(m.userId) && m.userId === uid) ||
+        (Boolean(email) && Boolean(mEmail) && mEmail === email) ||
+        (Boolean(name) && Boolean(mName) && mName === name)
+      );
+    });
+    if (idx >= 0) {
+      const m = candidates[idx];
+      return {
+        id: m.id || "",
+        code: getStaffDisplayCode(m, idx),
+        name: (m.name || currentUser.displayName || currentUser.email || "Agent").trim(),
+        role: m.role,
+        phone: m.phone,
+        email: m.email || currentUser.email || undefined,
+      };
+    }
+  }
+
+  const fallbackName = (currentUser.displayName || currentUser.email || "").trim();
+  if (!fallbackName) return null;
+  return {
+    id: uid,
+    code: "",
+    name: fallbackName,
+    email: currentUser.email || undefined,
+  };
+}
+
 export const getPropertyDisplayCode = (prop: Lead, idx?: number): string => {
-  return (prop.propertyId || (idx !== undefined ? `P${idx + 1}` : prop.id || "")).trim();
+  const raw = (prop.propertyId || (idx !== undefined ? `P${idx + 1}` : prop.id || "")).trim();
+  return normalizeSequentialEntityCode(raw) || raw;
+};
+
+const buildEntitySearchPlaceholder = (label: string | undefined, fallbackNoun: string): string => {
+  const cleaned = (label || "")
+    .replace(/\*/g, "")
+    .replace(/^(selectează|selecteaza|caută|cauta|adaugă|adauga)\s+/i, "")
+    .replace(/^id\s*(și|si)?\s*(nume\s*)?/i, "")
+    .trim();
+
+  if (
+    !cleaned ||
+    /^id$/i.test(cleaned) ||
+    /^adăugat de$/i.test(cleaned) ||
+    /^adaugat de$/i.test(cleaned)
+  ) {
+    return `Caută ${fallbackNoun}...`;
+  }
+
+  const primary = cleaned.split("/")[0].trim().toLowerCase();
+  return `Caută ${primary || fallbackNoun}...`;
+};
+
+const inferContactCategoryFromText = (
+  raw?: string
+): { noun: string; type?: ContactType } => {
+  const text = (raw || "")
+    .replace(/\*/g, "")
+    .replace(/^(caută|cauta|selectează|selecteaza|adaugă|adauga)\s+/i, "")
+    .replace(/\.+$/g, "")
+    .trim();
+  const norm = normalizeRoText(text);
+  if (norm.includes("proprietar")) return { noun: "proprietar", type: "Owner" };
+  if (norm.includes("vanzator")) return { noun: "vânzător", type: "Owner" };
+  if (norm.includes("chirias")) return { noun: "chiriaș", type: "Renter" };
+  if (norm.includes("cumparator")) return { noun: "cumpărător", type: "Buyer" };
+  if (norm.includes("agent")) return { noun: "agent", type: "Agent" };
+  if (text && !/^id$/i.test(text) && !/^contact$/i.test(text)) {
+    return { noun: text.split("/")[0].trim().toLowerCase() };
+  }
+  return { noun: "contact" };
 };
 
 export const DashedAccordionDivider: React.FC<{ className?: string }> = ({ className = "" }) => (
@@ -233,11 +335,15 @@ interface ContactTagsPickerProps {
   disabled?: boolean;
   placeholder?: string;
   allowInlineEdit?: boolean;
+  allowInlineCreate?: boolean;
+  defaultContactType?: ContactType;
+  entityLabel?: string;
   onSwitchToManual?: (pendingQuery: string) => void;
   firstInputRef?: React.RefObject<HTMLInputElement | null>;
   labelClassName?: string;
   containerClassName?: string;
   singleSelect?: boolean;
+  singleColumn?: boolean;
   autoEditContactKey?: string | null;
   onAutoEditHandled?: () => void;
 }
@@ -248,13 +354,17 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
   selected,
   onChange,
   disabled = false,
-  placeholder = "Caută contacte (nume, ID #C..., telefon, email)...",
+  placeholder,
   allowInlineEdit = true,
+  allowInlineCreate = true,
+  defaultContactType,
+  entityLabel,
   onSwitchToManual,
   firstInputRef,
   labelClassName = "block text-[11px] leading-4 font-semibold text-gray-700 mb-1 select-none",
   containerClassName = "min-h-8 h-auto border border-gray-200 rounded-md p-[3px] bg-white focus-within:border-[#BE9662] flex flex-wrap gap-1 items-center transition-colors cursor-text",
   singleSelect = false,
+  singleColumn = false,
   autoEditContactKey = null,
   onAutoEditHandled,
 }) => {
@@ -271,22 +381,47 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
     email: string;
   } | null>(null);
   const [isSavingEdit, setIsSavingEdit] = useState(false);
+  const [creatingContact, setCreatingContact] = useState<{
+    firstName: string;
+    lastName: string;
+    phone: string;
+    email: string;
+    contactType: ContactType;
+  } | null>(null);
+  const [isSavingCreate, setIsSavingCreate] = useState(false);
 
   const wrapperRef = useRef<HTMLDivElement>(null);
   const localInputRef = useRef<HTMLInputElement>(null);
   const inputRef = firstInputRef || localInputRef;
 
+  const inferredCategory = useMemo(() => {
+    const fromEntity = entityLabel ? inferContactCategoryFromText(entityLabel) : null;
+    if (fromEntity && (fromEntity.type || fromEntity.noun !== "contact")) return fromEntity;
+    const fromPlaceholder = placeholder ? inferContactCategoryFromText(placeholder) : null;
+    if (fromPlaceholder && (fromPlaceholder.type || fromPlaceholder.noun !== "contact")) {
+      return fromPlaceholder;
+    }
+    return inferContactCategoryFromText(label);
+  }, [entityLabel, placeholder, label]);
+
+  const resolvedFixedContactType: ContactType | undefined =
+    defaultContactType || inferredCategory.type;
+  const resolvedEntityNoun = (entityLabel
+    ? entityLabel.replace(/\*/g, "").split("/")[0].trim().toLowerCase()
+    : inferredCategory.noun) || "contact";
+
   useEffect(() => {
-    if (!editingContact) return;
+    if (!editingContact && !creatingContact) return;
     const handleEsc = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.stopPropagation();
         setEditingContact(null);
+        setCreatingContact(null);
       }
     };
     window.addEventListener("keydown", handleEsc, true);
     return () => window.removeEventListener("keydown", handleEsc, true);
-  }, [editingContact]);
+  }, [editingContact, creatingContact]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -310,7 +445,7 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
     return contacts
       .map((contact, idx) => ({ contact, idx }))
       .filter(({ contact, idx }) => {
-        const displayId = contact.contactId || `C${idx + 1}`;
+        const displayId = resolveContactDisplayCode(contact.contactId, idx);
         if ((contact.id && selectedKeys.has(contact.id)) || selectedKeys.has(displayId)) {
           return false;
         }
@@ -323,7 +458,7 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
 
   const handleSelect = (contact: Contact, fallbackDisplayId: string) => {
     const displayName = getContactDisplayName(contact);
-    const contactCode = (contact.contactId || fallbackDisplayId || contact.id || "").trim();
+    const contactCode = (resolveContactDisplayCode(contact.contactId) || fallbackDisplayId || contact.id || "").trim();
     const contactPhone = getContactPhone(contact);
     const newItem: SelectedContactItem = {
       id: contact.id || "",
@@ -385,6 +520,7 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
       phone: found ? getContactPhone(found) : item.phone || "",
       email: found?.email || found?.companyDetails?.emailCompanie || "",
     });
+    setCreatingContact(null);
     setIsOpen(false);
   };
 
@@ -464,6 +600,97 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
     }
   };
 
+  const handleToggleCreate = () => {
+    if (disabled) return;
+    if (creatingContact) {
+      setCreatingContact(null);
+      return;
+    }
+    const trimmed = query.trim();
+    const parts = trimmed ? trimmed.split(/\s+/) : [];
+    const looksLikePhone = trimmed && /^[+\d\s\-()]{6,}$/.test(trimmed);
+    setEditingContact(null);
+    setIsOpen(false);
+    setCreatingContact({
+      firstName: looksLikePhone ? "" : parts[0] || "",
+      lastName: looksLikePhone ? "" : parts.slice(1).join(" "),
+      phone: looksLikePhone ? trimmed : "",
+      email: "",
+      contactType: resolvedFixedContactType || "Owner",
+    });
+    if (trimmed) setQuery("");
+  };
+
+  const handleSaveCreate = async () => {
+    if (!creatingContact) return;
+    const firstName = creatingContact.firstName.trim();
+    const lastName = creatingContact.lastName.trim();
+    if (!firstName && !lastName) {
+      toast.error("Prenumele sau numele contactului este obligatoriu.");
+      return;
+    }
+
+    setIsSavingCreate(true);
+    try {
+      const created = await contactsService.addContact({
+        personType: "fizica",
+        firstName: firstName || lastName,
+        lastName: firstName ? lastName : "",
+        type: creatingContact.contactType,
+        phone: creatingContact.phone.trim(),
+        email: creatingContact.email.trim(),
+        status: getDefaultContactStatus(creatingContact.contactType),
+        propertyId: "",
+        addedDate: new Date().toISOString().split("T")[0],
+      });
+
+      const createdCode = (
+        resolveContactDisplayCode(created.contactId) ||
+        created.contactId ||
+        ""
+      ).trim();
+      const fullName = `${firstName} ${lastName}`.trim();
+      const newItem: SelectedContactItem = {
+        id: created.id || "",
+        code: createdCode,
+        name: fullName,
+        phone: creatingContact.phone.trim(),
+      };
+
+      if (singleSelect) {
+        onChange([newItem]);
+      } else {
+        const exists = selected.some(
+          (item) =>
+            (newItem.id && item.id === newItem.id) || (newItem.code && item.code === newItem.code)
+        );
+        if (!exists) {
+          onChange([...selected, newItem]);
+        }
+      }
+
+      setCreatingContact(null);
+      toast.success("Contactul a fost adăugat!");
+    } catch (err) {
+      console.error("Failed to create contact inline:", err);
+      toast.error("Eroare la adăugarea contactului.");
+    } finally {
+      setIsSavingCreate(false);
+    }
+  };
+
+  const duplicateCreatePhoneMatch = useMemo(() => {
+    if (!creatingContact || !creatingContact.phone.trim()) return null;
+    return findExistingContactByPhone(contacts, creatingContact.phone);
+  }, [contacts, creatingContact]);
+
+  const resolvedContainerClassName = useMemo(() => {
+    if (!allowInlineCreate) return containerClassName;
+    return `${containerClassName
+      .replace(/\bflex-wrap\b/g, "flex-nowrap")
+      .replace(/\bitems-center\b/g, "items-start")} flex-nowrap items-start justify-between`;
+  }, [containerClassName, allowInlineCreate]);
+
   const editInputClass =
     "w-full h-8 px-2.5 text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-[#BE9662] focus:ring-1 focus:ring-[#BE9662] bg-white";
 
@@ -478,96 +705,118 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
               inputRef.current?.focus();
             }
           }}
-          className={containerClassName}
+          className={resolvedContainerClassName}
         >
-          {selected.map((item) => (
-            <span
-              key={item.id || item.code || item.name}
-              className="inline-flex items-stretch h-6 max-w-full rounded border border-gray-200 bg-gray-100 text-gray-800 text-[11px] font-normal overflow-hidden"
-            >
-              {item.code && (
-                <span className="inline-flex items-center px-1.5 bg-[#BE9662]/15 text-[#051D35] border-r border-[#BE9662]/30 text-[10px] font-sans font-semibold tabular-nums shrink-0">
-                  #{item.code}
+          <div className="flex-1 min-w-0 flex flex-wrap gap-1 items-center">
+            {selected.map((item) => (
+              <span
+                key={item.id || item.code || item.name}
+                className="inline-flex items-stretch h-6 max-w-full rounded border border-gray-200 bg-gray-100 text-gray-800 text-[11px] font-normal overflow-hidden"
+              >
+                {item.code && (
+                  <span className="inline-flex items-center px-1.5 bg-[#BE9662]/15 text-[#051D35] border-r border-[#BE9662]/30 text-[10px] font-sans font-semibold tabular-nums shrink-0">
+                    #{item.code}
+                  </span>
+                )}
+                <span className="inline-flex items-center px-2 min-w-0">
+                  <span className="truncate">{item.name}</span>
                 </span>
-              )}
-              <span className="inline-flex items-center px-2 min-w-0">
-                <span className="truncate">{item.name}</span>
-              </span>
-              {allowInlineEdit && (
+                {allowInlineEdit && (
+                  <button
+                    type="button"
+                    disabled={disabled}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleStartEdit(item);
+                    }}
+                    className="inline-flex items-center justify-center w-6 border-l border-gray-200 bg-white/70 hover:bg-[#BE9662]/20 text-gray-500 hover:text-[#051D35] transition-colors cursor-pointer shrink-0 disabled:opacity-50"
+                    title="Editează contactul"
+                    aria-label="Editează contactul"
+                  >
+                    <Pencil size={10} />
+                  </button>
+                )}
                 <button
                   type="button"
                   disabled={disabled}
                   onClick={(e) => {
                     e.stopPropagation();
-                    handleStartEdit(item);
+                    handleRemove(item);
                   }}
-                  className="inline-flex items-center justify-center w-6 border-l border-gray-200 bg-white/70 hover:bg-[#BE9662]/20 text-gray-500 hover:text-[#051D35] transition-colors cursor-pointer shrink-0 disabled:opacity-50"
-                  title="Editează contactul"
-                  aria-label="Editează contactul"
+                  className="inline-flex items-center justify-center w-6 border-l border-gray-200 bg-white/70 hover:bg-red-50 text-gray-500 hover:text-red-600 transition-colors cursor-pointer shrink-0 disabled:opacity-50"
+                  title="Elimină contactul"
+                  aria-label="Elimină contactul"
                 >
-                  <Pencil size={10} />
+                  <X size={11} />
+                </button>
+              </span>
+            ))}
+
+            <div className="relative flex-1 min-w-[96px] flex items-center">
+              <Search
+                size={13}
+                className="absolute left-1.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+              />
+              <input
+                ref={inputRef}
+                type="text"
+                data-tag-inline="true"
+                disabled={disabled}
+                value={query}
+                onFocus={() => setIsOpen(true)}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setIsOpen(true);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") setIsOpen(false);
+                }}
+                placeholder={
+                  selected.length === 0
+                    ? placeholder ?? buildEntitySearchPlaceholder(label, "contact")
+                    : singleSelect
+                      ? "Schimbă..."
+                      : "Adaugă..."
+                }
+                autoComplete="off"
+                className={`w-full h-6 leading-6 py-0 pl-6 ${query ? "pr-6" : "pr-1.5"} text-xs font-normal bg-transparent border-0 outline-none shadow-none ring-0 placeholder:text-gray-400`}
+              />
+              {query && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setQuery("");
+                    inputRef.current?.focus();
+                  }}
+                  className="absolute right-1 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
+                  title="Șterge căutarea"
+                >
+                  <X size={12} />
                 </button>
               )}
-              <button
-                type="button"
-                disabled={disabled}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleRemove(item);
-                }}
-                className="inline-flex items-center justify-center w-6 border-l border-gray-200 bg-white/70 hover:bg-red-50 text-gray-500 hover:text-red-600 transition-colors cursor-pointer shrink-0 disabled:opacity-50"
-                title="Elimină contactul"
-                aria-label="Elimină contactul"
-              >
-                <X size={11} />
-              </button>
-            </span>
-          ))}
-
-          <div className="relative flex-1 min-w-[140px] flex items-center">
-            <Search
-              size={13}
-              className="absolute left-1.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
-            />
-            <input
-              ref={inputRef}
-              type="text"
-              data-tag-inline="true"
-              disabled={disabled}
-              value={query}
-              onFocus={() => setIsOpen(true)}
-              onChange={(e) => {
-                setQuery(e.target.value);
-                setIsOpen(true);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Escape") setIsOpen(false);
-              }}
-              placeholder={
-                selected.length === 0
-                  ? placeholder
-                  : singleSelect
-                  ? "Schimbă contactul..."
-                  : "Adaugă încă un contact..."
-              }
-              autoComplete="off"
-              className="w-full h-6 leading-6 py-0 pl-6 pr-6 text-xs font-normal bg-transparent border-0 outline-none shadow-none ring-0 placeholder:text-gray-400"
-            />
-            {query && (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setQuery("");
-                  inputRef.current?.focus();
-                }}
-                className="absolute right-1 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
-                title="Șterge căutarea"
-              >
-                <X size={12} />
-              </button>
-            )}
+            </div>
           </div>
+
+          {allowInlineCreate && (
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={(e) => {
+                e.stopPropagation();
+                handleToggleCreate();
+              }}
+              className={`shrink-0 self-start ml-1 h-6 w-6 rounded border inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-50 ${
+                creatingContact
+                  ? "border-[#051D35] bg-[#051D35] text-white"
+                  : "border-[#BE9662]/35 bg-[#BE9662]/10 hover:bg-[#BE9662]/20 text-[#051D35]"
+              }`}
+              title={`Adaugă ${resolvedEntityNoun} nou`}
+              aria-label={`Adaugă ${resolvedEntityNoun} nou`}
+            >
+              <UserPlus size={12} className="text-[#BE9662] shrink-0" />
+            </button>
+          )}
         </div>
 
         {isOpen && !disabled && (
@@ -607,7 +856,7 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
                 <div className="divide-y divide-gray-50">
                   {matchedContacts.map(({ contact, idx }) => {
                     const displayName = getContactDisplayName(contact);
-                    const displayId = contact.contactId || `C${idx + 1}`;
+                    const displayId = resolveContactDisplayCode(contact.contactId, idx);
                     const isCompany = contact.personType === "juridica";
                     const phone = getContactPhone(contact);
                     const email = contact.email || contact.companyDetails?.emailCompanie || "";
@@ -687,7 +936,7 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
               />
             </div>
           ) : (
-            <div className="grid grid-cols-2 gap-2">
+            <div className={singleColumn ? "grid grid-cols-1 gap-2" : "grid grid-cols-2 gap-2"}>
               <div>
                 <label className="block text-[10px] font-semibold text-gray-700 mb-1">
                   Prenume *
@@ -721,7 +970,7 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-2">
+          <div className={singleColumn ? "grid grid-cols-1 gap-2" : "grid grid-cols-2 gap-2"}>
             <div>
               <label className="block text-[10px] font-semibold text-gray-700 mb-1">
                 Telefon
@@ -781,6 +1030,180 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
           </div>
         </div>
       )}
+
+      {allowInlineCreate && creatingContact && (
+        <div className="p-3 rounded-lg border border-[#BE9662]/40 bg-[#BE9662]/5 space-y-2.5">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-semibold text-[#051D35] flex items-center gap-1.5">
+              <UserPlus size={11} className="text-[#BE9662]" />
+              <span>Adaugă {resolvedEntityNoun} nou</span>
+              <span className="text-[10px] font-normal px-1 rounded bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30">
+                {CONTACT_TYPE_LABELS[creatingContact.contactType] || creatingContact.contactType}
+              </span>
+            </span>
+            <button
+              type="button"
+              onClick={() => setCreatingContact(null)}
+              className="text-gray-400 hover:text-gray-700 cursor-pointer"
+              title="Închide adăugarea"
+            >
+              <X size={13} />
+            </button>
+          </div>
+
+          {!resolvedFixedContactType && (
+            <div>
+              <label className="block text-[10px] font-semibold text-gray-700 mb-1">
+                Categorie contact
+              </label>
+              <div className="grid grid-cols-3 gap-1 bg-white/80 p-0.5 rounded-md border border-gray-200">
+                {(["Owner", "Renter", "Buyer"] as ContactType[]).map((ct) => (
+                  <button
+                    key={ct}
+                    type="button"
+                    onClick={() =>
+                      setCreatingContact((prev) => (prev ? { ...prev, contactType: ct } : null))
+                    }
+                    className={`h-6 text-[10px] font-semibold rounded transition-colors cursor-pointer ${
+                      creatingContact.contactType === ct
+                        ? "bg-[#051D35] text-white"
+                        : "text-gray-600 hover:text-[#051D35] hover:bg-gray-100"
+                    }`}
+                  >
+                    {CONTACT_TYPE_LABELS[ct]}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className={singleColumn ? "grid grid-cols-1 gap-2" : "grid grid-cols-2 gap-2"}>
+            <div>
+              <label className="block text-[10px] font-semibold text-gray-700 mb-1">
+                Prenume *
+              </label>
+              <input
+                type="text"
+                value={creatingContact.firstName}
+                onChange={(e) =>
+                  setCreatingContact((prev) =>
+                    prev ? { ...prev, firstName: e.target.value } : null
+                  )
+                }
+                placeholder="ex. Ion"
+                className={editInputClass}
+              />
+            </div>
+            <div>
+              <label className="block text-[10px] font-semibold text-gray-700 mb-1">
+                Nume
+              </label>
+              <input
+                type="text"
+                value={creatingContact.lastName}
+                onChange={(e) =>
+                  setCreatingContact((prev) =>
+                    prev ? { ...prev, lastName: e.target.value } : null
+                  )
+                }
+                placeholder="ex. Popescu"
+                className={editInputClass}
+              />
+            </div>
+          </div>
+
+          <div className={singleColumn ? "grid grid-cols-1 gap-2" : "grid grid-cols-2 gap-2"}>
+            <div>
+              <label className="block text-[10px] font-semibold text-gray-700 mb-1">
+                Telefon
+              </label>
+              <input
+                type="tel"
+                value={creatingContact.phone}
+                onChange={(e) =>
+                  setCreatingContact((prev) =>
+                    prev ? { ...prev, phone: e.target.value } : null
+                  )
+                }
+                placeholder="07xxxxxxxx"
+                className={editInputClass}
+              />
+            </div>
+            <div>
+              <label className="block text-[10px] font-semibold text-gray-700 mb-1">
+                Email
+              </label>
+              <input
+                type="email"
+                value={creatingContact.email}
+                onChange={(e) =>
+                  setCreatingContact((prev) =>
+                    prev ? { ...prev, email: e.target.value } : null
+                  )
+                }
+                placeholder="email@domeniu.ro"
+                className={editInputClass}
+              />
+            </div>
+          </div>
+
+          {duplicateCreatePhoneMatch && (
+            <DuplicateContactPhoneWarning
+              matched={duplicateCreatePhoneMatch}
+              disabled={isSavingCreate}
+              onUse={(matched) => {
+                const item = matched.item;
+                if (singleSelect) {
+                  onChange([item]);
+                } else {
+                  const exists = selected.some(
+                    (s) => (item.id && s.id === item.id) || (item.code && s.code === item.code)
+                  );
+                  if (!exists) onChange([...selected, item]);
+                }
+                setCreatingContact(null);
+              }}
+              onEdit={(matched) => {
+                const item = matched.item;
+                if (singleSelect) {
+                  onChange([item]);
+                } else {
+                  const exists = selected.some(
+                    (s) => (item.id && s.id === item.id) || (item.code && s.code === item.code)
+                  );
+                  if (!exists) onChange([...selected, item]);
+                }
+                setCreatingContact(null);
+                handleStartEdit(item);
+              }}
+            />
+          )}
+
+          <div className="flex items-center justify-end gap-1.5 pt-0.5">
+            <button
+              type="button"
+              disabled={isSavingCreate}
+              onClick={() => setCreatingContact(null)}
+              className="h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 text-[11px] font-medium cursor-pointer"
+            >
+              Anulează
+            </button>
+            <button
+              type="button"
+              disabled={isSavingCreate}
+              onClick={() => void handleSaveCreate()}
+              className="h-7 px-2.5 rounded-md bg-[#051D35] hover:bg-[#0a2b4a] text-white text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            >
+              {isSavingCreate ? (
+                <Loader2 size={11} className="animate-spin text-[#BE9662]" />
+              ) : (
+                <Check size={11} className="text-[#BE9662]" />
+              )}
+              <span>Salvează</span>
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
@@ -802,7 +1225,7 @@ export const StaffSingleSelectPicker: React.FC<StaffSingleSelectPickerProps> = (
   value,
   onChange,
   disabled = false,
-  placeholder = "Caută agent (ID #S..., nume, rol, telefon)...",
+  placeholder,
   labelClassName = "block text-[11px] leading-4 font-semibold text-gray-700 mb-1 select-none",
   containerClassName = "min-h-8 h-auto border border-gray-200 rounded-md p-[3px] bg-white focus-within:border-[#BE9662] flex flex-wrap gap-1 items-center transition-colors cursor-text",
 }) => {
@@ -896,7 +1319,7 @@ export const StaffSingleSelectPicker: React.FC<StaffSingleSelectPickerProps> = (
           </span>
         )}
 
-        <div className="relative flex-1 min-w-[140px] flex items-center">
+        <div className="relative flex-1 min-w-[96px] flex items-center">
           <Search
             size={13}
             className="absolute left-1.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
@@ -915,9 +1338,13 @@ export const StaffSingleSelectPicker: React.FC<StaffSingleSelectPickerProps> = (
             onKeyDown={(e) => {
               if (e.key === "Escape") setIsOpen(false);
             }}
-            placeholder={value && (value.name || value.code) ? "Schimbă agentul..." : placeholder}
+            placeholder={
+              value && (value.name || value.code)
+                ? "Schimbă..."
+                : placeholder ?? buildEntitySearchPlaceholder(label, "agent")
+            }
             autoComplete="off"
-            className="w-full h-6 leading-6 py-0 pl-6 pr-6 text-xs font-normal bg-transparent border-0 outline-none shadow-none ring-0 placeholder:text-gray-400"
+            className={`w-full h-6 leading-6 py-0 pl-6 ${query ? "pr-6" : "pr-1.5"} text-xs font-normal bg-transparent border-0 outline-none shadow-none ring-0 placeholder:text-gray-400`}
           />
           {query && (
             <button
@@ -956,7 +1383,9 @@ export const StaffSingleSelectPicker: React.FC<StaffSingleSelectPickerProps> = (
                 {matchedStaff.map(({ member, idx }) => {
                   const code = getStaffDisplayCode(member, idx);
                   const isSelected = Boolean(
-                    value && ((value.id && value.id === member.id) || (value.code && value.code === code))
+                    value &&
+                      ((value.id && value.id === member.id) ||
+                        (value.code && areStaffCodesEquivalent(value.code, code)))
                   );
                   return (
                     <button
@@ -1011,6 +1440,7 @@ interface StaffTagsPickerProps {
   placeholder?: string;
   labelClassName?: string;
   containerClassName?: string;
+  dropdownClassName?: string;
 }
 
 export const StaffTagsPicker: React.FC<StaffTagsPickerProps> = ({
@@ -1020,9 +1450,10 @@ export const StaffTagsPicker: React.FC<StaffTagsPickerProps> = ({
   selectedNames,
   onChange,
   disabled = false,
-  placeholder = "Caută agent (ID #S..., nume, rol, telefon)...",
+  placeholder,
   labelClassName = "block text-[12px] leading-4 font-semibold text-[#051D35] select-none",
   containerClassName = "min-h-8 h-auto border border-gray-200 rounded-md p-[3px] bg-white focus-within:border-[#BE9662] flex flex-wrap gap-1 items-center transition-colors cursor-text",
+  dropdownClassName = "absolute left-0 right-0 top-full mt-1 bg-white border border-gray-200 rounded-lg shadow-xl z-50 max-h-[260px] overflow-y-auto divide-y divide-gray-100",
 }) => {
   const [query, setQuery] = useState("");
   const [isOpen, setIsOpen] = useState(false);
@@ -1136,7 +1567,7 @@ export const StaffTagsPicker: React.FC<StaffTagsPickerProps> = ({
       <div className="flex items-center justify-between gap-2">
         <label className={labelClassName}>{label}</label>
         {selectedNames.length > 0 && (
-          <span className="text-[11px] font-normal text-[#BE9662] tabular-nums">
+          <span className="text-[11px] leading-4 font-normal text-[#BE9662] tabular-nums shrink-0">
             {selectedNames.length} {selectedNames.length === 1 ? "selectat" : "selectați"}
           </span>
         )}
@@ -1183,7 +1614,7 @@ export const StaffTagsPicker: React.FC<StaffTagsPickerProps> = ({
           );
         })}
 
-        <div className="relative flex-1 min-w-[140px] flex items-center">
+        <div className="relative flex-1 min-w-[96px] flex items-center">
           <Search
             size={13}
             className="absolute left-1.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
@@ -1206,9 +1637,13 @@ export const StaffTagsPicker: React.FC<StaffTagsPickerProps> = ({
                 onChange(selectedNames.slice(0, -1));
               }
             }}
-            placeholder={selectedNames.length > 0 ? "Adaugă agent..." : placeholder}
+            placeholder={
+              selectedNames.length > 0
+                ? "Adaugă..."
+                : placeholder ?? buildEntitySearchPlaceholder(label, "agent")
+            }
             autoComplete="off"
-            className="w-full h-6 leading-6 py-0 pl-6 pr-6 text-xs font-normal bg-transparent border-0 outline-none shadow-none ring-0 placeholder:text-gray-400"
+            className={`w-full h-6 leading-6 py-0 pl-6 ${query ? "pr-6" : "pr-1.5"} text-xs font-normal bg-transparent border-0 outline-none shadow-none ring-0 placeholder:text-gray-400`}
           />
           {query && (
             <button
@@ -1228,7 +1663,7 @@ export const StaffTagsPicker: React.FC<StaffTagsPickerProps> = ({
       </div>
 
       {isOpen && !disabled && (
-        <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-gray-200 rounded-lg shadow-xl z-50 max-h-[260px] overflow-y-auto divide-y divide-gray-100">
+        <div className={dropdownClassName}>
           <div>
             <div className="px-3 py-1.5 bg-[#BE9662]/10 text-[10px] font-semibold uppercase tracking-wider text-[#051D35] border-b border-gray-100 flex items-center justify-between">
               <span className="flex items-center gap-1.5">
@@ -1303,7 +1738,7 @@ export const PropertyTagsPicker: React.FC<PropertyTagsPickerProps> = ({
   selected,
   onChange,
   disabled = false,
-  placeholder = "Caută proprietăți (ID #P..., titlu, zonă, preț)...",
+  placeholder,
   labelClassName = "block text-[11px] leading-4 font-semibold text-gray-700 mb-1 select-none",
   containerClassName = "min-h-8 h-auto border border-gray-200 rounded-md p-[3px] bg-white focus-within:border-[#BE9662] flex flex-wrap gap-1 items-center transition-colors cursor-text",
 }) => {
@@ -1422,7 +1857,7 @@ export const PropertyTagsPicker: React.FC<PropertyTagsPickerProps> = ({
           </span>
         ))}
 
-        <div className="relative flex-1 min-w-[140px] flex items-center">
+        <div className="relative flex-1 min-w-[96px] flex items-center">
           <Search
             size={13}
             className="absolute left-1.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
@@ -1441,9 +1876,13 @@ export const PropertyTagsPicker: React.FC<PropertyTagsPickerProps> = ({
             onKeyDown={(e) => {
               if (e.key === "Escape") setIsOpen(false);
             }}
-            placeholder={selected.length === 0 ? placeholder : "Adaugă încă o proprietate..."}
+            placeholder={
+              selected.length === 0
+                ? placeholder ?? buildEntitySearchPlaceholder(label, "proprietate")
+                : "Adaugă..."
+            }
             autoComplete="off"
-            className="w-full h-6 leading-6 py-0 pl-6 pr-6 text-xs font-normal bg-transparent border-0 outline-none shadow-none ring-0 placeholder:text-gray-400"
+            className={`w-full h-6 leading-6 py-0 pl-6 ${query ? "pr-6" : "pr-1.5"} text-xs font-normal bg-transparent border-0 outline-none shadow-none ring-0 placeholder:text-gray-400`}
           />
           {query && (
             <button

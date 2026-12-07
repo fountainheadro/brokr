@@ -588,18 +588,27 @@ async function main() {
     // TEST 5: ClientDataHub Feature Flag Routing + Safe Canonical Fallback + Detail LRU
     // ----------------------------------------------------------------
     await runTest(
-      "5. ClientDataHub defaults to canonical reads, switches to leads_summary when flag ON, falls back safely on error, and hydrates canonical detail",
+      "5. ClientDataHub defaults to leads_summary reads, supports instant rollback via flag OFF, delivers page cursors, falls back safely on error, and hydrates canonical detail",
       async () => {
-        // Default must be false
+        // Default must be true (slim summary reads enabled by default)
         delete process.env.VITE_USE_SLIM_SUMMARY_READS;
         delete process.env.USE_SLIM_SUMMARY_READS;
         setSlimSummaryReadsOverrideForTests(null);
-        assert.equal(isSlimSummaryReadsEnabled(), false, "Slim summary reads must default to false");
+        assert.equal(isSlimSummaryReadsEnabled(), true, "Slim summary reads must default to true");
+
+        // Explicit env rollback must disable slim summary reads immediately
+        process.env.VITE_USE_SLIM_SUMMARY_READS = "false";
+        assert.equal(
+          isSlimSummaryReadsEnabled(),
+          false,
+          "Setting VITE_USE_SLIM_SUMMARY_READS=false must roll back to canonical reads"
+        );
+        delete process.env.VITE_USE_SLIM_SUMMARY_READS;
 
         const openedCollections: string[] = [];
         const handles: Array<{
           collectionName: string;
-          pushData: (items: any[]) => void;
+          pushData: (items: any[], extra?: { tailCursor?: unknown; hasMore?: boolean }) => void;
           pushError: (err: Error) => void;
         }> = [];
 
@@ -608,7 +617,13 @@ async function main() {
             openedCollections.push(params.collectionName);
             const h = {
               collectionName: params.collectionName,
-              pushData: (items: any[]) => handlers.onData(items, { fromCache: false, source: "firestore" }),
+              pushData: (items: any[], extra?: { tailCursor?: unknown; hasMore?: boolean }) =>
+                handlers.onData(items, {
+                  fromCache: false,
+                  source: "firestore",
+                  tailCursor: extra?.tailCursor ?? null,
+                  hasMore: extra?.hasMore ?? false,
+                }),
               pushError: (err: Error) => handlers.onError(err),
             };
             handles.push(h);

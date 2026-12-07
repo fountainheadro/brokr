@@ -4,6 +4,7 @@ import { TransactionalOutboxService } from "../../src/core/jobs/svc_transactiona
 import { PersistentStoreService } from "../../src/core/database/svc_persistent-store";
 import { AppError } from "../../src/core/errors/app_error";
 import { logger } from "../../src/core/logger/logger";
+import { HeavyWorkloadOrchestrator } from "../workers/svc_heavy-workload-orchestrator";
 
 export const COL_AGENCY_AUTO_IMPORTS = "agency_auto_imports";
 
@@ -50,14 +51,6 @@ export interface AgencyMarketAutoImportJobResult {
   runId: string;
 }
 
-interface QueuedScrapeWaiter {
-  tenantId: string;
-  operation: string;
-  resolve: () => void;
-  reject: (err: Error) => void;
-  timeoutHandle?: NodeJS.Timeout;
-}
-
 function parseClampedEnvInt(raw: string | undefined, fallback: number, min: number, max: number): number {
   const parsed = Number(raw);
   if (!Number.isFinite(parsed)) return fallback;
@@ -65,32 +58,19 @@ function parseClampedEnvInt(raw: string | undefined, fallback: number, min: numb
 }
 
 /**
- * Phase 6 Logical Workload Boundary for Headless Scraping & Scheduled Portal Automation.
+ * Isolated Headless Scraping & Scheduled Portal Automation Worker.
  *
- * Stage A runs inside the unified Cloud Run service while strictly isolating scraping
- * memory/CPU via:
- * - Global headless browser concurrency cap (`SCRAPE_MAX_CONCURRENT_BROWSERS`, default 2)
- * - Per-tenant fairness cap (`SCRAPE_MAX_CONCURRENT_PER_TENANT`, default 1) so no single
- *   agency can starve other agencies' scraping slots.
- * - Firestore fenced distributed leases for scheduled platform crawl and agency auto-import.
- *
- * Stage B can extract this exact module into a dedicated Cloud Run worker service without
- * changing any business contracts or client callers.
+ * Delegates all concurrency isolation, per-agency subscription limits, fair-share round-robin
+ * scheduling, per-agency circuit breakers, timeouts, and monthly scrape metering to the
+ * dedicated `scrape` pool in `HeavyWorkloadOrchestrator`.
  */
 export class ScrapeWorkerService {
   private static maxGlobalOverride: number | null = null;
   private static maxPerTenantOverride: number | null = null;
 
-  private static activeGlobal = 0;
-  private static peakGlobal = 0;
-  private static activeByTenant = new Map<string, number>();
-  private static waitQueue: QueuedScrapeWaiter[] = [];
-  private static totalExecuted = 0;
-  private static totalFailed = 0;
-
   public static getMaxConcurrentBrowsers(): number {
     if (this.maxGlobalOverride !== null) return this.maxGlobalOverride;
-    return parseClampedEnvInt(process.env.SCRAPE_MAX_CONCURRENT_BROWSERS, 2, 1, 6);
+    return HeavyWorkloadOrchestrator.getPoolMaxGlobal("scrape");
   }
 
   public static getMaxConcurrentPerTenant(): number {
@@ -99,124 +79,78 @@ export class ScrapeWorkerService {
   }
 
   public static setLimitsForTests(limits: { maxGlobal?: number | null; maxPerTenant?: number | null }): void {
-    if (limits.maxGlobal !== undefined) this.maxGlobalOverride = limits.maxGlobal;
-    if (limits.maxPerTenant !== undefined) this.maxPerTenantOverride = limits.maxPerTenant;
+    if (limits.maxGlobal !== undefined) {
+      this.maxGlobalOverride = limits.maxGlobal;
+      HeavyWorkloadOrchestrator.setPoolGlobalLimitForTests(
+        "scrape",
+        limits.maxGlobal === null ? undefined : limits.maxGlobal
+      );
+    }
+    if (limits.maxPerTenant !== undefined) {
+      this.maxPerTenantOverride = limits.maxPerTenant;
+    }
   }
 
   public static resetForTests(): void {
     this.maxGlobalOverride = null;
     this.maxPerTenantOverride = null;
-    this.activeGlobal = 0;
-    this.peakGlobal = 0;
-    this.activeByTenant.clear();
-    for (const waiter of this.waitQueue) {
-      if (waiter.timeoutHandle) clearTimeout(waiter.timeoutHandle);
-    }
-    this.waitQueue = [];
-    this.totalExecuted = 0;
-    this.totalFailed = 0;
+    HeavyWorkloadOrchestrator.resetForTests();
     PersistentStoreService.clearCollection(COL_AGENCY_AUTO_IMPORTS);
   }
 
   public static getConcurrencyStats(): ScrapeConcurrencyStats {
-    const byTenant: Record<string, number> = {};
-    for (const [k, v] of this.activeByTenant.entries()) {
-      if (v > 0) byTenant[k] = v;
-    }
+    const snap = HeavyWorkloadOrchestrator.getPoolSnapshots().find((p) => p.pool === "scrape");
     return {
       maxConcurrentBrowsers: this.getMaxConcurrentBrowsers(),
       maxConcurrentPerTenant: this.getMaxConcurrentPerTenant(),
-      activeGlobal: this.activeGlobal,
-      peakGlobal: this.peakGlobal,
-      queuedCount: this.waitQueue.length,
-      activeByTenant: byTenant,
-      totalExecuted: this.totalExecuted,
-      totalFailed: this.totalFailed,
+      activeGlobal: snap?.active ?? 0,
+      peakGlobal: snap?.peakActive ?? 0,
+      queuedCount: snap?.queued ?? 0,
+      activeByTenant: HeavyWorkloadOrchestrator.getPoolActiveByTenant("scrape"),
+      totalExecuted: snap?.completed ?? 0,
+      totalFailed: (snap?.failed ?? 0) + (snap?.timedOut ?? 0),
     };
   }
 
-  private static canAcquireSlot(tenantId: string): boolean {
-    const maxGlobal = this.getMaxConcurrentBrowsers();
-    const maxPerTenant = this.getMaxConcurrentPerTenant();
-    const tenantActive = this.activeByTenant.get(tenantId) || 0;
-    return this.activeGlobal < maxGlobal && tenantActive < maxPerTenant;
-  }
-
-  private static claimSlot(tenantId: string): void {
-    this.activeGlobal++;
-    if (this.activeGlobal > this.peakGlobal) {
-      this.peakGlobal = this.activeGlobal;
-    }
-    this.activeByTenant.set(tenantId, (this.activeByTenant.get(tenantId) || 0) + 1);
-  }
-
-  private static releaseSlot(tenantId: string): void {
-    this.activeGlobal = Math.max(0, this.activeGlobal - 1);
-    const nextTenant = Math.max(0, (this.activeByTenant.get(tenantId) || 1) - 1);
-    if (nextTenant === 0) {
-      this.activeByTenant.delete(tenantId);
-    } else {
-      this.activeByTenant.set(tenantId, nextTenant);
-    }
-
-    // Wake up the next eligible queued waiter (fair across tenants)
-    for (let i = 0; i < this.waitQueue.length; i++) {
-      const candidate = this.waitQueue[i];
-      if (this.canAcquireSlot(candidate.tenantId)) {
-        this.waitQueue.splice(i, 1);
-        if (candidate.timeoutHandle) clearTimeout(candidate.timeoutHandle);
-        this.claimSlot(candidate.tenantId);
-        candidate.resolve();
-        break;
-      }
-    }
-  }
-
   /**
-   * Runs a headless browser / scraping workload strictly within global and per-tenant
-   * concurrency bounds, queuing overflow fairly with a bounded wait timeout.
+   * Runs a headless browser / scraping workload strictly within the isolated `scrape` pool:
+   * global cap, per-agency subscription cap, round-robin fairness, circuit breaker, and timeout.
    */
   public static async withScrapeSlot<T>(
-    params: { tenantId?: string; operation: string; queueTimeoutMs?: number },
+    params: {
+      tenantId?: string;
+      operation: string;
+      queueTimeoutMs?: number;
+      timeoutMs?: number;
+      meterQuota?: boolean;
+    },
     fn: () => Promise<T>
   ): Promise<T> {
     const tenantId = String(params.tenantId || "platform").trim() || "platform";
     const queueTimeoutMs = Math.max(500, params.queueTimeoutMs ?? 45_000);
-
-    if (this.canAcquireSlot(tenantId)) {
-      this.claimSlot(tenantId);
-    } else {
-      await new Promise<void>((resolve, reject) => {
-        const waiter: QueuedScrapeWaiter = {
+    try {
+      return await HeavyWorkloadOrchestrator.runJob(
+        {
+          pool: "scrape",
           tenantId,
           operation: params.operation,
-          resolve,
-          reject,
-        };
-        waiter.timeoutHandle = setTimeout(() => {
-          const idx = this.waitQueue.indexOf(waiter);
-          if (idx >= 0) this.waitQueue.splice(idx, 1);
-          reject(
-            new AppError({
-              message: `Sistemul de extragere este temporar ocupat pentru operațiunea "${params.operation}". Reîncercați în câteva secunde.`,
-              code: "RATE_LIMIT_EXCEEDED",
-              statusCode: 429,
-            })
-          );
-        }, queueTimeoutMs);
-        this.waitQueue.push(waiter);
-      });
-    }
-
-    try {
-      const result = await fn();
-      this.totalExecuted++;
-      return result;
-    } catch (err) {
-      this.totalFailed++;
+          queueTimeoutMs,
+          timeoutMs: params.timeoutMs,
+          meterQuota: params.meterQuota,
+          maxTenantPoolOverride: this.maxPerTenantOverride ?? undefined,
+        },
+        fn
+      );
+    } catch (err: any) {
+      if (err?.code === "WORKLOAD_QUEUE_TIMEOUT") {
+        throw new AppError({
+          message: `Sistemul de extragere este temporar ocupat pentru operațiunea "${params.operation}". Reîncercați în câteva secunde.`,
+          code: "RATE_LIMIT_EXCEEDED",
+          statusCode: 429,
+          tenantId,
+        });
+      }
       throw err;
-    } finally {
-      this.releaseSlot(tenantId);
     }
   }
 

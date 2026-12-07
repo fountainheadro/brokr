@@ -13,12 +13,17 @@ import {
   isClientDataHubEnabled,
   type DataHubPageOptions,
   type DataHubPageResult,
+  type DataHubSlicePageMeta,
 } from "./svc_client-data-hub";
 
 const TS_KEYS = new Set(["createdAt", "updatedAt", "lastMovedAt", "deletedAt", "created_at", "updated_at"]);
 
 let activeCrmTenantId: string | null = null;
 let activeCrmPreviewMode = false;
+
+const COLLECTION_SEARCH_CACHE_TTL_MS = 30_000;
+const collectionSearchCache = new Map<string, { items: any[]; cachedAt: number }>();
+const collectionSearchInflight = new Map<string, Promise<any[]>>();
 
 /**
  * Publishes the verified active tenantId (and whether Super Admin preview mode is active)
@@ -33,6 +38,10 @@ export function setActiveCrmTenantContext(tenantId: string | null, isPreviewMode
   const changed = activeCrmTenantId !== tenantId || activeCrmPreviewMode !== isPreviewMode;
   activeCrmTenantId = tenantId;
   activeCrmPreviewMode = isPreviewMode;
+  if (changed) {
+    collectionSearchCache.clear();
+    collectionSearchInflight.clear();
+  }
   clientDataHub.setContext({
     tenantId,
     uid: auth.currentUser?.uid || null,
@@ -194,6 +203,91 @@ export const crmApiClient = {
     pageOpts?: DataHubPageOptions
   ): Promise<DataHubPageResult<T>> {
     return clientDataHub.fetchCollectionPage<T>(collectionName, pageOpts, "tenant");
+  },
+
+  async searchLeads<T = Record<string, any>>(
+    queryText: string,
+    options?: { limit?: number }
+  ): Promise<T[]> {
+    const trimmed = String(queryText || "").trim();
+    if (trimmed.length < 2 || !auth.currentUser) return [];
+    const safeLimit = Math.min(40, Math.max(1, options?.limit ?? 20));
+
+    const apiSearchFallback = async (q: string, lim: number): Promise<T[]> => {
+      const headers = await buildAuthHeaders();
+      const params = new URLSearchParams();
+      params.set("search", q);
+      params.set("limit", String(lim));
+      const res = await fetch(`/api/crm/leads?${params.toString()}`, { headers });
+      if (res.status === 401 || res.status === 403) return [];
+      const json = await res.json();
+      if (!res.ok || !json.success) return [];
+      return (Array.isArray(json.data) ? json.data : []).map((item: any) =>
+        hydrateEntityTimestamps(item)
+      ) as T[];
+    };
+
+    if (isClientDataHubEnabled()) {
+      return clientDataHub.searchTenantLeads<T>(trimmed, {
+        limit: safeLimit,
+        apiSearchFallback,
+      });
+    }
+
+    return apiSearchFallback(trimmed, safeLimit);
+  },
+
+  async searchCollection<T = Record<string, any>>(
+    collectionName: string,
+    queryText: string,
+    options?: { limit?: number }
+  ): Promise<T[]> {
+    const trimmed = String(queryText || "").trim();
+    if (trimmed.length < 2 || !auth.currentUser) return [];
+    const safeLimit = Math.min(30, Math.max(1, options?.limit ?? 15));
+    const tenantId = getActiveCrmTenantId() || "default";
+    const cacheKey = `${tenantId}:${collectionName}:${trimmed.toLowerCase()}:${safeLimit}`;
+    const now = Date.now();
+    const cached = collectionSearchCache.get(cacheKey);
+    if (cached && now - cached.cachedAt < COLLECTION_SEARCH_CACHE_TTL_MS) {
+      return cached.items as T[];
+    }
+    const existingInflight = collectionSearchInflight.get(cacheKey);
+    if (existingInflight) {
+      return existingInflight as Promise<T[]>;
+    }
+
+    const reqPromise = (async () => {
+      try {
+        const headers = await buildAuthHeaders();
+        const params = new URLSearchParams();
+        params.set("search", trimmed);
+        params.set("limit", String(safeLimit));
+        const res = await fetch(
+          `/api/crm/${encodeURIComponent(collectionName)}?${params.toString()}`,
+          { headers }
+        );
+        if (res.status === 401 || res.status === 403) return [];
+        const json = await res.json();
+        if (!res.ok || !json.success) return [];
+        const hydrated = (Array.isArray(json.data) ? json.data : []).map((item: any) =>
+          hydrateEntityTimestamps(item)
+        ) as T[];
+        if (collectionSearchCache.size >= 100) {
+          const oldest = collectionSearchCache.keys().next().value;
+          if (oldest) collectionSearchCache.delete(oldest);
+        }
+        collectionSearchCache.set(cacheKey, { items: hydrated, cachedAt: Date.now() });
+        return hydrated;
+      } catch {
+        return [];
+      } finally {
+        collectionSearchInflight.delete(cacheKey);
+      }
+    })();
+
+    collectionSearchInflight.set(cacheKey, reqPromise);
+    return reqPromise;
   },
 
   async getById<T = Record<string, any>>(collectionName: string, id: string): Promise<T | null> {
@@ -429,7 +523,13 @@ export const crmApiClient = {
   subscribe<T = Record<string, any>>(
     collectionName: string,
     callback: (items: T[]) => void,
-    options?: { propertyId?: string; onlyMine?: boolean; limit?: number; transform?: (items: T[]) => T[] }
+    options?: {
+      propertyId?: string;
+      onlyMine?: boolean;
+      limit?: number;
+      transform?: (items: T[]) => T[];
+      onPageMeta?: (meta: DataHubSlicePageMeta) => void;
+    }
   ): () => void {
     if (isClientDataHubEnabled()) {
       return clientDataHub.subscribeCollection<T>(collectionName, callback, options, "tenant");

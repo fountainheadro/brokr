@@ -3,7 +3,20 @@ import { auth, db, handleFirestoreError, OperationType } from "../lib/firebase";
 import { crmApiClient } from "../core/crm/svc_crm-client";
 import {
   DEFAULT_OLX_LEAD_FILTERS,
+  OLX_CATEGORY_OPTIONS,
+  OLX_COMPARTIMENTARE_OPTIONS,
+  OLX_CONSTRUCTIE_OPTIONS,
+  OLX_FLOOR_OPTIONS,
+  OLX_ROOM_OPTIONS,
+  extractNormalizedCategory,
+  extractNormalizedCompartimentare,
+  extractNormalizedConstructieBuckets,
+  extractNormalizedFloor,
+  extractNormalizedRooms,
+  extractNumericPrice,
+  extractNumericSurface,
   matchesOlxLeadFilter,
+  normalizeRoText,
   type OlxLeadFilters,
 } from "../utils/olxFilterUtils";
 import {
@@ -21,7 +34,17 @@ import { isDailyLeadId } from "../utils/leadIdUtils";
 import { isSummaryLeadRecord } from "../core/crm/svc_lead-projection";
 import { applyLeadTitleAndDescriptionRules } from "../utils/applyLeadContentRules";
 import { publishPublicShareSnapshot } from "./publicShareService";
-import { getPropertyCategory, type Lead, type LeadStatus } from "./leadsService";
+import {
+  buildAgencyPointerFromGlobalLead,
+  hydrateCanonicalLead,
+  normalizeCanonicalSourceUrl,
+} from "../core/crm/svc_canonical-lead";
+import {
+  getPropertyCategory,
+  leadsService,
+  type Lead,
+  type LeadStatus,
+} from "./leadsService";
 
 export interface AgencyMarketNotice {
   type: "info" | "error" | "success";
@@ -157,15 +180,20 @@ export function findAgencyCopyForSharedLead(
 ): Lead | undefined {
   const sid = sharedLead.id || "";
   const sPropId = sharedLead.propertyId || "";
-  const sNormUrl = sharedLead.url ? normalizeCrawlUrl(sharedLead.url) : "";
+  const sNormUrl =
+    sharedLead.normalizedSourceUrl ||
+    (sharedLead.url ? normalizeCanonicalSourceUrl(sharedLead.url) : "");
   const sSlug = sharedLead.url ? extractOlxSlugId(sharedLead.url) : "";
 
+  // Intentionally checks ALL agency copies including soft-deleted (`status === "Sterse"`)
+  // tombstones so auto-import never re-imports a listing the agency deliberately deleted.
   return agencyLeads.find((l) => {
     if (l.isSharedLead) return false;
-    if (sid && (l.id === sid || l.sharedLeadId === sid)) return true;
+    if (sid && (l.id === sid || l.sourceGlobalId === sid || l.sharedLeadId === sid)) return true;
     if (sPropId && l.sourcePropertyId && l.sourcePropertyId === sPropId) return true;
+    if (sNormUrl && l.normalizedSourceUrl && l.normalizedSourceUrl === sNormUrl) return true;
     if (l.url) {
-      if (sNormUrl && normalizeCrawlUrl(l.url) === sNormUrl) return true;
+      if (sNormUrl && normalizeCanonicalSourceUrl(l.url) === sNormUrl) return true;
       if (sSlug && extractOlxSlugId(l.url) === sSlug) return true;
     }
     return false;
@@ -183,6 +211,206 @@ export function matchSharedLeadsForAgency(
     if (!matchesAdAgeRange(lead, config.minAdAgeHours, config.maxAdAgeHours)) return false;
     return true;
   });
+}
+
+export interface AgencyPoolPolicyEvaluation {
+  allowed: boolean;
+  reasons: string[];
+}
+
+export type AgentUrlImportResolution =
+  | { outcome: "existing_agency"; lead: Lead }
+  | { outcome: "imported_from_global"; lead: Lead; propertyId: string }
+  | {
+      outcome: "refused_by_policy";
+      sharedLead: Lead;
+      reasons: string[];
+      message: string;
+    }
+  | { outcome: "not_in_pools" };
+
+function formatAgeHoursLabel(hours: number): string {
+  const step = OLX_MAX_AGE_STEPS.find((s) => s.hours === hours);
+  if (step?.label) return step.label;
+  if (hours >= 24) return `${Math.round(hours / 24)} zile`;
+  return `${hours} ore`;
+}
+
+/**
+ * Evaluates a listing against the Agency Admin's configured pool parameters
+ * (`tenants/{tenantId}/settings/market_auto_import`) and returns explicit Romanian
+ * explanations for every violated criterion.
+ */
+export function evaluateAgencyPoolPolicy(
+  lead: Lead,
+  config: AgencyMarketAutoImportConfig
+): AgencyPoolPolicyEvaluation {
+  const filters = config?.filters || DEFAULT_OLX_LEAD_FILTERS;
+  const reasons: string[] = [];
+
+  if (filters.transactionType) {
+    const filterTx = normalizeRoText(filters.transactionType);
+    const leadTx = normalizeRoText(
+      lead.transactionType || lead.extractedData?.crmData?.detaliiGenerale?.tranzactie || ""
+    );
+    const txOk =
+      Boolean(leadTx) &&
+      (!filterTx.includes("inchir") || leadTx.includes("inchir")) &&
+      (!filterTx.includes("cump") || leadTx.includes("cump") || leadTx.includes("vanz")) &&
+      (!filterTx.includes("vanz") || leadTx.includes("vanz"));
+    if (!txOk) {
+      reasons.push(
+        `Tip tranzacție nepermis: agenția acceptă doar „${filters.transactionType}” (anunțul este „${lead.transactionType || "nespecificat"}”).`
+      );
+    }
+  }
+
+  if (filters.categories.length > 0) {
+    const leadCat = extractNormalizedCategory(lead);
+    const olxCatId = Number(lead.olxCategoryId || (lead.extractedData as any)?.olxMeta?.categoryId || 0);
+    const catOk = filters.categories.some(
+      (sel) =>
+        leadCat === sel ||
+        (olxCatId === 710 && (sel === "Spatiu Birou" || sel === "Spatiu Comercial"))
+    );
+    if (!catOk) {
+      const allowedLabels = filters.categories
+        .map((c) => OLX_CATEGORY_OPTIONS.find((o) => o.value === c)?.label || c)
+        .join(", ");
+      reasons.push(
+        `Categorie nepermisă: agenția acceptă doar [${allowedLabels}] (anunțul este „${leadCat || lead.categoria || "nespecificat"}”).`
+      );
+    }
+  }
+
+  if (filters.rooms.length > 0) {
+    const leadRooms = extractNormalizedRooms(lead);
+    if (!leadRooms || !filters.rooms.includes(leadRooms)) {
+      const allowedLabels = filters.rooms
+        .map((r) => OLX_ROOM_OPTIONS.find((o) => o.value === r)?.label || `${r} camere`)
+        .join(", ");
+      reasons.push(
+        `Număr de camere nepermis: agenția acceptă doar [${allowedLabels}] (anunțul are „${leadRooms ? `${leadRooms} camere` : "nespecificat"}”).`
+      );
+    }
+  }
+
+  if (filters.compartimentare.length > 0) {
+    const leadComp = extractNormalizedCompartimentare(lead);
+    if (!leadComp || !filters.compartimentare.includes(leadComp)) {
+      const allowedLabels = filters.compartimentare
+        .map((c) => OLX_COMPARTIMENTARE_OPTIONS.find((o) => o.value === c)?.label || c)
+        .join(", ");
+      reasons.push(
+        `Compartimentare nepermisă: agenția acceptă doar [${allowedLabels}] (anunțul este „${leadComp || "nespecificat"}”).`
+      );
+    }
+  }
+
+  const priceMinNum = parseFloat(filters.priceMin);
+  const priceMaxNum = parseFloat(filters.priceMax);
+  if ((!isNaN(priceMinNum) && priceMinNum > 0) || (!isNaN(priceMaxNum) && priceMaxNum > 0)) {
+    const leadPrice = extractNumericPrice(lead);
+    const rangeLabel =
+      !isNaN(priceMinNum) && priceMinNum > 0 && !isNaN(priceMaxNum) && priceMaxNum > 0
+        ? `${priceMinNum}–${priceMaxNum} €`
+        : !isNaN(priceMinNum) && priceMinNum > 0
+          ? `minim ${priceMinNum} €`
+          : `maxim ${priceMaxNum} €`;
+    if (
+      !leadPrice ||
+      (!isNaN(priceMinNum) && priceMinNum > 0 && leadPrice < priceMinNum) ||
+      (!isNaN(priceMaxNum) && priceMaxNum > 0 && leadPrice > priceMaxNum)
+    ) {
+      reasons.push(
+        `Preț în afara intervalului agenției (${rangeLabel}): anunțul are prețul ${leadPrice ? `${leadPrice} €` : lead.price || "nespecificat"}.`
+      );
+    }
+  }
+
+  const surfMinNum = parseFloat(filters.surfaceMin);
+  const surfMaxNum = parseFloat(filters.surfaceMax);
+  if ((!isNaN(surfMinNum) && surfMinNum > 0) || (!isNaN(surfMaxNum) && surfMaxNum > 0)) {
+    const leadSurface = extractNumericSurface(lead);
+    const rangeLabel =
+      !isNaN(surfMinNum) && surfMinNum > 0 && !isNaN(surfMaxNum) && surfMaxNum > 0
+        ? `${surfMinNum}–${surfMaxNum} mp`
+        : !isNaN(surfMinNum) && surfMinNum > 0
+          ? `minim ${surfMinNum} mp`
+          : `maxim ${surfMaxNum} mp`;
+    if (
+      !leadSurface ||
+      (!isNaN(surfMinNum) && surfMinNum > 0 && leadSurface < surfMinNum) ||
+      (!isNaN(surfMaxNum) && surfMaxNum > 0 && leadSurface > surfMaxNum)
+    ) {
+      reasons.push(
+        `Suprafață în afara intervalului agenției (${rangeLabel}): anunțul are ${leadSurface ? `${leadSurface} mp` : "suprafață nespecificată"}.`
+      );
+    }
+  }
+
+  if (filters.constructie.length > 0) {
+    const leadBuckets = extractNormalizedConstructieBuckets(lead);
+    if (leadBuckets.length === 0 || !filters.constructie.some((b) => leadBuckets.includes(b))) {
+      const allowedLabels = filters.constructie
+        .map((c) => OLX_CONSTRUCTIE_OPTIONS.find((o) => o.value === c)?.label || c)
+        .join(", ");
+      reasons.push(`An construcție nepermis: agenția acceptă doar [${allowedLabels}].`);
+    }
+  }
+
+  if (filters.floors.length > 0) {
+    const leadFloor = extractNormalizedFloor(lead);
+    if (!leadFloor || !filters.floors.includes(leadFloor)) {
+      const allowedLabels = filters.floors
+        .map((f) => OLX_FLOOR_OPTIONS.find((o) => o.value === f)?.label || f)
+        .join(", ");
+      reasons.push(
+        `Etaj nepermis: agenția acceptă doar [${allowedLabels}] (anunțul este „${leadFloor || "nespecificat"}”).`
+      );
+    }
+  }
+
+  if ((filters.zones?.length || 0) > 0) {
+    const zoneOnlyFilters: OlxLeadFilters = { ...DEFAULT_OLX_LEAD_FILTERS, zones: filters.zones };
+    if (!matchesOlxLeadFilter(lead, zoneOnlyFilters)) {
+      reasons.push(
+        `Zonă nepermisă: agenția acceptă doar zonele [${filters.zones.join(", ")}] (anunțul este în „${lead.zone || "nespecificat"}”).`
+      );
+    }
+  }
+
+  if (filters.searchText.trim()) {
+    const textOnlyFilters: OlxLeadFilters = {
+      ...DEFAULT_OLX_LEAD_FILTERS,
+      searchText: filters.searchText,
+    };
+    if (!matchesOlxLeadFilter(lead, textOnlyFilters)) {
+      reasons.push(
+        `Cuvinte cheie obligatorii neîndeplinite: anunțul nu conține „${filters.searchText.trim()}”.`
+      );
+    }
+  }
+
+  if (!matchesAdAgeRange(lead, config.minAdAgeHours, config.maxAdAgeHours)) {
+    reasons.push(
+      `Vechimea anunțului este în afara intervalului permis de agenție (${formatAgeHoursLabel(config.minAdAgeHours)} – ${formatAgeHoursLabel(config.maxAdAgeHours)}).`
+    );
+  }
+
+  // Consistency check with canonical matcher
+  const canonicalAllowed =
+    matchesOlxLeadFilter(lead, filters) &&
+    matchesAdAgeRange(lead, config.minAdAgeHours, config.maxAdAgeHours);
+
+  if (!canonicalAllowed && reasons.length === 0) {
+    reasons.push("Anunțul nu corespunde parametrilor de filtrare configurați de administratorul agenției.");
+  }
+
+  return {
+    allowed: canonicalAllowed && reasons.length === 0,
+    reasons,
+  };
 }
 
 export interface AgencyMarketActor {
@@ -312,58 +540,44 @@ export const agencyMarketService = {
       propertyId: agencyPropertyId,
     });
 
-    const {
-      isSharedLead: _ignored,
-      isSummary: _ignoredSummary,
-      id: sharedId,
-      ...rest
-    } = canonicalSharedLead;
     const nowIso = new Date().toISOString();
     const agentName = actor.name || "Administrator Agenție";
+    const resolvedTx: "Închiriere" | "Vânzare" =
+      propertyCategory === "Inchiriere" ? "Închiriere" : "Vânzare";
 
-    const existingCriteria =
-      (canonicalSharedLead.criteriiFormular && typeof canonicalSharedLead.criteriiFormular === "object"
-        ? canonicalSharedLead.criteriiFormular
-        : null) ||
-      (processed.updatedCrmData?.criteriiFormular &&
-      typeof processed.updatedCrmData.criteriiFormular === "object"
-        ? processed.updatedCrmData.criteriiFormular
-        : null);
-
-    const payload: Record<string, any> = stripUndefinedDeep({
-      ...rest,
-      ...(sharedId ? { id: sharedId, sharedLeadId: sharedId } : {}),
+    // Build a lightweight 1:1 Global Pool pointer (`isDetached: false`) with ZERO duplicated
+    // photo arrays or raw extraction specs. The first edit or stage move beyond `Disponibile`
+    // triggers Copy-on-Write automatically via `leadsService`.
+    const pointerPayload = buildAgencyPointerFromGlobalLead({
+      globalLead: canonicalSharedLead,
       propertyId: agencyPropertyId,
-      ...(sourcePropertyId ? { sourcePropertyId } : {}),
-      isSharedLead: false,
-      status: "Disponibile" as LeadStatus,
-      leadType: "Proprietar",
-      title: processed.formattedTitle || canonicalSharedLead.title,
-      notes: "",
-      ...(existingCriteria
-        ? {
-            criteriiFormular: {
-              ...existingCriteria,
-              propertyTitle: processed.formattedTitle || canonicalSharedLead.title,
-              requirements: processed.formattedDescription || "",
-              notes: "",
-            },
-          }
-        : {}),
-      extractedData: processed.updatedExtractedData || canonicalSharedLead.extractedData,
-      source: mode === "auto" ? "agency_market_auto_import" : "agency_market_manual_copy",
+      formattedTitle: processed.formattedTitle || canonicalSharedLead.title,
+      formattedDescription: processed.formattedDescription || "",
+      automationSource: (processed.updatedExtractedData as any)?.automationSource || null,
+      transactionType: resolvedTx,
       agent: agentName,
-      agentEmail: actor.email || "",
-      agentUid: actor.uid || "",
+      author: agentName,
       createdByName: agentName,
       createdByEmail: actor.email || "",
-      author: agentName,
-      lastMovedAt: nowIso,
+      nowIso,
+    });
+
+    const payload: Record<string, any> = stripUndefinedDeep({
+      ...pointerPayload,
+      ...(canonicalSharedLead.id ? { id: canonicalSharedLead.id } : {}),
+      ...(sourcePropertyId ? { sourcePropertyId } : {}),
+      source: mode === "auto" ? "agency_market_auto_import" : "agency_market_manual_copy",
+      agentEmail: actor.email || "",
+      agentUid: actor.uid || "",
     });
 
     const created = await crmApiClient.create<Lead>("leads", payload);
     const resolvedId = created?.propertyId || agencyPropertyId;
-    const finalRecord: Lead = { ...created, propertyId: resolvedId };
+    // Hydrate in-memory with global base for immediate UI preview & public share snapshot
+    const finalRecord = hydrateCanonicalLead<Lead>(
+      { ...created, propertyId: resolvedId },
+      canonicalSharedLead
+    );
 
     await publishPublicShareSnapshot(finalRecord, {
       tenantId,
@@ -453,6 +667,72 @@ export const agencyMarketService = {
       totalMatched: matched.length,
       errors,
       notice,
+    };
+  },
+
+  /**
+   * Resolves an agent's URL import request without redundant crawls or AI calls:
+   *  1. Search the Agency Pool first -> if present, redirect the agent to that existing record.
+   *  2. Search the Super Admin Global Pool second -> if present, enforce the Agency Admin's
+   *     configured pool parameters (`loadConfig(tenantId)`):
+   *       - If compliant -> import directly into the agency (0 crawls, 0 AI calls).
+   *       - If non-compliant -> refuse with clear criterion-by-criterion explanation.
+   *  3. Otherwise return `not_in_pools` so the caller may run a live crawl.
+   */
+  async resolveAgentUrlImport({
+    url,
+    tenantId,
+    actor,
+  }: {
+    url: string;
+    tenantId?: string;
+    actor: AgencyMarketActor;
+  }): Promise<AgentUrlImportResolution> {
+    const trimmedUrl = String(url || "").trim();
+    if (!trimmedUrl) {
+      return { outcome: "not_in_pools" };
+    }
+
+    // 1. Check Agency Pool first
+    const existingAgencyLead = await leadsService.findAgencyLeadByUrl(trimmedUrl);
+    if (existingAgencyLead) {
+      return {
+        outcome: "existing_agency",
+        lead: existingAgencyLead,
+      };
+    }
+
+    // 2. Check Super Admin Global/External Pool second
+    const sharedLead = await platformAutoCrawlService.findSharedLeadByUrl(trimmedUrl);
+    if (!sharedLead) {
+      return { outcome: "not_in_pools" };
+    }
+
+    // 3. Enforce Agency Admin's configured pool filter policy before importing
+    const agencyConfig = await this.loadConfig(tenantId);
+    const evaluation = evaluateAgencyPoolPolicy(sharedLead, agencyConfig);
+    if (!evaluation.allowed) {
+      return {
+        outcome: "refused_by_policy",
+        sharedLead,
+        reasons: evaluation.reasons,
+        message:
+          "Acest anunț există în pool-ul global, dar nu respectă parametrii de import configurați de administratorul agenției.",
+      };
+    }
+
+    // 4. Policy satisfied -> import directly from Super Admin pool into the agency (0 crawl / 0 AI)
+    const copied = await this.copySharedLeadToAgencyPool({
+      sharedLead,
+      actor,
+      tenantId,
+      mode: "manual",
+    });
+
+    return {
+      outcome: "imported_from_global",
+      lead: copied.lead,
+      propertyId: copied.propertyId,
     };
   },
 };

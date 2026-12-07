@@ -41,6 +41,12 @@ import {
   TelemetryCollectorService,
 } from "../../src/core/telemetry/svc_telemetry-collector";
 import { TransactionalOutboxService } from "../../src/core/jobs/svc_transactional-outbox";
+import {
+  ALL_WORKLOAD_POOLS,
+  HeavyWorkloadOrchestrator,
+  type WorkloadPool,
+} from "../workers/svc_heavy-workload-orchestrator";
+import { ProductionObservabilityService } from "../monitoring/svc_production-observability";
 
 export const platformRouter = Router();
 
@@ -873,6 +879,7 @@ platformRouter.patch("/modules/:id", async (req: Request, res: Response) => {
 platformRouter.get("/usage", (req: Request, res: Response) => {
   const agencies = TenantResolutionService.getAllTenants();
   const rows = agencies.map((agency) => {
+    const workload = HeavyWorkloadOrchestrator.getTenantWorkloadSnapshot(agency.id);
     try {
       const entitlements = QuotaService.getTenantEntitlements(agency.id);
       return {
@@ -884,6 +891,7 @@ platformRouter.get("/usage", (req: Request, res: Response) => {
         usage: entitlements.currentUsage,
         quotas: entitlements.effectiveQuotas,
         warnings: entitlements.warnings,
+        workload,
       };
     } catch {
       return {
@@ -892,14 +900,75 @@ platformRouter.get("/usage", (req: Request, res: Response) => {
         subdomain: agency.subdomain,
         planDisplayName: "Nedefinit",
         status: agency.status,
-        usage: { agents: 0, properties: 0, leads: 0, aiTokens: 0, aiRequests: 0, storageMb: 0 },
-        quotas: { maxAgents: 0, maxProperties: 0, maxLeads: 0, monthlyAiTokens: 0, monthlyAiRequests: 0, storageMb: 0 },
+        usage: {
+          agents: 0,
+          properties: 0,
+          leads: 0,
+          aiTokens: 0,
+          aiRequests: 0,
+          storageMb: 0,
+          scrapeJobs: 0,
+          imageJobs: 0,
+          pdfJobs: 0,
+        },
+        quotas: {
+          maxAgents: 0,
+          maxProperties: 0,
+          maxLeads: 0,
+          monthlyAiTokens: 0,
+          monthlyAiRequests: 0,
+          storageMb: 0,
+          maxConcurrentJobs: workload.limits.maxConcurrentJobs,
+          maxConcurrentScrapes: workload.limits.maxConcurrentScrapes,
+          monthlyScrapes: workload.limits.monthlyScrapes,
+          monthlyImageJobs: workload.limits.monthlyImageJobs,
+          monthlyPdfJobs: workload.limits.monthlyPdfJobs,
+          jobTimeoutSec: workload.limits.jobTimeoutSec,
+        },
         warnings: [],
+        workload,
       };
     }
   });
 
   res.json(createSuccessResponse(rows));
+});
+
+/**
+ * GET /api/platform/usage/pools
+ * Live status of the 4 isolated heavy workload pools (scrape, media, ai, pdf) and recent failures.
+ */
+platformRouter.get("/usage/pools", (_req: Request, res: Response) => {
+  res.json(
+    createSuccessResponse({
+      pools: HeavyWorkloadOrchestrator.getPoolSnapshots(),
+      recentFailures: HeavyWorkloadOrchestrator.getRecentFailures(25),
+    })
+  );
+});
+
+/**
+ * POST /api/platform/usage/:tenantId/reset-circuit
+ * Super Admin 1-click reset for an agency's isolated worker circuit breaker(s).
+ */
+platformRouter.post("/usage/:tenantId/reset-circuit", (req: Request, res: Response) => {
+  const tenantId = String(req.params.tenantId || "").trim();
+  if (!tenantId) {
+    res.status(400).json(createErrorResponse("VALIDATION_ERROR", "tenantId lipsește."));
+    return;
+  }
+  const rawPool = typeof req.body?.pool === "string" ? req.body.pool.trim() : "";
+  const pool = ALL_WORKLOAD_POOLS.includes(rawPool as WorkloadPool)
+    ? (rawPool as WorkloadPool)
+    : undefined;
+  const result = HeavyWorkloadOrchestrator.resetCircuit(tenantId, pool);
+  res.json(
+    createSuccessResponse({
+      tenantId,
+      resetPools: result.resetPools,
+      workload: HeavyWorkloadOrchestrator.getTenantWorkloadSnapshot(tenantId),
+    })
+  );
 });
 
 /**
@@ -920,12 +989,63 @@ platformRouter.get("/billing/status", (req: Request, res: Response) => {
 platformRouter.get("/observability/metrics", (_req: Request, res: Response) => {
   const operational = logger.getOperationalMetrics();
   const environmentValidation = validateProductionEnvironment();
+  const alerts = ProductionObservabilityService.evaluateAlerts();
   res.json(
     createSuccessResponse({
       operational,
       environmentValidation,
+      observability: alerts,
     })
   );
+});
+
+/**
+ * GET /api/platform/observability/alerts
+ * Returns live SLO/quota alerts, deduplicated client/server error groups, and SLO window metrics.
+ */
+platformRouter.get("/observability/alerts", (_req: Request, res: Response) => {
+  const snapshot = ProductionObservabilityService.evaluateAlerts();
+  res.json(createSuccessResponse(snapshot));
+});
+
+/**
+ * POST /api/platform/observability/alerts/:alertId/ack
+ * Acknowledges an active observability alert (Super Admin only, audited).
+ */
+platformRouter.post("/observability/alerts/:alertId/ack", async (req: Request, res: Response) => {
+  const alertId = String(req.params.alertId || "").trim();
+  if (!alertId || alertId.length > 100) {
+    res.status(400).json(createErrorResponse("VALIDATION_ERROR", "alertId invalid."));
+    return;
+  }
+
+  const acked = ProductionObservabilityService.acknowledgeAlert(
+    alertId,
+    req.authUser?.email || "platform_admin"
+  );
+  if (!acked) {
+    res.status(404).json(createErrorResponse("NOT_FOUND", "Alerta nu este activă sau nu există."));
+    return;
+  }
+
+  await PlatformAuditLogRepository.record({
+    actorUserId: req.authUser!.uid,
+    actorEmail: req.authUser!.email,
+    actorRole: req.platformAdmin?.role || "super_admin",
+    action: "telemetry_rollup_flushed",
+    targetType: "telemetry",
+    targetId: alertId,
+    targetName: `Alert Ack: ${acked.title}`,
+    details: {
+      alertId,
+      severity: acked.severity,
+      category: acked.category,
+      metricValue: acked.metricValue,
+    },
+    result: "success",
+  }).catch(() => {});
+
+  res.json(createSuccessResponse(acked));
 });
 
 /* ========================================================================== */
@@ -1072,13 +1192,19 @@ platformRouter.post("/shared-leads", async (req: Request, res: Response) => {
 
 /**
  * DELETE /api/platform/shared-leads/:id
- * Atomically deletes a global shared lead and its slim summary projection (Super Admin only).
+ * Soft-archives a global shared lead (removes slim summary, keeps canonical doc for unedited agency pointers)
+ * unless ?hard=true is explicitly requested (Super Admin only).
  */
 platformRouter.delete("/shared-leads/:id", async (req: Request, res: Response) => {
   try {
-    await SharedLeadStoreService.deleteSharedLead(req.params.id);
+    const hardDelete = req.query.hard === "true";
+    if (hardDelete) {
+      await SharedLeadStoreService.deleteSharedLead(req.params.id);
+    } else {
+      await SharedLeadStoreService.archiveSharedLead(req.params.id);
+    }
     invalidateEntityPublicShareCaches([req.params.id]);
-    res.json(createSuccessResponse({ deleted: true, id: req.params.id }));
+    res.json(createSuccessResponse({ deleted: true, archived: !hardDelete, id: req.params.id }));
   } catch (err: any) {
     const status = err?.statusCode || 400;
     res
@@ -1089,13 +1215,17 @@ platformRouter.delete("/shared-leads/:id", async (req: Request, res: Response) =
 
 /**
  * DELETE /api/platform/shared-leads
- * Atomically clears all global shared leads and their slim summary projections (Super Admin only).
+ * Soft-archives all active global shared leads (removes slim summaries, preserves canonical docs for unedited agency pointers)
+ * unless ?hard=true is explicitly requested (Super Admin only).
  */
-platformRouter.delete("/shared-leads", async (_req: Request, res: Response) => {
+platformRouter.delete("/shared-leads", async (req: Request, res: Response) => {
   try {
-    const deletedCount = await SharedLeadStoreService.clearAllSharedLeads();
+    const hardDelete = req.query.hard === "true";
+    const deletedCount = hardDelete
+      ? await SharedLeadStoreService.clearAllSharedLeads()
+      : await SharedLeadStoreService.archiveAllSharedLeads();
     invalidateEntityPublicShareCaches(null);
-    res.json(createSuccessResponse({ deletedCount }));
+    res.json(createSuccessResponse({ deletedCount, archived: !hardDelete }));
   } catch (err: any) {
     const status = err?.statusCode || 500;
     res

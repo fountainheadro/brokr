@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, Suspense } from "react";
+import React, { useState, useEffect, useMemo, useRef, Suspense } from "react";
 import { lazyWithRetry } from "../utils/lazyWithRetry";
 import {
   Calendar as CalendarIcon,
@@ -50,6 +50,17 @@ import {
   buildCalendarActiveFilterTags,
 } from "./CalendarFilterDrawer";
 import { normalizeRoText } from "../utils/olxFilterUtils";
+import { auth } from "../lib/firebase";
+import { useTenantContext } from "../core/tenancy/ctx_tenant";
+import { resolveSyncedCurrentUserProfile } from "../utils/userProfileSync";
+import { CalendarAgentDropdown } from "./CalendarAgentDropdown";
+
+function getCurrentHalfHourSlot(): string {
+  const now = new Date();
+  const hStr = now.getHours().toString().padStart(2, "0");
+  const mStr = now.getMinutes() >= 30 ? "30" : "00";
+  return `${hStr}:${mStr}`;
+}
 
 const ViewingDetailsModal = lazyWithRetry(() =>
   import("./ViewingDetailsModal").then((m) => ({ default: m.ViewingDetailsModal }))
@@ -70,30 +81,156 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   staffMembers = [],
   onAddActivityClick,
 }) => {
+  const { tenant, membership, tenantContext } = useTenantContext();
   const [viewMode, setViewMode] = useState<CalendarViewMode>("month");
   const [currentDate, setCurrentDate] = useState<Date>(new Date());
   const [viewings, setViewings] = useState<Viewing[]>([]);
   const [activities, setActivities] = useState<Activity[]>([]);
+  const [isLoadingEvents, setIsLoadingEvents] = useState<boolean>(false);
+  const [refreshTick, setRefreshTick] = useState<number>(0);
   const [search, setSearch] = useState("");
   const [filters, setFilters] = useState<CalendarFilters>({ ...DEFAULT_CALENDAR_FILTERS });
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [selectedViewing, setSelectedViewing] = useState<Viewing | null>(null);
   const [isViewingDetailsOpen, setIsViewingDetailsOpen] = useState(false);
   const [viewingDetailsReady, setViewingDetailsReady] = useState(false);
+  const [currentIntervalSlot, setCurrentIntervalSlot] = useState<string>(() =>
+    getCurrentHalfHourSlot()
+  );
+  const currentIntervalSlotRef = useRef<HTMLDivElement | null>(null);
 
-  // Subscribe to all viewings and activities while mounted
   useEffect(() => {
-    const unsubViewings = viewingsService.subscribeToAllViewings((v) => {
-      setViewings(v);
-    });
-    const unsubActivities = activityService.subscribeToAllActivities((acts) => {
-      setActivities(acts);
-    });
-    return () => {
-      unsubViewings();
-      unsubActivities();
-    };
+    const id = window.setInterval(() => {
+      setCurrentIntervalSlot(getCurrentHalfHourSlot());
+    }, 60_000);
+    return () => window.clearInterval(id);
   }, []);
+
+  useEffect(() => {
+    if (viewMode !== "day") return;
+    setCurrentIntervalSlot(getCurrentHalfHourSlot());
+    const frame = requestAnimationFrame(() => {
+      currentIntervalSlotRef.current?.scrollIntoView({ behavior: "auto", block: "center" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [viewMode, currentDate]);
+
+  const currentUserProfile = useMemo(
+    () =>
+      resolveSyncedCurrentUserProfile({
+        user: auth.currentUser,
+        tenantContext,
+        membership,
+        tenant,
+      }),
+    [tenantContext, membership, tenant]
+  );
+
+  // Build list of selectable agents from staffMembers + current user
+  const selectableAgents = useMemo(() => {
+    const byNorm = new Map<string, { key: string; name: string; staffId?: string; userId?: string }>();
+    for (const member of staffMembers) {
+      const displayName = (member.name || `${member.firstName || ""} ${member.lastName || ""}`).trim();
+      if (!displayName) continue;
+      const norm = normalizeRoText(displayName);
+      if (!byNorm.has(norm)) {
+        byNorm.set(norm, {
+          key: displayName,
+          name: displayName,
+          staffId: member.staffId || member.id,
+          userId: member.userId,
+        });
+      }
+    }
+    const selfName = (currentUserProfile.fullName || "").trim();
+    if (selfName && !byNorm.has(normalizeRoText(selfName))) {
+      byNorm.set(normalizeRoText(selfName), {
+        key: selfName,
+        name: selfName,
+        userId: currentUserProfile.uid || auth.currentUser?.uid,
+      });
+    }
+    return Array.from(byNorm.values()).sort((a, b) => a.name.localeCompare(b.name, "ro"));
+  }, [staffMembers, currentUserProfile.fullName, currentUserProfile.uid]);
+
+  // Default selected agent to the currently logged-in agent
+  const defaultAgentKey = useMemo(() => {
+    const uid = currentUserProfile.uid || auth.currentUser?.uid || "";
+    const email = (currentUserProfile.email || auth.currentUser?.email || "").trim().toLowerCase();
+    const selfNameNorm = normalizeRoText(currentUserProfile.fullName || "");
+
+    const matchedMember = staffMembers.find(
+      (m) =>
+        (uid && m.userId && m.userId === uid) ||
+        (email && m.email && m.email.trim().toLowerCase() === email) ||
+        (selfNameNorm && normalizeRoText(m.name || "") === selfNameNorm)
+    );
+    if (matchedMember?.name?.trim()) return matchedMember.name.trim();
+    if (currentUserProfile.fullName?.trim()) return currentUserProfile.fullName.trim();
+    return selectableAgents[0]?.key || "all";
+  }, [currentUserProfile, staffMembers, selectableAgents]);
+
+  const [selectedAgentKey, setSelectedAgentKey] = useState<string>("");
+  const activeAgentKey = selectedAgentKey || defaultAgentKey;
+
+  // Compute exact visible ISO date window [rangeStart, rangeEnd] for monthly / weekly / daily view
+  const visibleDateWindow = useMemo(() => {
+    if (viewMode === "month") {
+      const monthStart = startOfMonth(currentDate);
+      const monthEnd = endOfMonth(monthStart);
+      return {
+        start: format(startOfWeek(monthStart, { weekStartsOn: 1 }), "yyyy-MM-dd"),
+        end: format(endOfWeek(monthEnd, { weekStartsOn: 1 }), "yyyy-MM-dd"),
+      };
+    }
+    if (viewMode === "week") {
+      return {
+        start: format(startOfWeek(currentDate, { weekStartsOn: 1 }), "yyyy-MM-dd"),
+        end: format(endOfWeek(currentDate, { weekStartsOn: 1 }), "yyyy-MM-dd"),
+      };
+    }
+    const dayStr = format(currentDate, "yyyy-MM-dd");
+    return { start: dayStr, end: dayStr };
+  }, [viewMode, currentDate]);
+
+  // Refresh when local mutations create/update/delete a viewing or activity
+  useEffect(() => {
+    const onCollectionUpdate = (ev: Event) => {
+      const col = (ev as CustomEvent<{ collection?: string }>).detail?.collection;
+      if (col === "viewings" || col === "activities") {
+        setRefreshTick((t) => t + 1);
+      }
+    };
+    window.addEventListener("brokr:crm-collection-updated", onCollectionUpdate);
+    return () => window.removeEventListener("brokr:crm-collection-updated", onCollectionUpdate);
+  }, []);
+
+  // Fetch ONLY viewings and activities inside the active visible period (zero unbounded listeners)
+  useEffect(() => {
+    let active = true;
+    const loadWindowEvents = async () => {
+      setIsLoadingEvents(true);
+      try {
+        const [windowViewings, windowActivities] = await Promise.all([
+          viewingsService.fetchViewingsInDateRange(visibleDateWindow.start, visibleDateWindow.end, {
+            limit: 120,
+          }),
+          activityService.fetchActivitiesInDateRange(visibleDateWindow.start, visibleDateWindow.end, {
+            limit: 120,
+          }),
+        ]);
+        if (!active) return;
+        setViewings(windowViewings);
+        setActivities(windowActivities);
+      } finally {
+        if (active) setIsLoadingEvents(false);
+      }
+    };
+    void loadWindowEvents();
+    return () => {
+      active = false;
+    };
+  }, [visibleDateWindow.start, visibleDateWindow.end, tenant?.id, refreshTick]);
 
   // Navigation handlers
   const handlePrev = () => {
@@ -277,8 +414,30 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
     const notesQuery = normalizeRoText(filters.notes);
     const normalizedStaffFilter = filters.staffNames.map((n) => normalizeRoText(n));
 
+    const selectedAgentRecord = selectableAgents.find((a) => a.key === activeAgentKey);
+    const activeAgentNorm =
+      activeAgentKey && activeAgentKey !== "all" ? normalizeRoText(activeAgentKey) : "";
+
     return allCalendarItems.filter((v) => {
       const meta = getViewingMeta(v);
+
+      // Selected Agent scope (default: logged-in agent)
+      if (activeAgentNorm) {
+        const eventAgentNameNorm = normalizeRoText(meta.staffName);
+        const eventAgentId = (v.agentId || "").trim();
+        const matchesId = Boolean(
+          selectedAgentRecord &&
+            eventAgentId &&
+            (eventAgentId === selectedAgentRecord.staffId || eventAgentId === selectedAgentRecord.userId)
+        );
+        const matchesName = Boolean(
+          eventAgentNameNorm &&
+            (eventAgentNameNorm === activeAgentNorm ||
+              eventAgentNameNorm.includes(activeAgentNorm) ||
+              activeAgentNorm.includes(eventAgentNameNorm))
+        );
+        if (!matchesId && !matchesName) return false;
+      }
 
       // Free-text top search
       if (q) {
@@ -361,7 +520,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
 
       return true;
     });
-  }, [allCalendarItems, search, filters, leadsByKey, contactsByFullName, activitiesByKey]);
+  }, [allCalendarItems, search, filters, leadsByKey, contactsByFullName, activitiesByKey, activeAgentKey, selectableAgents]);
 
   const viewModeTabs = useMemo(
     () => [
@@ -617,15 +776,14 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
     );
   };
 
-  // Render Day View (Half-hour slots)
+  // Render Day View (Full 24-hour half-hour slots)
   const renderDayView = () => {
     const hours: string[] = [];
-    for (let h = 8; h <= 20; h++) {
+    for (let h = 0; h <= 23; h++) {
       const hStr = h.toString().padStart(2, "0");
       hours.push(`${hStr}:00`);
       hours.push(`${hStr}:30`);
     }
-    hours.push("21:00");
 
     const timeToMinutes = (t?: string): number => {
       if (!t) return -1;
@@ -672,7 +830,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
 
           <button
             type="button"
-            onClick={() => onAddActivityClick?.(format(currentDate, "yyyy-MM-dd"), "09:00")}
+            onClick={() => onAddActivityClick?.(format(currentDate, "yyyy-MM-dd"), currentIntervalSlot)}
             className="h-8 px-3 rounded-md bg-[#051D35] hover:bg-[#0a2b4a] text-white text-xs font-semibold flex items-center gap-2 shadow-xs transition-colors cursor-pointer"
           >
             <Plus size={14} className="text-[#BE9662]" />
@@ -680,10 +838,11 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
           </button>
         </div>
 
-        {/* Half-hourly Timeline */}
+        {/* Half-hourly Timeline (Full 24h) */}
         <div className="flex-1 overflow-y-auto divide-y divide-gray-100 p-4 space-y-2 custom-scrollbar">
           {hours.map((hourSlot) => {
             const isFullHour = hourSlot.endsWith(":00");
+            const isCurrentInterval = hourSlot === currentIntervalSlot;
             const slotStartMin = timeToMinutes(hourSlot);
             const slotEndMin = slotStartMin + 30;
 
@@ -696,12 +855,26 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             });
 
             return (
-              <div key={hourSlot} className={`flex items-start gap-4 ${isFullHour ? "pt-2" : "pt-1"}`}>
+              <div
+                key={hourSlot}
+                ref={isCurrentInterval ? currentIntervalSlotRef : undefined}
+                className={`flex items-start gap-4 transition-colors ${
+                  isCurrentInterval
+                    ? "bg-gray-100/70 rounded-md px-2 py-1.5 -mx-2"
+                    : isFullHour
+                      ? "pt-2"
+                      : "pt-1"
+                }`}
+              >
                 {/* Time Label */}
                 <div className="w-12 text-right shrink-0 pt-1 select-none">
                   <span
                     className={`font-sans tabular-nums text-xs ${
-                      isFullHour ? "font-semibold text-gray-800" : "font-normal text-gray-400 text-[11px]"
+                      isCurrentInterval
+                        ? "font-semibold text-[#051D35]"
+                        : isFullHour
+                          ? "font-semibold text-gray-800"
+                          : "font-normal text-gray-400 text-[11px]"
                     }`}
                   >
                     {hourSlot}
@@ -782,9 +955,17 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   ) : (
                     <div
                       onClick={() => onAddActivityClick?.(format(currentDate, "yyyy-MM-dd"), hourSlot)}
-                      className="h-7 px-3 rounded-md border border-dashed border-gray-200 hover:border-[#051D35]/30 hover:bg-gray-50 flex items-center text-gray-400 hover:text-gray-700 text-xs font-normal cursor-pointer transition-colors group"
+                      className={`h-7 px-3 rounded-md border border-dashed flex items-center text-xs font-normal cursor-pointer transition-colors group ${
+                        isCurrentInterval
+                          ? "border-gray-300 bg-gray-100/70 text-[#051D35]"
+                          : "border-gray-200 hover:border-[#051D35]/30 hover:bg-gray-50 text-gray-400 hover:text-gray-700"
+                      }`}
                     >
-                      <span className="opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-2 text-[11px]">
+                      <span
+                        className={`${
+                          isCurrentInterval ? "opacity-100" : "opacity-0 group-hover:opacity-100"
+                        } transition-opacity flex items-center gap-2 text-[11px]`}
+                      >
                         <Plus size={11} className="text-[#BE9662]" />
                         Programează activitate la {hourSlot}
                       </span>
@@ -851,8 +1032,15 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
           className="flex items-center gap-2 shrink-0"
         />
 
-        {/* Center/Right: Active Filter Tags + Period Navigation */}
+        {/* Center/Right: Agent Selector + Active Filter Tags + Period Navigation */}
         <div className="flex items-center justify-end gap-2 flex-1 min-w-0">
+          <CalendarAgentDropdown
+            agents={selectableAgents}
+            value={activeAgentKey}
+            onChange={setSelectedAgentKey}
+            isLoading={isLoadingEvents}
+          />
+
           <ActiveFilterTagsBar
             tags={activeFilterTags}
             onRemoveTag={(tag) => setFilters((prev) => tag.remove(prev))}

@@ -44,18 +44,20 @@ import {
   type RequestedSignerField,
   type SignerSlotIndex,
 } from "../../types/contracts";
-
-const STAFF_ID_PATTERN = /^S\d+$/i;
-const CONTACT_ID_PATTERN = /^C\d+$/i;
+import {
+  areContactCodesEquivalent,
+  formatContactCode,
+  normalizeContactCode,
+  normalizeStaffCode,
+} from "../../utils/entityIdFormat";
+import { AccordionSection } from "../../ui/molecules/common/mol_criteria-form-controls";
 
 function normalizeStaffDisplayId(raw?: string | null): string {
-  const clean = String(raw || "").trim();
-  return STAFF_ID_PATTERN.test(clean) ? clean.toUpperCase() : "";
+  return normalizeStaffCode(raw);
 }
 
 function normalizeContactDisplayId(raw?: string | null): string {
-  const clean = String(raw || "").trim();
-  return CONTACT_ID_PATTERN.test(clean) ? clean.toUpperCase() : "";
+  return normalizeContactCode(raw);
 }
 
 export interface UseContractDrawerProps {
@@ -328,6 +330,11 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
   const [copiedToken, setCopiedToken] = useState<string | null>(null);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
   const [pendingAutoEditBySlot, setPendingAutoEditBySlot] = useState<Record<number, string>>({});
+  const [openAccordionKey, setOpenAccordionKey] = useState<string | null>(null);
+
+  const toggleAccordion = (key: string) => {
+    setOpenAccordionKey((prev) => (prev === key ? null : key));
+  };
 
   const normalizedAgentDisplayId = normalizeStaffDisplayId(agentDisplayId);
   const requestedGlobalFields = template ? getRequestedGlobalFields(template.blocks || []) : [];
@@ -371,21 +378,38 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
       };
     };
 
+    const computeDefaultAccordionKey = (signersList: SignerFormState[]): string | null => {
+      if (getRequestedGlobalFields(template.blocks || []).length > 0) {
+        return "global";
+      }
+      const firstAgentWithFields = signersList.find(
+        (s) =>
+          s.isCurrentAgent &&
+          getRequestedDataFieldsForSigner(template.blocks || [], s.signerIndex, {
+            isCurrentAgent: true,
+          }).length > 0
+      );
+      if (firstAgentWithFields) {
+        return `agent-${firstAgentWithFields.signerIndex}`;
+      }
+      const firstVisibleSigner = signersList.find((s) => !s.isCurrentAgent);
+      return firstVisibleSigner ? `signer-${firstVisibleSigner.signerIndex}` : null;
+    };
+
     if (initialDraft && Array.isArray(initialDraft.signers) && initialDraft.signers.length > 0) {
-      setSignersForm(
-        initialDraft.signers.map((s) => {
+      const nextDraftSigners: SignerFormState[] = initialDraft.signers.map((s) => {
           const matchedContactIdx = s.contactId || s.contactDisplayId
             ? contacts.findIndex(
                 (c) =>
                   (s.contactId && c.id === s.contactId) ||
-                  (s.contactDisplayId && c.contactId === s.contactDisplayId)
+                  (s.contactDisplayId && areContactCodesEquivalent(c.contactId, s.contactDisplayId))
               )
             : -1;
           const matchedContact = matchedContactIdx >= 0 ? contacts[matchedContactIdx] : undefined;
           const resolvedContactDisplayId =
             normalizeContactDisplayId(matchedContact?.contactId) ||
             normalizeContactDisplayId(s.contactDisplayId) ||
-            (matchedContactIdx >= 0 ? `C${matchedContactIdx + 1}` : "");
+            (matchedContactIdx >= 0 ? formatContactCode(matchedContactIdx + 1) : "");
           const isAgentSlot = Boolean(
             s.isCurrentAgent || (s.signerIndex === 1 && template.signer1IsCurrentAgent)
           );
@@ -436,8 +460,9 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
             extraFieldValues: contactBaseValues,
             fieldValues: slotFieldValues,
           };
-        })
-      );
+        });
+      setSignersForm(nextDraftSigners);
+      setOpenAccordionKey(computeDefaultAccordionKey(nextDraftSigners));
       return;
     }
 
@@ -445,8 +470,7 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
     const detected = detectTemplatePersonsConfig(template);
     const orderedSlots = detected.enabledSigners;
 
-    setSignersForm(
-      orderedSlots.map((signerIndex) => {
+    const nextFreshSigners: SignerFormState[] = orderedSlots.map((signerIndex) => {
         const resolvedLabel =
           detected.signerLabels[signerIndex] ||
           (signerIndex === 1 && detected.signer1IsCurrentAgent
@@ -475,8 +499,9 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
           extraFieldValues: {},
           fieldValues: {},
         };
-      })
-    );
+      });
+    setSignersForm(nextFreshSigners);
+    setOpenAccordionKey(computeDefaultAccordionKey(nextFreshSigners));
   }, [isOpen, template, initialDraft, contacts, agentName, agentPhone, agentEmail, normalizedAgentDisplayId]);
 
   if (!isOpen || !template) return null;
@@ -574,7 +599,7 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
       const resolvedContactCode =
         normalizeContactDisplayId(matched.contactId) ||
         normalizeContactDisplayId(picked.code) ||
-        `C${matchedIdx + 1}`;
+        formatContactCode(matchedIdx + 1);
 
       updateSigner(index, {
         selectedContact: picked,
@@ -638,7 +663,7 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
     const resolvedContactCode =
       normalizeContactDisplayId(contact.contactId) ||
       normalizeContactDisplayId(picked.code) ||
-      (matchedIdx >= 0 ? `C${matchedIdx + 1}` : "");
+      (matchedIdx >= 0 ? formatContactCode(matchedIdx + 1) : "");
 
     updateSigner(index, {
       mode: "contact",
@@ -1037,6 +1062,7 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
       }
       if (s.mode === "contact") {
         if (!s.selectedContact && !s.contactId) {
+          setOpenAccordionKey(`signer-${s.signerIndex}`);
           toast.error("Te rugăm să selectezi un contact existent.");
           return;
         }
@@ -1044,6 +1070,7 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
       }
       const hasName = Boolean(s.firstName.trim() || s.lastName.trim());
       if (!hasName) {
+        setOpenAccordionKey(`signer-${s.signerIndex}`);
         toast.error(
           s.personType === "juridica"
             ? "Te rugăm să completezi denumirea societății."
@@ -1052,11 +1079,13 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
         return;
       }
       if (!s.phone.trim()) {
+        setOpenAccordionKey(`signer-${s.signerIndex}`);
         toast.error("Te rugăm să completezi numărul de telefon.");
         return;
       }
       const existingMatch = findExistingContactByPhone(contacts, s.phone);
       if (existingMatch && existingMatch.contact.id !== s.contactId) {
+        setOpenAccordionKey(`signer-${s.signerIndex}`);
         toast.error(
           `Există deja un contact cu acest număr de telefon (${existingMatch.item.name}). Folosește sau editează contactul existent.`
         );
@@ -1166,6 +1195,9 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
           };
 
       setGeneratedResult(finalized);
+      setOpenAccordionKey(
+        finalized.signers?.[0] ? `generated-${finalized.signers[0].signerIndex}` : null
+      );
       onCreatedOrUpdated?.(finalized);
       toast.success("Contractul a fost generat! Link-urile de semnare sunt pregătite.");
     } catch (err: any) {
@@ -1212,38 +1244,37 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-[300] flex justify-end bg-[#051D35]/40 backdrop-blur-[1px]">
+    <div className="fixed inset-0 z-[300] flex justify-end bg-black/30 backdrop-blur-xs">
       <div className="absolute inset-0" onClick={onClose} />
 
-      <div className="relative z-10 w-full max-w-[600px] bg-white h-full shadow-2xl border-l border-gray-200 flex flex-col">
+      <div className="relative z-10 w-[30%] min-w-[320px] max-w-[30%] bg-white h-full shadow-2xl border-l border-gray-200 flex flex-col">
         {/* Drawer Header */}
-        <div className="px-6 py-4 border-b border-gray-200 bg-white flex items-center justify-between gap-3 shrink-0">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-lg bg-[#051D35] text-[#BE9662] flex items-center justify-center shrink-0">
-              <FileSignature size={18} />
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <h2 className="font-title text-sm font-semibold text-gray-900 truncate">
-                  {generatedResult ? "Contract generat • Link-uri semnare" : "Folosește contract"}
-                </h2>
-                <span className="px-2 py-0.5 rounded bg-[#BE9662]/15 text-[#8B6B3F] text-[10px] font-semibold shrink-0">
-                  #{generatedResult?.contractCode || template.templateCode}
-                </span>
-              </div>
-              <p className="text-[11px] text-gray-500 truncate mt-0.5">
-                {template.name} • {template.documentType}
-              </p>
-            </div>
+        <div className="h-12 px-5 border-b border-gray-100 flex items-center justify-between shrink-0 bg-white">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="w-7 h-7 rounded-md bg-[#051D35]/5 border border-[#051D35]/15 flex items-center justify-center text-[#051D35] shrink-0">
+              <FileSignature size={14} />
+            </span>
+            <h3 className="text-[13px] font-semibold text-[#051D35] truncate">
+              {generatedResult ? "Contract generat" : "Folosește contract"}
+            </h3>
+            <span className="text-[11px] font-normal px-2 py-0.5 rounded bg-[#051D35]/10 text-[#051D35] tabular-nums shrink-0">
+              #{generatedResult?.contractCode || template.templateCode}
+            </span>
           </div>
 
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer"
+            className="p-2 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-md transition-colors cursor-pointer shrink-0"
+            title="Închide meniul"
           >
-            <X size={18} />
+            <X size={16} />
           </button>
+        </div>
+
+        {/* Template subtitle sub-bar */}
+        <div className="px-5 py-2 border-b border-gray-100 bg-gray-50/50 text-[11px] text-gray-500 truncate shrink-0">
+          {template.name} • {template.documentType}
         </div>
 
         {/* Drawer Body */}
@@ -1271,28 +1302,20 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                     signer.mode === "client_fills" ? "" : signer.fullName ? `, ${signer.fullName}` : "";
                   const waMessage = `Bună ziua${greetingName}! Vă transmitem spre semnare electronică documentul „${generatedResult.templateName}” (${generatedResult.contractCode}). Puteți vizualiza și semna contractul accesând link-ul securizat: ${signUrl}`;
                   const waUrl = buildWhatsAppUrl(signer.phone, waMessage);
+                  const genKey = `generated-${signer.signerIndex}`;
+                  const genTitle = `${
+                    signer.mode === "client_fills"
+                      ? "Clientul completează"
+                      : signer.fullName || `Persoana ${signer.signerIndex}`
+                  }${signer.isCurrentAgent ? " (Agent curent)" : ""} — Persoana ${signer.signerIndex}`;
 
                   return (
-                    <div
+                    <AccordionSection
                       key={signer.token || signer.signerIndex}
-                      className="bg-white border border-gray-200 rounded-xl p-4 space-y-3 shadow-xs"
+                      title={genTitle}
+                      isOpen={openAccordionKey === genKey}
+                      onToggle={() => toggleAccordion(genKey)}
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span className="text-xs font-semibold text-gray-900 truncate">
-                            {signer.mode === "client_fills" ? "Clientul completează" : signer.fullName}
-                          </span>
-                          {signer.isCurrentAgent && (
-                            <span className="px-2 py-0.5 rounded bg-[#051D35] text-white text-[10px] font-semibold shrink-0">
-                              Agent curent
-                            </span>
-                          )}
-                        </div>
-                        <span className="text-[10px] text-gray-400 font-medium shrink-0">
-                          Persoana {signer.signerIndex}
-                        </span>
-                      </div>
-
                       {signer.phone && (
                         <div className="text-[11px] text-gray-500">
                           Telefon: <strong className="text-gray-700 tabular-nums">{signer.phone}</strong>
@@ -1355,16 +1378,20 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                           <span>Trimite pe WhatsApp</span>
                         </a>
                       )}
-                    </div>
+                    </AccordionSection>
                   );
                 })}
               </div>
             </div>
           ) : (
             /* SIGNER INPUT FORM */
-            <div className="space-y-4">
+            <div className="space-y-3">
               {requestedGlobalFields.length > 0 && (
-                <div className="bg-white border border-gray-200 rounded-xl p-4 space-y-3 shadow-xs">
+                <AccordionSection
+                  title="Detalii contract"
+                  isOpen={openAccordionKey === "global"}
+                  onToggle={() => toggleAccordion("global")}
+                >
                   {requestedGlobalFields.map((gf) => (
                     <div key={gf.key} className="space-y-1.5">
                       <label className="block text-xs font-semibold text-[#051D35]">{gf.label}</label>
@@ -1379,7 +1406,7 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                       />
                     </div>
                   ))}
-                </div>
+                </AccordionSection>
               )}
 
               {(() => {
@@ -1407,17 +1434,9 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                   field: RequestedSignerField
                 ) => {
                   const val = signer.fieldValues[field.tokenKey] ?? "";
-                  const isFullWidth =
-                    field.fieldKey === "rezidenta" ||
-                    field.fieldKey === "adresa_proprietate" ||
-                    field.fieldKey === "denumire" ||
-                    field.fieldKey === "iban" ||
-                    field.fieldKey === "emitent" ||
-                    field.fieldKey === "rep_emitent" ||
-                    field.fieldKey === "euid";
 
                   return (
-                    <div key={field.tokenKey} className={isFullWidth ? "col-span-2" : ""}>
+                    <div key={field.tokenKey}>
                       <label className="block text-[11px] font-medium text-gray-600 truncate mb-1">
                         {field.label}
                       </label>
@@ -1460,24 +1479,24 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
 
                 return (
                   <>
-                    {agentSignersWithFields.map(({ signer, idx, fields }) => (
-                      <div
-                        key={`agent-${signer.signerIndex}`}
-                        className="bg-white border border-gray-200 rounded-xl p-4 space-y-3 shadow-xs"
-                      >
-                        <div className="flex items-center justify-between gap-2 pb-1 border-b border-gray-100">
-                          <span className="text-xs font-semibold text-[#051D35]">
-                            Persoana {signer.signerIndex} — {signer.label} (Agent curent)
-                          </span>
-                          <span className="text-[10px] text-gray-400">
+                    {agentSignersWithFields.map(({ signer, idx, fields }) => {
+                      const agentKey = `agent-${signer.signerIndex}`;
+                      return (
+                        <AccordionSection
+                          key={agentKey}
+                          title={`Persoana ${signer.signerIndex} — ${signer.label} (Agent curent)`}
+                          isOpen={openAccordionKey === agentKey}
+                          onToggle={() => toggleAccordion(agentKey)}
+                        >
+                          <p className="text-[11px] text-gray-400">
                             Opțional acum sau la semnare
-                          </span>
-                        </div>
-                        <div className="grid grid-cols-2 gap-3">
-                          {fields.map((field) => renderDynamicTemplateFieldInput(idx, signer, field))}
-                        </div>
-                      </div>
-                    ))}
+                          </p>
+                          <div className="grid grid-cols-1 gap-3">
+                            {fields.map((field) => renderDynamicTemplateFieldInput(idx, signer, field))}
+                          </div>
+                        </AccordionSection>
+                      );
+                    })}
 
                     {visibleSigners.map(({ signer, idx }) => {
                   const templateFieldsForSlot = getRequestedDataFieldsForSigner(
@@ -1495,20 +1514,15 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                   const propertyFieldsForContact = templateFieldsForSlot.filter((f) =>
                     CONTRACT_PROPERTY_PLACEHOLDER_KEYS.has(f.fieldKey)
                   );
+                  const signerKey = `signer-${signer.signerIndex}`;
 
                   return (
-                    <div
-                      key={signer.signerIndex}
-                      className="bg-white border border-gray-200 rounded-xl p-4 space-y-3.5 shadow-xs"
+                    <AccordionSection
+                      key={signerKey}
+                      title={`Persoana ${signer.signerIndex} — ${signer.label}`}
+                      isOpen={openAccordionKey === signerKey}
+                      onToggle={() => toggleAccordion(signerKey)}
                     >
-                      {(visibleSigners.length > 1 || agentSignersWithFields.length > 0) && (
-                        <div className="flex items-center justify-between gap-2 pb-1 border-b border-gray-100">
-                          <span className="text-xs font-semibold text-[#051D35]">
-                            Persoana {signer.signerIndex} — {signer.label}
-                          </span>
-                        </div>
-                      )}
-
                       <>
                         {/* 3-Option Mode Toggle (same segmented style as Adaugă lead) */}
                         <div className="grid grid-cols-3 gap-1 bg-gray-100 p-1 rounded-lg">
@@ -1569,10 +1583,13 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                           <div className="space-y-3">
                             <ContactTagsPicker
                               label="Contact"
+                              placeholder={`Caută ${(signer.label || "contact").split("/")[0].trim().toLowerCase()}...`}
+                              entityLabel={(signer.label || "Contact").split("/")[0].trim()}
                               contacts={contacts}
                               selected={signer.selectedContact ? [signer.selectedContact] : []}
                               onChange={(nextList) => handleContactPickerChange(idx, nextList)}
                               singleSelect
+                              singleColumn
                               allowInlineEdit
                               autoEditContactKey={pendingAutoEditBySlot[signer.signerIndex] || null}
                               onAutoEditHandled={() =>
@@ -1596,7 +1613,7 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                               }}
                             />
                             {propertyFieldsForContact.length > 0 && (
-                              <div className="grid grid-cols-2 gap-3 pt-1">
+                              <div className="grid grid-cols-1 gap-3 pt-1">
                                 {propertyFieldsForContact.map((field) =>
                                   renderDynamicTemplateFieldInput(idx, signer, field)
                                 )}
@@ -1607,8 +1624,8 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
 
                         {/* Mode 2: Manual — core contact fields + ALL template fields (auto-saves as C... contact on submit) */}
                         {signer.mode === "manual" && (
-                          <div className="grid grid-cols-2 gap-3">
-                            <div className={isPj ? "col-span-2" : ""}>
+                          <div className="grid grid-cols-1 gap-3">
+                            <div>
                               <label className="block text-[11px] font-medium text-gray-600 mb-1">
                                 {isPj ? "Denumire societate" : "Nume"}{" "}
                                 <span className="text-red-500">*</span>
@@ -1648,7 +1665,7 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                               </div>
                             )}
 
-                            <div className={isPj ? "col-span-2" : ""}>
+                            <div>
                               <label className="block text-[11px] font-medium text-gray-600 mb-1">
                                 Telefon <span className="text-red-500">*</span>
                               </label>
@@ -1672,7 +1689,7 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                               const duplicateMatch = findExistingContactByPhone(contacts, signer.phone);
                               if (!duplicateMatch) return null;
                               return (
-                                <div className="col-span-2">
+                                <div>
                                   <DuplicateContactPhoneWarning
                                     matched={duplicateMatch}
                                     onUse={(m) =>
@@ -1734,7 +1751,7 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                           </div>
                         )}
                       </>
-                    </div>
+                    </AccordionSection>
                   );
                 })}
                   </>
@@ -1745,22 +1762,22 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
         </div>
 
         {/* Drawer Footer */}
-        <div className="px-6 py-4 border-t border-gray-200 bg-white flex items-center justify-between gap-3 shrink-0">
+        <div className="p-4 border-t border-gray-200 bg-gray-50/80 shrink-0 flex items-center justify-end gap-2">
           {generatedResult ? (
             <>
               <button
                 type="button"
                 onClick={handleDownloadGeneratedPdf}
                 disabled={downloadingPdf}
-                className="h-9 px-3.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="h-8 px-3 text-[12px] font-normal text-gray-600 hover:text-[#051D35] bg-white border border-gray-200 hover:bg-gray-100 rounded-md transition-colors disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
               >
-                {downloadingPdf ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
+                {downloadingPdf ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />}
                 <span>Descarcă PDF</span>
               </button>
               <button
                 type="button"
                 onClick={onClose}
-                className="h-9 px-5 rounded-md bg-[#051D35] hover:bg-[#0a2b4a] text-white text-xs font-semibold transition-colors cursor-pointer"
+                className="h-8 px-4 text-[12px] font-semibold bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md transition-colors cursor-pointer shadow-xs"
               >
                 Închide
               </button>
@@ -1771,12 +1788,12 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                 type="button"
                 onClick={handleSaveDraft}
                 disabled={submitting !== null}
-                className="h-9 px-4 rounded-md border border-gray-200 bg-white hover:bg-gray-50 disabled:opacity-50 text-gray-700 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="h-8 px-3 text-[12px] font-normal text-gray-600 hover:text-[#051D35] bg-white border border-gray-200 hover:bg-gray-100 rounded-md transition-colors disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
               >
                 {submitting === "draft" ? (
-                  <Loader2 size={14} className="animate-spin" />
+                  <Loader2 size={13} className="animate-spin" />
                 ) : (
-                  <Save size={14} className="text-gray-500" />
+                  <Save size={13} />
                 )}
                 <span>Salvează ca ciornă</span>
               </button>
@@ -1785,10 +1802,10 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                 type="button"
                 onClick={handleGenerate}
                 disabled={submitting !== null}
-                className="h-9 px-5 rounded-md bg-[#051D35] hover:bg-[#0a2b4a] disabled:opacity-50 text-white text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer"
+                className="h-8 px-4 text-[12px] font-semibold bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md transition-colors flex items-center gap-2 disabled:opacity-50 cursor-pointer shadow-xs"
               >
                 {submitting === "generate" ? (
-                  <Loader2 size={14} className="animate-spin" />
+                  <Loader2 size={13} className="animate-spin text-[#BE9662]" />
                 ) : (
                   <Send size={14} className="text-[#BE9662]" />
                 )}

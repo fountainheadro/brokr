@@ -1,4 +1,5 @@
-import sharp, { type OverlayOptions } from "sharp";
+import type { OverlayOptions } from "sharp";
+import { loadSharp } from "../utils/utl_lazy-native";
 import { GoogleGenAI, ThinkingLevel, Type } from "@google/genai";
 import { DailyQuotaTracker } from "../monitoring/svc_daily-quota-tracker";
 import { TelemetryCollectorService } from "../../src/core/telemetry/svc_telemetry-collector";
@@ -230,6 +231,7 @@ async function prepareCellForContactSheet(
   index: number,
   buffer: Buffer
 ): Promise<CellThumbnailForAnalysis> {
+  const sharp = await loadSharp();
   const resized = await sharp(buffer, { failOn: "none" })
     .rotate()
     .toColorspace("srgb")
@@ -327,6 +329,7 @@ export async function buildLabeledContactSheet(
     positions.push(`r${row + 1}c${col + 1}=#${cell.index}${isAnchor ? "(REF)" : ""}`);
   }
 
+  const sharp = await loadSharp();
   const sheetBuf = await sharp({
     create: {
       width: sheetW,
@@ -738,6 +741,7 @@ export async function applyPhotoGradeRecipe(
   }
 
   // Normalize EXIF orientation & color space once
+  const sharp = await loadSharp();
   const normalizedRaw = await sharp(inputBuffer, { failOn: "none" })
     .rotate()
     .toColorspace("srgb")

@@ -15,6 +15,16 @@ import {
   isAgencyPropertyId,
   isDailyLeadId,
 } from "../../utils/leadIdUtils";
+import {
+  normalizeCanonicalSourceUrl,
+  resolveCanonicalOrigin,
+  type CanonicalLeadOrigin,
+} from "./svc_canonical-lead";
+import {
+  normalizeContactCode,
+  normalizeSequentialEntityCode,
+  normalizeStaffCode,
+} from "../../utils/entityIdFormat";
 
 export const LEAD_SUMMARY_COLLECTION = "leads_summary";
 export const SHARED_LEADS_SUMMARY_COLLECTION = "platform_shared_leads_summary";
@@ -41,9 +51,13 @@ export interface LeadSummary {
   propertyId: string;
   sourcePropertyId?: string;
   sharedLeadId?: string;
+  sourceGlobalId?: string;
   sourceLeadId?: string;
   convertedCerereId?: string;
   url: string;
+  normalizedSourceUrl?: string;
+  origin?: CanonicalLeadOrigin;
+  isDetached?: boolean;
   title: string;
   zone: string;
   city: string;
@@ -60,6 +74,13 @@ export interface LeadSummary {
   compartimentare: string;
   floor: string;
   constructieBuckets: string[];
+  zoneList?: string[];
+  clientProfile?: string;
+  minBudget?: string;
+  maxBudget?: string;
+  contactId?: string;
+  contactCode?: string;
+  agentCode?: string;
   olxCategoryId?: number;
   coverThumbUrl: string;
   ownerName: string;
@@ -88,10 +109,9 @@ export function setSlimSummaryReadsOverrideForTests(enabled: boolean | null): vo
 /**
  * Feature flag controlling Phase 2 read cutover to slim summary collections
  * (`leads_summary` and `platform_shared_leads_summary`).
- * Defaults to `false` for safe expand-and-contract deployment:
- * dual-write is always active; setting `VITE_USE_SLIM_SUMMARY_READS=true` (or
- * `USE_SLIM_SUMMARY_READS=true` server-side) activates slim list reads with
- * instant zero-deploy rollback.
+ * Defaults to `true` so list/grid views read ~1–2 KB summary projections instead of
+ * full canonical documents. Setting `VITE_USE_SLIM_SUMMARY_READS=false` (or
+ * `USE_SLIM_SUMMARY_READS=false` server-side) provides instant zero-deploy rollback.
  */
 export function isSlimSummaryReadsEnabled(): boolean {
   if (slimSummaryReadsOverrideForTests !== null) {
@@ -100,7 +120,7 @@ export function isSlimSummaryReadsEnabled(): boolean {
   try {
     const viteFlag = (import.meta as any)?.env?.VITE_USE_SLIM_SUMMARY_READS;
     if (viteFlag !== undefined && viteFlag !== "") {
-      return String(viteFlag).toLowerCase() === "true";
+      return String(viteFlag).toLowerCase() !== "false";
     }
   } catch {
     // ignore outside Vite
@@ -109,10 +129,10 @@ export function isSlimSummaryReadsEnabled(): boolean {
     const envFlag =
       process.env.VITE_USE_SLIM_SUMMARY_READS ?? process.env.USE_SLIM_SUMMARY_READS;
     if (envFlag !== undefined && envFlag !== "") {
-      return String(envFlag).toLowerCase() === "true";
+      return String(envFlag).toLowerCase() !== "false";
     }
   }
-  return false;
+  return true;
 }
 
 function clampString(val: unknown, maxLen: number, fallback = ""): string {
@@ -232,8 +252,137 @@ function detectEntityKind(canonical: Record<string, any>, status: string): LeadS
   return "property";
 }
 
-function buildSearchTokens(parts: Array<unknown>, maxTokens = MAX_SEARCH_TOKENS): string[] {
+export interface ParsedLeadSearchQuery {
+  normalizedQuery: string;
+  tokens: string[];
+  bestToken: string | null;
+  idPrefix: string | null;
+  phoneDigits: string | null;
+}
+
+/**
+ * Extracts normalized search tokens, best `array-contains` token, optional `#ID` prefix,
+ * and optional phone-digit prefix from a user's raw Global Search query.
+ */
+export function extractQuerySearchTokens(rawQuery: string): ParsedLeadSearchQuery {
+  const trimmed = String(rawQuery || "").trim();
+  const normalizedQuery = normalizeRoText(trimmed);
+  if (!normalizedQuery) {
+    return {
+      normalizedQuery: "",
+      tokens: [],
+      bestToken: null,
+      idPrefix: null,
+      phoneDigits: null,
+    };
+  }
+
+  const rawWords = normalizedQuery.split(/[^a-z0-9]+/).filter((w) => w.length >= 2);
+  const tokens = Array.from(new Set(rawWords.map((w) => w.slice(0, 24))));
+
+  // Pick the most selective token for Firestore `array-contains` (prefer code/digits, then longest word)
+  let bestToken: string | null = null;
+  for (const t of tokens) {
+    if (!bestToken) {
+      bestToken = t;
+      continue;
+    }
+    const tHasDigit = /\d/.test(t);
+    const bestHasDigit = /\d/.test(bestToken);
+    if (tHasDigit && !bestHasDigit) {
+      bestToken = t;
+    } else if (tHasDigit === bestHasDigit && t.length > bestToken.length) {
+      bestToken = t;
+    }
+  }
+
+  // Detect property/lead/cerere ID prefix like "#RP10", "RP104", "SL", "RR12", "P123", "L12"
+  const compactUpper = trimmed.replace(/^#+/, "").replace(/\s+/g, "").toUpperCase();
+  const idPrefix =
+    compactUpper.length >= 2 &&
+    compactUpper.length <= 16 &&
+    /^(RP|RL|RR|SP|SL|SR|P\d|L\d|C\d|A\d|D\d)[A-Z0-9-]*$/.test(compactUpper)
+      ? compactUpper
+      : null;
+
+  // Detect phone-number fragment (>= 3 digits)
+  const digitsOnly = trimmed.replace(/\D+/g, "");
+  const phoneDigits = digitsOnly.length >= 3 && digitsOnly.length <= 15 ? digitsOnly : null;
+
+  return {
+    normalizedQuery,
+    tokens,
+    bestToken,
+    idPrefix,
+    phoneDigits,
+  };
+}
+
+/**
+ * Diacritic-insensitive multi-field substring check used to refine bounded search results
+ * (<= 20 docs) returned by indexed Firestore queries.
+ */
+export function matchesLeadSearchQuery(
+  lead: Record<string, any> | null | undefined,
+  rawQuery: string
+): boolean {
+  if (!lead) return false;
+  const trimmed = String(rawQuery || "").trim();
+  if (!trimmed) return true;
+  const normQ = normalizeRoText(trimmed);
+  if (!normQ) return true;
+
+  const haystack = normalizeRoText(
+    [
+      lead.title,
+      lead.zone,
+      Array.isArray(lead.zoneList) ? lead.zoneList.join(" ") : "",
+      lead.city,
+      lead.price,
+      lead.priceNumeric ? String(lead.priceNumeric) : "",
+      lead.ownerName,
+      lead.ownerPhone,
+      String(lead.ownerPhone || "").replace(/\D+/g, ""),
+      lead.propertyId,
+      lead.sourcePropertyId,
+      lead.id,
+      lead.categoria,
+      lead.agent,
+      lead.agentCode,
+      lead.contactCode,
+      lead.notes,
+      lead.url,
+    ]
+      .filter(Boolean)
+      .join(" ")
+  );
+
+  if (haystack.includes(normQ)) return true;
+
+  // Multi-word AND match (e.g. "2 camere floreasca")
+  const words = normQ.split(/[^a-z0-9]+/).filter((w) => w.length >= 2);
+  if (words.length > 1) {
+    return words.every((w) => haystack.includes(w));
+  }
+
+  // Phone digits fallback (ignoring spaces/dashes)
+  const digitsOnly = trimmed.replace(/\D+/g, "");
+  if (digitsOnly.length >= 3) {
+    const phoneHay = String(lead.ownerPhone || "").replace(/\D+/g, "");
+    if (phoneHay.includes(digitsOnly)) return true;
+  }
+
+  return false;
+}
+
+function buildSearchTokens(
+  parts: Array<unknown>,
+  maxTokens = MAX_SEARCH_TOKENS,
+  prefixSourceParts: Array<unknown> = []
+): string[] {
   const tokenSet = new Set<string>();
+
+  // Pass 1: Always preserve exact normalized words first (never drop a full word for a prefix)
   for (const part of parts) {
     if (part === null || part === undefined) continue;
     const norm = normalizeRoText(part);
@@ -247,7 +396,154 @@ function buildSearchTokens(parts: Array<unknown>, maxTokens = MAX_SEARCH_TOKENS)
       }
     }
   }
+
+  // Pass 2: Use remaining slots (up to 30) for high-value prefixes (IDs, phone chunks, zones, names)
+  for (const part of prefixSourceParts) {
+    if (tokenSet.size >= maxTokens) break;
+    if (part === null || part === undefined) continue;
+    const norm = normalizeRoText(part);
+    if (!norm) continue;
+    const words = norm.split(/[^a-z0-9]+/).filter(Boolean);
+    for (const w of words) {
+      if (tokenSet.size >= maxTokens) break;
+      if (/^\d{6,}$/.test(w)) {
+        // Phone number: add first 4 & last 4 digits for fast partial lookup
+        tokenSet.add(w.slice(0, 4));
+        if (tokenSet.size < maxTokens) tokenSet.add(w.slice(-4));
+        continue;
+      }
+      if (w.length >= 4) {
+        tokenSet.add(w.slice(0, 3));
+        if (tokenSet.size < maxTokens && w.length >= 5) {
+          tokenSet.add(w.slice(0, 4));
+        }
+      }
+    }
+  }
+
   return Array.from(tokenSet);
+}
+
+function isMeaningfulCompactValue(val: string): boolean {
+  const norm = normalizeRoText(val);
+  return Boolean(
+    norm &&
+      norm !== "-" &&
+      norm !== "nespecificat" &&
+      norm !== "nespecificata" &&
+      norm !== "zona nespecificata" &&
+      norm !== "n/a" &&
+      norm !== "none"
+  );
+}
+
+function extractCompactZoneList(canonical: Record<string, any>, primaryZone: string): string[] {
+  const cf = canonical?.criteriiFormular;
+  const crmZona = canonical?.extractedData?.crmData?.detaliiGenerale?.localizare?.zona;
+  const rawItems: string[] = [];
+  const pushList = (val: unknown) => {
+    if (Array.isArray(val)) {
+      for (const item of val) {
+        if (typeof item === "string") {
+          item.split(",").forEach((part) => rawItems.push(part.trim()));
+        }
+      }
+    } else if (typeof val === "string") {
+      val.split(",").forEach((part) => rawItems.push(part.trim()));
+    }
+  };
+  pushList(cf?.zoneList);
+  pushList(canonical?.zoneList);
+  pushList(crmZona);
+  pushList(cf?.zona);
+  pushList(canonical?.zona);
+  if (rawItems.length === 0 && primaryZone) {
+    pushList(primaryZone);
+  }
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const item of rawItems) {
+    if (!isMeaningfulCompactValue(item)) continue;
+    const key = normalizeRoText(item);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    out.push(clampString(item, 40));
+    if (out.length >= 5) break;
+  }
+  return out;
+}
+
+function extractCompactClientProfile(canonical: Record<string, any>): string {
+  const existing = clampString(canonical?.clientProfile, 120);
+  const cf = canonical?.criteriiFormular;
+  if (!cf || typeof cf !== "object") return existing;
+
+  const leadTypeNorm = normalizeRoText(canonical?.leadType || "");
+  const isChirias = leadTypeNorm.includes("chirias");
+  const isCumparator = leadTypeNorm.includes("cumparator");
+  if (!isChirias && !isCumparator) return existing;
+
+  const rawItems: string[] = [];
+  const pushItem = (val: unknown) => {
+    if (!val) return;
+    if (Array.isArray(val)) {
+      val.forEach((v) => pushItem(v));
+      return;
+    }
+    String(val)
+      .split(",")
+      .map((s) => s.trim())
+      .filter((s) => isMeaningfulCompactValue(s))
+      .forEach((s) => rawItems.push(s));
+  };
+
+  if (isChirias) {
+    if (Array.isArray(cf.chiriasDoritProfil)) {
+      pushItem(cf.chiriasDoritProfil);
+    } else {
+      pushItem(cf.profil);
+      pushItem(cf.cetatenieList);
+      pushItem(cf.cetatenie);
+    }
+    const animaleRaw = String(cf.chiriasDoritAnimale || cf.animal || "").trim();
+    const animaleNorm = normalizeRoText(animaleRaw);
+    if (
+      animaleRaw &&
+      isMeaningfulCompactValue(animaleRaw) &&
+      animaleNorm !== "fara" &&
+      animaleNorm !== "nu" &&
+      animaleNorm !== "nu accept" &&
+      animaleNorm !== "neacceptate"
+    ) {
+      rawItems.push(`Animale: ${animaleRaw}`);
+    }
+    const fumatoriRaw = String(cf.chiriasDoritFumatori || "").trim();
+    const fumatoriNorm = normalizeRoText(fumatoriRaw);
+    if (fumatoriNorm === "da" || fumatoriNorm === "acceptati") {
+      rawItems.push("Fumător");
+    } else if (fumatoriNorm === "doar pe balcon") {
+      rawItems.push("Fumător (balcon)");
+    }
+  } else if (isCumparator) {
+    pushItem(cf.cumparatorDoritTipFinantare);
+    pushItem(cf.cumparatorDoritStadiuFinantare);
+    pushItem(cf.cumparatorDoritTip);
+    pushItem(cf.cumparatorDoritPlata);
+    pushItem(cf.modalitateAchizitie);
+    pushItem(cf.tipAchizitieAcceptat);
+    pushItem(cf.profil);
+  }
+
+  const seen = new Set<string>();
+  const unique: string[] = [];
+  for (const item of rawItems) {
+    const key = normalizeRoText(item);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    unique.push(item);
+  }
+  const built = unique.join(", ");
+  return built ? clampString(built, 120) : existing;
 }
 
 export function estimateUtf8Bytes(value: unknown): number {
@@ -287,16 +583,20 @@ export function projectLeadToSummary(
   const tenantId = rawTenantId ? clampString(rawTenantId, 128) : undefined;
   const isSharedLead = Boolean(opts?.isSharedLead ?? canonical?.isSharedLead ?? false);
 
-  const normalizedStatus =
+  const normalizedStatus = clampString(
     toDisplayLeadStatus(String(canonical?.status || (isSharedLead ? "Noi" : "Noua"))) ||
-    clampString(canonical?.status, 48, isSharedLead ? "Noi" : "Noua");
+      canonical?.status,
+    64,
+    isSharedLead ? "Noi" : "Noua"
+  );
 
   const rawPrice = clampString(
     canonical?.price || canonical?.extractedData?.crmData?.pret?.detalii?.pret,
     48,
     "N/A"
   );
-  const priceNumeric = extractNumericPrice(canonical);
+  const rawPriceNumeric = extractNumericPrice(canonical);
+  const priceNumeric = Number.isFinite(rawPriceNumeric) ? rawPriceNumeric : 0;
   const lowerPrice = rawPrice.toLowerCase();
   const currency: "EUR" | "RON" =
     lowerPrice.includes("ron") || lowerPrice.includes("lei") ? "RON" : "EUR";
@@ -335,16 +635,37 @@ export function projectLeadToSummary(
     64,
     "Apartament"
   );
-  const propertyId = clampString(canonical?.propertyId, 64, "");
+  const rawPropertyId = clampString(canonical?.propertyId, 64, "");
+  const propertyId = rawPropertyId ? normalizeSequentialEntityCode(rawPropertyId) : "";
   const sourcePropertyId = canonical?.sourcePropertyId
-    ? clampString(canonical.sourcePropertyId, 64)
+    ? normalizeSequentialEntityCode(clampString(canonical.sourcePropertyId, 64))
     : undefined;
   const sharedLeadId = canonical?.sharedLeadId
     ? clampString(canonical.sharedLeadId, 128)
     : undefined;
+  const sourceGlobalId = canonical?.sourceGlobalId
+    ? clampString(canonical.sourceGlobalId, 128)
+    : sharedLeadId;
+  const normalizedSourceUrlRaw =
+    canonical?.normalizedSourceUrl ||
+    (canonical?.url ? normalizeCanonicalSourceUrl(canonical.url) : "");
+  const normalizedSourceUrl = normalizedSourceUrlRaw
+    ? clampString(normalizedSourceUrlRaw, 256)
+    : undefined;
+  const origin: CanonicalLeadOrigin | undefined = !isSharedLead
+    ? resolveCanonicalOrigin(canonical || {})
+    : undefined;
+  const isDetached: boolean | undefined = !isSharedLead
+    ? canonical?.isDetached === false
+      ? false
+      : true
+    : undefined;
 
   const rooms = clampString(extractNormalizedRooms(canonical), 16, "");
-  const usefulArea = Math.round(extractNumericSurface(canonical) * 100) / 100;
+  const rawUsefulArea = extractNumericSurface(canonical);
+  const usefulArea = Number.isFinite(rawUsefulArea)
+    ? Math.round(rawUsefulArea * 100) / 100
+    : 0;
   const compartimentare = clampString(extractNormalizedCompartimentare(canonical), 32, "");
   const floor = clampString(extractNormalizedFloor(canonical), 24, "");
   const constructieBuckets = extractNormalizedConstructieBuckets(canonical).slice(0, 4);
@@ -383,25 +704,55 @@ export function projectLeadToSummary(
   const url = clampString(canonical?.url, 512, "");
   const coverThumbUrl = resolveCoverThumbUrl(canonical || {});
 
+  const cf = canonical?.criteriiFormular;
+  const firstSelectedContact = Array.isArray(cf?.selectedContacts) ? cf.selectedContacts[0] : undefined;
+  const zoneList = extractCompactZoneList(canonical || {}, zone);
+  const clientProfile = extractCompactClientProfile(canonical || {});
+  const minBudget = clampString(cf?.minBudget ?? canonical?.minBudget, 24, "");
+  const maxBudget = clampString(cf?.maxBudget ?? canonical?.maxBudget, 24, "");
+  const contactId = clampString(canonical?.contactId ?? firstSelectedContact?.id, 64, "");
+  const rawContactCode = clampString(
+    canonical?.contactCode ?? firstSelectedContact?.code,
+    24,
+    ""
+  ).replace(/^#/, "");
+  const contactCode = normalizeContactCode(rawContactCode) || rawContactCode;
+  const rawAgentCode = clampString(cf?.agentCode ?? canonical?.agentCode, 24, "").replace(/^#/, "");
+  const agentCode = normalizeStaffCode(rawAgentCode) || rawAgentCode;
+
+  const cleanPhoneDigits = ownerPhone.replace(/\D+/g, "");
   const rawSearchParts: Array<unknown> = [
     propertyId,
     sourcePropertyId,
-    title,
+    ownerPhone,
+    cleanPhoneDigits,
+    ownerName,
     zone,
+    ...zoneList,
+    priceNumeric > 0 ? String(Math.round(priceNumeric)) : "",
+    title,
     city,
     categoria,
     transactionType,
-    ownerName,
-    ownerPhone,
     agent,
+    agentCode,
+    contactCode,
+    clientProfile,
     rooms ? `${rooms} camere` : "",
     compartimentare,
-    ...(Array.isArray(canonical?.extractedData?.crmData?.detaliiGenerale?.localizare?.zona)
-      ? canonical.extractedData.crmData.detaliiGenerale.localizare.zona
-      : []),
   ];
 
-  const searchTokens = buildSearchTokens(rawSearchParts, MAX_SEARCH_TOKENS);
+  const prefixSourceParts: Array<unknown> = [
+    propertyId,
+    sourcePropertyId,
+    cleanPhoneDigits,
+    ownerName,
+    zone,
+    ...zoneList,
+    title,
+  ];
+
+  const searchTokens = buildSearchTokens(rawSearchParts, MAX_SEARCH_TOKENS, prefixSourceParts);
 
   const sourceLeadId = clampString(canonical?.sourceLeadId, 128, "");
   const convertedCerereId = clampString(canonical?.convertedCerereId, 128, "");
@@ -412,11 +763,22 @@ export function projectLeadToSummary(
     propertyId,
     ...(sourcePropertyId ? { sourcePropertyId } : {}),
     ...(sharedLeadId ? { sharedLeadId } : {}),
+    ...(sourceGlobalId && !isSharedLead ? { sourceGlobalId } : {}),
     ...(sourceLeadId ? { sourceLeadId } : {}),
     ...(convertedCerereId ? { convertedCerereId } : {}),
     url,
+    ...(normalizedSourceUrl ? { normalizedSourceUrl } : {}),
+    ...(origin ? { origin } : {}),
+    ...(typeof isDetached === "boolean" ? { isDetached } : {}),
     title,
     zone,
+    ...(zoneList.length > 0 ? { zoneList } : {}),
+    ...(clientProfile ? { clientProfile } : {}),
+    ...(minBudget ? { minBudget } : {}),
+    ...(maxBudget ? { maxBudget } : {}),
+    ...(contactId ? { contactId } : {}),
+    ...(contactCode ? { contactCode } : {}),
+    ...(agentCode ? { agentCode } : {}),
     city,
     price: rawPrice,
     priceNumeric,
@@ -453,8 +815,17 @@ export function projectLeadToSummary(
   // Enforce strict <= 2.5 KB UTF-8 ceiling deterministically
   if (estimateUtf8Bytes(summary) > MAX_SUMMARY_BYTES) {
     summary.url = summary.url.slice(0, 240);
+    if (summary.normalizedSourceUrl && summary.normalizedSourceUrl.length > 180) {
+      summary.normalizedSourceUrl = summary.normalizedSourceUrl.slice(0, 180);
+    }
     summary.coverThumbUrl = summary.coverThumbUrl.slice(0, 240);
     summary.title = summary.title.slice(0, 120);
+    if (summary.clientProfile && summary.clientProfile.length > 64) {
+      summary.clientProfile = summary.clientProfile.slice(0, 64);
+    }
+    if (summary.zoneList && summary.zoneList.length > 3) {
+      summary.zoneList = summary.zoneList.slice(0, 3);
+    }
     while (summary.searchTokens.length > 0 && estimateUtf8Bytes(summary) > MAX_SUMMARY_BYTES) {
       summary.searchTokens.pop();
     }
@@ -495,6 +866,25 @@ export function isSummaryLeadRecord(lead: unknown): boolean {
 }
 
 /**
+ * Returns true when a lead/property requires canonical hydration via `leadsService.getLead(id)`:
+ * either because it is a slim `leads_summary` projection OR because it is an unedited 1:1
+ * Global Pool agency pointer (`isDetached === false`) whose global base has not yet been merged.
+ */
+export function needsCanonicalHydration(lead: unknown): boolean {
+  if (!lead || typeof lead !== "object") return false;
+  if (isSummaryLeadRecord(lead)) return true;
+  const rec = lead as Record<string, any>;
+  if (
+    rec.isDetached === false &&
+    Boolean(rec.sourceGlobalId || rec.sharedLeadId) &&
+    rec._globalHydrated !== true
+  ) {
+    return true;
+  }
+  return false;
+}
+
+/**
  * Pure, deterministic checksum across all critical summary fields for parity reconciliation
  * between canonical `leads` and `leads_summary` (and `platform_shared_leads` vs summary).
  */
@@ -521,6 +911,10 @@ export function computeSummaryParityChecksum(summary: LeadSummary): string {
     summary.ownerName || "",
     summary.ownerPhone || "",
     summary.agent || "",
+    summary.clientProfile || "",
+    summary.minBudget || "",
+    summary.maxBudget || "",
+    summary.contactId || "",
     summary.deletedAt || null,
     summary.docVersion || 1,
   ]);

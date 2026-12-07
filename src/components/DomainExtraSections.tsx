@@ -64,6 +64,12 @@ export const CHIRIAS_DORIT_FUMATORI_OPTIONS = [
   "Doar pe balcon",
 ] as const;
 
+export const CHIRIAS_CLIENT_FUMATORI_OPTIONS = [
+  "Nu",
+  "Da",
+  "Doar pe balcon",
+] as const;
+
 export const CUMPARATOR_TIP_FINANTARE_OPTIONS = [
   "Cash",
   "Credit ipotecar",
@@ -180,7 +186,7 @@ export const IntermediereFormFields: React.FC<{
   disabled?: boolean;
 }> = ({ values, onChange, disabled = false }) => (
   <div className="space-y-3">
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+    <div className="grid grid-cols-1 gap-3">
       <div>
         <label className="block text-[11px] font-semibold text-gray-700 mb-1">
           Tip intermediere
@@ -214,7 +220,7 @@ export const IntermediereFormFields: React.FC<{
       </div>
     </div>
 
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+    <div className="grid grid-cols-1 gap-3">
       <div>
         <label className="block text-[11px] font-semibold text-gray-700 mb-1">
           Contract reprezentare
@@ -343,13 +349,13 @@ export const ChiriasDoritFormFields: React.FC<{
 
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3">
         <TagMultiSelect
           label="Categorii dorite"
           options={[...CHIRIAS_DORIT_PROFIL_OPTIONS]}
           selected={values.chiriasDoritProfil}
           onChange={handleCategoriiDoriteChange}
-          placeholder="Selectează categorii..."
+          placeholder="Caută categorii..."
           disabled={disabled}
           size="sm"
           labelClassName={FORM_LABEL_CLASS}
@@ -359,13 +365,13 @@ export const ChiriasDoritFormFields: React.FC<{
           options={[...CHIRIAS_DORIT_PROFIL_OPTIONS]}
           selected={values.chiriasDoritCategoriiEvitat}
           onChange={handleCategoriiEvitatChange}
-          placeholder="Selectează categorii..."
+          placeholder="Caută categorii..."
           disabled={disabled}
           size="sm"
           labelClassName={FORM_LABEL_CLASS}
         />
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3">
         <div>
           <label className="block text-[11px] font-semibold text-gray-700 mb-1">
             Animale de companie
@@ -424,13 +430,18 @@ export const ChiriasDoritDetailFields: React.FC<{
   draft: ChiriasDoritValues;
   isEditing: boolean;
   disabled?: boolean;
+  variant?: "owner" | "client";
   onChange: <K extends keyof ChiriasDoritValues>(key: K, value: ChiriasDoritValues[K]) => void;
-}> = ({ values, draft, isEditing, disabled = false, onChange }) => {
+}> = ({ values, draft, isEditing, disabled = false, variant = "owner", onChange }) => {
+  const isClientVariant = variant === "client";
+
   const handleCategoriiDoriteChange = (next: string[]) => {
     onChange("chiriasDoritProfil", next);
-    const cleanedEvitat = draft.chiriasDoritCategoriiEvitat.filter((x) => !next.includes(x));
-    if (cleanedEvitat.length !== draft.chiriasDoritCategoriiEvitat.length) {
-      onChange("chiriasDoritCategoriiEvitat", cleanedEvitat);
+    if (!isClientVariant) {
+      const cleanedEvitat = draft.chiriasDoritCategoriiEvitat.filter((x) => !next.includes(x));
+      if (cleanedEvitat.length !== draft.chiriasDoritCategoriiEvitat.length) {
+        onChange("chiriasDoritCategoriiEvitat", cleanedEvitat);
+      }
     }
   };
 
@@ -442,38 +453,59 @@ export const ChiriasDoritDetailFields: React.FC<{
     }
   };
 
+  const fumatoriOptions = isClientVariant
+    ? [...CHIRIAS_CLIENT_FUMATORI_OPTIONS]
+    : [...CHIRIAS_DORIT_FUMATORI_OPTIONS];
+
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        {isEditing ? (
-          <>
+      {isClientVariant ? (
+        <div>
+          {isEditing ? (
             <TagMultiSelect
-              label="Categorii dorite"
+              label="Categorie chiriaș"
               options={[...CHIRIAS_DORIT_PROFIL_OPTIONS]}
               selected={draft.chiriasDoritProfil}
               onChange={handleCategoriiDoriteChange}
-              placeholder="Selectează categorii..."
+              placeholder="Caută categorie..."
               disabled={disabled}
             />
-            <TagMultiSelect
-              label="Categorii de evitat"
-              options={[...CHIRIAS_DORIT_PROFIL_OPTIONS]}
-              selected={draft.chiriasDoritCategoriiEvitat}
-              onChange={handleCategoriiEvitatChange}
-              placeholder="Selectează categorii..."
-              disabled={disabled}
-            />
-          </>
-        ) : (
-          <>
-            <ReadOnlyChipsRow label="Categorii dorite" items={values.chiriasDoritProfil} />
-            <ReadOnlyChipsRow
-              label="Categorii de evitat"
-              items={values.chiriasDoritCategoriiEvitat}
-            />
-          </>
-        )}
-      </div>
+          ) : (
+            <ReadOnlyChipsRow label="Categorie chiriaș" items={values.chiriasDoritProfil} />
+          )}
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {isEditing ? (
+            <>
+              <TagMultiSelect
+                label="Categorii dorite"
+                options={[...CHIRIAS_DORIT_PROFIL_OPTIONS]}
+                selected={draft.chiriasDoritProfil}
+                onChange={handleCategoriiDoriteChange}
+                placeholder="Caută categorii..."
+                disabled={disabled}
+              />
+              <TagMultiSelect
+                label="Categorii de evitat"
+                options={[...CHIRIAS_DORIT_PROFIL_OPTIONS]}
+                selected={draft.chiriasDoritCategoriiEvitat}
+                onChange={handleCategoriiEvitatChange}
+                placeholder="Caută categorii..."
+                disabled={disabled}
+              />
+            </>
+          ) : (
+            <>
+              <ReadOnlyChipsRow label="Categorii dorite" items={values.chiriasDoritProfil} />
+              <ReadOnlyChipsRow
+                label="Categorii de evitat"
+                items={values.chiriasDoritCategoriiEvitat}
+              />
+            </>
+          )}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <InlineDetailField
@@ -486,7 +518,7 @@ export const ChiriasDoritDetailFields: React.FC<{
         />
         <InlineDetailField
           label="Fumători"
-          options={[...CHIRIAS_DORIT_FUMATORI_OPTIONS]}
+          options={fumatoriOptions}
           isEditing={isEditing}
           value={values.chiriasDoritFumatori || "-"}
           editValue={draft.chiriasDoritFumatori}
@@ -504,7 +536,11 @@ export const ChiriasDoritDetailFields: React.FC<{
             value={draft.chiriasDoritObservatii}
             onChange={(e) => onChange("chiriasDoritObservatii", e.target.value)}
             disabled={disabled}
-            placeholder="Preferințe proprietar privind chiriașul..."
+            placeholder={
+              isClientVariant
+                ? "Detalii despre chiriaș (ocupație, număr persoane, alte informații)..."
+                : "Preferințe proprietar privind chiriașul..."
+            }
           />
         ) : (
           <div className="min-h-9 py-[7px] border border-transparent text-[12px] leading-[20px] font-normal text-gray-900 whitespace-pre-wrap break-words">
@@ -539,7 +575,7 @@ export const CumparatorDoritFormFields: React.FC<{
 
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3">
         <div>
           <label className="block text-[11px] font-semibold text-gray-700 mb-1">
             Tip finanțare
@@ -580,7 +616,7 @@ export const CumparatorDoritFormFields: React.FC<{
       </div>
 
       {showCreditFields && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3">
           <div>
             <label className="block text-[11px] font-semibold text-gray-700 mb-1">
               Sumă cash
@@ -698,7 +734,7 @@ export const SituatieActeFormFields: React.FC<{
   disabled?: boolean;
 }> = ({ values, onChange, disabled = false }) => (
   <div className="space-y-3">
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+    <div className="grid grid-cols-1 gap-3">
       <div>
         <label className="block text-[11px] font-semibold text-gray-700 mb-1">
           Act de proprietate
@@ -737,7 +773,7 @@ export const SituatieActeFormFields: React.FC<{
       </div>
     </div>
 
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+    <div className="grid grid-cols-1 gap-3">
       <div>
         <label className="block text-[11px] font-semibold text-gray-700 mb-1">
           Certificat energetic
@@ -912,7 +948,7 @@ export const SimilarPropertiesSection: React.FC<{
                   {item.coverImage ? (
                     isProtectedImg ? (
                       <ProtectedPublicImage
-                        src={getThumbnailImageUrl(item.coverImage, 480)}
+                        src={getThumbnailImageUrl(item.coverImage, 640)}
                         alt={item.title}
                         fit="cover"
                         onAuthExpired={onAuthExpired}
@@ -920,7 +956,7 @@ export const SimilarPropertiesSection: React.FC<{
                       />
                     ) : (
                       <img
-                        src={getThumbnailImageUrl(item.coverImage, 480)}
+                        src={getThumbnailImageUrl(item.coverImage, 640)}
                         alt={item.title}
                         loading="lazy"
                         decoding="async"

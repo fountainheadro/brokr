@@ -337,3 +337,38 @@ export function getPublicShareUrl(
   const resolvedSubdomain = agencySubdomain === "agency" ? "app" : agencySubdomain;
   return `https://${resolvedSubdomain}.${rootDomain}/share/${encodedCode}`;
 }
+
+export type InternalEntityRouteSection = "lead" | "cerere" | "property";
+
+/**
+ * Builds an internal CRM deep link (accessible only to authenticated agency staff,
+ * never via the unauthenticated `/share/` public route).
+ */
+export function getInternalEntityUrl(
+  target: string | ShareTargetInput | null | undefined,
+  section: InternalEntityRouteSection = "lead",
+  options?: ShareUrlOptions
+): string {
+  const targetId =
+    typeof target === "string"
+      ? target.trim()
+      : String(target?.id || target?.propertyId || "").trim();
+  const encodedId = targetId ? encodeURIComponent(targetId) : "";
+  const routePrefix =
+    section === "cerere"
+      ? "/cereri/"
+      : section === "property"
+        ? "/proprietati/"
+        : "/leads/";
+  const path = `${routePrefix}${encodedId}`;
+
+  if (typeof window !== "undefined" && window.location?.origin) {
+    return `${window.location.origin}${path}`;
+  }
+
+  const rootDomain = getMainCrmDomain(options?.rootDomain);
+  const agencySubdomain = getCurrentAgencySubdomain(options?.agencySubdomain, rootDomain);
+  const resolvedSubdomain = agencySubdomain === "agency" ? "app" : agencySubdomain;
+  return `https://${resolvedSubdomain}.${rootDomain}${path}`;
+}
+

@@ -8,12 +8,20 @@ import {
   Cpu,
   HardDrive,
   Layers,
+  Shield,
+  Globe,
+  Image,
+  FileCheck2,
+  Clock,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { CmpPlatformLayout } from "../../ui/platform/cmp_platform-layout";
 import { OrgDrawerBase } from "../../ui/organisms/common/org_drawer-base";
 import { MolSubmenuTabs, type SubmenuTabItem } from "../../ui/molecules/common/mol_submenu-tabs";
-import { SubscriptionPlanRecord } from "../../core/subscription/typ_subscription";
+import {
+  SubscriptionPlanRecord,
+  resolveWorkloadLimits,
+} from "../../core/subscription/typ_subscription";
 import { useAuth } from "../../core/auth/ctx_auth";
 import { apiFetchJson } from "../../lib/apiAuth";
 
@@ -158,6 +166,12 @@ export const PgPlatformPlans: React.FC = () => {
                     monthlyAiTokens: 500000,
                     monthlyAiRequests: 500,
                     storageMb: 10240,
+                    maxConcurrentJobs: 3,
+                    maxConcurrentScrapes: 1,
+                    monthlyScrapes: 500,
+                    monthlyImageJobs: 1500,
+                    monthlyPdfJobs: 400,
+                    jobTimeoutSec: 60,
                   },
                   features: ["5 Brokeri", "250 Proprietăți", "500k Tokeni AI"],
                   displayOrder: plans.length + 1,
@@ -285,6 +299,55 @@ export const PgPlatformPlans: React.FC = () => {
                         {plan.includedModules.length} module
                       </span>
                     </div>
+
+                    {/* Per-Agency Worker Isolation & Heavy Job Limits */}
+                    {(() => {
+                      const wl = resolveWorkloadLimits(plan.quotas, plan.id);
+                      return (
+                        <div className="mt-3 pt-2.5 border-t border-gray-100 space-y-1.5">
+                          <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-[#8A6736]">
+                            <Shield size={11} className="text-[#BE9662]" />
+                            <span>Izolare Workeri per Agenție</span>
+                          </div>
+                          <div className="flex items-center justify-between text-gray-600">
+                            <span className="flex items-center gap-1.5 text-[11px]">
+                              <Clock size={12} className="text-[#BE9662]" />
+                              Concurență / Timeout
+                            </span>
+                            <span className="font-semibold tabular-nums text-[11px] text-[#051D35]">
+                              {wl.maxConcurrentJobs} job · {wl.maxConcurrentScrapes} scrape · {wl.jobTimeoutSec}s
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between text-gray-600">
+                            <span className="flex items-center gap-1.5 text-[11px]">
+                              <Globe size={12} className="text-[#BE9662]" />
+                              Scraping / lună
+                            </span>
+                            <span className="font-semibold tabular-nums text-[11px] text-[#051D35]">
+                              {wl.monthlyScrapes === -1 ? "Nelimitat" : wl.monthlyScrapes.toLocaleString()}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between text-gray-600">
+                            <span className="flex items-center gap-1.5 text-[11px]">
+                              <Image size={12} className="text-[#BE9662]" />
+                              Procesare imagini / lună
+                            </span>
+                            <span className="font-semibold tabular-nums text-[11px] text-[#051D35]">
+                              {wl.monthlyImageJobs === -1 ? "Nelimitat" : wl.monthlyImageJobs.toLocaleString()}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between text-gray-600">
+                            <span className="flex items-center gap-1.5 text-[11px]">
+                              <FileCheck2 size={12} className="text-[#BE9662]" />
+                              Generare PDF / lună
+                            </span>
+                            <span className="font-semibold tabular-nums text-[11px] text-[#051D35]">
+                              {wl.monthlyPdfJobs === -1 ? "Nelimitat" : wl.monthlyPdfJobs.toLocaleString()}
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })()}
                   </div>
                 </div>
 
@@ -293,7 +356,14 @@ export const PgPlatformPlans: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => {
-                      setEditingPlan({ ...plan });
+                      const wl = resolveWorkloadLimits(plan.quotas, plan.id);
+                      setEditingPlan({
+                        ...plan,
+                        quotas: {
+                          ...plan.quotas,
+                          ...wl,
+                        },
+                      });
                       setIsModalOpen(true);
                     }}
                     className="inline-flex items-center gap-1.5 font-semibold text-[#051D35] hover:text-[#BE9662] transition-colors cursor-pointer"
@@ -381,7 +451,7 @@ export const PgPlatformPlans: React.FC = () => {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-3">
                 <div>
                   <label className="block font-semibold text-[#051D35] mb-1.5">Preț Lunar (RON)</label>
                   <input
@@ -406,7 +476,7 @@ export const PgPlatformPlans: React.FC = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 gap-3">
                 <div>
                   <label className="block font-semibold text-[#051D35] mb-1.5">Max Brokeri (-1)</label>
                   <input
@@ -448,6 +518,118 @@ export const PgPlatformPlans: React.FC = () => {
                     }
                     className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal tabular-nums focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors"
                   />
+                </div>
+              </div>
+
+              {/* Per-Agency Worker Isolation & Heavy Jobs Limits */}
+              <div className="pt-3 border-t border-gray-200 space-y-3">
+                <div className="flex items-center gap-1.5">
+                  <Shield size={13} className="text-[#BE9662]" />
+                  <h4 className="font-title text-xs font-semibold text-[#051D35]">
+                    Izolare & Limite Workeri per Agenție
+                  </h4>
+                </div>
+                <p className="text-[11px] text-gray-500 -mt-1">
+                  Limitează concurența și consumul lunar de job-uri grele (Puppeteer, Sharp/Jimp, PDF) astfel încât o agenție să nu poată afecta alte agenții. Folosește -1 pentru cotă lunară nelimitată.
+                </p>
+
+                <div className="grid grid-cols-1 gap-3">
+                  <div>
+                    <label className="block font-semibold text-[#051D35] mb-1.5">Job-uri simultane</label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={32}
+                      value={editingPlan.quotas?.maxConcurrentJobs ?? 2}
+                      onChange={(e) =>
+                        setEditingPlan({
+                          ...editingPlan,
+                          quotas: { ...editingPlan.quotas!, maxConcurrentJobs: Math.max(1, Number(e.target.value)) },
+                        })
+                      }
+                      className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal tabular-nums focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-[#051D35] mb-1.5">Scraping simultan</label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={12}
+                      value={editingPlan.quotas?.maxConcurrentScrapes ?? 1}
+                      onChange={(e) =>
+                        setEditingPlan({
+                          ...editingPlan,
+                          quotas: { ...editingPlan.quotas!, maxConcurrentScrapes: Math.max(1, Number(e.target.value)) },
+                        })
+                      }
+                      className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal tabular-nums focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-[#051D35] mb-1.5">Timeout / job (sec)</label>
+                    <input
+                      type="number"
+                      min={10}
+                      max={300}
+                      value={editingPlan.quotas?.jobTimeoutSec ?? 45}
+                      onChange={(e) =>
+                        setEditingPlan({
+                          ...editingPlan,
+                          quotas: { ...editingPlan.quotas!, jobTimeoutSec: Math.max(10, Number(e.target.value)) },
+                        })
+                      }
+                      className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal tabular-nums focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3">
+                  <div>
+                    <label className="block font-semibold text-[#051D35] mb-1.5">Scraping / lună (-1)</label>
+                    <input
+                      type="number"
+                      min={-1}
+                      value={editingPlan.quotas?.monthlyScrapes ?? 200}
+                      onChange={(e) =>
+                        setEditingPlan({
+                          ...editingPlan,
+                          quotas: { ...editingPlan.quotas!, monthlyScrapes: Number(e.target.value) },
+                        })
+                      }
+                      className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal tabular-nums focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-[#051D35] mb-1.5">Imagini / lună (-1)</label>
+                    <input
+                      type="number"
+                      min={-1}
+                      value={editingPlan.quotas?.monthlyImageJobs ?? 600}
+                      onChange={(e) =>
+                        setEditingPlan({
+                          ...editingPlan,
+                          quotas: { ...editingPlan.quotas!, monthlyImageJobs: Number(e.target.value) },
+                        })
+                      }
+                      className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal tabular-nums focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-[#051D35] mb-1.5">PDF / lună (-1)</label>
+                    <input
+                      type="number"
+                      min={-1}
+                      value={editingPlan.quotas?.monthlyPdfJobs ?? 150}
+                      onChange={(e) =>
+                        setEditingPlan({
+                          ...editingPlan,
+                          quotas: { ...editingPlan.quotas!, monthlyPdfJobs: Number(e.target.value) },
+                        })
+                      }
+                      className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal tabular-nums focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors"
+                    />
+                  </div>
                 </div>
               </div>
             </form>

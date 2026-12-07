@@ -11,6 +11,7 @@ import { Lead } from "../services/leadsService";
 import { LeadCard } from "./LeadCard";
 import { InlineDetailField } from "./InlineDetailField";
 import { MolDetailHeaderBar } from "../ui/molecules/common/mol_detail-header-bar";
+import { resolveContactDisplayCode } from "../utils/entityIdFormat";
 import toast from "react-hot-toast";
 
 const CONTACT_TYPE_OPTIONS: { value: ContactType; label: string }[] = [
@@ -165,7 +166,7 @@ export const ContactDetailView: React.FC<ContactDetailViewProps> = ({
         onBack={onBack}
         backTitle="Înapoi la listă"
         title={`${contact.firstName} ${contact.lastName}`}
-        entityId={contact.contactId}
+        entityId={resolveContactDisplayCode(contact.contactId) || contact.contactId}
       />
 
       {/* Scrollable Content */}

@@ -6,6 +6,13 @@
  * - Provides bidirectional canonical English <-> Romanian status mapping for leads, properties, requests, and staff.
  */
 
+import {
+  normalizeContactCode,
+  normalizeGeneratedDocumentCode,
+  normalizeSequentialEntityCode,
+  normalizeStaffCode,
+} from "../../utils/entityIdFormat";
+
 export type CanonicalLeadStatus =
   | "new_lead"
   | "lead_new"
@@ -216,10 +223,12 @@ export function normalizeCrmDocument<T extends Record<string, any>>(
   }
 
   if (collectionName === "staff" || collectionName === "personal") {
-    const resolvedStaffId = out.staffId || out.personalId;
+    const rawStaffId = out.staffId || out.personalId;
+    const normalizedStaffId = normalizeStaffCode(out.staffId) || normalizeStaffCode(out.personalId);
+    const resolvedStaffId = normalizedStaffId || rawStaffId;
     if (resolvedStaffId) {
       out.staffId = resolvedStaffId;
-      if (!out.personalId) out.personalId = resolvedStaffId;
+      out.personalId = resolvedStaffId;
     }
     if (out.status !== undefined) {
       out.canonicalStatus = toCanonicalStaffStatus(out.status);
@@ -227,11 +236,114 @@ export function normalizeCrmDocument<T extends Record<string, any>>(
     }
   }
 
-  if (collectionName === "leads" && typeof out.status === "string" && out.status.trim()) {
-    const canonical = toCanonicalLeadStatus(out.status);
-    if (canonical) {
-      out.canonicalStatus = canonical;
-      out.status = toDisplayLeadStatus(out.status) || out.status;
+  if (collectionName === "contacts" && out.contactId) {
+    const normalizedContactId = normalizeContactCode(out.contactId);
+    if (normalizedContactId) {
+      out.contactId = normalizedContactId;
+    }
+  }
+
+  if (collectionName === "generated_contracts") {
+    if (out.contractCode) {
+      const normalizedContractCode =
+        normalizeGeneratedDocumentCode(out.contractCode) ||
+        normalizeSequentialEntityCode(out.contractCode);
+      if (normalizedContractCode) {
+        out.contractCode = normalizedContractCode;
+      }
+    }
+    if (out.templateCode) {
+      out.templateCode = normalizeSequentialEntityCode(out.templateCode);
+    }
+    if (out.agentDisplayId) {
+      const normAgent = normalizeStaffCode(out.agentDisplayId);
+      if (normAgent) out.agentDisplayId = normAgent;
+    }
+    if (Array.isArray(out.signers)) {
+      out.signers = out.signers.map((signer: any) => {
+        if (!signer || typeof signer !== "object") return signer;
+        const nextSigner = { ...signer };
+        if (nextSigner.contactDisplayId) {
+          const normContact = normalizeContactCode(nextSigner.contactDisplayId);
+          if (normContact) nextSigner.contactDisplayId = normContact;
+        }
+        if (nextSigner.agentDisplayId) {
+          const normAgent = normalizeStaffCode(nextSigner.agentDisplayId);
+          if (normAgent) nextSigner.agentDisplayId = normAgent;
+        }
+        return nextSigner;
+      });
+    }
+  }
+
+  if (collectionName === "contract_templates" && out.templateCode) {
+    out.templateCode = normalizeSequentialEntityCode(out.templateCode);
+  }
+
+  if (collectionName === "documents" && out.documentId) {
+    out.documentId = normalizeSequentialEntityCode(out.documentId);
+  }
+
+  if (
+    collectionName === "activities" ||
+    collectionName === "tours" ||
+    collectionName === "viewings"
+  ) {
+    if (out.activityId) {
+      out.activityId = normalizeSequentialEntityCode(out.activityId);
+    }
+    if (out.tourId) {
+      out.tourId = normalizeSequentialEntityCode(out.tourId);
+    }
+    if (out.propertyId) {
+      out.propertyId = normalizeSequentialEntityCode(out.propertyId);
+    }
+    if (out.staffId) {
+      const normStaff = normalizeStaffCode(out.staffId);
+      if (normStaff) out.staffId = normStaff;
+    }
+    if (out.clientId) {
+      const normClient = normalizeContactCode(out.clientId);
+      if (normClient) out.clientId = normClient;
+    }
+  }
+
+  if (collectionName === "leads" || collectionName === "leads_summary") {
+    if (out.propertyId) {
+      out.propertyId = normalizeSequentialEntityCode(out.propertyId);
+    }
+    if (out.sourcePropertyId) {
+      out.sourcePropertyId = normalizeSequentialEntityCode(out.sourcePropertyId);
+    }
+    if (out.agentCode) {
+      const normAgent = normalizeStaffCode(out.agentCode);
+      if (normAgent) out.agentCode = normAgent;
+    }
+    if (out.contactCode) {
+      const normContact = normalizeContactCode(out.contactCode);
+      if (normContact) out.contactCode = normContact;
+    }
+    if (out.criteriiFormular && typeof out.criteriiFormular === "object") {
+      const cf = { ...out.criteriiFormular };
+      if (cf.agentCode) {
+        const normAgent = normalizeStaffCode(cf.agentCode);
+        if (normAgent) cf.agentCode = normAgent;
+      }
+      if (Array.isArray(cf.selectedContacts)) {
+        cf.selectedContacts = cf.selectedContacts.map((item: any) => {
+          if (!item || typeof item !== "object" || !item.code) return item;
+          const normCode = normalizeContactCode(item.code);
+          return normCode ? { ...item, code: normCode } : item;
+        });
+      }
+      out.criteriiFormular = cf;
+    }
+    if (typeof out.status === "string" && out.status.trim()) {
+      const canonical = toCanonicalLeadStatus(out.status);
+      if (canonical) {
+        out.canonicalStatus = canonical;
+        out.status = toDisplayLeadStatus(out.status) || out.status;
+      }
     }
   }
 

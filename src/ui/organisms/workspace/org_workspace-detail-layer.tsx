@@ -1,0 +1,377 @@
+import React, { Suspense, useMemo, useRef, useCallback } from "react";
+import { motion, AnimatePresence } from "motion/react";
+import { Building2, Check, Share2, X } from "lucide-react";
+import { toast } from "react-hot-toast";
+import { lazyWithRetry } from "../../../utils/lazyWithRetry";
+import {
+  type Lead,
+  type LeadStatus,
+  LEAD_PIPELINE_STATUSES,
+  PROPRIETATI_STATUSES,
+  getLeadRole,
+  getRecordTransactionSection,
+  isPropertyRecord,
+  isClientLeadRecord,
+  isCerereRecord,
+  getPropertyStage,
+  getLeadPipelineStatus,
+} from "../../../services/leadsService";
+import type { Contact } from "../../../services/contactsService";
+import type { StaffMember } from "../../../services/staffService";
+import { pageSlideTransition } from "../../../utils/homeWorkspaceUtils";
+import type { BasicDetailsDraft } from "../../../utils/homeLeadPatchUtils";
+import { MolDetailHeaderBar } from "../../molecules/common/mol_detail-header-bar";
+import { MolPageSubmenuBar } from "../../molecules/common/mol_page-submenu-bar";
+import { MolStatusRadioGroup } from "../../molecules/common/mol_status-radio-group";
+import { MolLeadRoleBadge, MolProvenanceBadge } from "../../molecules/common/mol_provenance-badge";
+const OrgPropertyEditForm = lazyWithRetry(() =>
+  import("./org_property-edit-form").then((m) => ({ default: m.OrgPropertyEditForm }))
+);
+const PropertyDetailView = lazyWithRetry(() =>
+  import("../../../components/PropertyDetailView").then((m) => ({ default: m.PropertyDetailView }))
+);
+const LeadDetailPage = lazyWithRetry(() =>
+  import("../../../components/LeadDetailPage").then((m) => ({ default: m.LeadDetailPage }))
+);
+const ContactDetailView = lazyWithRetry(() =>
+  import("../../../components/ContactDetailView").then((m) => ({ default: m.ContactDetailView }))
+);
+
+export interface OrgWorkspaceDetailLayerProps {
+  selectedLead: Lead | null;
+  selectedContact: Contact | null;
+  isEditingDetails: boolean;
+  setIsEditingDetails: React.Dispatch<React.SetStateAction<boolean>>;
+  hasAnyModalOpen: boolean;
+  leads: Lead[];
+  contacts: Contact[];
+  personal: StaffMember[];
+  copiedShareId: string | null;
+  onCloseLeadDetails: () => void;
+  onCopyShareLink: (lead: Lead) => Promise<void>;
+  onSaveDetails: (draft: BasicDetailsDraft) => Promise<{ saved: boolean; finalTitle?: string }>;
+  onUpdateField: (leadId: string, path: string, val: any) => Promise<void>;
+  onUpdateStatus: (leadId: string, newStatus: LeadStatus) => Promise<void>;
+  onOptimisticLeadPatch: (leadId: string, updatedData: Partial<Lead>) => void;
+  onDeleteRecordById: (leadId: string) => Promise<void>;
+  onSelectLead: (lead: Lead) => void;
+  onSelectContact: (contact: Contact | null) => void;
+  onOpenAddContactModal: () => void;
+  onOpenAddActivityModal: () => void;
+}
+
+/**
+ * Renders Layer 2 (Lead / Cerere / Property detail & edit form) and Layer 3 (Contact detail).
+ * Memoized to isolate detail views and keep filtered contact/property slices stable.
+ */
+export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = React.memo(
+  ({
+    selectedLead,
+    selectedContact,
+    isEditingDetails,
+    setIsEditingDetails,
+    hasAnyModalOpen,
+    leads,
+    contacts,
+    personal,
+    copiedShareId,
+    onCloseLeadDetails,
+    onCopyShareLink,
+    onSaveDetails,
+    onUpdateField,
+    onUpdateStatus,
+    onOptimisticLeadPatch,
+    onDeleteRecordById,
+    onSelectLead,
+    onSelectContact,
+    onOpenAddContactModal,
+    onOpenAddActivityModal,
+  }) => {
+    const editFormSaveRef = useRef<(() => Promise<void>) | null>(null);
+
+    const selectedLeadContacts = useMemo(() => {
+      if (!selectedLead) return [];
+      return contacts.filter(
+        (c) => c.propertyId === selectedLead.propertyId || c.propertyId === selectedLead.id
+      );
+    }, [contacts, selectedLead]);
+
+    const allPropertyRecords = useMemo(() => leads.filter(isPropertyRecord), [leads]);
+
+    const handleBackFromHeader = useCallback(() => {
+      if (isEditingDetails) {
+        setIsEditingDetails(false);
+      } else {
+        onCloseLeadDetails();
+      }
+    }, [isEditingDetails, setIsEditingDetails, onCloseLeadDetails]);
+
+    const handleCancelEdit = useCallback(() => {
+      setIsEditingDetails(false);
+    }, [setIsEditingDetails]);
+
+    const handleOpenEditForm = useCallback(() => {
+      setIsEditingDetails(true);
+    }, [setIsEditingDetails]);
+
+    const handleUpdateSelectedLead = useCallback(
+      (updatedData: Partial<Lead>) => {
+        if (selectedLead?.id) {
+          onOptimisticLeadPatch(selectedLead.id, updatedData);
+        }
+      },
+      [selectedLead?.id, onOptimisticLeadPatch]
+    );
+
+    const handleDeleteCurrentProperty = useCallback(async () => {
+      if (!selectedLead?.id) return;
+      if (selectedLead.status === "Sterse") {
+        document.getElementById("delete-section")?.scrollIntoView({ behavior: "smooth" });
+      } else {
+        await onUpdateStatus(selectedLead.id, "Sterse");
+        toast.success("Proprietate mutată în Șterse");
+      }
+    }, [selectedLead?.id, selectedLead?.status, onUpdateStatus]);
+
+    const handleContactSelectLead = useCallback(
+      (lead: Lead) => {
+        onSelectLead(lead);
+        onSelectContact(null);
+      },
+      [onSelectLead, onSelectContact]
+    );
+
+    const isClientLead = selectedLead ? isClientLeadRecord(selectedLead) : false;
+    const isCerere = selectedLead ? isCerereRecord(selectedLead) : false;
+    const isLeadOrCerere = isClientLead || isCerere;
+    const internalId = selectedLead
+      ? selectedLead.propertyId || (selectedLead.id ? selectedLead.id.slice(0, 5) : "")
+      : "";
+    const leadRole = selectedLead ? getLeadRole(selectedLead) : "";
+
+    return (
+      <>
+        {/* Layer 2: Lead / Cerere / Property Detail View */}
+        <AnimatePresence initial={false}>
+          {selectedLead && (
+            <motion.div
+              key="detail-view"
+              initial={{ x: "100%" }}
+              animate={{ x: selectedContact ? "-100%" : "0%" }}
+              exit={{ x: "100%" }}
+              transition={pageSlideTransition}
+              className={`absolute inset-0 w-full h-full bg-gray-50 overflow-hidden flex flex-col z-20 will-change-transform ${
+                selectedContact ? "pointer-events-none" : ""
+              }`}
+            >
+              <MolDetailHeaderBar
+                sticky={false}
+                zClass="z-30"
+                onBack={handleBackFromHeader}
+                backTitle={isEditingDetails ? "Înapoi la prezentare" : "Înapoi la listă"}
+                entityId={internalId}
+                centerSlot={
+                  <div className="flex items-center gap-3 min-w-0 flex-1 px-4">
+                    {(!isLeadOrCerere || isEditingDetails) && (
+                      <div className="w-8 h-8 rounded-lg bg-[#051D35]/5 border border-[#051D35]/15 text-[#051D35] flex items-center justify-center shrink-0">
+                        <Building2 size={16} />
+                      </div>
+                    )}
+
+                    <div className="flex-1 min-w-0 flex items-center gap-2">
+                      <h2 className="font-title text-[13px] font-semibold text-gray-900 truncate tracking-tight leading-tight">
+                        {isEditingDetails ? `Modificare: ${selectedLead.title}` : selectedLead.title}
+                      </h2>
+                      {isLeadOrCerere && !isEditingDetails && (
+                        <MolLeadRoleBadge
+                          transactionSection={getRecordTransactionSection(selectedLead)}
+                          leadRole={leadRole}
+                        />
+                      )}
+                      {!isLeadOrCerere && !isEditingDetails && !selectedLead.isSharedLead && (
+                        <MolProvenanceBadge
+                          isDetached={selectedLead.isDetached}
+                          origin={selectedLead.origin}
+                          sourceGlobalId={selectedLead.sourceGlobalId}
+                          sharedLeadId={selectedLead.sharedLeadId}
+                        />
+                      )}
+                      {isEditingDetails && (
+                        <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-50 text-[#BE9662] border border-[#BE9662]/30 shrink-0 leading-none">
+                          Mod editare
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                }
+                rightSlot={
+                  !isEditingDetails && selectedLead.id && !isLeadOrCerere ? (
+                    <div className="flex items-center px-3 h-full shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => void onCopyShareLink(selectedLead)}
+                        className="h-8 w-8 rounded-md border border-gray-200 bg-white hover:bg-gray-50 hover:border-gray-300 text-gray-600 hover:text-[#051D35] flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
+                        title="Copiază link public de prezentare (fără date proprietar)"
+                        aria-label="Distribuie"
+                      >
+                        {copiedShareId === selectedLead.id ? (
+                          <Check size={14} className="text-emerald-600" />
+                        ) : (
+                          <Share2 size={14} />
+                        )}
+                      </button>
+                    </div>
+                  ) : undefined
+                }
+                trailingSlot={
+                  isEditingDetails ? (
+                    <div className="flex items-stretch h-full shrink-0 border-l border-gray-200">
+                      <button
+                        type="button"
+                        onClick={handleCancelEdit}
+                        className="h-full px-4 flex items-center gap-2 bg-white hover:bg-gray-50 text-gray-600 hover:text-gray-900 text-xs font-semibold border-r border-gray-200 transition-colors cursor-pointer"
+                      >
+                        <X size={14} className="text-gray-400" />
+                        <span>Cancel</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void editFormSaveRef.current?.()}
+                        className="h-full px-4 bg-[#051D35] hover:bg-[#0a2b4a] text-white text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer"
+                        title="Salvează modificările și revino la prezentare"
+                      >
+                        <Check size={14} className="text-[#BE9662]" />
+                        <span>Salvează</span>
+                      </button>
+                    </div>
+                  ) : undefined
+                }
+              />
+
+              {isEditingDetails ? (
+                <Suspense fallback={null}>
+                  <OrgPropertyEditForm
+                    lead={selectedLead}
+                    hasAnyModalOpen={hasAnyModalOpen}
+                    saveActionRef={editFormSaveRef}
+                    onSaveDetails={onSaveDetails}
+                    onUpdateField={onUpdateField}
+                    onCancel={handleCancelEdit}
+                  />
+                </Suspense>
+              ) : isLeadOrCerere ? (
+                <>
+                  <MolPageSubmenuBar surface="transparent" className="select-none">
+                    <MolStatusRadioGroup
+                      ariaLabel={isCerere ? "Status cerere" : "Status lead"}
+                      value={getLeadPipelineStatus(selectedLead)}
+                      options={LEAD_PIPELINE_STATUSES.map((st) => ({
+                        value: st.id,
+                        label: st.label,
+                        title: isCerere
+                          ? `Setează statusul cererii la ${st.label}`
+                          : `Setează statusul lead-ului la ${st.label}`,
+                      }))}
+                      onChange={(nextStatus, option) => {
+                        if (selectedLead.id) {
+                          const isConvertingLead =
+                            isClientLead &&
+                            leadRole !== "Proprietar" &&
+                            nextStatus === "Convertit" &&
+                            getLeadPipelineStatus(selectedLead) !== "Convertit";
+                          void onUpdateStatus(selectedLead.id, nextStatus);
+                          if (!isConvertingLead) {
+                            toast.success(
+                              isCerere
+                                ? `Statusul cererii a fost actualizat în ${option.label}`
+                                : `Statusul lead-ului a fost actualizat în ${option.label}`
+                            );
+                          }
+                        }
+                      }}
+                    />
+                  </MolPageSubmenuBar>
+                  <Suspense fallback={null}>
+                    <LeadDetailPage
+                      lead={selectedLead}
+                      contacts={selectedLeadContacts}
+                      allContacts={contacts}
+                      staffMembers={personal}
+                      allProperties={allPropertyRecords}
+                      onBack={onCloseLeadDetails}
+                      onUpdateLead={handleUpdateSelectedLead}
+                      onContactClick={onSelectContact}
+                      onSelectProperty={onSelectLead}
+                      onAddContactClick={onOpenAddContactModal}
+                      onDeleteLead={onDeleteRecordById}
+                    />
+                  </Suspense>
+                </>
+              ) : (
+                <Suspense fallback={null}>
+                  <PropertyDetailView
+                    lead={selectedLead}
+                    isPublicShared={false}
+                    contacts={selectedLeadContacts}
+                    allContacts={contacts}
+                    staffMembers={personal}
+                    allProperties={allPropertyRecords}
+                    submenuLeftContent={
+                      <MolStatusRadioGroup
+                        ariaLabel="Status proprietate"
+                        className="flex items-center gap-5 shrink-0"
+                        value={getPropertyStage(selectedLead)}
+                        options={PROPRIETATI_STATUSES.map((stage) => ({
+                          value: stage,
+                          label: stage,
+                          title: `Setează statusul proprietății la ${stage}`,
+                        }))}
+                        onChange={(nextStage) => {
+                          if (selectedLead.id) {
+                            void onUpdateStatus(selectedLead.id, nextStage);
+                            toast.success(`Etapa proprietății a fost actualizată în ${nextStage}`);
+                          }
+                        }}
+                      />
+                    }
+                    onUpdateLead={handleUpdateSelectedLead}
+                    onOpenEditForm={handleOpenEditForm}
+                    onDelete={handleDeleteCurrentProperty}
+                    onAddActivity={onOpenAddActivityModal}
+                  />
+                </Suspense>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Layer 3: Contact Detail View */}
+        <AnimatePresence initial={false}>
+          {selectedContact && (
+            <motion.div
+              key="contact-detail"
+              initial={{ x: "100%" }}
+              animate={{ x: "0%" }}
+              exit={{ x: "100%" }}
+              transition={pageSlideTransition}
+              className="absolute inset-0 w-full h-full bg-gray-50 overflow-hidden flex flex-col z-30 will-change-transform"
+            >
+              <Suspense fallback={null}>
+                <ContactDetailView
+                  contact={selectedContact}
+                  leads={leads}
+                  contacts={contacts}
+                  onBack={() => onSelectContact(null)}
+                  onContactUpdated={(updated) => onSelectContact(updated)}
+                  onSelectLead={handleContactSelectLead}
+                />
+              </Suspense>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </>
+    );
+  }
+);
+
+OrgWorkspaceDetailLayer.displayName = "OrgWorkspaceDetailLayer";

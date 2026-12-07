@@ -29,11 +29,27 @@ export interface WorkerJobRunRow {
   errorMessage?: string | null;
 }
 
+export interface WorkloadPoolSnapshotRow {
+  pool: "scrape" | "media" | "ai" | "pdf";
+  label: string;
+  maxGlobal: number;
+  active: number;
+  peakActive: number;
+  queued: number;
+  completed: number;
+  failed: number;
+  timedOut: number;
+  rejected: number;
+  p95DurationMs: number;
+  openCircuitsCount: number;
+}
+
 export interface OrgWorkerHealthMatrixProps {
   outboxStats: Record<string, number>;
   activeLeasesCount: number;
   deadLetterEvents: DeadLetterEventRow[];
   recentRuns: WorkerJobRunRow[];
+  workloadPools?: WorkloadPoolSnapshotRow[];
   provenanceLabel: string;
   replayingEventId: string | null;
   replayNotice: { type: "success" | "error"; message: string } | null;
@@ -57,6 +73,7 @@ export const OrgWorkerHealthMatrix: React.FC<OrgWorkerHealthMatrixProps> = ({
   activeLeasesCount,
   deadLetterEvents,
   recentRuns,
+  workloadPools = [],
   provenanceLabel,
   replayingEventId,
   replayNotice,
@@ -113,6 +130,62 @@ export const OrgWorkerHealthMatrix: React.FC<OrgWorkerHealthMatrixProps> = ({
           <div className="text-base font-semibold tabular-nums text-[#051D35] mt-0.5">{activeLeasesCount}</div>
         </div>
       </div>
+
+      {/* Isolated Per-Agency Heavy Workload Pools (Scrape · Media · AI · PDF) */}
+      {workloadPools.length > 0 && (
+        <div className="border-b border-gray-200">
+          <div className="px-5 py-2.5 bg-gray-50/60 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2">
+            <span className="font-title text-[12px] font-semibold text-[#051D35]">
+              Pool-uri Workeri Izolate per Agenție (Scrape · Media · AI · PDF)
+            </span>
+            <span className="text-[11px] text-gray-500">
+              Fair-share round-robin per tenant + circuit breaker izolat
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-gray-200 bg-white">
+            {workloadPools.map((p) => {
+              const totalErr = p.failed + p.timedOut;
+              return (
+                <div key={p.pool} className="px-4 py-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-[#051D35] truncate" title={p.label}>
+                      {p.label}
+                    </span>
+                    {p.openCircuitsCount > 0 ? (
+                      <span className="shrink-0 inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-semibold bg-rose-50 text-rose-700 border-rose-200">
+                        {p.openCircuitsCount} izolat{p.openCircuitsCount === 1 ? "ă" : "e"}
+                      </span>
+                    ) : (
+                      <span className="shrink-0 inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-medium bg-emerald-50 text-emerald-700 border-emerald-200">
+                        Activ
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-2 flex items-baseline justify-between gap-2">
+                    <div className="text-base font-semibold tabular-nums text-[#051D35]">
+                      {p.active}
+                      <span className="text-xs font-normal text-gray-400"> / {p.maxGlobal}</span>
+                    </div>
+                    <div className="text-[11px] tabular-nums text-gray-500">
+                      Coadă:{" "}
+                      <span className={p.queued > 0 ? "text-amber-700 font-semibold" : "text-gray-700"}>
+                        {p.queued}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="mt-1.5 flex items-center justify-between text-[11px] tabular-nums text-gray-500">
+                    <span>OK: {p.completed}</span>
+                    <span className={totalErr > 0 ? "text-rose-700 font-medium" : ""}>
+                      Err/TO: {totalErr}
+                    </span>
+                    <span>p95: {p.p95DurationMs > 0 ? `${p.p95DurationMs}ms` : "—"}</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {replayNotice && (
         <div

@@ -1,13 +1,16 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { X, RotateCcw, SlidersHorizontal, Timer, Clock } from "lucide-react";
 import {
   OlxLeadFilters,
+  DEFAULT_OLX_LEAD_FILTERS,
   PropertyFilterPageContext,
+  LeadListSortOption,
   countActiveOlxFilters,
 } from "../utils/olxFilterUtils";
 import { OlxLeadFilterForm } from "./OlxLeadFilterPanel";
 import type { Lead } from "../services/leadsService";
+import type { StaffMember } from "../services/staffService";
 
 export type OlxLeadDrawerMode = "filter" | "autoScan";
 
@@ -61,6 +64,24 @@ interface OlxLeadDrawerProps {
   lastScanAt?: number | null;
   searchableItems?: Lead[];
   onSelectSearchItem?: (item: Lead) => void;
+  staffMembers?: StaffMember[];
+  extraAgentNames?: string[];
+  sortOption?: LeadListSortOption;
+  onSortChange?: (next: LeadListSortOption) => void;
+}
+
+function cloneOlxFilters(f: OlxLeadFilters): OlxLeadFilters {
+  return {
+    ...DEFAULT_OLX_LEAD_FILTERS,
+    ...f,
+    categories: [...(f.categories || [])],
+    rooms: [...(f.rooms || [])],
+    compartimentare: [...(f.compartimentare || [])],
+    constructie: [...(f.constructie || [])],
+    floors: [...(f.floors || [])],
+    zones: [...(f.zones || [])],
+    agents: [...(f.agents || [])],
+  };
 }
 
 export const OlxLeadDrawer: React.FC<OlxLeadDrawerProps> = ({
@@ -82,8 +103,24 @@ export const OlxLeadDrawer: React.FC<OlxLeadDrawerProps> = ({
   lastScanAt = null,
   searchableItems,
   onSelectSearchItem,
+  staffMembers = [],
+  extraAgentNames = [],
+  sortOption = "newest",
+  onSortChange,
 }) => {
-  const activeCount = countActiveOlxFilters(filters);
+  const [draftFilters, setDraftFilters] = useState<OlxLeadFilters>(() =>
+    cloneOlxFilters(filters)
+  );
+  const [draftSortOption, setDraftSortOption] = useState<LeadListSortOption>(sortOption);
+
+  useEffect(() => {
+    if (isOpen) {
+      setDraftFilters(cloneOlxFilters(filters));
+      setDraftSortOption(sortOption);
+    }
+  }, [isOpen, filters, sortOption]);
+
+  const activeCount = countActiveOlxFilters(draftFilters);
   const isAutoScan = mode === "autoScan";
   const resolvedContext: PropertyFilterPageContext =
     pageContext || (isAutoScan ? "autoScan" : "Lead-uri");
@@ -148,11 +185,28 @@ export const OlxLeadDrawer: React.FC<OlxLeadDrawerProps> = ({
 
   const hasAnythingToReset =
     activeCount > 0 ||
+    Boolean(onSortChange && draftSortOption && draftSortOption !== "newest") ||
     (isAutoScan &&
       (scanIntervalMinutes > 0 ||
         scanLimit !== 3 ||
         minAgeStep.hours !== DEFAULT_OLX_MIN_AD_AGE_HOURS ||
         maxAgeStep.hours !== DEFAULT_OLX_MAX_AD_AGE_HOURS));
+
+  const handleResetDraft = () => {
+    setDraftFilters(cloneOlxFilters(DEFAULT_OLX_LEAD_FILTERS));
+    setDraftSortOption("newest");
+    if (isAutoScan) {
+      onReset();
+    }
+  };
+
+  const handleApplyFilters = () => {
+    onChange(cloneOlxFilters(draftFilters));
+    if (onSortChange) {
+      onSortChange(draftSortOption);
+    }
+    onClose();
+  };
 
   return (
     <AnimatePresence>
@@ -173,7 +227,7 @@ export const OlxLeadDrawer: React.FC<OlxLeadDrawerProps> = ({
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
             transition={{ type: "tween", ease: "easeInOut", duration: 0.25 }}
-            className="fixed inset-y-0 right-0 w-[calc(100vw-48px)] md:w-full md:max-w-[420px] bg-white shadow-2xl z-[301] flex flex-col border-l border-gray-200"
+            className="fixed inset-y-0 right-0 w-[30%] min-w-[320px] max-w-[30%] bg-white shadow-2xl z-[301] flex flex-col border-l border-gray-200"
           >
             {/* Header */}
             <div className="h-12 px-5 border-b border-gray-100 flex items-center justify-between shrink-0 bg-white">
@@ -193,7 +247,7 @@ export const OlxLeadDrawer: React.FC<OlxLeadDrawerProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="p-2 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
+                className="p-2 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-md transition-colors cursor-pointer shrink-0"
                 title="Închide meniul"
               >
                 <X size={16} />
@@ -335,11 +389,16 @@ export const OlxLeadDrawer: React.FC<OlxLeadDrawerProps> = ({
               )}
 
               <OlxLeadFilterForm
-                filters={filters}
-                onChange={onChange}
+                filters={draftFilters}
+                onChange={setDraftFilters}
                 pageContext={resolvedContext}
                 searchableItems={searchableItems}
                 onSelectSearchItem={onSelectSearchItem}
+                staffMembers={staffMembers}
+                extraAgentNames={extraAgentNames}
+                sortOption={draftSortOption}
+                onSortChange={onSortChange ? setDraftSortOption : undefined}
+                singleColumn
               />
             </div>
 
@@ -348,7 +407,7 @@ export const OlxLeadDrawer: React.FC<OlxLeadDrawerProps> = ({
               {hasAnythingToReset ? (
                 <button
                   type="button"
-                  onClick={onReset}
+                  onClick={handleResetDraft}
                   className="h-8 px-3 flex items-center gap-1.5 text-[12px] font-normal text-gray-600 hover:text-[#051D35] bg-white border border-gray-200 hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
                 >
                   <RotateCcw size={12} />
@@ -362,10 +421,10 @@ export const OlxLeadDrawer: React.FC<OlxLeadDrawerProps> = ({
 
               <button
                 type="button"
-                onClick={onClose}
-                className="h-8 px-4 text-[12px] font-semibold bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md transition-colors cursor-pointer"
+                onClick={handleApplyFilters}
+                className="h-8 px-4 text-[12px] font-semibold bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md transition-colors cursor-pointer shadow-xs"
               >
-                Închide
+                Aplică filtrare
               </button>
             </div>
           </motion.div>

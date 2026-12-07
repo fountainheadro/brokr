@@ -14,8 +14,208 @@ import {
 } from "../cache/svc_share-cache-invalidator";
 import { isFullAgencyAdminRole } from "../../src/core/tenancy/svc_rbac";
 import { PlatformAdminService } from "../../src/core/platform/svc_platform-admin";
+import { TenantMembershipService } from "../../src/core/tenancy/svc_tenant-membership";
+import { matchesLeadSearchQuery } from "../../src/core/crm/svc_lead-projection";
+import {
+  resolveRecordEntityKindLabel,
+  resolveRecordNotificationCategory,
+} from "../../src/core/notifications/cfg_notifications";
 
 export const crmRouter = Router();
+
+interface ExtractedAgentRef {
+  uid: string;
+  staffId: string;
+  email: string;
+  name: string;
+}
+
+function normalizeAgentToken(val: unknown): string {
+  return String(val || "")
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+}
+
+function extractAgentRef(record: Record<string, any> | null | undefined): ExtractedAgentRef {
+  if (!record || typeof record !== "object") {
+    return { uid: "", staffId: "", email: "", name: "" };
+  }
+  const cf = (record.criteriiFormular || record.extractedData?.crmData?.criteriiFormular || {}) as Record<string, any>;
+  const uid = String(record.agentUid || cf.agentUid || "").trim();
+  const staffId = String(record.agentId || cf.agentId || "").trim();
+  const email = String(record.agentEmail || cf.agentEmail || "").trim().toLowerCase();
+  const rawName = String(record.agent || cf.agentName || "").trim();
+  const name =
+    rawName && !["nespecificat", "neasignat", "fără agent", "fara agent", "-"].includes(normalizeAgentToken(rawName))
+      ? rawName
+      : "";
+  return { uid, staffId, email, name };
+}
+
+function hasAnyAgentRef(ref: ExtractedAgentRef): boolean {
+  return Boolean(ref.uid || ref.staffId || ref.email || ref.name);
+}
+
+function buildAgentRefSignature(ref: ExtractedAgentRef): string {
+  return [
+    ref.uid.trim(),
+    normalizeAgentToken(ref.staffId),
+    ref.email.trim().toLowerCase(),
+    normalizeAgentToken(ref.name),
+  ].join("|");
+}
+
+function patchTouchesAgentFields(patch: Record<string, any> | null | undefined): boolean {
+  if (!patch || typeof patch !== "object") return false;
+  if (
+    "agent" in patch ||
+    "agentId" in patch ||
+    "agentUid" in patch ||
+    "agentEmail" in patch
+  ) {
+    return true;
+  }
+  const cf = patch.criteriiFormular;
+  if (cf && typeof cf === "object" && ("agentId" in cf || "agentName" in cf || "agentEmail" in cf || "agentUid" in cf)) {
+    return true;
+  }
+  return Object.keys(patch).some(
+    (k) =>
+      k.startsWith("criteriiFormular.agent") ||
+      k.endsWith(".agent") ||
+      k.endsWith(".agentId") ||
+      k.endsWith(".agentName") ||
+      k.endsWith(".agentEmail")
+  );
+}
+
+async function resolveAssignedAgentUid(
+  tenantId: string,
+  ref: ExtractedAgentRef,
+  actor?: { userId?: string; userEmail?: string }
+): Promise<string | null> {
+  if (!hasAnyAgentRef(ref)) return null;
+  if (ref.uid) return ref.uid;
+
+  const targetStaffIdNorm = normalizeAgentToken(ref.staffId);
+  const targetEmail = ref.email.toLowerCase();
+  const targetNameNorm = normalizeAgentToken(ref.name);
+
+  if (actor?.userId && actor?.userEmail && targetEmail && actor.userEmail.toLowerCase() === targetEmail) {
+    return actor.userId;
+  }
+
+  const [staffList, members] = await Promise.all([
+    CrmTenantStoreService.list(tenantId, "staff").catch(() => []),
+    TenantMembershipService.listTenantMembersAsync(tenantId).catch(() => []),
+  ]);
+
+  let matchedEmail = targetEmail;
+  let matchedNameNorm = targetNameNorm;
+
+  for (const s of staffList) {
+    const sRec = s as Record<string, any>;
+    const sId = normalizeAgentToken(sRec.id);
+    const sCode = normalizeAgentToken(sRec.staffId || sRec.personalId);
+    const sEmail = String(sRec.email || "").trim().toLowerCase();
+    const sName = normalizeAgentToken(sRec.name);
+    const sUid = typeof sRec.userId === "string" ? sRec.userId.trim() : "";
+
+    const isMatch =
+      (targetStaffIdNorm && (sId === targetStaffIdNorm || sCode === targetStaffIdNorm)) ||
+      (targetEmail && sEmail === targetEmail) ||
+      (targetNameNorm && sName === targetNameNorm);
+
+    if (isMatch) {
+      if (sUid) return sUid;
+      if (sEmail && !matchedEmail) matchedEmail = sEmail;
+      if (sName && !matchedNameNorm) matchedNameNorm = sName;
+    }
+  }
+
+  for (const m of members) {
+    if (m.status !== "active" || !m.userId) continue;
+    const mEmail = String(m.email || "").trim().toLowerCase();
+    const mName = normalizeAgentToken(m.displayName || "");
+    if (
+      (matchedEmail && mEmail === matchedEmail) ||
+      (matchedNameNorm && mName && mName === matchedNameNorm)
+    ) {
+      return m.userId;
+    }
+  }
+
+  if (actor?.userId) {
+    const actorEmail = String(actor.userEmail || "").trim().toLowerCase();
+    if (
+      (matchedEmail && actorEmail && matchedEmail === actorEmail) ||
+      (targetNameNorm && actorEmail && normalizeAgentToken(actorEmail.split("@")[0]) === targetNameNorm)
+    ) {
+      return actor.userId;
+    }
+  }
+
+  return null;
+}
+
+async function emitLeadAssignmentNotification(
+  tenantId: string,
+  record: Record<string, any>,
+  targetUid: string,
+  actorUid: string
+): Promise<void> {
+  if (!targetUid || !record || record.deletedAt || record.status === "Sterse") return;
+
+  try {
+    const category = resolveRecordNotificationCategory(record);
+    const entityInfo = resolveRecordEntityKindLabel(record);
+    const targetType: "lead" | "cerere" | "proprietate" =
+      entityInfo.kind === "cerere"
+        ? "cerere"
+        : entityInfo.kind === "property"
+          ? "proprietate"
+          : "lead";
+    const txLabel = category === "inchirieri" ? "Închirieri" : "Vânzări";
+    const codePart = record.propertyId ? `#${record.propertyId} ` : "";
+    const subjectTitle =
+      String(record.title || record.ownerName || record.zone || "Fără titlu").trim().slice(0, 120);
+    const zonePart =
+      record.zone && String(record.zone).trim().toLowerCase() !== "nespecificat"
+        ? ` • ${String(record.zone).trim()}`
+        : "";
+    const pricePart = record.price ? ` (${String(record.price).trim()})` : "";
+
+    const title =
+      entityInfo.kind === "cerere"
+        ? `Cerere atribuită (${txLabel})`
+        : entityInfo.kind === "property"
+          ? `Proprietate atribuită (${txLabel})`
+          : `Lead atribuit (${txLabel})`;
+
+    const message = `${entityInfo.label} ${codePart}${subjectTitle}${zonePart}${pricePart} ${entityInfo.assignedArticle}.`;
+
+    await CrmTenantStoreService.create(
+      tenantId,
+      "notifications",
+      {
+        title,
+        message,
+        type: category,
+        targetType,
+        entityId: record.id,
+        ...(record.propertyId ? { propertyId: record.propertyId } : {}),
+        ...(record.transactionType ? { transactionType: record.transactionType } : {}),
+        read: false,
+        userId: targetUid,
+      },
+      actorUid
+    );
+  } catch {
+    // Never block lead/cerere/property persistence on notification failure
+  }
+}
 
 // All CRM endpoints strictly enforce authenticated, server-verified TenantContext
 crmRouter.use(...requireTenantContext);
@@ -167,6 +367,28 @@ crmRouter.get("/leads_summary", async (req: Request, res: Response) => {
         : undefined;
     const rawLimit = typeof req.query.limit === "string" ? parseInt(req.query.limit, 10) : NaN;
     const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(2000, rawLimit) : undefined;
+    const cursor =
+      typeof req.query.cursor === "string" && req.query.cursor.trim()
+        ? req.query.cursor.trim()
+        : undefined;
+    const paginated = req.query.paginated === "true" || Boolean(cursor);
+
+    if (paginated) {
+      const pageSize = Math.min(200, Math.max(1, limit ?? 50));
+      const all = await CrmTenantStoreService.listLeadSummaries(ctx.tenantId, {
+        propertyId,
+        status: statusFilter,
+        limit: 2000,
+      });
+      const startIndex = cursor
+        ? Math.max(0, all.findIndex((item) => item.id === cursor) + 1)
+        : 0;
+      const items = all.slice(startIndex, startIndex + pageSize);
+      const hasMore = startIndex + pageSize < all.length;
+      const nextCursor = hasMore && items.length > 0 ? items[items.length - 1].id : null;
+      res.json(createSuccessResponse({ items, nextCursor, hasMore, totalCount: all.length }));
+      return;
+    }
 
     const summaries = await CrmTenantStoreService.listLeadSummaries(ctx.tenantId, {
       propertyId,
@@ -222,6 +444,52 @@ crmRouter.all("/leads_summary/:id", (_req: Request, res: Response) => {
     );
 });
 
+const SUMMARY_SYNC_COOLDOWN_MS = 10 * 60 * 1000;
+const inFlightSummarySyncByTenant = new Map<string, Promise<any>>();
+const lastSummarySyncByTenant = new Map<string, { syncedAt: number; report: any }>();
+
+/**
+ * POST /api/crm/sync-lead-summaries
+ * Idempotent, tenant-scoped self-healing backfill of missing/drifted `leads_summary` docs
+ * for any authenticated active member of the verified tenant.
+ * Deduplicated in-flight and cooled down for 10 minutes per tenant to avoid redundant Firestore reads.
+ */
+crmRouter.post("/sync-lead-summaries", async (req: Request, res: Response) => {
+  if (!assertNoTenantSpoofing(req, res)) return;
+  const ctx = req.tenantContext!;
+  const tenantId = ctx.tenantId;
+  const force = Boolean(req.body?.force);
+
+  try {
+    const cached = lastSummarySyncByTenant.get(tenantId);
+    if (!force && cached && Date.now() - cached.syncedAt < SUMMARY_SYNC_COOLDOWN_MS) {
+      res.json(createSuccessResponse({ ...cached.report, cached: true }));
+      return;
+    }
+
+    let pending = inFlightSummarySyncByTenant.get(tenantId);
+    if (!pending) {
+      pending = backfillTenantLeadSummaries(tenantId, { dryRun: false })
+        .then((report) => {
+          lastSummarySyncByTenant.set(tenantId, { syncedAt: Date.now(), report });
+          return report;
+        })
+        .finally(() => {
+          inFlightSummarySyncByTenant.delete(tenantId);
+        });
+      inFlightSummarySyncByTenant.set(tenantId, pending);
+    }
+
+    const report = await pending;
+    res.json(createSuccessResponse({ ...report, cached: false }));
+  } catch (err: any) {
+    const status = err?.statusCode || 500;
+    res
+      .status(status)
+      .json(createErrorResponse(err?.code || "INTERNAL_ERROR", err?.message || String(err)));
+  }
+});
+
 /**
  * POST /api/crm/admin/backfill-summaries
  * Idempotent Phase 2 summary projection backfill for the authenticated agency (admin roles only).
@@ -238,6 +506,9 @@ crmRouter.post("/admin/backfill-summaries", async (req: Request, res: Response) 
   try {
     const dryRun = Boolean(req.body?.dryRun);
     const report = await backfillTenantLeadSummaries(ctx.tenantId, { dryRun });
+    if (!dryRun) {
+      lastSummarySyncByTenant.set(ctx.tenantId, { syncedAt: Date.now(), report });
+    }
     res.json(createSuccessResponse(report));
   } catch (err: any) {
     const status = err?.statusCode || 500;
@@ -355,13 +626,67 @@ crmRouter.get("/:collection", async (req: Request, res: Response) => {
         ? ctx.userId
         : undefined;
 
+    const rawSearch =
+      typeof req.query.search === "string" && req.query.search.trim().length >= 2
+        ? req.query.search.trim()
+        : undefined;
+
+    const matchesGenericRecordSearch = (rec: Record<string, any>, q: string): boolean => {
+      if (col === "leads") {
+        return matchesLeadSearchQuery(rec, q);
+      }
+      const norm = (v: unknown) =>
+        String(v ?? "")
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "");
+      const tokens = norm(q).split(/\s+/).filter(Boolean);
+      if (tokens.length === 0) return true;
+      const haystack = norm(
+        [
+          rec.id,
+          rec.firstName,
+          rec.lastName,
+          rec.name,
+          rec.fullName,
+          rec.phone,
+          rec.email,
+          rec.type,
+          rec.role,
+          rec.zone,
+          rec.status,
+          rec.title,
+          rec.propertyId,
+          rec.contactId,
+          rec.staffId,
+          rec.personalId,
+          rec.documentId,
+          rec.clientId,
+          rec.clientName,
+          rec.staffName,
+          rec.activityId,
+          rec.tourId,
+          rec.date,
+          rec.notes,
+        ]
+          .filter(Boolean)
+          .join(" ")
+      );
+      return tokens.every((t) => haystack.includes(t));
+    };
+
     const items = await CrmTenantStoreService.list(ctx.tenantId, col, {
       propertyId,
       userId: scopeUser,
       status: statusFilter,
-      limit,
+      limit: rawSearch ? 250 : limit,
     });
-    res.json(createSuccessResponse(items));
+    const finalItems = rawSearch
+      ? items
+          .filter((item) => matchesGenericRecordSearch(item as Record<string, any>, rawSearch))
+          .slice(0, limit ?? 15)
+      : items;
+    res.json(createSuccessResponse(finalItems));
   } catch (err: any) {
     const status = err?.statusCode || 400;
     res.status(status).json(createErrorResponse(err?.code || "VALIDATION_ERROR", err?.message || String(err)));
@@ -417,6 +742,17 @@ crmRouter.post("/:collection", async (req: Request, res: Response) => {
         ctx.tenantId
       );
       schedulePublicSharePrewarmFromRecord(created as any, created?.id);
+
+      const assignedRef = extractAgentRef(created as any);
+      if (hasAnyAgentRef(assignedRef)) {
+        const assignedUid = await resolveAssignedAgentUid(ctx.tenantId, assignedRef, {
+          userId: ctx.userId,
+          userEmail: ctx.userEmail,
+        });
+        if (assignedUid) {
+          void emitLeadAssignmentNotification(ctx.tenantId, created as any, assignedUid, ctx.userId);
+        }
+      }
     }
     res.status(201).json(createSuccessResponse(created));
   } catch (err: any) {
@@ -434,11 +770,17 @@ crmRouter.patch("/:collection/:id", async (req: Request, res: Response) => {
   try {
     const ctx = req.tenantContext!;
     const col = CrmTenantStoreService.assertValidCollection(req.params.collection);
+    const patchBody = req.body || {};
+    const shouldCheckAssignment = col === "leads" && patchTouchesAgentFields(patchBody);
+    const previousRecord = shouldCheckAssignment
+      ? await CrmTenantStoreService.getById(ctx.tenantId, "leads", req.params.id).catch(() => null)
+      : null;
+
     const updated = await CrmTenantStoreService.update(
       ctx.tenantId,
       col,
       req.params.id,
-      req.body || {}
+      patchBody
     );
     if (col === "leads") {
       invalidateEntityPublicShareCaches(
@@ -455,6 +797,31 @@ crmRouter.patch("/:collection/:id", async (req: Request, res: Response) => {
         ctx.tenantId
       );
       schedulePublicSharePrewarmFromRecord(updated as any, req.params.id);
+
+      if (shouldCheckAssignment) {
+        const prevRef = extractAgentRef(previousRecord as any);
+        const nextRef = extractAgentRef(updated as any);
+        if (
+          hasAnyAgentRef(nextRef) &&
+          buildAgentRefSignature(prevRef) !== buildAgentRefSignature(nextRef)
+        ) {
+          const [prevUid, nextUid] = await Promise.all([
+            hasAnyAgentRef(prevRef)
+              ? resolveAssignedAgentUid(ctx.tenantId, prevRef, {
+                  userId: ctx.userId,
+                  userEmail: ctx.userEmail,
+                })
+              : Promise.resolve(null),
+            resolveAssignedAgentUid(ctx.tenantId, nextRef, {
+              userId: ctx.userId,
+              userEmail: ctx.userEmail,
+            }),
+          ]);
+          if (nextUid && nextUid !== prevUid) {
+            void emitLeadAssignmentNotification(ctx.tenantId, updated as any, nextUid, ctx.userId);
+          }
+        }
+      }
     }
     res.json(createSuccessResponse(updated));
   } catch (err: any) {

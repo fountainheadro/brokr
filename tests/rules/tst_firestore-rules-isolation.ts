@@ -197,12 +197,16 @@ async function main() {
   );
 
   const invitesAllowGet = invitesBlock.match(/allow\s+get:[\s\S]*?;/)?.[0] || "";
+  const adminCheckIdx = Math.max(
+    invitesAllowGet.indexOf("isTenantAdmin(tenantId)"),
+    invitesAllowGet.indexOf("isTenantAdminOps(tenantId)")
+  );
   assertCheck(
     invitesAllowGet.indexOf("inviteEmail.lower()") !== -1 &&
-      invitesAllowGet.indexOf("isTenantAdmin(tenantId)") !== -1 &&
-      invitesAllowGet.indexOf("inviteEmail.lower()") < invitesAllowGet.indexOf("isTenantAdmin(tenantId)"),
-    "/invites/{inviteEmail} allow get evaluates own-email check BEFORE isTenantAdmin(tenantId)",
-    "Own-email invite check must precede isTenantAdmin(tenantId)"
+      adminCheckIdx !== -1 &&
+      invitesAllowGet.indexOf("inviteEmail.lower()") < adminCheckIdx,
+    "/invites/{inviteEmail} allow get evaluates own-email check BEFORE isTenantAdmin/isTenantAdminOps(tenantId)",
+    "Own-email invite check must precede isTenantAdmin/isTenantAdminOps(tenantId)"
   );
 
   // 5. Tenant authVersion protected from tenant admin direct mutation
@@ -221,14 +225,17 @@ async function main() {
     "Missing authVersion schema property in firebase-blueprint.json"
   );
 
-  // 7. Read-only Phase 2 summary guards intact
+  // 7. Strict tenant-isolated & schema-validated Phase 2 summary guards intact
   const leadsSummaryBlock = extractMatchBlock(tenantsBlock, "match /leads_summary/{leadId}");
   const sharedSummaryBlock = extractMatchBlock(rulesSource, "match /platform_shared_leads_summary/{leadId}");
   assertCheck(
-    leadsSummaryBlock.includes("allow write: if false;") &&
-      sharedSummaryBlock.includes("allow write: if false;"),
-    "Phase 2 slim summary collections remain strictly client read-only (allow write: if false)",
-    "Missing allow write: if false on summary collections"
+    leadsSummaryBlock.includes("hasMatchingTenantId(tenantId)") &&
+      leadsSummaryBlock.includes("preservesTenantId(tenantId)") &&
+      leadsSummaryBlock.includes("isValidLeadSummary(request.resource.data, leadId, false)") &&
+      sharedSummaryBlock.includes("isPlatformAdmin()") &&
+      sharedSummaryBlock.includes("isValidLeadSummary(request.resource.data, leadId, true)"),
+    "Phase 2 slim summary collections enforce strict tenant isolation and schema-validated writes",
+    "Missing tenant isolation or isValidLeadSummary validation on summary collections"
   );
 
   if (process.env.FIRESTORE_EMULATOR_HOST) {

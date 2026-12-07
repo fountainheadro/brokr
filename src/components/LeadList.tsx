@@ -12,7 +12,8 @@ import {
 import toast from "react-hot-toast";
 import { Lead } from "../services/leadsService";
 import { Contact } from "../services/contactsService";
-import { LeadCard, WhatsAppBusinessIcon } from "./LeadCard";
+import type { StaffMember } from "../services/staffService";
+import { LeadCard, WhatsAppBusinessIcon, type LeadCardContext } from "./LeadCard";
 import { VirtualizedStack, VirtualizedTbody } from "./VirtualizedList";
 import {
   AtmSortableTh,
@@ -29,6 +30,7 @@ import { getThumbnailImageUrl } from "../utils/imageUtils";
 import { copyTextToClipboard } from "../utils/clipboardUtils";
 import {
   EMPTY_CONTACTS,
+  EMPTY_STAFF,
   extractLeadPresentation,
   parseNumericPrice,
 } from "../utils/leadPresentationUtils";
@@ -36,6 +38,8 @@ import {
 interface LeadListProps {
   groupedLeads: { [key: string]: Lead[] };
   contacts: Contact[];
+  staffMembers?: StaffMember[];
+  cardContext?: LeadCardContext;
   onLeadClick: (lead: Lead) => void;
   onContactClick: (contact: Contact) => void;
   onQuickViewClick: (lead: Lead) => void;
@@ -66,6 +70,8 @@ function getGridColumnCount(): number {
 export const LeadList: React.FC<LeadListProps> = React.memo(({
   groupedLeads,
   contacts,
+  staffMembers = EMPTY_STAFF,
+  cardContext = "property",
   onLeadClick,
   onContactClick,
   onQuickViewClick,
@@ -89,16 +95,64 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  const contactsByPropertyId = useMemo(() => {
-    const map = new Map<string, Contact[]>();
+  const contactLookups = useMemo(() => {
+    const byPropertyId = new Map<string, Contact[]>();
+    const byIdOrCode = new Map<string, Contact>();
     for (const c of contacts) {
+      if (c.id) byIdOrCode.set(c.id, c);
+      if (c.contactId) byIdOrCode.set(c.contactId.replace(/^#/, "").toUpperCase(), c);
       if (!c.propertyId) continue;
-      const list = map.get(c.propertyId);
+      const list = byPropertyId.get(c.propertyId);
       if (list) list.push(c);
-      else map.set(c.propertyId, [c]);
+      else byPropertyId.set(c.propertyId, [c]);
     }
-    return map;
+    return { byPropertyId, byIdOrCode };
   }, [contacts]);
+
+  const resolveMatchedContacts = useCallback(
+    (lead: Lead): Contact[] => {
+      const fromProperty =
+        (lead.id ? contactLookups.byPropertyId.get(lead.id) : undefined) ||
+        (lead.propertyId ? contactLookups.byPropertyId.get(lead.propertyId) : undefined) ||
+        EMPTY_CONTACTS;
+
+      const rawLead = lead as unknown as Record<string, unknown>;
+      const refIds: string[] = [];
+      if (typeof rawLead.contactId === "string" && rawLead.contactId.trim()) {
+        refIds.push(rawLead.contactId.trim());
+      }
+      if (Array.isArray(rawLead.contactIds)) {
+        for (const id of rawLead.contactIds) {
+          if (typeof id === "string" && id.trim()) refIds.push(id.trim());
+        }
+      }
+      if (Array.isArray(lead.criteriiFormular?.selectedContacts)) {
+        for (const sc of lead.criteriiFormular!.selectedContacts) {
+          if (sc?.id) refIds.push(sc.id);
+          if (sc?.code) refIds.push(sc.code);
+        }
+      }
+
+      if (refIds.length === 0) return fromProperty;
+
+      const merged = [...fromProperty];
+      const seen = new Set(merged.map((c) => c.id || c.contactId));
+      for (const ref of refIds) {
+        const found =
+          contactLookups.byIdOrCode.get(ref) ||
+          contactLookups.byIdOrCode.get(ref.replace(/^#/, "").toUpperCase());
+        if (found) {
+          const key = found.id || found.contactId;
+          if (!seen.has(key)) {
+            seen.add(key);
+            merged.push(found);
+          }
+        }
+      }
+      return merged.length > 0 ? merged : EMPTY_CONTACTS;
+    },
+    [contactLookups]
+  );
 
   const groups = useMemo(() => Object.keys(groupedLeads), [groupedLeads]);
 
@@ -117,13 +171,10 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
   const sortedTableRows = useMemo(() => {
     if (viewMode !== "table") return [];
     const enriched = flatLeads.map((lead) => {
-      const matchedContacts =
-        (lead.id ? contactsByPropertyId.get(lead.id) : undefined) ||
-        (lead.propertyId ? contactsByPropertyId.get(lead.propertyId) : undefined) ||
-        EMPTY_CONTACTS;
+      const matchedContacts = resolveMatchedContacts(lead);
       return {
         lead,
-        meta: extractLeadPresentation(lead, matchedContacts),
+        meta: extractLeadPresentation(lead, matchedContacts, staffMembers),
       };
     });
 
@@ -153,7 +204,7 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
           return 0;
       }
     });
-  }, [viewMode, flatLeads, contactsByPropertyId, sortState]);
+  }, [viewMode, flatLeads, resolveMatchedContacts, staffMembers, sortState]);
 
   const handleSort = useCallback((key: LeadTableSortKey) => {
     setSortState((prev) => toggleTableSort(prev, key));
@@ -541,15 +592,14 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
           return (
             <div ref={rowRef} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {row.leads.map((lead, idx) => {
-                const matchedContacts =
-                  (lead.id ? contactsByPropertyId.get(lead.id) : undefined) ||
-                  (lead.propertyId ? contactsByPropertyId.get(lead.propertyId) : undefined) ||
-                  EMPTY_CONTACTS;
+                const matchedContacts = resolveMatchedContacts(lead);
                 return (
                   <div key={lead.id || `lead-${idx}-${lead.title}`} className="h-full">
                     <LeadCard
                       lead={lead}
                       contacts={matchedContacts}
+                      staffMembers={staffMembers}
+                      cardContext={cardContext}
                       onClick={() => onLeadClick(lead)}
                       onContactClick={onContactClick}
                       onQuickViewClick={() => onQuickViewClick(lead)}

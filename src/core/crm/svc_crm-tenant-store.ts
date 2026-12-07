@@ -18,11 +18,26 @@ import {
   resolveLeadOrPropertyEntityType,
 } from "../../utils/leadIdUtils";
 import {
+  normalizeContactCode,
+  normalizeGeneratedDocumentCode,
+  normalizeSequentialEntityCode,
+  normalizeStaffCode,
+} from "../../utils/entityIdFormat";
+import {
   LEAD_SUMMARY_COLLECTION,
   projectLeadToSummary,
   type LeadSummary,
 } from "./svc_lead-projection";
 import { normalizeLeadToCanonicalSpecs } from "../portals/svc_canonical-normalizer";
+import {
+  hydrateCanonicalLead,
+  isUneditedGlobalPointer,
+  materializeDetachedAgencyCopy,
+  normalizeCanonicalLeadForWrite,
+  normalizeCanonicalSourceUrl,
+  shouldDetachAgencyRecord,
+} from "./svc_canonical-lead";
+import { PLATFORM_SHARED_LEADS_COLLECTION } from "./svc_shared-leads-store";
 
 export const CRM_TENANT_COLLECTIONS = [
   "leads",
@@ -81,17 +96,17 @@ const PREFIX_MAP: Record<string, string> = {
   request: "R",
   cerere: "R",
   property: "SP",
-  client: "C",
-  contact: "C",
-  staff: "S",
-  personal: "S",
+  client: "CO",
+  contact: "CO",
+  staff: "ST",
+  personal: "ST",
   document: "D",
   activity: "A",
   activitate: "A",
   tour: "A",
   viewing: "A",
   contract_template: "CT",
-  generated_contract: "CTR",
+  generated_contract: "DO",
 };
 
 function normalizeCounterKey(type: CrmEntityType): string {
@@ -929,12 +944,12 @@ export class CrmTenantStoreService {
     else if (key === "property_rent") regex = /^(?:RP|PR)(\d+)$/i;
     else if (key === "property_sale") regex = /^(?:SP|PS)(\d+)$/i;
     else if (key === "request") regex = /^(?:R|RE)(\d+)$/i;
-    else if (key === "client") regex = /^C(\d+)$/i;
-    else if (key === "staff") regex = /^S(\d+)$/i;
+    else if (key === "client") regex = /^(?:CO|C)(\d+)$/i;
+    else if (key === "staff") regex = /^(?:ST|S)(\d+)$/i;
     else if (key === "document") regex = /^D(\d+)$/i;
     else if (key === "activity") regex = /^A(\d+)$/i;
     else if (key === "contract_template") regex = /^CT(\d+)$/i;
-    else if (key === "generated_contract") regex = /^CTR(\d+)$/i;
+    else if (key === "generated_contract") regex = /^(?:DO|CTR)(\d+)$/i;
 
     let max = 0;
     const inspectDocs = (docs: Array<Record<string, any>>, fields: string[]) => {
@@ -1063,7 +1078,8 @@ export class CrmTenantStoreService {
       }
     );
 
-    return `${prefix}${nextNum}`;
+    const safeNum = Math.max(1, Math.floor(Number(nextNum) || 1));
+    return `${prefix}${safeNum}`;
   }
 
   private static async readRawCollection(
@@ -1102,17 +1118,32 @@ export class CrmTenantStoreService {
         });
       }
 
-      // Use server-side indexed :runQuery when single equality filter is present (avoids O(N) scan
-      // and uses Firestore's automatic single-field indexes without requiring custom composite indexes).
-      if (filterClauses.length === 1) {
+      // Use server-side indexed :runQuery when a single equality filter is present, or always when
+      // querying user-scoped `notifications` with `userId` (firestore.rules requires `userId == uid`).
+      const primaryQueryClause =
+        collectionName === "notifications" && filters?.userId
+          ? {
+              fieldFilter: {
+                field: { fieldPath: "userId" },
+                op: "EQUAL",
+                value: { stringValue: filters.userId },
+              },
+            }
+          : filterClauses.length === 1
+          ? filterClauses[0]
+          : null;
+
+      if (primaryQueryClause) {
+        const isUserScoped = PersistentStoreService.isUsingUserScopedToken();
         try {
           const matched = await PersistentStoreService.remoteRunQueryAtPath<Record<string, any>>(
             `tenants/${safeTenant}`,
             {
               from: [{ collectionId: collectionName }],
-              where: filterClauses[0],
+              where: primaryQueryClause,
               limit: effectiveLimit,
-            }
+            },
+            isUserScoped ? { silentOnStatuses: [403] } : undefined
           );
           return matched
             .map((m) => m.data)
@@ -1124,7 +1155,7 @@ export class CrmTenantStoreService {
           if (
             collectionName === "notifications" &&
             filters?.userId &&
-            PersistentStoreService.isUsingUserScopedToken()
+            isUserScoped
           ) {
             if (queryErr?.statusCode === 403) {
               return [];
@@ -1136,10 +1167,7 @@ export class CrmTenantStoreService {
       }
 
       const maxPages = Math.max(1, Math.ceil(effectiveLimit / 300));
-      const isUserScopedToken =
-        Boolean(PersistentStoreService.getRequestAuth()?.bearerToken) &&
-        !PersistentStoreService.isMetadataAuthEnabled() &&
-        PersistentStoreService.getAuthMethodInfo().method === "none";
+      const isUserScopedToken = PersistentStoreService.isUsingUserScopedToken();
       const docs = await PersistentStoreService.remoteListAtPath<Record<string, any>>(
         this.firestoreCollectionPath(safeTenant, collectionName),
         Math.min(300, effectiveLimit),
@@ -1211,6 +1239,32 @@ export class CrmTenantStoreService {
     return items;
   }
 
+  private static async hydrateLeadFromGlobalIfPointer(
+    doc: Record<string, any>
+  ): Promise<Record<string, any>> {
+    if (!isUneditedGlobalPointer(doc)) {
+      return hydrateCanonicalLead(doc);
+    }
+    const globalId = doc.sourceGlobalId || doc.sharedLeadId;
+    if (!globalId) {
+      return hydrateCanonicalLead(doc);
+    }
+    let globalBase: Record<string, any> | null = null;
+    try {
+      globalBase = this.isUsingLiveFirestore()
+        ? await PersistentStoreService.remoteGetAtPath<Record<string, any>>(
+            `${PLATFORM_SHARED_LEADS_COLLECTION}/${globalId}`
+          )
+        : PersistentStoreService.get<Record<string, any>>(
+            PLATFORM_SHARED_LEADS_COLLECTION,
+            globalId
+          );
+    } catch {
+      globalBase = null;
+    }
+    return hydrateCanonicalLead(doc, globalBase);
+  }
+
   public static async getById(
     tenantId: string,
     collectionName: CrmTenantCollection,
@@ -1239,7 +1293,10 @@ export class CrmTenantStoreService {
       if (docTenant && docTenant !== safeTenant) {
         throw new ForbiddenError("Acces interzis: înregistrarea aparține altei agenții.");
       }
-      return normalizeCrmDocument(direct, collectionName);
+      const normalized = normalizeCrmDocument(direct, collectionName);
+      return collectionName === "leads"
+        ? await this.hydrateLeadFromGlobalIfPointer(normalized)
+        : normalized;
     }
 
     if (collectionName === "leads") {
@@ -1275,7 +1332,9 @@ export class CrmTenantStoreService {
               const msB = Date.parse(String(b.updatedAt || b.createdAt || "")) || 0;
               return msB - msA;
             });
-            return normalizeCrmDocument(pool[0], "leads");
+            return await this.hydrateLeadFromGlobalIfPointer(
+              normalizeCrmDocument(pool[0], "leads")
+            );
           }
           return null;
         } catch {
@@ -1290,7 +1349,7 @@ export class CrmTenantStoreService {
           d.propertyId === safeId ||
           d.extractedData?.propertyId === safeId
       );
-      if (found) return found;
+      if (found) return await this.hydrateLeadFromGlobalIfPointer(found);
     }
 
     return null;
@@ -1326,63 +1385,91 @@ export class CrmTenantStoreService {
     };
 
     if (collectionName === "leads") {
+      // Strictly isolate agency leads from Global Pool: tenant store NEVER writes shared leads
+      doc.isSharedLead = false;
       if (typeof doc.status === "string") {
         doc.status = toDisplayLeadStatus(doc.status) || doc.status;
       }
       if (!doc.propertyId || isDailyLeadId(doc.propertyId)) {
         if (doc.propertyId && isDailyLeadId(doc.propertyId) && !doc.sourcePropertyId) {
-          doc.sourcePropertyId = doc.propertyId;
+          doc.sourcePropertyId = normalizeSequentialEntityCode(doc.propertyId);
         }
         const entityType = resolveLeadOrPropertyEntityType(doc);
         doc.propertyId = await this.getNextEntityId(safeTenant, entityType);
+      } else {
+        doc.propertyId = normalizeSequentialEntityCode(doc.propertyId);
       }
       doc.lastMovedAt = doc.lastMovedAt || now;
       doc.docVersion = 1;
       doc.deletedAt = doc.status === "Sterse" ? now : null;
-      syncLeadDerivedFields(doc, sanitized, undefined, { isCreate: true });
-    } else if (collectionName === "contacts" && !doc.contactId) {
-      doc.contactId = await this.getNextEntityId(safeTenant, "client");
+      const preservePointer =
+        doc.isDetached === false && Boolean(doc.sourceGlobalId || doc.sharedLeadId);
+      if (!preservePointer) {
+        syncLeadDerivedFields(doc, sanitized, undefined, { isCreate: true });
+      }
+      const canonicalized = normalizeCanonicalLeadForWrite(doc, {
+        isGlobalPool: false,
+        preservePointerMode: preservePointer,
+      });
+      for (const k of Object.keys(doc)) {
+        if (!(k in canonicalized)) delete doc[k];
+      }
+      Object.assign(doc, canonicalized);
+    } else if (collectionName === "contacts") {
+      doc.contactId = doc.contactId
+        ? normalizeContactCode(doc.contactId) || normalizeSequentialEntityCode(doc.contactId)
+        : await this.getNextEntityId(safeTenant, "client");
     } else if (collectionName === "staff") {
       if (doc.status !== undefined) {
         doc.status = toDisplayStaffStatus(doc.status);
       }
       if (!doc.staffId && !doc.personalId) {
         doc.staffId = await this.getNextEntityId(safeTenant, "staff");
-      } else if (!doc.staffId && doc.personalId) {
-        doc.staffId = doc.personalId;
+      } else {
+        const raw = doc.staffId || doc.personalId;
+        doc.staffId = normalizeStaffCode(raw) || normalizeSequentialEntityCode(raw);
       }
-      if (!doc.personalId && doc.staffId) {
-        doc.personalId = doc.staffId;
-      }
+      doc.personalId = doc.staffId;
     } else if (collectionName === "personal") {
       if (!doc.personalId && !doc.staffId) {
         doc.personalId = await this.getNextEntityId(safeTenant, "staff");
-      } else if (!doc.personalId && doc.staffId) {
-        doc.personalId = doc.staffId;
+      } else {
+        const raw = doc.personalId || doc.staffId;
+        doc.personalId = normalizeStaffCode(raw) || normalizeSequentialEntityCode(raw);
       }
-      if (!doc.staffId && doc.personalId) {
-        doc.staffId = doc.personalId;
-      }
-    } else if (collectionName === "documents" && !doc.documentId) {
-      doc.documentId = await this.getNextEntityId(safeTenant, "document");
+      doc.staffId = doc.personalId;
+    } else if (collectionName === "documents") {
+      doc.documentId = doc.documentId
+        ? normalizeSequentialEntityCode(doc.documentId)
+        : await this.getNextEntityId(safeTenant, "document");
     } else if (collectionName === "activities") {
-      if (!doc.activityId) {
-        doc.activityId = await this.getNextEntityId(safeTenant, "activity");
-      }
+      doc.activityId = doc.activityId
+        ? normalizeSequentialEntityCode(doc.activityId)
+        : await this.getNextEntityId(safeTenant, "activity");
       doc.type = doc.type || "Vizionare";
       doc.status = doc.status || "Programată";
     } else if (collectionName === "tours") {
       if (!doc.activityId && !doc.tourId) {
         doc.activityId = await this.getNextEntityId(safeTenant, "activity");
-      } else if (!doc.activityId && doc.tourId) {
-        doc.activityId = doc.tourId;
+      } else {
+        doc.activityId = normalizeSequentialEntityCode(doc.activityId || doc.tourId);
       }
-      if (!doc.tourId && doc.activityId) {
-        doc.tourId = doc.activityId;
-      }
+      doc.tourId = doc.activityId;
     } else if (collectionName === "viewings") {
-      if (!doc.activityId) {
-        doc.activityId = await this.getNextEntityId(safeTenant, "activity");
+      doc.activityId = doc.activityId
+        ? normalizeSequentialEntityCode(doc.activityId)
+        : await this.getNextEntityId(safeTenant, "activity");
+    } else if (collectionName === "contract_templates") {
+      doc.templateCode = doc.templateCode
+        ? normalizeSequentialEntityCode(doc.templateCode)
+        : await this.getNextEntityId(safeTenant, "contract_template");
+    } else if (collectionName === "generated_contracts") {
+      doc.contractCode = doc.contractCode
+        ? normalizeGeneratedDocumentCode(doc.contractCode) ||
+          normalizeSequentialEntityCode(doc.contractCode)
+        : await this.getNextEntityId(safeTenant, "generated_contract");
+      if (doc.templateCode) {
+        doc.templateCode = normalizeSequentialEntityCode(doc.templateCode);
       }
     }
 
@@ -1392,12 +1479,16 @@ export class CrmTenantStoreService {
         tenantId: safeTenant,
         tourId: doc.activityId,
         activityId: doc.activityId,
+        type: doc.type || "Vizionare",
         propertyId: doc.propertyId || "",
         clientId: doc.clientId || "",
         clientName: doc.clientName || "Client",
         clientPhone: doc.clientPhone || "",
         staffId: doc.staffId || "",
         staffName: doc.staffName || "",
+        assignedUserId: doc.assignedUserId || "",
+        createdByUid: doc.createdByUid || actorUserId || "",
+        reminders: Array.isArray(doc.reminders) ? doc.reminders : [],
         date: doc.date,
         hour: doc.hour,
         status: doc.status || "Programată",
@@ -1414,6 +1505,10 @@ export class CrmTenantStoreService {
         contactName: doc.clientName || "Client",
         agentId: doc.staffId || "",
         agentName: doc.staffName || "",
+        assignedUserId: doc.assignedUserId || "",
+        createdByUid: doc.createdByUid || actorUserId || "",
+        activityType: doc.type || "Vizionare",
+        reminders: Array.isArray(doc.reminders) ? doc.reminders : [],
         date: doc.date,
         hour: doc.hour,
         activityId: doc.activityId,
@@ -1549,11 +1644,78 @@ export class CrmTenantStoreService {
       }
     }
 
+    // Server-side Copy-on-Write safety net: if an unedited 1:1 Global Pool pointer receives
+    // a direct PATCH editing >= 1 property field or moving beyond Disponibile, materialize
+    // the full Global Pool base underneath before applying the patch!
+    if (collectionName === "leads" && isUneditedGlobalPointer(existing)) {
+      const detachDecision = shouldDetachAgencyRecord(existing, sanitized);
+      if (detachDecision.detach) {
+        const globalId = existing.sourceGlobalId || existing.sharedLeadId;
+        let globalBase: Record<string, any> | null = null;
+        if (globalId) {
+          try {
+            globalBase = this.isUsingLiveFirestore()
+              ? await PersistentStoreService.remoteGetAtPath<Record<string, any>>(
+                  `${PLATFORM_SHARED_LEADS_COLLECTION}/${globalId}`
+                )
+              : PersistentStoreService.get<Record<string, any>>(
+                  PLATFORM_SHARED_LEADS_COLLECTION,
+                  globalId
+                );
+          } catch {
+            globalBase = null;
+          }
+        }
+        const materialized = materializeDetachedAgencyCopy({
+          agencyDoc: existing,
+          globalBase,
+          patch: sanitized,
+          reason: detachDecision.reason || "field_edit",
+          nowIso: now,
+        });
+        Object.assign(updated, materialized, {
+          id: targetDocId,
+          tenantId: safeTenant,
+          updatedAt: now,
+        });
+      }
+    }
+
     if (collectionName === "leads" && typeof updated.status === "string") {
       updated.status = toDisplayLeadStatus(updated.status) || updated.status;
     }
     if (collectionName === "leads") {
-      syncLeadDerivedFields(updated, sanitized, existingCriteria);
+      updated.isSharedLead = false;
+      // Preserve immutable provenance & deduplication keys across edits
+      if (existing.sourceGlobalId) updated.sourceGlobalId = existing.sourceGlobalId;
+      if (existing.sharedLeadId) updated.sharedLeadId = existing.sharedLeadId;
+      if (existing.sourcePropertyId && !updated.sourcePropertyId) {
+        updated.sourcePropertyId = existing.sourcePropertyId;
+      }
+      if (existing.origin && !sanitized.origin) {
+        updated.origin = existing.origin;
+      }
+      const preservedNormUrl =
+        existing.normalizedSourceUrl ||
+        normalizeCanonicalSourceUrl(updated.url || existing.url);
+      if (preservedNormUrl) {
+        updated.normalizedSourceUrl = preservedNormUrl;
+      }
+      if (!isUneditedGlobalPointer(updated)) {
+        syncLeadDerivedFields(updated, sanitized, existingCriteria);
+      }
+      const canonicalized = normalizeCanonicalLeadForWrite(updated, {
+        isGlobalPool: false,
+        preservePointerMode: isUneditedGlobalPointer(updated),
+      });
+      for (const k of Object.keys(updated)) {
+        if (!(k in canonicalized)) delete updated[k];
+      }
+      Object.assign(updated, canonicalized, {
+        id: targetDocId,
+        tenantId: safeTenant,
+        updatedAt: now,
+      });
     }
     if (collectionName === "staff" || collectionName === "personal") {
       if (updated.status !== undefined) {
@@ -1646,12 +1808,16 @@ export class CrmTenantStoreService {
         tenantId: safeTenant,
         tourId: updated.activityId || targetDocId,
         activityId: updated.activityId || targetDocId,
+        type: updated.type || "Vizionare",
         propertyId: updated.propertyId || "",
         clientId: updated.clientId || "",
         clientName: updated.clientName || "Client",
         clientPhone: updated.clientPhone || "",
         staffId: updated.staffId || "",
         staffName: updated.staffName || "",
+        assignedUserId: updated.assignedUserId || "",
+        createdByUid: updated.createdByUid || "",
+        reminders: Array.isArray(updated.reminders) ? updated.reminders : [],
         date: updated.date,
         hour: updated.hour,
         status: updated.status || "Programată",
@@ -1667,6 +1833,10 @@ export class CrmTenantStoreService {
         contactName: updated.clientName || "Client",
         agentId: updated.staffId || "",
         agentName: updated.staffName || "",
+        assignedUserId: updated.assignedUserId || "",
+        createdByUid: updated.createdByUid || "",
+        activityType: updated.type || "Vizionare",
+        reminders: Array.isArray(updated.reminders) ? updated.reminders : [],
         date: updated.date,
         hour: updated.hour,
         activityId: updated.activityId || targetDocId,
@@ -1814,7 +1984,8 @@ export class CrmTenantStoreService {
       });
     }
 
-    return normalizeCrmDocument(updated, collectionName);
+    const normalizedOut = normalizeCrmDocument(updated, collectionName);
+    return collectionName === "leads" ? hydrateCanonicalLead(normalizedOut) : normalizedOut;
   }
 
   public static async delete(

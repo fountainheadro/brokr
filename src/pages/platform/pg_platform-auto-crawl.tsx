@@ -45,6 +45,9 @@ import {
 } from "../../services/platformAutoCrawlService";
 import { CrawlBlockedError } from "../../utils/importPropertyFromCrawl";
 import type { Lead } from "../../services/leadsService";
+import { AtmLoadMoreButton } from "../../ui/atoms/common/atm_load-more-button";
+
+const PLATFORM_CRAWL_PAGE_SIZE = 9;
 
 export const PgPlatformAutoCrawl: React.FC = () => {
   const { user } = useAuth();
@@ -52,6 +55,10 @@ export const PgPlatformAutoCrawl: React.FC = () => {
     platformAutoCrawlService.getCachedConfig()
   );
   const [sharedLeads, setSharedLeads] = useState<Lead[]>([]);
+  const [sharedCursor, setSharedCursor] = useState<unknown | null>(null);
+  const [hasMoreShared, setHasMoreShared] = useState<boolean>(false);
+  const [isLoadingShared, setIsLoadingShared] = useState<boolean>(false);
+  const [isLoadingMoreShared, setIsLoadingMoreShared] = useState<boolean>(false);
   const [isLoadingConfig, setIsLoadingConfig] = useState<boolean>(true);
   const [isSavingConfig, setIsSavingConfig] = useState<boolean>(false);
   const [isScanning, setIsScanning] = useState<boolean>(false);
@@ -94,15 +101,59 @@ export const PgPlatformAutoCrawl: React.FC = () => {
     };
   }, [user?.uid]);
 
-  // Subscribe to global shared leads in real time & repair any legacy non-sequential IDs (e.g. L-XXXXX -> L1, L2...)
+  const loadInitialSharedLeads = useCallback(async () => {
+    if (!user) return;
+    setIsLoadingShared(true);
+    try {
+      const page = await platformAutoCrawlService.fetchSharedLeadsPage({
+        pageSize: PLATFORM_CRAWL_PAGE_SIZE,
+      });
+      setSharedLeads(page.items);
+      sharedLeadsRef.current = page.items;
+      setSharedCursor(page.nextCursor);
+      setHasMoreShared(page.hasMore);
+    } catch (err) {
+      console.warn("[PgPlatformAutoCrawl] Failed loading shared leads page:", err);
+    } finally {
+      setIsLoadingShared(false);
+    }
+  }, [user]);
+
+  const handleLoadMoreSharedLeads = useCallback(async () => {
+    if (!hasMoreShared || !sharedCursor || isLoadingMoreShared) return;
+    setIsLoadingMoreShared(true);
+    try {
+      const page = await platformAutoCrawlService.fetchSharedLeadsPage({
+        pageSize: PLATFORM_CRAWL_PAGE_SIZE,
+        cursor: sharedCursor,
+      });
+      setSharedLeads((prev) => {
+        const seen = new Set(prev.map((item) => item.id).filter(Boolean));
+        const next = [...prev];
+        for (const item of page.items) {
+          if (item.id && seen.has(item.id)) continue;
+          if (item.id) seen.add(item.id);
+          next.push(item);
+        }
+        sharedLeadsRef.current = next;
+        return next;
+      });
+      setSharedCursor(page.nextCursor);
+      setHasMoreShared(page.hasMore);
+    } catch (err) {
+      console.warn("[PgPlatformAutoCrawl] Failed loading more shared leads:", err);
+      toast.error("Nu s-au putut încărca următoarele lead-uri globale.");
+    } finally {
+      setIsLoadingMoreShared(false);
+    }
+  }, [hasMoreShared, sharedCursor, isLoadingMoreShared]);
+
+  // Load initial 9 shared leads & repair any legacy non-sequential IDs in bounded batches
   useEffect(() => {
     if (!user) return;
     void platformAutoCrawlService.normalizeLegacySharedLeadIds().catch(() => {});
-    const unsub = platformAutoCrawlService.subscribeToSharedLeads((items) => {
-      setSharedLeads(items);
-    });
-    return () => unsub();
-  }, [user?.uid]);
+    void loadInitialSharedLeads();
+  }, [user?.uid, loadInitialSharedLeads]);
 
   const persistConfig = useCallback(async (next: PlatformAutoCrawlConfig, showToast = false) => {
     setConfig(next);
@@ -149,6 +200,7 @@ export const PgPlatformAutoCrawl: React.FC = () => {
         await persistConfig(nextConfig, false);
 
         if (result.addedCount > 0) {
+          await loadInitialSharedLeads();
           toast.success(
             `${result.addedCount} ${result.addedCount === 1 ? "anunț nou importat" : "anunțuri noi importate"} și distribuite către toate agențiile.`
           );
@@ -178,7 +230,7 @@ export const PgPlatformAutoCrawl: React.FC = () => {
         setIsScanning(false);
       }
     },
-    [persistConfig, user]
+    [loadInitialSharedLeads, persistConfig, user]
   );
 
   // Phase 6: Scheduled periodic scanning is owned exclusively by the backend Cloud Scheduler
@@ -264,6 +316,11 @@ export const PgPlatformAutoCrawl: React.FC = () => {
   const handleDeleteLead = async (leadId: string) => {
     try {
       await platformAutoCrawlService.deleteSharedLead(leadId);
+      setSharedLeads((prev) => {
+        const next = prev.filter((item) => item.id !== leadId);
+        sharedLeadsRef.current = next;
+        return next;
+      });
       toast.success("Lead-ul a fost șters din fluxul global.");
     } catch (err: any) {
       toast.error(err?.message || "Eroare la ștergerea lead-ului.");
@@ -275,6 +332,10 @@ export const PgPlatformAutoCrawl: React.FC = () => {
     try {
       const removed = await platformAutoCrawlService.clearAllSharedLeads();
       setConfirmClearAll(false);
+      setSharedLeads([]);
+      sharedLeadsRef.current = [];
+      setSharedCursor(null);
+      setHasMoreShared(false);
       toast.success(`${removed} lead-uri globale au fost eliminate.`);
     } catch (err: any) {
       toast.error(err?.message || "Nu s-au putut șterge lead-urile globale.");
@@ -314,6 +375,7 @@ export const PgPlatformAutoCrawl: React.FC = () => {
         false
       );
 
+      await loadInitialSharedLeads();
       toast.success(`Anunțul #${result.propertyId} a fost importat și distribuit către toate agențiile.`);
     } catch (err: any) {
       if (err instanceof CrawlBlockedError) {
@@ -867,6 +929,11 @@ export const PgPlatformAutoCrawl: React.FC = () => {
                     </div>
                   );
                 })}
+                <AtmLoadMoreButton
+                  hasMore={hasMoreShared}
+                  isLoading={isLoadingMoreShared || isLoadingShared}
+                  onLoadMore={() => void handleLoadMoreSharedLeads()}
+                />
               </div>
             )}
           </div>

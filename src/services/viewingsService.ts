@@ -1,4 +1,13 @@
-import { crmApiClient } from '../core/crm/svc_crm-client';
+import {
+  collection,
+  getDocs,
+  limit as firestoreLimit,
+  orderBy,
+  query,
+  where,
+} from 'firebase/firestore';
+import { auth, db } from '../lib/firebase';
+import { crmApiClient, getActiveCrmTenantId, hydrateEntityTimestamps } from '../core/crm/svc_crm-client';
 import { entityIdService } from './entityIdService';
 
 export interface Viewing {
@@ -38,11 +47,53 @@ export const viewingsService = {
   },
 
   subscribeToPropertyViewings: (propertyId: string, callback: (viewings: Viewing[]) => void) => {
-    return crmApiClient.subscribe<Viewing>(VIEWINGS_COLLECTION, callback, { propertyId });
+    return crmApiClient.subscribe<Viewing>(VIEWINGS_COLLECTION, callback, {
+      propertyId,
+      limit: 25,
+    });
   },
 
-  subscribeToAllViewings: (callback: (viewings: Viewing[]) => void) => {
-    return crmApiClient.subscribe<Viewing>(VIEWINGS_COLLECTION, callback);
+  subscribeToAllViewings: (
+    callback: (viewings: Viewing[]) => void,
+    options?: { limit?: number }
+  ) => {
+    return crmApiClient.subscribe<Viewing>(VIEWINGS_COLLECTION, callback, {
+      limit: options?.limit ?? 30,
+    });
+  },
+
+  /**
+   * Fetches only viewings within an explicit [startDate, endDate] ISO date window (`YYYY-MM-DD`),
+   * strictly bounded to `limit(100)` so calendar navigation never scans historical viewings.
+   */
+  fetchViewingsInDateRange: async (
+    startDate: string,
+    endDate: string,
+    options?: { limit?: number }
+  ): Promise<Viewing[]> => {
+    const tenantId = getActiveCrmTenantId();
+    if (!tenantId || !auth.currentUser) return [];
+    const safeLimit = Math.min(150, Math.max(1, options?.limit ?? 100));
+    try {
+      const snap = await getDocs(
+        query(
+          collection(db, 'tenants', tenantId, VIEWINGS_COLLECTION),
+          where('date', '>=', startDate),
+          where('date', '<=', endDate),
+          orderBy('date', 'asc'),
+          firestoreLimit(safeLimit)
+        )
+      );
+      return snap.docs.map((d) =>
+        hydrateEntityTimestamps({
+          ...(d.data() as Record<string, any>),
+          id: d.id,
+        }) as Viewing
+      );
+    } catch (err) {
+      console.warn('[viewingsService] fetchViewingsInDateRange failed:', err);
+      return [];
+    }
   },
 
   updateViewing: async (viewingId: string, data: Partial<Viewing>) => {

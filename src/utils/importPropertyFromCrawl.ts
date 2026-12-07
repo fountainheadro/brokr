@@ -1,6 +1,5 @@
 import { leadsService } from "../services/leadsService";
 import { entityIdService } from "../services/entityIdService";
-import { notificationsService } from "../services/notificationsService";
 import { applyLeadTitleAndDescriptionRules } from "./applyLeadContentRules";
 import { auth } from "../lib/firebase";
 import { getApiAuthHeaders } from "../lib/apiAuth";
@@ -263,8 +262,11 @@ export async function importPropertyFromCrawl({
   const createdLead = await leadsService.addLead({
     propertyId,
     entityKind: targetEntityKind,
+    origin: "agency_url_import",
+    isDetached: true,
     url: trimmedUrl,
     title: resolvedTitle,
+    description: processed.formattedDescription || originalDescription,
     zone: zone || "Nespecificat",
     price: resolvedPrice,
     ownerName: ownerName || "Nespecificat",
@@ -281,22 +283,6 @@ export async function importPropertyFromCrawl({
     author: creatorName,
     agent: creatorName,
     extractedData: (processed.updatedExtractedData || draftExtractedData) as any,
-  });
-
-  await notificationsService.addNotification({
-    title:
-      targetEntityKind === "lead"
-        ? "Lead Proprietar Nou Adăugat"
-        : targetEntityKind === "cerere"
-          ? "Cerere Proprietar Nouă Adăugată"
-          : "Proprietate Nouă Adăugată",
-    message:
-      targetEntityKind === "lead"
-        ? `Lead-ul proprietar #${propertyId} din ${zone || "zonă nespecificată"} a fost extras și adăugat în Noi.`
-        : targetEntityKind === "cerere"
-          ? `Cererea proprietar #${propertyId} din ${zone || "zonă nespecificată"} a fost extrasă și adăugată în Noi.`
-          : `Proprietatea #${propertyId} din ${zone || "zonă nespecificată"} a fost extrasă și adăugată în Disponibile.`,
-    type: "lead",
   });
 
   return {

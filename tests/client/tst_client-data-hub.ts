@@ -23,11 +23,13 @@ function createMockTransport() {
   let subCounter = 0;
   const handles: MockSubscriptionHandle[] = [];
   const pageCalls: Array<{ collectionName: string; pageSize: number; cursor: unknown }> = [];
+  const leadsFixture = Array.from({ length: 120 }, (_, i) => ({
+    id: `lead_${i + 1}`,
+    title: `Apartament ${i + 1}`,
+  }));
   const pagedDataset: Record<string, any[]> = {
-    leads: Array.from({ length: 120 }, (_, i) => ({
-      id: `lead_${i + 1}`,
-      title: `Apartament ${i + 1}`,
-    })),
+    leads: leadsFixture,
+    leads_summary: leadsFixture,
   };
 
   const transport: DataHubTransport = {
@@ -134,7 +136,9 @@ async function main() {
     assert.equal(diag.totalSubscribers, 5);
     assert.equal(diag.deduplicatedSubscribers, 3);
 
-    const leadsHandle = mock.handles.find((h) => h.collectionName === "leads")!;
+    const leadsHandle = mock.handles.find(
+      (h) => h.collectionName === "leads_summary" || h.collectionName === "leads"
+    )!;
     leadsHandle.pushData([{ id: "l1", title: "2 Camere Floreasca" }], true, "firestore");
 
     assert.equal(seenA.length, 1);
@@ -351,11 +355,17 @@ async function main() {
     hub.setContext({ tenantId: "ten_alpha", uid: "usr_1", isPreviewMode: false });
 
     const unsub = hub.subscribeCollection("leads", () => {});
-    mock.handles[0].pushError(new Error("Conexiune Firestore temporar indisponibilă"));
+    // First error on leads_summary triggers automatic canonical fallback to "leads"
+    mock.handles[0].pushError(new Error("Summary unavailable"));
+    assert.equal(mock.handles.length, 2);
+    assert.equal(mock.handles[1].collectionName, "leads");
+
+    // Second error on canonical fallback surfaces in sync state until retryFailedSlices()
+    mock.handles[1].pushError(new Error("Conexiune Firestore temporar indisponibilă"));
     assert.equal(hub.getSyncSnapshot().lastError, "Conexiune Firestore temporar indisponibilă");
 
     hub.retryFailedSlices();
-    assert.equal(mock.handles[0].active, false);
+    assert.equal(mock.handles[1].active, false);
     assert.equal(mock.activeHandles().length, 1);
     assert.equal(hub.getSyncSnapshot().lastError, null);
 

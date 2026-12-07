@@ -1,0 +1,197 @@
+import React, { useState, useEffect, useRef } from "react";
+import { Check, ChevronDown, Copy } from "lucide-react";
+import toast from "react-hot-toast";
+import { copyTextToClipboard } from "../../../utils/clipboardUtils";
+import { AutoResizeTextarea } from "../../../components/AutoResizeTextarea";
+
+export interface AttributeRowProps {
+  label: string;
+  value: React.ReactNode;
+  copyValue?: string;
+  isLast?: boolean;
+  isEditing?: boolean;
+  editValue?: string;
+  onEditChange?: (val: string) => void;
+  multiline?: boolean;
+  options?: string[];
+  isPublicShared?: boolean;
+}
+
+export const AttributeRow: React.FC<AttributeRowProps> = React.memo(
+  ({
+    label,
+    value,
+    copyValue,
+    isEditing = false,
+    editValue,
+    onEditChange,
+    multiline = false,
+    options,
+    isPublicShared = false,
+  }) => {
+    const [copied, setCopied] = useState(false);
+    const [isFocused, setIsFocused] = useState(false);
+    const inputRef = useRef<HTMLInputElement>(null);
+    const selectRef = useRef<HTMLSelectElement>(null);
+    const textareaRef = useRef<HTMLTextAreaElement>(null);
+    const copyTimerRef = useRef<number | null>(null);
+    const textToCopy = copyValue || (typeof value === "string" ? value : "");
+
+    useEffect(() => {
+      return () => {
+        if (copyTimerRef.current !== null) {
+          window.clearTimeout(copyTimerRef.current);
+        }
+      };
+    }, []);
+
+    const rawEdit = editValue ?? (typeof value === "string" ? value : "");
+    const displayStr = typeof value === "string" ? value : "";
+    const useMultiline = multiline || rawEdit.length > 52 || displayStr.length > 52;
+
+    let matchedValue = rawEdit;
+    if (options && options.length > 0) {
+      const found = options.find((opt) => opt.toLowerCase() === rawEdit.toLowerCase());
+      if (found) {
+        matchedValue = found;
+      } else {
+        const partial = options.find(
+          (opt) =>
+            rawEdit.toLowerCase().includes(opt.toLowerCase()) ||
+            opt
+              .toLowerCase()
+              .replace(/[ăâ]/g, "a")
+              .includes(rawEdit.toLowerCase().replace(/[ăâ]/g, "a"))
+        );
+        matchedValue = partial || options[0];
+      }
+    }
+
+    const handleCopy = async (e: React.MouseEvent) => {
+      e.stopPropagation();
+      if (!textToCopy) return;
+      const copiedOk = await copyTextToClipboard(textToCopy);
+      if (!copiedOk) {
+        toast.error(`Nu s-a putut copia: ${label}`);
+        return;
+      }
+      setCopied(true);
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopied(false);
+        copyTimerRef.current = null;
+      }, 2000);
+      toast.success(`Copiat: ${label}`);
+    };
+
+    const activeFocus = isEditing && isFocused;
+    const focusBoxClasses = activeFocus
+      ? "!bg-amber-50/35 !border-[#BE9662] text-[#051D35]"
+      : "bg-gray-50/90 hover:bg-gray-100/70 border-gray-200 text-gray-900";
+
+    return (
+      <div className="group/row relative flex flex-col min-w-0 font-sans">
+        <label
+          onClick={() => {
+            if (!isEditing) return;
+            if (options && options.length > 0) selectRef.current?.focus();
+            else if (useMultiline) textareaRef.current?.focus();
+            else inputRef.current?.focus();
+          }}
+          className={`flex items-center gap-2 px-2 text-[12px] leading-4 ${
+            isPublicShared && !isEditing ? "mb-[8px]" : "mb-1"
+          } font-semibold text-[#051D35] select-none ${isEditing ? "cursor-pointer" : ""}`}
+        >
+          <span className="truncate">{label}</span>
+        </label>
+
+        {isEditing ? (
+          options && options.length > 0 ? (
+            <div className="relative w-full h-9">
+              <select
+                ref={selectRef}
+                value={matchedValue}
+                onChange={(e) => onEditChange?.(e.target.value)}
+                onFocus={() => setIsFocused(true)}
+                onBlur={() => setIsFocused(false)}
+                className={`w-full !h-9 !pl-2 !pr-7 !py-0 rounded-md border text-[12px] leading-5 font-sans font-normal outline-none shadow-none cursor-pointer appearance-none transition-colors ${focusBoxClasses}`}
+              >
+                {options.map((opt) => (
+                  <option
+                    key={opt}
+                    value={opt}
+                    className="bg-white text-gray-900 font-sans font-normal"
+                  >
+                    {opt}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                size={13}
+                className={`absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none transition-colors ${
+                  activeFocus ? "text-[#BE9662]" : "text-gray-400"
+                }`}
+              />
+            </div>
+          ) : useMultiline ? (
+            <AutoResizeTextarea
+              ref={textareaRef}
+              sizeVariant="md"
+              value={editValue ?? (typeof value === "string" ? value : "")}
+              onChange={(e) => onEditChange?.(e.target.value)}
+              onFocus={() => setIsFocused(true)}
+              onBlur={() => setIsFocused(false)}
+              className={`!px-2 transition-colors ${focusBoxClasses}`}
+            />
+          ) : (
+            <input
+              ref={inputRef}
+              type="text"
+              value={editValue ?? (typeof value === "string" ? value : "")}
+              onChange={(e) => onEditChange?.(e.target.value)}
+              onFocus={() => setIsFocused(true)}
+              onBlur={() => setIsFocused(false)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") (e.target as HTMLElement).blur();
+              }}
+              className={`w-full !h-9 !px-2 !py-0 rounded-md border text-[12px] leading-5 font-sans font-normal outline-none shadow-none transition-colors ${focusBoxClasses}`}
+            />
+          )
+        ) : (
+          <div
+            className={`relative w-full px-2 rounded-md border border-transparent bg-transparent text-[12px] font-normal text-gray-900 select-text leading-[20px] ${
+              isPublicShared
+                ? "h-auto py-0 whitespace-pre-wrap break-words pr-8"
+                : useMultiline
+                  ? "min-h-9 py-[7px] whitespace-pre-wrap break-words"
+                  : "h-9 flex items-center"
+            }`}
+          >
+            <span
+              className={
+                isPublicShared || useMultiline ? "block w-full" : "truncate block w-full"
+              }
+            >
+              {value}
+            </span>
+
+            {textToCopy && (
+              <button
+                type="button"
+                onClick={handleCopy}
+                className="opacity-0 group-hover/row:opacity-100 flex items-center justify-center w-6 h-6 rounded-md bg-white border border-gray-200 text-gray-400 hover:text-[#051D35] hover:border-gray-300 shadow-2xs transition-all active:scale-90 absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer z-10"
+                title={`Copiază ${label}`}
+              >
+                {copied ? <Check size={11} className="text-emerald-600" /> : <Copy size={11} />}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  }
+);
+
+AttributeRow.displayName = "AttributeRow";

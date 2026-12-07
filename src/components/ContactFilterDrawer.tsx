@@ -14,6 +14,7 @@ import {
 import type { Contact, ContactPersonType, ContactType } from "../services/contactsService";
 import type { StaffMember } from "../services/staffService";
 import {
+  DEFAULT_CONTACT_FILTERS,
   type ContactFilters,
   type ContactBooleanFilter,
   CONTACT_TYPE_FILTER_OPTIONS,
@@ -35,6 +36,7 @@ import {
   type RecentSearchEntry,
 } from "../utils/recentSearchUtils";
 import { StaffTagsPicker } from "./EntityTagPickers";
+import { resolveContactDisplayCode } from "../utils/entityIdFormat";
 
 interface ContactFilterDrawerProps {
   isOpen: boolean;
@@ -121,17 +123,34 @@ const SingleSelectChips: React.FC<{
   </div>
 );
 
+function cloneContactFilters(f: ContactFilters): ContactFilters {
+  return {
+    ...DEFAULT_CONTACT_FILTERS,
+    ...f,
+    contactTypes: [...(f.contactTypes || [])],
+    statuses: [...(f.statuses || [])],
+    sources: [...(f.sources || [])],
+    responsibles: [...(f.responsibles || [])],
+    companyTypes: [...(f.companyTypes || [])],
+    legalRepQualities: [...(f.legalRepQualities || [])],
+    identityDocs: [...(f.identityDocs || [])],
+  };
+}
+
 export const ContactFilterDrawer: React.FC<ContactFilterDrawerProps> = ({
   isOpen,
   onClose,
   filters,
   onChange,
-  onReset,
+  onReset: _onReset,
   contacts,
   staffMembers = [],
   onSelectContact,
 }) => {
-  const activeCount = countActiveContactFilters(filters);
+  const [draftFilters, setDraftFilters] = useState<ContactFilters>(() =>
+    cloneContactFilters(filters)
+  );
+  const activeCount = countActiveContactFilters(draftFilters);
   const [isSearchDropdownOpen, setIsSearchDropdownOpen] = useState(false);
   const [recentSearches, setRecentSearches] = useState<RecentSearchEntry[]>(() =>
     getRecentSearches("Contacte")
@@ -141,9 +160,10 @@ export const ContactFilterDrawer: React.FC<ContactFilterDrawerProps> = ({
 
   useEffect(() => {
     if (isOpen) {
+      setDraftFilters(cloneContactFilters(filters));
       setRecentSearches(getRecentSearches("Contacte"));
     }
-  }, [isOpen]);
+  }, [isOpen, filters]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -166,7 +186,7 @@ export const ContactFilterDrawer: React.FC<ContactFilterDrawerProps> = ({
     return Array.from(names).sort((a, b) => a.localeCompare(b, "ro"));
   }, [contacts]);
 
-  const normalizedQuery = normalizeRoText(filters.searchText);
+  const normalizedQuery = normalizeRoText(draftFilters.searchText);
 
   const matchingRecentSearches = useMemo(() => {
     if (!normalizedQuery) return recentSearches;
@@ -201,7 +221,7 @@ export const ContactFilterDrawer: React.FC<ContactFilterDrawerProps> = ({
       `${contact.firstName || ""} ${contact.lastName || ""}`.trim() ||
       contact.companyDetails?.denumireSocietate ||
       "Contact";
-    const displayId = contact.contactId || `C${idx + 1}`;
+    const displayId = resolveContactDisplayCode(contact.contactId, idx);
     const subtitle = [
       CONTACT_TYPE_LABELS[contact.type] || contact.type,
       contact.phone || "",
@@ -225,7 +245,7 @@ export const ContactFilterDrawer: React.FC<ContactFilterDrawerProps> = ({
       onSelectContact(contact);
       onClose();
     } else {
-      onChange({ ...filters, searchText: displayName });
+      setDraftFilters((prev) => ({ ...prev, searchText: displayName }));
     }
   };
 
@@ -239,7 +259,7 @@ export const ContactFilterDrawer: React.FC<ContactFilterDrawerProps> = ({
         return;
       }
     }
-    onChange({ ...filters, searchText: entry.queryText || entry.label });
+    setDraftFilters((prev) => ({ ...prev, searchText: entry.queryText || entry.label }));
   };
 
   const handleRemoveRecent = (e: React.MouseEvent, id: string) => {
@@ -254,17 +274,28 @@ export const ContactFilterDrawer: React.FC<ContactFilterDrawerProps> = ({
 
   const showSearchDropdown =
     isSearchDropdownOpen &&
-    (matchingRecentSearches.length > 0 || filters.searchText.trim().length > 0);
+    (matchingRecentSearches.length > 0 || draftFilters.searchText.trim().length > 0);
 
   const toggleMulti = <K extends "contactTypes" | "statuses" | "sources" | "responsibles" | "companyTypes" | "legalRepQualities" | "identityDocs">(
     key: K,
     val: ContactFilters[K][number]
   ) => {
-    const current = filters[key] as Array<ContactFilters[K][number]>;
-    const next = current.includes(val)
-      ? current.filter((v) => v !== val)
-      : [...current, val];
-    onChange({ ...filters, [key]: next });
+    setDraftFilters((prev) => {
+      const current = prev[key] as Array<ContactFilters[K][number]>;
+      const next = current.includes(val)
+        ? current.filter((v) => v !== val)
+        : [...current, val];
+      return { ...prev, [key]: next };
+    });
+  };
+
+  const handleResetDraft = () => {
+    setDraftFilters(cloneContactFilters(DEFAULT_CONTACT_FILTERS));
+  };
+
+  const handleApplyFilters = () => {
+    onChange(cloneContactFilters(draftFilters));
+    onClose();
   };
 
   return (
@@ -286,7 +317,7 @@ export const ContactFilterDrawer: React.FC<ContactFilterDrawerProps> = ({
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
             transition={{ type: "tween", ease: "easeInOut", duration: 0.25 }}
-            className="fixed inset-y-0 right-0 w-[calc(100vw-48px)] md:w-full md:max-w-[420px] bg-white shadow-2xl z-[301] flex flex-col border-l border-gray-200"
+            className="fixed inset-y-0 right-0 w-[30%] min-w-[320px] max-w-[30%] bg-white shadow-2xl z-[301] flex flex-col border-l border-gray-200"
           >
             {/* Header */}
             <div className="h-12 px-5 border-b border-gray-100 flex items-center justify-between shrink-0 bg-white">
@@ -306,7 +337,7 @@ export const ContactFilterDrawer: React.FC<ContactFilterDrawerProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="p-2 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
+                className="p-2 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-md transition-colors cursor-pointer shrink-0"
                 title="Închide meniul"
               >
                 <X size={16} />
@@ -328,9 +359,9 @@ export const ContactFilterDrawer: React.FC<ContactFilterDrawerProps> = ({
                   <input
                     ref={searchInputRef}
                     type="text"
-                    value={filters.searchText}
+                    value={draftFilters.searchText}
                     onChange={(e) => {
-                      onChange({ ...filters, searchText: e.target.value });
+                      setDraftFilters((prev) => ({ ...prev, searchText: e.target.value }));
                       setIsSearchDropdownOpen(true);
                     }}
                     onFocus={() => {
@@ -338,27 +369,27 @@ export const ContactFilterDrawer: React.FC<ContactFilterDrawerProps> = ({
                       setIsSearchDropdownOpen(true);
                     }}
                     onBlur={() => {
-                      if (filters.searchText.trim().length >= 2) {
-                        commitFreeTextSearch(filters.searchText);
+                      if (draftFilters.searchText.trim().length >= 2) {
+                        commitFreeTextSearch(draftFilters.searchText);
                       }
                     }}
                     onKeyDown={(e) => {
                       if (e.key === "Enter") {
                         e.preventDefault();
-                        commitFreeTextSearch(filters.searchText);
+                        commitFreeTextSearch(draftFilters.searchText);
                         setIsSearchDropdownOpen(false);
                       } else if (e.key === "Escape") {
                         setIsSearchDropdownOpen(false);
                       }
                     }}
-                    placeholder="Caută contacte (nume, ID #C..., telefon, email, CUI, CNP, adresă)..."
+                    placeholder="Caută contacte (nume, ID #CO..., telefon, email, CUI, CNP, adresă)..."
                     className="w-full h-8 pl-8 pr-7 text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-[#051D35] transition-colors"
                   />
-                  {filters.searchText && (
+                  {draftFilters.searchText && (
                     <button
                       type="button"
                       onClick={() => {
-                        onChange({ ...filters, searchText: "" });
+                        setDraftFilters((prev) => ({ ...prev, searchText: "" }));
                         searchInputRef.current?.focus();
                       }}
                       className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
@@ -429,7 +460,7 @@ export const ContactFilterDrawer: React.FC<ContactFilterDrawerProps> = ({
                       </div>
                     )}
 
-                    {filters.searchText.trim().length > 0 && (
+                    {draftFilters.searchText.trim().length > 0 && (
                       <div>
                         <div className="px-3 py-1.5 bg-emerald-50/60 text-[10px] font-semibold uppercase tracking-wider text-gray-600 border-b border-gray-100 flex items-center justify-between">
                           <span className="flex items-center gap-1.5">
@@ -439,7 +470,7 @@ export const ContactFilterDrawer: React.FC<ContactFilterDrawerProps> = ({
                         </div>
                         {suggestedContacts.length === 0 ? (
                           <div className="px-3 py-3 text-center text-[11px] text-gray-400">
-                            Niciun contact găsit pentru „{filters.searchText.trim()}”
+                            Niciun contact găsit pentru „{draftFilters.searchText.trim()}”
                           </div>
                         ) : (
                           <div className="divide-y divide-gray-50">
@@ -448,7 +479,7 @@ export const ContactFilterDrawer: React.FC<ContactFilterDrawerProps> = ({
                                 `${contact.firstName || ""} ${contact.lastName || ""}`.trim() ||
                                 contact.companyDetails?.denumireSocietate ||
                                 "Contact";
-                              const displayId = contact.contactId || `C${idx + 1}`;
+                              const displayId = resolveContactDisplayCode(contact.contactId, idx);
                               const isCompany = contact.personType === "juridica";
                               return (
                                 <button
@@ -505,9 +536,9 @@ export const ContactFilterDrawer: React.FC<ContactFilterDrawerProps> = ({
               {/* 2. Tip persoană */}
               <SingleSelectChips
                 label="Tip persoană"
-                value={filters.personType}
+                value={draftFilters.personType}
                 onChange={(val) =>
-                  onChange({ ...filters, personType: val as "" | ContactPersonType })
+                  setDraftFilters((prev) => ({ ...prev, personType: val as "" | ContactPersonType }))
                 }
                 options={[
                   { value: "", label: "Toate" },
@@ -520,7 +551,7 @@ export const ContactFilterDrawer: React.FC<ContactFilterDrawerProps> = ({
               <MultiSelectChips
                 label="Tip contact"
                 options={CONTACT_TYPE_FILTER_OPTIONS}
-                selected={filters.contactTypes}
+                selected={draftFilters.contactTypes}
                 onToggle={(v) => toggleMulti("contactTypes", v as ContactType)}
               />
 
@@ -528,7 +559,7 @@ export const ContactFilterDrawer: React.FC<ContactFilterDrawerProps> = ({
               <MultiSelectChips
                 label="Status contact"
                 options={CONTACT_STATUS_FILTER_OPTIONS}
-                selected={filters.statuses}
+                selected={draftFilters.statuses}
                 onToggle={(v) => toggleMulti("statuses", v)}
               />
 
@@ -536,7 +567,7 @@ export const ContactFilterDrawer: React.FC<ContactFilterDrawerProps> = ({
               <MultiSelectChips
                 label="Sursă contact"
                 options={CONTACT_SOURCE_FILTER_OPTIONS}
-                selected={filters.sources}
+                selected={draftFilters.sources}
                 onToggle={(v) => toggleMulti("sources", v)}
               />
 
@@ -545,9 +576,9 @@ export const ContactFilterDrawer: React.FC<ContactFilterDrawerProps> = ({
                 label="Adăugat de"
                 staffMembers={staffMembers}
                 extraNames={extraResponsibleNames}
-                selectedNames={filters.responsibles}
+                selectedNames={draftFilters.responsibles}
                 onChange={(nextNames) =>
-                  onChange({ ...filters, responsibles: nextNames })
+                  setDraftFilters((prev) => ({ ...prev, responsibles: nextNames }))
                 }
               />
 
@@ -556,24 +587,24 @@ export const ContactFilterDrawer: React.FC<ContactFilterDrawerProps> = ({
                 <span className="block text-[12px] font-semibold text-[#051D35]">
                   Data adăugării
                 </span>
-                <div className="flex items-center gap-2">
+                <div className="grid grid-cols-1 gap-2">
                   <input
                     type="date"
-                    value={filters.dateFrom}
+                    value={draftFilters.dateFrom}
                     onChange={(e) =>
-                      onChange({ ...filters, dateFrom: e.target.value })
+                      setDraftFilters((prev) => ({ ...prev, dateFrom: e.target.value }))
                     }
                     aria-label="Data adăugării de la"
-                    className="w-1/2 h-8 px-2.5 text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-[#051D35] transition-colors"
+                    className="w-full h-8 px-2.5 text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-[#051D35] transition-colors"
                   />
                   <input
                     type="date"
-                    value={filters.dateTo}
+                    value={draftFilters.dateTo}
                     onChange={(e) =>
-                      onChange({ ...filters, dateTo: e.target.value })
+                      setDraftFilters((prev) => ({ ...prev, dateTo: e.target.value }))
                     }
                     aria-label="Data adăugării până la"
-                    className="w-1/2 h-8 px-2.5 text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-[#051D35] transition-colors"
+                    className="w-full h-8 px-2.5 text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-[#051D35] transition-colors"
                   />
                 </div>
               </div>
@@ -582,9 +613,9 @@ export const ContactFilterDrawer: React.FC<ContactFilterDrawerProps> = ({
               <div className="grid grid-cols-1 gap-4">
                 <SingleSelectChips
                   label="Proprietate asociată"
-                  value={filters.hasProperty}
+                  value={draftFilters.hasProperty}
                   onChange={(val) =>
-                    onChange({ ...filters, hasProperty: val as ContactBooleanFilter })
+                    setDraftFilters((prev) => ({ ...prev, hasProperty: val as ContactBooleanFilter }))
                   }
                   options={[
                     { value: "", label: "Toate" },
@@ -595,12 +626,12 @@ export const ContactFilterDrawer: React.FC<ContactFilterDrawerProps> = ({
 
                 <SingleSelectChips
                   label="Comision"
-                  value={filters.hasCommission}
+                  value={draftFilters.hasCommission}
                   onChange={(val) =>
-                    onChange({
-                      ...filters,
+                    setDraftFilters((prev) => ({
+                      ...prev,
                       hasCommission: val as ContactBooleanFilter,
-                    })
+                    }))
                   }
                   options={[
                     { value: "", label: "Toate" },
@@ -615,39 +646,39 @@ export const ContactFilterDrawer: React.FC<ContactFilterDrawerProps> = ({
                 <span className="block text-[12px] font-semibold text-[#051D35]">
                   Domiciliu / Sediu social
                 </span>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 gap-2">
                   <input
                     type="text"
-                    value={filters.locality}
+                    value={draftFilters.locality}
                     onChange={(e) =>
-                      onChange({ ...filters, locality: e.target.value })
+                      setDraftFilters((prev) => ({ ...prev, locality: e.target.value }))
                     }
                     placeholder="Localitate"
                     className="h-8 px-2.5 text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-[#051D35] transition-colors"
                   />
                   <input
                     type="text"
-                    value={filters.countySector}
+                    value={draftFilters.countySector}
                     onChange={(e) =>
-                      onChange({ ...filters, countySector: e.target.value })
+                      setDraftFilters((prev) => ({ ...prev, countySector: e.target.value }))
                     }
                     placeholder="Județ / Sector"
                     className="h-8 px-2.5 text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-[#051D35] transition-colors"
                   />
                   <input
                     type="text"
-                    value={filters.country}
+                    value={draftFilters.country}
                     onChange={(e) =>
-                      onChange({ ...filters, country: e.target.value })
+                      setDraftFilters((prev) => ({ ...prev, country: e.target.value }))
                     }
                     placeholder="Țară"
                     className="h-8 px-2.5 text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-[#051D35] transition-colors"
                   />
                   <input
                     type="text"
-                    value={filters.citizenship}
+                    value={draftFilters.citizenship}
                     onChange={(e) =>
-                      onChange({ ...filters, citizenship: e.target.value })
+                      setDraftFilters((prev) => ({ ...prev, citizenship: e.target.value }))
                     }
                     placeholder="Cetățenie"
                     className="h-8 px-2.5 text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-[#051D35] transition-colors"
@@ -659,7 +690,7 @@ export const ContactFilterDrawer: React.FC<ContactFilterDrawerProps> = ({
               <MultiSelectChips
                 label="Date identitate completate"
                 options={CONTACT_IDENTITY_DOC_FILTER_OPTIONS}
-                selected={filters.identityDocs}
+                selected={draftFilters.identityDocs}
                 onToggle={(v) =>
                   toggleMulti("identityDocs", v as "ci" | "passport" | "cnp")
                 }
@@ -669,15 +700,15 @@ export const ContactFilterDrawer: React.FC<ContactFilterDrawerProps> = ({
               <MultiSelectChips
                 label="Tip societate"
                 options={CONTACT_COMPANY_TYPE_FILTER_OPTIONS}
-                selected={filters.companyTypes}
+                selected={draftFilters.companyTypes}
                 onToggle={(v) => toggleMulti("companyTypes", v)}
               />
 
               <SingleSelectChips
                 label="Plătitor TVA"
-                value={filters.vatPayer}
+                value={draftFilters.vatPayer}
                 onChange={(val) =>
-                  onChange({ ...filters, vatPayer: val as "" | "Da" | "Nu" })
+                  setDraftFilters((prev) => ({ ...prev, vatPayer: val as "" | "Da" | "Nu" }))
                 }
                 options={[
                   { value: "", label: "Toate" },
@@ -689,18 +720,18 @@ export const ContactFilterDrawer: React.FC<ContactFilterDrawerProps> = ({
               <MultiSelectChips
                 label="Calitate reprezentant legal"
                 options={CONTACT_LEGAL_REP_QUALITY_FILTER_OPTIONS}
-                selected={filters.legalRepQualities}
+                selected={draftFilters.legalRepQualities}
                 onToggle={(v) => toggleMulti("legalRepQualities", v)}
               />
 
               <SingleSelectChips
                 label="Documente atașate"
-                value={filters.hasDocuments}
+                value={draftFilters.hasDocuments}
                 onChange={(val) =>
-                  onChange({
-                    ...filters,
+                  setDraftFilters((prev) => ({
+                    ...prev,
                     hasDocuments: val as ContactBooleanFilter,
-                  })
+                  }))
                 }
                 options={[
                   { value: "", label: "Toate" },
@@ -715,7 +746,7 @@ export const ContactFilterDrawer: React.FC<ContactFilterDrawerProps> = ({
               {activeCount > 0 ? (
                 <button
                   type="button"
-                  onClick={onReset}
+                  onClick={handleResetDraft}
                   className="h-8 px-3 flex items-center gap-1.5 text-[12px] font-normal text-gray-600 hover:text-[#051D35] bg-white border border-gray-200 hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
                 >
                   <RotateCcw size={12} />
@@ -729,10 +760,10 @@ export const ContactFilterDrawer: React.FC<ContactFilterDrawerProps> = ({
 
               <button
                 type="button"
-                onClick={onClose}
-                className="h-8 px-4 text-[12px] font-semibold bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md transition-colors cursor-pointer"
+                onClick={handleApplyFilters}
+                className="h-8 px-4 text-[12px] font-semibold bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md transition-colors cursor-pointer shadow-xs"
               >
-                Închide
+                Aplică filtrare
               </button>
             </div>
           </motion.div>

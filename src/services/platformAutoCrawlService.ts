@@ -10,8 +10,11 @@ import {
   orderBy,
   where,
   limit,
+  startAfter,
   writeBatch,
   runTransaction,
+  type QueryDocumentSnapshot,
+  type DocumentData,
 } from "firebase/firestore";
 import { auth, db, handleFirestoreError, OperationType } from "../lib/firebase";
 import {
@@ -35,12 +38,44 @@ import {
   isDailyLeadId,
 } from "../utils/leadIdUtils";
 import { CrawlBlockedError } from "../utils/importPropertyFromCrawl";
+import {
+  hydrateCanonicalLead,
+  normalizeCanonicalSourceUrl,
+  sanitizeGlobalPoolRecord,
+} from "../core/crm/svc_canonical-lead";
 import type { Lead } from "./leadsService";
 
 export const SHARED_LEADS_COLLECTION = "platform_shared_leads";
 export const AUTO_CRAWL_CONFIG_COLLECTION = "platform_auto_crawl";
 export const AUTO_CRAWL_CONFIG_DOC_ID = "global_config";
 export const AUTO_CRAWL_COUNTERS_DOC_ID = "counters";
+
+const SHARED_HYDRATION_CACHE_TTL_MS = 5 * 60 * 1000;
+const SHARED_HYDRATION_CACHE_MAX = 120;
+const sharedLeadHydrationCache = new Map<string, { lead: Lead; cachedAt: number }>();
+
+function readSharedLeadCache(id: string): Lead | null {
+  const entry = sharedLeadHydrationCache.get(id);
+  if (!entry) return null;
+  if (Date.now() - entry.cachedAt > SHARED_HYDRATION_CACHE_TTL_MS) {
+    sharedLeadHydrationCache.delete(id);
+    return null;
+  }
+  return entry.lead;
+}
+
+function writeSharedLeadCache(id: string, lead: Lead): void {
+  if (!id) return;
+  if (sharedLeadHydrationCache.size >= SHARED_HYDRATION_CACHE_MAX) {
+    const oldestKey = sharedLeadHydrationCache.keys().next().value;
+    if (oldestKey) sharedLeadHydrationCache.delete(oldestKey);
+  }
+  sharedLeadHydrationCache.set(id, { lead, cachedAt: Date.now() });
+}
+
+function isArchivedGlobalLead(raw: Record<string, any> | null | undefined): boolean {
+  return Boolean(raw && raw.globalStatus === "archived");
+}
 
 export interface AutoCrawlScanNotice {
   type: "info" | "error" | "success";
@@ -288,14 +323,18 @@ export const platformAutoCrawlService = {
 
   subscribeToSharedLeads(callback: (leads: Lead[]) => void): () => void {
     if (isClientDataHubEnabled()) {
-      return clientDataHub.subscribePlatformSharedLeads<Lead>((items) => {
-        callback(items);
-        // Only batch-sync public_shares for full canonical docs (never slim summaries)
-        const canonicalItems = items.filter((item) => !(item as any)?.isSummary);
-        if (canonicalItems.length > 0) {
-          void syncPublicShareSnapshotsBatch(canonicalItems);
-        }
-      });
+      return clientDataHub.subscribePlatformSharedLeads<Lead>(
+        (items) => {
+          const activeItems = items.filter((item) => !isArchivedGlobalLead(item as any));
+          callback(activeItems);
+          // Only batch-sync public_shares for full canonical docs (never slim summaries)
+          const canonicalItems = activeItems.filter((item) => !(item as any)?.isSummary);
+          if (canonicalItems.length > 0) {
+            void syncPublicShareSnapshotsBatch(canonicalItems);
+          }
+        },
+        { limit: 100 }
+      );
     }
 
     let unsubSnapshot: (() => void) | null = null;
@@ -322,21 +361,26 @@ export const platformAutoCrawlService = {
       attachedUid = uid;
       const q = query(
         collection(db, SHARED_LEADS_COLLECTION),
-        orderBy("createdAt", "desc")
+        orderBy("createdAt", "desc"),
+        limit(100)
       );
       unsubSnapshot = onSnapshot(
         q,
         (snapshot) => {
           if (!active) return;
-          const items: Lead[] = snapshot.docs.map((d) => {
-            const raw = d.data() as Record<string, any>;
-            return hydrateEntityTimestamps({
-              ...raw,
-              id: d.id,
-              isSharedLead: true,
-              status: raw.status || "Noi",
-            }) as Lead;
-          });
+          const items: Lead[] = snapshot.docs
+            .map((d) => {
+              const raw = d.data() as Record<string, any>;
+              return hydrateCanonicalLead(
+                hydrateEntityTimestamps({
+                  ...raw,
+                  id: d.id,
+                  isSharedLead: true,
+                  status: raw.status || "Noi",
+                })
+              ) as Lead;
+            })
+            .filter((item) => !isArchivedGlobalLead(item as any));
           callback(items);
           void syncPublicShareSnapshotsBatch(items);
         },
@@ -369,20 +413,166 @@ export const platformAutoCrawlService = {
     };
   },
 
+  async fetchSharedLeadsPage(options?: {
+    pageSize?: number;
+    cursor?: unknown;
+  }): Promise<{
+    items: Lead[];
+    nextCursor: unknown | null;
+    hasMore: boolean;
+    fromCache: boolean;
+  }> {
+    if (!auth.currentUser) {
+      return { items: [], nextCursor: null, hasMore: false, fromCache: false };
+    }
+    const pageSize = Math.max(1, Math.min(50, Number(options?.pageSize || 9)));
+    try {
+      const constraints: any[] = [orderBy("createdAt", "desc")];
+      if (options?.cursor) {
+        constraints.push(startAfter(options.cursor as QueryDocumentSnapshot<DocumentData>));
+      }
+      constraints.push(limit(pageSize + 1));
+
+      const snap = await getDocs(query(collection(db, SHARED_LEADS_COLLECTION), ...constraints));
+      const hasMore = snap.docs.length > pageSize;
+      const pageDocs = hasMore ? snap.docs.slice(0, pageSize) : snap.docs;
+      const items: Lead[] = pageDocs
+        .map((d) => {
+          const raw = d.data() as Record<string, any>;
+          return hydrateCanonicalLead(
+            hydrateEntityTimestamps({
+              ...raw,
+              id: d.id,
+              isSharedLead: true,
+              status: raw.status || "Noi",
+            })
+          ) as Lead;
+        })
+        .filter((item) => !isArchivedGlobalLead(item as any));
+      return {
+        items,
+        nextCursor: hasMore && pageDocs.length > 0 ? pageDocs[pageDocs.length - 1] : null,
+        hasMore,
+        fromCache: snap.metadata.fromCache,
+      };
+    } catch (err) {
+      console.warn("[platformAutoCrawlService] fetchSharedLeadsPage failed:", err);
+      return { items: [], nextCursor: null, hasMore: false, fromCache: false };
+    }
+  },
+
+  async findSharedLeadByUrl(rawUrl: string): Promise<Lead | null> {
+    if (!auth.currentUser || !rawUrl || !rawUrl.trim()) return null;
+    const trimmed = rawUrl.trim();
+    const withProtocol = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+    const normUrl = normalizeCanonicalSourceUrl(withProtocol);
+    const slugId = extractOlxSlugId(withProtocol);
+
+    try {
+      // 1. Direct O(1) document lookup by deterministic OLX slug doc ID (1 read!)
+      if (slugId) {
+        const directSnap = await getDoc(doc(db, SHARED_LEADS_COLLECTION, `shl_olx_${slugId}`));
+        if (directSnap.exists()) {
+          const data = directSnap.data() as Record<string, any>;
+          if (!isArchivedGlobalLead(data)) {
+            return hydrateCanonicalLead(
+              hydrateEntityTimestamps({
+                ...data,
+                id: directSnap.id,
+                isSharedLead: true,
+              })
+            ) as Lead;
+          }
+        }
+      }
+
+      // 2. Indexed equality lookup on `normalizedSourceUrl` (1 read!)
+      if (normUrl) {
+        const normSnap = await getDocs(
+          query(
+            collection(db, SHARED_LEADS_COLLECTION),
+            where("normalizedSourceUrl", "==", normUrl),
+            limit(3)
+          )
+        );
+        for (const match of normSnap.docs) {
+          const data = match.data() as Record<string, any>;
+          if (!isArchivedGlobalLead(data)) {
+            return hydrateCanonicalLead(
+              hydrateEntityTimestamps({
+                ...data,
+                id: match.id,
+                isSharedLead: true,
+              })
+            ) as Lead;
+          }
+        }
+      }
+
+      // 3. Indexed equality lookup on legacy `url` (bounded to limit(1) per candidate — never full scan)
+      const urlCandidates = Array.from(
+        new Set(
+          [
+            withProtocol,
+            trimmed,
+            normUrl,
+            normUrl ? `${normUrl}/` : "",
+            withProtocol.replace(/\/+$/, ""),
+          ].filter(Boolean)
+        )
+      );
+
+      for (const candidate of urlCandidates) {
+        const snap = await getDocs(
+          query(
+            collection(db, SHARED_LEADS_COLLECTION),
+            where("url", "==", candidate),
+            limit(2)
+          )
+        );
+        for (const match of snap.docs) {
+          const data = match.data() as Record<string, any>;
+          if (!isArchivedGlobalLead(data)) {
+            return hydrateCanonicalLead(
+              hydrateEntityTimestamps({
+                ...data,
+                id: match.id,
+                isSharedLead: true,
+              })
+            ) as Lead;
+          }
+        }
+      }
+
+      return null;
+    } catch (err) {
+      console.warn("[platformAutoCrawlService] findSharedLeadByUrl failed:", err);
+      return null;
+    }
+  },
+
   async getSharedLeadById(leadId: string): Promise<Lead | null> {
     if (!auth.currentUser || !leadId) return null;
+    const cached = readSharedLeadCache(leadId);
+    if (cached) return cached;
+
     try {
       const ref = doc(db, SHARED_LEADS_COLLECTION, leadId);
       const snap = await getDoc(ref);
       if (snap.exists()) {
-        return hydrateEntityTimestamps({
-          ...(snap.data() as Record<string, any>),
-          id: snap.id,
-          isSharedLead: true,
-        }) as Lead;
+        // Intentionally resolves even `globalStatus === "archived"` docs by direct ID so
+        // unedited agency 1:1 pointers (`isDetached === false`) never lose base images/specs.
+        const hydrated = hydrateCanonicalLead(
+          hydrateEntityTimestamps({
+            ...(snap.data() as Record<string, any>),
+            id: snap.id,
+            isSharedLead: true,
+          })
+        ) as Lead;
+        writeSharedLeadCache(leadId, hydrated);
+        return hydrated;
       }
       // Indexed single-field lookup by propertyId (e.g. /leads/L49 or /leads/2026-11-24-1)
-      // — 1 read instead of scanning the entire platform_shared_leads collection.
       const byCodeSnap = await getDocs(
         query(
           collection(db, SHARED_LEADS_COLLECTION),
@@ -392,11 +582,16 @@ export const platformAutoCrawlService = {
       );
       const match = byCodeSnap.docs[0];
       if (!match) return null;
-      return hydrateEntityTimestamps({
-        ...(match.data() as Record<string, any>),
-        id: match.id,
-        isSharedLead: true,
-      }) as Lead;
+      const hydrated = hydrateCanonicalLead(
+        hydrateEntityTimestamps({
+          ...(match.data() as Record<string, any>),
+          id: match.id,
+          isSharedLead: true,
+        })
+      ) as Lead;
+      writeSharedLeadCache(leadId, hydrated);
+      writeSharedLeadCache(match.id, hydrated);
+      return hydrated;
     } catch (err) {
       console.warn(`[platformAutoCrawlService] getSharedLeadById failed for ${leadId}:`, err);
       return null;
@@ -404,21 +599,31 @@ export const platformAutoCrawlService = {
   },
 
   async saveSharedLeadDualWrite(docId: string, docPayload: Record<string, any>): Promise<void> {
+    const cleanPayload = stripUndefinedDeep(
+      sanitizeGlobalPoolRecord({
+        ...docPayload,
+        id: docId,
+        isSharedLead: true,
+        globalStatus: "active",
+      })
+    );
+    sharedLeadHydrationCache.delete(docId);
     try {
       const headers = await getApiAuthHeaders({ "Content-Type": "application/json" });
       const res = await fetch("/api/platform/shared-leads", {
         method: "POST",
         headers,
-        body: JSON.stringify({ ...docPayload, id: docId }),
+        body: JSON.stringify({ ...cleanPayload, id: docId }),
       });
       if (res.ok) return;
     } catch {
       // Fallback to direct canonical Firestore write below if server route unavailable
     }
-    await setDoc(doc(db, SHARED_LEADS_COLLECTION, docId), docPayload);
+    await setDoc(doc(db, SHARED_LEADS_COLLECTION, docId), cleanPayload);
   },
 
   async deleteSharedLead(leadId: string): Promise<void> {
+    sharedLeadHydrationCache.delete(leadId);
     try {
       const headers = await getApiAuthHeaders();
       const res = await fetch(`/api/platform/shared-leads/${encodeURIComponent(leadId)}`, {
@@ -427,16 +632,26 @@ export const platformAutoCrawlService = {
       });
       if (res.ok) return;
     } catch {
-      // Fallback to direct canonical delete below
+      // Fallback to direct canonical soft-archive below
     }
     try {
-      await deleteDoc(doc(db, SHARED_LEADS_COLLECTION, leadId));
+      const nowIso = new Date().toISOString();
+      await setDoc(
+        doc(db, SHARED_LEADS_COLLECTION, leadId),
+        {
+          globalStatus: "archived",
+          archivedAt: nowIso,
+          updatedAt: nowIso,
+        },
+        { merge: true }
+      );
     } catch (err) {
       handleFirestoreError(err, OperationType.DELETE, `${SHARED_LEADS_COLLECTION}/${leadId}`);
     }
   },
 
   async clearAllSharedLeads(): Promise<number> {
+    sharedLeadHydrationCache.clear();
     try {
       let deleted = 0;
       let clearedViaApi = false;
@@ -456,17 +671,38 @@ export const platformAutoCrawlService = {
       }
 
       if (!clearedViaApi) {
-        const snap = await getDocs(collection(db, SHARED_LEADS_COLLECTION));
-        if (!snap.empty) {
-          const docs = snap.docs;
-          for (let i = 0; i < docs.length; i += 400) {
-            const batch = writeBatch(db);
-            for (const d of docs.slice(i, i + 400)) {
-              batch.delete(d.ref);
-              deleted++;
-            }
+        // Bounded paginated soft-archive (200 docs/batch) so unedited agency pointers stay intact
+        const BATCH_SIZE = 200;
+        const MAX_BATCHES = 25;
+        const nowIso = new Date().toISOString();
+        let lastDoc: QueryDocumentSnapshot<DocumentData> | null = null;
+        for (let batchIdx = 0; batchIdx < MAX_BATCHES; batchIdx++) {
+          const constraints: any[] = [orderBy("createdAt", "desc")];
+          if (lastDoc) constraints.push(startAfter(lastDoc));
+          constraints.push(limit(BATCH_SIZE));
+          const snap = await getDocs(query(collection(db, SHARED_LEADS_COLLECTION), ...constraints));
+          if (snap.empty) break;
+          lastDoc = snap.docs[snap.docs.length - 1];
+          const batch = writeBatch(db);
+          let batchUpdated = 0;
+          for (const d of snap.docs) {
+            if ((d.data() as any)?.globalStatus === "archived") continue;
+            batch.set(
+              d.ref,
+              {
+                globalStatus: "archived",
+                archivedAt: nowIso,
+                updatedAt: nowIso,
+              },
+              { merge: true }
+            );
+            deleted++;
+            batchUpdated++;
+          }
+          if (batchUpdated > 0) {
             await batch.commit();
           }
+          if (snap.docs.length < BATCH_SIZE) break;
         }
       }
       // Reset daily shared-lead counters so new crawls start cleanly from YYYY-MM-DD-1
@@ -595,17 +831,33 @@ export const platformAutoCrawlService = {
         }
       }
 
-      const snap = await getDocs(collection(db, SHARED_LEADS_COLLECTION));
-      if (snap.empty) {
+      // Bounded cursor scan (200 docs/page, hard cap 1000 docs) — never an unbounded collection scan.
+      const PAGE_SIZE = 200;
+      const MAX_PAGES = 5;
+      const allDocs: Array<{ id: string; ref: any; data: Record<string, any> }> = [];
+      let cursor: QueryDocumentSnapshot<DocumentData> | null = null;
+
+      for (let page = 0; page < MAX_PAGES; page++) {
+        const constraints: any[] = [orderBy("createdAt", "desc")];
+        if (cursor) constraints.push(startAfter(cursor));
+        constraints.push(limit(PAGE_SIZE));
+        const snap = await getDocs(query(collection(db, SHARED_LEADS_COLLECTION), ...constraints));
+        if (snap.empty) break;
+        for (const d of snap.docs) {
+          allDocs.push({
+            id: d.id,
+            ref: d.ref,
+            data: d.data() as Record<string, any>,
+          });
+        }
+        if (snap.docs.length < PAGE_SIZE) break;
+        cursor = snap.docs[snap.docs.length - 1];
+      }
+
+      if (allDocs.length === 0) {
         legacyIdsNormalizedThisSession = true;
         return 0;
       }
-
-      const allDocs = snap.docs.map((d) => ({
-        id: d.id,
-        ref: d.ref,
-        data: d.data() as Record<string, any>,
-      }));
 
       const broken = allDocs
         .filter((entry) => !isDailyLeadId(entry.data.propertyId))

@@ -435,6 +435,8 @@ export interface PublicSigningSession {
   agentName?: string;
   agentPhone?: string;
   agencyName?: string;
+  agencyPrimaryColor?: string;
+  agencyAccentColor?: string;
   creatorAudit?: ContractCreatorAudit;
   status: "pending" | "signed";
   renderedBlocks: ContractBlock[];

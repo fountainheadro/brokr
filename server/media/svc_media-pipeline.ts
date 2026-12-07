@@ -1,8 +1,6 @@
 import crypto from "crypto";
 import { spawn } from "child_process";
-import { defaultFormats, defaultPlugins } from "jimp";
-import { createJimp } from "@jimp/core";
-import webp from "@jimp/wasm-webp";
+import { loadJimpWithWebp } from "../utils/utl_lazy-native";
 import { CloudStorageService } from "../../src/core/storage/svc_cloud-storage";
 import { StorageMetadataRepository } from "../../src/core/storage/repo_storage-metadata";
 import {
@@ -11,14 +9,18 @@ import {
   StorageObjectMetadata,
 } from "../../src/core/storage/typ_storage-config";
 import { createThumbnail } from "../utils/img_thumbnail";
+import {
+  enforceMaxImageDimension,
+  MAX_IMAGE_DIMENSION_PX,
+} from "../workers/svc_image-worker";
 import { DailyQuotaTracker } from "../monitoring/svc_daily-quota-tracker";
 
-const Jimp = createJimp({
-  formats: [...defaultFormats, webp],
-  plugins: defaultPlugins,
-});
-
-export const PROPERTY_VARIANT_WIDTHS = [400, 1200] as const;
+export const PROPERTY_THUMB_MAX_SIDE_PX = 640;
+export const PROPERTY_FULL_MAX_SIDE_PX = 1600;
+export const PROPERTY_VARIANT_WIDTHS = [
+  PROPERTY_THUMB_MAX_SIDE_PX,
+  PROPERTY_FULL_MAX_SIDE_PX,
+] as const;
 export type CanonicalVariantWidth = (typeof PROPERTY_VARIANT_WIDTHS)[number];
 
 export const CACHE_CONTROL_PRIVATE = "private, no-store";
@@ -140,7 +142,7 @@ function extractObjectKeyPathParts(
  * Phase 5 Media & Storage Optimization Pipeline.
  *
  * Responsibilities:
- * - Content-hashed uploads + pre-generated WebP variants (`w=400`, `w=1200`) persisted in Cloud Storage
+ * - Content-hashed uploads + pre-generated WebP variants (`w=640` max-side thumb, `w=1600` max-side full) persisted in Cloud Storage
  * - Persistent public-share gallery variants & `1200x630` `< 260KB` baseline sRGB OpenGraph JPEGs
  *   under `public/shares/{shareCode}/...` so cold Cloud Run restarts execute 0 repeated transforms
  * - Strict Cache-Control separation (`private, no-store` vs `public, max-age=31536000, immutable`)
@@ -242,7 +244,9 @@ export class MediaPipelineService {
   }
 
   public static resolveCanonicalVariantWidth(requestedWidth: number): CanonicalVariantWidth {
-    return requestedWidth <= 400 ? 400 : 1200;
+    return requestedWidth <= PROPERTY_THUMB_MAX_SIDE_PX
+      ? PROPERTY_THUMB_MAX_SIDE_PX
+      : PROPERTY_FULL_MAX_SIDE_PX;
   }
 
   public static buildPropertyVariantKey(params: {
@@ -296,9 +300,10 @@ export class MediaPipelineService {
   }
 
   /**
-   * Stores an uploaded property photo under a content-hashed object key in Cloud Storage
-   * and pre-generates persistent `w=400` and `w=1200` WebP variants so repeated listing
-   * reads execute 0 image transforms across Cloud Run instances and cold restarts.
+   * Stores an uploaded, scraped, or AI-enhanced property photo under a content-hashed object key
+   * in Cloud Storage and pre-generates persistent `w=640` (max-side Retina card thumb) and
+   * `w=1600` (max-side full gallery) WebP variants so repeated listing reads execute 0 image
+   * transforms across Cloud Run instances and cold restarts.
    */
   public static async storePropertyPhotoWithVariants(params: {
     tenantId: string;
@@ -311,19 +316,37 @@ export class MediaPipelineService {
   }): Promise<{
     metadata: StorageObjectMetadata;
     url: string;
+    thumbUrl: string;
+    fullUrl: string;
     variants: Partial<Record<`w${CanonicalVariantWidth}`, { objectKey: string; url: string }>>;
     cacheControl: string;
   }> {
-    const hashedFileName = this.buildContentHashedFileName(params.buffer, params.ext);
-    const contentHash16 = this.computeContentHash16(params.buffer);
+    const capped = await enforceMaxImageDimension(
+      params.buffer,
+      params.mimeType,
+      MAX_IMAGE_DIMENSION_PX
+    );
+    const boundedBuffer = capped.buffer;
+    const boundedMime = capped.mimeType || params.mimeType;
+    const boundedExt =
+      boundedMime === "image/webp"
+        ? "webp"
+        : boundedMime === "image/png"
+          ? "png"
+          : boundedMime === "image/jpeg"
+            ? "jpg"
+            : params.ext;
+
+    const hashedFileName = this.buildContentHashedFileName(boundedBuffer, boundedExt);
+    const contentHash16 = this.computeContentHash16(boundedBuffer);
 
     const meta = await CloudStorageService.uploadObject({
       tenantId: params.tenantId,
       entityType: "properties",
       entityId: params.propertyId,
       fileName: hashedFileName,
-      buffer: params.buffer,
-      declaredMimeType: params.mimeType,
+      buffer: boundedBuffer,
+      declaredMimeType: boundedMime,
       visibility: "public_listing",
       uploadedByUserId: params.uploadedByUserId,
       isImageOnly: true,
@@ -335,14 +358,14 @@ export class MediaPipelineService {
     const variantKeys: string[] = [];
 
     if (this.isGcsMediaVariantsEnabled()) {
-      for (const width of PROPERTY_VARIANT_WIDTHS) {
+      for (const maxSide of PROPERTY_VARIANT_WIDTHS) {
         try {
           const thumb = await createThumbnail({
-            buffer: params.buffer,
+            buffer: boundedBuffer,
             mimeType: meta.mimeType,
-            targetWidth: width,
+            targetWidth: maxSide,
             preferWebp: true,
-            quality: width <= 400 ? 82 : 85,
+            quality: maxSide <= PROPERTY_THUMB_MAX_SIDE_PX ? 78 : 84,
           });
           transformCounters.propertyVariantTransforms++;
           DailyQuotaTracker.recordImageTransform(1);
@@ -351,7 +374,7 @@ export class MediaPipelineService {
             tenantId: params.tenantId,
             entityId: params.propertyId,
             contentHash: contentHash16,
-            width,
+            width: maxSide,
             format,
           });
           await CloudStorageService.putRawObject({
@@ -361,9 +384,9 @@ export class MediaPipelineService {
             cacheControl: CACHE_CONTROL_PUBLIC_IMMUTABLE,
           });
           variantKeys.push(variantKey);
-          variants[`w${width}`] = {
+          variants[`w${maxSide}`] = {
             objectKey: variantKey,
-            url: this.buildMediaUrl(`/api/storage/media/${meta.objectKey}?w=${width}`),
+            url: this.buildMediaUrl(`/api/storage/media/${meta.objectKey}?w=${maxSide}`),
           };
         } catch {
           // Best-effort variant pre-generation; original upload remains valid
@@ -381,17 +404,24 @@ export class MediaPipelineService {
     StorageMetadataRepository.saveObject(updatedMeta);
 
     const relativeUrl = updatedMeta.publicUrl || `/api/storage/media/${updatedMeta.objectKey}`;
+    const canonicalUrl = this.buildMediaUrl(relativeUrl);
     return {
       metadata: updatedMeta,
-      url: this.buildMediaUrl(relativeUrl),
+      url: canonicalUrl,
+      thumbUrl:
+        variants.w640?.url ||
+        this.buildMediaUrl(`${relativeUrl}?w=${PROPERTY_THUMB_MAX_SIDE_PX}`),
+      fullUrl:
+        variants.w1600?.url ||
+        this.buildMediaUrl(`${relativeUrl}?w=${PROPERTY_FULL_MAX_SIDE_PX}`),
       variants,
       cacheControl: CACHE_CONTROL_PUBLIC_IMMUTABLE,
     };
   }
 
   /**
-   * Resolves a resized property listing image variant (`w=400` or `w=1200` WebP/JPEG).
-   * Checks persisted Cloud Storage variant first (0 Jimp/ImageMagick transforms on repeat
+   * Resolves a resized property listing image variant (`w=640` max-side thumb or `w=1600` max-side full WebP/JPEG).
+   * Checks persisted Cloud Storage variant first (0 Sharp/ImageMagick/Jimp transforms on repeat
    * requests or after cold restarts) before falling back to transform + persist.
    */
   public static async getOrCreatePropertyVariant(params: {
@@ -593,6 +623,7 @@ export class MediaPipelineService {
     }
 
     try {
+      const { Jimp } = await loadJimpWithWebp();
       const img = await Jimp.read(rawBuffer);
       img.cover({ w: 1200, h: 630 });
       let out = await img.getBuffer("image/jpeg" as any);
