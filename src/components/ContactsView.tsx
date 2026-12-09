@@ -399,7 +399,13 @@ export const ContactsView: React.FC<ContactsViewProps> = React.memo(({
                     >
                       {/* ID Client */}
                       <td className="py-3 px-4 font-normal text-gray-900 tabular-nums whitespace-nowrap w-[1%]">
-                        <span className="table-id-badge">
+                        <span
+                          className={
+                            onContactClick
+                              ? "table-id-badge group-hover:bg-gray-200/80 group-hover:border-gray-300 group-hover:text-[#051D35] transition-colors"
+                              : "table-id-badge"
+                          }
+                        >
                           <Users size={11} className="text-gray-400 shrink-0" />
                           <span>{displayId.replace(/^#+/, "")}</span>
                         </span>
@@ -479,7 +485,7 @@ export const ContactsView: React.FC<ContactsViewProps> = React.memo(({
                             onClick={() => onSelectProperty?.(contact.propertyId)}
                             className="inline-flex items-center gap-1.5 cursor-pointer"
                           >
-                            <span className="table-id-badge hover:border-gray-300 hover:text-[#051D35] transition-colors">
+                            <span className="table-id-badge-interactive">
                               <Building2 size={11} className="text-gray-400 shrink-0" />
                               <span>{contact.propertyId.replace(/^#+/, "")}</span>
                             </span>

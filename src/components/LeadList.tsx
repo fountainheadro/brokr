@@ -513,7 +513,7 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
                     {/* ID */}
                     <td className="py-3 px-4 font-normal text-gray-900 tabular-nums whitespace-nowrap w-[1%]">
                       {meta.internalId ? (
-                        <span className="table-id-badge">
+                        <span className="table-id-badge group-hover:bg-gray-200/80 group-hover:border-gray-300 group-hover:text-[#051D35] transition-colors">
                           {cardContext === "lead" ? (
                             <Inbox size={11} className="text-gray-400 shrink-0" />
                           ) : cardContext === "cerere" ? (
@@ -596,7 +596,7 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
                                     type="button"
                                     onClick={() => void handleInterestedPropertyClick(prop)}
                                     title={prop.title || displayTag}
-                                    className="table-id-badge hover:border-[#BE9662]/60 hover:text-[#051D35] transition-colors cursor-pointer shrink-0"
+                                    className="table-id-badge-interactive shrink-0"
                                   >
                                     <Building2 size={11} className="text-gray-400 shrink-0" />
                                     <span className="truncate max-w-[90px]">{displayTag}</span>

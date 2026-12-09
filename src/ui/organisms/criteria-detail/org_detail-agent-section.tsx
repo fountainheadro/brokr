@@ -96,7 +96,7 @@ export const DetailAgentSection: React.FC<DetailAgentSectionProps> = React.memo(
                 <button
                   type="button"
                   onClick={() => onAgentClick(resolvedLeadAgent.member!)}
-                  className="table-id-badge hover:border-gray-300 hover:text-[#051D35] transition-colors cursor-pointer"
+                  className="table-id-badge-interactive"
                 >
                   <UserCheck size={11} className="text-gray-400 shrink-0" />
                   <span>{resolvedLeadAgent.idCode.replace(/^#+/, "")}</span>

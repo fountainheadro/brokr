@@ -194,7 +194,7 @@ export const DetailPeopleSections: React.FC<DetailPeopleSectionsProps> = React.m
                       <button
                         type="button"
                         onClick={() => onContactClick(resolvedLeadClient.contact!)}
-                        className="table-id-badge hover:border-gray-300 hover:text-[#051D35] transition-colors cursor-pointer"
+                        className="table-id-badge-interactive"
                       >
                         <Users size={11} className="text-gray-400 shrink-0" />
                         <span>{resolvedLeadClient.idCode.replace(/^#+/, "")}</span>
@@ -311,7 +311,7 @@ export const DetailPeopleSections: React.FC<DetailPeopleSectionsProps> = React.m
                         key={c.id || c.code || `${c.name}_${idx}`}
                         type="button"
                         onClick={() => onContactClick(matchedContact)}
-                        className="table-id-badge hover:border-gray-300 hover:text-[#051D35] transition-colors cursor-pointer"
+                        className="table-id-badge-interactive"
                       >
                         {chipInner}
                       </button>

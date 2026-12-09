@@ -189,7 +189,7 @@ export const LeadCard: React.FC<LeadCardProps> = React.memo(({
 
   const renderIdBadge = () =>
     internalId ? (
-      <span className="table-id-badge">
+      <span className="table-id-badge-interactive">
         {cardContext === "lead" ? (
           <Inbox size={11} className="text-gray-400 shrink-0" />
         ) : cardContext === "cerere" ? (

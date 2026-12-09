@@ -1,11 +1,24 @@
 {
   "scheme": "option-b-weighted-semantic-3level",
   "major": 0,
-  "minor": 32,
-  "patch": 977,
-  "aiInputsCount": 319,
-  "builtAt": "2026-12-09T21:16:48.279Z",
+  "minor": 33,
+  "patch": 25,
+  "aiInputsCount": 320,
+  "builtAt": "2026-12-09T21:23:05.883Z",
   "history": [
+    {
+      "version": "0.33.025",
+      "aiInputsCount": 320,
+      "builtAt": "2026-12-09T21:23:05.883Z",
+      "bumpType": "patch",
+      "updateType": "modification",
+      "pointsAdded": 48,
+      "filesAdded": 0,
+      "filesModified": 11,
+      "filesDeleted": 0,
+      "linesChanged": 848,
+      "summary": "Wire clickable agent ID tag on detail pages and add subtle hover background/border state to navigable ID badges"
+    },
     {
       "version": "0.32.977",
       "aiInputsCount": 319,
@@ -382,19 +395,6 @@
       "filesDeleted": 0,
       "linesChanged": 1456,
       "summary": "Rename Pret to Pret maxim in Inchirieri/Vanzari Lead-uri and Cereri cards, detail pages, and drawer forms"
-    },
-    {
-      "version": "0.30.869",
-      "aiInputsCount": 290,
-      "builtAt": "2026-12-08T23:56:48.992Z",
-      "bumpType": "patch",
-      "updateType": "removal",
-      "pointsAdded": 22,
-      "filesAdded": 0,
-      "filesModified": 3,
-      "filesDeleted": 0,
-      "linesChanged": 624,
-      "summary": "Remove Categorii de evitat from Profil chirias in Inchirieri Lead-uri and Cereri"
     }
   ]
 }

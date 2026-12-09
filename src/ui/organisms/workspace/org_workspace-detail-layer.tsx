@@ -65,6 +65,7 @@ export interface OrgWorkspaceDetailLayerProps {
   onDeleteRecordById: (leadId: string) => Promise<void>;
   onSelectLead: (lead: Lead) => void;
   onSelectContact: (contact: Contact) => void;
+  onSelectStaff?: (member: StaffMember) => void;
   onContactUpdated: (contact: Contact) => void;
   onStaffUpdated: (member: StaffMember) => void;
   onOpenAddContactModal: () => void;
@@ -98,6 +99,7 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
     onDeleteRecordById,
     onSelectLead,
     onSelectContact,
+    onSelectStaff,
     onContactUpdated,
     onStaffUpdated,
     onOpenAddContactModal,
@@ -347,6 +349,7 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
                       onBack={onCloseLeadDetails}
                       onUpdateLead={handleUpdateSelectedLead}
                       onContactClick={onSelectContact}
+                      onAgentClick={onSelectStaff}
                       onSelectProperty={onSelectLead}
                       onAddContactClick={onOpenAddContactModal}
                       onDeleteLead={onDeleteRecordById}
@@ -387,6 +390,7 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
                     onDelete={handleDeleteCurrentProperty}
                     onAddActivity={onOpenAddActivityModal}
                     onContactClick={onSelectContact}
+                    onAgentClick={onSelectStaff}
                     onSelectProperty={onSelectLead}
                   />
                 </Suspense>

@@ -487,6 +487,7 @@ export const Home: React.FC = () => {
             onDeleteRecordById={mutations.handleDeleteRecordById}
             onSelectLead={nav.handleLeadClick}
             onSelectContact={nav.handleContactClick}
+            onSelectStaff={nav.handleStaffClick}
             onContactUpdated={nav.setSelectedContact}
             onStaffUpdated={nav.setSelectedStaff}
             onOpenAddContactModal={handleOpenContactModal}

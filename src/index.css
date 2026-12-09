@@ -104,6 +104,10 @@
   @apply inline-flex items-center gap-1 bg-gray-100 text-gray-700 border border-gray-200 px-2 py-1 rounded text-[11px] font-normal tabular-nums whitespace-nowrap;
 }
 
+@utility table-id-badge-interactive {
+  @apply inline-flex items-center gap-1 bg-gray-100 text-gray-700 border border-gray-200 px-2 py-1 rounded text-[11px] font-normal tabular-nums whitespace-nowrap transition-colors cursor-pointer hover:bg-gray-200/80 hover:border-gray-300 hover:text-[#051D35];
+}
+
 @utility table-cell-clamp {
   display: -webkit-box;
   -webkit-line-clamp: 2;

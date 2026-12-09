@@ -141,7 +141,13 @@ export const DetailInteresatDeSection: React.FC<DetailInteresatDeSectionProps> =
                             <span>{item.code ? item.code.replace(/^#+/, "") : "..."}</span>
                           </span>
                         ) : item.code ? (
-                          <span className="table-id-badge group-hover:border-gray-300 group-hover:text-[#051D35] transition-colors">
+                          <span
+                            className={
+                              onSelectProperty
+                                ? "table-id-badge group-hover:bg-gray-200/80 group-hover:border-gray-300 group-hover:text-[#051D35] transition-colors"
+                                : "table-id-badge"
+                            }
+                          >
                             <Building2 size={11} className="text-gray-400 shrink-0" />
                             <span>{item.code.replace(/^#+/, "")}</span>
                           </span>

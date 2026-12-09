@@ -200,7 +200,7 @@ export const MolSingleRowPropertyTags: React.FC<MolSingleRowPropertyTagsProps> =
                     ? `${displayLabel} — ${prop.title}`
                     : displayLabel
                 }
-                className="table-id-badge shrink-0 hover:border-gray-300 hover:text-[#051D35] transition-colors cursor-pointer"
+                className="table-id-badge-interactive shrink-0"
               >
                 <Building2 size={11} className="text-gray-400 shrink-0" />
                 <span>{displayLabel}</span>
