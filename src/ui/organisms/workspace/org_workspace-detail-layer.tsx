@@ -1,6 +1,6 @@
 import React, { Suspense, useMemo, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { Building2, Check, Share2, X } from "lucide-react";
+import { Building2, Check, ClipboardList, Inbox, Share2, X } from "lucide-react";
 import { toast } from "react-hot-toast";
 import { lazyWithRetry } from "../../../utils/lazyWithRetry";
 import {
@@ -19,11 +19,14 @@ import {
 import type { Contact } from "../../../services/contactsService";
 import type { StaffMember } from "../../../services/staffService";
 import { pageSlideTransition } from "../../../utils/homeWorkspaceUtils";
+import {
+  extractLeadPresentation,
+  getLeadRoleDisplayLabel,
+} from "../../../utils/leadPresentationUtils";
 import type { BasicDetailsDraft } from "../../../utils/homeLeadPatchUtils";
 import { MolDetailHeaderBar } from "../../molecules/common/mol_detail-header-bar";
 import { MolPageSubmenuBar } from "../../molecules/common/mol_page-submenu-bar";
 import { MolStatusRadioGroup } from "../../molecules/common/mol_status-radio-group";
-import { MolLeadRoleBadge, MolProvenanceBadge } from "../../molecules/common/mol_provenance-badge";
 const OrgPropertyEditForm = lazyWithRetry(() =>
   import("./org_property-edit-form").then((m) => ({ default: m.OrgPropertyEditForm }))
 );
@@ -160,6 +163,26 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
       ? selectedLead.propertyId || (selectedLead.id ? selectedLead.id.slice(0, 5) : "")
       : "";
     const leadRole = selectedLead ? getLeadRole(selectedLead) : "";
+    const detailRoleLabel = selectedLead
+      ? getLeadRoleDisplayLabel(leadRole, getRecordTransactionSection(selectedLead))
+      : "";
+
+    const selectedLeadPresentation = useMemo(
+      () =>
+        selectedLead
+          ? extractLeadPresentation(selectedLead, selectedLeadContacts, personal)
+          : null,
+      [selectedLead, selectedLeadContacts, personal]
+    );
+
+    const detailHeaderTitle = useMemo(() => {
+      if (!selectedLead) return "";
+      if (isEditingDetails) return `Modificare: ${selectedLead.title}`;
+      if (isLeadOrCerere) {
+        return selectedLeadPresentation?.compactTypeRoomsZoneLine || selectedLead.title;
+      }
+      return selectedLead.title;
+    }, [selectedLead, isEditingDetails, isLeadOrCerere, selectedLeadPresentation]);
 
     const hasLayer3Overlay = Boolean(selectedContact || selectedStaff);
 
@@ -183,63 +206,66 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
                 zClass="z-30"
                 onBack={handleBackFromHeader}
                 backTitle={isEditingDetails ? "Înapoi la prezentare" : "Înapoi"}
-                entityId={internalId}
                 centerSlot={
-                  <div className="flex items-center gap-3 min-w-0 flex-1 px-4">
-                    {(!isLeadOrCerere || isEditingDetails) && (
-                      <div className="w-8 h-8 rounded-lg bg-[#051D35]/5 border border-[#051D35]/15 text-[#051D35] flex items-center justify-center shrink-0">
-                        <Building2 size={16} />
-                      </div>
+                  <div className="flex items-center gap-2.5 min-w-0 flex-1 px-4">
+                    {internalId && (
+                      <span className="table-id-badge shrink-0 select-text">
+                        {isCerere ? (
+                          <ClipboardList size={11} className="text-gray-400 shrink-0" />
+                        ) : isClientLead ? (
+                          <Inbox size={11} className="text-gray-400 shrink-0" />
+                        ) : (
+                          <Building2 size={11} className="text-gray-400 shrink-0" />
+                        )}
+                        <span>{internalId.replace(/^#+/, "")}</span>
+                      </span>
                     )}
 
                     <div className="flex-1 min-w-0 flex items-center gap-2">
-                      <h2 className="font-title text-[13px] font-semibold text-gray-900 truncate tracking-tight leading-tight">
-                        {isEditingDetails ? `Modificare: ${selectedLead.title}` : selectedLead.title}
+                      <h2
+                        className="font-title text-[13px] font-semibold text-gray-900 truncate tracking-tight leading-tight"
+                        title={detailHeaderTitle}
+                      >
+                        {detailHeaderTitle}
                       </h2>
-                      {isLeadOrCerere && !isEditingDetails && (
-                        <MolLeadRoleBadge
-                          transactionSection={getRecordTransactionSection(selectedLead)}
-                          leadRole={leadRole}
-                        />
-                      )}
-                      {!isLeadOrCerere && !isEditingDetails && !selectedLead.isSharedLead && (
-                        <MolProvenanceBadge
-                          isDetached={selectedLead.isDetached}
-                          origin={selectedLead.origin}
-                          sourceGlobalId={selectedLead.sourceGlobalId}
-                          sharedLeadId={selectedLead.sharedLeadId}
-                        />
-                      )}
-                      {isEditingDetails && (
-                        <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-50 text-[#BE9662] border border-[#BE9662]/30 shrink-0 leading-none">
-                          Mod editare
-                        </span>
-                      )}
                     </div>
                   </div>
                 }
                 rightSlot={
-                  !isEditingDetails && selectedLead.id && !isLeadOrCerere ? (
-                    <div className="flex items-center px-3 h-full shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => void onCopyShareLink(selectedLead)}
-                        className="h-8 w-8 rounded-md border border-gray-200 bg-white hover:bg-gray-50 hover:border-gray-300 text-gray-600 hover:text-[#051D35] flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
-                        title={
-                          getRecordTransactionSection(selectedLead) === "Inchiriere"
-                            ? "Copiază link public de prezentare (fără date locator)"
-                            : "Copiază link public de prezentare (fără date proprietar)"
-                        }
-                        aria-label="Distribuie"
-                      >
-                        {copiedShareId === selectedLead.id ? (
-                          <Check size={14} className="text-emerald-600" />
-                        ) : (
-                          <Share2 size={14} />
-                        )}
-                      </button>
+                  isEditingDetails ? (
+                    <div className="flex items-center px-4 h-full shrink-0">
+                      <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-50 text-[#BE9662] border border-[#BE9662]/30 shrink-0 leading-none">
+                        Mod editare
+                      </span>
                     </div>
-                  ) : undefined
+                  ) : (
+                    <div className="flex items-center gap-2.5 px-4 h-full shrink-0">
+                      {selectedLead.id && !isLeadOrCerere && (
+                        <button
+                          type="button"
+                          onClick={() => void onCopyShareLink(selectedLead)}
+                          className="h-8 w-8 rounded-md border border-gray-200 bg-white hover:bg-gray-50 hover:border-gray-300 text-gray-600 hover:text-[#051D35] flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
+                          title={
+                            getRecordTransactionSection(selectedLead) === "Inchiriere"
+                              ? "Copiază link public de prezentare (fără date locator)"
+                              : "Copiază link public de prezentare (fără date proprietar)"
+                          }
+                          aria-label="Distribuie"
+                        >
+                          {copiedShareId === selectedLead.id ? (
+                            <Check size={14} className="text-emerald-600" />
+                          ) : (
+                            <Share2 size={14} />
+                          )}
+                        </button>
+                      )}
+                      {detailRoleLabel && (
+                        <span className="table-id-badge shrink-0">
+                          {detailRoleLabel}
+                        </span>
+                      )}
+                    </div>
+                  )
                 }
                 trailingSlot={
                   isEditingDetails ? (
@@ -317,6 +343,7 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
                       allContacts={contacts}
                       staffMembers={personal}
                       allProperties={allPropertyRecords}
+                      allLeads={leads}
                       onBack={onCloseLeadDetails}
                       onUpdateLead={handleUpdateSelectedLead}
                       onContactClick={onSelectContact}
@@ -336,6 +363,7 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
                     allContacts={contacts}
                     staffMembers={personal}
                     allProperties={allPropertyRecords}
+                    allLeads={leads}
                     submenuLeftContent={
                       <MolStatusRadioGroup
                         ariaLabel="Status proprietate"

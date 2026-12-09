@@ -2,10 +2,49 @@
   "scheme": "option-b-weighted-semantic-3level",
   "major": 0,
   "minor": 32,
-  "patch": 864,
-  "aiInputsCount": 316,
-  "builtAt": "2026-12-09T20:58:39.471Z",
+  "patch": 977,
+  "aiInputsCount": 319,
+  "builtAt": "2026-12-09T21:16:48.279Z",
   "history": [
+    {
+      "version": "0.32.977",
+      "aiInputsCount": 319,
+      "builtAt": "2026-12-09T21:16:48.279Z",
+      "bumpType": "patch",
+      "updateType": "modification",
+      "pointsAdded": 89,
+      "filesAdded": 0,
+      "filesModified": 6,
+      "filesDeleted": 0,
+      "linesChanged": 1744,
+      "summary": "Right-align detail header type tag and order contact qualities starting with current section role"
+    },
+    {
+      "version": "0.32.888",
+      "aiInputsCount": 318,
+      "builtAt": "2026-12-09T21:09:52.819Z",
+      "bumpType": "patch",
+      "updateType": "modification",
+      "pointsAdded": 5,
+      "filesAdded": 0,
+      "filesModified": 3,
+      "filesDeleted": 0,
+      "linesChanged": 80,
+      "summary": "Style ID tags inside Lead, Cerere, and Property detail pages to match card header ID badge design"
+    },
+    {
+      "version": "0.32.883",
+      "aiInputsCount": 317,
+      "builtAt": "2026-12-09T21:06:04.012Z",
+      "bumpType": "patch",
+      "updateType": "modification",
+      "pointsAdded": 19,
+      "filesAdded": 0,
+      "filesModified": 1,
+      "filesDeleted": 0,
+      "linesChanged": 360,
+      "summary": "Update Lead, Cerere, and Property detail headers with card-style ID badge before title, type+rooms+zones title, and remove right ID box"
+    },
     {
       "version": "0.32.864",
       "aiInputsCount": 316,
@@ -356,45 +395,6 @@
       "filesDeleted": 0,
       "linesChanged": 624,
       "summary": "Remove Categorii de evitat from Profil chirias in Inchirieri Lead-uri and Cereri"
-    },
-    {
-      "version": "0.30.847",
-      "aiInputsCount": 289,
-      "builtAt": "2026-12-08T23:52:42.481Z",
-      "bumpType": "patch",
-      "updateType": "modification",
-      "pointsAdded": 67,
-      "filesAdded": 0,
-      "filesModified": 4,
-      "filesDeleted": 0,
-      "linesChanged": 1968,
-      "summary": "Append euro symbol right after numeric price on cards"
-    },
-    {
-      "version": "0.30.780",
-      "aiInputsCount": 288,
-      "builtAt": "2026-12-08T23:48:03.144Z",
-      "bumpType": "patch",
-      "updateType": "modification",
-      "pointsAdded": 88,
-      "filesAdded": 0,
-      "filesModified": 7,
-      "filesDeleted": 0,
-      "linesChanged": 2016,
-      "summary": "Move and show Profil cumparator after Cumparator and Agent in Vanzari Lead-uri and Cereri, and rename Categorii dorite to Categorie in Inchirieri Lead-uri and Cereri"
-    },
-    {
-      "version": "0.30.692",
-      "aiInputsCount": 287,
-      "builtAt": "2026-12-08T23:38:02.054Z",
-      "bumpType": "patch",
-      "updateType": "addition",
-      "pointsAdded": 42,
-      "filesAdded": 0,
-      "filesModified": 6,
-      "filesDeleted": 0,
-      "linesChanged": 920,
-      "summary": "Add Profil chirias section with same fields and connections to Inchirieri Lead-uri and Cereri add-new drawers"
     }
   ]
 }

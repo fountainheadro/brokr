@@ -1,6 +1,8 @@
 import type { Contact } from "../services/contactsService";
+import type { Lead } from "../services/leadsService";
 import type { StaffMember } from "../services/staffService";
 import type { PropertyCriteriaFormState } from "../core/crm/cfg_property-criteria";
+import { deriveContactTypeFromLead } from "./leadPresentationUtils";
 import { isPlaceholderText } from "./criteriaValueParsers";
 import {
   getContactDisplayName,
@@ -177,13 +179,38 @@ export function computeCriteriaSectionCompletion(
   };
 }
 
+const PLACEHOLDER_PHONES_SET = new Set([
+  "0722123456",
+  "0712345678",
+  "0700000000",
+  "0722000000",
+  "0700123456",
+  "0722111222",
+  "0733444555",
+  "0700000001",
+]);
+
+const normalizePhoneForMatch = (phone?: string | null): string => {
+  const digits = String(phone || "").replace(/\D/g, "");
+  if (digits.length < 9) return "";
+  const normalized =
+    digits.startsWith("40") && digits.length === 11
+      ? `0${digits.slice(2)}`
+      : digits.length === 9 && digits.startsWith("7")
+        ? `0${digits}`
+        : digits;
+  return PLACEHOLDER_PHONES_SET.has(normalized) ? "" : normalized;
+};
+
 export function resolveLeadClientDisplay(params: {
   sourceContacts: SelectedContactItem[];
   contacts: Contact[];
   role: "Chirias" | "Cumparator";
   isOwnerVariant: boolean;
+  currentLead?: Lead;
+  allLeads?: Lead[];
 }): ResolvedLeadClientInfo {
-  const { sourceContacts, contacts, role, isOwnerVariant } = params;
+  const { sourceContacts, contacts, role, isOwnerVariant, currentLead, allLeads } = params;
   const primary = sourceContacts[0] || null;
   const matchedIdx = primary
     ? contacts.findIndex(
@@ -201,27 +228,104 @@ export function resolveLeadClientDisplay(params: {
   const fullName = matchedContact
     ? getContactDisplayName(matchedContact)
     : (primary?.name || "").trim();
-  const contactTypeLabel = matchedContact?.type
-    ? matchedContact.type === "Owner"
+  const phone = matchedContact ? getContactPhone(matchedContact) : (primary?.phone || "").trim();
+
+  const hasContactInfo = Boolean(matchedContact || fullName || idCode);
+  let contactTypeLabel = "";
+  if (hasContactInfo) {
+    // Always show the quality matching the current section first
+    const primarySectionTypeLabel = isOwnerVariant
       ? role === "Chirias"
         ? "Locator"
         : "Vânzător"
-      : LEAD_CONTACT_TYPE_LABELS[matchedContact.type] || matchedContact.type
-    : fullName || idCode
-      ? isOwnerVariant
-        ? role === "Chirias"
-          ? "Locator"
-          : "Proprietar"
-        : role === "Chirias"
-          ? "Chiriaș"
-          : "Cumpărător"
-      : "";
+      : role === "Chirias"
+        ? "Chiriaș"
+        : "Cumpărător";
+
+    const orderedQualities: string[] = [primarySectionTypeLabel];
+    const addQuality = (label: string) => {
+      if (label && !orderedQualities.includes(label)) {
+        orderedQualities.push(label);
+      }
+    };
+
+    if (allLeads && allLeads.length > 0) {
+      const targetContactId = matchedContact?.id || primary?.id || "";
+      const targetContactPropKey = String(matchedContact?.propertyId || "")
+        .trim()
+        .replace(/^#/, "")
+        .toUpperCase();
+      const targetPhoneKey = normalizePhoneForMatch(phone);
+
+      for (const otherLead of allLeads) {
+        if (!otherLead || otherLead.isSharedLead) continue;
+        if (
+          currentLead &&
+          ((currentLead.id && otherLead.id === currentLead.id) ||
+            (currentLead.propertyId && otherLead.propertyId === currentLead.propertyId))
+        ) {
+          continue;
+        }
+
+        const otherPropCode = String(otherLead.propertyId || "")
+          .trim()
+          .replace(/^#/, "")
+          .toUpperCase();
+        const otherIdUpper = String(otherLead.id || "").trim().toUpperCase();
+
+        let belongsToContact = false;
+        if (
+          targetContactPropKey &&
+          (targetContactPropKey === otherPropCode || targetContactPropKey === otherIdUpper)
+        ) {
+          belongsToContact = true;
+        }
+
+        if (!belongsToContact && Array.isArray(otherLead.criteriiFormular?.selectedContacts)) {
+          for (const sc of otherLead.criteriiFormular.selectedContacts) {
+            if (targetContactId && sc?.id && sc.id === targetContactId) {
+              belongsToContact = true;
+              break;
+            }
+            if (idCode && sc?.code && areContactCodesEquivalent(idCode, sc.code)) {
+              belongsToContact = true;
+              break;
+            }
+            if (targetPhoneKey && normalizePhoneForMatch(sc?.phone) === targetPhoneKey) {
+              belongsToContact = true;
+              break;
+            }
+          }
+        }
+
+        if (
+          !belongsToContact &&
+          targetPhoneKey &&
+          normalizePhoneForMatch(otherLead.ownerPhone) === targetPhoneKey
+        ) {
+          belongsToContact = true;
+        }
+
+        if (belongsToContact) {
+          const otherEffectiveType = deriveContactTypeFromLead(otherLead);
+          const otherLabel = LEAD_CONTACT_TYPE_LABELS[otherEffectiveType] || "";
+          addQuality(otherLabel);
+        }
+      }
+    }
+
+    if (matchedContact?.type === "Agent") {
+      addQuality("Agent");
+    }
+
+    contactTypeLabel = orderedQualities.join(", ");
+  }
+
   const personTypeLabel = matchedContact
     ? matchedContact.personType === "juridica"
       ? "Juridică"
       : "Fizică"
     : "";
-  const phone = matchedContact ? getContactPhone(matchedContact) : (primary?.phone || "").trim();
   const email = matchedContact
     ? (
         matchedContact.email ||

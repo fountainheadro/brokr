@@ -194,14 +194,14 @@ export const DetailPeopleSections: React.FC<DetailPeopleSectionsProps> = React.m
                       <button
                         type="button"
                         onClick={() => onContactClick(resolvedLeadClient.contact!)}
-                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30 text-[11px] font-semibold tabular-nums hover:bg-[#BE9662]/25 transition-colors cursor-pointer"
+                        className="table-id-badge hover:border-gray-300 hover:text-[#051D35] transition-colors cursor-pointer"
                       >
-                        <Users size={11} className="text-[#BE9662] shrink-0" />
+                        <Users size={11} className="text-gray-400 shrink-0" />
                         <span>{resolvedLeadClient.idCode.replace(/^#+/, "")}</span>
                       </button>
                     ) : (
-                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30 text-[11px] font-semibold tabular-nums">
-                        <Users size={11} className="text-[#BE9662] shrink-0" />
+                      <span className="table-id-badge">
+                        <Users size={11} className="text-gray-400 shrink-0" />
                         <span>{resolvedLeadClient.idCode.replace(/^#+/, "")}</span>
                       </span>
                     )
@@ -297,9 +297,9 @@ export const DetailPeopleSections: React.FC<DetailPeopleSectionsProps> = React.m
                       : c.name;
                     const chipInner = (
                       <>
-                        <Users size={11} className="text-[#BE9662] shrink-0" />
+                        <Users size={11} className="text-gray-400 shrink-0" />
                         {chipCode && (
-                          <span className="font-semibold text-[#BE9662] tabular-nums">
+                          <span className="tabular-nums">
                             {chipCode.replace(/^#+/, "")}
                           </span>
                         )}
@@ -311,14 +311,14 @@ export const DetailPeopleSections: React.FC<DetailPeopleSectionsProps> = React.m
                         key={c.id || c.code || `${c.name}_${idx}`}
                         type="button"
                         onClick={() => onContactClick(matchedContact)}
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#BE9662]/15 hover:bg-[#BE9662]/25 border border-[#BE9662]/30 text-[11px] text-[#051D35] transition-colors cursor-pointer"
+                        className="table-id-badge hover:border-gray-300 hover:text-[#051D35] transition-colors cursor-pointer"
                       >
                         {chipInner}
                       </button>
                     ) : (
                       <span
                         key={c.id || c.code || `${c.name}_${idx}`}
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#BE9662]/15 border border-[#BE9662]/30 text-[11px] text-[#051D35]"
+                        className="table-id-badge"
                       >
                         {chipInner}
                       </span>

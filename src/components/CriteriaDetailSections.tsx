@@ -47,6 +47,7 @@ export interface CriteriaDetailSectionsProps {
   contacts?: Contact[];
   staffMembers?: StaffMember[];
   properties?: Lead[];
+  allLeads?: Lead[];
   onContactClick?: (contact: Contact) => void;
   onAgentClick?: (agent: StaffMember) => void;
   onSelectProperty?: (property: Lead) => void;
@@ -76,6 +77,7 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
   contacts = [],
   staffMembers = [],
   properties = [],
+  allLeads,
   onContactClick,
   onAgentClick,
   onSelectProperty,
@@ -89,6 +91,7 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
     contacts,
     staffMembers,
     properties,
+    allLeads,
     onUpdateLead,
     onBuildingTypeDisplayChange,
     onSectionCompletionChange,

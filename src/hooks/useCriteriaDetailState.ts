@@ -70,6 +70,7 @@ export interface UseCriteriaDetailStateParams {
   contacts: Contact[];
   staffMembers: StaffMember[];
   properties: Lead[];
+  allLeads?: Lead[];
   onUpdateLead: (updatedData: Partial<Lead>) => void;
   onBuildingTypeDisplayChange?: (buildingType: BuildingCategoryType) => void;
   onSectionCompletionChange?: (completion: Record<string, number>) => void;
@@ -84,6 +85,7 @@ export function useCriteriaDetailState({
   contacts,
   staffMembers,
   properties,
+  allLeads,
   onUpdateLead,
   onBuildingTypeDisplayChange,
   onSectionCompletionChange,
@@ -535,8 +537,19 @@ export function useCriteriaDetailState({
         contacts,
         role,
         isOwnerVariant,
+        currentLead: lead,
+        allLeads,
       }),
-    [editingSection, draft.selectedContacts, activeState.selectedContacts, contacts, role, isOwnerVariant]
+    [
+      editingSection,
+      draft.selectedContacts,
+      activeState.selectedContacts,
+      contacts,
+      role,
+      isOwnerVariant,
+      lead,
+      allLeads,
+    ]
   );
 
   const resolvedLeadAgent = useMemo(

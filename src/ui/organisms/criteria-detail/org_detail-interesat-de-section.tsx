@@ -136,13 +136,13 @@ export const DetailInteresatDeSection: React.FC<DetailInteresatDeSectionProps> =
                     >
                       <td className="py-2.5 pl-0 pr-4 align-middle whitespace-nowrap w-[1%] tabular-nums">
                         {isRowLoading ? (
-                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30 text-[11px] font-semibold">
-                            <Loader2 size={10} className="animate-spin text-[#BE9662]" />
-                            {item.code ? item.code.replace(/^#+/, "") : "..."}
+                          <span className="table-id-badge">
+                            <Loader2 size={11} className="animate-spin text-gray-400 shrink-0" />
+                            <span>{item.code ? item.code.replace(/^#+/, "") : "..."}</span>
                           </span>
                         ) : item.code ? (
-                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30 text-[11px] font-semibold tabular-nums group-hover:bg-[#BE9662]/25 transition-colors">
-                            <Building2 size={11} className="text-[#BE9662] shrink-0" />
+                          <span className="table-id-badge group-hover:border-gray-300 group-hover:text-[#051D35] transition-colors">
+                            <Building2 size={11} className="text-gray-400 shrink-0" />
                             <span>{item.code.replace(/^#+/, "")}</span>
                           </span>
                         ) : (

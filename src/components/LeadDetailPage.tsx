@@ -27,6 +27,7 @@ interface LeadDetailPageProps {
   allContacts?: Contact[];
   staffMembers?: StaffMember[];
   allProperties?: Lead[];
+  allLeads?: Lead[];
   onBack: () => void;
   onUpdateLead: (updatedData: Partial<Lead>) => void;
   onContactClick: (contact: Contact) => void;
@@ -42,6 +43,7 @@ export const LeadDetailPage: React.FC<LeadDetailPageProps> = ({
   allContacts,
   staffMembers = [],
   allProperties = [],
+  allLeads,
   onBack,
   onUpdateLead,
   onContactClick,
@@ -205,6 +207,7 @@ export const LeadDetailPage: React.FC<LeadDetailPageProps> = ({
             contacts={allContacts || contacts}
             staffMembers={staffMembers}
             properties={allProperties}
+            allLeads={allLeads}
             onContactClick={onContactClick}
             onAgentClick={onAgentClick}
             onSelectProperty={onSelectProperty}

@@ -32,6 +32,7 @@ export interface PropertyDetailViewProps {
   allContacts?: Contact[];
   staffMembers?: StaffMember[];
   allProperties?: Lead[];
+  allLeads?: Lead[];
   onOpenEditForm?: () => void;
   showTopNavbar?: boolean;
   onDelete?: () => void;
@@ -51,6 +52,7 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
   allContacts,
   staffMembers = [],
   allProperties = [],
+  allLeads,
   showTopNavbar = false,
   onDelete,
   onAddActivity,
@@ -229,6 +231,7 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
                 contacts={allContacts || contacts}
                 staffMembers={staffMembers}
                 properties={allProperties}
+                allLeads={allLeads}
                 onContactClick={onContactClick}
                 onAgentClick={onAgentClick}
                 onSelectProperty={onSelectProperty}

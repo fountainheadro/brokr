@@ -96,14 +96,14 @@ export const DetailAgentSection: React.FC<DetailAgentSectionProps> = React.memo(
                 <button
                   type="button"
                   onClick={() => onAgentClick(resolvedLeadAgent.member!)}
-                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30 text-[11px] font-semibold tabular-nums hover:bg-[#BE9662]/25 transition-colors cursor-pointer"
+                  className="table-id-badge hover:border-gray-300 hover:text-[#051D35] transition-colors cursor-pointer"
                 >
-                  <UserCheck size={11} className="text-[#BE9662] shrink-0" />
+                  <UserCheck size={11} className="text-gray-400 shrink-0" />
                   <span>{resolvedLeadAgent.idCode.replace(/^#+/, "")}</span>
                 </button>
               ) : (
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30 text-[11px] font-semibold tabular-nums">
-                  <UserCheck size={11} className="text-[#BE9662] shrink-0" />
+                <span className="table-id-badge">
+                  <UserCheck size={11} className="text-gray-400 shrink-0" />
                   <span>{resolvedLeadAgent.idCode.replace(/^#+/, "")}</span>
                 </span>
               )
