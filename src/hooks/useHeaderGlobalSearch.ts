@@ -276,7 +276,7 @@ export function useHeaderGlobalSearch({
         })
       );
       setIsSearchOpen(false);
-      if (location.pathname !== "/") navigate("/");
+      if (!onSelectLead && location.pathname !== "/") navigate("/");
       onSelectLead?.(lead);
     },
     [location.pathname, navigate, onSelectLead]
@@ -298,7 +298,7 @@ export function useHeaderGlobalSearch({
         })
       );
       setIsSearchOpen(false);
-      if (location.pathname !== "/") navigate("/");
+      if (!onSelectContact && location.pathname !== "/") navigate("/");
       onSelectContact?.(contact);
     },
     [location.pathname, navigate, onSelectContact]

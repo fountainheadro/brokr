@@ -561,8 +561,10 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
   const detailHeaderBar = (
     <MolDetailHeaderBar
       sticky={false}
-      onBack={() => navigate("/agency/admin/members")}
-      backTitle="Înapoi la Echipă & Roluri"
+      onBack={() =>
+        window.history.length > 1 ? navigate(-1) : navigate("/agency/admin/members")
+      }
+      backTitle="Înapoi"
       centerSlot={
         <div className="flex-1 min-w-0 px-4 flex items-center gap-2.5">
           <h2 className="font-title text-[14px] font-semibold text-[#051D35] truncate tracking-tight leading-tight">

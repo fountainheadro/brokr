@@ -2,10 +2,23 @@
   "scheme": "option-b-weighted-semantic-3level",
   "major": 0,
   "minor": 32,
-  "patch": 287,
-  "aiInputsCount": 302,
-  "builtAt": "2026-12-09T17:42:12.835Z",
+  "patch": 362,
+  "aiInputsCount": 303,
+  "builtAt": "2026-12-09T17:50:37.479Z",
   "history": [
+    {
+      "version": "0.32.362",
+      "aiInputsCount": 303,
+      "builtAt": "2026-12-09T17:50:37.479Z",
+      "bumpType": "patch",
+      "updateType": "upgrade",
+      "pointsAdded": 75,
+      "filesAdded": 0,
+      "filesModified": 6,
+      "filesDeleted": 0,
+      "linesChanged": 1608,
+      "summary": "Origin-preserving back navigation history stack across all CRM sections and detail views"
+    },
     {
       "version": "0.32.287",
       "aiInputsCount": 302,
@@ -382,19 +395,6 @@
       "filesDeleted": 0,
       "linesChanged": 0,
       "summary": "Answered why 9 items are not currently loaded per section on visit"
-    },
-    {
-      "version": "0.29.693",
-      "aiInputsCount": 273,
-      "builtAt": "2026-12-07T10:00:19.571Z",
-      "bumpType": "input",
-      "updateType": "query",
-      "pointsAdded": 0,
-      "filesAdded": 0,
-      "filesModified": 0,
-      "filesDeleted": 0,
-      "linesChanged": 0,
-      "summary": "Explained why leads added yesterday disappear from the workspace view"
     }
   ]
 }

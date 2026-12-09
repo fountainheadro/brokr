@@ -38,6 +38,8 @@ export interface PropertyDetailViewProps {
   onAddActivity?: () => void;
   onUpdateLead?: (updatedData: Partial<Lead>) => void;
   onRefreshPublicProperty?: () => void;
+  onContactClick?: (contact: Contact) => void;
+  onSelectProperty?: (property: Lead) => void;
   submenuLeftContent?: React.ReactNode;
 }
 
@@ -53,6 +55,8 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
   onAddActivity,
   onUpdateLead,
   onRefreshPublicProperty,
+  onContactClick,
+  onSelectProperty,
   submenuLeftContent,
 }) => {
   const { tenant, platformRootDomain } = useTenantContext();
@@ -223,6 +227,8 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
                 contacts={allContacts || contacts}
                 staffMembers={staffMembers}
                 properties={allProperties}
+                onContactClick={onContactClick}
+                onSelectProperty={onSelectProperty}
                 pretConditiiSlot={
                   <OrgPropertyPretConditiiCard
                     isRent={isRent}

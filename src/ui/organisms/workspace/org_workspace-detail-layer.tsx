@@ -48,6 +48,7 @@ export interface OrgWorkspaceDetailLayerProps {
   personal: StaffMember[];
   copiedShareId: string | null;
   onCloseLeadDetails: () => void;
+  onCloseContactDetails: () => void;
   onCopyShareLink: (lead: Lead) => Promise<void>;
   onSaveDetails: (draft: BasicDetailsDraft) => Promise<{ saved: boolean; finalTitle?: string }>;
   onUpdateField: (leadId: string, path: string, val: any) => Promise<void>;
@@ -55,7 +56,8 @@ export interface OrgWorkspaceDetailLayerProps {
   onOptimisticLeadPatch: (leadId: string, updatedData: Partial<Lead>) => void;
   onDeleteRecordById: (leadId: string) => Promise<void>;
   onSelectLead: (lead: Lead) => void;
-  onSelectContact: (contact: Contact | null) => void;
+  onSelectContact: (contact: Contact) => void;
+  onContactUpdated: (contact: Contact) => void;
   onOpenAddContactModal: () => void;
   onOpenAddActivityModal: () => void;
 }
@@ -76,6 +78,7 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
     personal,
     copiedShareId,
     onCloseLeadDetails,
+    onCloseContactDetails,
     onCopyShareLink,
     onSaveDetails,
     onUpdateField,
@@ -84,6 +87,7 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
     onDeleteRecordById,
     onSelectLead,
     onSelectContact,
+    onContactUpdated,
     onOpenAddContactModal,
     onOpenAddActivityModal,
   }) => {
@@ -136,9 +140,8 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
     const handleContactSelectLead = useCallback(
       (lead: Lead) => {
         onSelectLead(lead);
-        onSelectContact(null);
       },
-      [onSelectLead, onSelectContact]
+      [onSelectLead]
     );
 
     const isClientLead = selectedLead ? isClientLeadRecord(selectedLead) : false;
@@ -168,7 +171,7 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
                 sticky={false}
                 zClass="z-30"
                 onBack={handleBackFromHeader}
-                backTitle={isEditingDetails ? "Înapoi la prezentare" : "Înapoi la listă"}
+                backTitle={isEditingDetails ? "Înapoi la prezentare" : "Înapoi"}
                 entityId={internalId}
                 centerSlot={
                   <div className="flex items-center gap-3 min-w-0 flex-1 px-4">
@@ -297,6 +300,7 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
                   </MolPageSubmenuBar>
                   <Suspense fallback={null}>
                     <LeadDetailPage
+                      key={selectedLead.id || "lead-detail"}
                       lead={selectedLead}
                       contacts={selectedLeadContacts}
                       allContacts={contacts}
@@ -314,6 +318,7 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
               ) : (
                 <Suspense fallback={null}>
                   <PropertyDetailView
+                    key={selectedLead.id || "property-detail"}
                     lead={selectedLead}
                     isPublicShared={false}
                     contacts={selectedLeadContacts}
@@ -342,6 +347,8 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
                     onOpenEditForm={handleOpenEditForm}
                     onDelete={handleDeleteCurrentProperty}
                     onAddActivity={onOpenAddActivityModal}
+                    onContactClick={onSelectContact}
+                    onSelectProperty={onSelectLead}
                   />
                 </Suspense>
               )}
@@ -369,8 +376,8 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
                   }
                   leads={leads}
                   contacts={contacts}
-                  onBack={() => onSelectContact(null)}
-                  onContactUpdated={(updated) => onSelectContact(updated)}
+                  onBack={onCloseContactDetails}
+                  onContactUpdated={onContactUpdated}
                   onSelectLead={handleContactSelectLead}
                 />
               </Suspense>

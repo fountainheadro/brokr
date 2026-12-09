@@ -119,6 +119,9 @@ export const Home: React.FC = () => {
     prevPathnameRef: nav.prevPathnameRef,
     closingDetailRouteRef: nav.closingDetailRouteRef,
     skipRouteClearRef: nav.skipRouteClearRef,
+    pendingTargetPathRef: nav.pendingTargetPathRef,
+    navigationStackRef: nav.navigationStackRef,
+    restoreSnapshot: nav.restoreSnapshot,
     lastOptimisticUpdateRef,
     selectedQuickViewLead,
     isQuickViewOpen,
@@ -167,10 +170,9 @@ export const Home: React.FC = () => {
 
   const handleHeaderSelectContact = useCallback(
     (contact: Contact) => {
-      nav.setSelectedContact(contact);
-      nav.setActiveSidebarItem("Contacte");
+      nav.handleContactClick(contact);
     },
-    [nav.setSelectedContact, nav.setActiveSidebarItem]
+    [nav.handleContactClick]
   );
 
   const handleHeaderSelectActivity = useCallback(
@@ -225,9 +227,7 @@ export const Home: React.FC = () => {
   }, []);
 
   const handleSelectExistingLeadFromModal = useCallback(
-    (existingLead: Lead, targetTx: TransactionSection, targetSection: CrmEntityNavItem) => {
-      nav.setActiveTransactionSection(targetTx);
-      nav.setActiveSidebarItem(targetSection);
+    (existingLead: Lead, _targetTx: TransactionSection, _targetSection: CrmEntityNavItem) => {
       data.setLiveLeads((prev) =>
         prev.some((l) => l.id && existingLead.id && l.id === existingLead.id)
           ? prev
@@ -235,7 +235,7 @@ export const Home: React.FC = () => {
       );
       nav.handleLeadClick(existingLead);
     },
-    [nav.setActiveTransactionSection, nav.setActiveSidebarItem, data.setLiveLeads, nav.handleLeadClick]
+    [data.setLiveLeads, nav.handleLeadClick]
   );
 
   const handleCloseActivityModal = useCallback(() => {
@@ -392,7 +392,7 @@ export const Home: React.FC = () => {
                   leads={data.leads}
                   staffMembers={data.personal}
                   onAddContactClick={handleOpenContactModal}
-                  onContactClick={nav.setSelectedContact}
+                  onContactClick={nav.handleContactClick}
                   onSelectProperty={handleContactPropertySelect}
                   hasMore={data.hasMoreContacts}
                   isLoadingMore={data.isLoadingMoreContacts}
@@ -456,7 +456,7 @@ export const Home: React.FC = () => {
                 onLoadMoreLeads={data.handleLoadMoreLeads}
                 onOpenAddModal={handleOpenAddModal}
                 onLeadClick={nav.handleLeadClick}
-                onContactClick={nav.setSelectedContact}
+                onContactClick={nav.handleContactClick}
                 onQuickViewClick={handleQuickViewClick}
               />
             )}
@@ -473,6 +473,7 @@ export const Home: React.FC = () => {
             personal={data.personal}
             copiedShareId={mutations.copiedShareId}
             onCloseLeadDetails={nav.handleCloseDetails}
+            onCloseContactDetails={nav.handleCloseContactDetails}
             onCopyShareLink={mutations.handleCopyShareLink}
             onSaveDetails={mutations.handleSaveDetails}
             onUpdateField={mutations.handleUpdate}
@@ -480,7 +481,8 @@ export const Home: React.FC = () => {
             onOptimisticLeadPatch={mutations.handleOptimisticLeadPatch}
             onDeleteRecordById={mutations.handleDeleteRecordById}
             onSelectLead={nav.handleLeadClick}
-            onSelectContact={nav.setSelectedContact}
+            onSelectContact={nav.handleContactClick}
+            onContactUpdated={nav.setSelectedContact}
             onOpenAddContactModal={handleOpenContactModal}
             onOpenAddActivityModal={handleOpenActivityModal}
           />
@@ -526,7 +528,7 @@ export const Home: React.FC = () => {
           onSelectSidebarItem={nav.handleSelectSidebarItem}
           onNavigateToLead={nav.navigateToLeadRecord}
           onSelectExistingLeadFromModal={handleSelectExistingLeadFromModal}
-          onSelectContact={nav.setSelectedContact}
+          onSelectContact={nav.handleContactClick}
           onOpenAddContactFromQuickView={handleOpenAddContactFromQuickView}
         />
       </div>

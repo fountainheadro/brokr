@@ -27,6 +27,20 @@ export interface UseHomeNavigationParams {
   tenantRole?: string;
 }
 
+export interface WorkspaceNavigationSnapshot {
+  activeTransactionSection: TransactionSection;
+  activeSidebarItem: NavSubItem;
+  activeLeadStatusTab: LeadPipelineStatus;
+  activeCerereStatusTab: LeadPipelineStatus;
+  activePropertyStageTab: PropertyStage;
+  activeContractSubTab: ContractSubTab;
+  selectedLead: Lead | null;
+  selectedContact: Contact | null;
+  pathname: string;
+}
+
+const MAX_NAVIGATION_STACK_DEPTH = 50;
+
 export function useHomeNavigation(params: UseHomeNavigationParams) {
   const { user, tenantRole } = params;
 
@@ -55,28 +69,97 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
   const location = useLocation();
   const navigate = useNavigate();
   const prevPathnameRef = useRef(location.pathname);
+  const locationPathnameRef = useRef(location.pathname);
+  locationPathnameRef.current = location.pathname;
   const closingDetailRouteRef = useRef(false);
   const skipRouteClearRef = useRef(false);
+  const pendingTargetPathRef = useRef<string | null>(null);
+  const navigationStackRef = useRef<WorkspaceNavigationSnapshot[]>([]);
+
+  const activeTransactionSectionRef = useRef(activeTransactionSection);
+  activeTransactionSectionRef.current = activeTransactionSection;
+  const activeSidebarItemRef = useRef(activeSidebarItem);
+  activeSidebarItemRef.current = activeSidebarItem;
+  const activeLeadStatusTabRef = useRef(activeLeadStatusTab);
+  activeLeadStatusTabRef.current = activeLeadStatusTab;
+  const activeCerereStatusTabRef = useRef(activeCerereStatusTab);
+  activeCerereStatusTabRef.current = activeCerereStatusTab;
+  const activePropertyStageTabRef = useRef(activePropertyStageTab);
+  activePropertyStageTabRef.current = activePropertyStageTab;
+  const activeContractSubTabRef = useRef(activeContractSubTab);
+  activeContractSubTabRef.current = activeContractSubTab;
   const selectedLeadRef = useRef<Lead | null>(selectedLead);
   selectedLeadRef.current = selectedLead;
   const selectedContactRef = useRef<Contact | null>(selectedContact);
   selectedContactRef.current = selectedContact;
 
+  const captureCurrentSnapshot = useCallback((): WorkspaceNavigationSnapshot => {
+    return {
+      activeTransactionSection: activeTransactionSectionRef.current,
+      activeSidebarItem: activeSidebarItemRef.current,
+      activeLeadStatusTab: activeLeadStatusTabRef.current,
+      activeCerereStatusTab: activeCerereStatusTabRef.current,
+      activePropertyStageTab: activePropertyStageTabRef.current,
+      activeContractSubTab: activeContractSubTabRef.current,
+      selectedLead: selectedLeadRef.current,
+      selectedContact: selectedContactRef.current,
+      pathname: locationPathnameRef.current,
+    };
+  }, []);
+
+  const pushOriginSnapshot = useCallback(() => {
+    const snapshot = captureCurrentSnapshot();
+    const stack = navigationStackRef.current;
+    stack.push(snapshot);
+    if (stack.length > MAX_NAVIGATION_STACK_DEPTH) {
+      stack.splice(0, stack.length - MAX_NAVIGATION_STACK_DEPTH);
+    }
+  }, [captureCurrentSnapshot]);
+
+  const restoreSnapshot = useCallback(
+    (snapshot: WorkspaceNavigationSnapshot, options?: { skipNavigate?: boolean }) => {
+      setIsEditingDetails(false);
+      setActiveTransactionSection(snapshot.activeTransactionSection);
+      setActiveSidebarItem(snapshot.activeSidebarItem);
+      setActiveLeadStatusTab(snapshot.activeLeadStatusTab);
+      setActiveCerereStatusTab(snapshot.activeCerereStatusTab);
+      setActivePropertyStageTab(snapshot.activePropertyStageTab);
+      setActiveContractSubTab(snapshot.activeContractSubTab);
+      setSelectedLead(snapshot.selectedLead);
+      setSelectedContact(snapshot.selectedContact);
+
+      const targetPath = snapshot.pathname || "/";
+      if (!options?.skipNavigate && locationPathnameRef.current !== targetPath) {
+        pendingTargetPathRef.current = targetPath;
+        closingDetailRouteRef.current = targetPath === "/";
+        navigate(targetPath);
+      } else {
+        pendingTargetPathRef.current = null;
+        closingDetailRouteRef.current = false;
+      }
+    },
+    [navigate]
+  );
+
   const clearDetailViewForNavigation = useCallback(() => {
-    if (selectedLeadRef.current || location.pathname !== "/") {
-      if (location.pathname !== "/") {
+    navigationStackRef.current = [];
+    if (selectedLeadRef.current || locationPathnameRef.current !== "/") {
+      if (locationPathnameRef.current !== "/") {
+        pendingTargetPathRef.current = "/";
         closingDetailRouteRef.current = true;
       }
       setSelectedLead(null);
       setIsEditingDetails(false);
-      if (location.pathname !== "/") {
+      if (locationPathnameRef.current !== "/") {
         navigate("/");
       }
+    } else {
+      pendingTargetPathRef.current = null;
     }
     if (selectedContactRef.current) {
       setSelectedContact(null);
     }
-  }, [location.pathname, navigate]);
+  }, [navigate]);
 
   const handleSelectSection = useCallback(
     (tx: TransactionSection, subItem: CrmEntityNavItem) => {
@@ -127,86 +210,111 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
 
   const handleLeadClick = useCallback(
     (lead: Lead) => {
-      closingDetailRouteRef.current = false;
       const recordTx = getRecordTransactionSection(lead);
+      let targetSidebar: NavSubItem;
+      let targetPath: string;
 
       if (isCerereRecord(lead)) {
         if (!canAccessCrmSection(tenantRole, "Cereri")) {
           toast.error("Rolul dumneavoastră nu are acces la secțiunea Cereri.");
           return;
         }
-        setActiveTransactionSection(recordTx);
-        setActiveSidebarItem("Cereri");
-        setSelectedLead(lead);
-        setIsEditingDetails(false);
-        if (lead.id) {
-          navigate(`/cereri/${lead.id}`);
-        }
-        return;
-      }
-
-      if (isClientLeadRecord(lead)) {
+        targetSidebar = "Cereri";
+        targetPath = lead.id ? `/cereri/${lead.id}` : "/";
+      } else if (isClientLeadRecord(lead)) {
         if (!canAccessCrmSection(tenantRole, "Lead-uri")) {
           toast.error("Rolul dumneavoastră nu are acces la secțiunea Lead-uri.");
           return;
         }
-        setActiveTransactionSection(recordTx);
-        setActiveSidebarItem("Lead-uri");
-        setSelectedLead(lead);
-        setIsEditingDetails(false);
-        if (lead.id) {
-          navigate(`/leads/${lead.id}`);
+        targetSidebar = "Lead-uri";
+        targetPath = lead.id ? `/leads/${lead.id}` : "/";
+      } else {
+        if (!canAccessCrmSection(tenantRole, "Proprietati")) {
+          toast.error("Rolul dumneavoastră nu are acces la secțiunea Proprietăți.");
+          return;
         }
+        targetSidebar = "Proprietati";
+        targetPath = lead.id ? `/proprietati/${lead.id}` : "/";
+      }
+
+      if (
+        selectedLeadRef.current?.id &&
+        lead.id &&
+        selectedLeadRef.current.id === lead.id &&
+        !selectedContactRef.current
+      ) {
         return;
       }
 
-      if (!canAccessCrmSection(tenantRole, "Proprietati")) {
-        toast.error("Rolul dumneavoastră nu are acces la secțiunea Proprietăți.");
-        return;
-      }
-
+      pushOriginSnapshot();
+      closingDetailRouteRef.current = false;
+      setSelectedContact(null);
       setActiveTransactionSection(recordTx);
-      setActiveSidebarItem("Proprietati");
+      setActiveSidebarItem(targetSidebar);
       setSelectedLead(lead);
       setIsEditingDetails(false);
-      if (lead.id) {
-        navigate(`/proprietati/${lead.id}`);
-      } else if (location.pathname !== "/") {
-        skipRouteClearRef.current = true;
-        navigate("/");
+
+      if (locationPathnameRef.current !== targetPath) {
+        if (targetPath === "/") {
+          skipRouteClearRef.current = true;
+          pendingTargetPathRef.current = null;
+        } else {
+          pendingTargetPathRef.current = targetPath;
+        }
+        navigate(targetPath);
       }
     },
-    [location.pathname, navigate, tenantRole]
+    [navigate, tenantRole, pushOriginSnapshot]
+  );
+
+  const handleContactClick = useCallback(
+    (contact: Contact) => {
+      if (
+        selectedContactRef.current?.id &&
+        contact.id &&
+        selectedContactRef.current.id === contact.id
+      ) {
+        setSelectedContact(contact);
+        return;
+      }
+      pushOriginSnapshot();
+      setSelectedContact(contact);
+    },
+    [pushOriginSnapshot]
   );
 
   const handleCloseDetails = useCallback(() => {
-    if (location.pathname !== "/") {
+    const previous = navigationStackRef.current.pop();
+    if (previous) {
+      restoreSnapshot(previous);
+      return;
+    }
+    if (locationPathnameRef.current !== "/") {
+      pendingTargetPathRef.current = "/";
       closingDetailRouteRef.current = true;
     }
     setIsEditingDetails(false);
     setSelectedLead(null);
-    if (location.pathname !== "/") {
+    setSelectedContact(null);
+    if (locationPathnameRef.current !== "/") {
       navigate("/");
     }
-  }, [location.pathname, navigate]);
+  }, [navigate, restoreSnapshot]);
+
+  const handleCloseContactDetails = useCallback(() => {
+    const previous = navigationStackRef.current.pop();
+    if (previous) {
+      restoreSnapshot(previous);
+      return;
+    }
+    setSelectedContact(null);
+  }, [restoreSnapshot]);
 
   const navigateToLeadRecord = useCallback(
     (targetLead: Lead) => {
-      closingDetailRouteRef.current = false;
-      const targetTx = getRecordTransactionSection(targetLead);
-      if (isCerereRecord(targetLead)) {
-        handleSelectSection(targetTx, "Cereri");
-        if (targetLead.id) navigate(`/cereri/${targetLead.id}`);
-      } else if (isClientLeadRecord(targetLead)) {
-        handleSelectSection(targetTx, "Lead-uri");
-        if (targetLead.id) navigate(`/leads/${targetLead.id}`);
-      } else {
-        handleSelectSection(targetTx, "Proprietati");
-        if (targetLead.id) navigate(`/proprietati/${targetLead.id}`);
-      }
-      setSelectedLead(targetLead);
+      handleLeadClick(targetLead);
     },
-    [handleSelectSection, navigate]
+    [handleLeadClick]
   );
 
   // Sync sidebar navigation requests passed via react-router location.state
@@ -232,6 +340,8 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
     if (!tenantRole) return;
     if (!canAccessCrmSection(tenantRole, activeSidebarItem)) {
       const fallbackSection = getDefaultAllowedCrmSection(tenantRole);
+      navigationStackRef.current = [];
+      pendingTargetPathRef.current = null;
       setActiveSidebarItem(fallbackSection);
       setSelectedLead(null);
       setSelectedContact(null);
@@ -284,12 +394,17 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
     prevPathnameRef,
     closingDetailRouteRef,
     skipRouteClearRef,
+    pendingTargetPathRef,
+    navigationStackRef,
     selectedLeadRef,
+    restoreSnapshot,
     handleSelectSection,
     handleSelectSidebarItem,
     handleSelectContractSubTab,
     handleLeadClick,
+    handleContactClick,
     handleCloseDetails,
+    handleCloseContactDetails,
     navigateToLeadRecord,
   };
 }
@@ -309,6 +424,12 @@ export interface UseHomeLeadRouteSyncParams {
   prevPathnameRef: React.MutableRefObject<string>;
   closingDetailRouteRef: React.MutableRefObject<boolean>;
   skipRouteClearRef: React.MutableRefObject<boolean>;
+  pendingTargetPathRef: React.MutableRefObject<string | null>;
+  navigationStackRef: React.MutableRefObject<WorkspaceNavigationSnapshot[]>;
+  restoreSnapshot: (
+    snapshot: WorkspaceNavigationSnapshot,
+    options?: { skipNavigate?: boolean }
+  ) => void;
   lastOptimisticUpdateRef: React.MutableRefObject<{ id: string; time: number } | null>;
   selectedQuickViewLead: Lead | null;
   isQuickViewOpen: boolean;
@@ -331,6 +452,9 @@ export function useHomeLeadRouteSync(params: UseHomeLeadRouteSyncParams) {
     prevPathnameRef,
     closingDetailRouteRef,
     skipRouteClearRef,
+    pendingTargetPathRef,
+    navigationStackRef,
+    restoreSnapshot,
     lastOptimisticUpdateRef,
     selectedQuickViewLead,
     isQuickViewOpen,
@@ -353,8 +477,32 @@ export function useHomeLeadRouteSync(params: UseHomeLeadRouteSyncParams) {
     });
   }, [activeSubTabKey, leads, setLastVisitedTimes]);
 
-  // Deep-link URL routing (/leads/:id, /cereri/:id, /proprietati/:id)
+  // Deep-link URL routing (/leads/:id, /cereri/:id, /proprietati/:id) + browser Back origin restoration
   useEffect(() => {
+    if (pendingTargetPathRef.current) {
+      if (location.pathname !== pendingTargetPathRef.current) {
+        return;
+      }
+      pendingTargetPathRef.current = null;
+      closingDetailRouteRef.current = false;
+      prevPathnameRef.current = location.pathname;
+      return;
+    }
+
+    if (
+      location.pathname !== prevPathnameRef.current &&
+      !closingDetailRouteRef.current &&
+      navigationStackRef.current.length > 0
+    ) {
+      const topSnapshot = navigationStackRef.current[navigationStackRef.current.length - 1];
+      if (topSnapshot && (topSnapshot.pathname || "/") === location.pathname) {
+        navigationStackRef.current.pop();
+        restoreSnapshot(topSnapshot, { skipNavigate: true });
+        prevPathnameRef.current = location.pathname;
+        return;
+      }
+    }
+
     const leadMatch = matchPath("/leads/:id", location.pathname);
     const cerereMatch = matchPath("/cereri/:id", location.pathname);
     const propertyMatch = matchPath("/proprietati/:id", location.pathname);
@@ -438,6 +586,9 @@ export function useHomeLeadRouteSync(params: UseHomeLeadRouteSyncParams) {
     closingDetailRouteRef,
     prevPathnameRef,
     skipRouteClearRef,
+    pendingTargetPathRef,
+    navigationStackRef,
+    restoreSnapshot,
     selectedLeadRef,
     setSelectedLead,
     setIsEditingDetails,
