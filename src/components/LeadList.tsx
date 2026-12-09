@@ -423,7 +423,7 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
                               }
                             }}
                             title={item.label}
-                            className="inline-flex items-center gap-1.5 text-gray-700 hover:text-[#BE9662] hover:underline font-normal text-left cursor-pointer min-w-0 w-fit"
+                            className="inline-flex items-center gap-1.5 text-gray-700 hover:text-[#BE9662] hover:underline font-normal text-left cursor-pointer min-w-0 max-w-full w-fit"
                           >
                             {item.isOwner ? (
                               <User size={12} className="text-gray-400 shrink-0" />
@@ -461,19 +461,10 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
                           }
                         }}
                         className="inline-flex items-center gap-1.5 max-w-[180px] text-gray-700 hover:text-[#BE9662] hover:underline font-normal text-left cursor-pointer min-w-0"
-                        title={
-                          meta.agentDisplayCode
-                            ? `${meta.agentDisplayName} (${meta.agentDisplayCode})`
-                            : meta.agentDisplayName
-                        }
+                        title={meta.agentDisplayName}
                       >
                         <Briefcase size={12} className="text-gray-400 shrink-0" />
                         <span className="truncate">{meta.agentDisplayName}</span>
-                        {meta.agentDisplayCode && (
-                          <span className="text-gray-400 tabular-nums text-[11px] shrink-0">
-                            ({meta.agentDisplayCode})
-                          </span>
-                        )}
                       </button>
                     ) : (
                       <span className="text-gray-400 italic text-[11px]">-</span>
@@ -486,10 +477,10 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
                   <td className="py-3 px-4 font-normal text-gray-700">
                     {zoneDisplay ? (
                       <div
-                        className="flex items-start gap-1.5 max-w-[200px] text-gray-700 font-normal"
+                        className="flex items-center gap-1.5 max-w-[200px] text-gray-700 font-normal"
                         title={zoneDisplay}
                       >
-                        <MapPin size={12} className="text-gray-400 shrink-0 mt-0.5" />
+                        <MapPin size={12} className="text-gray-400 shrink-0" />
                         <span className="table-cell-clamp">{zoneDisplay}</span>
                       </div>
                     ) : (

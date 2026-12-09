@@ -116,7 +116,6 @@ export const LeadCard: React.FC<LeadCardProps> = React.memo(({
     primaryContact,
     primaryContactDisplayName,
     agentDisplayName,
-    agentDisplayCode,
     agentMember,
     interestedContacts,
     associatedProperties,
@@ -267,14 +266,11 @@ export const LeadCard: React.FC<LeadCardProps> = React.memo(({
                     onClick();
                   }
                 }}
-                title={`Agent: ${agentDisplayName}${agentDisplayCode ? ` (${agentDisplayCode})` : ""}`}
+                title={`Agent: ${agentDisplayName}`}
                 className="flex items-center gap-1.5 text-[11px] text-gray-700 hover:text-[#051D35] hover:underline font-normal min-w-0 max-w-full text-left cursor-pointer leading-snug w-fit"
               >
                 <Briefcase size={11} className="text-[#BE9662] shrink-0" />
                 <span className="truncate">{agentDisplayName}</span>
-                {agentDisplayCode && (
-                  <span className="shrink-0 tabular-nums text-gray-500">({agentDisplayCode})</span>
-                )}
               </button>
             ) : (
               <div
@@ -479,14 +475,11 @@ export const LeadCard: React.FC<LeadCardProps> = React.memo(({
                   onClick();
                 }
               }}
-              title={`Agent: ${agentDisplayName}${agentDisplayCode ? ` (${agentDisplayCode})` : ""}`}
+              title={`Agent: ${agentDisplayName}`}
               className="flex items-center gap-1.5 text-[11px] text-gray-700 hover:text-[#051D35] hover:underline font-normal min-w-0 max-w-full text-left cursor-pointer leading-snug w-fit"
             >
               <Briefcase size={11} className="text-[#BE9662] shrink-0" />
               <span className="truncate">{agentDisplayName}</span>
-              {agentDisplayCode && (
-                <span className="shrink-0 tabular-nums text-gray-500">({agentDisplayCode})</span>
-              )}
             </button>
           ) : (
             <div

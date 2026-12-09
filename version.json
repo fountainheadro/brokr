@@ -2,10 +2,36 @@
   "scheme": "option-b-weighted-semantic-3level",
   "major": 0,
   "minor": 33,
-  "patch": 25,
-  "aiInputsCount": 320,
-  "builtAt": "2026-12-09T21:23:05.883Z",
+  "patch": 121,
+  "aiInputsCount": 322,
+  "builtAt": "2026-12-09T21:49:51.900Z",
   "history": [
+    {
+      "version": "0.33.121",
+      "aiInputsCount": 322,
+      "builtAt": "2026-12-09T21:49:51.900Z",
+      "bumpType": "patch",
+      "updateType": "modification",
+      "pointsAdded": 59,
+      "filesAdded": 0,
+      "filesModified": 7,
+      "filesDeleted": 0,
+      "linesChanged": 1512,
+      "summary": "Enforce single-line ellipsis on all long table cells and set Profil chirias Fumatori options to Da/Nu for Lead-uri and Cereri"
+    },
+    {
+      "version": "0.33.062",
+      "aiInputsCount": 321,
+      "builtAt": "2026-12-09T21:41:54.204Z",
+      "bumpType": "patch",
+      "updateType": "removal",
+      "pointsAdded": 37,
+      "filesAdded": 0,
+      "filesModified": 2,
+      "filesDeleted": 0,
+      "linesChanged": 784,
+      "summary": "Remove agent ID code next to agent name in Lead-uri, Cereri, and Proprietati cards and tables"
+    },
     {
       "version": "0.33.025",
       "aiInputsCount": 320,
@@ -369,32 +395,6 @@
       "filesDeleted": 0,
       "linesChanged": 784,
       "summary": "Add section completion index sidebar to Lead/Cerere details page and auto-width table-view spacing in Interesat de"
-    },
-    {
-      "version": "0.31.151",
-      "aiInputsCount": 292,
-      "builtAt": "2026-12-09T00:40:34.111Z",
-      "bumpType": "patch",
-      "updateType": "addition",
-      "pointsAdded": 213,
-      "filesAdded": 2,
-      "filesModified": 13,
-      "filesDeleted": 0,
-      "linesChanged": 6680,
-      "summary": "Remove images and add Interesat de property selection in Inchirieri/Vanzari Lead-uri and Cereri"
-    },
-    {
-      "version": "0.30.938",
-      "aiInputsCount": 291,
-      "builtAt": "2026-12-09T00:26:05.519Z",
-      "bumpType": "patch",
-      "updateType": "modification",
-      "pointsAdded": 69,
-      "filesAdded": 0,
-      "filesModified": 5,
-      "filesDeleted": 0,
-      "linesChanged": 1456,
-      "summary": "Rename Pret to Pret maxim in Inchirieri/Vanzari Lead-uri and Cereri cards, detail pages, and drawer forms"
     }
   ]
 }

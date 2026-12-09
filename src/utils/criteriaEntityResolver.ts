@@ -1,4 +1,8 @@
-import type { Lead } from "../services/leadsService";
+import {
+  isCerereRecord,
+  isClientLeadRecord,
+  type Lead,
+} from "../services/leadsService";
 import type { Contact } from "../services/contactsService";
 import type { StaffMember } from "../services/staffService";
 import {
@@ -253,6 +257,11 @@ export function deriveDomainExtraCriteriaFields(lead: Lead) {
     chiriasDoritFumatori: (() => {
       const raw = String(cf?.chiriasDoritFumatori ?? "").trim();
       const lower = raw.toLowerCase();
+      if (isClientLeadRecord(lead) || isCerereRecord(lead)) {
+        if (lower === "da" || lower === "acceptați" || lower === "acceptati") return "Da";
+        if (lower === "nu" || lower === "neacceptați" || lower === "neacceptati") return "Nu";
+        return raw;
+      }
       if (lower === "da") return "Acceptați";
       if (lower === "nu") return "Neacceptați";
       return raw;

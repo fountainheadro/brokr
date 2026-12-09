@@ -479,8 +479,8 @@ export const StaffView: React.FC<StaffViewProps> = ({
                       {/* Zone */}
                       <td className="py-3 px-4">
                         {member.zone ? (
-                          <div className="flex items-start gap-1 text-gray-700 font-normal max-w-[200px]" title={member.zone}>
-                            <MapPin size={11} className="text-gray-400 shrink-0 mt-0.5" />
+                          <div className="flex items-center gap-1 text-gray-700 font-normal max-w-[200px]" title={member.zone}>
+                            <MapPin size={11} className="text-gray-400 shrink-0" />
                             <span className="table-cell-clamp">{member.zone}</span>
                           </div>
                         ) : (

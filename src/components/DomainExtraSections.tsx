@@ -66,9 +66,8 @@ export const CHIRIAS_DORIT_FUMATORI_OPTIONS = [
 ] as const;
 
 export const CHIRIAS_CLIENT_FUMATORI_OPTIONS = [
-  "Nu",
   "Da",
-  "Doar pe balcon",
+  "Nu",
 ] as const;
 
 export const CUMPARATOR_TIP_FINANTARE_OPTIONS = [
@@ -446,6 +445,7 @@ export const ChiriasDoritDetailFields: React.FC<{
   variant?: "owner" | "client";
   profilLabel?: string;
   hideCategoriiEvitat?: boolean;
+  fumatoriOptionsOverride?: readonly string[];
   onChange: <K extends keyof ChiriasDoritValues>(key: K, value: ChiriasDoritValues[K]) => void;
 }> = ({
   values,
@@ -455,6 +455,7 @@ export const ChiriasDoritDetailFields: React.FC<{
   variant = "owner",
   profilLabel = "Categorii dorite",
   hideCategoriiEvitat = false,
+  fumatoriOptionsOverride,
   onChange,
 }) => {
   const isClientVariant = variant === "client";
@@ -477,9 +478,11 @@ export const ChiriasDoritDetailFields: React.FC<{
     }
   };
 
-  const fumatoriOptions = isClientVariant
-    ? [...CHIRIAS_CLIENT_FUMATORI_OPTIONS]
-    : [...CHIRIAS_DORIT_FUMATORI_OPTIONS];
+  const fumatoriOptions = fumatoriOptionsOverride
+    ? [...fumatoriOptionsOverride]
+    : isClientVariant
+      ? [...CHIRIAS_CLIENT_FUMATORI_OPTIONS]
+      : [...CHIRIAS_DORIT_FUMATORI_OPTIONS];
 
   return (
     <div className="space-y-4">

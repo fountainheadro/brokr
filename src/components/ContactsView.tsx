@@ -468,9 +468,9 @@ export const ContactsView: React.FC<ContactsViewProps> = React.memo(({
                           <a
                             href={`mailto:${displayEmail}`}
                             title={displayEmail}
-                            className="text-gray-700 hover:text-[#BE9662] hover:underline flex items-start gap-1.5 font-normal max-w-[220px]"
+                            className="text-gray-700 hover:text-[#BE9662] hover:underline flex items-center gap-1.5 font-normal max-w-[220px]"
                           >
-                            <Mail size={12} className="text-gray-400 shrink-0 mt-0.5" />
+                            <Mail size={12} className="text-gray-400 shrink-0" />
                             <span className="table-cell-clamp">{displayEmail}</span>
                           </a>
                         ) : (

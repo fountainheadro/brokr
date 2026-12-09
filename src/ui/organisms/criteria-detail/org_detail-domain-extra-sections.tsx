@@ -5,6 +5,7 @@ import type { PropertyCriteriaFormState } from "../../../core/crm/cfg_property-c
 import type { CriteriaSectionKey } from "../../../utils/criteriaValueParsers";
 import { SectionActionButtons } from "../../molecules/common/mol_detail-section-controls";
 import {
+  CHIRIAS_CLIENT_FUMATORI_OPTIONS,
   IntermediereDetailFields,
   ChiriasDoritDetailFields,
   CumparatorDoritDetailFields,
@@ -132,6 +133,7 @@ export const DetailDomainExtraSections: React.FC<DetailDomainExtraSectionsProps>
             variant="owner"
             profilLabel={isLeadOrCerere ? "Categorie" : "Categorii dorite"}
             hideCategoriiEvitat={isLeadOrCerere}
+            fumatoriOptionsOverride={isLeadOrCerere ? CHIRIAS_CLIENT_FUMATORI_OPTIONS : undefined}
             onChange={(key, value) =>
               setField(key, value as PropertyCriteriaFormState[typeof key])
             }
