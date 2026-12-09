@@ -137,11 +137,11 @@ export const PretSection: React.FC<PretSectionProps> = React.memo(
             <FormInput value={!isVanzare ? calculatedCommission || safeData.comisioane?.comisionCumparatorValoare : safeData.comisioane?.comisionCumparatorValoare} onChange={(val) => onUpdate?.("crmData.pret.comisioane.comisionCumparatorValoare", val)} />
           </div>
           <div>
-            <FormLabel>Comision Proprietar (%)</FormLabel>
+            <FormLabel>{isVanzare ? "Comision Proprietar (%)" : "Comision Locator (%)"}</FormLabel>
             <FormInput value={safeData.comisioane?.comisionProprietarProcent || "50%"} onChange={(val) => onUpdate?.("crmData.pret.comisioane.comisionProprietarProcent", val)} />
           </div>
           <div>
-            <FormLabel>Valoare Comision Proprietar</FormLabel>
+            <FormLabel>{isVanzare ? "Valoare Comision Proprietar" : "Valoare Comision Locator"}</FormLabel>
             <FormInput value={!isVanzare ? calculatedCommission || safeData.comisioane?.comisionProprietarValoare : safeData.comisioane?.comisionProprietarValoare} onChange={(val) => onUpdate?.("crmData.pret.comisioane.comisionProprietarValoare", val)} />
           </div>
         </FormGrid>

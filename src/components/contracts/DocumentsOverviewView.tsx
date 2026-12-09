@@ -250,8 +250,9 @@ export const DocumentsOverviewView: React.FC<DocumentsOverviewViewProps> = ({
                   >
                     <div className="px-4 py-3 border-b border-gray-100 bg-gray-50/50 flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2 min-w-0">
-                        <span className="px-2 py-0.5 rounded bg-[#051D35]/5 text-[#051D35] border border-[#051D35]/15 text-[11px] font-semibold tabular-nums shrink-0">
-                          #{tpl.templateCode}
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#051D35]/5 text-[#051D35] border border-[#051D35]/15 text-[11px] font-semibold tabular-nums shrink-0">
+                          <FileSignature size={11} className="text-[#051D35]/60 shrink-0" />
+                          <span>{tpl.templateCode.replace(/^#+/, "")}</span>
                         </span>
                         <span className="px-2 py-0.5 rounded bg-[#BE9662]/12 text-[#8B6B3F] border border-[#BE9662]/25 text-[11px] font-medium truncate">
                           {tpl.documentType}
@@ -395,8 +396,9 @@ export const DocumentsOverviewView: React.FC<DocumentsOverviewViewProps> = ({
                 <h3 className="text-[13px] font-semibold text-[#051D35] truncate">
                   {quickViewTemplate.name}
                 </h3>
-                <span className="text-[11px] font-normal px-2 py-0.5 rounded bg-[#051D35]/10 text-[#051D35] tabular-nums shrink-0">
-                  #{quickViewTemplate.templateCode}
+                <span className="inline-flex items-center gap-1 text-[11px] font-normal px-2 py-0.5 rounded bg-[#051D35]/10 text-[#051D35] tabular-nums shrink-0">
+                  <FileSignature size={11} className="text-[#051D35]/60 shrink-0" />
+                  <span>{quickViewTemplate.templateCode.replace(/^#+/, "")}</span>
                 </span>
               </div>
 

@@ -181,7 +181,9 @@ export function resolveSelectedEntities(
     interesatiContacts: mapContactRefList(cf?.interesatiContacts, lead.interesatiContactIds),
     propuseContacts: mapContactRefList(cf?.propuseContacts, lead.propuseContactIds),
     interesatDeProperties: mapPropertyRefList(
-      cf?.interesatDeProperties,
+      cf?.interesatDeProperties?.length
+        ? cf.interesatDeProperties
+        : ((lead as any)?.interesatDeProperties as SelectedPropertyItem[] | undefined),
       lead.interesatDePropertyIds
     ),
     propuseProperties: mapPropertyRefList(cf?.propuseProperties, lead.propusePropertyIds),
@@ -248,7 +250,13 @@ export function deriveDomainExtraCriteriaFields(lead: Lead) {
       ? cf.chiriasDoritCategoriiEvitat.map((v) => String(v).trim()).filter(Boolean)
       : [],
     chiriasDoritAnimale: String(cf?.chiriasDoritAnimale ?? cf?.animal ?? "").trim(),
-    chiriasDoritFumatori: String(cf?.chiriasDoritFumatori ?? "").trim(),
+    chiriasDoritFumatori: (() => {
+      const raw = String(cf?.chiriasDoritFumatori ?? "").trim();
+      const lower = raw.toLowerCase();
+      if (lower === "da") return "Acceptați";
+      if (lower === "nu") return "Neacceptați";
+      return raw;
+    })(),
     chiriasDoritDurataMinima: String(
       cf?.chiriasDoritDurataMinima ??
         cf?.contractDurata ??

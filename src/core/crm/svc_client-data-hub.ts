@@ -228,7 +228,15 @@ const ZERO_INDEX_SECTION_SCAN_LIMIT = 500;
 const emptyLegacyPersonalTenants = new Set<string>();
 const unavailableSummaryCollections = new Set<string>();
 const unavailableSectionOrderIndexTenants = new Set<string>();
+const unavailableUpdatedAtOrderCollections = new Set<string>();
 const triggeredAutoBackfillTenants = new Set<string>();
+
+const UPDATED_AT_PAGINATED_COLLECTIONS = new Set<string>([
+  LEAD_SUMMARY_COLLECTION,
+  "generated_contracts",
+  "contract_templates",
+  "contacts",
+]);
 
 interface SummarySyncOutcome {
   ok: boolean;
@@ -540,7 +548,7 @@ export class ClientDataHub {
           if (params.scope === "platform") return "ok";
           const apiCollection = overrideCollection || params.collectionName;
           const trackPaginationWindow =
-            apiCollection === LEAD_SUMMARY_COLLECTION || apiCollection === "leads";
+            UPDATED_AT_PAGINATED_COLLECTIONS.has(apiCollection) || apiCollection === "leads";
           inFlight = true;
           lastFallbackPullAt = Date.now();
           try {
@@ -799,12 +807,16 @@ export class ClientDataHub {
           const attachTenantListener = (
             targetCol: string,
             allowCanonicalFallback: boolean,
-            allowSectionOrderBy = !unavailableSectionOrderIndexTenants.has(params.tenantId!)
+            allowSectionOrderBy = !unavailableSectionOrderIndexTenants.has(params.tenantId!),
+            allowUpdatedAtOrderBy = !unavailableUpdatedAtOrderCollections.has(
+              `${params.tenantId!}::${targetCol}`
+            )
           ) => {
             const hasSectionFilter =
               targetCol === LEAD_SUMMARY_COLLECTION &&
               Boolean(params.entityKind || params.transactionType || params.excludeDeleted);
             const useZeroIndexSectionMode = hasSectionFilter && !allowSectionOrderBy;
+            const isUpdatedAtPaginated = UPDATED_AT_PAGINATED_COLLECTIONS.has(targetCol);
             try {
               let emptySummaryProbed = false;
               const colRef = collection(db, "tenants", params.tenantId!, targetCol);
@@ -825,17 +837,17 @@ export class ClientDataHub {
                 }
               }
               const supportsDeterministicOrder =
-                targetCol === LEAD_SUMMARY_COLLECTION &&
+                isUpdatedAtPaginated &&
                 !params.propertyId &&
-                !useZeroIndexSectionMode;
+                !useZeroIndexSectionMode &&
+                allowUpdatedAtOrderBy;
               if (supportsDeterministicOrder) {
                 constraints.push(orderBy("updatedAt", "desc"));
                 constraints.push(orderBy(documentId(), "desc"));
-              } else if (targetCol === "leads" && !params.propertyId) {
+              } else if ((targetCol === "leads" || isUpdatedAtPaginated) && !params.propertyId) {
                 constraints.push(orderBy(documentId(), "desc"));
               }
-              const trackPaginationWindow =
-                targetCol === LEAD_SUMMARY_COLLECTION || targetCol === "leads";
+              const trackPaginationWindow = isUpdatedAtPaginated || targetCol === "leads";
               const effectiveQueryLimit = useZeroIndexSectionMode
                 ? Math.max(params.limit + 1, ZERO_INDEX_SECTION_SCAN_LIMIT)
                 : trackPaginationWindow
@@ -1034,7 +1046,14 @@ export class ClientDataHub {
                       (err as any)?.code || err?.message
                     );
                     setTimeout(() => {
-                      if (active) attachTenantListener(targetCol, allowCanonicalFallback, false);
+                      if (active) attachTenantListener(targetCol, allowCanonicalFallback, false, allowUpdatedAtOrderBy);
+                    }, 0);
+                    return;
+                  }
+                  if (!hasSectionFilter && isUpdatedAtPaginated && allowUpdatedAtOrderBy && isMissingIndexError(err)) {
+                    unavailableUpdatedAtOrderCollections.add(`${params.tenantId!}::${targetCol}`);
+                    setTimeout(() => {
+                      if (active) attachTenantListener(targetCol, allowCanonicalFallback, allowSectionOrderBy, false);
                     }, 0);
                     return;
                   }
@@ -1074,7 +1093,13 @@ export class ClientDataHub {
               if (hasSectionFilter && allowSectionOrderBy && isMissingIndexError(err)) {
                 unavailableSectionOrderIndexTenants.add(params.tenantId!);
                 detachSnapshot();
-                attachTenantListener(targetCol, allowCanonicalFallback, false);
+                attachTenantListener(targetCol, allowCanonicalFallback, false, allowUpdatedAtOrderBy);
+                return;
+              }
+              if (!hasSectionFilter && isUpdatedAtPaginated && allowUpdatedAtOrderBy && isMissingIndexError(err)) {
+                unavailableUpdatedAtOrderCollections.add(`${params.tenantId!}::${targetCol}`);
+                detachSnapshot();
+                attachTenantListener(targetCol, allowCanonicalFallback, allowSectionOrderBy, false);
                 return;
               }
               if (allowCanonicalFallback && !(params.entityKind || params.transactionType || params.excludeDeleted)) {
@@ -1347,7 +1372,12 @@ export class ClientDataHub {
             if (shouldUseZeroIndexSectionPage) {
               return await executeZeroIndexSectionPage(effectiveCol);
             }
-            const useOrderBy = effectiveCol !== "leads" && Boolean(params.orderByField);
+            const useOrderBy =
+              effectiveCol !== "leads" &&
+              Boolean(params.orderByField) &&
+              !unavailableUpdatedAtOrderCollections.has(
+                `${params.tenantId || "none"}::${effectiveCol}`
+              );
             const result = await executeDirectPage(effectiveCol, useOrderBy);
             if (
               effectiveCol === LEAD_SUMMARY_COLLECTION &&
@@ -1974,7 +2004,9 @@ export class ClientDataHub {
               .filter((rec) => matchesLeadSearchQuery(rec, trimmed))
               .slice(0, safeLimit) as T[];
 
-            return matched;
+            if (matched.length > 0 || !options?.apiSearchFallback) {
+              return matched;
+            }
           }
         } catch (err) {
           console.warn("[ClientDataHub] Direct indexed lead search failed, trying fallback:", err);

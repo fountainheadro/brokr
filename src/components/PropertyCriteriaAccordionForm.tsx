@@ -97,8 +97,10 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
   onChange,
   contacts = [],
   staffMembers = [],
+  properties = [],
   disabled = false,
   firstInputRef,
+  hideInteresati = false,
   hidePersonAdvanced = false,
 }) => {
   const resolvedVariant: FormLayoutVariant =
@@ -112,12 +114,8 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
   const isPropertyInternal = resolvedVariant === "propertyInternal";
   const isPropertyMode = isOwnerVariant;
 
-  const personAccordionTitle = isOwnerVariant
-    ? "Proprietar"
-    : isChirias
-      ? "Chiriaș"
-      : "Cumpărător";
-  const personAdvancedAccordionTitle = `${personAccordionTitle} avansat`;
+  const personAccordionTitle = "Contact";
+  const personAdvancedAccordionTitle = "Contact avansat";
 
   const propertyAccordionTitle =
     state.buildingType === "Apartament"
@@ -140,11 +138,14 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
         state={state}
         contacts={contacts}
         staffMembers={staffMembers}
+        properties={properties}
         disabled={disabled}
         isChirias={isChirias}
         isCumparator={isCumparator}
         isOwnerVariant={isOwnerVariant}
+        isPropertyInternal={isPropertyInternal}
         isPropertyMode={isPropertyMode}
+        hideInteresati={hideInteresati}
         hidePersonAdvanced={hidePersonAdvanced}
         personAccordionTitle={personAccordionTitle}
         personAdvancedAccordionTitle={personAdvancedAccordionTitle}

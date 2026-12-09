@@ -101,7 +101,7 @@
 }
 
 @utility table-id-badge {
-  @apply inline-flex items-center bg-gray-100 text-gray-700 border border-gray-200 px-2 py-1 rounded text-[11px] font-normal tabular-nums whitespace-nowrap;
+  @apply inline-flex items-center gap-1 bg-gray-100 text-gray-700 border border-gray-200 px-2 py-1 rounded text-[11px] font-normal tabular-nums whitespace-nowrap;
 }
 
 @utility table-cell-clamp {

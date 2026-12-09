@@ -34,6 +34,7 @@ export interface MolSearchResultRowProps {
   icon: React.ReactNode;
   title: string;
   codeBadge?: string;
+  codeBadgeIcon?: React.ReactNode;
   codeBadgeClassName?: string;
   subtitle?: React.ReactNode;
   trailing: React.ReactNode;
@@ -47,6 +48,7 @@ export const MolSearchResultRow: React.FC<MolSearchResultRowProps> = React.memo(
     icon,
     title,
     codeBadge,
+    codeBadgeIcon,
     codeBadgeClassName = "bg-gray-100 text-gray-700 border-gray-200",
     subtitle,
     trailing,
@@ -66,9 +68,10 @@ export const MolSearchResultRow: React.FC<MolSearchResultRowProps> = React.memo(
             <span className="truncate">{title}</span>
             {codeBadge && (
               <span
-                className={`text-[10px] font-sans font-normal tabular-nums px-1 py-0 rounded border shrink-0 ${codeBadgeClassName}`}
+                className={`inline-flex items-center gap-1 text-[10px] font-sans font-normal tabular-nums px-1.5 py-0 rounded border shrink-0 ${codeBadgeClassName}`}
               >
-                {codeBadge}
+                {codeBadgeIcon}
+                <span>{codeBadge.replace(/^#+/, "")}</span>
               </span>
             )}
           </div>

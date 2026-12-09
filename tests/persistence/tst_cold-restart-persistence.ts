@@ -4,10 +4,8 @@ import express from "express";
 import { PersistentStoreService } from "../../src/core/database/svc_persistent-store";
 import { TenantResolutionService } from "../../src/core/tenancy/svc_tenant-resolution";
 import { ModuleCatalogService } from "../../src/core/subscription/svc_module";
-import { AiInstructionService } from "../../src/core/ai/svc_ai-instruction";
 import { QuotaService } from "../../src/core/subscription/svc_quota";
 import { tenantRouter } from "../../server/tenant/rtr_tenant";
-import { aiRouter } from "../../server/ai/rtr_ai";
 import { platformRouter } from "../../server/platform/rtr_platform";
 import { DEFAULT_DEV_TENANT } from "../../src/core/tenancy/typ_tenant-context";
 
@@ -140,7 +138,6 @@ function simulateColdServerRestart() {
     "agency.highline.ro"
   );
   ModuleCatalogService.resetHydrationCache();
-  AiInstructionService.resetHydrationCache();
 }
 
 async function main() {
@@ -169,7 +166,6 @@ async function main() {
       () => next()
     );
   });
-  app.use("/api/tenant/ai", aiRouter);
   app.use("/api/tenant", tenantRouter);
   app.use("/api/platform", platformRouter);
 
@@ -250,89 +246,6 @@ async function main() {
       assert.equal(meJson.data.tenant.branding.contactPhone, "+40 722 999 888");
       assert.equal(meJson.data.tenant.branding.primaryColor, "#112233");
       assert.equal(meJson.data.tenant.branding.accentColor, "#AABBCC");
-    });
-
-    // 2. Agency AI Config
-    await runTest("2. Agency AI Config persists across cold restart", async () => {
-      const saveRes = await fetch(`${apiBase}/api/tenant/ai/config`, {
-        method: "PUT",
-        headers: ownerHeaders,
-        body: JSON.stringify({
-          systemTone: "executive",
-          language: "ro",
-          contactSignature: "Echipa Highline Luxury",
-          customAgencyRules: ["Ton exclusivist, concis, fără clișee."],
-        }),
-      });
-      assert.equal(saveRes.status, 200);
-
-      simulateColdServerRestart();
-
-      const getRes = await fetch(`${apiBase}/api/tenant/ai/config`, { headers: ownerHeaders });
-      assert.equal(getRes.status, 200);
-      const getJson = await getRes.json();
-      assert.equal(getJson.data.preferences.systemTone, "executive");
-      assert.equal(getJson.data.preferences.contactSignature, "Echipa Highline Luxury");
-      assert.deepEqual(getJson.data.preferences.customAgencyRules, ["Ton exclusivist, concis, fără clișee."]);
-    });
-
-    // 3. Agency AI Instructions
-    await runTest("3. Agency Custom AI Instructions persist across cold restart", async () => {
-      const saveRes = await fetch(`${apiBase}/api/tenant/ai/instructions`, {
-        method: "POST",
-        headers: ownerHeaders,
-        body: JSON.stringify({
-          category: "property_description",
-          name: "Stil Highline Nord",
-          content: "Evidențiază mereu proximitatea față de parcul Herăstrău.",
-        }),
-      });
-      assert.equal(saveRes.status, 200);
-      const savedJson = await saveRes.json();
-      assert.ok(savedJson.data.id);
-
-      simulateColdServerRestart();
-
-      const listRes = await fetch(`${apiBase}/api/tenant/ai/instructions`, { headers: ownerHeaders });
-      assert.equal(listRes.status, 200);
-      const listJson = await listRes.json();
-      const found = listJson.data.find((i: any) => i.name === "Stil Highline Nord");
-      assert.ok(found, "Custom AI instruction disappeared after cold restart!");
-      assert.equal(found.content, "Evidențiază mereu proximitatea față de parcul Herăstrău.");
-    });
-
-    // 4. Agency AI Conversations
-    await runTest("4. Agency AI Conversations persist create & delete across cold restart", async () => {
-      const createRes = await fetch(`${apiBase}/api/tenant/ai/conversations`, {
-        method: "POST",
-        headers: ownerHeaders,
-        body: JSON.stringify({ title: "Evaluare Penthouse Primăverii" }),
-      });
-      assert.equal(createRes.status, 201);
-      const convId = (await createRes.json()).data.id;
-
-      simulateColdServerRestart();
-
-      const listRes = await fetch(`${apiBase}/api/tenant/ai/conversations`, { headers: ownerHeaders });
-      assert.equal(listRes.status, 200);
-      const listJson = await listRes.json();
-      assert.ok(
-        listJson.data.some((c: any) => c.id === convId && c.title === "Evaluare Penthouse Primăverii"),
-        "AI Conversation disappeared after cold restart!"
-      );
-
-      const delRes = await fetch(`${apiBase}/api/tenant/ai/conversations/${convId}`, {
-        method: "DELETE",
-        headers: ownerHeaders,
-      });
-      assert.equal(delRes.status, 200);
-
-      simulateColdServerRestart();
-
-      const getAfterDel = await fetch(`${apiBase}/api/tenant/ai/conversations/${convId}`, {
-        headers: ownerHeaders,
-      });
-      assert.equal(getAfterDel.status, 404);
     });
 
     // 5. Platform Plans
@@ -458,11 +371,6 @@ async function main() {
     console.log("================================================================");
     console.log(`📦 Verified Firestore REST documents persisted: ${mockFs.docs.size}`);
     assert.ok(mockFs.docs.has("tenants/ten_brokr_default"), "Missing tenants/ten_brokr_default in Firestore");
-    assert.ok(mockFs.docs.has("ai_configs/ten_brokr_default"), "Missing ai_configs/ten_brokr_default in Firestore");
-    assert.ok(
-      mockFs.docs.has("tenants/ten_brokr_default/settings/ai_instructions"),
-      "Missing tenants/ten_brokr_default/settings/ai_instructions in Firestore"
-    );
     assert.ok(mockFs.docs.has("subscription_plans/plan_vip_boutique"), "Missing subscription_plans/plan_vip_boutique in Firestore");
     assert.ok(mockFs.docs.has("subscriptions/ten_brokr_default"), "Missing subscriptions/ten_brokr_default in Firestore");
     assert.ok(mockFs.docs.has("platform_settings/module_catalogue"), "Missing platform_settings/module_catalogue in Firestore");

@@ -1,7 +1,8 @@
 import React from "react";
-import { User } from "lucide-react";
+import { User, Users } from "lucide-react";
 import type { Contact, ContactPersonType } from "../../../services/contactsService";
 import type { StaffMember } from "../../../services/staffService";
+import type { Lead } from "../../../services/leadsService";
 import type { PropertyCriteriaFormState } from "../../../core/crm/cfg_property-criteria";
 import type { CriteriaSectionKey } from "../../../utils/criteriaValueParsers";
 import { SectionActionButtons } from "../../molecules/common/mol_detail-section-controls";
@@ -41,9 +42,11 @@ export interface DetailPeopleSectionsProps {
   draft: PropertyCriteriaFormState;
   contacts: Contact[];
   staffMembers: StaffMember[];
+  properties: Lead[];
   editingSection: CriteriaSectionKey | null;
   savingSection: CriteriaSectionKey | null;
   isOwnerVariant: boolean;
+  isLeadOrCerere: boolean;
   isVanzari: boolean;
   isInchirieri: boolean;
   persoanaTitle: string;
@@ -79,6 +82,7 @@ export interface DetailPeopleSectionsProps {
   onResolveDuplicateContact: (matched: MatchedExistingContact, openEdit: boolean) => void;
   onAutoEditHandled: () => void;
   onContactClick?: (contact: Contact) => void;
+  onSelectProperty?: (property: Lead) => void;
 }
 
 const renderLeadInfoRow = (label: string, content: React.ReactNode) => (
@@ -96,9 +100,11 @@ export const DetailPeopleSections: React.FC<DetailPeopleSectionsProps> = React.m
     draft,
     contacts,
     staffMembers,
+    properties,
     editingSection,
     savingSection,
     isOwnerVariant,
+    isLeadOrCerere,
     isVanzari,
     isInchirieri,
     persoanaTitle,
@@ -118,6 +124,7 @@ export const DetailPeopleSections: React.FC<DetailPeopleSectionsProps> = React.m
     onSelectOwnerContacts,
     onAutoEditHandled,
     onContactClick,
+    onSelectProperty,
   }) => {
     const isEditingPersoana = editingSection === "persoana";
     const isEditingAgent = editingSection === "agent";
@@ -150,7 +157,13 @@ export const DetailPeopleSections: React.FC<DetailPeopleSectionsProps> = React.m
                   placeholder={`Caută ${persoanaTitle.toLowerCase()}...`}
                   entityLabel={persoanaTitle}
                   defaultContactType={
-                    isOwnerVariant ? "Owner" : isInchirieri ? "Renter" : "Buyer"
+                    isOwnerVariant
+                      ? isInchirieri
+                        ? "Landlord"
+                        : "Seller"
+                      : isInchirieri
+                        ? "Renter"
+                        : "Buyer"
                   }
                   contacts={contacts}
                   selected={draft.selectedContacts}
@@ -178,13 +191,15 @@ export const DetailPeopleSections: React.FC<DetailPeopleSectionsProps> = React.m
                       <button
                         type="button"
                         onClick={() => onContactClick(resolvedLeadClient.contact!)}
-                        className="inline-flex items-center px-1.5 py-0.5 rounded bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30 text-[11px] font-semibold tabular-nums hover:bg-[#BE9662]/25 transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30 text-[11px] font-semibold tabular-nums hover:bg-[#BE9662]/25 transition-colors cursor-pointer"
                       >
-                        #{resolvedLeadClient.idCode}
+                        <Users size={11} className="text-[#BE9662] shrink-0" />
+                        <span>{resolvedLeadClient.idCode.replace(/^#+/, "")}</span>
                       </button>
                     ) : (
-                      <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30 text-[11px] font-semibold tabular-nums">
-                        #{resolvedLeadClient.idCode}
+                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30 text-[11px] font-semibold tabular-nums">
+                        <Users size={11} className="text-[#BE9662] shrink-0" />
+                        <span>{resolvedLeadClient.idCode.replace(/^#+/, "")}</span>
                       </span>
                     )
                   ) : (
@@ -258,7 +273,7 @@ export const DetailPeopleSections: React.FC<DetailPeopleSectionsProps> = React.m
               {resolvedLeadClient.extraCount > 0 && (
                 <div className="pt-2 border-t border-gray-100 flex flex-wrap items-center gap-1.5">
                   <span className="text-[11px] font-semibold text-gray-500 mr-1">
-                    Coproprietari:
+                    Alte contacte:
                   </span>
                   {resolvedLeadClient.allContacts.slice(1).map((c, idx) => {
                     const matchedIdx = contacts.findIndex(
@@ -279,9 +294,10 @@ export const DetailPeopleSections: React.FC<DetailPeopleSectionsProps> = React.m
                       : c.name;
                     const chipInner = (
                       <>
+                        <Users size={11} className="text-[#BE9662] shrink-0" />
                         {chipCode && (
                           <span className="font-semibold text-[#BE9662] tabular-nums">
-                            #{chipCode}
+                            {chipCode.replace(/^#+/, "")}
                           </span>
                         )}
                         <span>{chipName}</span>
@@ -332,18 +348,23 @@ export const DetailPeopleSections: React.FC<DetailPeopleSectionsProps> = React.m
         <DetailDomainExtraSections
           activeState={activeState}
           draft={draft}
+          properties={properties}
           editingSection={editingSection}
           savingSection={savingSection}
           isOwnerVariant={isOwnerVariant}
+          isLeadOrCerere={isLeadOrCerere}
           isVanzari={isVanzari}
           isInchirieri={isInchirieri}
           cardShellClass={cardShellClass}
           cardHeaderClass={cardHeaderClass}
           iconBoxClass={iconBoxClass}
+          labelStyle={labelStyle}
+          pickerContainerStyle={pickerContainerStyle}
           onStartEdit={onStartEdit}
           onCancelEdit={onCancelEdit}
           onSaveSection={onSaveSection}
           setField={setField}
+          onSelectProperty={onSelectProperty}
         />
       </>
     );

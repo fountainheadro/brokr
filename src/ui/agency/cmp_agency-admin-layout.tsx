@@ -2,11 +2,10 @@ import React, { useState } from "react";
 import { useNavigate, useLocation, Link } from "react-router-dom";
 import {
   Store,
-  Building,
+  Gauge,
   Settings,
   Users,
   CreditCard,
-  Bot,
   Workflow,
   FileSignature,
   ArrowLeft,
@@ -30,6 +29,7 @@ export interface AgencyAdminLayoutProps {
   title?: string;
   subHeader?: React.ReactNode;
   rightActions?: React.ReactNode;
+  fullBleed?: boolean;
   children: React.ReactNode;
 }
 
@@ -37,6 +37,7 @@ export const CmpAgencyAdminLayout: React.FC<AgencyAdminLayoutProps> = ({
   title = "Administrare Agenție",
   subHeader,
   rightActions,
+  fullBleed = false,
   children,
 }) => {
   const navigate = useNavigate();
@@ -70,6 +71,13 @@ export const CmpAgencyAdminLayout: React.FC<AgencyAdminLayoutProps> = ({
 
   const allAdminItems: Array<NavGroup["items"][number] & { id: AgencyAdminPageKey }> = [
     {
+      id: "overview",
+      label: "Panou General",
+      onClick: () => navigate("/agency/admin"),
+      icon: <Gauge size={17} />,
+      active: location.pathname === "/agency/admin",
+    },
+    {
       id: "piata-imobiliara",
       label: "Piața Imobiliară",
       onClick: () => navigate("/agency/admin/piata-imobiliara"),
@@ -77,22 +85,15 @@ export const CmpAgencyAdminLayout: React.FC<AgencyAdminLayoutProps> = ({
       active: location.pathname === "/agency/admin/piata-imobiliara",
     },
     {
-      id: "overview",
-      label: "Panou General",
-      onClick: () => navigate("/agency/admin"),
-      icon: <Building size={17} />,
-      active: location.pathname === "/agency/admin",
-    },
-    {
       id: "settings",
-      label: "Setări Agenție & Brand",
+      label: "Preferințe",
       onClick: () => navigate("/agency/admin/settings"),
       icon: <Settings size={17} />,
       active: location.pathname === "/agency/admin/settings",
     },
     {
       id: "members",
-      label: "Echipă & Roluri",
+      label: "Echipă",
       onClick: () => navigate("/agency/admin/members"),
       icon: <Users size={17} />,
       active:
@@ -101,17 +102,10 @@ export const CmpAgencyAdminLayout: React.FC<AgencyAdminLayoutProps> = ({
     },
     {
       id: "subscription",
-      label: "Abonament & Cote",
+      label: "Abonament",
       onClick: () => navigate("/agency/admin/subscription"),
       icon: <CreditCard size={17} />,
       active: location.pathname === "/agency/admin/subscription",
-    },
-    {
-      id: "ai-config",
-      label: "Asistent AI Dedicat",
-      onClick: () => navigate("/agency/admin/ai-config"),
-      icon: <Bot size={17} />,
-      active: location.pathname === "/agency/admin/ai-config",
     },
     {
       id: "automatizare",
@@ -122,7 +116,7 @@ export const CmpAgencyAdminLayout: React.FC<AgencyAdminLayoutProps> = ({
     },
     {
       id: "contracte-electronice",
-      label: "Contracte electronice",
+      label: "Documente",
       onClick: () => navigate("/agency/admin/contracte-electronice"),
       icon: <FileSignature size={17} />,
       active: location.pathname === "/agency/admin/contracte-electronice",
@@ -133,7 +127,6 @@ export const CmpAgencyAdminLayout: React.FC<AgencyAdminLayoutProps> = ({
   const navGroups: NavGroup[] = [
     {
       id: "grp_admin_core",
-      title: "Administrare Agenție",
       items: allAdminItems.filter((item) => canAccessAgencyAdminPage(roleKey, item.id)),
     },
     {
@@ -236,7 +229,15 @@ export const CmpAgencyAdminLayout: React.FC<AgencyAdminLayoutProps> = ({
         {subHeader}
 
         {/* Scrollable Main Area */}
-        <main className="flex-1 overflow-y-auto p-6 custom-scrollbar bg-gray-50">{children}</main>
+        <main
+          className={
+            fullBleed
+              ? "flex-1 flex flex-col min-h-0 overflow-hidden bg-gray-50"
+              : "flex-1 overflow-y-auto p-6 custom-scrollbar bg-gray-50"
+          }
+        >
+          {children}
+        </main>
       </div>
 
       <Toaster

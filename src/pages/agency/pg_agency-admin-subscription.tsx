@@ -142,7 +142,7 @@ export const PgAgencyAdminSubscription: React.FC = () => {
   }
 
   return (
-    <CmpAgencyAdminLayout title="Abonament & Cote Agenție">
+    <CmpAgencyAdminLayout title="Abonament">
       <div className="max-w-5xl w-full mx-auto space-y-4">
         {/* Loading / Error states */}
         {isLoading ? (

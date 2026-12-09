@@ -87,6 +87,8 @@ export interface LeadSummary {
   contactId?: string;
   contactCode?: string;
   agentCode?: string;
+  interesatDePropertyIds?: string[];
+  interesatDeProperties?: Array<{ id: string; code: string; title: string }>;
   olxCategoryId?: number;
   coverThumbUrl: string;
   ownerName: string;
@@ -326,7 +328,7 @@ export function extractQuerySearchTokens(rawQuery: string): ParsedLeadSearchQuer
 
 /**
  * Diacritic-insensitive multi-field substring check used to refine bounded search results
- * (<= 20 docs) returned by indexed Firestore queries.
+ * returned by indexed Firestore queries or API search.
  */
 export function matchesLeadSearchQuery(
   lead: Record<string, any> | null | undefined,
@@ -335,29 +337,120 @@ export function matchesLeadSearchQuery(
   if (!lead) return false;
   const trimmed = String(rawQuery || "").trim();
   if (!trimmed) return true;
-  const normQ = normalizeRoText(trimmed);
+  const normRaw = normalizeRoText(trimmed);
+  const normQ = normRaw.replace(/^#+/, "").trim();
   if (!normQ) return true;
+
+  const cf = lead.criteriiFormular && typeof lead.criteriiFormular === "object"
+    ? lead.criteriiFormular
+    : null;
+  const crmData =
+    lead.extractedData && typeof lead.extractedData === "object" && lead.extractedData.crmData
+      ? lead.extractedData.crmData
+      : null;
+
+  const selectedContacts = Array.isArray(cf?.selectedContacts) ? cf.selectedContacts : [];
+  const selectedContactParts: string[] = [];
+  const phonePool: string[] = [
+    String(lead.ownerPhone || ""),
+    String(cf?.telefon || ""),
+    String(cf?.phone || ""),
+    String(crmData?.detaliiGenerale?.contacteAditionale || ""),
+    String((lead.extractedData as any)?.ownerPhone || ""),
+  ];
+
+  for (const sc of selectedContacts) {
+    if (!sc || typeof sc !== "object") continue;
+    if (sc.name) selectedContactParts.push(String(sc.name));
+    if (sc.code) selectedContactParts.push(String(sc.code).replace(/^#+/, ""));
+    if (sc.email) selectedContactParts.push(String(sc.email));
+    if (sc.phone) {
+      selectedContactParts.push(String(sc.phone));
+      phonePool.push(String(sc.phone));
+    }
+  }
+
+  const normalizedPhoneDigits = phonePool
+    .map((p) => {
+      const d = p.replace(/\D+/g, "");
+      if (d.length < 3) return "";
+      if (d.startsWith("40") && d.length === 11) return `${d} 0${d.slice(2)}`;
+      if (d.startsWith("0") && d.length === 10) return `${d} 40${d.slice(1)}`;
+      return d;
+    })
+    .filter(Boolean)
+    .join(" ");
 
   const haystack = normalizeRoText(
     [
       lead.title,
+      lead.description,
       lead.zone,
       Array.isArray(lead.zoneList) ? lead.zoneList.join(" ") : "",
       lead.city,
       lead.price,
       lead.priceNumeric ? String(lead.priceNumeric) : "",
+      lead.minBudget,
+      lead.maxBudget,
       lead.ownerName,
       lead.ownerPhone,
-      String(lead.ownerPhone || "").replace(/\D+/g, ""),
+      lead.ownerEmail,
+      normalizedPhoneDigits,
       lead.propertyId,
       lead.sourcePropertyId,
       lead.id,
       lead.categoria,
+      lead.transactionType,
+      lead.status,
+      lead.leadType,
+      lead.rooms ? `${lead.rooms} camere` : "",
+      lead.usefulArea ? `${lead.usefulArea} mp` : "",
+      lead.compartimentare,
+      lead.floor,
       lead.agent,
       lead.agentCode,
+      lead.agentEmail,
+      lead.author,
+      lead.createdByName,
+      lead.createdByEmail,
+      lead.contactId,
       lead.contactCode,
+      lead.clientProfile,
       lead.notes,
       lead.url,
+      lead.source,
+      cf?.email,
+      cf?.telefon,
+      cf?.phone,
+      cf?.agentName,
+      cf?.agentEmail,
+      cf?.agentCode,
+      cf?.requirements,
+      cf?.strada,
+      cf?.adresa,
+      cf?.buildingType,
+      cf?.comercialCategorie,
+      Array.isArray(cf?.chiriasDoritProfil) ? cf.chiriasDoritProfil.join(" ") : "",
+      Array.isArray(cf?.chiriasDoritCategoriiEvitat)
+        ? cf.chiriasDoritCategoriiEvitat.join(" ")
+        : "",
+      cf?.chiriasDoritAnimale,
+      cf?.chiriasDoritFumatori,
+      cf?.chiriasDoritObservatii,
+      cf?.cumparatorDoritTipFinantare,
+      cf?.cumparatorDoritStadiuFinantare,
+      cf?.cumparatorDoritSumaCash,
+      cf?.cumparatorDoritSumaCredit,
+      ...selectedContactParts,
+      crmData?.detaliiGenerale?.contacteAditionale,
+      crmData?.detaliiGenerale?.localizare?.zona,
+      crmData?.detaliiGenerale?.localizare?.oras,
+      crmData?.detaliiGenerale?.localizare?.strada,
+      crmData?.detaliiGenerale?.localizare?.adresa,
+      crmData?.descriere?.titlu,
+      crmData?.descriere?.continut,
+      lead.extractedData?.originalDescription,
+      lead.extractedData?.markdownMarketing,
     ]
       .filter(Boolean)
       .join(" ")
@@ -365,17 +458,30 @@ export function matchesLeadSearchQuery(
 
   if (haystack.includes(normQ)) return true;
 
-  // Multi-word AND match (e.g. "2 camere floreasca")
-  const words = normQ.split(/[^a-z0-9]+/).filter((w) => w.length >= 2);
-  if (words.length > 1) {
-    return words.every((w) => haystack.includes(w));
+  // Multi-token AND match (stripping leading `#` from each token)
+  const spaceTokens = normRaw
+    .split(/\s+/)
+    .map((t) => t.replace(/^#+/, ""))
+    .filter(Boolean);
+  if (spaceTokens.length > 0) {
+    const allMatch = spaceTokens.every((t) => {
+      if (haystack.includes(t)) return true;
+      const tDigits = t.replace(/\D+/g, "");
+      if (tDigits.length >= 3 && normalizedPhoneDigits.includes(tDigits)) return true;
+      return false;
+    });
+    if (allMatch) return true;
   }
 
-  // Phone digits fallback (ignoring spaces/dashes)
+  // Phone digits fallback (ignoring spaces/dashes and +40/0 prefix)
   const digitsOnly = trimmed.replace(/\D+/g, "");
   if (digitsOnly.length >= 3) {
-    const phoneHay = String(lead.ownerPhone || "").replace(/\D+/g, "");
-    if (phoneHay.includes(digitsOnly)) return true;
+    if (normalizedPhoneDigits.includes(digitsOnly)) return true;
+    if (digitsOnly.startsWith("40") && digitsOnly.length === 11) {
+      if (normalizedPhoneDigits.includes(`0${digitsOnly.slice(2)}`)) return true;
+    } else if (digitsOnly.startsWith("0") && digitsOnly.length === 10) {
+      if (normalizedPhoneDigits.includes(`40${digitsOnly.slice(1)}`)) return true;
+    }
   }
 
   return false;
@@ -552,6 +658,75 @@ function extractCompactClientProfile(canonical: Record<string, any>): string {
   return built ? clampString(built, 120) : existing;
 }
 
+function extractCompactInteresatDeProperties(canonical: Record<string, any>): {
+  interesatDePropertyIds: string[];
+  interesatDeProperties: Array<{ id: string; code: string; title: string }>;
+} {
+  const cf = canonical?.criteriiFormular;
+  const rawObjects = Array.isArray(cf?.interesatDeProperties) && cf.interesatDeProperties.length > 0
+    ? cf.interesatDeProperties
+    : Array.isArray(canonical?.interesatDeProperties) && canonical.interesatDeProperties.length > 0
+      ? canonical.interesatDeProperties
+      : [];
+
+  const seenKeys = new Set<string>();
+  const items: Array<{ id: string; code: string; title: string }> = [];
+  const ids: string[] = [];
+  const seenIds = new Set<string>();
+
+  const pushId = (rawId: unknown) => {
+    const clean = clampString(rawId, 64, "");
+    if (!clean || seenIds.has(clean)) return;
+    seenIds.add(clean);
+    if (ids.length < 10) ids.push(clean);
+  };
+
+  for (const raw of rawObjects) {
+    if (!raw || typeof raw !== "object") continue;
+    const id = clampString((raw as any).id, 64, "");
+    const rawCode = clampString((raw as any).code, 24, "").replace(/^#/, "");
+    const code = rawCode ? normalizeSequentialEntityCode(rawCode) || rawCode : "";
+    const title = clampString((raw as any).title, 80, code ? `Proprietate #${code}` : "");
+    if (!id && !code && !title) continue;
+    const dedupKey = id || code || title.toLowerCase();
+    if (seenKeys.has(dedupKey)) continue;
+    seenKeys.add(dedupKey);
+    if (items.length < 10) {
+      items.push({ id, code, title });
+    }
+    pushId(id || code);
+  }
+
+  const rawIdList = Array.isArray(canonical?.interesatDePropertyIds)
+    ? canonical.interesatDePropertyIds
+    : [];
+  for (const rawId of rawIdList) {
+    const clean = clampString(rawId, 64, "");
+    if (!clean) continue;
+    pushId(clean);
+    if (items.length < 10 && !seenKeys.has(clean)) {
+      const normalizedCode = normalizeSequentialEntityCode(clean.replace(/^#/, ""));
+      const looksLikeCode = /^(RP|SP|P)\d+$/i.test(normalizedCode);
+      const key = normalizedCode || clean;
+      if (!seenKeys.has(key)) {
+        seenKeys.add(clean);
+        seenKeys.add(key);
+        items.push({
+          id: looksLikeCode ? "" : clean,
+          code: looksLikeCode ? normalizedCode : "",
+          title: looksLikeCode ? `Proprietate #${normalizedCode}` : clean,
+        });
+      }
+    }
+  }
+
+  return {
+    interesatDePropertyIds: ids,
+    interesatDeProperties: items,
+  };
+}
+
+
 export function estimateUtf8Bytes(value: unknown): number {
   const json = JSON.stringify(value);
   if (typeof TextEncoder !== "undefined") {
@@ -726,8 +901,27 @@ export function projectLeadToSummary(
 
   const ownerName = clampString(canonical?.ownerName, 80, "");
   const ownerPhone = clampString(canonical?.ownerPhone, 32, "");
-  const agent = clampString(canonical?.agent || canonical?.author || canonical?.createdByName, 80, "");
-  const agentUid = clampString(canonical?.agentUid || canonical?.createdByUid, 128, "");
+  const ownerEmail = clampString(
+    canonical?.ownerEmail || canonical?.criteriiFormular?.email,
+    96,
+    ""
+  );
+  const hasExplicitAgentField = Object.prototype.hasOwnProperty.call(canonical || {}, "agent");
+  const hasExplicitAgentUidField = Object.prototype.hasOwnProperty.call(canonical || {}, "agentUid");
+  const agent = clampString(
+    hasExplicitAgentField
+      ? canonical?.agent
+      : canonical?.agent || canonical?.author || canonical?.createdByName,
+    80,
+    ""
+  );
+  const agentUid = clampString(
+    hasExplicitAgentUidField
+      ? canonical?.agentUid
+      : canonical?.agentUid || canonical?.createdByUid,
+    128,
+    ""
+  );
   const author = clampString(canonical?.author || canonical?.createdByName || agent, 80, "");
   const source = clampString(canonical?.source, 64, "");
   const url = clampString(canonical?.url, 512, "");
@@ -748,6 +942,8 @@ export function projectLeadToSummary(
   const contactCode = normalizeContactCode(rawContactCode) || rawContactCode;
   const rawAgentCode = clampString(cf?.agentCode ?? canonical?.agentCode, 24, "").replace(/^#/, "");
   const agentCode = normalizeStaffCode(rawAgentCode) || rawAgentCode;
+  const { interesatDePropertyIds, interesatDeProperties } =
+    extractCompactInteresatDeProperties(canonical || {});
 
   const cleanPhoneDigits = ownerPhone.replace(/\D+/g, "");
   const rawSearchParts: Array<unknown> = [
@@ -756,6 +952,7 @@ export function projectLeadToSummary(
     ownerPhone,
     cleanPhoneDigits,
     ownerName,
+    ownerEmail,
     zone,
     ...zoneList,
     priceNumeric > 0 ? String(Math.round(priceNumeric)) : "",
@@ -767,6 +964,7 @@ export function projectLeadToSummary(
     agentCode,
     contactCode,
     clientProfile,
+    ...interesatDeProperties.flatMap((p) => [p.code, p.title]),
     rooms ? `${rooms} camere` : "",
     compartimentare,
   ];
@@ -808,6 +1006,8 @@ export function projectLeadToSummary(
     ...(contactId ? { contactId } : {}),
     ...(contactCode ? { contactCode } : {}),
     ...(agentCode ? { agentCode } : {}),
+    ...(interesatDePropertyIds.length > 0 ? { interesatDePropertyIds } : {}),
+    ...(interesatDeProperties.length > 0 ? { interesatDeProperties } : {}),
     city,
     price: rawPrice,
     priceNumeric,
@@ -855,8 +1055,22 @@ export function projectLeadToSummary(
     if (summary.zoneList && summary.zoneList.length > 3) {
       summary.zoneList = summary.zoneList.slice(0, 3);
     }
+    if (summary.interesatDeProperties && summary.interesatDeProperties.length > 0) {
+      summary.interesatDeProperties = summary.interesatDeProperties.slice(0, 5).map((p) => ({
+        id: p.id,
+        code: p.code,
+        title: p.title.slice(0, 48),
+      }));
+    }
     while (summary.searchTokens.length > 0 && estimateUtf8Bytes(summary) > MAX_SUMMARY_BYTES) {
       summary.searchTokens.pop();
+    }
+    while (
+      summary.interesatDeProperties &&
+      summary.interesatDeProperties.length > 1 &&
+      estimateUtf8Bytes(summary) > MAX_SUMMARY_BYTES
+    ) {
+      summary.interesatDeProperties.pop();
     }
   }
 
@@ -944,6 +1158,7 @@ export function computeSummaryParityChecksum(summary: LeadSummary): string {
     summary.minBudget || "",
     summary.maxBudget || "",
     summary.contactId || "",
+    summary.interesatDePropertyIds || [],
     summary.deletedAt || null,
     summary.docVersion || 1,
   ]);

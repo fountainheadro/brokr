@@ -2,8 +2,8 @@ import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { X, Clock, MapPin, Phone, MessageSquare, ExternalLink, Euro, Loader2, User } from "lucide-react";
 import { Viewing } from "../services/viewingsService";
-import { leadsService, Lead } from "../services/leadsService";
-import { contactsService, Contact } from "../services/contactsService";
+import { leadsService, Lead, getRecordTransactionSection } from "../services/leadsService";
+import { contactsService, Contact, isOwnerContactType } from "../services/contactsService";
 import { toast } from "react-hot-toast";
 import { getThumbnailImageUrl } from "../utils/imageUtils";
 
@@ -55,7 +55,7 @@ export const ViewingDetailsModal: React.FC<ViewingDetailsModalProps> = ({ isOpen
 
     // Filter contacts that are already in the database
     const unsub = contactsService.subscribeToPropertyContacts(lead.id!, (contacts) => {
-      const ownerContact = contacts.find(c => c.type === 'Owner');
+      const ownerContact = contacts.find((c) => isOwnerContactType(c.type));
       const renterContact = contacts.find(c => c.id === viewing.contactId);
       const agentContact = viewing.agentId ? contacts.find(c => c.id === viewing.agentId) : null;
       
@@ -262,7 +262,9 @@ export const ViewingDetailsModal: React.FC<ViewingDetailsModalProps> = ({ isOpen
                       <User size={20} />
                     </div>
                     <div>
-                      <p className="text-[11px] font-semibold text-amber-500 uppercase tracking-widest">Proprietar</p>
+                      <p className="text-[11px] font-semibold text-amber-500 uppercase tracking-widest">
+                        {lead && getRecordTransactionSection(lead) === "Inchiriere" ? "Locator" : "Proprietar"}
+                      </p>
                       <h4 className="font-title text-[16px] font-semibold text-gray-900">{owner ? `${owner.firstName} ${owner.lastName}` : (lead?.ownerName || 'Nespecificat')}</h4>
                     </div>
                   </div>
@@ -271,7 +273,11 @@ export const ViewingDetailsModal: React.FC<ViewingDetailsModalProps> = ({ isOpen
                     <div className="flex items-center justify-between p-3 bg-amber-50/30 rounded-xl border border-amber-50">
                       <div className="flex items-center gap-2">
                         <Euro size={16} className="text-amber-500" />
-                        <span className="text-[12px] font-semibold text-gray-500">Comision Proprietar</span>
+                        <span className="text-[12px] font-semibold text-gray-500">
+                          {lead && getRecordTransactionSection(lead) === "Inchiriere"
+                            ? "Comision Locator"
+                            : "Comision Proprietar"}
+                        </span>
                       </div>
                       <span className="text-[14px] font-normal text-gray-900">
                         {owner?.commissionValue || 

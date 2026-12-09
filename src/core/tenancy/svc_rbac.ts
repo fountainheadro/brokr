@@ -44,7 +44,6 @@ export type AgencyAdminPageKey =
   | "settings"
   | "members"
   | "subscription"
-  | "ai-config"
   | "automatizare"
   | "contracte-electronice";
 
@@ -152,7 +151,6 @@ export function resolveAgencyAdminPageFromPath(pathname: string): AgencyAdminPag
   if (path === "/agency/admin/settings") return "settings";
   if (path === "/agency/admin/members" || path.startsWith("/agency/admin/members/")) return "members";
   if (path === "/agency/admin/subscription") return "subscription";
-  if (path === "/agency/admin/ai-config") return "ai-config";
   if (path === "/agency/admin/automatizare") return "automatizare";
   if (path === "/agency/admin/contracte-electronice") return "contracte-electronice";
   if (path.startsWith("/agency/admin/")) return "overview";

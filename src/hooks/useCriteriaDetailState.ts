@@ -5,7 +5,9 @@ import {
   contactsService,
   type Contact,
   type ContactPersonType,
+  type ContactType,
 } from "../services/contactsService";
+import { isLeadRecordActive } from "../utils/leadPresentationUtils";
 import type { StaffMember } from "../services/staffService";
 import { auth } from "../lib/firebase";
 import { useTenantContext } from "../core/tenancy/ctx_tenant";
@@ -126,8 +128,13 @@ export function useCriteriaDetailState({
   }, [activeState.buildingType, onBuildingTypeDisplayChange]);
 
   const sectionCompletion = useMemo(
-    () => computeCriteriaSectionCompletion(activeState, { isOwnerVariant, isInchirieri }),
-    [activeState, isOwnerVariant, isInchirieri]
+    () =>
+      computeCriteriaSectionCompletion(activeState, {
+        isOwnerVariant,
+        isInchirieri,
+        isLeadOrCerere: mode === "lead",
+      }),
+    [activeState, isOwnerVariant, isInchirieri, mode]
   );
 
   const lastCompletionSignatureRef = useRef<string>("");
@@ -373,7 +380,7 @@ export function useCriteriaDetailState({
       }
 
       if (section === "persoana" && isOwnerVariant && draft.manualContactMode) {
-        const ownerLabelGenitive = isVanzari ? "vânzătorului" : "proprietarului";
+        const ownerLabelGenitive = "contactului";
         const entriesToCreate =
           draft.manualContact.personType === "fizica"
             ? draft.manualContacts && draft.manualContacts.length > 0
@@ -385,7 +392,7 @@ export function useCriteriaDetailState({
           const entry = entriesToCreate[i];
           const prefix =
             entriesToCreate.length > 1
-              ? `${isVanzari ? "Vânzător" : "Proprietar"} ${i + 1}: `
+              ? `Contact ${i + 1}: `
               : "";
           if (entry.personType === "juridica") {
             if (!entry.denumire.trim()) {
@@ -421,7 +428,7 @@ export function useCriteriaDetailState({
           for (const entry of entriesToCreate) {
             const createdContact = await contactsService.addContact(
               buildContactPayloadFromManualData(entry, {
-                type: "Owner",
+                type: isVanzari ? "Seller" : "Landlord",
                 propertyId: lead.propertyId || "",
               })
             );
@@ -477,6 +484,33 @@ export function useCriteriaDetailState({
           ...(persisted?.updatedAt ? { updatedAt: persisted.updatedAt } : {}),
         };
         onUpdateLead(mergedPatch);
+        if (section === "persoana" && isLeadRecordActive({ ...lead, ...mergedPatch })) {
+          const targetContactType: ContactType = isOwnerVariant
+            ? isVanzari
+              ? "Seller"
+              : "Landlord"
+            : isVanzari
+              ? "Buyer"
+              : "Renter";
+          const recordRef =
+            mergedPatch.propertyId || lead.propertyId || lead.id || "";
+          for (const sc of effectiveDraft.selectedContacts) {
+            if (!sc?.id) continue;
+            const matched = contacts.find((c) => c.id === sc.id);
+            const updates: Partial<Contact> = {};
+            if (matched && matched.type !== "Agent" && matched.type !== targetContactType) {
+              updates.type = targetContactType;
+            }
+            if (recordRef && (!matched || !matched.propertyId)) {
+              updates.propertyId = recordRef;
+            }
+            if (Object.keys(updates).length > 0) {
+              void contactsService.updateContact(sc.id, updates).catch((syncErr) => {
+                console.warn("[CriteriaDetailSections] Failed to sync contact type:", syncErr);
+              });
+            }
+          }
+        }
         await publishPublicShareSnapshot(
           { ...lead, ...(persisted || {}), ...mergedPatch, isSummary: false },
           { tenantId: (persisted as any)?.tenantId || tenant?.id, force: true }

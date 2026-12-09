@@ -68,6 +68,10 @@ interface OlxLeadDrawerProps {
   extraAgentNames?: string[];
   sortOption?: LeadListSortOption;
   onSortChange?: (next: LeadListSortOption) => void;
+  topContent?: React.ReactNode;
+  bottomContent?: React.ReactNode;
+  onApplyExtra?: () => void;
+  transactionSection?: "Inchiriere" | "Vanzare";
 }
 
 function cloneOlxFilters(f: OlxLeadFilters): OlxLeadFilters {
@@ -107,6 +111,10 @@ export const OlxLeadDrawer: React.FC<OlxLeadDrawerProps> = ({
   extraAgentNames = [],
   sortOption = "newest",
   onSortChange,
+  topContent,
+  bottomContent,
+  onApplyExtra,
+  transactionSection,
 }) => {
   const [draftFilters, setDraftFilters] = useState<OlxLeadFilters>(() =>
     cloneOlxFilters(filters)
@@ -205,6 +213,7 @@ export const OlxLeadDrawer: React.FC<OlxLeadDrawerProps> = ({
     if (onSortChange) {
       onSortChange(draftSortOption);
     }
+    onApplyExtra?.();
     onClose();
   };
 
@@ -256,6 +265,8 @@ export const OlxLeadDrawer: React.FC<OlxLeadDrawerProps> = ({
 
             {/* Scrollable Body */}
             <div className="flex-1 overflow-y-auto p-5 space-y-4 custom-scrollbar">
+              {topContent}
+
               {isAutoScan && (
                 <div className="p-3.5 rounded-lg border border-gray-200/90 bg-gray-50/70 space-y-3">
                   <div className="flex items-center justify-between gap-2">
@@ -399,7 +410,10 @@ export const OlxLeadDrawer: React.FC<OlxLeadDrawerProps> = ({
                 sortOption={draftSortOption}
                 onSortChange={onSortChange ? setDraftSortOption : undefined}
                 singleColumn
+                transactionSection={transactionSection}
               />
+
+              {bottomContent}
             </div>
 
             {/* Footer pinned at base */}

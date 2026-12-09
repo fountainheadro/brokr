@@ -219,7 +219,7 @@ export function usePropertyDetailNavigation({
       }
 
       const triggerLine = scrollContainer.getBoundingClientRect().top + 70;
-      let currentSectionId = internalNavSections[0]?.id || "sec-introducere";
+      let currentSectionId = internalNavSections[0]?.id || "sec-persoana";
       for (const sect of internalNavSections) {
         const el = document.getElementById(sect.id);
         if (el && el.getBoundingClientRect().top <= triggerLine) {
@@ -255,7 +255,7 @@ export function usePropertyDetailNavigation({
         isManualScrollingRef.current = false;
       }, 850);
 
-      if (sectionId === "photos" || (!isPublicShared && sectionId === "sec-introducere")) {
+      if (sectionId === "photos" || (!isPublicShared && sectionId === "sec-persoana")) {
         if (isPublicShared) {
           window.scrollTo({ top: 0, behavior: "smooth" });
         } else if (mainScrollRef.current instanceof HTMLElement) {

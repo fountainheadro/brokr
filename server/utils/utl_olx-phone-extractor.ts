@@ -45,6 +45,7 @@ import * as cheerio from "cheerio";
 import { safeFetchExternal, validateSafeExternalUrl } from "../security/sec_url-validator";
 import { logger } from "../../src/core/logger/logger";
 import { ScrapeWorkerService } from "../scraping/svc_scrape-worker";
+import { loadPuppeteer } from "./utl_lazy-native";
 
 export const OLX_PHONE_BUTTON_SELECTORS = [
   'button[data-cy="ad-contact-phone"]',
@@ -322,8 +323,7 @@ async function getSharedBrowser(): Promise<any | null> {
 
   sharedBrowserPromise = (async () => {
     try {
-      const puppeteerMod: any = await import("puppeteer");
-      const puppeteer = puppeteerMod.default || puppeteerMod;
+      const puppeteer: any = await loadPuppeteer();
       const browser = await puppeteer.launch({
         headless: true,
         timeout: 10_000,

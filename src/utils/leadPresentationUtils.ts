@@ -6,12 +6,293 @@
  * `LeadCard` and `LeadList` (cards & table modes).
  */
 
-import { Lead, getLeadRole, type LeadRole } from "../services/leadsService";
-import { Contact } from "../services/contactsService";
+import {
+  Lead,
+  getLeadRole,
+  getRecordTransactionSection,
+  type LeadRole,
+  type TransactionSection,
+} from "../services/leadsService";
+import { Contact, isOwnerContactType } from "../services/contactsService";
 import type { StaffMember } from "../services/staffService";
 import { resolveLeadDisplayArea } from "./zoneResolutionUtils";
 import { buildSafeTelHref, sanitizeExternalHttpUrl } from "./urlUtils";
-import { resolveContactDisplayCode, resolveStaffDisplayCode } from "./entityIdFormat";
+import {
+  normalizeSequentialEntityCode,
+  resolveContactDisplayCode,
+  resolveStaffDisplayCode,
+} from "./entityIdFormat";
+
+export function getLeadRoleDisplayLabel(
+  role: LeadRole | string,
+  transactionSection: TransactionSection
+): string {
+  if (role === "Chirias" || role === "Renter") return "Chiriaș";
+  if (role === "Cumparator" || role === "Buyer") return "Cumpărător";
+  return transactionSection === "Inchiriere" ? "Locator" : "Proprietar";
+}
+
+export function getRoleTagClasses(
+  role: LeadRole | string,
+  transactionSection: TransactionSection
+): string {
+  const normalized = String(role || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+  const isExplicitSale =
+    normalized === "cumparator" ||
+    normalized === "buyer" ||
+    normalized === "seller" ||
+    normalized === "vanzator";
+  const isExplicitRent =
+    normalized === "chirias" ||
+    normalized === "renter" ||
+    normalized === "landlord" ||
+    normalized === "locator";
+  const isSale = isExplicitSale || (!isExplicitRent && transactionSection === "Vanzare");
+  const isOwner =
+    normalized === "proprietar" ||
+    normalized === "owner" ||
+    normalized === "landlord" ||
+    normalized === "locator" ||
+    normalized === "seller" ||
+    normalized === "vanzator";
+
+  if (isSale) {
+    return isOwner
+      ? "bg-[#051D35]/25 text-[#364153] border-[#051D35]/45 font-normal"
+      : "bg-[#051D35]/10 text-[#364153] border-[#051D35]/30 font-normal";
+  }
+
+  return isOwner
+    ? "bg-[#BE9662]/30 text-[#364153] border-[#BE9662]/50 font-normal"
+    : "bg-[#BE9662]/10 text-[#364153] border-[#BE9662]/30 font-normal";
+}
+
+export function resolveContactTransactionSection(
+  contact: Pick<Contact, "id" | "type" | "propertyId">,
+  leadTransactionByKey?: Map<string, TransactionSection>
+): TransactionSection {
+  if (contact.type === "Buyer" || contact.type === "Seller") return "Vanzare";
+  if (contact.type === "Renter" || contact.type === "Landlord") return "Inchiriere";
+
+  const cleanPropId = String(contact.propertyId || "").trim().replace(/^#/, "");
+  if (leadTransactionByKey) {
+    if (cleanPropId) {
+      const fromProp =
+        leadTransactionByKey.get(cleanPropId) ||
+        leadTransactionByKey.get(cleanPropId.toUpperCase());
+      if (fromProp) return fromProp;
+    }
+    if (contact.id) {
+      const fromContact = leadTransactionByKey.get(`contact:${contact.id}`);
+      if (fromContact) return fromContact;
+    }
+  }
+
+  if (/^S[PLC]\d/i.test(cleanPropId)) return "Vanzare";
+  if (/^R[PLC]\d/i.test(cleanPropId)) return "Inchiriere";
+  return "Inchiriere";
+}
+
+export type EffectiveContactType = "Landlord" | "Seller" | "Renter" | "Buyer" | "Agent";
+
+const INACTIVE_LEAD_STATUSES = new Set([
+  "sterse",
+  "sters",
+  "pierdut",
+  "pierdute",
+  "inactiv",
+  "inactive",
+  "arhivat",
+  "arhivate",
+  "arhiva",
+  "inchiriat",
+  "inchiriate",
+  "vandut",
+  "vandute",
+  "tranzactionat",
+  "tranzactionate",
+  "retrase",
+  "retras",
+]);
+
+const ACTIVE_CONTACT_TYPES_BY_LOOKUP = new WeakMap<
+  Map<string, TransactionSection>,
+  Map<string, EffectiveContactType>
+>();
+
+function normalizePhoneLookupKey(phone?: string | null): string {
+  const digits = String(phone || "").replace(/\D/g, "");
+  if (digits.length < 9) return "";
+  if (digits.startsWith("40") && digits.length === 11) return `0${digits.slice(2)}`;
+  if (digits.length === 9 && digits.startsWith("7")) return `0${digits}`;
+  return digits;
+}
+
+export function isLeadRecordActive(lead: Lead): boolean {
+  if (!lead || lead.isSharedLead) return false;
+  const normalizedStatus = normalizeLookup(lead.status);
+  if (normalizedStatus && INACTIVE_LEAD_STATUSES.has(normalizedStatus)) return false;
+  return true;
+}
+
+export function deriveContactTypeFromLead(lead: Lead): EffectiveContactType {
+  const role = getLeadRole(lead);
+  const section = getRecordTransactionSection(lead);
+  if (role === "Chirias") return "Renter";
+  if (role === "Cumparator") return "Buyer";
+  return section === "Vanzare" ? "Seller" : "Landlord";
+}
+
+function getLeadActivePriority(lead: Lead): number {
+  if (lead.entityKind === "property") return 3;
+  if (lead.entityKind === "cerere") return 2;
+  if (lead.entityKind === "lead") return 1;
+  const code = String(lead.propertyId || "").trim().replace(/^#/, "").toUpperCase();
+  if (/^(RP|SP|P)\d/.test(code)) return 3;
+  if (/^(RC|SC)\d/.test(code)) return 2;
+  return 1;
+}
+
+export function resolveEffectiveContactType(
+  contact: Pick<Contact, "id" | "type" | "propertyId"> & {
+    contactId?: string;
+    phone?: string;
+  },
+  leadTransactionByKey?: Map<string, TransactionSection>
+): EffectiveContactType {
+  if (contact.type === "Agent") return "Agent";
+
+  const activeTypes = leadTransactionByKey
+    ? ACTIVE_CONTACT_TYPES_BY_LOOKUP.get(leadTransactionByKey)
+    : undefined;
+  if (activeTypes) {
+    if (contact.id) {
+      const byContactId = activeTypes.get(`contact:${contact.id}`);
+      if (byContactId) return byContactId;
+    }
+    const cleanCode = String(contact.contactId || "")
+      .trim()
+      .replace(/^#/, "")
+      .toUpperCase();
+    if (cleanCode) {
+      const byCode = activeTypes.get(`code:${cleanCode}`);
+      if (byCode) return byCode;
+    }
+    const cleanPropId = String(contact.propertyId || "").trim().replace(/^#/, "");
+    if (cleanPropId) {
+      const byProp =
+        activeTypes.get(`prop:${cleanPropId}`) ||
+        activeTypes.get(`prop:${cleanPropId.toUpperCase()}`);
+      if (byProp) return byProp;
+    }
+    const phoneKey = normalizePhoneLookupKey(contact.phone);
+    if (phoneKey) {
+      const byPhone = activeTypes.get(`phone:${phoneKey}`);
+      if (byPhone) return byPhone;
+    }
+  }
+
+  if (contact.type === "Landlord") return "Landlord";
+  if (contact.type === "Seller") return "Seller";
+  if (contact.type === "Buyer") return "Buyer";
+  if (contact.type === "Renter") return "Renter";
+  const tx = resolveContactTransactionSection(contact, leadTransactionByKey);
+  return tx === "Vanzare" ? "Seller" : "Landlord";
+}
+
+export function getContactTypeDisplayLabel(
+  contact: Pick<Contact, "id" | "type" | "propertyId"> & {
+    contactId?: string;
+    phone?: string;
+  },
+  leadTransactionByKey?: Map<string, TransactionSection>
+): string {
+  const effective = resolveEffectiveContactType(contact, leadTransactionByKey);
+  switch (effective) {
+    case "Landlord":
+      return "Locator";
+    case "Seller":
+      return "Vânzător";
+    case "Buyer":
+      return "Cumpărător";
+    case "Renter":
+      return "Chiriaș";
+    case "Agent":
+      return "Agent";
+    default:
+      return String(contact.type || "");
+  }
+}
+
+export function buildLeadTransactionLookup(leads: Lead[] = []): Map<string, TransactionSection> {
+  const map = new Map<string, TransactionSection>();
+  const activeTypes = new Map<string, EffectiveContactType>();
+  const activePriority = new Map<string, number>();
+
+  const setActiveType = (key: string, nextType: EffectiveContactType, priority: number) => {
+    const prevPriority = activePriority.get(key) ?? -1;
+    if (priority >= prevPriority) {
+      activeTypes.set(key, nextType);
+      activePriority.set(key, priority);
+    }
+  };
+
+  for (const lead of leads) {
+    const section = getRecordTransactionSection(lead);
+    const active = isLeadRecordActive(lead);
+    const derivedType = active ? deriveContactTypeFromLead(lead) : null;
+    const priority = active ? getLeadActivePriority(lead) : -1;
+
+    if (lead.id) {
+      map.set(lead.id, section);
+      if (derivedType) setActiveType(`prop:${lead.id}`, derivedType, priority);
+    }
+    if (lead.propertyId) {
+      const clean = lead.propertyId.trim().replace(/^#/, "");
+      if (clean) {
+        map.set(clean, section);
+        map.set(clean.toUpperCase(), section);
+        if (derivedType) {
+          setActiveType(`prop:${clean}`, derivedType, priority);
+          setActiveType(`prop:${clean.toUpperCase()}`, derivedType, priority);
+        }
+      }
+    }
+    const selectedContacts = lead.criteriiFormular?.selectedContacts;
+    if (Array.isArray(selectedContacts)) {
+      for (const sc of selectedContacts) {
+        if (sc?.id && !map.has(`contact:${sc.id}`)) {
+          map.set(`contact:${sc.id}`, section);
+        }
+        if (derivedType) {
+          if (sc?.id) setActiveType(`contact:${sc.id}`, derivedType, priority);
+          const cleanCode = String(sc?.code || "")
+            .trim()
+            .replace(/^#/, "")
+            .toUpperCase();
+          if (cleanCode) setActiveType(`code:${cleanCode}`, derivedType, priority);
+          const scPhone = normalizePhoneLookupKey(sc?.phone);
+          if (scPhone && !PLACEHOLDER_CARD_PHONES.has(scPhone)) {
+            setActiveType(`phone:${scPhone}`, derivedType, priority);
+          }
+        }
+      }
+    }
+    if (derivedType) {
+      const ownerPhoneKey = normalizePhoneLookupKey(lead.ownerPhone);
+      if (ownerPhoneKey && !PLACEHOLDER_CARD_PHONES.has(ownerPhoneKey)) {
+        setActiveType(`phone:${ownerPhoneKey}`, derivedType, priority);
+      }
+    }
+  }
+
+  ACTIVE_CONTACT_TYPES_BY_LOOKUP.set(map, activeTypes);
+  return map;
+}
 
 const PLACEHOLDER_CARD_PHONES = new Set([
   "0722123456",
@@ -77,6 +358,32 @@ function formatBudgetAmount(raw: string): string {
   return trimmed;
 }
 
+export function formatCardPriceWithEuro(
+  rawPrice?: string | null,
+  fallback = "Preț la cerere"
+): string {
+  const trimmed = String(rawPrice || "").trim();
+  if (!trimmed) return fallback;
+  if (!/\d/.test(trimmed)) return trimmed;
+  if (trimmed.includes("€")) return trimmed;
+  if (/\b(?:eur|euro)\b/i.test(trimmed)) {
+    return trimmed
+      .replace(/\s*\b(?:eur|euro)\b/gi, " €")
+      .replace(/\s{2,}/g, " ")
+      .trim();
+  }
+  if (/\b(?:ron|lei|usd|gbp|chf)\b|\$|£/i.test(trimmed)) {
+    return trimmed;
+  }
+  if (/\s*\/\s*/.test(trimmed)) {
+    return trimmed.replace(/\s*(\/\s*)/, " € $1").replace(/\s{2,}/g, " ").trim();
+  }
+  if (/\s*\+\s*tva\b/i.test(trimmed)) {
+    return trimmed.replace(/\s*(\+\s*tva\b)/i, " € $1").replace(/\s{2,}/g, " ").trim();
+  }
+  return `${trimmed} €`;
+}
+
 function formatLeadBudgetRange(lead: Lead, role: LeadRole): string {
   const cf = lead.criteriiFormular;
   const rawLead = lead as unknown as Record<string, unknown>;
@@ -100,7 +407,7 @@ function formatLeadBudgetRange(lead: Lead, role: LeadRole): string {
   }
 
   const directPrice = String(lead.price || cf?.pret || "").trim();
-  return directPrice || "Preț la cerere";
+  return formatCardPriceWithEuro(directPrice, "Preț la cerere");
 }
 
 function normalizePropertyTypeDisplay(rawType: string, comercialSub?: string): string {
@@ -423,6 +730,12 @@ export function parseNumericPrice(priceStr?: string): number {
   return parseInt(cleaned, 10) || 0;
 }
 
+export interface InterestedPropertySummary {
+  id: string;
+  code: string;
+  title: string;
+}
+
 export interface LeadPresentationData {
   role: LeadRole;
   roleLabel: string;
@@ -430,6 +743,7 @@ export interface LeadPresentationData {
   firstImage: string | null;
   specsLine: string;
   displayZone: string;
+  zonesLine: string;
   compactTypeRoomsZoneLine: string;
   clientCategoryLine: string;
   budgetPriceDisplay: string;
@@ -441,6 +755,7 @@ export interface LeadPresentationData {
   agentDisplayName: string;
   agentDisplayCode: string;
   interestedContacts: Contact[];
+  interestedProperties: InterestedPropertySummary[];
   contactSortLabel: string;
   extractedPhone: string;
   telHref: string;
@@ -458,8 +773,7 @@ export function extractLeadPresentation(
   staffMembers: StaffMember[] = EMPTY_STAFF
 ): LeadPresentationData {
   const role = getLeadRole(lead);
-  const roleLabel =
-    role === "Chirias" ? "Chiriaș" : role === "Cumparator" ? "Cumpărător" : "Proprietar";
+  const roleLabel = getLeadRoleDisplayLabel(role, getRecordTransactionSection(lead));
   const internalId = lead.propertyId || (lead.id ? lead.id.slice(0, 5) : "");
 
   const images = lead.extractedData?.crmData?.imagini;
@@ -538,6 +852,7 @@ export function extractLeadPresentation(
     .filter(Boolean)
     .join(" ");
   const cleanZones = collectCleanZones(lead, displayZone);
+  const zonesLine = cleanZones.join(", ");
   const compactTypeRoomsZoneLine = [typeAndRooms, ...cleanZones].filter(Boolean).join(", ");
 
   const clientCategoryLine = buildClientCategoryLine(lead, role);
@@ -546,7 +861,7 @@ export function extractLeadPresentation(
   let primaryOwnerContact: Contact | undefined;
   const interestedContacts: Contact[] = [];
   for (const contact of matchedContacts) {
-    if (contact.type === "Owner") {
+    if (isOwnerContactType(contact.type)) {
       if (!primaryOwnerContact) primaryOwnerContact = contact;
     } else if (contact.type === "Renter" || contact.type === "Buyer") {
       interestedContacts.push(contact);
@@ -560,11 +875,13 @@ export function extractLeadPresentation(
       fallbackOwnerName
     : fallbackOwnerName;
 
-  // Role-aware primary contact (Owner for Proprietar, Renter for Chirias, Buyer for Cumparator)
-  const expectedContactType =
-    role === "Chirias" ? "Renter" : role === "Cumparator" ? "Buyer" : "Owner";
+  // Role-aware primary contact (Owner/Landlord/Seller for Proprietar, Renter for Chirias, Buyer for Cumparator)
   const primaryContact =
-    matchedContacts.find((c) => c.type === expectedContactType) ||
+    (role === "Chirias"
+      ? matchedContacts.find((c) => c.type === "Renter")
+      : role === "Cumparator"
+        ? matchedContacts.find((c) => c.type === "Buyer")
+        : matchedContacts.find((c) => isOwnerContactType(c.type))) ||
     primaryOwnerContact ||
     interestedContacts[0] ||
     matchedContacts[0];
@@ -586,13 +903,55 @@ export function extractLeadPresentation(
   const { agentDisplayName, agentDisplayCode } = resolveLeadAgentInfo(lead, staffMembers);
 
   const contactSortLabel = [
-    ownerDisplayName,
+    ownerDisplayName || primaryContactDisplayName,
     ...interestedContacts.map(
       (c) => `${c.firstName || ""} ${c.lastName || ""}`.trim() || c.phone || ""
     ),
   ]
     .filter(Boolean)
     .join(", ");
+
+  const interestedProperties: InterestedPropertySummary[] = (() => {
+    const rawObjects =
+      Array.isArray(cf?.interesatDeProperties) && cf.interesatDeProperties.length > 0
+        ? cf.interesatDeProperties
+        : Array.isArray(rawLead.interesatDeProperties) &&
+            (rawLead.interesatDeProperties as unknown[]).length > 0
+          ? (rawLead.interesatDeProperties as Array<{ id?: string; code?: string; title?: string }>)
+          : [];
+    const seen = new Set<string>();
+    const out: InterestedPropertySummary[] = [];
+
+    for (const raw of rawObjects) {
+      if (!raw || typeof raw !== "object") continue;
+      const id = String(raw.id || "").trim();
+      const rawCode = String(raw.code || "").trim().replace(/^#/, "");
+      const code = rawCode ? normalizeSequentialEntityCode(rawCode) || rawCode : "";
+      const title = String(raw.title || "").trim() || (code ? `Proprietate #${code}` : "");
+      if (!id && !code && !title) continue;
+      const key = id || code || title.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({ id, code, title });
+    }
+
+    if (out.length === 0 && Array.isArray(lead.interesatDePropertyIds)) {
+      for (const rawId of lead.interesatDePropertyIds) {
+        const clean = String(rawId || "").trim();
+        if (!clean || seen.has(clean)) continue;
+        seen.add(clean);
+        const normalizedCode = normalizeSequentialEntityCode(clean.replace(/^#/, ""));
+        const looksLikeCode = /^(RP|SP|P)\d+$/i.test(normalizedCode);
+        out.push({
+          id: looksLikeCode ? "" : clean,
+          code: looksLikeCode ? normalizedCode : "",
+          title: looksLikeCode ? `Proprietate #${normalizedCode}` : clean,
+        });
+      }
+    }
+
+    return out;
+  })();
 
   const extractedPhone = resolveCardPhone(lead, matchedContacts);
   const telHref = extractedPhone ? buildTelHref(extractedPhone) : "";
@@ -606,6 +965,7 @@ export function extractLeadPresentation(
     firstImage,
     specsLine,
     displayZone,
+    zonesLine,
     compactTypeRoomsZoneLine,
     clientCategoryLine,
     budgetPriceDisplay,
@@ -617,6 +977,7 @@ export function extractLeadPresentation(
     agentDisplayName,
     agentDisplayCode,
     interestedContacts,
+    interestedProperties,
     contactSortLabel,
     extractedPhone,
     telHref,

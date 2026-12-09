@@ -31,8 +31,6 @@ import { BillingEventsRepository } from "../../src/core/subscription/repo_billin
 import { SubscriptionService } from "../../src/core/subscription/svc_subscription";
 import { QuotaService } from "../../src/core/subscription/svc_quota";
 import { TenantMembershipService } from "../../src/core/tenancy/svc_tenant-membership";
-import { AiBackgroundJobService } from "../../src/core/ai/svc_ai-background-jobs";
-import { AiConversationRepository } from "../../src/core/ai/repo_ai-conversation";
 import { TenantScopedRepository } from "../../src/core/database/repo_tenant-scoped";
 import {
   computeTwilioSignature,
@@ -161,23 +159,6 @@ async function runPhase9Tests() {
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       });
-      const job = AiBackgroundJobService.createJob(
-        "ten_agency_a",
-        "usr_super_admin",
-        "bulk_property_extraction",
-        4,
-        { urls: ["https://example.com/1"] }
-      );
-      AiConversationRepository.save({
-        id: "conv_phase9_persist",
-        tenantId: "ten_agency_a",
-        userId: "usr_super_admin",
-        title: "Persist Chat",
-        status: "active",
-        messages: [{ id: "m1", role: "user", content: "Salut", timestamp: new Date().toISOString() }],
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      });
 
       // 2c. Concurrent billing webhook calls with identical eventId -> strictly ONE processes
       const eventId = `evt_concurrent_${Date.now()}`;
@@ -226,12 +207,6 @@ async function runPhase9Tests() {
 
       const membersAfterRestart = TenantMembershipService.listTenantMembers("ten_agency_a");
       assert(membersAfterRestart.some((m) => m.email === "persist.phase9@agency-alpha.ro"));
-
-      const reloadedJob = AiBackgroundJobService.getJob("ten_agency_a", job.id);
-      assert.strictEqual(reloadedJob.totalItems, 4);
-
-      const reloadedConv = AiConversationRepository.findById("conv_phase9_persist");
-      assert(reloadedConv && reloadedConv.title === "Persist Chat");
 
       // Post-restart replay of already processed webhook eventId MUST be duplicate
       const postRestartReplay = await BillingManager.processWebhook(JSON.stringify(payloadBase), "mock_sig", "mock");

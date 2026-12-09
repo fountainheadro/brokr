@@ -156,7 +156,10 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
       [currentFilterSection]
     );
 
-    const activeFilterTags = useMemo(() => getActiveFilterTags(activeFilters), [activeFilters]);
+    const activeFilterTags = useMemo(
+      () => getActiveFilterTags(activeFilters, activeTransactionSection),
+      [activeFilters, activeTransactionSection]
+    );
     const activeFilterCount = useMemo(() => countActiveOlxFilters(activeFilters), [activeFilters]);
 
     const drawerSearchableItems = useMemo(() => {
@@ -393,6 +396,7 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
           extraAgentNames={extraAgentNames}
           sortOption={sortOption}
           onSortChange={setSortOption}
+          transactionSection={activeTransactionSection}
         />
 
         <div className="flex-1 overflow-hidden relative">

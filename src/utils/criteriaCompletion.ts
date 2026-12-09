@@ -21,9 +21,11 @@ import type {
 } from "../ui/organisms/criteria-detail/org_detail-people-sections";
 
 const LEAD_CONTACT_TYPE_LABELS: Record<string, string> = {
+  Landlord: "Locator",
+  Seller: "Vânzător",
   Buyer: "Cumpărător",
   Renter: "Chiriaș",
-  Owner: "Proprietar",
+  Owner: "Locator",
   Agent: "Agent",
 };
 
@@ -41,9 +43,9 @@ const pct = (checks: boolean[]): number => {
 
 export function computeCriteriaSectionCompletion(
   activeState: PropertyCriteriaFormState,
-  options: { isOwnerVariant: boolean; isInchirieri: boolean }
+  options: { isOwnerVariant: boolean; isInchirieri: boolean; isLeadOrCerere?: boolean }
 ): Record<string, number> {
-  const { isOwnerVariant, isInchirieri } = options;
+  const { isOwnerVariant, isInchirieri, isLeadOrCerere = false } = options;
 
   return {
     "sec-persoana": pct([isFilled(activeState.selectedContacts)]),
@@ -62,16 +64,16 @@ export function computeCriteriaSectionCompletion(
       isFilled(activeState.acteObservatii),
     ]),
     "sec-chirias-dorit": pct(
-      isOwnerVariant
+      isLeadOrCerere
         ? [
             isFilled(activeState.chiriasDoritProfil),
-            isFilled(activeState.chiriasDoritCategoriiEvitat),
             isFilled(activeState.chiriasDoritAnimale),
             isFilled(activeState.chiriasDoritFumatori),
             isFilled(activeState.chiriasDoritObservatii),
           ]
         : [
             isFilled(activeState.chiriasDoritProfil),
+            isFilled(activeState.chiriasDoritCategoriiEvitat),
             isFilled(activeState.chiriasDoritAnimale),
             isFilled(activeState.chiriasDoritFumatori),
             isFilled(activeState.chiriasDoritObservatii),
@@ -83,6 +85,7 @@ export function computeCriteriaSectionCompletion(
       isFilled(activeState.cumparatorDoritSumaCredit),
       isFilled(activeState.cumparatorDoritStadiuFinantare),
     ]),
+    "sec-interesat-de": pct([isFilled(activeState.interesatDeProperties)]),
     "sec-pret-conditii": pct(
       isInchirieri
         ? [
@@ -199,10 +202,16 @@ export function resolveLeadClientDisplay(params: {
     ? getContactDisplayName(matchedContact)
     : (primary?.name || "").trim();
   const contactTypeLabel = matchedContact?.type
-    ? LEAD_CONTACT_TYPE_LABELS[matchedContact.type] || matchedContact.type
+    ? matchedContact.type === "Owner"
+      ? role === "Chirias"
+        ? "Locator"
+        : "Vânzător"
+      : LEAD_CONTACT_TYPE_LABELS[matchedContact.type] || matchedContact.type
     : fullName || idCode
       ? isOwnerVariant
-        ? "Proprietar"
+        ? role === "Chirias"
+          ? "Locator"
+          : "Proprietar"
         : role === "Chirias"
           ? "Chiriaș"
           : "Cumpărător"

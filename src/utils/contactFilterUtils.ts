@@ -1,6 +1,11 @@
 import type { Contact, ContactPersonType, ContactType } from "../services/contactsService";
+import type { TransactionSection } from "../services/leadsService";
 import { normalizeRoText } from "./olxFilterUtils";
 import { resolveContactDisplayCode } from "./entityIdFormat";
+import {
+  getContactTypeDisplayLabel,
+  resolveEffectiveContactType,
+} from "./leadPresentationUtils";
 
 export type ContactBooleanFilter = "" | "yes" | "no";
 
@@ -49,7 +54,8 @@ export const DEFAULT_CONTACT_FILTERS: ContactFilters = {
 };
 
 export const CONTACT_TYPE_FILTER_OPTIONS: Array<{ value: ContactType; label: string }> = [
-  { value: "Owner", label: "Proprietar" },
+  { value: "Landlord", label: "Locator" },
+  { value: "Seller", label: "Vânzător" },
   { value: "Buyer", label: "Cumpărător" },
   { value: "Renter", label: "Chiriaș" },
 ];
@@ -122,7 +128,9 @@ export interface ContactActiveFilterTag {
 }
 
 const CONTACT_TYPE_LABELS: Record<ContactType, string> = {
-  Owner: "Proprietar",
+  Landlord: "Locator",
+  Seller: "Vânzător",
+  Owner: "Locator",
   Buyer: "Cumpărător",
   Renter: "Chiriaș",
   Agent: "Agent",
@@ -157,13 +165,19 @@ function resolveContactDateIso(contact: Contact): string {
 }
 
 /** Build full searchable haystack across every contact parameter (basic + advanced PF/PJ) */
-export function buildContactSearchHaystack(contact: Contact, fallbackIdx = 0): string {
+export function buildContactSearchHaystack(
+  contact: Contact,
+  fallbackIdx = 0,
+  leadTransactionByKey?: Map<string, TransactionSection>
+): string {
   const formattedId = resolveContactDisplayCode(contact.contactId, fallbackIdx);
+  const resolvedLabel = getContactTypeDisplayLabel(contact, leadTransactionByKey);
   const parts: Array<string | undefined> = [
     formattedId,
     `#${formattedId}`,
     contact.firstName,
     contact.lastName,
+    resolvedLabel,
     CONTACT_TYPE_LABELS[contact.type] || contact.type,
     contact.type,
     contact.personType === "juridica" ? "persoana juridica firma companie" : "persoana fizica",
@@ -239,13 +253,14 @@ export function buildContactSearchHaystack(contact: Contact, fallbackIdx = 0): s
 export function matchesContactFilters(
   contact: Contact,
   filters: ContactFilters,
-  fallbackIdx = 0
+  fallbackIdx = 0,
+  leadTransactionByKey?: Map<string, TransactionSection>
 ): boolean {
   // 1. Free-text multi-token search across all parameters
   const q = normalizeRoText(filters.searchText);
   if (q) {
     const tokens = q.split(" ").filter(Boolean);
-    const haystack = buildContactSearchHaystack(contact, fallbackIdx);
+    const haystack = buildContactSearchHaystack(contact, fallbackIdx, leadTransactionByKey);
     if (!tokens.every((t) => haystack.includes(t))) {
       return false;
     }
@@ -259,8 +274,12 @@ export function matchesContactFilters(
 
   // 3. Tip contact
   if (filters.contactTypes.length > 0) {
-    const cType = String(contact.type || "").toLowerCase();
-    const matched = filters.contactTypes.some((t) => t.toLowerCase() === cType);
+    const effectiveType = resolveEffectiveContactType(contact, leadTransactionByKey).toLowerCase();
+    const rawType = String(contact.type || "").toLowerCase();
+    const matched = filters.contactTypes.some((t) => {
+      const target = t.toLowerCase();
+      return target === effectiveType || target === rawType;
+    });
     if (!matched) return false;
   }
 

@@ -84,7 +84,7 @@ export const PgAgencyAdminSettings: React.FC = () => {
   };
 
   return (
-    <CmpAgencyAdminLayout title="Setări Agenție & Identitate Brand">
+    <CmpAgencyAdminLayout title="Preferințe">
       <div className="max-w-4xl mx-auto space-y-5">
         <form
           onSubmit={handleSave}

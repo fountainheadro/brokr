@@ -1,7 +1,9 @@
 import {
   collection,
+  documentId,
   limit as firestoreLimit,
   onSnapshot,
+  orderBy,
   query,
   QueryConstraint,
   where,
@@ -690,6 +692,13 @@ export const crmApiClient = {
             constraints.push(where("propertyId", "==", options.propertyId));
           } else if (collectionName === "notifications" && options?.onlyMine) {
             constraints.push(where("userId", "==", currentUser.uid));
+          } else if (
+            collectionName === "generated_contracts" ||
+            collectionName === "contract_templates" ||
+            collectionName === "contacts"
+          ) {
+            constraints.push(orderBy("updatedAt", "desc"));
+            constraints.push(orderBy(documentId(), "desc"));
           }
           constraints.push(firestoreLimit(Math.min(2000, Math.max(1, options?.limit ?? 1000))));
 

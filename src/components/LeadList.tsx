@@ -1,16 +1,21 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  Briefcase,
   Building2,
+  ClipboardList,
   ExternalLink,
   Eye,
+  Inbox,
   MapPin,
   Phone,
   Share2,
   User,
   Users,
+  Check,
+  X,
 } from "lucide-react";
 import toast from "react-hot-toast";
-import { Lead } from "../services/leadsService";
+import { Lead, getRecordTransactionSection } from "../services/leadsService";
 import { Contact } from "../services/contactsService";
 import type { StaffMember } from "../services/staffService";
 import { LeadCard, WhatsAppBusinessIcon, type LeadCardContext } from "./LeadCard";
@@ -32,8 +37,12 @@ import {
   EMPTY_CONTACTS,
   EMPTY_STAFF,
   extractLeadPresentation,
+  formatCardPriceWithEuro,
+  getRoleTagClasses,
   parseNumericPrice,
+  type InterestedPropertySummary,
 } from "../utils/leadPresentationUtils";
+import { resolvePropertyRecordForNavigation } from "../hooks/useSelectableProperties";
 
 interface LeadListProps {
   groupedLeads: { [key: string]: Lead[] };
@@ -48,13 +57,25 @@ interface LeadListProps {
   viewMode?: ListViewMode;
   header?: React.ReactNode;
   footer?: React.ReactNode;
+  getMarketReviewStatus?: (lead: Lead) => "approved" | "rejected" | null;
+  onApproveMarketLead?: (lead: Lead) => void;
+  onRejectMarketLead?: (lead: Lead) => void;
 }
 
 type LeadVirtualRow =
   | { type: "header"; key: string; groupTitle: string; count: number }
   | { type: "cards"; key: string; leads: Lead[] };
 
-type LeadTableSortKey = "id" | "title" | "role" | "price" | "specs" | "zone" | "contact";
+type LeadTableSortKey =
+  | "id"
+  | "title"
+  | "role"
+  | "price"
+  | "specs"
+  | "zone"
+  | "contact"
+  | "agent"
+  | "interested";
 
 function getGridColumnCount(): number {
   if (typeof window === "undefined") return 3;
@@ -80,11 +101,26 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
   viewMode = "cards",
   header,
   footer,
+  getMarketReviewStatus,
+  onApproveMarketLead,
+  onRejectMarketLead,
 }) => {
   const { tenant, platformRootDomain } = useTenantContext();
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const [columns, setColumns] = useState<number>(getGridColumnCount);
   const [sortState, setSortState] = useState<TableSortState<LeadTableSortKey> | null>(null);
+
+  const handleInterestedPropertyClick = useCallback(
+    async (item: InterestedPropertySummary) => {
+      const found = await resolvePropertyRecordForNavigation(item, []);
+      if (found) {
+        onLeadClick(found);
+      } else {
+        toast.error("Proprietatea nu a fost găsită în portofoliu.");
+      }
+    },
+    [onLeadClick]
+  );
 
   useEffect(() => {
     const handleResize = () => {
@@ -197,9 +233,20 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
         case "specs":
           return compareTableValues(a.meta.specsLine, b.meta.specsLine, direction);
         case "zone":
-          return compareTableValues(a.meta.displayZone, b.meta.displayZone, direction);
+          return compareTableValues(
+            a.meta.zonesLine || a.meta.displayZone,
+            b.meta.zonesLine || b.meta.displayZone,
+            direction
+          );
         case "contact":
           return compareTableValues(a.meta.contactSortLabel, b.meta.contactSortLabel, direction);
+        case "agent":
+          return compareTableValues(a.meta.agentDisplayName, b.meta.agentDisplayName, direction);
+        case "interested": {
+          const aInt = a.meta.interestedProperties.map((p) => p.code || p.title).join(", ");
+          const bInt = b.meta.interestedProperties.map((p) => p.code || p.title).join(", ");
+          return compareTableValues(aInt, bInt, direction);
+        }
         default:
           return 0;
       }
@@ -268,6 +315,7 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
   }
 
   if (viewMode === "table") {
+    const isLeadOrCerereTable = cardContext === "lead" || cardContext === "cerere";
     return (
       <div ref={scrollContainerRef} className="p-6 overflow-y-auto h-full custom-scrollbar">
         {header && <div className="mb-3">{header}</div>}
@@ -278,27 +326,42 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
                 <AtmSortableTh label="ID" sortKey="id" activeSort={sortState} onSort={handleSort} compact />
                 <AtmSortableTh label="Titlu" sortKey="title" activeSort={sortState} onSort={handleSort} />
                 <AtmSortableTh label="Tip" sortKey="role" activeSort={sortState} onSort={handleSort} compact />
-                <AtmSortableTh label="Preț" sortKey="price" activeSort={sortState} onSort={handleSort} compact />
+                <AtmSortableTh
+                  label={isLeadOrCerereTable ? "Preț maxim" : "Preț"}
+                  sortKey="price"
+                  activeSort={sortState}
+                  onSort={handleSort}
+                  compact
+                />
                 <AtmSortableTh label="Specificații" sortKey="specs" activeSort={sortState} onSort={handleSort} />
-                <AtmSortableTh label="Zonă" sortKey="zone" activeSort={sortState} onSort={handleSort} />
-                <AtmSortableTh label="Contact" sortKey="contact" activeSort={sortState} onSort={handleSort} />
+                {isLeadOrCerereTable ? (
+                  <>
+                    <AtmSortableTh label="Contact" sortKey="contact" activeSort={sortState} onSort={handleSort} />
+                    <AtmSortableTh label="Agent" sortKey="agent" activeSort={sortState} onSort={handleSort} />
+                    <AtmSortableTh label="Zone" sortKey="zone" activeSort={sortState} onSort={handleSort} />
+                    <AtmSortableTh label="Interesat de" sortKey="interested" activeSort={sortState} onSort={handleSort} />
+                  </>
+                ) : (
+                  <>
+                    <AtmSortableTh label="Zonă" sortKey="zone" activeSort={sortState} onSort={handleSort} />
+                    <AtmSortableTh label="Contact" sortKey="contact" activeSort={sortState} onSort={handleSort} />
+                  </>
+                )}
                 <th className="py-3 px-4 text-right whitespace-nowrap w-[1%]">Acțiuni</th>
               </tr>
             </thead>
             <VirtualizedTbody
               items={sortedTableRows}
-              colSpan={8}
+              colSpan={isLeadOrCerereTable ? 10 : 8}
               scrollContainerRef={scrollContainerRef}
               estimateRowHeight={52}
               getItemKey={(row, idx) => row.lead.id || `lead-row-${idx}`}
               className="divide-y divide-gray-100"
               renderRow={({ lead, meta }, _idx, rowRef) => {
-                const roleBadgeClass =
-                  meta.role === "Proprietar"
-                    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                    : meta.role === "Chirias"
-                      ? "bg-[#BE9662]/10 text-[#051D35] border-[#BE9662]/30"
-                      : "bg-blue-50 text-blue-700 border-blue-200";
+                const roleBadgeClass = getRoleTagClasses(
+                  meta.role,
+                  getRecordTransactionSection(lead)
+                );
 
                 const contactItems: Array<{
                   key: string;
@@ -333,6 +396,84 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
                   });
                 }
 
+                if (contactItems.length === 0 && meta.primaryContactDisplayName) {
+                  contactItems.push({
+                    key: "primary-contact",
+                    label: meta.primaryContactDisplayName,
+                    contactId: meta.primaryContactCode || undefined,
+                    isOwner: true,
+                    contactObj: meta.primaryContact,
+                  });
+                }
+
+                const contactCell = (
+                  <td className="py-3 px-4" onClick={(e) => e.stopPropagation()}>
+                    {contactItems.length > 0 ? (
+                      <div className="flex flex-col gap-0.5 max-w-[200px]">
+                        {contactItems.slice(0, 2).map((item, idx) => (
+                          <button
+                            key={item.key}
+                            type="button"
+                            onClick={() => {
+                              if (item.contactObj) {
+                                onContactClick(item.contactObj);
+                              } else {
+                                onLeadClick(lead);
+                              }
+                            }}
+                            title={
+                              item.contactId ? `${item.label} (${item.contactId})` : item.label
+                            }
+                            className="inline-flex items-center gap-1.5 text-gray-700 hover:text-[#BE9662] hover:underline font-normal text-left cursor-pointer min-w-0"
+                          >
+                            {item.isOwner ? (
+                              <User size={12} className="text-gray-400 shrink-0" />
+                            ) : (
+                              <Users size={12} className="text-gray-400 shrink-0" />
+                            )}
+                            <span className="truncate">{item.label}</span>
+                            {item.contactId && (
+                              <span className="text-gray-400 tabular-nums text-[11px] shrink-0">
+                                ({item.contactId})
+                              </span>
+                            )}
+                            {idx === 1 && contactItems.length > 2 && (
+                              <span className="text-gray-400 text-[10px] shrink-0">
+                                +{contactItems.length - 2}
+                              </span>
+                            )}
+                          </button>
+                        ))}
+                      </div>
+                    ) : (
+                      <span className="text-gray-400 italic text-[11px]">-</span>
+                    )}
+                  </td>
+                );
+
+                const zoneDisplay = isLeadOrCerereTable ? meta.zonesLine : meta.displayZone;
+                const zoneCell = (
+                  <td className="py-3 px-4 font-normal text-gray-700">
+                    {zoneDisplay ? (
+                      <div
+                        className="flex items-start gap-1.5 max-w-[200px] text-gray-700 font-normal"
+                        title={zoneDisplay}
+                      >
+                        <MapPin size={12} className="text-gray-400 shrink-0 mt-0.5" />
+                        <span className="table-cell-clamp">{zoneDisplay}</span>
+                      </div>
+                    ) : (
+                      <span className="text-gray-400 italic text-[11px]">-</span>
+                    )}
+                  </td>
+                );
+
+                const priceDisplay = isLeadOrCerereTable
+                  ? meta.budgetPriceDisplay === "Preț la cerere"
+                    ? "La cerere"
+                    : meta.budgetPriceDisplay
+                  : formatCardPriceWithEuro(lead.price, "Preț la cerere");
+
                 return (
                   <tr
                     ref={rowRef}
@@ -343,30 +484,39 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
                     <td className="py-3 px-4 font-normal text-gray-900 tabular-nums whitespace-nowrap w-[1%]">
                       {meta.internalId ? (
                         <span className="table-id-badge">
-                          #{meta.internalId}
+                          {cardContext === "lead" ? (
+                            <Inbox size={11} className="text-gray-400 shrink-0" />
+                          ) : cardContext === "cerere" ? (
+                            <ClipboardList size={11} className="text-gray-400 shrink-0" />
+                          ) : (
+                            <Building2 size={11} className="text-gray-400 shrink-0" />
+                          )}
+                          <span>{meta.internalId.replace(/^#+/, "")}</span>
                         </span>
                       ) : (
                         <span className="text-gray-400 italic text-[11px]">-</span>
                       )}
                     </td>
 
-                    {/* Titlu + Avatar/Thumbnail (matching Contacte Nume și Prenume style) */}
+                    {/* Titlu + Avatar/Thumbnail (Properties only) */}
                     <td className="py-3 px-4 font-normal text-gray-900">
                       <div className="flex items-center gap-2 max-w-[260px]" title={lead.title}>
-                        <div className="w-6 h-6 rounded-full overflow-hidden bg-gray-100 text-gray-500 flex items-center justify-center shrink-0">
-                          {meta.firstImage ? (
-                            <img
-                              src={getThumbnailImageUrl(meta.firstImage, 96)}
-                              alt={lead.title}
-                              loading="lazy"
-                              decoding="async"
-                              className="w-full h-full object-cover"
-                              referrerPolicy="no-referrer"
-                            />
-                          ) : (
-                            <Building2 size={12} className="text-gray-400" />
-                          )}
-                        </div>
+                        {cardContext === "property" && (
+                          <div className="w-6 h-6 rounded-full overflow-hidden bg-gray-100 text-gray-500 flex items-center justify-center shrink-0">
+                            {meta.firstImage ? (
+                              <img
+                                src={getThumbnailImageUrl(meta.firstImage, 96)}
+                                alt={lead.title}
+                                loading="lazy"
+                                decoding="async"
+                                className="w-full h-full object-cover"
+                                referrerPolicy="no-referrer"
+                              />
+                            ) : (
+                              <Building2 size={12} className="text-gray-400" />
+                            )}
+                          </div>
+                        )}
                         <span className="table-cell-clamp font-normal text-gray-900">
                           {lead.title}
                         </span>
@@ -382,9 +532,9 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
                       </span>
                     </td>
 
-                    {/* Preț */}
+                    {/* Preț / Preț maxim */}
                     <td className="py-3 px-4 font-normal text-gray-800 tabular-nums whitespace-nowrap w-[1%]">
-                      {lead.price || "Preț la cerere"}
+                      {priceDisplay}
                     </td>
 
                     {/* Specificații */}
@@ -401,64 +551,84 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
                       )}
                     </td>
 
-                    {/* Zonă */}
-                    <td className="py-3 px-4 font-normal text-gray-700">
-                      {meta.displayZone ? (
-                        <div
-                          className="flex items-start gap-1.5 max-w-[200px] text-gray-700 font-normal"
-                          title={meta.displayZone}
-                        >
-                          <MapPin size={12} className="text-gray-400 shrink-0 mt-0.5" />
-                          <span className="table-cell-clamp">{meta.displayZone}</span>
-                        </div>
-                      ) : (
-                        <span className="text-gray-400 italic text-[11px]">-</span>
-                      )}
-                    </td>
+                    {isLeadOrCerereTable ? (
+                      <>
+                        {/* Contact */}
+                        {contactCell}
 
-                    {/* Contact */}
-                    <td className="py-3 px-4" onClick={(e) => e.stopPropagation()}>
-                      {contactItems.length > 0 ? (
-                        <div className="flex flex-col gap-0.5 max-w-[200px]">
-                          {contactItems.slice(0, 2).map((item, idx) => (
-                            <button
-                              key={item.key}
-                              type="button"
-                              onClick={() => {
-                                if (item.contactObj) {
-                                  onContactClick(item.contactObj);
-                                } else {
-                                  onLeadClick(lead);
-                                }
-                              }}
+                        {/* Agent */}
+                        <td className="py-3 px-4 font-normal text-gray-700">
+                          {meta.agentDisplayName ? (
+                            <div
+                              className="inline-flex items-center gap-1.5 max-w-[180px] text-gray-700 font-normal"
                               title={
-                                item.contactId ? `${item.label} (${item.contactId})` : item.label
+                                meta.agentDisplayCode
+                                  ? `${meta.agentDisplayName} (${meta.agentDisplayCode})`
+                                  : meta.agentDisplayName
                               }
-                              className="inline-flex items-center gap-1.5 text-gray-700 hover:text-[#BE9662] hover:underline font-normal text-left cursor-pointer min-w-0"
                             >
-                              {item.isOwner ? (
-                                <User size={12} className="text-gray-400 shrink-0" />
-                              ) : (
-                                <Users size={12} className="text-gray-400 shrink-0" />
-                              )}
-                              <span className="truncate">{item.label}</span>
-                              {item.contactId && (
+                              <Briefcase size={12} className="text-gray-400 shrink-0" />
+                              <span className="truncate">{meta.agentDisplayName}</span>
+                              {meta.agentDisplayCode && (
                                 <span className="text-gray-400 tabular-nums text-[11px] shrink-0">
-                                  ({item.contactId})
+                                  ({meta.agentDisplayCode})
                                 </span>
                               )}
-                              {idx === 1 && contactItems.length > 2 && (
-                                <span className="text-gray-400 text-[10px] shrink-0">
-                                  +{contactItems.length - 2}
+                            </div>
+                          ) : (
+                            <span className="text-gray-400 italic text-[11px]">-</span>
+                          )}
+                        </td>
+
+                        {/* Zone */}
+                        {zoneCell}
+
+                        {/* Interesat de */}
+                        <td className="py-3 px-4" onClick={(e) => e.stopPropagation()}>
+                          {meta.interestedProperties.length > 0 ? (
+                            <div className="flex items-center gap-1 flex-nowrap max-w-[220px]">
+                              {meta.interestedProperties.slice(0, 2).map((prop, pIdx) => {
+                                const displayTag =
+                                  (prop.code || "").replace(/^#+/, "") || prop.title;
+                                return (
+                                  <button
+                                    key={prop.id || prop.code || `prop-${pIdx}`}
+                                    type="button"
+                                    onClick={() => void handleInterestedPropertyClick(prop)}
+                                    title={prop.title || displayTag}
+                                    className="table-id-badge hover:border-[#BE9662]/60 hover:text-[#051D35] transition-colors cursor-pointer shrink-0"
+                                  >
+                                    <Building2 size={11} className="text-gray-400 shrink-0" />
+                                    <span className="truncate max-w-[90px]">{displayTag}</span>
+                                  </button>
+                                );
+                              })}
+                              {meta.interestedProperties.length > 2 && (
+                                <span
+                                  className="table-id-badge text-gray-500 shrink-0"
+                                  title={meta.interestedProperties
+                                    .slice(2)
+                                    .map((p) => (p.code || "").replace(/^#+/, "") || p.title)
+                                    .join(", ")}
+                                >
+                                  +{meta.interestedProperties.length - 2}
                                 </span>
                               )}
-                            </button>
-                          ))}
-                        </div>
-                      ) : (
-                        <span className="text-gray-400 italic text-[11px]">-</span>
-                      )}
-                    </td>
+                            </div>
+                          ) : (
+                            <span className="text-gray-400 italic text-[11px]">-</span>
+                          )}
+                        </td>
+                      </>
+                    ) : (
+                      <>
+                        {/* Zonă */}
+                        {zoneCell}
+
+                        {/* Contact */}
+                        {contactCell}
+                      </>
+                    )}
 
                     {/* Acțiuni (all icons identical color matching Contacte) */}
                     <td
@@ -552,6 +722,38 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
                         >
                           <Eye size={13} />
                         </button>
+
+                        {onApproveMarketLead && (
+                          <button
+                            type="button"
+                            onClick={() => onApproveMarketLead(lead)}
+                            className={`p-2 rounded-md transition-colors cursor-pointer ${
+                              getMarketReviewStatus?.(lead) === "approved"
+                                ? "bg-emerald-100 text-emerald-700 hover:bg-emerald-200/80"
+                                : "text-gray-400 hover:text-emerald-700 hover:bg-emerald-50"
+                            }`}
+                            title="Aprobă proprietatea"
+                            aria-label="Aprobă proprietatea"
+                          >
+                            <Check size={13} />
+                          </button>
+                        )}
+
+                        {onRejectMarketLead && (
+                          <button
+                            type="button"
+                            onClick={() => onRejectMarketLead(lead)}
+                            className={`p-2 rounded-md transition-colors cursor-pointer ${
+                              getMarketReviewStatus?.(lead) === "rejected"
+                                ? "bg-red-100 text-red-700 hover:bg-red-200/80"
+                                : "text-gray-400 hover:text-red-700 hover:bg-red-50"
+                            }`}
+                            title="Refuză proprietatea"
+                            aria-label="Refuză proprietatea"
+                          >
+                            <X size={13} />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -602,9 +804,21 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
                       cardContext={cardContext}
                       onClick={() => onLeadClick(lead)}
                       onContactClick={onContactClick}
+                      onInterestedPropertyClick={
+                        cardContext === "lead" || cardContext === "cerere"
+                          ? handleInterestedPropertyClick
+                          : undefined
+                      }
                       onQuickViewClick={() => onQuickViewClick(lead)}
                       quickViewLabel={quickViewLabel}
                       compactTypography={compactTypography}
+                      marketReviewStatus={getMarketReviewStatus ? getMarketReviewStatus(lead) : null}
+                      onApproveMarketLead={
+                        onApproveMarketLead ? () => onApproveMarketLead(lead) : undefined
+                      }
+                      onRejectMarketLead={
+                        onRejectMarketLead ? () => onRejectMarketLead(lead) : undefined
+                      }
                     />
                   </div>
                 );

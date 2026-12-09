@@ -11,9 +11,15 @@ import type { StaffMember } from "../services/staffService";
 import type { DocumentItem } from "../services/documentService";
 import type { Activity } from "../services/activityService";
 import type { Tour } from "../services/tourService";
+import {
+  getContractSigningProgress,
+  type ContractTemplate,
+  type GeneratedContract,
+} from "../types/contracts";
 import { crmApiClient } from "../core/crm/svc_crm-client";
 import { resolveContactDisplayCode, resolveStaffDisplayCode } from "../utils/entityIdFormat";
 import { filterHeaderSearchResults } from "../utils/headerSearchFilter";
+import { normalizeSearchText } from "../utils/crmSearchMatcher";
 import {
   getRecentSearches,
   saveRecentSearch,
@@ -30,6 +36,8 @@ export interface UseHeaderGlobalSearchParams {
   onSelectContact?: (contact: Contact) => void;
   onSelectPersonal?: (member: StaffMember) => void;
   onSelectDocument?: (doc: DocumentItem) => void;
+  onSelectGeneratedContract?: (contract: GeneratedContract) => void;
+  onSelectContractTemplate?: (template: ContractTemplate) => void;
   onSelectTour?: (tour: Tour) => void;
   onSelectActivity?: (activity: Activity) => void;
 }
@@ -41,6 +49,8 @@ export function useHeaderGlobalSearch({
   onSelectContact,
   onSelectPersonal,
   onSelectDocument,
+  onSelectGeneratedContract,
+  onSelectContractTemplate,
   onSelectTour,
   onSelectActivity,
 }: UseHeaderGlobalSearchParams) {
@@ -59,6 +69,8 @@ export function useHeaderGlobalSearch({
   const searchReqSeqRef = useRef(0);
   const [allContacts, setAllContacts] = useState<Contact[]>([]);
   const [allPersonal, setAllPersonal] = useState<StaffMember[]>([]);
+  const [allGeneratedContracts, setAllGeneratedContracts] = useState<GeneratedContract[]>([]);
+  const [allContractTemplates, setAllContractTemplates] = useState<ContractTemplate[]>([]);
   const [allDocuments, setAllDocuments] = useState<DocumentItem[]>([]);
   const [allActivities, setAllActivities] = useState<Activity[]>([]);
 
@@ -70,6 +82,8 @@ export function useHeaderGlobalSearch({
       setAllLeads([]);
       setAllContacts([]);
       setAllPersonal([]);
+      setAllGeneratedContracts([]);
+      setAllContractTemplates([]);
       setAllDocuments([]);
       setAllActivities([]);
       setIsSearchingLeads(false);
@@ -77,10 +91,24 @@ export function useHeaderGlobalSearch({
     }
     setIsSearchingLeads(true);
     try {
-      const [leadsRes, contactsRes, staffRes, docsRes, activitiesRes] = await Promise.allSettled([
+      const [
+        leadsRes,
+        contactsRes,
+        staffRes,
+        generatedContractsRes,
+        contractTemplatesRes,
+        docsRes,
+        activitiesRes,
+      ] = await Promise.allSettled([
         leadsService.searchLeads(trimmed, { limit: 20 }),
         crmApiClient.searchCollection<Contact>("contacts", trimmed, { limit: 15 }),
         crmApiClient.searchCollection<StaffMember>("staff", trimmed, { limit: 15 }),
+        crmApiClient.searchCollection<GeneratedContract>("generated_contracts", trimmed, {
+          limit: 15,
+        }),
+        crmApiClient.searchCollection<ContractTemplate>("contract_templates", trimmed, {
+          limit: 15,
+        }),
         crmApiClient.searchCollection<DocumentItem>("documents", trimmed, { limit: 15 }),
         crmApiClient.searchCollection<Activity>("activities", trimmed, { limit: 15 }),
       ]);
@@ -88,6 +116,12 @@ export function useHeaderGlobalSearch({
         setAllLeads(leadsRes.status === "fulfilled" ? leadsRes.value : []);
         setAllContacts(contactsRes.status === "fulfilled" ? contactsRes.value : []);
         setAllPersonal(staffRes.status === "fulfilled" ? staffRes.value : []);
+        setAllGeneratedContracts(
+          generatedContractsRes.status === "fulfilled" ? generatedContractsRes.value : []
+        );
+        setAllContractTemplates(
+          contractTemplatesRes.status === "fulfilled" ? contractTemplatesRes.value : []
+        );
         setAllDocuments(docsRes.status === "fulfilled" ? docsRes.value : []);
         setAllActivities(activitiesRes.status === "fulfilled" ? activitiesRes.value : []);
       }
@@ -97,6 +131,8 @@ export function useHeaderGlobalSearch({
         setAllLeads([]);
         setAllContacts([]);
         setAllPersonal([]);
+        setAllGeneratedContracts([]);
+        setAllContractTemplates([]);
         setAllDocuments([]);
         setAllActivities([]);
       }
@@ -114,6 +150,8 @@ export function useHeaderGlobalSearch({
       setAllLeads([]);
       setAllContacts([]);
       setAllPersonal([]);
+      setAllGeneratedContracts([]);
+      setAllContractTemplates([]);
       setAllDocuments([]);
       setAllActivities([]);
       setIsSearchingLeads(false);
@@ -182,17 +220,30 @@ export function useHeaderGlobalSearch({
         allLeads,
         allContacts,
         allPersonal,
+        allGeneratedContracts,
+        allContractTemplates,
         allDocuments,
         allActivities,
       }),
-    [allLeads, allContacts, allPersonal, allDocuments, allActivities, localQuery]
+    [
+      allLeads,
+      allContacts,
+      allPersonal,
+      allGeneratedContracts,
+      allContractTemplates,
+      allDocuments,
+      allActivities,
+      localQuery,
+    ]
   );
 
   const matchingRecentSearches = useMemo(() => {
-    const q = localQuery.toLowerCase().trim();
+    const q = normalizeSearchText(localQuery).replace(/^#+/, "");
     if (!q) return recentSearches;
     return recentSearches.filter((entry) => {
-      const hay = `${entry.label} ${entry.subtitle || ""} ${entry.badge || ""}`.toLowerCase();
+      const hay = normalizeSearchText(
+        `${entry.label} ${entry.subtitle || ""} ${(entry.badge || "").replace(/^#+/, "")}`
+      );
       return hay.includes(q);
     });
   }, [recentSearches, localQuery]);
@@ -220,7 +271,7 @@ export function useHeaderGlobalSearch({
           label,
           subtitle,
           entityId: lead.id,
-          badge: lead.propertyId ? `#${lead.propertyId}` : undefined,
+          badge: lead.propertyId ? lead.propertyId.replace(/^#+/, "") : undefined,
           queryText: label,
         })
       );
@@ -242,7 +293,7 @@ export function useHeaderGlobalSearch({
           label: fullName,
           subtitle: [contact.type, contact.phone].filter(Boolean).join(" • "),
           entityId: contact.id,
-          badge: resolvedContactCode ? `#${resolvedContactCode}` : undefined,
+          badge: resolvedContactCode ? resolvedContactCode.replace(/^#+/, "") : undefined,
           queryText: fullName,
         })
       );
@@ -264,7 +315,7 @@ export function useHeaderGlobalSearch({
           label,
           subtitle: [member.role, member.phone].filter(Boolean).join(" • "),
           entityId: member.id,
-          badge: resolvedStaffCode ? `#${resolvedStaffCode}` : undefined,
+          badge: resolvedStaffCode ? resolvedStaffCode.replace(/^#+/, "") : undefined,
           queryText: label,
         })
       );
@@ -273,6 +324,63 @@ export function useHeaderGlobalSearch({
       onSelectPersonal?.(member);
     },
     [location.pathname, navigate, onSelectPersonal]
+  );
+
+  const handleSelectGeneratedContract = useCallback(
+    (contract: GeneratedContract) => {
+      const label = contract.templateName?.trim() || contract.documentType || "Document generat";
+      const progress = getContractSigningProgress(contract);
+      const signerNames = (contract.signers || [])
+        .map((s) => s.fullName || `${s.firstName || ""} ${s.lastName || ""}`.trim())
+        .filter(Boolean)
+        .join(", ");
+      setRecentSearches(
+        saveRecentSearch("global", {
+          id: `generated_contract:${contract.id || contract.contractCode || label}`,
+          kind: "generated_contract",
+          label,
+          subtitle: [contract.documentType, signerNames || progress.displayLabel]
+            .filter(Boolean)
+            .join(" • "),
+          entityId: contract.id,
+          badge: contract.contractCode ? contract.contractCode.replace(/^#+/, "") : undefined,
+          queryText: contract.contractCode || label,
+        })
+      );
+      setIsSearchOpen(false);
+      if (location.pathname !== "/") {
+        navigate("/", {
+          state: { sidebarNav: { subItem: "Contracte", contractSubTab: "Documente generate" } },
+        });
+      }
+      onSelectGeneratedContract?.(contract);
+    },
+    [location.pathname, navigate, onSelectGeneratedContract]
+  );
+
+  const handleSelectContractTemplate = useCallback(
+    (template: ContractTemplate) => {
+      const label = template.name?.trim() || "Model document";
+      setRecentSearches(
+        saveRecentSearch("global", {
+          id: `contract_template:${template.id || template.templateCode || label}`,
+          kind: "contract_template",
+          label,
+          subtitle: [template.documentType, template.fileName].filter(Boolean).join(" • "),
+          entityId: template.id,
+          badge: template.templateCode ? template.templateCode.replace(/^#+/, "") : undefined,
+          queryText: template.templateCode || label,
+        })
+      );
+      setIsSearchOpen(false);
+      if (location.pathname !== "/") {
+        navigate("/", {
+          state: { sidebarNav: { subItem: "Contracte", contractSubTab: "Modele" } },
+        });
+      }
+      onSelectContractTemplate?.(template);
+    },
+    [location.pathname, navigate, onSelectContractTemplate]
   );
 
   const handleSelectDocument = useCallback(
@@ -287,12 +395,16 @@ export function useHeaderGlobalSearch({
             .filter(Boolean)
             .join(" • "),
           entityId: doc.id,
-          badge: doc.documentId ? `#${doc.documentId}` : undefined,
-          queryText: label,
+          badge: doc.documentId ? doc.documentId.replace(/^#+/, "") : undefined,
+          queryText: doc.documentId || label,
         })
       );
       setIsSearchOpen(false);
-      if (location.pathname !== "/") navigate("/");
+      if (location.pathname !== "/") {
+        navigate("/", {
+          state: { sidebarNav: { subItem: "Contracte", contractSubTab: "Toate" } },
+        });
+      }
       onSelectDocument?.(doc);
     },
     [location.pathname, navigate, onSelectDocument]
@@ -311,7 +423,7 @@ export function useHeaderGlobalSearch({
             .filter(Boolean)
             .join(" • "),
           entityId: activity.id,
-          badge: displayId ? `#${displayId}` : undefined,
+          badge: displayId ? String(displayId).replace(/^#+/, "") : undefined,
           queryText: label,
         })
       );
@@ -365,6 +477,22 @@ export function useHeaderGlobalSearch({
             handleSelectPersonal(found);
             return;
           }
+        } else if (entry.kind === "generated_contract") {
+          const found =
+            allGeneratedContracts.find((c) => c.id === entry.entityId) ||
+            (await crmApiClient.getById<GeneratedContract>("generated_contracts", entry.entityId));
+          if (found) {
+            handleSelectGeneratedContract(found);
+            return;
+          }
+        } else if (entry.kind === "contract_template") {
+          const found =
+            allContractTemplates.find((t) => t.id === entry.entityId) ||
+            (await crmApiClient.getById<ContractTemplate>("contract_templates", entry.entityId));
+          if (found) {
+            handleSelectContractTemplate(found);
+            return;
+          }
         } else if (entry.kind === "document") {
           const found =
             allDocuments.find((d) => d.id === entry.entityId) ||
@@ -393,12 +521,16 @@ export function useHeaderGlobalSearch({
       allLeads,
       allContacts,
       allPersonal,
+      allGeneratedContracts,
+      allContractTemplates,
       allDocuments,
       allActivities,
       executeGlobalSearchNow,
       handleSelectProperty,
       handleSelectContact,
       handleSelectPersonal,
+      handleSelectGeneratedContract,
+      handleSelectContractTemplate,
       handleSelectDocument,
       handleSelectActivity,
       onSearchChange,
@@ -423,6 +555,8 @@ export function useHeaderGlobalSearch({
     handleSelectProperty,
     handleSelectContact,
     handleSelectPersonal,
+    handleSelectGeneratedContract,
+    handleSelectContractTemplate,
     handleSelectDocument,
     handleSelectActivity,
     handleSelectRecentGlobalEntry,

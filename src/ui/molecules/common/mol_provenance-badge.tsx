@@ -1,5 +1,6 @@
 import React from "react";
 import type { TransactionSection } from "../../../services/leadsService";
+import { getRoleTagClasses } from "../../../utils/leadPresentationUtils";
 
 export interface MolLeadRoleBadgeProps {
   transactionSection: TransactionSection;
@@ -8,16 +9,13 @@ export interface MolLeadRoleBadgeProps {
 
 export const MolLeadRoleBadge: React.FC<MolLeadRoleBadgeProps> = React.memo(
   ({ transactionSection, leadRole }) => {
-    const colorClass =
-      leadRole === "Proprietar"
-        ? "bg-amber-50 text-amber-800 border-amber-200"
-        : transactionSection === "Inchiriere"
-          ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-          : "bg-blue-50 text-blue-800 border-blue-200";
+    const colorClass = getRoleTagClasses(leadRole, transactionSection);
 
     const roleLabel =
       leadRole === "Proprietar"
-        ? " · Proprietar"
+        ? transactionSection === "Inchiriere"
+          ? " · Locator"
+          : " · Proprietar"
         : leadRole === "Chirias"
           ? " · Chiriaș"
           : " · Cumpărător";

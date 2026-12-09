@@ -597,7 +597,7 @@ export const PgAgencyAdminMembers: React.FC = () => {
   };
 
   return (
-    <CmpAgencyAdminLayout title="Gestiune Echipă & Roluri Agenție">
+    <CmpAgencyAdminLayout title="Echipă">
       <div className="max-w-6xl mx-auto space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>

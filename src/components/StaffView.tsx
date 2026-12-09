@@ -383,7 +383,8 @@ export const StaffView: React.FC<StaffViewProps> = ({
                       {/* ID Badge */}
                       <td className="py-3 px-4 font-normal text-gray-900 tabular-nums whitespace-nowrap w-[1%]">
                         <span className="table-id-badge">
-                          #{displayId}
+                          <UserCheck size={11} className="text-gray-400 shrink-0" />
+                          <span>{displayId.replace(/^#+/, "")}</span>
                         </span>
                       </td>
 

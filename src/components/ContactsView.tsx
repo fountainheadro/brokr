@@ -12,7 +12,8 @@ import {
   Percent,
   RotateCcw,
 } from "lucide-react";
-import { Contact, ContactType, contactsService } from "../services/contactsService";
+import { Contact, contactsService } from "../services/contactsService";
+import type { Lead } from "../services/leadsService";
 import type { StaffMember } from "../services/staffService";
 import { downloadVCard } from "../lib/vcard";
 import { VirtualizedTbody } from "./VirtualizedList";
@@ -41,9 +42,15 @@ import toast from "react-hot-toast";
 import { copyTextToClipboard } from "../utils/clipboardUtils";
 import { buildSafeTelHref } from "../utils/urlUtils";
 import { resolveContactDisplayCode } from "../utils/entityIdFormat";
+import {
+  buildLeadTransactionLookup,
+  getContactTypeDisplayLabel,
+  resolveEffectiveContactType,
+} from "../utils/leadPresentationUtils";
 
 interface ContactsViewProps {
   contacts: Contact[];
+  leads?: Lead[];
   staffMembers?: StaffMember[];
   onAddContactClick: () => void;
   onSelectProperty?: (propertyId: string) => void;
@@ -53,32 +60,20 @@ interface ContactsViewProps {
   onLoadMore?: () => void;
 }
 
-const TYPE_LABELS: Record<ContactType, string> = {
-  Buyer: "Cumpărător",
-  Renter: "Chiriaș",
-  Owner: "Proprietar",
-  Agent: "Agent"
-};
-
 const CONTACT_FILTERS = [
   { id: "Toate", label: "Toate" },
-  { id: "Proprietari", label: "Proprietari", types: ["Owner", "Proprietar"] },
-  { id: "Cumparatori", label: "Cumpărători", types: ["Buyer", "Cumparator", "Cumpărător"] },
-  { id: "Chiriasi", label: "Chiriași", types: ["Renter", "Chirias", "Chiriaș"] }
+  { id: "Locatori", label: "Locatori", effectiveType: "Landlord" as const },
+  { id: "Vanzatori", label: "Vânzători", effectiveType: "Seller" as const },
+  { id: "Cumparatori", label: "Cumpărători", effectiveType: "Buyer" as const },
+  { id: "Chiriasi", label: "Chiriași", effectiveType: "Renter" as const },
 ];
-
-const TYPE_COLORS: Record<ContactType, string> = {
-  Buyer: "bg-blue-50 text-blue-700 border-blue-200",
-  Renter: "bg-[#BE9662]/10 text-[#051D35] border-[#BE9662]/30",
-  Owner: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  Agent: "bg-amber-50 text-amber-700 border-amber-200"
-};
 
 /**
  * Virtualized, sortable Contacts table view with category tabs and slide-over filter drawer.
  */
 export const ContactsView: React.FC<ContactsViewProps> = React.memo(({
   contacts,
+  leads = [],
   staffMembers = [],
   onAddContactClick,
   onSelectProperty,
@@ -87,6 +82,7 @@ export const ContactsView: React.FC<ContactsViewProps> = React.memo(({
   isLoadingMore = false,
   onLoadMore,
 }) => {
+  const leadTransactionByKey = useMemo(() => buildLeadTransactionLookup(leads), [leads]);
   const [filters, setFilters] = useState<ContactFilters>(() => ({
     ...DEFAULT_CONTACT_FILTERS,
   }));
@@ -146,20 +142,22 @@ export const ContactsView: React.FC<ContactsViewProps> = React.memo(({
   );
 
   const filteredContacts = useMemo(() => {
-    // Resolve active tab filter types once before iterating
-    const activeTabTypes =
+    const activeTabEffectiveType =
       selectedType !== "Toate"
-        ? CONTACT_FILTERS.find((f) => f.id === selectedType)?.types?.map((t) => t.toLowerCase()) || null
+        ? CONTACT_FILTERS.find((f) => f.id === selectedType)?.effectiveType || null
         : null;
 
     if (!sortState) {
       const result: Contact[] = [];
       for (let idx = 0; idx < contacts.length; idx++) {
         const c = contacts[idx];
-        if (activeTabTypes && !activeTabTypes.includes(String(c.type || "").toLowerCase())) {
+        if (
+          activeTabEffectiveType &&
+          resolveEffectiveContactType(c, leadTransactionByKey) !== activeTabEffectiveType
+        ) {
           continue;
         }
-        if (matchesContactFilters(c, filters, idx)) {
+        if (matchesContactFilters(c, filters, idx, leadTransactionByKey)) {
           result.push(c);
         }
       }
@@ -169,10 +167,13 @@ export const ContactsView: React.FC<ContactsViewProps> = React.memo(({
     const filtered: Array<{ contact: Contact; originalIdx: number }> = [];
     for (let idx = 0; idx < contacts.length; idx++) {
       const c = contacts[idx];
-      if (activeTabTypes && !activeTabTypes.includes(String(c.type || "").toLowerCase())) {
+      if (
+        activeTabEffectiveType &&
+        resolveEffectiveContactType(c, leadTransactionByKey) !== activeTabEffectiveType
+      ) {
         continue;
       }
-      if (matchesContactFilters(c, filters, idx)) {
+      if (matchesContactFilters(c, filters, idx, leadTransactionByKey)) {
         filtered.push({ contact: c, originalIdx: idx });
       }
     }
@@ -197,8 +198,8 @@ export const ContactsView: React.FC<ContactsViewProps> = React.memo(({
           return compareTableValues(getDisplayName(a.contact), getDisplayName(b.contact), direction);
         case "contactType":
           return compareTableValues(
-            TYPE_LABELS[a.contact.type] || a.contact.type,
-            TYPE_LABELS[b.contact.type] || b.contact.type,
+            getContactTypeDisplayLabel(a.contact, leadTransactionByKey),
+            getContactTypeDisplayLabel(b.contact, leadTransactionByKey),
             direction
           );
         case "personType":
@@ -231,7 +232,7 @@ export const ContactsView: React.FC<ContactsViewProps> = React.memo(({
     });
 
     return filtered.map((item) => item.contact);
-  }, [contacts, filters, selectedType, sortState]);
+  }, [contacts, filters, selectedType, sortState, leadTransactionByKey]);
 
   const handleSort = useCallback(
     (key: "id" | "name" | "contactType" | "personType" | "phone" | "email" | "propertyId" | "commission") => {
@@ -243,22 +244,24 @@ export const ContactsView: React.FC<ContactsViewProps> = React.memo(({
   const filterTabItems = useMemo(() => {
     const counts: Record<string, number> = {
       Toate: contacts.length,
-      Proprietari: 0,
+      Locatori: 0,
+      Vanzatori: 0,
       Cumparatori: 0,
       Chiriasi: 0,
     };
     for (const c of contacts) {
-      const lower = String(c.type || "").toLowerCase();
-      if (lower === "owner" || lower === "proprietar") counts.Proprietari++;
-      else if (lower === "buyer" || lower === "cumparator" || lower === "cumpărător") counts.Cumparatori++;
-      else if (lower === "renter" || lower === "chirias" || lower === "chiriaș") counts.Chiriasi++;
+      const effective = resolveEffectiveContactType(c, leadTransactionByKey);
+      if (effective === "Landlord") counts.Locatori++;
+      else if (effective === "Seller") counts.Vanzatori++;
+      else if (effective === "Buyer") counts.Cumparatori++;
+      else if (effective === "Renter") counts.Chiriasi++;
     }
     return CONTACT_FILTERS.map((f) => ({
       id: f.id,
       label: f.label,
       count: counts[f.id] ?? 0,
     }));
-  }, [contacts]);
+  }, [contacts, leadTransactionByKey]);
 
   return (
     <div className="flex-1 flex flex-col h-full bg-gray-50 overflow-hidden">
@@ -397,7 +400,8 @@ export const ContactsView: React.FC<ContactsViewProps> = React.memo(({
                       {/* ID Client */}
                       <td className="py-3 px-4 font-normal text-gray-900 tabular-nums whitespace-nowrap w-[1%]">
                         <span className="table-id-badge">
-                          #{displayId}
+                          <Users size={11} className="text-gray-400 shrink-0" />
+                          <span>{displayId.replace(/^#+/, "")}</span>
                         </span>
                       </td>
 
@@ -412,23 +416,13 @@ export const ContactsView: React.FC<ContactsViewProps> = React.memo(({
                       </td>
 
                       {/* Tip Contact */}
-                      <td className="py-3 px-4 whitespace-nowrap w-[1%]">
-                        <span className={`inline-flex items-center px-2 py-1 rounded text-[11px] font-normal border ${TYPE_COLORS[contact.type] || "bg-gray-100 text-gray-700"}`}>
-                          {TYPE_LABELS[contact.type] || contact.type}
-                        </span>
+                      <td className="py-3 px-4 font-normal text-gray-700 whitespace-nowrap w-[1%]">
+                        {getContactTypeDisplayLabel(contact, leadTransactionByKey)}
                       </td>
 
                       {/* Tip Persoană */}
-                      <td className="py-3 px-4 whitespace-nowrap w-[1%]">
-                        <span
-                          className={`inline-flex items-center px-2 py-1 rounded text-[11px] font-normal border ${
-                            isJuridica
-                              ? "bg-[#051D35]/5 text-[#051D35] border-[#051D35]/20"
-                              : "bg-gray-50 text-gray-700 border-gray-200"
-                          }`}
-                        >
-                          {isJuridica ? "Juridică" : "Fizică"}
-                        </span>
+                      <td className="py-3 px-4 font-normal text-gray-700 whitespace-nowrap w-[1%]">
+                        {isJuridica ? "Juridică" : "Fizică"}
                       </td>
 
                       {/* Phone */}
@@ -479,9 +473,9 @@ export const ContactsView: React.FC<ContactsViewProps> = React.memo(({
                             onClick={() => onSelectProperty?.(contact.propertyId)}
                             className="inline-flex items-center gap-1.5 cursor-pointer"
                           >
-                            <span className="table-id-badge hover:border-gray-300 hover:text-[#051D35] transition-colors inline-flex items-center gap-1">
-                              <Building2 size={11} className="text-gray-400" />
-                              <span>#{contact.propertyId}</span>
+                            <span className="table-id-badge hover:border-gray-300 hover:text-[#051D35] transition-colors">
+                              <Building2 size={11} className="text-gray-400 shrink-0" />
+                              <span>{contact.propertyId.replace(/^#+/, "")}</span>
                             </span>
                           </div>
                         ) : (

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, Calendar, Clock, User, Check, Loader2, AlertCircle } from 'lucide-react';
-import { Contact } from '../services/contactsService';
+import { Contact, isOwnerContactType } from '../services/contactsService';
 import { viewingsService } from '../services/viewingsService';
 import { toast } from 'react-hot-toast';
 import { notificationsService } from '../services/notificationsService';
@@ -32,7 +32,7 @@ export const AddViewingModal: React.FC<AddViewingModalProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const potentialRenters = contacts.filter(c => c.type !== 'Owner' && c.type !== 'Agent');
+  const potentialRenters = contacts.filter(c => !isOwnerContactType(c.type) && c.type !== 'Agent');
   const availableAgents = useMemo(() => contacts.filter(c => c.type === 'Agent'), [contacts]);
 
   const defaultAgentId = useMemo(() => {

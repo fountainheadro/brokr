@@ -90,8 +90,9 @@ export const DetailAgentSection: React.FC<DetailAgentSectionProps> = React.memo(
           {renderAgentInfoRow(
             "ID",
             resolvedLeadAgent.idCode ? (
-              <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30 text-[11px] font-semibold tabular-nums">
-                #{resolvedLeadAgent.idCode}
+              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30 text-[11px] font-semibold tabular-nums">
+                <UserCheck size={11} className="text-[#BE9662] shrink-0" />
+                <span>{resolvedLeadAgent.idCode.replace(/^#+/, "")}</span>
               </span>
             ) : (
               <span className="text-gray-400">-</span>

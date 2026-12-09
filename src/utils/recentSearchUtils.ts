@@ -8,6 +8,8 @@ export type RecentSearchEntityType =
   | "contact"
   | "personal"
   | "document"
+  | "generated_contract"
+  | "contract_template"
   | "activity";
 
 export interface RecentSearchEntry {

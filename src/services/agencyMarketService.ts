@@ -53,6 +53,8 @@ export interface AgencyMarketNotice {
   timestamp: number;
 }
 
+export type AgencyMarketReviewDecision = "approved" | "rejected";
+
 export interface AgencyMarketAutoImportConfig {
   filters: OlxLeadFilters;
   matchIntervalMinutes: number;
@@ -61,6 +63,7 @@ export interface AgencyMarketAutoImportConfig {
   maxAdAgeHours: number;
   lastRunAt: number | null;
   lastNotice: AgencyMarketNotice | null;
+  reviewDecisions?: Record<string, AgencyMarketReviewDecision>;
   updatedBy?: string;
   updatedAt?: string;
 }
@@ -73,7 +76,12 @@ export const DEFAULT_AGENCY_MARKET_CONFIG: AgencyMarketAutoImportConfig = {
   maxAdAgeHours: DEFAULT_OLX_MAX_AD_AGE_HOURS,
   lastRunAt: null,
   lastNotice: null,
+  reviewDecisions: {},
 };
+
+export function getSharedLeadMarketKey(lead: Lead): string {
+  return lead.id || lead.url || lead.propertyId || "";
+}
 
 const LOCAL_CACHE_PREFIX = "brokr_agency_market_auto_import";
 const MARKET_CONFIG_SUBCOLLECTION = "settings";
@@ -132,9 +140,23 @@ function normalizeAgencyMarketConfig(
       : DEFAULT_OLX_MAX_AD_AGE_HOURS,
     lastRunAt: typeof raw?.lastRunAt === "number" ? raw.lastRunAt : null,
     lastNotice: raw?.lastNotice || null,
+    reviewDecisions: normalizeReviewDecisions(raw?.reviewDecisions),
     updatedBy: raw?.updatedBy,
     updatedAt: raw?.updatedAt,
   };
+}
+
+function normalizeReviewDecisions(
+  raw: Record<string, unknown> | null | undefined
+): Record<string, AgencyMarketReviewDecision> {
+  if (!raw || typeof raw !== "object") return {};
+  const out: Record<string, AgencyMarketReviewDecision> = {};
+  for (const [k, v] of Object.entries(raw)) {
+    if (k && (v === "approved" || v === "rejected")) {
+      out[k] = v;
+    }
+  }
+  return out;
 }
 
 function extractLeadPublishedMs(lead: Lead): number {
@@ -205,7 +227,10 @@ export function matchSharedLeadsForAgency(
   agencyLeads: Lead[],
   config: AgencyMarketAutoImportConfig
 ): Lead[] {
+  const decisions = config.reviewDecisions || {};
   return sharedLeads.filter((lead) => {
+    const key = getSharedLeadMarketKey(lead);
+    if (key && decisions[key] === "rejected") return false;
     if (findAgencyCopyForSharedLead(lead, agencyLeads)) return false;
     if (!matchesOlxLeadFilter(lead, config.filters)) return false;
     if (!matchesAdAgeRange(lead, config.minAdAgeHours, config.maxAdAgeHours)) return false;

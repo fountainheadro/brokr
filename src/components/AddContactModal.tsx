@@ -49,15 +49,30 @@ const ContactAccordionSection: React.FC<{
   </div>
 );
 
+const ADD_CONTACT_TYPE_OPTIONS: Array<{ value: ContactType; label: string }> = [
+  { value: "Landlord", label: "Locator" },
+  { value: "Seller", label: "Vânzător" },
+  { value: "Renter", label: "Chiriaș" },
+  { value: "Buyer", label: "Cumpărător" },
+];
+
+const normalizeInitialContactType = (raw?: ContactType): ContactType => {
+  if (!raw || raw === "Owner") return "Landlord";
+  return raw;
+};
+
 export const AddContactModal: React.FC<AddContactModalProps> = ({
   isOpen,
   onClose,
   defaultPropertyId,
   defaultResponsible,
-  defaultContactType = "Owner",
+  defaultContactType = "Landlord",
 }) => {
   const [form, setForm] = useState<ManualContactFormData>(() =>
     createInitialManualContactData()
+  );
+  const [selectedContactType, setSelectedContactType] = useState<ContactType>(() =>
+    normalizeInitialContactType(defaultContactType)
   );
   const [openAccordion, setOpenAccordion] = useState<
     "basic" | "advanced" | "pjAdvanced" | "representatives"
@@ -68,13 +83,14 @@ export const AddContactModal: React.FC<AddContactModalProps> = ({
   useEffect(() => {
     if (isOpen) {
       setForm(createInitialManualContactData());
+      setSelectedContactType(normalizeInitialContactType(defaultContactType));
       setOpenAccordion("basic");
       const timer = setTimeout(() => {
         firstInputRef.current?.focus();
       }, 160);
       return () => clearTimeout(timer);
     }
-  }, [isOpen]);
+  }, [isOpen, defaultContactType]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -100,7 +116,7 @@ export const AddContactModal: React.FC<AddContactModalProps> = ({
     setLoading(true);
     try {
       const payload = buildContactPayloadFromManualData(form, {
-        type: defaultContactType,
+        type: selectedContactType,
         propertyId: defaultPropertyId || "",
         responsible: defaultResponsible || "",
       });
@@ -174,6 +190,23 @@ export const AddContactModal: React.FC<AddContactModalProps> = ({
                     isOpen={openAccordion === "basic"}
                     onToggle={() => setOpenAccordion("basic")}
                   >
+                    <div>
+                      <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                        Tip Contact
+                      </label>
+                      <select
+                        value={selectedContactType}
+                        onChange={(e) => setSelectedContactType(e.target.value as ContactType)}
+                        disabled={loading}
+                        className="w-full h-8 px-2.5 text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-[#051D35] transition-colors"
+                      >
+                        {ADD_CONTACT_TYPE_OPTIONS.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                     <ManualContactBasicFields
                       data={form}
                       onChange={setForm}

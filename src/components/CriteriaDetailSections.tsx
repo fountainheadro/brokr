@@ -76,6 +76,7 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
   staffMembers = [],
   properties = [],
   onContactClick,
+  onSelectProperty,
 }) => {
   const ctx = useCriteriaDetailState({
     lead,
@@ -129,9 +130,11 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
         draft={ctx.draft}
         contacts={contacts}
         staffMembers={staffMembers}
+        properties={properties}
         editingSection={ctx.editingSection}
         savingSection={ctx.savingSection}
         isOwnerVariant={ctx.isOwnerVariant}
+        isLeadOrCerere={mode === "lead"}
         isVanzari={ctx.isVanzari}
         isInchirieri={ctx.isInchirieri}
         persoanaTitle={titles.persoanaTitle}
@@ -159,6 +162,7 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
         onResolveDuplicateContact={ctx.handleResolveDuplicateContact}
         onAutoEditHandled={ctx.handleAutoEditHandled}
         onContactClick={onContactClick}
+        onSelectProperty={onSelectProperty}
       />
 
       {pretConditiiSlot ? (
@@ -171,6 +175,7 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
           isSaving={ctx.savingSection === "pretConditii"}
           isInchirieri={ctx.isInchirieri}
           isOwnerVariant={ctx.isOwnerVariant}
+          isLeadOrCerere={mode === "lead"}
           cardShellClass={CARD_SHELL_CLASS}
           cardHeaderClass={CARD_HEADER_CLASS}
           iconBoxClass={ICON_BOX_CLASS}

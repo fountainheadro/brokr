@@ -17,8 +17,14 @@ import {
   Globe
 } from "lucide-react";
 import { toast } from "react-hot-toast";
-import { contactsService, Contact } from "../services/contactsService";
-import { Lead, getLeadRole, getRecordStatusDisplayLabel, leadsService } from "../services/leadsService";
+import { contactsService, Contact, isOwnerContactType } from "../services/contactsService";
+import {
+  Lead,
+  getLeadRole,
+  getRecordStatusDisplayLabel,
+  getRecordTransactionSection,
+  leadsService,
+} from "../services/leadsService";
 import { needsCanonicalHydration } from "../core/crm/svc_lead-projection";
 import { getPublicShareUrl } from "../utils/shareUtils";
 import { publishPublicShareSnapshot } from "../services/publicShareService";
@@ -26,6 +32,7 @@ import { useTenantContext } from "../core/tenancy/ctx_tenant";
 import { getThumbnailImageUrl } from "../utils/imageUtils";
 import { copyTextToClipboard } from "../utils/clipboardUtils";
 import { sanitizeExternalHttpUrl } from "../utils/urlUtils";
+import { getLeadRoleDisplayLabel, getRoleTagClasses } from "../utils/leadPresentationUtils";
 
 const formatWhatsAppLink = (phone: string) => {
   const cleanPhone = phone.replace(/\D/g, "");
@@ -66,8 +73,11 @@ export const PropertyQuickViewModal: React.FC<PropertyQuickViewModalProps> = ({
   if (!isOpen || !lead) return null;
 
   const role = getLeadRole(lead);
+  const transactionSection = getRecordTransactionSection(lead);
+  const isRentTx = transactionSection === "Inchiriere";
+  const ownerDisplayLabel = isRentTx ? "Locator" : "Proprietar";
   const renterBuyerContacts = contacts.filter(c => c.type === "Renter" || c.type === "Buyer");
-  const ownerContacts = contacts.filter(c => c.type === "Owner");
+  const ownerContacts = contacts.filter((c) => isOwnerContactType(c.type));
 
   const publicShareUrl =
     lead.propertyId || lead.id
@@ -161,18 +171,18 @@ export const PropertyQuickViewModal: React.FC<PropertyQuickViewModalProps> = ({
                     {lead.title}
                   </h3>
                   {internalId && (
-                    <span className="text-[10px] font-sans font-normal px-2 py-1 rounded bg-[#051D35]/5 text-[#051D35] border border-[#051D35]/15 shrink-0">
-                      #{internalId}
+                    <span className="inline-flex items-center gap-1 text-[10px] font-sans font-normal px-2 py-1 rounded bg-[#051D35]/5 text-[#051D35] border border-[#051D35]/15 shrink-0 tabular-nums">
+                      <Building2 size={10} className="text-gray-400 shrink-0" />
+                      <span>{internalId.replace(/^#+/, "")}</span>
                     </span>
                   )}
-                  <span className={`text-[10px] font-semibold px-2 py-1 rounded border tracking-wide uppercase ${
-                    role === 'Proprietar' 
-                      ? 'bg-amber-50 text-amber-800 border-amber-200' 
-                      : role === 'Chirias' 
-                        ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                        : 'bg-blue-50 text-blue-800 border-blue-200'
-                  }`}>
-                    {role === 'Chirias' ? 'Chiriaș' : (role === 'Cumparator' ? 'Cumpărător' : 'Proprietar')}
+                  <span
+                    className={`text-[10px] font-normal px-2 py-1 rounded border tracking-wide uppercase ${getRoleTagClasses(
+                      role,
+                      transactionSection
+                    )}`}
+                  >
+                    {getLeadRoleDisplayLabel(role, transactionSection)}
                   </span>
                 </div>
                 <p className="text-[11px] text-gray-500 font-normal truncate mt-1">
@@ -187,7 +197,11 @@ export const PropertyQuickViewModal: React.FC<PropertyQuickViewModalProps> = ({
                 type="button"
                 onClick={handleShare}
                 className="h-8 px-3 rounded-md border border-gray-200 bg-white hover:bg-amber-50/50 hover:border-[#BE9662]/40 text-gray-700 hover:text-[#051D35] text-xs font-semibold flex items-center gap-2 transition-all shadow-2xs cursor-pointer"
-                title="Copiază link public de prezentare (fără date proprietar)"
+                title={
+                  isRentTx
+                    ? "Copiază link public de prezentare (fără date locator)"
+                    : "Copiază link public de prezentare (fără date proprietar)"
+                }
               >
                 {copiedShare ? <Check size={13} className="text-emerald-600" /> : <Share2 size={13} className="text-[#BE9662]" />}
                 <span>{copiedShare ? "Copiat!" : "Distribuie"}</span>
@@ -302,7 +316,7 @@ export const PropertyQuickViewModal: React.FC<PropertyQuickViewModalProps> = ({
                   <div className="flex items-center justify-between pb-2 border-b border-gray-100">
                     <h4 className="font-title text-[12px] font-semibold text-[#051D35] flex items-center gap-2">
                       <User size={13} className="text-[#051D35]" />
-                      <span>Proprietar</span>
+                      <span>{ownerDisplayLabel}</span>
                     </h4>
                     <button
                       type="button"
@@ -363,7 +377,7 @@ export const PropertyQuickViewModal: React.FC<PropertyQuickViewModalProps> = ({
                   {ownerContacts.length > 0 && (
                     <div className="mt-3 space-y-2">
                       <span className="text-[10px] font-semibold text-gray-400 uppercase block">
-                        Alte contacte proprietar ({ownerContacts.length})
+                        Alte contacte {isRentTx ? "locator" : "proprietar"} ({ownerContacts.length})
                       </span>
                       {ownerContacts.map((contact, idx) => (
                         <div
@@ -411,11 +425,12 @@ export const PropertyQuickViewModal: React.FC<PropertyQuickViewModalProps> = ({
                             <span className="font-normal text-gray-900 block group-hover:text-[#051D35]">
                               {contact.firstName} {contact.lastName}
                             </span>
-                            <span className={`text-[9px] font-semibold px-2 py-1 rounded mt-1 inline-block ${
-                              contact.type === "Buyer" 
-                                ? "bg-blue-50 text-blue-700 border border-blue-200" 
-                                : "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                            }`}>
+                            <span
+                              className={`text-[9px] font-normal px-2 py-1 rounded border mt-1 inline-block ${getRoleTagClasses(
+                                contact.type === "Buyer" ? "Cumparator" : "Chirias",
+                                contact.type === "Buyer" ? "Vanzare" : "Inchiriere"
+                              )}`}
+                            >
                               {contact.type === "Buyer" ? "Cumpărător" : "Chiriaș"}
                             </span>
                           </div>

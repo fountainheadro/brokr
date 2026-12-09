@@ -114,6 +114,18 @@
         "contactId": { "type": "string", "maxLength": 64 },
         "contactCode": { "type": "string", "maxLength": 32 },
         "agentCode": { "type": "string", "maxLength": 32 },
+        "interesatDePropertyIds": { "type": "array", "items": { "type": "string" } },
+        "interesatDeProperties": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string", "maxLength": 128 },
+              "code": { "type": "string", "maxLength": 64 },
+              "title": { "type": "string", "maxLength": 120 }
+            }
+          }
+        },
         "city": { "type": "string", "maxLength": 80 },
         "price": { "type": "string", "maxLength": 64 },
         "priceNumeric": { "type": "number" },

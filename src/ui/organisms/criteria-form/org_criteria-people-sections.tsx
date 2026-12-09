@@ -2,10 +2,12 @@ import React from "react";
 import { Users, UserPlus, Trash2, Plus } from "lucide-react";
 import type { Contact, ContactPersonType } from "../../../services/contactsService";
 import type { StaffMember } from "../../../services/staffService";
+import type { Lead } from "../../../services/leadsService";
 import type { PropertyCriteriaFormState } from "../../../core/crm/cfg_property-criteria";
 import { AccordionSection } from "../../molecules/common/mol_criteria-form-controls";
 import {
   ContactTagsPicker,
+  PropertyTagsPicker,
   StaffSingleSelectPicker,
   DuplicateContactPhoneWarning,
   findExistingContactByPhone,
@@ -33,11 +35,14 @@ export interface CriteriaPeopleSectionsProps {
   state: PropertyCriteriaFormState;
   contacts: Contact[];
   staffMembers: StaffMember[];
+  properties: Lead[];
   disabled: boolean;
   isChirias: boolean;
   isCumparator: boolean;
   isOwnerVariant: boolean;
+  isPropertyInternal: boolean;
   isPropertyMode: boolean;
+  hideInteresati: boolean;
   hidePersonAdvanced: boolean;
   personAccordionTitle: string;
   personAdvancedAccordionTitle: string;
@@ -71,11 +76,14 @@ export const CriteriaPeopleSections: React.FC<CriteriaPeopleSectionsProps> = Rea
     state,
     contacts,
     staffMembers,
+    properties,
     disabled,
     isChirias,
     isCumparator,
     isOwnerVariant,
+    isPropertyInternal,
     isPropertyMode,
+    hideInteresati,
     hidePersonAdvanced,
     personAccordionTitle,
     personAdvancedAccordionTitle,
@@ -112,8 +120,8 @@ export const CriteriaPeopleSections: React.FC<CriteriaPeopleSectionsProps> = Rea
       state.manualContacts && state.manualContacts.length > 0
         ? state.manualContacts
         : [state.manualContact];
-    const ownerSingular = isCumparator ? "Vânzător" : "Proprietar";
-    const ownerSingularLower = isCumparator ? "vânzător" : "proprietar";
+    const ownerSingular = "Contact";
+    const ownerSingularLower = "contact";
 
     return (
       <>
@@ -157,7 +165,15 @@ export const CriteriaPeopleSections: React.FC<CriteriaPeopleSectionsProps> = Rea
                 label="Contact"
                 placeholder={`Caută ${personAccordionTitle.toLowerCase()}...`}
                 entityLabel={personAccordionTitle}
-                defaultContactType={isOwnerVariant ? "Owner" : isChirias ? "Renter" : "Buyer"}
+                defaultContactType={
+                  isOwnerVariant
+                    ? isCumparator
+                      ? "Seller"
+                      : "Landlord"
+                    : isChirias
+                      ? "Renter"
+                      : "Buyer"
+                }
                 contacts={contacts}
                 selected={state.selectedContacts}
                 onChange={onSelectContacts}
@@ -323,7 +339,7 @@ export const CriteriaPeopleSections: React.FC<CriteriaPeopleSectionsProps> = Rea
                       >
                         <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-gray-200/80">
                           <span className="text-[11px] font-semibold text-[#051D35] truncate">
-                            Proprietar {idx + 1}
+                            {ownerSingular} {idx + 1}
                             {namePreview ? ` — ${namePreview}` : ""}
                           </span>
                         </div>
@@ -339,6 +355,46 @@ export const CriteriaPeopleSections: React.FC<CriteriaPeopleSectionsProps> = Rea
               )}
             </AccordionSection>
           )}
+
+        {isCumparator && !isPropertyInternal && (
+          <AccordionSection
+            title="Profil cumpărător"
+            isOpen={isSectionOpen("cumparatorDorit")}
+            onToggle={() => toggleSection("cumparatorDorit")}
+          >
+            <CumparatorDoritFormFields
+              values={{
+                cumparatorDoritTipFinantare: state.cumparatorDoritTipFinantare,
+                cumparatorDoritSumaCash: state.cumparatorDoritSumaCash,
+                cumparatorDoritSumaCredit: state.cumparatorDoritSumaCredit,
+                cumparatorDoritStadiuFinantare: state.cumparatorDoritStadiuFinantare,
+              }}
+              onChange={(key, val) =>
+                setField(key, val as PropertyCriteriaFormState[typeof key])
+              }
+              disabled={disabled}
+            />
+          </AccordionSection>
+        )}
+
+        {isCumparator && !isPropertyInternal && !isOwnerVariant && !hideInteresati && (
+          <AccordionSection
+            title="Interesat de"
+            isOpen={isSectionOpen("interesati")}
+            onToggle={() => toggleSection("interesati")}
+          >
+            <PropertyTagsPicker
+              label="Proprietăți"
+              placeholder="Caută proprietate după ID sau titlu..."
+              properties={properties}
+              selected={state.interesatDeProperties}
+              onChange={(next) => setField("interesatDeProperties", next)}
+              disabled={disabled}
+              transactionType="Vânzare"
+              enableRemoteSearch
+            />
+          </AccordionSection>
+        )}
 
         {isCumparator && (
           <AccordionSection
@@ -360,47 +416,47 @@ export const CriteriaPeopleSections: React.FC<CriteriaPeopleSectionsProps> = Rea
         )}
 
         {isCumparator && isOwnerVariant && (
-          <>
-            <AccordionSection
-              title="Situație acte"
-              isOpen={isSectionOpen("situatieActe")}
-              onToggle={() => toggleSection("situatieActe")}
-            >
-              <SituatieActeFormFields
-                values={{
-                  acteTipProprietate: state.acteTipProprietate,
-                  acteCadastruIntabulare: state.acteCadastruIntabulare,
-                  acteCertificatEnergetic: state.acteCertificatEnergetic,
-                  acteSarciniIpoteci: state.acteSarciniIpoteci,
-                  acteObservatii: state.acteObservatii,
-                }}
-                onChange={(key, val) => setField(key, val)}
-                disabled={disabled}
-              />
-            </AccordionSection>
-
-            <AccordionSection
-              title="Profil cumpărător"
-              isOpen={isSectionOpen("cumparatorDorit")}
-              onToggle={() => toggleSection("cumparatorDorit")}
-            >
-              <CumparatorDoritFormFields
-                values={{
-                  cumparatorDoritTipFinantare: state.cumparatorDoritTipFinantare,
-                  cumparatorDoritSumaCash: state.cumparatorDoritSumaCash,
-                  cumparatorDoritSumaCredit: state.cumparatorDoritSumaCredit,
-                  cumparatorDoritStadiuFinantare: state.cumparatorDoritStadiuFinantare,
-                }}
-                onChange={(key, val) =>
-                  setField(key, val as PropertyCriteriaFormState[typeof key])
-                }
-                disabled={disabled}
-              />
-            </AccordionSection>
-          </>
+          <AccordionSection
+            title="Situație acte"
+            isOpen={isSectionOpen("situatieActe")}
+            onToggle={() => toggleSection("situatieActe")}
+          >
+            <SituatieActeFormFields
+              values={{
+                acteTipProprietate: state.acteTipProprietate,
+                acteCadastruIntabulare: state.acteCadastruIntabulare,
+                acteCertificatEnergetic: state.acteCertificatEnergetic,
+                acteSarciniIpoteci: state.acteSarciniIpoteci,
+                acteObservatii: state.acteObservatii,
+              }}
+              onChange={(key, val) => setField(key, val)}
+              disabled={disabled}
+            />
+          </AccordionSection>
         )}
 
-        {isChirias && isOwnerVariant && (
+        {isCumparator && isPropertyInternal && (
+          <AccordionSection
+            title="Profil cumpărător"
+            isOpen={isSectionOpen("cumparatorDorit")}
+            onToggle={() => toggleSection("cumparatorDorit")}
+          >
+            <CumparatorDoritFormFields
+              values={{
+                cumparatorDoritTipFinantare: state.cumparatorDoritTipFinantare,
+                cumparatorDoritSumaCash: state.cumparatorDoritSumaCash,
+                cumparatorDoritSumaCredit: state.cumparatorDoritSumaCredit,
+                cumparatorDoritStadiuFinantare: state.cumparatorDoritStadiuFinantare,
+              }}
+              onChange={(key, val) =>
+                setField(key, val as PropertyCriteriaFormState[typeof key])
+              }
+              disabled={disabled}
+            />
+          </AccordionSection>
+        )}
+
+        {isChirias && (
           <AccordionSection
             title="Profil chiriaș"
             isOpen={isSectionOpen("chiriasDorit")}
@@ -414,10 +470,31 @@ export const CriteriaPeopleSections: React.FC<CriteriaPeopleSectionsProps> = Rea
                 chiriasDoritFumatori: state.chiriasDoritFumatori,
                 chiriasDoritObservatii: state.chiriasDoritObservatii,
               }}
+              profilLabel={isPropertyInternal ? "Categorii dorite" : "Categorie"}
+              hideCategoriiEvitat={!isPropertyInternal}
               onChange={(key, val) =>
                 setField(key, val as PropertyCriteriaFormState[typeof key])
               }
               disabled={disabled}
+            />
+          </AccordionSection>
+        )}
+
+        {isChirias && !isPropertyInternal && !isOwnerVariant && !hideInteresati && (
+          <AccordionSection
+            title="Interesat de"
+            isOpen={isSectionOpen("interesati")}
+            onToggle={() => toggleSection("interesati")}
+          >
+            <PropertyTagsPicker
+              label="Proprietăți"
+              placeholder="Caută proprietate după ID sau titlu..."
+              properties={properties}
+              selected={state.interesatDeProperties}
+              onChange={(next) => setField("interesatDeProperties", next)}
+              disabled={disabled}
+              transactionType="Închiriere"
+              enableRemoteSearch
             />
           </AccordionSection>
         )}

@@ -105,7 +105,7 @@ service cloud.firestore {
           'sourceGlobalId', 'sourceLeadId', 'convertedCerereId', 'url',
           'normalizedSourceUrl', 'origin', 'isDetached', 'title', 'zone', 'zoneList',
           'clientProfile', 'minBudget', 'maxBudget', 'contactId', 'contactCode',
-          'agentCode', 'city', 'price', 'priceNumeric', 'currency', 'transactionType',
+          'agentCode', 'interesatDePropertyIds', 'interesatDeProperties', 'city', 'price', 'priceNumeric', 'currency', 'transactionType',
           'categoria', 'status', 'leadType', 'entityKind', 'rooms', 'usefulArea',
           'compartimentare', 'floor', 'constructieBuckets', 'olxCategoryId',
           'coverThumbUrl', 'ownerName', 'ownerPhone', 'agent', 'agentUid', 'author',
@@ -165,6 +165,8 @@ service cloud.firestore {
         (!('contactId' in data) || (data.contactId is string && data.contactId.size() <= 64)) &&
         (!('contactCode' in data) || (data.contactCode is string && data.contactCode.size() <= 32)) &&
         (!('agentCode' in data) || (data.agentCode is string && data.agentCode.size() <= 32)) &&
+        (!('interesatDePropertyIds' in data) || (data.interesatDePropertyIds is list && data.interesatDePropertyIds.size() <= 20)) &&
+        (!('interesatDeProperties' in data) || (data.interesatDeProperties is list && data.interesatDeProperties.size() <= 20)) &&
         (!('olxCategoryId' in data) || (data.olxCategoryId is number && data.olxCategoryId >= 1));
     }
 

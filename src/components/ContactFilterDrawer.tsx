@@ -50,7 +50,9 @@ interface ContactFilterDrawerProps {
 }
 
 const CONTACT_TYPE_LABELS: Record<ContactType, string> = {
-  Owner: "Proprietar",
+  Landlord: "Locator",
+  Seller: "Vânzător",
+  Owner: "Locator",
   Buyer: "Cumpărător",
   Renter: "Chiriaș",
   Agent: "Agent",
@@ -236,7 +238,7 @@ export const ContactFilterDrawer: React.FC<ContactFilterDrawerProps> = ({
         label: displayName,
         subtitle,
         entityId: contact.id,
-        badge: `#${displayId}`,
+        badge: displayId.replace(/^#+/, ""),
         queryText: displayName,
       })
     );
@@ -433,8 +435,9 @@ export const ContactFilterDrawer: React.FC<ContactFilterDrawerProps> = ({
                                   <div className="text-xs font-medium text-gray-800 truncate flex items-center gap-1.5">
                                     <span className="truncate">{entry.label}</span>
                                     {entry.badge && (
-                                      <span className="text-[10px] font-normal px-1 py-0 rounded bg-gray-100 text-gray-600 border border-gray-200 tabular-nums shrink-0">
-                                        {entry.badge}
+                                      <span className="inline-flex items-center gap-1 text-[10px] font-normal px-1 py-0 rounded bg-gray-100 text-gray-600 border border-gray-200 tabular-nums shrink-0">
+                                        <Users size={10} className="text-gray-400 shrink-0" />
+                                        <span>{entry.badge.replace(/^#+/, "")}</span>
                                       </span>
                                     )}
                                   </div>
@@ -502,8 +505,9 @@ export const ContactFilterDrawer: React.FC<ContactFilterDrawerProps> = ({
                                     <div className="min-w-0">
                                       <div className="text-xs font-medium text-gray-900 truncate flex items-center gap-1.5">
                                         <span className="truncate">{displayName}</span>
-                                        <span className="text-[10px] font-normal px-1 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 tabular-nums shrink-0">
-                                          #{displayId}
+                                        <span className="inline-flex items-center gap-1 text-[10px] font-normal px-1 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 tabular-nums shrink-0">
+                                          <Users size={10} className="text-emerald-600 shrink-0" />
+                                          <span>{displayId.replace(/^#+/, "")}</span>
                                         </span>
                                       </div>
                                       <div className="text-[10px] text-gray-500 truncate mt-0.5">

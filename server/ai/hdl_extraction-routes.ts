@@ -412,12 +412,12 @@ DATE PROPRIETATE:
 - Tip Tranzacție: ${transactionType || "Vânzare"}
 - Zonă: ${zone || "Nespecificată"}
 - Preț: ${price || "N/A"}
-- ID Proprietate: ${propertyId ? propertyId.trim() : ""}
+- ID Proprietate: ${propertyId ? String(propertyId).trim() : ""}
 - Specificații tehnice: ${JSON.stringify(specs || {})}
 - Dotări: ${JSON.stringify(dotari || {})}
 - Utilități: ${JSON.stringify(utilitati || {})}
-- Titlu original: "${originalTitle || ""}"
-- Descriere originală (din pagina externă): "${(originalDescription || "").substring(0, 3500)}"${forcedTitleInstruction}
+- Titlu original: "${String(originalTitle || "")}"
+- Descriere originală (din pagina externă): "${String(originalDescription || "").substring(0, 3500)}"${forcedTitleInstruction}
 
 REGULI STRICTE:
 1. EXCLUSIV DATE REALE: Folosește STRICT informațiile reale din datele proprietății, titlul original și descrierea originală. NICIODATĂ nu inventa și nu presupune cartiere/zone, stații de metrou, distanțe, parcuri, suprafețe, locuri de parcare, an construcție, dotări sau finisaje care nu apar explicit în datele primite!
@@ -441,22 +441,34 @@ Returnează un JSON strict cu următoarele chei:
     const response = await AiWorkerService.runGeminiTaskIsolated(
       req.tenantContext!.tenantId,
       "gemini_generate_ai_text",
-      () =>
-        ai.models.generateContent({
-          model: "gemini-3.1-flash-lite",
-          contents: [{ text: prompt }],
-          config: {
-            responseMimeType: "application/json",
-            responseSchema: {
-              type: Type.OBJECT,
-              properties: {
-                title: { type: Type.STRING },
-                description: { type: Type.STRING },
+      () => {
+        let timer: ReturnType<typeof setTimeout> | null = null;
+        return Promise.race([
+          ai.models.generateContent({
+            model: "gemini-3.1-flash-lite",
+            contents: [{ text: prompt }],
+            config: {
+              responseMimeType: "application/json",
+              responseSchema: {
+                type: Type.OBJECT,
+                properties: {
+                  title: { type: Type.STRING },
+                  description: { type: Type.STRING },
+                },
+                required: ["title", "description"],
               },
-              required: ["title", "description"],
             },
-          },
-        })
+          }),
+          new Promise<never>((_, reject) => {
+            timer = setTimeout(
+              () => reject(new Error("Gemini generate-ai-text timed out after 30s")),
+              30_000
+            );
+          }),
+        ]).finally(() => {
+          if (timer) clearTimeout(timer);
+        });
+      }
     );
 
     const text = response.text;

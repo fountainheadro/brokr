@@ -37,7 +37,6 @@ import { internalWorkersRouter, workerAdminRouter } from "./server/workers/rtr_i
 import { portalsRouter } from "./server/portals/rtr_portals";
 import { mapsRouter } from "./server/maps/rtr_maps";
 import { tenantRouter } from "./server/tenant/rtr_tenant";
-import { aiRouter } from "./server/ai/rtr_ai";
 import { platformRouter } from "./server/platform/rtr_platform";
 import { previewRouter } from "./server/preview/rtr_preview";
 import { migrationRouter } from "./server/migration/rtr_migration";
@@ -330,7 +329,6 @@ async function startServer() {
   app.use("/api/crm", crmRouter);
   app.use("/api/contracts", contractsAuthRouter);
   app.use("/api/public/contracts", contractsPublicRouter);
-  app.use("/api/tenant/ai", aiRouteLimiter, aiRouter);
   app.use("/api/platform", platformRouter);
   app.use("/api/platform/preview", previewRouter);
   app.use("/api/platform/migration", migrationRouter);
@@ -646,7 +644,6 @@ async function startServer() {
   // Warm core Firestore collections concurrently in the background without blocking startup
   void PersistentStoreService.hydrateFromFirestore([
     "automation_configs",
-    "ai_configs",
     "platform_settings",
     "platform_audit_logs",
     "tenant_memberships",

@@ -1257,8 +1257,9 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
             <h3 className="text-[13px] font-semibold text-[#051D35] truncate">
               {generatedResult ? "Contract generat" : "Folosește contract"}
             </h3>
-            <span className="text-[11px] font-normal px-2 py-0.5 rounded bg-[#051D35]/10 text-[#051D35] tabular-nums shrink-0">
-              #{generatedResult?.contractCode || template.templateCode}
+            <span className="inline-flex items-center gap-1 text-[11px] font-normal px-2 py-0.5 rounded bg-[#051D35]/10 text-[#051D35] tabular-nums shrink-0">
+              <FileSignature size={11} className="text-[#051D35]/60 shrink-0" />
+              <span>{(generatedResult?.contractCode || template.templateCode).replace(/^#+/, "")}</span>
             </span>
           </div>
 

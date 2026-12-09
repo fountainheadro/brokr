@@ -3,6 +3,7 @@ import { MapPin, Users, ChevronRight, Share2, Building2 } from "lucide-react";
 import { AtmAgencyRoleBadge } from "../../atoms/agency/atm_agency-role-badge";
 import { designTokens } from "../../../../design/tokens";
 import { getThumbnailImageUrl } from "../../../utils/imageUtils";
+import { formatCardPriceWithEuro } from "../../../utils/leadPresentationUtils";
 import { resolveAreaFromAd } from "../../../utils/zoneResolutionUtils";
 
 export interface OrgLeadQuickCardProps {
@@ -48,10 +49,16 @@ export const OrgLeadQuickCard: React.FC<OrgLeadQuickCardProps> = ({
       {/* Top Meta Bar */}
       <div className="px-4 py-3 flex items-center justify-between gap-2 bg-gray-50/70 border-b border-gray-100">
         <div className="flex items-center gap-2 min-w-0">
-          <AtmAgencyRoleBadge role={role} />
+          <AtmAgencyRoleBadge
+            role={role}
+            transactionSection={
+              transactionType?.toLowerCase().includes("nchir") ? "Inchiriere" : "Vanzare"
+            }
+          />
           {internalId && (
-            <span className="text-[10px] font-mono font-normal px-2 py-1 rounded bg-[#051D35]/5 text-[#051D35] border border-[#051D35]/15 shrink-0">
-              #{internalId}
+            <span className="inline-flex items-center gap-1 text-[10px] font-mono font-normal px-2 py-1 rounded bg-[#051D35]/5 text-[#051D35] border border-[#051D35]/15 shrink-0 tabular-nums">
+              <Building2 size={10} className="text-gray-400 shrink-0" />
+              <span>{internalId.replace(/^#+/, "")}</span>
             </span>
           )}
         </div>
@@ -80,7 +87,9 @@ export const OrgLeadQuickCard: React.FC<OrgLeadQuickCardProps> = ({
 
         <div className="flex items-center justify-between gap-4">
           <div className="space-y-2 flex-1 min-w-0">
-            <div className="text-[14px] font-normal text-[#051D35] font-mono">{price}</div>
+            <div className="text-[14px] font-normal text-[#051D35] font-mono">
+              {formatCardPriceWithEuro(price)}
+            </div>
 
             <div className="flex items-center gap-2 text-xs text-gray-500 font-normal flex-wrap">
               <span className="text-[11px] text-gray-700 bg-gray-100 px-2 py-1 rounded font-normal">
@@ -103,7 +112,9 @@ export const OrgLeadQuickCard: React.FC<OrgLeadQuickCardProps> = ({
 
             {ownerName && (
               <div className="text-[10px] text-gray-400 truncate">
-                <span className="font-semibold text-gray-500">Proprietar:</span>{" "}
+                <span className="font-semibold text-gray-500">
+                  {transactionType?.toLowerCase().includes("nchir") ? "Locator:" : "Proprietar:"}
+                </span>{" "}
                 <span className="font-normal">{ownerName}</span>
               </div>
             )}

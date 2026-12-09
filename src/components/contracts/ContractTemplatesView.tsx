@@ -226,8 +226,9 @@ export const ContractTemplatesView: React.FC<ContractTemplatesViewProps> = ({
               <span>Înapoi la Șabloane</span>
             </button>
 
-            <span className="px-2 py-0.5 rounded bg-[#051D35]/5 text-[#051D35] border border-[#051D35]/15 text-[11px] font-semibold shrink-0">
-              #{selectedDetailTemplate.templateCode}
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#051D35]/5 text-[#051D35] border border-[#051D35]/15 text-[11px] font-semibold shrink-0 tabular-nums">
+              <FileSignature size={11} className="text-[#051D35]/60 shrink-0" />
+              <span>{selectedDetailTemplate.templateCode.replace(/^#+/, "")}</span>
             </span>
             <span className="px-2 py-0.5 rounded bg-[#BE9662]/15 text-[#8B6B3F] text-[11px] font-medium shrink-0">
               {selectedDetailTemplate.documentType}
@@ -433,7 +434,8 @@ export const ContractTemplatesView: React.FC<ContractTemplatesViewProps> = ({
                     >
                       <td className="py-3 px-4 font-normal text-gray-900 tabular-nums whitespace-nowrap w-[1%]">
                         <span className="table-id-badge">
-                          #{tpl.templateCode}
+                          <FileSignature size={11} className="text-gray-400 shrink-0" />
+                          <span>{tpl.templateCode.replace(/^#+/, "")}</span>
                         </span>
                       </td>
 
@@ -443,10 +445,8 @@ export const ContractTemplatesView: React.FC<ContractTemplatesViewProps> = ({
                         </div>
                       </td>
 
-                      <td className="py-3 px-4 whitespace-nowrap w-[1%]">
-                        <span className="inline-flex items-center px-2 py-1 rounded text-[11px] font-normal border bg-[#BE9662]/10 text-[#051D35] border-[#BE9662]/30">
-                          {tpl.documentType}
-                        </span>
+                      <td className="py-3 px-4 font-normal text-gray-700 whitespace-nowrap w-[1%]">
+                        {tpl.documentType}
                       </td>
 
                       <td className="py-3 px-4 font-normal text-gray-700 tabular-nums whitespace-nowrap w-[1%]">
@@ -549,8 +549,9 @@ export const ContractTemplatesView: React.FC<ContractTemplatesViewProps> = ({
                   {/* Header Card: ID șablon + Tip contract + Quick View (eye icon) */}
                   <div className="px-4 py-3 border-b border-gray-100 bg-gray-50/50 flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="px-2 py-0.5 rounded bg-[#051D35]/5 text-[#051D35] border border-[#051D35]/15 text-[11px] font-semibold tabular-nums shrink-0">
-                        #{tpl.templateCode}
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#051D35]/5 text-[#051D35] border border-[#051D35]/15 text-[11px] font-semibold tabular-nums shrink-0">
+                        <FileSignature size={11} className="text-[#051D35]/60 shrink-0" />
+                        <span>{tpl.templateCode.replace(/^#+/, "")}</span>
                       </span>
                       <span className="px-2 py-0.5 rounded bg-[#BE9662]/12 text-[#8B6B3F] border border-[#BE9662]/25 text-[11px] font-medium truncate">
                         {tpl.documentType}
@@ -664,8 +665,9 @@ export const ContractTemplatesView: React.FC<ContractTemplatesViewProps> = ({
                 <h3 className="text-[13px] font-semibold text-[#051D35] truncate">
                   {quickViewTemplate.name}
                 </h3>
-                <span className="text-[11px] font-normal px-2 py-0.5 rounded bg-[#051D35]/10 text-[#051D35] tabular-nums shrink-0">
-                  #{quickViewTemplate.templateCode}
+                <span className="inline-flex items-center gap-1 text-[11px] font-normal px-2 py-0.5 rounded bg-[#051D35]/10 text-[#051D35] tabular-nums shrink-0">
+                  <FileSignature size={11} className="text-[#051D35]/60 shrink-0" />
+                  <span>{quickViewTemplate.templateCode.replace(/^#+/, "")}</span>
                 </span>
               </div>
 

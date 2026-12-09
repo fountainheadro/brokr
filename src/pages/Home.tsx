@@ -389,6 +389,7 @@ export const Home: React.FC = () => {
               <Suspense fallback={null}>
                 <ContactsView
                   contacts={data.contacts}
+                  leads={data.leads}
                   staffMembers={data.personal}
                   onAddContactClick={handleOpenContactModal}
                   onContactClick={nav.setSelectedContact}

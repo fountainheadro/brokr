@@ -11,7 +11,15 @@ import type { Contact } from "../services/contactsService";
 import type { StaffMember } from "../services/staffService";
 import type { DocumentItem } from "../services/documentService";
 import type { Activity } from "../services/activityService";
-import { resolveContactDisplayCode, resolveStaffDisplayCode } from "./entityIdFormat";
+import type { ContractTemplate, GeneratedContract } from "../types/contracts";
+import {
+  matchesActivitySearch,
+  matchesContactSearch,
+  matchesContractTemplateSearch,
+  matchesDocumentItemSearch,
+  matchesGeneratedContractSearch,
+  matchesStaffSearch,
+} from "./crmSearchMatcher";
 
 const STAGE_ORDER: Record<string, number> = {
   Disponibile: 1,
@@ -28,6 +36,8 @@ export interface HeaderSearchResults {
   matchedCereri: Lead[];
   matchedContacts: Contact[];
   matchedPersonal: StaffMember[];
+  matchedGeneratedContracts: GeneratedContract[];
+  matchedContractTemplates: ContractTemplate[];
   matchedDocuments: DocumentItem[];
   matchedActivities: Activity[];
   totalResults: number;
@@ -38,11 +48,22 @@ export function filterHeaderSearchResults(params: {
   allLeads: Lead[];
   allContacts: Contact[];
   allPersonal: StaffMember[];
+  allGeneratedContracts?: GeneratedContract[];
+  allContractTemplates?: ContractTemplate[];
   allDocuments: DocumentItem[];
   allActivities: Activity[];
 }): HeaderSearchResults {
-  const { query, allLeads, allContacts, allPersonal, allDocuments, allActivities } = params;
-  const q = query.toLowerCase().trim();
+  const {
+    query,
+    allLeads,
+    allContacts,
+    allPersonal,
+    allGeneratedContracts = [],
+    allContractTemplates = [],
+    allDocuments,
+    allActivities,
+  } = params;
+  const q = query.trim();
   if (!q) {
     return {
       matchedProperties: [],
@@ -50,6 +71,8 @@ export function filterHeaderSearchResults(params: {
       matchedCereri: [],
       matchedContacts: [],
       matchedPersonal: [],
+      matchedGeneratedContracts: [],
+      matchedContractTemplates: [],
       matchedDocuments: [],
       matchedActivities: [],
       totalResults: 0,
@@ -57,7 +80,7 @@ export function filterHeaderSearchResults(params: {
   }
 
   const matchedLeads = allLeads
-    .filter((l) => isClientLeadRecord(l) && matchesLeadSearchQuery(l, query))
+    .filter((l) => isClientLeadRecord(l) && matchesLeadSearchQuery(l, q))
     .slice(0, 5);
 
   const matchedCereri = allLeads
@@ -65,69 +88,37 @@ export function filterHeaderSearchResults(params: {
       (l) =>
         isCerereRecord(l) &&
         getLeadRole(l) !== "Proprietar" &&
-        matchesLeadSearchQuery(l, query)
+        matchesLeadSearchQuery(l, q)
     )
     .slice(0, 5);
 
   const matchedProperties = allLeads
-    .filter((l) => isPropertyRecord(l) && matchesLeadSearchQuery(l, query))
+    .filter((l) => isPropertyRecord(l) && matchesLeadSearchQuery(l, q))
     .sort((a, b) => (STAGE_ORDER[getPropertyStage(a)] || 99) - (STAGE_ORDER[getPropertyStage(b)] || 99))
     .slice(0, 5);
 
   const matchedContacts = allContacts
-    .filter((c, idx) => {
-      const fullName = `${c.firstName || ""} ${c.lastName || ""}`.toLowerCase();
-      const displayContactId = resolveContactDisplayCode(c.contactId, idx);
-      return (
-        fullName.includes(q) ||
-        (c.phone || "").toLowerCase().includes(q) ||
-        (c.type || "").toLowerCase().includes(q) ||
-        (c.propertyId || "").toLowerCase().includes(q) ||
-        displayContactId.toLowerCase().includes(q) ||
-        (c.contactId || "").toLowerCase().includes(q)
-      );
-    })
+    .filter((c, idx) => matchesContactSearch(c, q, idx))
     .slice(0, 5);
 
   const matchedPersonal = allPersonal
-    .filter((p, idx) => {
-      const displayStaffId = resolveStaffDisplayCode(p.staffId, p.personalId, idx);
-      return (
-        (p.name || "").toLowerCase().includes(q) ||
-        (p.role || "").toLowerCase().includes(q) ||
-        (p.phone || "").toLowerCase().includes(q) ||
-        (p.email || "").toLowerCase().includes(q) ||
-        (p.zone || "").toLowerCase().includes(q) ||
-        displayStaffId.toLowerCase().includes(q) ||
-        (p.staffId || "").toLowerCase().includes(q) ||
-        (p.personalId || "").toLowerCase().includes(q)
-      );
-    })
+    .filter((p, idx) => matchesStaffSearch(p, q, idx))
     .slice(0, 5);
 
+  const matchedGeneratedContracts = allGeneratedContracts
+    .filter((c) => matchesGeneratedContractSearch(c, q))
+    .slice(0, 5);
+
+  const matchedContractTemplates = allContractTemplates
+    .filter((t) => matchesContractTemplateSearch(t, q))
+    .slice(0, 4);
+
   const matchedDocuments = allDocuments
-    .filter(
-      (d) =>
-        (d.title || "").toLowerCase().includes(q) ||
-        (d.type || "").toLowerCase().includes(q) ||
-        (d.propertyId || "").toLowerCase().includes(q) ||
-        (d.clientId || "").toLowerCase().includes(q) ||
-        (d.documentId || "").toLowerCase().includes(q)
-    )
+    .filter((d) => matchesDocumentItemSearch(d, q))
     .slice(0, 4);
 
   const matchedActivities = allActivities
-    .filter((a) => {
-      const displayId = a.activityId || (a as any).tourId || "";
-      return (
-        (a.clientName || "").toLowerCase().includes(q) ||
-        (a.propertyId || "").toLowerCase().includes(q) ||
-        (a.date || "").toLowerCase().includes(q) ||
-        (a.staffName || "").toLowerCase().includes(q) ||
-        (a.type || "").toLowerCase().includes(q) ||
-        displayId.toLowerCase().includes(q)
-      );
-    })
+    .filter((a) => matchesActivitySearch(a, q))
     .slice(0, 4);
 
   return {
@@ -136,6 +127,8 @@ export function filterHeaderSearchResults(params: {
     matchedCereri,
     matchedContacts,
     matchedPersonal,
+    matchedGeneratedContracts,
+    matchedContractTemplates,
     matchedDocuments,
     matchedActivities,
     totalResults:
@@ -144,6 +137,8 @@ export function filterHeaderSearchResults(params: {
       matchedCereri.length +
       matchedContacts.length +
       matchedPersonal.length +
+      matchedGeneratedContracts.length +
+      matchedContractTemplates.length +
       matchedDocuments.length +
       matchedActivities.length,
   };

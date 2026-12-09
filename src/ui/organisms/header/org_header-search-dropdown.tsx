@@ -1,10 +1,12 @@
 import React from "react";
 import {
   Building2,
+  Calendar,
   ClipboardList,
   Clock,
   Compass,
   CornerDownLeft,
+  FileSignature,
   FileText,
   Inbox,
   Loader2,
@@ -23,7 +25,18 @@ import type { Contact } from "../../../services/contactsService";
 import type { StaffMember } from "../../../services/staffService";
 import type { DocumentItem } from "../../../services/documentService";
 import type { Activity } from "../../../services/activityService";
+import {
+  getContractSigningProgress,
+  type ContractTemplate,
+  type GeneratedContract,
+} from "../../../types/contracts";
 import { resolveContactDisplayCode, resolveStaffDisplayCode } from "../../../utils/entityIdFormat";
+import {
+  getContactTypeDisplayLabel,
+  getRoleTagClasses,
+  resolveContactTransactionSection,
+  resolveEffectiveContactType,
+} from "../../../utils/leadPresentationUtils";
 import type { RecentSearchEntry } from "../../../utils/recentSearchUtils";
 import {
   MolSearchResultRow,
@@ -40,6 +53,8 @@ export interface OrgHeaderSearchDropdownProps {
   matchedCereri: Lead[];
   matchedContacts: Contact[];
   matchedPersonal: StaffMember[];
+  matchedGeneratedContracts: GeneratedContract[];
+  matchedContractTemplates: ContractTemplate[];
   matchedDocuments: DocumentItem[];
   matchedActivities: Activity[];
   onClose: () => void;
@@ -50,6 +65,8 @@ export interface OrgHeaderSearchDropdownProps {
   onSelectProperty: (lead: Lead, kindOverride?: "property" | "lead" | "cerere") => void;
   onSelectContact: (contact: Contact) => void;
   onSelectPersonal: (member: StaffMember) => void;
+  onSelectGeneratedContract: (contract: GeneratedContract) => void;
+  onSelectContractTemplate: (template: ContractTemplate) => void;
   onSelectDocument: (doc: DocumentItem) => void;
   onSelectActivity: (activity: Activity) => void;
 }
@@ -67,11 +84,37 @@ const getRecentKindLabel = (kind: RecentSearchEntry["kind"]): string => {
     case "personal":
       return "Personal";
     case "document":
+    case "generated_contract":
       return "Document";
+    case "contract_template":
+      return "Model document";
     case "activity":
       return "Activitate";
     default:
       return "Căutare";
+  }
+};
+
+const getRecentBadgeIcon = (kind: RecentSearchEntry["kind"]): React.ReactNode => {
+  switch (kind) {
+    case "lead":
+      return <Inbox size={10} className="text-gray-400 shrink-0" />;
+    case "cerere":
+      return <ClipboardList size={10} className="text-gray-400 shrink-0" />;
+    case "property":
+      return <Building2 size={10} className="text-gray-400 shrink-0" />;
+    case "contact":
+      return <Users size={10} className="text-gray-400 shrink-0" />;
+    case "personal":
+      return <UserCheck size={10} className="text-gray-400 shrink-0" />;
+    case "document":
+    case "generated_contract":
+    case "contract_template":
+      return <FileSignature size={10} className="text-gray-400 shrink-0" />;
+    case "activity":
+      return <Calendar size={10} className="text-gray-400 shrink-0" />;
+    default:
+      return null;
   }
 };
 
@@ -86,6 +129,8 @@ export const OrgHeaderSearchDropdown: React.FC<OrgHeaderSearchDropdownProps> = R
     matchedCereri,
     matchedContacts,
     matchedPersonal,
+    matchedGeneratedContracts,
+    matchedContractTemplates,
     matchedDocuments,
     matchedActivities,
     onClose,
@@ -96,10 +141,16 @@ export const OrgHeaderSearchDropdown: React.FC<OrgHeaderSearchDropdownProps> = R
     onSelectProperty,
     onSelectContact,
     onSelectPersonal,
+    onSelectGeneratedContract,
+    onSelectContractTemplate,
     onSelectDocument,
     onSelectActivity,
   }) => {
     const trimmedQuery = localQuery.trim();
+    const totalDocumentMatches =
+      matchedGeneratedContracts.length +
+      matchedContractTemplates.length +
+      matchedDocuments.length;
 
     return (
       <div className="absolute left-0 right-0 top-full mt-0 bg-white border border-gray-200 border-t-0 shadow-2xl z-50 max-h-[480px] overflow-y-auto divide-y divide-gray-100">
@@ -130,6 +181,7 @@ export const OrgHeaderSearchDropdown: React.FC<OrgHeaderSearchDropdownProps> = R
                 icon={<Clock size={13} />}
                 title={entry.label}
                 codeBadge={entry.badge}
+                codeBadgeIcon={entry.badge ? getRecentBadgeIcon(entry.kind) : undefined}
                 subtitle={entry.subtitle ? <span>{entry.subtitle}</span> : undefined}
                 trailing={
                   <div className="flex items-center gap-2 shrink-0">
@@ -204,7 +256,8 @@ export const OrgHeaderSearchDropdown: React.FC<OrgHeaderSearchDropdownProps> = R
                       iconBoxClassName="bg-[#BE9662]/10 border-[#BE9662]/20 text-[#BE9662]"
                       icon={<Building2 size={14} />}
                       title={lead.title || "Proprietate fără titlu"}
-                      codeBadge={lead.propertyId ? `#${lead.propertyId}` : undefined}
+                      codeBadge={lead.propertyId || undefined}
+                      codeBadgeIcon={<Building2 size={10} className="text-gray-400 shrink-0" />}
                       subtitle={
                         <>
                           <span>{lead.zone || "Zonă nespecificată"}</span>
@@ -238,7 +291,8 @@ export const OrgHeaderSearchDropdown: React.FC<OrgHeaderSearchDropdownProps> = R
                       iconBoxClassName="bg-emerald-100/60 border-emerald-200 text-emerald-700"
                       icon={<Inbox size={14} />}
                       title={lead.title || "Lead fără titlu"}
-                      codeBadge={lead.propertyId ? `#${lead.propertyId}` : undefined}
+                      codeBadge={lead.propertyId || undefined}
+                      codeBadgeIcon={<Inbox size={10} className="text-emerald-600 shrink-0" />}
                       codeBadgeClassName="bg-emerald-100 text-emerald-800 border-emerald-200"
                       subtitle={
                         <>
@@ -248,9 +302,18 @@ export const OrgHeaderSearchDropdown: React.FC<OrgHeaderSearchDropdownProps> = R
                         </>
                       }
                       trailing={
-                        <span className="text-[10px] font-normal px-2 py-1 rounded border border-emerald-200 bg-emerald-50 text-emerald-700 shrink-0">
+                        <span
+                          className={`text-[10px] font-normal px-2 py-1 rounded border shrink-0 ${getRoleTagClasses(
+                            getLeadRole(lead),
+                            getRecordTransactionSection(lead)
+                          )}`}
+                        >
                           {getRecordTransactionSection(lead) === "Inchiriere" ? "Închirieri" : "Vânzări"}
-                          {getLeadRole(lead) === "Proprietar" ? " · Proprietar" : ""}
+                          {getLeadRole(lead) === "Proprietar"
+                            ? getRecordTransactionSection(lead) === "Inchiriere"
+                              ? " · Locator"
+                              : " · Proprietar"
+                            : ""}
                         </span>
                       }
                     />
@@ -272,7 +335,8 @@ export const OrgHeaderSearchDropdown: React.FC<OrgHeaderSearchDropdownProps> = R
                       iconBoxClassName="bg-emerald-100/60 border-emerald-200 text-emerald-700"
                       icon={<ClipboardList size={14} />}
                       title={cerere.title || "Cerere fără titlu"}
-                      codeBadge={cerere.propertyId ? `#${cerere.propertyId}` : undefined}
+                      codeBadge={cerere.propertyId || undefined}
+                      codeBadgeIcon={<ClipboardList size={10} className="text-emerald-600 shrink-0" />}
                       codeBadgeClassName="bg-emerald-100 text-emerald-800 border-emerald-200"
                       subtitle={
                         <>
@@ -282,7 +346,12 @@ export const OrgHeaderSearchDropdown: React.FC<OrgHeaderSearchDropdownProps> = R
                         </>
                       }
                       trailing={
-                        <span className="text-[10px] font-normal px-2 py-1 rounded border border-emerald-200 bg-emerald-50 text-emerald-700 shrink-0">
+                        <span
+                          className={`text-[10px] font-normal px-2 py-1 rounded border shrink-0 ${getRoleTagClasses(
+                            getLeadRole(cerere),
+                            getRecordTransactionSection(cerere)
+                          )}`}
+                        >
                           {getRecordTransactionSection(cerere) === "Inchiriere" ? "Închirieri" : "Vânzări"}
                         </span>
                       }
@@ -307,12 +376,22 @@ export const OrgHeaderSearchDropdown: React.FC<OrgHeaderSearchDropdownProps> = R
                         iconBoxClassName="bg-emerald-50 border-emerald-100 text-emerald-600"
                         icon={<Users size={14} />}
                         title={`${contact.firstName} ${contact.lastName}`}
-                        codeBadge={contactCode ? `#${contactCode}` : undefined}
+                        codeBadge={contactCode || undefined}
+                        codeBadgeIcon={<Users size={10} className="text-emerald-600 shrink-0" />}
                         codeBadgeClassName="bg-emerald-100 text-emerald-800 border-emerald-200"
                         subtitle={<span className="font-sans tabular-nums">{contact.phone}</span>}
                         trailing={
-                          <span className="text-[10px] font-normal px-2 py-1 rounded border border-emerald-200 bg-emerald-50 text-emerald-700 shrink-0">
-                            {contact.type}
+                          <span
+                            className={`text-[10px] font-normal px-2 py-1 rounded border shrink-0 ${
+                              contact.type === "Agent"
+                                ? "bg-amber-50 text-[#364153] border-amber-200 font-normal"
+                                : getRoleTagClasses(
+                                    resolveEffectiveContactType(contact),
+                                    resolveContactTransactionSection(contact)
+                                  )
+                            }`}
+                          >
+                            {getContactTypeDisplayLabel(contact)}
                           </span>
                         }
                       />
@@ -337,7 +416,8 @@ export const OrgHeaderSearchDropdown: React.FC<OrgHeaderSearchDropdownProps> = R
                         iconBoxClassName="bg-[#BE9662]/15 border-[#BE9662]/30 text-[#BE9662]"
                         icon={<UserCheck size={14} />}
                         title={member.name}
-                        codeBadge={staffCode ? `#${staffCode}` : undefined}
+                        codeBadge={staffCode || undefined}
+                        codeBadgeIcon={<UserCheck size={10} className="text-[#BE9662] shrink-0" />}
                         codeBadgeClassName="bg-[#BE9662]/15 text-[#051D35] border-[#BE9662]/30"
                         subtitle={
                           <>
@@ -357,21 +437,94 @@ export const OrgHeaderSearchDropdown: React.FC<OrgHeaderSearchDropdownProps> = R
                 </MolSearchResultSection>
               )}
 
-              {matchedDocuments.length > 0 && (
+              {totalDocumentMatches > 0 && (
                 <MolSearchResultSection
                   headerClassName="bg-blue-50/50 text-blue-800 border-blue-100/60"
                   icon={<FileText size={12} className="text-blue-600" />}
-                  title={`Documente (${matchedDocuments.length})`}
+                  title={`Documente (${totalDocumentMatches})`}
                 >
+                  {matchedGeneratedContracts.map((contract, idx) => {
+                    const progress = getContractSigningProgress(contract);
+                    const signerNames = (contract.signers || [])
+                      .map((s) => s.fullName || `${s.firstName || ""} ${s.lastName || ""}`.trim())
+                      .filter(Boolean)
+                      .slice(0, 2)
+                      .join(", ");
+                    return (
+                      <MolSearchResultRow
+                        key={`gc-${contract.id || contract.contractCode || idx}`}
+                        onClick={() => onSelectGeneratedContract(contract)}
+                        rowHoverClassName="hover:bg-blue-50/30"
+                        iconBoxClassName="bg-blue-100/60 border-blue-200 text-blue-700"
+                        icon={<FileText size={14} />}
+                        title={contract.templateName || contract.documentType || "Document generat"}
+                        codeBadge={contract.contractCode || undefined}
+                        codeBadgeIcon={<FileSignature size={10} className="text-blue-600 shrink-0" />}
+                        codeBadgeClassName="bg-blue-100 text-blue-800 border-blue-200"
+                        subtitle={
+                          <>
+                            <span className="font-normal text-gray-700">
+                              {contract.documentType || "Contract"}
+                            </span>
+                            {signerNames && (
+                              <>
+                                <span>•</span>
+                                <span className="truncate">{signerNames}</span>
+                              </>
+                            )}
+                          </>
+                        }
+                        trailing={
+                          <span className="text-[10px] font-normal px-2 py-1 rounded border border-blue-200 bg-blue-50 text-blue-700 shrink-0">
+                            {progress.displayLabel}
+                          </span>
+                        }
+                      />
+                    );
+                  })}
+
+                  {matchedContractTemplates.map((tpl, idx) => (
+                    <MolSearchResultRow
+                      key={`ct-${tpl.id || tpl.templateCode || idx}`}
+                      onClick={() => onSelectContractTemplate(tpl)}
+                      rowHoverClassName="hover:bg-blue-50/30"
+                      iconBoxClassName="bg-blue-100/60 border-blue-200 text-blue-700"
+                      icon={<FileText size={14} />}
+                      title={tpl.name || "Model document"}
+                      codeBadge={tpl.templateCode || undefined}
+                      codeBadgeIcon={<FileSignature size={10} className="text-blue-600 shrink-0" />}
+                      codeBadgeClassName="bg-blue-100 text-blue-800 border-blue-200"
+                      subtitle={
+                        <>
+                          <span className="font-normal text-gray-700">
+                            {tpl.documentType || "Model"}
+                          </span>
+                          {tpl.fileName && (
+                            <>
+                              <span>•</span>
+                              <span className="truncate">{tpl.fileName}</span>
+                            </>
+                          )}
+                        </>
+                      }
+                      trailing={
+                        <span className="text-[10px] font-normal px-2 py-1 rounded border border-blue-200 bg-blue-50 text-blue-700 shrink-0">
+                          Model
+                        </span>
+                      }
+                    />
+                  ))}
+
                   {matchedDocuments.map((doc, idx) => (
                     <MolSearchResultRow
-                      key={doc.id || idx}
+                      key={`doc-${doc.id || idx}`}
                       onClick={() => onSelectDocument(doc)}
                       rowHoverClassName="hover:bg-blue-50/30"
                       iconBoxClassName="bg-blue-100/60 border-blue-200 text-blue-700"
                       icon={<FileText size={14} />}
                       title={doc.title}
-                      codeBadge={doc.documentId ? `#${doc.documentId}` : undefined}
+                      codeBadge={doc.documentId || undefined}
+                      codeBadgeIcon={<FileSignature size={10} className="text-blue-600 shrink-0" />}
                       codeBadgeClassName="bg-blue-100 text-blue-800 border-blue-200"
                       subtitle={
                         <>
@@ -410,7 +563,8 @@ export const OrgHeaderSearchDropdown: React.FC<OrgHeaderSearchDropdownProps> = R
                         iconBoxClassName="bg-[#BE9662]/15 border-[#BE9662]/30 text-[#BE9662]"
                         icon={<Compass size={14} />}
                         title={act.clientName}
-                        codeBadge={displayId ? `#${displayId}` : undefined}
+                        codeBadge={displayId || undefined}
+                        codeBadgeIcon={<Calendar size={10} className="text-[#BE9662] shrink-0" />}
                         codeBadgeClassName="bg-[#BE9662]/15 text-[#051D35] border-[#BE9662]/30"
                         subtitle={
                           <>

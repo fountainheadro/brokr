@@ -211,7 +211,11 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
                         type="button"
                         onClick={() => void onCopyShareLink(selectedLead)}
                         className="h-8 w-8 rounded-md border border-gray-200 bg-white hover:bg-gray-50 hover:border-gray-300 text-gray-600 hover:text-[#051D35] flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
-                        title="Copiază link public de prezentare (fără date proprietar)"
+                        title={
+                          getRecordTransactionSection(selectedLead) === "Inchiriere"
+                            ? "Copiază link public de prezentare (fără date locator)"
+                            : "Copiază link public de prezentare (fără date proprietar)"
+                        }
                         aria-label="Distribuie"
                       >
                         {copiedShareId === selectedLead.id ? (

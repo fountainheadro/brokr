@@ -26,6 +26,7 @@ import * as cheerio from "cheerio";
 import { safeFetchExternal, validateSafeExternalUrl } from "../security/sec_url-validator";
 import { logger } from "../../src/core/logger/logger";
 import { ScrapeWorkerService } from "../scraping/svc_scrape-worker";
+import { loadPuppeteer } from "./utl_lazy-native";
 
 export const IMOBILIARE_PRIMARY_GALLERY_SELECTORS = [
   "#detail-gallery-modal-panel-gallery",
@@ -1786,10 +1787,10 @@ export async function extractImobiliareGalleryViaBrowser(
         operation: "imobiliare_gallery_extract",
       },
       async () => {
-        const puppeteerModule: any = await import("puppeteer");
-        const puppeteer = puppeteerModule.default || puppeteerModule;
+        const puppeteer: any = await loadPuppeteer();
         const browser = await puppeteer.launch({
           headless: true,
+          timeout: 15_000,
           args: [
             "--no-sandbox",
             "--disable-setuid-sandbox",

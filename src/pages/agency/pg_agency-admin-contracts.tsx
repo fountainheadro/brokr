@@ -93,7 +93,7 @@ const WIZARD_STEPS: ReadonlyArray<{
 const DEFAULT_SIGNER_LABELS: Record<SignerSlotIndex, string> = {
   1: "Beneficiar 1",
   2: "Beneficiar 2",
-  3: "Proprietar / Vânzător",
+  3: "Locator / Vânzător",
   4: "Agent imobiliar",
   5: "Reprezentant",
 };
@@ -765,7 +765,7 @@ export const PgAgencyAdminContracts: React.FC = () => {
   );
 
   return (
-    <CmpAgencyAdminLayout title="Contracte electronice" subHeader={stepsSubHeader}>
+    <CmpAgencyAdminLayout title="Documente" subHeader={stepsSubHeader}>
       <div ref={wizardTopRef} className="max-w-[1440px] mx-auto space-y-6">
         {/* Hidden shared DOCX file input */}
         <input
@@ -1716,17 +1716,18 @@ export const PgAgencyAdminContracts: React.FC = () => {
                     return (
                       <tr key={tpl.id} className="hover:bg-gray-50/70 transition-colors">
                         <td className="py-3 px-4 font-normal text-gray-900 tabular-nums whitespace-nowrap w-[1%]">
-                          <span className="table-id-badge">#{tpl.templateCode}</span>
+                          <span className="table-id-badge">
+                            <FileSignature size={11} className="text-gray-400 shrink-0" />
+                            <span>{tpl.templateCode.replace(/^#+/, "")}</span>
+                          </span>
                         </td>
                         <td className="py-3 px-4 font-normal text-gray-900">
                           <div className="table-cell-clamp max-w-[280px]" title={tpl.name}>
                             {tpl.name}
                           </div>
                         </td>
-                        <td className="py-3 px-4 whitespace-nowrap w-[1%]">
-                          <span className="inline-flex items-center px-2 py-1 rounded text-[11px] font-normal bg-[#BE9662]/10 text-[#051D35] border border-[#BE9662]/30">
-                            {tpl.documentType}
-                          </span>
+                        <td className="py-3 px-4 font-normal text-gray-700 whitespace-nowrap w-[1%]">
+                          {tpl.documentType}
                         </td>
                         <td className="py-3 px-4 font-normal text-gray-700 tabular-nums whitespace-nowrap w-[1%]">
                           {uniqueSigners} {uniqueSigners === 1 ? "semnatar" : "semnatari"}

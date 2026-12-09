@@ -42,7 +42,9 @@ export const CriteriaPricingIntroSections: React.FC<CriteriaPricingIntroSections
       >
         <div className="grid grid-cols-1 gap-3">
           <div>
-            <label className="block text-[11px] font-semibold text-gray-700 mb-1">Preț</label>
+            <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+              {isPropertyInternal ? "Preț" : "Preț maxim"}
+            </label>
             <input
               type="text"
               value={state.pret}

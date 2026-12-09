@@ -7,12 +7,13 @@ import {
   Building2,
   CornerDownLeft,
   ChevronDown,
+  MapPin,
 } from "lucide-react";
 import {
   OlxLeadFilters,
   PropertyFilterPageContext,
   LeadListSortOption,
-  LEAD_ROLE_FILTER_OPTIONS,
+  getLeadRoleFilterOptions,
   OLX_CATEGORY_OPTIONS,
   OLX_ROOM_OPTIONS,
   OLX_COMPARTIMENTARE_OPTIONS,
@@ -46,6 +47,7 @@ interface OlxLeadFilterFormProps {
   sortOption?: LeadListSortOption;
   onSortChange?: (next: LeadListSortOption) => void;
   singleColumn?: boolean;
+  transactionSection?: "Inchiriere" | "Vanzare";
 }
 
 const LOCAL_STATUS_LABELS: Record<string, string> = {
@@ -165,6 +167,7 @@ export const OlxLeadFilterForm: React.FC<OlxLeadFilterFormProps> = ({
   sortOption = "newest",
   onSortChange,
   singleColumn = false,
+  transactionSection,
 }) => {
   const [currentZoneInput, setCurrentZoneInput] = useState("");
   const [showZoneDropdown, setShowZoneDropdown] = useState(false);
@@ -280,7 +283,7 @@ export const OlxLeadFilterForm: React.FC<OlxLeadFilterFormProps> = ({
           label: displayTitle,
           subtitle: subtitleParts.filter(Boolean).join(" • "),
           entityId: item.id,
-          badge: item.propertyId ? `#${item.propertyId}` : undefined,
+          badge: item.propertyId ? item.propertyId.replace(/^#+/, "") : undefined,
           queryText: displayTitle,
         })
       );
@@ -504,8 +507,9 @@ export const OlxLeadFilterForm: React.FC<OlxLeadFilterFormProps> = ({
                           <div className="text-xs font-medium text-gray-800 truncate flex items-center gap-1.5">
                             <span className="truncate">{entry.label}</span>
                             {entry.badge && (
-                              <span className="text-[10px] font-normal px-1 py-0 rounded bg-gray-100 text-gray-600 border border-gray-200 tabular-nums shrink-0">
-                                {entry.badge}
+                              <span className="inline-flex items-center gap-1 text-[10px] font-normal px-1 py-0 rounded bg-gray-100 text-gray-600 border border-gray-200 tabular-nums shrink-0">
+                                <span className="text-gray-400 shrink-0">{renderEntityIcon(10)}</span>
+                                <span>{entry.badge.replace(/^#+/, "")}</span>
                               </span>
                             )}
                           </div>
@@ -568,8 +572,9 @@ export const OlxLeadFilterForm: React.FC<OlxLeadFilterFormProps> = ({
                                   {item.title || entityMeta.emptyTitle}
                                 </span>
                                 {item.propertyId && (
-                                  <span className="text-[10px] font-normal tabular-nums px-1 py-0 rounded bg-gray-100 text-gray-700 border border-gray-200 shrink-0">
-                                    #{item.propertyId}
+                                  <span className="inline-flex items-center gap-1 text-[10px] font-normal tabular-nums px-1 py-0 rounded bg-gray-100 text-gray-700 border border-gray-200 shrink-0">
+                                    <span className="text-gray-400 shrink-0">{renderEntityIcon(10)}</span>
+                                    <span>{item.propertyId.replace(/^#+/, "")}</span>
                                   </span>
                                 )}
                               </div>
@@ -669,7 +674,7 @@ export const OlxLeadFilterForm: React.FC<OlxLeadFilterFormProps> = ({
             Tip lead
           </span>
           <div className="flex items-center gap-1 bg-gray-100 p-1 rounded-md h-8">
-            {LEAD_ROLE_FILTER_OPTIONS.map((opt) => (
+            {getLeadRoleFilterOptions(transactionSection).map((opt) => (
               <button
                 key={opt.label}
                 type="button"
@@ -814,7 +819,8 @@ export const OlxLeadFilterForm: React.FC<OlxLeadFilterFormProps> = ({
               key={z}
               className="inline-flex items-center gap-1 bg-gray-100 text-gray-800 px-2 py-1 rounded text-[11px] font-normal border border-gray-200"
             >
-              {z}
+              <MapPin size={11} className="text-gray-400 shrink-0" />
+              <span>{z}</span>
               <button
                 type="button"
                 onClick={() => handleRemoveZone(z)}

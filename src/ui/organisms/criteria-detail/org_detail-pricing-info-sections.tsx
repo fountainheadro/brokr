@@ -17,6 +17,7 @@ export interface DetailPretConditiiSectionProps {
   isSaving: boolean;
   isInchirieri: boolean;
   isOwnerVariant: boolean;
+  isLeadOrCerere?: boolean;
   cardShellClass: string;
   cardHeaderClass: string;
   iconBoxClass: string;
@@ -37,6 +38,7 @@ export const DetailPretConditiiSection: React.FC<DetailPretConditiiSectionProps>
     isSaving,
     isInchirieri,
     isOwnerVariant,
+    isLeadOrCerere = false,
     cardShellClass,
     cardHeaderClass,
     iconBoxClass,
@@ -66,7 +68,7 @@ export const DetailPretConditiiSection: React.FC<DetailPretConditiiSectionProps>
       <div className="p-5 space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <InlineDetailField
-            label="Preț"
+            label={isLeadOrCerere ? "Preț maxim" : "Preț"}
             type="text"
             isEditing={isEditing}
             value={activeState.pret || "-"}

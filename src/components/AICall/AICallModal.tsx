@@ -187,7 +187,7 @@ export const AICallModal: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => {
-                              setPromptInstructions("Contactează proprietarul spațiului de birouri comercial. Obține costul chiriei lunar plus detalii utilități și află dacă există locuri de parcare proprii.");
+                              setPromptInstructions("Contactează locatorul spațiului de birouri comercial. Obține costul chiriei lunar plus detalii utilități și află dacă există locuri de parcare proprii.");
                             }}
                             className="text-left text-xs text-gray-500 hover:text-[--color-accent] font-normal bg-gray-50 hover:bg-orange-50/50 p-2 rounded-lg transition-colors border border-gray-100"
                           >

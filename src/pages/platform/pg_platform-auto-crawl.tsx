@@ -18,6 +18,7 @@ import {
   User,
   Link2,
   Plus,
+  Building2,
   Code2,
   ChevronDown,
 } from "lucide-react";
@@ -1033,7 +1034,8 @@ export const PgPlatformAutoCrawl: React.FC = () => {
                             <div className="flex items-center gap-2 flex-wrap">
                               {lead.propertyId && (
                                 <span className="table-id-badge">
-                                  #{lead.propertyId}
+                                  <Building2 size={11} className="text-gray-400 shrink-0" />
+                                  <span>{lead.propertyId.replace(/^#+/, "")}</span>
                                 </span>
                               )}
                               {portalLabel && (

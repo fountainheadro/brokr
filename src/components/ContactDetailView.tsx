@@ -12,19 +12,19 @@ import { LeadCard } from "./LeadCard";
 import { InlineDetailField } from "./InlineDetailField";
 import { MolDetailHeaderBar } from "../ui/molecules/common/mol_detail-header-bar";
 import { resolveContactDisplayCode } from "../utils/entityIdFormat";
+import {
+  buildLeadTransactionLookup,
+  getContactTypeDisplayLabel,
+  resolveEffectiveContactType,
+} from "../utils/leadPresentationUtils";
 import toast from "react-hot-toast";
 
 const CONTACT_TYPE_OPTIONS: { value: ContactType; label: string }[] = [
-  { value: "Owner", label: "Proprietar" },
+  { value: "Landlord", label: "Locator" },
+  { value: "Seller", label: "Vânzător" },
   { value: "Buyer", label: "Cumpărător" },
   { value: "Renter", label: "Chiriaș" },
 ];
-
-const CONTACT_TYPE_LABELS: Record<string, string> = {
-  Owner: "Proprietar",
-  Buyer: "Cumpărător",
-  Renter: "Chiriaș",
-};
 
 interface ContactDetailViewProps {
   contact: Contact;
@@ -73,6 +73,16 @@ export const ContactDetailView: React.FC<ContactDetailViewProps> = ({
   const resolvedEmail = resolveDisplayEmail(contact);
   const resolvedCompanyName = resolveCompanyName(contact);
 
+  const leadTransactionByKey = useMemo(() => buildLeadTransactionLookup(leads), [leads]);
+  const resolvedContactTypeLabel = useMemo(
+    () => getContactTypeDisplayLabel(contact, leadTransactionByKey),
+    [contact, leadTransactionByKey]
+  );
+  const resolvedEffectiveType = useMemo(
+    () => resolveEffectiveContactType(contact, leadTransactionByKey),
+    [contact, leadTransactionByKey]
+  );
+
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -81,9 +91,7 @@ export const ContactDetailView: React.FC<ContactDetailViewProps> = ({
   const [companyNameDraft, setCompanyNameDraft] = useState(resolvedCompanyName);
   const [phoneDraft, setPhoneDraft] = useState(resolvedPhone);
   const [emailDraft, setEmailDraft] = useState(resolvedEmail);
-  const [typeDraft, setTypeDraft] = useState<string>(
-    CONTACT_TYPE_LABELS[contact.type] || "Proprietar"
-  );
+  const [typeDraft, setTypeDraft] = useState<string>(resolvedContactTypeLabel || "Locator");
   const [statusDraft, setStatusDraft] = useState<string>(
     normalizeContactStatusForType(contact.status, contact.type)
   );
@@ -97,7 +105,7 @@ export const ContactDetailView: React.FC<ContactDetailViewProps> = ({
     setCompanyNameDraft(resolvedCompanyName);
     setPhoneDraft(resolvedPhone);
     setEmailDraft(resolvedEmail);
-    setTypeDraft(CONTACT_TYPE_LABELS[contact.type] || "Proprietar");
+    setTypeDraft(resolvedContactTypeLabel || "Locator");
     setStatusDraft(normalizeContactStatusForType(contact.status, contact.type));
     setPropertyIdDraft(contact.propertyId || "");
     setCommissionDraft(contact.commissionValue || "");
@@ -108,6 +116,7 @@ export const ContactDetailView: React.FC<ContactDetailViewProps> = ({
     resolvedCompanyName,
     resolvedPhone,
     resolvedEmail,
+    resolvedContactTypeLabel,
     contact.type,
     contact.status,
     contact.propertyId,
@@ -117,11 +126,9 @@ export const ContactDetailView: React.FC<ContactDetailViewProps> = ({
   const activeDraftTypeValue: ContactType = useMemo(() => {
     return (
       CONTACT_TYPE_OPTIONS.find((opt) => opt.label === typeDraft)?.value ||
-      (contact.type === "Owner" || contact.type === "Buyer" || contact.type === "Renter"
-        ? contact.type
-        : "Owner")
+      (resolvedEffectiveType !== "Agent" ? resolvedEffectiveType : "Landlord")
     );
-  }, [typeDraft, contact.type]);
+  }, [typeDraft, resolvedEffectiveType]);
 
   const statusOptionsForActiveType = useMemo(
     () => getContactStatusOptions(isEditing ? activeDraftTypeValue : contact.type),
@@ -131,7 +138,7 @@ export const ContactDetailView: React.FC<ContactDetailViewProps> = ({
   const handleTypeDraftChange = (nextLabel: string) => {
     setTypeDraft(nextLabel);
     const nextTypeVal =
-      CONTACT_TYPE_OPTIONS.find((opt) => opt.label === nextLabel)?.value || "Owner";
+      CONTACT_TYPE_OPTIONS.find((opt) => opt.label === nextLabel)?.value || "Landlord";
     setStatusDraft((prev) => normalizeContactStatusForType(prev, nextTypeVal));
   };
 
@@ -141,7 +148,7 @@ export const ContactDetailView: React.FC<ContactDetailViewProps> = ({
     setCompanyNameDraft(resolvedCompanyName);
     setPhoneDraft(resolvedPhone);
     setEmailDraft(resolvedEmail);
-    setTypeDraft(CONTACT_TYPE_LABELS[contact.type] || "Proprietar");
+    setTypeDraft(resolvedContactTypeLabel || "Locator");
     setStatusDraft(normalizeContactStatusForType(contact.status, contact.type));
     setPropertyIdDraft(contact.propertyId || "");
     setCommissionDraft(contact.commissionValue || "");
@@ -174,9 +181,7 @@ export const ContactDetailView: React.FC<ContactDetailViewProps> = ({
 
     const mappedType =
       CONTACT_TYPE_OPTIONS.find((opt) => opt.label === typeDraft)?.value ||
-      (contact.type === "Owner" || contact.type === "Buyer" || contact.type === "Renter"
-        ? contact.type
-        : "Owner");
+      (resolvedEffectiveType !== "Agent" ? resolvedEffectiveType : "Landlord");
     const normalizedStatus = normalizeContactStatusForType(statusDraft, mappedType);
     const cleanPhone = phoneDraft.trim();
     const cleanEmail = emailDraft.trim();
@@ -394,7 +399,7 @@ export const ContactDetailView: React.FC<ContactDetailViewProps> = ({
 
               <InlineDetailField
                 label="Tip Contact"
-                value={CONTACT_TYPE_LABELS[contact.type] || contact.type || "-"}
+                value={resolvedContactTypeLabel || "-"}
                 editValue={typeDraft}
                 isEditing={isEditing}
                 onChange={handleTypeDraftChange}

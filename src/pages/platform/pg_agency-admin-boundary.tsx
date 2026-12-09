@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { ShieldCheck, ChevronRight, Building2, Sparkles, CreditCard } from "lucide-react";
+import { ShieldCheck, ChevronRight, Building2, CreditCard } from "lucide-react";
 import { useTenantContext } from "../../core/tenancy/ctx_tenant";
 import { CmpAgencyAdminLayout } from "../../ui/agency/cmp_agency-admin-layout";
 import { canAccessAgencyAdminPage } from "../../core/tenancy/svc_rbac";
@@ -134,7 +134,7 @@ export const PgAgencyAdminBoundary: React.FC = () => {
 
           <div className="px-5 py-3 bg-gray-50/70 border-t border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <span className="text-gray-500 text-[11px]">
-              Gestiune pachet comercial, cote resurse și configurare asistent AI dedicat agenției.
+              Gestiune pachet comercial și cote resurse ale agenției.
             </span>
             <div className="flex items-center gap-2.5">
               {canViewSubscription && (
@@ -143,16 +143,9 @@ export const PgAgencyAdminBoundary: React.FC = () => {
                   className="h-8 px-3 bg-white hover:bg-gray-50 text-gray-700 hover:text-[#051D35] border border-gray-200 rounded-md font-medium text-xs inline-flex items-center gap-1.5 transition-colors"
                 >
                   <CreditCard size={13} className="text-[#BE9662]" />
-                  <span>Abonament & Cote</span>
+                  <span>Abonament</span>
                 </Link>
               )}
-              <Link
-                to="/agency/admin/ai-config"
-                className="h-8 px-3.5 bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md font-semibold text-xs inline-flex items-center gap-2 shadow-xs transition-colors"
-              >
-                <Sparkles size={13} className="text-[#BE9662]" />
-                <span>Asistent AI Agenție</span>
-              </Link>
             </div>
           </div>
         </div>

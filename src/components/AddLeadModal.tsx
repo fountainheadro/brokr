@@ -19,7 +19,7 @@ import {
   isPropertyRecord,
   type Lead,
 } from "../services/leadsService";
-import { contactsService, type Contact } from "../services/contactsService";
+import { contactsService, type Contact, type ContactType } from "../services/contactsService";
 import type { StaffMember } from "../services/staffService";
 import toast from "react-hot-toast";
 import {
@@ -178,12 +178,16 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
       ? "Adaugă Proprietate"
       : entityKind === "cerere"
         ? effectiveLeadRole === "Proprietar"
-          ? "Adaugă Cerere Proprietar"
+          ? defaultPropertyTx === "Închiriere"
+            ? "Adaugă Cerere Locator"
+            : "Adaugă Cerere Proprietar"
           : effectiveLeadRole === "Cumparator"
             ? "Adaugă Cerere Vânzare"
             : "Adaugă Cerere Închiriere"
         : effectiveLeadRole === "Proprietar"
-          ? "Adaugă Lead Proprietar"
+          ? defaultPropertyTx === "Închiriere"
+            ? "Adaugă Lead Locator"
+            : "Adaugă Lead Proprietar"
           : effectiveLeadRole === "Cumparator"
             ? "Adaugă Lead Cumpărare"
             : "Adaugă Lead Închiriere");
@@ -269,9 +273,13 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
         onClose();
         toast.success(
           targetEntityKind === "lead"
-            ? "Lead-ul proprietar a fost adăugat cu succes!"
+            ? defaultPropertyTx === "Închiriere"
+              ? "Lead-ul locator a fost adăugat cu succes!"
+              : "Lead-ul proprietar a fost adăugat cu succes!"
             : targetEntityKind === "cerere"
-              ? "Cererea proprietar a fost adăugată cu succes!"
+              ? defaultPropertyTx === "Închiriere"
+                ? "Cererea locator a fost adăugată cu succes!"
+                : "Cererea proprietar a fost adăugată cu succes!"
               : "Proprietatea a fost adăugată cu succes!"
         );
       } catch (error: any) {
@@ -312,16 +320,8 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
     const hasSelectedContacts =
       formState.selectedContacts.length > 0 ||
       Boolean(formState.selectedContactId || formState.selectedContactCode);
-    const rolePersonGenitive = isManualProperty
-      ? "proprietarului"
-      : effectiveLeadRole === "Cumparator"
-        ? "cumpărătorului"
-        : "chiriașului";
-    const rolePersonNoun = isManualProperty
-      ? "un proprietar"
-      : effectiveLeadRole === "Cumparator"
-        ? "un cumpărător"
-        : "un chiriaș";
+    const rolePersonGenitive = "contactului";
+    const rolePersonNoun = "un contact";
 
     if (!hasSelectedContacts && !formState.manualContactMode) {
       toast.error(
@@ -402,6 +402,14 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
       return;
     }
 
+    const resolvedAutoContactType: ContactType = isManualProperty
+      ? manualPropertyTx === "Vânzare"
+        ? "Seller"
+        : "Landlord"
+      : effectiveLeadRole === "Cumparator"
+        ? "Buyer"
+        : "Renter";
+
     const linkSelectedContactsToRecord = async (
       contactDocIdsToLink: string[],
       createdRef?: string
@@ -409,10 +417,15 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
       if (!createdRef) return;
       for (const docId of contactDocIdsToLink) {
         const matched = contacts.find((c) => c.id === docId);
+        const updates: Partial<Contact> = {};
         if (!matched || !matched.propertyId) {
-          await contactsService.updateContact(docId, {
-            propertyId: createdRef,
-          });
+          updates.propertyId = createdRef;
+        }
+        if (matched && matched.type !== "Agent" && matched.type !== resolvedAutoContactType) {
+          updates.type = resolvedAutoContactType;
+        }
+        if (Object.keys(updates).length > 0) {
+          await contactsService.updateContact(docId, updates);
         }
       }
     };
@@ -423,11 +436,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
       const contactDocIdsToLink: string[] = [];
 
       if (!hasSelectedContacts && formState.manualContactMode) {
-        const manualContactType = isManualProperty
-          ? "Owner"
-          : effectiveLeadRole === "Cumparator"
-            ? "Buyer"
-            : "Renter";
+        const manualContactType = resolvedAutoContactType;
         const entriesToCreate =
           isManualProperty && formState.manualContact.personType === "fizica"
             ? formState.manualContacts && formState.manualContacts.length > 0
@@ -535,9 +544,13 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
 
         toast.success(
           targetEntityKind === "lead"
-            ? "Lead-ul proprietar a fost salvat cu succes!"
+            ? manualPropertyTx === "Închiriere"
+              ? "Lead-ul locator a fost salvat cu succes!"
+              : "Lead-ul proprietar a fost salvat cu succes!"
             : targetEntityKind === "cerere"
-              ? "Cererea proprietar a fost salvată cu succes!"
+              ? manualPropertyTx === "Închiriere"
+                ? "Cererea locator a fost salvată cu succes!"
+                : "Cererea proprietar a fost salvată cu succes!"
               : "Proprietatea a fost adăugată în Disponibile!"
         );
       } else {
@@ -667,7 +680,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                     : (
                         defaultPropertyTx === "Închiriere"
                           ? ([
-                              { id: "Proprietar", label: "Proprietari" },
+                              { id: "Proprietar", label: "Locatori" },
                               { id: "Chirias", label: "Chiriași" },
                             ] as const)
                           : ([

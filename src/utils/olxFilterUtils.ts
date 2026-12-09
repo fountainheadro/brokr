@@ -48,6 +48,15 @@ export const LEAD_ROLE_FILTER_OPTIONS: Array<{ value: LeadRoleFilterValue; label
   { value: "Chiriasi", label: "Chiriași" },
 ];
 
+export function getLeadRoleFilterOptions(
+  transactionSection?: "Inchiriere" | "Vanzare"
+): Array<{ value: LeadRoleFilterValue; label: string }> {
+  if (transactionSection !== "Inchiriere") return LEAD_ROLE_FILTER_OPTIONS;
+  return LEAD_ROLE_FILTER_OPTIONS.map((opt) =>
+    opt.value === "Proprietari" ? { ...opt, label: "Locatori" } : opt
+  );
+}
+
 export interface FilterOption {
   value: string;
   label: string;
@@ -160,7 +169,10 @@ export interface ActiveFilterTag {
  * Returns one removable tag per selected filter value, suitable for displaying
  * inline to the left of the Filter button in the property sub-header bar.
  */
-export function getActiveFilterTags(filters: OlxLeadFilters): ActiveFilterTag[] {
+export function getActiveFilterTags(
+  filters: OlxLeadFilters,
+  transactionSection?: "Inchiriere" | "Vanzare"
+): ActiveFilterTag[] {
   const tags: ActiveFilterTag[] = [];
 
   for (const agentName of filters.agents || []) {
@@ -176,8 +188,9 @@ export function getActiveFilterTags(filters: OlxLeadFilters): ActiveFilterTag[] 
   }
 
   if (filters.leadRole) {
+    const roleOptions = getLeadRoleFilterOptions(transactionSection);
     const roleLabel =
-      LEAD_ROLE_FILTER_OPTIONS.find((opt) => opt.value === filters.leadRole)?.label ||
+      roleOptions.find((opt) => opt.value === filters.leadRole)?.label ||
       filters.leadRole;
     tags.push({
       id: `leadRole:${filters.leadRole}`,

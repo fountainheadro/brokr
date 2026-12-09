@@ -43,7 +43,6 @@ const PgAgencyAdminSettings = lazyWithRetry(() => import("./pages/agency/pg_agen
 const PgAgencyAdminMembers = lazyWithRetry(() => import("./pages/agency/pg_agency-admin-members").then((m) => ({ default: m.PgAgencyAdminMembers })));
 const PgAgencyAdminMemberEdit = lazyWithRetry(() => import("./pages/agency/pg_agency-admin-member-edit").then((m) => ({ default: m.PgAgencyAdminMemberEdit })));
 const PgAgencyAdminSubscription = lazyWithRetry(() => import("./pages/agency/pg_agency-admin-subscription").then((m) => ({ default: m.PgAgencyAdminSubscription })));
-const PgAgencyAdminAiConfig = lazyWithRetry(() => import("./pages/agency/pg_agency-admin-ai-config").then((m) => ({ default: m.PgAgencyAdminAiConfig })));
 const PgAgencyAdminAutomation = lazyWithRetry(() => import("./pages/agency/pg_agency-admin-automation").then((m) => ({ default: m.PgAgencyAdminAutomation })));
 const PgAgencyAdminContracts = lazyWithRetry(() => import("./pages/agency/pg_agency-admin-contracts").then((m) => ({ default: m.PgAgencyAdminContracts })));
 const PublicContractSignPage = lazyWithRetry(() => import("./pages/PublicContractSignPage").then((m) => ({ default: m.PublicContractSignPage })));
@@ -235,7 +234,6 @@ const AppShellRouter: React.FC = () => {
                 <Route path="/agency/admin/members" element={<PgAgencyAdminMembers />} />
                 <Route path="/agency/admin/members/:memberId" element={<PgAgencyAdminMemberEdit />} />
                 <Route path="/agency/admin/subscription" element={<PgAgencyAdminSubscription />} />
-                <Route path="/agency/admin/ai-config" element={<PgAgencyAdminAiConfig />} />
                 <Route path="/agency/admin/automatizare" element={<PgAgencyAdminAutomation />} />
                 <Route path="/agency/admin/contracte-electronice" element={<PgAgencyAdminContracts />} />
               </Routes>

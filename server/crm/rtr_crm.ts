@@ -16,6 +16,7 @@ import { isFullAgencyAdminRole } from "../../src/core/tenancy/svc_rbac";
 import { PlatformAdminService } from "../../src/core/platform/svc_platform-admin";
 import { TenantMembershipService } from "../../src/core/tenancy/svc_tenant-membership";
 import { matchesLeadSearchQuery } from "../../src/core/crm/svc_lead-projection";
+import { matchesCollectionRecordSearch } from "../../src/utils/crmSearchMatcher";
 import {
   resolveRecordEntityKindLabel,
   resolveRecordNotificationCategory,
@@ -663,50 +664,6 @@ crmRouter.get("/:collection", async (req: Request, res: Response) => {
         ? req.query.search.trim()
         : undefined;
 
-    const matchesGenericRecordSearch = (rec: Record<string, any>, q: string): boolean => {
-      if (col === "leads") {
-        return matchesLeadSearchQuery(rec, q);
-      }
-      const norm = (v: unknown) =>
-        String(v ?? "")
-          .toLowerCase()
-          .normalize("NFD")
-          .replace(/[\u0300-\u036f]/g, "");
-      const tokens = norm(q).split(/\s+/).filter(Boolean);
-      if (tokens.length === 0) return true;
-      const haystack = norm(
-        [
-          rec.id,
-          rec.firstName,
-          rec.lastName,
-          rec.name,
-          rec.fullName,
-          rec.phone,
-          rec.email,
-          rec.type,
-          rec.role,
-          rec.zone,
-          rec.status,
-          rec.title,
-          rec.propertyId,
-          rec.contactId,
-          rec.staffId,
-          rec.personalId,
-          rec.documentId,
-          rec.clientId,
-          rec.clientName,
-          rec.staffName,
-          rec.activityId,
-          rec.tourId,
-          rec.date,
-          rec.notes,
-        ]
-          .filter(Boolean)
-          .join(" ")
-      );
-      return tokens.every((t) => haystack.includes(t));
-    };
-
     const items = await CrmTenantStoreService.list(ctx.tenantId, col, {
       propertyId,
       userId: scopeUser,
@@ -714,11 +671,13 @@ crmRouter.get("/:collection", async (req: Request, res: Response) => {
       entityKind,
       transactionType,
       excludeDeleted,
-      limit: rawSearch ? 250 : limit,
+      limit: rawSearch ? 500 : limit,
     });
     const finalItems = rawSearch
       ? items
-          .filter((item) => matchesGenericRecordSearch(item as Record<string, any>, rawSearch))
+          .filter((item) =>
+            matchesCollectionRecordSearch(col, item as Record<string, any>, rawSearch)
+          )
           .slice(0, limit ?? 15)
       : items;
     res.json(createSuccessResponse(finalItems));

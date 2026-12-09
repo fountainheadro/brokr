@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef, Suspense } from "react";
 import { lazyWithRetry } from "../utils/lazyWithRetry";
 import {
+  Building2,
   Calendar as CalendarIcon,
   ChevronLeft,
   ChevronRight,
@@ -717,13 +718,15 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                             </span>
                             <div className="flex items-center gap-1">
                               {viewing.activityId && (
-                                <span className="text-[9px] font-sans tabular-nums font-normal px-1 rounded bg-[#BE9662]/10 text-[#051D35] border border-[#BE9662]/25">
-                                  #{viewing.activityId}
+                                <span className="inline-flex items-center gap-1 text-[9px] font-sans tabular-nums font-normal px-1 rounded bg-[#BE9662]/10 text-[#051D35] border border-[#BE9662]/25">
+                                  <CalendarIcon size={9} className="text-[#BE9662] shrink-0" />
+                                  <span>{viewing.activityId.replace(/^#+/, "")}</span>
                                 </span>
                               )}
                               {propertyId && (
-                                <span className="text-[9px] font-sans tabular-nums font-normal px-1 rounded bg-[#051D35]/5 text-[#051D35] border border-[#051D35]/15">
-                                  #{propertyId}
+                                <span className="inline-flex items-center gap-1 text-[9px] font-sans tabular-nums font-normal px-1 rounded bg-[#051D35]/5 text-[#051D35] border border-[#051D35]/15">
+                                  <Building2 size={9} className="text-gray-400 shrink-0" />
+                                  <span>{propertyId.replace(/^#+/, "")}</span>
                                 </span>
                               )}
                             </div>
@@ -907,13 +910,15 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                                       {viewing.hour}
                                     </span>
                                     {viewing.activityId && (
-                                      <span className="text-[10px] font-sans tabular-nums px-2 py-1 rounded bg-[#BE9662]/10 text-[#051D35] border border-[#BE9662]/25 font-normal leading-none">
-                                        #{viewing.activityId}
+                                      <span className="inline-flex items-center gap-1 text-[10px] font-sans tabular-nums px-2 py-1 rounded bg-[#BE9662]/10 text-[#051D35] border border-[#BE9662]/25 font-normal leading-none">
+                                        <CalendarIcon size={10} className="text-[#BE9662] shrink-0" />
+                                        <span>{viewing.activityId.replace(/^#+/, "")}</span>
                                       </span>
                                     )}
                                     {propertyId && (
-                                      <span className="text-[10px] font-sans tabular-nums px-2 py-1 rounded bg-[#051D35]/5 text-[#051D35] border border-[#051D35]/15 font-normal leading-none">
-                                        #{propertyId}
+                                      <span className="inline-flex items-center gap-1 text-[10px] font-sans tabular-nums px-2 py-1 rounded bg-[#051D35]/5 text-[#051D35] border border-[#051D35]/15 font-normal leading-none">
+                                        <Building2 size={10} className="text-gray-400 shrink-0" />
+                                        <span>{propertyId.replace(/^#+/, "")}</span>
                                       </span>
                                     )}
                                   </div>

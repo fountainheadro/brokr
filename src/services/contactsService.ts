@@ -1,7 +1,7 @@
 import { entityIdService } from './entityIdService';
 import { crmApiClient } from '../core/crm/svc_crm-client';
 
-export type ContactType = 'Owner' | 'Renter' | 'Buyer' | 'Agent';
+export type ContactType = 'Landlord' | 'Seller' | 'Owner' | 'Renter' | 'Buyer' | 'Agent';
 
 export type ContactPersonType = 'fizica' | 'juridica';
 
@@ -29,7 +29,14 @@ export function isOwnerContactType(contactType?: ContactType | string): boolean 
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '');
-  return normalized === 'owner' || normalized === 'proprietar';
+  return (
+    normalized === 'owner' ||
+    normalized === 'proprietar' ||
+    normalized === 'landlord' ||
+    normalized === 'locator' ||
+    normalized === 'seller' ||
+    normalized === 'vanzator'
+  );
 }
 
 export function getContactStatusOptions(

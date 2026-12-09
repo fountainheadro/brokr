@@ -27,6 +27,8 @@ export const OrgHeaderGlobalSearch: React.FC<OrgHeaderGlobalSearchProps> = React
     matchedCereri,
     matchedContacts,
     matchedPersonal,
+    matchedGeneratedContracts,
+    matchedContractTemplates,
     matchedDocuments,
     matchedActivities,
     totalResults,
@@ -39,6 +41,8 @@ export const OrgHeaderGlobalSearch: React.FC<OrgHeaderGlobalSearchProps> = React
     handleSelectProperty,
     handleSelectContact,
     handleSelectPersonal,
+    handleSelectGeneratedContract,
+    handleSelectContractTemplate,
     handleSelectDocument,
     handleSelectActivity,
     handleSelectRecentGlobalEntry,
@@ -93,6 +97,8 @@ export const OrgHeaderGlobalSearch: React.FC<OrgHeaderGlobalSearchProps> = React
           matchedCereri={matchedCereri}
           matchedContacts={matchedContacts}
           matchedPersonal={matchedPersonal}
+          matchedGeneratedContracts={matchedGeneratedContracts}
+          matchedContractTemplates={matchedContractTemplates}
           matchedDocuments={matchedDocuments}
           matchedActivities={matchedActivities}
           onClose={() => setIsSearchOpen(false)}
@@ -103,6 +109,8 @@ export const OrgHeaderGlobalSearch: React.FC<OrgHeaderGlobalSearchProps> = React
           onSelectProperty={handleSelectProperty}
           onSelectContact={handleSelectContact}
           onSelectPersonal={handleSelectPersonal}
+          onSelectGeneratedContract={handleSelectGeneratedContract}
+          onSelectContractTemplate={handleSelectContractTemplate}
           onSelectDocument={handleSelectDocument}
           onSelectActivity={handleSelectActivity}
         />

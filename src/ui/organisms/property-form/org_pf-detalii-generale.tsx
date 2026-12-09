@@ -99,7 +99,12 @@ export const DetaliiGeneraleSection: React.FC<DetaliiGeneraleSectionProps> = Rea
             </FormGrid>
             <FormGrid cols={3}>
               <div>
-                <FormLabel>Proprietar</FormLabel>
+                <FormLabel>
+                  {String(safeData.tranzactie || "").toLowerCase().includes("vanz") ||
+                  String(safeData.tranzactie || "").toLowerCase().includes("vânz")
+                    ? "Proprietar"
+                    : "Locator"}
+                </FormLabel>
                 <FormInput
                   value={safeData.proprietar}
                   placeholder=""

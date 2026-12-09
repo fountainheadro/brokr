@@ -32,9 +32,6 @@ import { BillingManager } from "../../src/core/subscription/svc_billing-manager"
 import { SubscriptionService } from "../../src/core/subscription/svc_subscription";
 import { SubscriptionRepository } from "../../src/core/subscription/repo_subscription";
 import { TenantScopedRepository } from "../../src/core/database/repo_tenant-scoped";
-import { AiConversationRepository } from "../../src/core/ai/repo_ai-conversation";
-import { AiBackgroundJobService } from "../../src/core/ai/svc_ai-background-jobs";
-import { TenantContext } from "../../src/core/tenancy/typ_tenant-context";
 
 let passed = 0;
 let failed = 0;
@@ -354,67 +351,7 @@ async function runPhase8AuditTests() {
       recordFail("TEST 8", `prodMockBlocked=${prodMockBlocked}, status=${subAfterOutOfOrder?.status}`);
     }
 
-    // 9. Cross-tenant AI conversation & background job IDOR checks
-    AiConversationRepository.resetDefaults();
     TenantScopedRepository.clearInMemoryStore();
-
-    const ctxAlpha: TenantContext = {
-      tenantId: "ten_agency_a",
-      tenantStatus: "active",
-      tenantName: "Agency Alpha",
-      tenantDomain: "agency-a",
-      userId: "usr_alpha_owner",
-      userEmail: "owner@agency-alpha.ro",
-      membershipId: "mem_usr_alpha_owner",
-      membershipStatus: "active",
-      role: "administrator",
-      permissions: ["*"],
-    };
-    const ctxBeta: TenantContext = {
-      tenantId: "ten_agency_b",
-      tenantStatus: "active",
-      tenantName: "Agency Beta",
-      tenantDomain: "agency-b",
-      userId: "usr_beta_owner",
-      userEmail: "owner@agency-beta.ro",
-      membershipId: "mem_usr_beta_owner",
-      membershipStatus: "active",
-      role: "administrator",
-      permissions: ["*"],
-    };
-
-    const convA = AiConversationRepository.save({
-      id: "conv_phase8_alpha",
-      tenantId: ctxAlpha.tenantId,
-      userId: ctxAlpha.userId,
-      title: "Conversatie Confidentiala Alpha",
-      status: "active",
-      messages: [],
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    });
-    const convsForBeta = AiConversationRepository.listByTenantAndUser(ctxBeta.tenantId);
-    const convBSeesA = convsForBeta.some((c) => c.id === convA.id);
-
-    const jobA = AiBackgroundJobService.createJob(
-      ctxAlpha.tenantId,
-      ctxAlpha.userId,
-      "bulk_property_extraction",
-      1,
-      { url: "https://example.com" }
-    );
-    let jobBlockedCrossTenant = false;
-    try {
-      AiBackgroundJobService.getJob(ctxBeta.tenantId, jobA.id);
-    } catch (err: any) {
-      jobBlockedCrossTenant = err?.statusCode === 403;
-    }
-
-    if (!convBSeesA && jobBlockedCrossTenant) {
-      recordPass("TEST 9: Izolare strictă AI Conversații & Background Jobs (zero IDOR cross-tenant)");
-    } else {
-      recordFail("TEST 9", `convBSeesA=${convBSeesA}, jobBlockedCrossTenant=${jobBlockedCrossTenant}`);
-    }
   } finally {
     process.env.NODE_ENV = originalNodeEnv;
     if (originalPreviewProdFlag !== undefined) process.env.ALLOW_PREVIEW_MODE_IN_PRODUCTION = originalPreviewProdFlag;

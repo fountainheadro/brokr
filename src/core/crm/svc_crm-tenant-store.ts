@@ -392,6 +392,10 @@ function syncLeadDerivedFields(
         return v !== undefined && v !== null ? String(v) : null;
       })()
     : null;
+  const patchedTopDesc =
+    p.description !== undefined && p.description !== null
+      ? String(p.description)
+      : null;
   const syncedDesc =
     patchedCrmDotDesc !== null
       ? patchedCrmDotDesc
@@ -401,7 +405,9 @@ function syncLeadDerivedFields(
           ? patchedOrigDotDesc
           : patchedMarkdownDotDesc !== null
             ? patchedMarkdownDotDesc
-            : patchedNestedDesc;
+            : patchedNestedDesc !== null
+              ? patchedNestedDesc
+              : patchedTopDesc;
 
   const explicitManualDescFalse =
     p["extractedData.descriptionManuallyEdited"] === false ||
@@ -414,9 +420,11 @@ function syncLeadDerivedFields(
       (patchedCrmDotDesc !== null ||
         patchedIntroSummaryDot !== null ||
         patchedOrigDotDesc !== null ||
-        patchedMarkdownDotDesc !== null));
+        patchedMarkdownDotDesc !== null ||
+        patchedTopDesc !== null));
 
   if (syncedDesc !== null) {
+    target.description = syncedDesc;
     const ext = ensureExtracted();
     ext.originalDescription = syncedDesc;
     if (patchedManualDescFlag) {
@@ -1190,11 +1198,45 @@ export class CrmTenantStoreService {
         }
       }
 
-      const maxPages = Math.max(1, Math.ceil(effectiveLimit / 300));
       const isUserScopedToken = PersistentStoreService.isUsingUserScopedToken();
+      const shouldQueryNewestFirst =
+        Boolean(filters?.limit) &&
+        effectiveLimit < 300 &&
+        (collectionName === "generated_contracts" ||
+          collectionName === "contract_templates" ||
+          collectionName === "contacts" ||
+          collectionName === "leads" ||
+          collectionName === "documents");
+      if (shouldQueryNewestFirst) {
+        try {
+          const ordered = await PersistentStoreService.remoteRunQueryAtPath<Record<string, any>>(
+            `tenants/${safeTenant}`,
+            {
+              from: [{ collectionId: collectionName }],
+              orderBy: [
+                { field: { fieldPath: "updatedAt" }, direction: "DESCENDING" },
+                { field: { fieldPath: "__name__" }, direction: "DESCENDING" },
+              ],
+              limit: effectiveLimit,
+            },
+            isUserScopedToken ? { silentOnStatuses: [403] } : undefined
+          );
+          return ordered
+            .map((m) => m.data)
+            .filter((doc) => {
+              const docTenant = doc.tenantId ?? doc.tenant_id;
+              return !docTenant || docTenant === safeTenant;
+            });
+        } catch {
+          // Graceful fallback to broader bounded list below if :runQuery is unavailable
+        }
+      }
+
+      const fallbackLimit = shouldQueryNewestFirst ? Math.max(effectiveLimit, 300) : effectiveLimit;
+      const maxPages = Math.max(1, Math.ceil(fallbackLimit / 300));
       const docs = await PersistentStoreService.remoteListAtPath<Record<string, any>>(
         this.firestoreCollectionPath(safeTenant, collectionName),
-        Math.min(300, effectiveLimit),
+        Math.min(300, fallbackLimit),
         maxPages,
         isUserScopedToken ? { silentOnStatuses: [403] } : undefined
       );

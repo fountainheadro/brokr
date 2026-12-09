@@ -14,6 +14,7 @@ import { ProtectedPublicImage } from "./ProtectedPublicImage";
 import { TagMultiSelect } from "./TagMultiSelect";
 import { AutoResizeTextarea } from "./AutoResizeTextarea";
 import { getThumbnailImageUrl } from "../utils/imageUtils";
+import { formatCardPriceWithEuro } from "../utils/leadPresentationUtils";
 import type { SimilarPublicPropertySummary } from "../services/leadsService";
 
 export const INTERMEDIERE_TIP_OPTIONS = [
@@ -330,12 +331,22 @@ export const ChiriasDoritFormFields: React.FC<{
   values: ChiriasDoritValues;
   onChange: <K extends keyof ChiriasDoritValues>(key: K, value: ChiriasDoritValues[K]) => void;
   disabled?: boolean;
-}> = ({ values, onChange, disabled = false }) => {
+  profilLabel?: string;
+  hideCategoriiEvitat?: boolean;
+}> = ({
+  values,
+  onChange,
+  disabled = false,
+  profilLabel = "Categorii dorite",
+  hideCategoriiEvitat = false,
+}) => {
   const handleCategoriiDoriteChange = (next: string[]) => {
     onChange("chiriasDoritProfil", next);
-    const cleanedEvitat = values.chiriasDoritCategoriiEvitat.filter((x) => !next.includes(x));
-    if (cleanedEvitat.length !== values.chiriasDoritCategoriiEvitat.length) {
-      onChange("chiriasDoritCategoriiEvitat", cleanedEvitat);
+    if (!hideCategoriiEvitat) {
+      const cleanedEvitat = values.chiriasDoritCategoriiEvitat.filter((x) => !next.includes(x));
+      if (cleanedEvitat.length !== values.chiriasDoritCategoriiEvitat.length) {
+        onChange("chiriasDoritCategoriiEvitat", cleanedEvitat);
+      }
     }
   };
 
@@ -351,7 +362,7 @@ export const ChiriasDoritFormFields: React.FC<{
     <div className="space-y-3">
       <div className="grid grid-cols-1 gap-3">
         <TagMultiSelect
-          label="Categorii dorite"
+          label={profilLabel}
           options={[...CHIRIAS_DORIT_PROFIL_OPTIONS]}
           selected={values.chiriasDoritProfil}
           onChange={handleCategoriiDoriteChange}
@@ -360,16 +371,18 @@ export const ChiriasDoritFormFields: React.FC<{
           size="sm"
           labelClassName={FORM_LABEL_CLASS}
         />
-        <TagMultiSelect
-          label="Categorii de evitat"
-          options={[...CHIRIAS_DORIT_PROFIL_OPTIONS]}
-          selected={values.chiriasDoritCategoriiEvitat}
-          onChange={handleCategoriiEvitatChange}
-          placeholder="Caută categorii..."
-          disabled={disabled}
-          size="sm"
-          labelClassName={FORM_LABEL_CLASS}
-        />
+        {!hideCategoriiEvitat && (
+          <TagMultiSelect
+            label="Categorii de evitat"
+            options={[...CHIRIAS_DORIT_PROFIL_OPTIONS]}
+            selected={values.chiriasDoritCategoriiEvitat}
+            onChange={handleCategoriiEvitatChange}
+            placeholder="Caută categorii..."
+            disabled={disabled}
+            size="sm"
+            labelClassName={FORM_LABEL_CLASS}
+          />
+        )}
       </div>
       <div className="grid grid-cols-1 gap-3">
         <div>
@@ -417,7 +430,7 @@ export const ChiriasDoritFormFields: React.FC<{
           sizeVariant="sm"
           value={values.chiriasDoritObservatii}
           onChange={(e) => onChange("chiriasDoritObservatii", e.target.value)}
-          placeholder="Preferințe proprietar privind chiriașul..."
+          placeholder="Preferințe locator privind chiriașul..."
           disabled={disabled}
         />
       </div>
@@ -431,13 +444,24 @@ export const ChiriasDoritDetailFields: React.FC<{
   isEditing: boolean;
   disabled?: boolean;
   variant?: "owner" | "client";
+  profilLabel?: string;
+  hideCategoriiEvitat?: boolean;
   onChange: <K extends keyof ChiriasDoritValues>(key: K, value: ChiriasDoritValues[K]) => void;
-}> = ({ values, draft, isEditing, disabled = false, variant = "owner", onChange }) => {
+}> = ({
+  values,
+  draft,
+  isEditing,
+  disabled = false,
+  variant = "owner",
+  profilLabel = "Categorii dorite",
+  hideCategoriiEvitat = false,
+  onChange,
+}) => {
   const isClientVariant = variant === "client";
 
   const handleCategoriiDoriteChange = (next: string[]) => {
     onChange("chiriasDoritProfil", next);
-    if (!isClientVariant) {
+    if (!isClientVariant && !hideCategoriiEvitat) {
       const cleanedEvitat = draft.chiriasDoritCategoriiEvitat.filter((x) => !next.includes(x));
       if (cleanedEvitat.length !== draft.chiriasDoritCategoriiEvitat.length) {
         onChange("chiriasDoritCategoriiEvitat", cleanedEvitat);
@@ -474,12 +498,27 @@ export const ChiriasDoritDetailFields: React.FC<{
             <ReadOnlyChipsRow label="Categorie chiriaș" items={values.chiriasDoritProfil} />
           )}
         </div>
+      ) : hideCategoriiEvitat ? (
+        <div>
+          {isEditing ? (
+            <TagMultiSelect
+              label={profilLabel}
+              options={[...CHIRIAS_DORIT_PROFIL_OPTIONS]}
+              selected={draft.chiriasDoritProfil}
+              onChange={handleCategoriiDoriteChange}
+              placeholder="Caută categorii..."
+              disabled={disabled}
+            />
+          ) : (
+            <ReadOnlyChipsRow label={profilLabel} items={values.chiriasDoritProfil} />
+          )}
+        </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {isEditing ? (
             <>
               <TagMultiSelect
-                label="Categorii dorite"
+                label={profilLabel}
                 options={[...CHIRIAS_DORIT_PROFIL_OPTIONS]}
                 selected={draft.chiriasDoritProfil}
                 onChange={handleCategoriiDoriteChange}
@@ -497,7 +536,7 @@ export const ChiriasDoritDetailFields: React.FC<{
             </>
           ) : (
             <>
-              <ReadOnlyChipsRow label="Categorii dorite" items={values.chiriasDoritProfil} />
+              <ReadOnlyChipsRow label={profilLabel} items={values.chiriasDoritProfil} />
               <ReadOnlyChipsRow
                 label="Categorii de evitat"
                 items={values.chiriasDoritCategoriiEvitat}
@@ -539,7 +578,7 @@ export const ChiriasDoritDetailFields: React.FC<{
             placeholder={
               isClientVariant
                 ? "Detalii despre chiriaș (ocupație, număr persoane, alte informații)..."
-                : "Preferințe proprietar privind chiriașul..."
+                : "Preferințe locator privind chiriașul..."
             }
           />
         ) : (
@@ -971,8 +1010,9 @@ export const SimilarPropertiesSection: React.FC<{
                   )}
 
                   {item.propertyId && (
-                    <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-[#051D35]/85 text-white text-[10px] font-semibold tabular-nums">
-                      #{item.propertyId}
+                    <span className="absolute top-2 left-2 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#051D35]/85 text-white text-[10px] font-semibold tabular-nums">
+                      <Building2 size={10} className="text-[#BE9662] shrink-0" />
+                      <span>{item.propertyId.replace(/^#+/, "")}</span>
                     </span>
                   )}
                 </div>
@@ -995,7 +1035,7 @@ export const SimilarPropertiesSection: React.FC<{
 
                   <div className="pt-2 border-t border-gray-100 flex items-center justify-between gap-2">
                     <span className="text-[13px] font-semibold text-[#051D35] tabular-nums truncate">
-                      {item.price || "La cerere"}
+                      {formatCardPriceWithEuro(item.price, "La cerere")}
                     </span>
                     <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#BE9662] shrink-0">
                       <span>Vezi</span>

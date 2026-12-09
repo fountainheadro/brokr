@@ -62,8 +62,8 @@ export const DetailManualOwnersEditor: React.FC<DetailManualOwnersEditorProps> =
 
     const manualOwners =
       manualContacts && manualContacts.length > 0 ? manualContacts : [manualContact];
-    const ownerSingular = isVanzari ? "Vânzător" : "Proprietar";
-    const ownerSingularLower = isVanzari ? "vânzător" : "proprietar";
+    const ownerSingular = "Contact";
+    const ownerSingularLower = "contact";
 
     if (manualContact.personType !== "fizica") {
       return (

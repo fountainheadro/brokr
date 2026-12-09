@@ -249,17 +249,8 @@ export function getCriteriaSectionTitles(params: {
   imprejurimiTitle: string;
   transportTitle: string;
 } {
-  const { mode, role, buildingType, detailVariant } = params;
-  const isOwner =
-    detailVariant === "ownerLead" ||
-    detailVariant === "propertyInternal" ||
-    (!detailVariant && mode === "property");
-
-  const persoanaTitle = isOwner
-    ? "Proprietar"
-    : role === "Chirias"
-      ? "Chiriaș"
-      : "Cumpărător";
+  const { mode, buildingType } = params;
+  const persoanaTitle = "Contact";
 
   const imobilTitle =
     buildingType === "Casa/Vila"

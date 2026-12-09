@@ -15,6 +15,88 @@ export interface GeminiTelemetryOptions {
   onUsage?: (usage: GeminiUsageSnapshot) => void;
 }
 
+const GEMINI_BASIC_TIMEOUT_MS = 45_000;
+const GEMINI_FULL_EXTRACT_TIMEOUT_MS = 90_000;
+
+/**
+ * Guards an upstream Gemini SDK promise with a bounded timeout so hung requests
+ * release worker slots and refund reserved tenant AI quota cleanly.
+ */
+async function withGeminiTimeout<T>(promise: Promise<T>, timeoutMs: number, label: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          reject(new Error(`Gemini request timed out after ${Math.round(timeoutMs / 1000)}s (${label})`));
+        }, timeoutMs);
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+function parsePositiveArea(raw: unknown): number | null {
+  if (raw === null || raw === undefined) return null;
+  const normalized = String(raw).replace(",", ".").match(/\d+(?:\.\d+)?/);
+  if (!normalized) return null;
+  const num = Number(normalized[0]);
+  return Number.isFinite(num) && num > 0 ? num : null;
+}
+
+function formatComputedArea(value: number): string {
+  const rounded = Math.round(value * 100) / 100;
+  return Number.isInteger(rounded) ? String(rounded) : String(rounded);
+}
+
+/**
+ * Deterministically derives built area (`construita`) and total usable area (`utilaTotala`)
+ * per project domain rules:
+ * - Apartament / Casa/Vila: construita = utila * 1.2
+ * - All other categories: construita = utila * 1.1
+ * - utilaTotala = utila + balcoane + terase (when balcony/terrace areas are present)
+ */
+export function computeDerivedPropertyAreas(params: {
+  categoria?: unknown;
+  utila?: unknown;
+  construita?: unknown;
+  utilaTotala?: unknown;
+  balcoane?: unknown;
+  terase?: unknown;
+}): { construita?: string; utilaTotala?: string } {
+  const utilaNum = parsePositiveArea(params.utila);
+  if (utilaNum === null) return {};
+
+  const result: { construita?: string; utilaTotala?: string } = {};
+  const existingConstruita = parsePositiveArea(params.construita);
+  if (existingConstruita === null) {
+    const catNorm = String(params.categoria || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase();
+    const isResidentialMultiplier =
+      catNorm.includes("apartament") ||
+      catNorm.includes("garsonier") ||
+      catNorm.includes("casa") ||
+      catNorm.includes("vila");
+    const multiplier = isResidentialMultiplier ? 1.2 : 1.1;
+    result.construita = formatComputedArea(utilaNum * multiplier);
+  }
+
+  const existingUtilaTotala = parsePositiveArea(params.utilaTotala);
+  if (existingUtilaTotala === null) {
+    const balcoaneArea = parsePositiveArea(params.balcoane) || 0;
+    const teraseArea = parsePositiveArea(params.terase) || 0;
+    if (balcoaneArea > 0 || teraseArea > 0) {
+      result.utilaTotala = formatComputedArea(utilaNum + balcoaneArea + teraseArea);
+    }
+  }
+
+  return result;
+}
+
 // Ensure Gemini is initialized with server-side environment variable
 const ai = new GoogleGenAI({ 
   apiKey: process.env.GEMINI_API_KEY || "",
@@ -113,6 +195,8 @@ export async function serverExtractBasicData(
     throw new Error("GEMINI_API_KEY environment variable is missing on server");
   }
 
+  const safeContent = String(content || "");
+  const safeTitle = String(title || "");
   const prompt = `
   ESTI UN EXPERT IMOBILIAR.
   
@@ -129,9 +213,9 @@ export async function serverExtractBasicData(
   - Categoria proprietății: Alege exact una din opțiunile: "Apartament", "Casa/Vila", "Teren", "Spatiu Birou", "Spatiu Comercial", "Spatiu Industrial", "Hotel/Pensiune", "Proprietati Speciale".
   
   CONȚINUT PAGINĂ:
-  Titlu Original: "${title}"
+  Titlu Original: "${safeTitle}"
   Conținut:
-  ${content.substring(0, 3500)}
+  ${safeContent.substring(0, 3500)}
   
   --- REGULI STRICTE ---
   - REGULĂ DETECȚIE TRANZACȚIE (VÂNZARE vs ÎNCHIRIERE):
@@ -147,26 +231,30 @@ export async function serverExtractBasicData(
   Returnează obiectul JSON conform schemei de mai jos.
   `;
 
-  const response = await ai.models.generateContent({
-    model: "gemini-3.1-flash-lite",
-    contents: [{ text: prompt }],
-    config: {
-      responseMimeType: "application/json",
-      responseSchema: {
-        type: Type.OBJECT,
-        properties: {
-          title: { type: Type.STRING },
-          zone: { type: Type.STRING },
-          price: { type: Type.STRING },
-          ownerName: { type: Type.STRING },
-          ownerPhone: { type: Type.STRING },
-          transactionType: { type: Type.STRING, enum: ["Vanzare", "Inchiriere"] },
-          categoria: { type: Type.STRING, enum: ["Apartament", "Casa/Vila", "Teren", "Spatiu Birou", "Spatiu Comercial", "Spatiu Industrial", "Hotel/Pensiune", "Proprietati Speciale"] }
-        },
-        required: ["title", "zone", "price", "ownerName", "ownerPhone", "transactionType", "categoria"]
+  const response = await withGeminiTimeout(
+    ai.models.generateContent({
+      model: "gemini-3.1-flash-lite",
+      contents: [{ text: prompt }],
+      config: {
+        responseMimeType: "application/json",
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            title: { type: Type.STRING },
+            zone: { type: Type.STRING },
+            price: { type: Type.STRING },
+            ownerName: { type: Type.STRING },
+            ownerPhone: { type: Type.STRING },
+            transactionType: { type: Type.STRING, enum: ["Vanzare", "Inchiriere"] },
+            categoria: { type: Type.STRING, enum: ["Apartament", "Casa/Vila", "Teren", "Spatiu Birou", "Spatiu Comercial", "Spatiu Industrial", "Hotel/Pensiune", "Proprietati Speciale"] }
+          },
+          required: ["title", "zone", "price", "ownerName", "ownerPhone", "transactionType", "categoria"]
+        }
       }
-    }
-  });
+    }),
+    GEMINI_BASIC_TIMEOUT_MS,
+    "extract-basic"
+  );
 
   const text = response.text;
   DailyQuotaTracker.recordGeminiResponse({
@@ -191,7 +279,12 @@ export async function serverExtractBasicData(
       });
   telemetryOptions?.onUsage?.(basicUsage);
   if (!text) throw new Error("No response from Gemini");
-  const parsed = JSON.parse(text);
+  let parsed: any;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    throw new Error("Failed to parse basic structured data returned by Gemini");
+  }
 
   // Post-processing price validation for transactionType
   const priceDigits = parseInt(String(parsed.price || "").replace(/[^0-9]/g, ""), 10) || 0;
@@ -564,14 +657,15 @@ Condiții suplimentare:
   - PENTRU ALTE CATEGORII (Terenuri, Spatii depozitare secundare, etc), urmează STRUCTURA DE DESCRIERE cu (Descriere, Detalii Principale, Compartimentare, Locație, Detalii Importante, Contact).
 
   DATE DE ANALIZAT:
-  Titlu Original: "${title}"
+  Titlu Original: "${String(title || "")}"
   Conținut:
-  ${content.substring(0, 15000)}
+  ${String(content || "").substring(0, 15000)}
   
   Returnează obiectul JSON conform schemei solicitate. COMPLETAREA TUTUROR CÂMPURILOR ESTE OBLIGATORIE DACĂ INFORMAȚIA EXISTĂ VIZUAL SAU ÎN TEXT.
   `;
 
-  const response = await ai.models.generateContent({
+  const response = await withGeminiTimeout(
+    ai.models.generateContent({
     model: "gemini-4-hydrogen",
     contents: {
       parts: [
@@ -827,7 +921,10 @@ Condiții suplimentare:
             required: ["crmData", "markdownMarketing", "summary"]
         }
     }
-  });
+  }),
+    GEMINI_FULL_EXTRACT_TIMEOUT_MS,
+    "extract-full-data"
+  );
 
   const text = response.text;
   DailyQuotaTracker.recordGeminiResponse({
@@ -875,6 +972,23 @@ Condiții suplimentare:
 
       if (!parsed.crmData.caracteristici) {
         parsed.crmData.caracteristici = {};
+      }
+      if (!parsed.crmData.caracteristici.suprafete) {
+        parsed.crmData.caracteristici.suprafete = {};
+      }
+      const derivedAreas = computeDerivedPropertyAreas({
+        categoria: parsed.crmData.detaliiGenerale?.categoria,
+        utila: parsed.crmData.caracteristici.suprafete.utila,
+        construita: parsed.crmData.caracteristici.suprafete.construita,
+        utilaTotala: parsed.crmData.caracteristici.suprafete.utilaTotala,
+        balcoane: parsed.crmData.caracteristici.suprafete.balcoane,
+        terase: parsed.crmData.caracteristici.suprafete.terase,
+      });
+      if (derivedAreas.construita) {
+        parsed.crmData.caracteristici.suprafete.construita = derivedAreas.construita;
+      }
+      if (derivedAreas.utilaTotala) {
+        parsed.crmData.caracteristici.suprafete.utilaTotala = derivedAreas.utilaTotala;
       }
       if (!parsed.crmData.caracteristici.alteDetalii) {
         parsed.crmData.caracteristici.alteDetalii = {};

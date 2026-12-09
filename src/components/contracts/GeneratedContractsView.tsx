@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   FileCheck2,
+  FileSignature,
   Copy,
   Check,
   MessageCircle,
@@ -365,7 +366,8 @@ export const GeneratedContractsTable: React.FC<GeneratedContractsTableProps> = (
                 {/* ID */}
                 <td className="py-3 px-4 font-normal text-gray-900 tabular-nums whitespace-nowrap w-[1%]">
                   <span className="table-id-badge">
-                    #{contract.contractCode}
+                    <FileSignature size={11} className="text-gray-400 shrink-0" />
+                    <span>{contract.contractCode.replace(/^#+/, "")}</span>
                   </span>
                 </td>
 
@@ -377,10 +379,8 @@ export const GeneratedContractsTable: React.FC<GeneratedContractsTableProps> = (
                 </td>
 
                 {/* Tip Document */}
-                <td className="py-3 px-4 whitespace-nowrap w-[1%]">
-                  <span className="inline-flex items-center px-2 py-1 rounded text-[11px] font-normal border bg-[#BE9662]/10 text-[#051D35] border-[#BE9662]/30">
-                    {contract.documentType}
-                  </span>
+                <td className="py-3 px-4 font-normal text-gray-700 whitespace-nowrap w-[1%]">
+                  {contract.documentType}
                 </td>
 
                 {/* Contact (read-only tags) */}
