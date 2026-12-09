@@ -336,7 +336,9 @@ export const Home: React.FC = () => {
     isNotificationsOpen ||
     isExtractionRulesOpen;
 
-  const hasActiveDetailView = Boolean(nav.selectedLead || nav.selectedContact);
+  const hasActiveDetailView = Boolean(
+    nav.selectedLead || nav.selectedContact || nav.selectedStaff
+  );
 
   return (
     <div className="h-full w-full flex flex-row overflow-hidden bg-gray-50">
@@ -457,6 +459,7 @@ export const Home: React.FC = () => {
                 onOpenAddModal={handleOpenAddModal}
                 onLeadClick={nav.handleLeadClick}
                 onContactClick={nav.handleContactClick}
+                onAgentClick={nav.handleStaffClick}
                 onQuickViewClick={handleQuickViewClick}
               />
             )}
@@ -465,6 +468,7 @@ export const Home: React.FC = () => {
           <OrgWorkspaceDetailLayer
             selectedLead={nav.selectedLead}
             selectedContact={nav.selectedContact}
+            selectedStaff={nav.selectedStaff}
             isEditingDetails={nav.isEditingDetails}
             setIsEditingDetails={nav.setIsEditingDetails}
             hasAnyModalOpen={hasAnyModalOpen}
@@ -474,6 +478,7 @@ export const Home: React.FC = () => {
             copiedShareId={mutations.copiedShareId}
             onCloseLeadDetails={nav.handleCloseDetails}
             onCloseContactDetails={nav.handleCloseContactDetails}
+            onCloseStaffDetails={nav.handleCloseStaffDetails}
             onCopyShareLink={mutations.handleCopyShareLink}
             onSaveDetails={mutations.handleSaveDetails}
             onUpdateField={mutations.handleUpdate}
@@ -483,6 +488,7 @@ export const Home: React.FC = () => {
             onSelectLead={nav.handleLeadClick}
             onSelectContact={nav.handleContactClick}
             onContactUpdated={nav.setSelectedContact}
+            onStaffUpdated={nav.setSelectedStaff}
             onOpenAddContactModal={handleOpenContactModal}
             onOpenAddActivityModal={handleOpenActivityModal}
           />

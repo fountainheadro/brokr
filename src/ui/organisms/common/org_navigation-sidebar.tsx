@@ -65,7 +65,7 @@ export const OrgNavigationSidebar: React.FC<OrgNavigationSidebarProps> = ({
   return (
     <aside
       className={`shrink-0 h-full bg-white border-r border-gray-200 flex flex-col select-none transition-[width] duration-200 ease-in-out relative z-30 ${
-        isCollapsed ? "w-12" : "w-[230px]"
+        isCollapsed ? "w-12 min-w-12 overflow-x-hidden" : "w-[230px]"
       } ${className}`}
     >
       {/* Top Header Box (Matches main CRM Sidebar & Top Header: exact h-12) */}
@@ -131,7 +131,11 @@ export const OrgNavigationSidebar: React.FC<OrgNavigationSidebarProps> = ({
       </div>
 
       {/* Navigation Groups */}
-      <div className="flex-1 overflow-y-auto custom-scrollbar p-0 divide-y divide-gray-100 font-sans">
+      <div
+        className={`flex-1 overflow-y-auto p-0 divide-y divide-gray-100 font-sans ${
+          isCollapsed ? "no-scrollbar" : "custom-scrollbar"
+        }`}
+      >
         {!isCollapsed ? (
           groups.map((group) => {
             const isGroupCollapsed = Boolean(collapsedGroups[group.id]);
@@ -169,7 +173,7 @@ export const OrgNavigationSidebar: React.FC<OrgNavigationSidebarProps> = ({
                         key={item.id}
                         type="button"
                         onClick={item.onClick}
-                        className={`w-full h-11 pl-5 pr-4 rounded-none flex items-center justify-between gap-2 transition-colors cursor-pointer select-none text-left font-sans focus:outline-none ${
+                        className={`w-full h-12 pl-5 pr-4 rounded-none flex items-center justify-between gap-2 transition-colors cursor-pointer select-none text-left font-sans focus:outline-none ${
                           item.active
                             ? "bg-gray-100 text-gray-900 font-semibold border-l-4 border-l-[#BE9662]"
                             : "text-gray-700 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent font-medium"
@@ -205,15 +209,15 @@ export const OrgNavigationSidebar: React.FC<OrgNavigationSidebarProps> = ({
             );
           })
         ) : (
-          /* Collapsed View: centered icon buttons matching Sidebar.tsx */
-          <div className="flex flex-col w-full divide-y divide-gray-100 font-sans">
+          /* Collapsed View: exact square icon buttons matching Sidebar.tsx */
+          <div className="flex flex-col w-full font-sans">
             {groups.flatMap((group) =>
               group.items.map((item) => (
                 <button
                   key={item.id}
                   type="button"
                   onClick={item.onClick}
-                  className={`w-full h-12 pr-1 flex items-center justify-center transition-colors cursor-pointer select-none focus:outline-none ${
+                  className={`w-full h-12 border-b border-gray-100 pr-[4px] flex items-center justify-center transition-colors cursor-pointer select-none focus:outline-none ${
                     item.active
                       ? "bg-gray-100 text-[#051D35] border-l-4 border-l-[#BE9662]"
                       : "text-gray-500 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent"
@@ -229,7 +233,11 @@ export const OrgNavigationSidebar: React.FC<OrgNavigationSidebarProps> = ({
       </div>
 
       {/* Bottom Footer: Automated Version & Update Info matching Sidebar.tsx */}
-      <div className="shrink-0 border-t border-gray-200 bg-gray-50/80 select-none">
+      <div
+        className={`shrink-0 border-t border-gray-200 bg-gray-50/80 select-none ${
+          footerContent ? "" : "h-12"
+        }`}
+      >
         {footerContent ? (
           <div className="p-2">{footerContent}</div>
         ) : (

@@ -8,6 +8,7 @@ import {
   normalizeContactStatusForType,
 } from "../services/contactsService";
 import { Lead } from "../services/leadsService";
+import type { StaffMember } from "../services/staffService";
 import { LeadCard } from "./LeadCard";
 import { InlineDetailField } from "./InlineDetailField";
 import { MolDetailHeaderBar } from "../ui/molecules/common/mol_detail-header-bar";
@@ -30,9 +31,12 @@ interface ContactDetailViewProps {
   contact: Contact;
   leads: Lead[];
   contacts: Contact[];
+  staffMembers?: StaffMember[];
   onBack: () => void;
   onContactUpdated: (updated: Contact) => void;
   onSelectLead: (lead: Lead) => void;
+  onContactClick?: (contact: Contact) => void;
+  onAgentClick?: (agent: StaffMember) => void;
 }
 
 const resolveDisplayPhone = (c: Contact): string =>
@@ -64,9 +68,12 @@ export const ContactDetailView: React.FC<ContactDetailViewProps> = ({
   contact,
   leads,
   contacts,
+  staffMembers = [],
   onBack,
   onContactUpdated,
   onSelectLead,
+  onContactClick,
+  onAgentClick,
 }) => {
   const isCompany = contact.personType === "juridica";
   const resolvedPhone = resolveDisplayPhone(contact);
@@ -450,7 +457,10 @@ export const ContactDetailView: React.FC<ContactDetailViewProps> = ({
                     c.propertyId === associatedLead.id ||
                     (associatedLead.propertyId && c.propertyId === associatedLead.propertyId)
                 )}
+                staffMembers={staffMembers}
                 onClick={() => onSelectLead(associatedLead)}
+                onContactClick={onContactClick}
+                onAgentClick={onAgentClick}
               />
             </div>
           )}

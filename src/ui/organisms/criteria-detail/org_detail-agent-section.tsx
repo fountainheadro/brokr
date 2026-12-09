@@ -35,6 +35,7 @@ export interface DetailAgentSectionProps {
     key: K,
     value: PropertyCriteriaFormState[K]
   ) => void;
+  onAgentClick?: (agent: StaffMember) => void;
 }
 
 export const DetailAgentSection: React.FC<DetailAgentSectionProps> = React.memo(
@@ -54,6 +55,7 @@ export const DetailAgentSection: React.FC<DetailAgentSectionProps> = React.memo(
     onCancelEdit,
     onSaveSection,
     setField,
+    onAgentClick,
   }) => (
     <section id="sec-agent" className={`${cardShellClass} h-full flex flex-col`}>
       <div className={cardHeaderClass}>
@@ -90,10 +92,21 @@ export const DetailAgentSection: React.FC<DetailAgentSectionProps> = React.memo(
           {renderAgentInfoRow(
             "ID",
             resolvedLeadAgent.idCode ? (
-              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30 text-[11px] font-semibold tabular-nums">
-                <UserCheck size={11} className="text-[#BE9662] shrink-0" />
-                <span>{resolvedLeadAgent.idCode.replace(/^#+/, "")}</span>
-              </span>
+              resolvedLeadAgent.member && onAgentClick ? (
+                <button
+                  type="button"
+                  onClick={() => onAgentClick(resolvedLeadAgent.member!)}
+                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30 text-[11px] font-semibold tabular-nums hover:bg-[#BE9662]/25 transition-colors cursor-pointer"
+                >
+                  <UserCheck size={11} className="text-[#BE9662] shrink-0" />
+                  <span>{resolvedLeadAgent.idCode.replace(/^#+/, "")}</span>
+                </button>
+              ) : (
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30 text-[11px] font-semibold tabular-nums">
+                  <UserCheck size={11} className="text-[#BE9662] shrink-0" />
+                  <span>{resolvedLeadAgent.idCode.replace(/^#+/, "")}</span>
+                </span>
+              )
             ) : (
               <span className="text-gray-400">-</span>
             )
@@ -101,7 +114,17 @@ export const DetailAgentSection: React.FC<DetailAgentSectionProps> = React.memo(
           {renderAgentInfoRow(
             "Nume și prenume",
             resolvedLeadAgent.fullName ? (
-              <span className="font-medium text-gray-800">{resolvedLeadAgent.fullName}</span>
+              resolvedLeadAgent.member && onAgentClick ? (
+                <button
+                  type="button"
+                  onClick={() => onAgentClick(resolvedLeadAgent.member!)}
+                  className="text-left text-gray-800 hover:text-[#051D35] hover:underline font-medium cursor-pointer"
+                >
+                  {resolvedLeadAgent.fullName}
+                </button>
+              ) : (
+                <span className="font-medium text-gray-800">{resolvedLeadAgent.fullName}</span>
+              )
             ) : (
               <span className="text-gray-400">-</span>
             )

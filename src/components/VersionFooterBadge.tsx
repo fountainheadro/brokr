@@ -69,13 +69,13 @@ export const VersionFooterBadge: React.FC<VersionFooterBadgeProps> = ({ isCollap
   }, [isOpen]);
 
   return (
-    <div ref={containerRef} className="relative select-none">
+    <div ref={containerRef} className="relative h-full select-none">
       {!isCollapsed ? (
         <button
           type="button"
           onClick={() => setIsOpen((prev) => !prev)}
           title={`Versiune ${versionInfo.versionCode} (${versionInfo.aiInputsCount} input-uri) — ${versionInfo.dateFormatted}. Click pentru istoric.`}
-          className="w-full h-[48px] px-5 flex items-center justify-between gap-2 font-sans hover:bg-gray-100/80 transition-colors cursor-pointer text-left focus:outline-none"
+          className="w-full h-full px-5 flex items-center justify-between gap-2 font-sans hover:bg-gray-100/80 transition-colors cursor-pointer text-left focus:outline-none"
         >
           <span className="text-[12px] font-sans font-semibold text-gray-800 tracking-tight shrink-0 tabular-nums">
             {versionInfo.versionCode} / {versionInfo.aiInputsCount}
@@ -88,13 +88,13 @@ export const VersionFooterBadge: React.FC<VersionFooterBadgeProps> = ({ isCollap
         <button
           type="button"
           onClick={() => setIsOpen((prev) => !prev)}
-          className="w-full h-[48px] px-0.5 flex flex-col items-center justify-center hover:bg-gray-100/80 transition-colors cursor-pointer font-sans text-center focus:outline-none"
+          className="w-full h-full px-0.5 flex flex-col items-center justify-center hover:bg-gray-100/80 transition-colors cursor-pointer font-sans text-center focus:outline-none"
           title={`${versionInfo.versionCode} / ${versionInfo.aiInputsCount} • ${versionInfo.dateFormatted} (Click pentru istoric)`}
         >
-          <span className="text-[10px] font-sans font-semibold text-gray-700 leading-tight tabular-nums">
+          <span className="text-[10px] font-sans font-semibold text-gray-700 leading-none tabular-nums">
             v{versionInfo.major}.{versionInfo.minor}
           </span>
-          <span className="text-[9px] font-sans text-gray-400 leading-tight mt-1 tabular-nums">
+          <span className="text-[9px] font-sans text-gray-400 leading-none mt-1 tabular-nums">
             /{versionInfo.aiInputsCount}
           </span>
         </button>

@@ -15,7 +15,7 @@ import {
   X,
 } from "lucide-react";
 import toast from "react-hot-toast";
-import { Lead, getRecordTransactionSection } from "../services/leadsService";
+import { Lead } from "../services/leadsService";
 import { Contact } from "../services/contactsService";
 import type { StaffMember } from "../services/staffService";
 import { LeadCard, WhatsAppBusinessIcon, type LeadCardContext } from "./LeadCard";
@@ -38,7 +38,6 @@ import {
   EMPTY_STAFF,
   extractLeadPresentation,
   formatCardPriceWithEuro,
-  getRoleTagClasses,
   parseNumericPrice,
   type InterestedPropertySummary,
 } from "../utils/leadPresentationUtils";
@@ -51,6 +50,7 @@ interface LeadListProps {
   cardContext?: LeadCardContext;
   onLeadClick: (lead: Lead) => void;
   onContactClick: (contact: Contact) => void;
+  onAgentClick?: (agent: StaffMember) => void;
   onQuickViewClick: (lead: Lead) => void;
   quickViewLabel?: string;
   compactTypography?: boolean;
@@ -95,6 +95,7 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
   cardContext = "property",
   onLeadClick,
   onContactClick,
+  onAgentClick,
   onQuickViewClick,
   quickViewLabel = "Detalii",
   compactTypography = false,
@@ -221,8 +222,12 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
       switch (key) {
         case "id":
           return compareTableValues(a.meta.internalId, b.meta.internalId, direction);
-        case "title":
-          return compareTableValues(a.lead.title, b.lead.title, direction);
+        case "title": {
+          const isLeadOrCerere = cardContext === "lead" || cardContext === "cerere";
+          const aTitle = isLeadOrCerere ? a.meta.typeAndRoomsTitle || a.lead.title : a.lead.title;
+          const bTitle = isLeadOrCerere ? b.meta.typeAndRoomsTitle || b.lead.title : b.lead.title;
+          return compareTableValues(aTitle, bTitle, direction);
+        }
         case "role":
           return compareTableValues(a.meta.roleLabel, b.meta.roleLabel, direction);
         case "price": {
@@ -251,7 +256,7 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
           return 0;
       }
     });
-  }, [viewMode, flatLeads, resolveMatchedContacts, staffMembers, sortState]);
+  }, [viewMode, flatLeads, resolveMatchedContacts, staffMembers, sortState, cardContext]);
 
   const handleSort = useCallback((key: LeadTableSortKey) => {
     setSortState((prev) => toggleTableSort(prev, key));
@@ -333,7 +338,6 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
                   onSort={handleSort}
                   compact
                 />
-                <AtmSortableTh label="Specificații" sortKey="specs" activeSort={sortState} onSort={handleSort} />
                 {isLeadOrCerereTable ? (
                   <>
                     <AtmSortableTh label="Contact" sortKey="contact" activeSort={sortState} onSort={handleSort} />
@@ -343,8 +347,10 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
                   </>
                 ) : (
                   <>
-                    <AtmSortableTh label="Zonă" sortKey="zone" activeSort={sortState} onSort={handleSort} />
+                    <AtmSortableTh label="Specificații" sortKey="specs" activeSort={sortState} onSort={handleSort} />
                     <AtmSortableTh label="Contact" sortKey="contact" activeSort={sortState} onSort={handleSort} />
+                    <AtmSortableTh label="Agent" sortKey="agent" activeSort={sortState} onSort={handleSort} />
+                    <AtmSortableTh label="Zonă" sortKey="zone" activeSort={sortState} onSort={handleSort} />
                   </>
                 )}
                 <th className="py-3 px-4 text-right whitespace-nowrap w-[1%]">Acțiuni</th>
@@ -352,17 +358,12 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
             </thead>
             <VirtualizedTbody
               items={sortedTableRows}
-              colSpan={isLeadOrCerereTable ? 10 : 8}
+              colSpan={9}
               scrollContainerRef={scrollContainerRef}
               estimateRowHeight={52}
               getItemKey={(row, idx) => row.lead.id || `lead-row-${idx}`}
               className="divide-y divide-gray-100"
               renderRow={({ lead, meta }, _idx, rowRef) => {
-                const roleBadgeClass = getRoleTagClasses(
-                  meta.role,
-                  getRecordTransactionSection(lead)
-                );
-
                 const contactItems: Array<{
                   key: string;
                   label: string;
@@ -421,10 +422,8 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
                                 onLeadClick(lead);
                               }
                             }}
-                            title={
-                              item.contactId ? `${item.label} (${item.contactId})` : item.label
-                            }
-                            className="inline-flex items-center gap-1.5 text-gray-700 hover:text-[#BE9662] hover:underline font-normal text-left cursor-pointer min-w-0"
+                            title={item.label}
+                            className="inline-flex items-center gap-1.5 text-gray-700 hover:text-[#BE9662] hover:underline font-normal text-left cursor-pointer min-w-0 w-fit"
                           >
                             {item.isOwner ? (
                               <User size={12} className="text-gray-400 shrink-0" />
@@ -432,11 +431,6 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
                               <Users size={12} className="text-gray-400 shrink-0" />
                             )}
                             <span className="truncate">{item.label}</span>
-                            {item.contactId && (
-                              <span className="text-gray-400 tabular-nums text-[11px] shrink-0">
-                                ({item.contactId})
-                              </span>
-                            )}
                             {idx === 1 && contactItems.length > 2 && (
                               <span className="text-gray-400 text-[10px] shrink-0">
                                 +{contactItems.length - 2}
@@ -445,6 +439,42 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
                           </button>
                         ))}
                       </div>
+                    ) : (
+                      <span className="text-gray-400 italic text-[11px]">-</span>
+                    )}
+                  </td>
+                );
+
+                const agentCell = (
+                  <td
+                    className="py-3 px-4 font-normal text-gray-700"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    {meta.agentDisplayName ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (meta.agentMember && onAgentClick) {
+                            onAgentClick(meta.agentMember);
+                          } else {
+                            onLeadClick(lead);
+                          }
+                        }}
+                        className="inline-flex items-center gap-1.5 max-w-[180px] text-gray-700 hover:text-[#BE9662] hover:underline font-normal text-left cursor-pointer min-w-0"
+                        title={
+                          meta.agentDisplayCode
+                            ? `${meta.agentDisplayName} (${meta.agentDisplayCode})`
+                            : meta.agentDisplayName
+                        }
+                      >
+                        <Briefcase size={12} className="text-gray-400 shrink-0" />
+                        <span className="truncate">{meta.agentDisplayName}</span>
+                        {meta.agentDisplayCode && (
+                          <span className="text-gray-400 tabular-nums text-[11px] shrink-0">
+                            ({meta.agentDisplayCode})
+                          </span>
+                        )}
+                      </button>
                     ) : (
                       <span className="text-gray-400 italic text-[11px]">-</span>
                     )}
@@ -500,34 +530,39 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
 
                     {/* Titlu + Avatar/Thumbnail (Properties only) */}
                     <td className="py-3 px-4 font-normal text-gray-900">
-                      <div className="flex items-center gap-2 max-w-[260px]" title={lead.title}>
-                        {cardContext === "property" && (
-                          <div className="w-6 h-6 rounded-full overflow-hidden bg-gray-100 text-gray-500 flex items-center justify-center shrink-0">
-                            {meta.firstImage ? (
-                              <img
-                                src={getThumbnailImageUrl(meta.firstImage, 96)}
-                                alt={lead.title}
-                                loading="lazy"
-                                decoding="async"
-                                className="w-full h-full object-cover"
-                                referrerPolicy="no-referrer"
-                              />
-                            ) : (
-                              <Building2 size={12} className="text-gray-400" />
+                      {(() => {
+                        const rowTitleDisplay = isLeadOrCerereTable
+                          ? meta.typeAndRoomsTitle || lead.title
+                          : lead.title;
+                        return (
+                          <div className="flex items-center gap-2 max-w-[260px]" title={rowTitleDisplay}>
+                            {cardContext === "property" && (
+                              <div className="w-6 h-6 rounded-full overflow-hidden bg-gray-100 text-gray-500 flex items-center justify-center shrink-0">
+                                {meta.firstImage ? (
+                                  <img
+                                    src={getThumbnailImageUrl(meta.firstImage, 96)}
+                                    alt={lead.title}
+                                    loading="lazy"
+                                    decoding="async"
+                                    className="w-full h-full object-cover"
+                                    referrerPolicy="no-referrer"
+                                  />
+                                ) : (
+                                  <Building2 size={12} className="text-gray-400" />
+                                )}
+                              </div>
                             )}
+                            <span className="table-cell-clamp font-normal text-gray-900">
+                              {rowTitleDisplay}
+                            </span>
                           </div>
-                        )}
-                        <span className="table-cell-clamp font-normal text-gray-900">
-                          {lead.title}
-                        </span>
-                      </div>
+                        );
+                      })()}
                     </td>
 
                     {/* Tip */}
                     <td className="py-3 px-4 whitespace-nowrap w-[1%]">
-                      <span
-                        className={`inline-flex items-center px-2 py-1 rounded text-[11px] font-normal border whitespace-nowrap ${roleBadgeClass}`}
-                      >
+                      <span className="table-id-badge">
                         {meta.roleLabel}
                       </span>
                     </td>
@@ -537,50 +572,15 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
                       {priceDisplay}
                     </td>
 
-                    {/* Specificații */}
-                    <td className="py-3 px-4 font-normal text-gray-700">
-                      {meta.specsLine ? (
-                        <div
-                          className="table-cell-clamp max-w-[220px] font-normal text-gray-700"
-                          title={meta.specsLine}
-                        >
-                          {meta.specsLine}
-                        </div>
-                      ) : (
-                        <span className="text-gray-400 italic text-[11px]">-</span>
-                      )}
-                    </td>
-
                     {isLeadOrCerereTable ? (
                       <>
                         {/* Contact */}
                         {contactCell}
 
-                        {/* Agent */}
-                        <td className="py-3 px-4 font-normal text-gray-700">
-                          {meta.agentDisplayName ? (
-                            <div
-                              className="inline-flex items-center gap-1.5 max-w-[180px] text-gray-700 font-normal"
-                              title={
-                                meta.agentDisplayCode
-                                  ? `${meta.agentDisplayName} (${meta.agentDisplayCode})`
-                                  : meta.agentDisplayName
-                              }
-                            >
-                              <Briefcase size={12} className="text-gray-400 shrink-0" />
-                              <span className="truncate">{meta.agentDisplayName}</span>
-                              {meta.agentDisplayCode && (
-                                <span className="text-gray-400 tabular-nums text-[11px] shrink-0">
-                                  ({meta.agentDisplayCode})
-                                </span>
-                              )}
-                            </div>
-                          ) : (
-                            <span className="text-gray-400 italic text-[11px]">-</span>
-                          )}
-                        </td>
+                        {/* Agent (same hover state as Contact) */}
+                        {agentCell}
 
-                        {/* Zone */}
+                        {/* Zone (after Agent) */}
                         {zoneCell}
 
                         {/* Interesat de */}
@@ -622,11 +622,28 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
                       </>
                     ) : (
                       <>
-                        {/* Zonă */}
-                        {zoneCell}
+                        {/* Specificații (Properties only) */}
+                        <td className="py-3 px-4 font-normal text-gray-700">
+                          {meta.specsLine ? (
+                            <div
+                              className="table-cell-clamp max-w-[220px] font-normal text-gray-700"
+                              title={meta.specsLine}
+                            >
+                              {meta.specsLine}
+                            </div>
+                          ) : (
+                            <span className="text-gray-400 italic text-[11px]">-</span>
+                          )}
+                        </td>
 
                         {/* Contact */}
                         {contactCell}
+
+                        {/* Agent (same hover state as Contact) */}
+                        {agentCell}
+
+                        {/* Zonă (after Agent) */}
+                        {zoneCell}
                       </>
                     )}
 
@@ -804,6 +821,7 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
                       cardContext={cardContext}
                       onClick={() => onLeadClick(lead)}
                       onContactClick={onContactClick}
+                      onAgentClick={onAgentClick}
                       onInterestedPropertyClick={
                         cardContext === "lead" || cardContext === "cerere"
                           ? handleInterestedPropertyClick

@@ -17,6 +17,7 @@ import {
   needsCanonicalHydration,
 } from "../core/crm/svc_lead-projection";
 import type { Contact } from "../services/contactsService";
+import type { StaffMember } from "../services/staffService";
 import {
   canAccessCrmSection,
   getDefaultAllowedCrmSection,
@@ -36,6 +37,7 @@ export interface WorkspaceNavigationSnapshot {
   activeContractSubTab: ContractSubTab;
   selectedLead: Lead | null;
   selectedContact: Contact | null;
+  selectedStaff: StaffMember | null;
   pathname: string;
 }
 
@@ -55,6 +57,7 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
 
   const [selectedLead, setSelectedLead] = useState<Lead | null>(null);
   const [selectedContact, setSelectedContact] = useState<Contact | null>(null);
+  const [selectedStaff, setSelectedStaff] = useState<StaffMember | null>(null);
   const [isEditingDetails, setIsEditingDetails] = useState(false);
 
   const [lastVisitedTimes, setLastVisitedTimes] = useState<Record<string, number>>(() => {
@@ -92,6 +95,8 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
   selectedLeadRef.current = selectedLead;
   const selectedContactRef = useRef<Contact | null>(selectedContact);
   selectedContactRef.current = selectedContact;
+  const selectedStaffRef = useRef<StaffMember | null>(selectedStaff);
+  selectedStaffRef.current = selectedStaff;
 
   const captureCurrentSnapshot = useCallback((): WorkspaceNavigationSnapshot => {
     return {
@@ -103,6 +108,7 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
       activeContractSubTab: activeContractSubTabRef.current,
       selectedLead: selectedLeadRef.current,
       selectedContact: selectedContactRef.current,
+      selectedStaff: selectedStaffRef.current,
       pathname: locationPathnameRef.current,
     };
   }, []);
@@ -127,6 +133,7 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
       setActiveContractSubTab(snapshot.activeContractSubTab);
       setSelectedLead(snapshot.selectedLead);
       setSelectedContact(snapshot.selectedContact);
+      setSelectedStaff(snapshot.selectedStaff);
 
       const targetPath = snapshot.pathname || "/";
       if (!options?.skipNavigate && locationPathnameRef.current !== targetPath) {
@@ -158,6 +165,9 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
     }
     if (selectedContactRef.current) {
       setSelectedContact(null);
+    }
+    if (selectedStaffRef.current) {
+      setSelectedStaff(null);
     }
   }, [navigate]);
 
@@ -241,7 +251,8 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
         selectedLeadRef.current?.id &&
         lead.id &&
         selectedLeadRef.current.id === lead.id &&
-        !selectedContactRef.current
+        !selectedContactRef.current &&
+        !selectedStaffRef.current
       ) {
         return;
       }
@@ -249,6 +260,7 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
       pushOriginSnapshot();
       closingDetailRouteRef.current = false;
       setSelectedContact(null);
+      setSelectedStaff(null);
       setActiveTransactionSection(recordTx);
       setActiveSidebarItem(targetSidebar);
       setSelectedLead(lead);
@@ -272,13 +284,33 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
       if (
         selectedContactRef.current?.id &&
         contact.id &&
-        selectedContactRef.current.id === contact.id
+        selectedContactRef.current.id === contact.id &&
+        !selectedStaffRef.current
       ) {
         setSelectedContact(contact);
         return;
       }
       pushOriginSnapshot();
+      setSelectedStaff(null);
       setSelectedContact(contact);
+    },
+    [pushOriginSnapshot]
+  );
+
+  const handleStaffClick = useCallback(
+    (member: StaffMember) => {
+      if (
+        selectedStaffRef.current?.id &&
+        member.id &&
+        selectedStaffRef.current.id === member.id &&
+        !selectedContactRef.current
+      ) {
+        setSelectedStaff(member);
+        return;
+      }
+      pushOriginSnapshot();
+      setSelectedContact(null);
+      setSelectedStaff(member);
     },
     [pushOriginSnapshot]
   );
@@ -296,6 +328,7 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
     setIsEditingDetails(false);
     setSelectedLead(null);
     setSelectedContact(null);
+    setSelectedStaff(null);
     if (locationPathnameRef.current !== "/") {
       navigate("/");
     }
@@ -308,6 +341,15 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
       return;
     }
     setSelectedContact(null);
+  }, [restoreSnapshot]);
+
+  const handleCloseStaffDetails = useCallback(() => {
+    const previous = navigationStackRef.current.pop();
+    if (previous) {
+      restoreSnapshot(previous);
+      return;
+    }
+    setSelectedStaff(null);
   }, [restoreSnapshot]);
 
   const navigateToLeadRecord = useCallback(
@@ -345,6 +387,7 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
       setActiveSidebarItem(fallbackSection);
       setSelectedLead(null);
       setSelectedContact(null);
+      setSelectedStaff(null);
       setIsEditingDetails(false);
       if (location.pathname !== "/") {
         navigate("/", { replace: true });
@@ -386,6 +429,8 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
     setSelectedLead,
     selectedContact,
     setSelectedContact,
+    selectedStaff,
+    setSelectedStaff,
     isEditingDetails,
     setIsEditingDetails,
     lastVisitedTimes,
@@ -403,8 +448,10 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
     handleSelectContractSubTab,
     handleLeadClick,
     handleContactClick,
+    handleStaffClick,
     handleCloseDetails,
     handleCloseContactDetails,
+    handleCloseStaffDetails,
     navigateToLeadRecord,
   };
 }

@@ -30,6 +30,7 @@ interface LeadDetailPageProps {
   onBack: () => void;
   onUpdateLead: (updatedData: Partial<Lead>) => void;
   onContactClick: (contact: Contact) => void;
+  onAgentClick?: (agent: StaffMember) => void;
   onSelectProperty?: (property: Lead) => void;
   onAddContactClick: () => void;
   onDeleteLead?: (leadId: string) => Promise<void>;
@@ -44,6 +45,7 @@ export const LeadDetailPage: React.FC<LeadDetailPageProps> = ({
   onBack,
   onUpdateLead,
   onContactClick,
+  onAgentClick,
   onSelectProperty,
   onDeleteLead,
 }) => {
@@ -204,6 +206,7 @@ export const LeadDetailPage: React.FC<LeadDetailPageProps> = ({
             staffMembers={staffMembers}
             properties={allProperties}
             onContactClick={onContactClick}
+            onAgentClick={onAgentClick}
             onSelectProperty={onSelectProperty}
           />
 

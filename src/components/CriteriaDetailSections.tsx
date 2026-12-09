@@ -48,6 +48,7 @@ export interface CriteriaDetailSectionsProps {
   staffMembers?: StaffMember[];
   properties?: Lead[];
   onContactClick?: (contact: Contact) => void;
+  onAgentClick?: (agent: StaffMember) => void;
   onSelectProperty?: (property: Lead) => void;
 }
 
@@ -76,6 +77,7 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
   staffMembers = [],
   properties = [],
   onContactClick,
+  onAgentClick,
   onSelectProperty,
 }) => {
   const ctx = useCriteriaDetailState({
@@ -162,6 +164,7 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
         onResolveDuplicateContact={ctx.handleResolveDuplicateContact}
         onAutoEditHandled={ctx.handleAutoEditHandled}
         onContactClick={onContactClick}
+        onAgentClick={onAgentClick}
         onSelectProperty={onSelectProperty}
       />
 

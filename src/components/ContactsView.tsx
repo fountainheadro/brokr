@@ -411,7 +411,13 @@ export const ContactsView: React.FC<ContactsViewProps> = React.memo(({
                           <div className="w-6 h-6 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center text-[10px] font-semibold uppercase shrink-0">
                             {initials}
                           </div>
-                          <span className="table-cell-clamp">{displayName}</span>
+                          <span
+                            className={`table-cell-clamp ${
+                              onContactClick ? "hover:text-[#BE9662] hover:underline" : ""
+                            }`}
+                          >
+                            {displayName}
+                          </span>
                         </div>
                       </td>
 

@@ -12,8 +12,9 @@ export interface AtmStatusRadioProps {
 }
 
 /**
- * Flat 16x16 circular radio atom used for single-select status selectors
- * inside page submenu bars (Lead details and Property details).
+ * Flat 12x12 circular radio atom used for single-select status selectors
+ * inside page submenu bars (Lead, Cerere, and Property details), matching
+ * the section jump-nav indicator styling (`AtmJumpNavItem`).
  */
 export const AtmStatusRadio: React.FC<AtmStatusRadioProps> = React.memo(
   ({ label, checked, onSelect, title }) => (
@@ -27,15 +28,17 @@ export const AtmStatusRadio: React.FC<AtmStatusRadioProps> = React.memo(
     >
       <span
         aria-hidden="true"
-        className="w-4 h-4 rounded-full border border-gray-200 bg-transparent flex items-center justify-center shrink-0"
-      >
-        {checked && <span className="w-2 h-2 rounded-full bg-[#BE9662]" />}
-      </span>
+        className={`w-3 h-3 rounded-full border-2 shrink-0 transition-colors ${
+          checked
+            ? "bg-[#051D35] border-[#051D35]"
+            : "bg-transparent border-gray-300 group-hover:border-[#051D35]/60"
+        }`}
+      />
       <span
-        className={`text-xs transition-colors ${
+        className={`text-xs leading-tight transition-colors font-sans ${
           checked
             ? "text-[#051D35] font-semibold"
-            : "text-gray-600 group-hover:text-[#051D35] font-normal"
+            : "text-gray-600 font-medium group-hover:text-[#051D35]"
         }`}
       >
         {label}

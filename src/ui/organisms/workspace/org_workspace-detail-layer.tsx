@@ -36,10 +36,14 @@ const LeadDetailPage = lazyWithRetry(() =>
 const ContactDetailView = lazyWithRetry(() =>
   import("../../../components/ContactDetailView").then((m) => ({ default: m.ContactDetailView }))
 );
+const StaffDetailView = lazyWithRetry(() =>
+  import("../../../components/StaffDetailView").then((m) => ({ default: m.StaffDetailView }))
+);
 
 export interface OrgWorkspaceDetailLayerProps {
   selectedLead: Lead | null;
   selectedContact: Contact | null;
+  selectedStaff: StaffMember | null;
   isEditingDetails: boolean;
   setIsEditingDetails: React.Dispatch<React.SetStateAction<boolean>>;
   hasAnyModalOpen: boolean;
@@ -49,6 +53,7 @@ export interface OrgWorkspaceDetailLayerProps {
   copiedShareId: string | null;
   onCloseLeadDetails: () => void;
   onCloseContactDetails: () => void;
+  onCloseStaffDetails: () => void;
   onCopyShareLink: (lead: Lead) => Promise<void>;
   onSaveDetails: (draft: BasicDetailsDraft) => Promise<{ saved: boolean; finalTitle?: string }>;
   onUpdateField: (leadId: string, path: string, val: any) => Promise<void>;
@@ -58,6 +63,7 @@ export interface OrgWorkspaceDetailLayerProps {
   onSelectLead: (lead: Lead) => void;
   onSelectContact: (contact: Contact) => void;
   onContactUpdated: (contact: Contact) => void;
+  onStaffUpdated: (member: StaffMember) => void;
   onOpenAddContactModal: () => void;
   onOpenAddActivityModal: () => void;
 }
@@ -70,6 +76,7 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
   ({
     selectedLead,
     selectedContact,
+    selectedStaff,
     isEditingDetails,
     setIsEditingDetails,
     hasAnyModalOpen,
@@ -79,6 +86,7 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
     copiedShareId,
     onCloseLeadDetails,
     onCloseContactDetails,
+    onCloseStaffDetails,
     onCopyShareLink,
     onSaveDetails,
     onUpdateField,
@@ -88,6 +96,7 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
     onSelectLead,
     onSelectContact,
     onContactUpdated,
+    onStaffUpdated,
     onOpenAddContactModal,
     onOpenAddActivityModal,
   }) => {
@@ -152,6 +161,8 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
       : "";
     const leadRole = selectedLead ? getLeadRole(selectedLead) : "";
 
+    const hasLayer3Overlay = Boolean(selectedContact || selectedStaff);
+
     return (
       <>
         {/* Layer 2: Lead / Cerere / Property Detail View */}
@@ -160,11 +171,11 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
             <motion.div
               key="detail-view"
               initial={{ x: "100%" }}
-              animate={{ x: selectedContact ? "-100%" : "0%" }}
+              animate={{ x: hasLayer3Overlay ? "-100%" : "0%" }}
               exit={{ x: "100%" }}
               transition={pageSlideTransition}
               className={`absolute inset-0 w-full h-full bg-gray-50 overflow-hidden flex flex-col z-20 will-change-transform ${
-                selectedContact ? "pointer-events-none" : ""
+                hasLayer3Overlay ? "pointer-events-none" : ""
               }`}
             >
               <MolDetailHeaderBar
@@ -379,6 +390,32 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
                   onBack={onCloseContactDetails}
                   onContactUpdated={onContactUpdated}
                   onSelectLead={handleContactSelectLead}
+                />
+              </Suspense>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Layer 3: Staff / Agent Detail View */}
+        <AnimatePresence initial={false}>
+          {selectedStaff && (
+            <motion.div
+              key="staff-detail"
+              initial={{ x: "100%" }}
+              animate={{ x: "0%" }}
+              exit={{ x: "100%" }}
+              transition={pageSlideTransition}
+              className="absolute inset-0 w-full h-full bg-gray-50 overflow-hidden flex flex-col z-30 will-change-transform"
+            >
+              <Suspense fallback={null}>
+                <StaffDetailView
+                  member={
+                    (selectedStaff.id &&
+                      personal.find((m) => m.id === selectedStaff.id)) ||
+                    selectedStaff
+                  }
+                  onBack={onCloseStaffDetails}
+                  onMemberUpdated={onStaffUpdated}
                 />
               </Suspense>
             </motion.div>

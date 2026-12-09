@@ -67,6 +67,7 @@ export interface OrgWorkspaceEntityListProps {
   onOpenAddModal: () => void;
   onLeadClick: (lead: Lead) => void;
   onContactClick: (contact: Contact) => void;
+  onAgentClick?: (agent: StaffMember) => void;
   onQuickViewClick: (lead: Lead) => void;
 }
 
@@ -102,6 +103,7 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
     onOpenAddModal,
     onLeadClick,
     onContactClick,
+    onAgentClick,
     onQuickViewClick,
   }) => {
     const [isOlxFilterOpen, setIsOlxFilterOpen] = useState(false);
@@ -413,6 +415,7 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
             }
             onLeadClick={onLeadClick}
             onContactClick={onContactClick}
+            onAgentClick={onAgentClick}
             onQuickViewClick={onQuickViewClick}
             quickViewLabel={
               activeSidebarItem === "Lead-uri" || activeSidebarItem === "Cereri"

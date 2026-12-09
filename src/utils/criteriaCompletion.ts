@@ -260,6 +260,7 @@ export function resolveLeadAgentDisplay(
   const matchedStaff = matchedIdx >= 0 ? staffMembers[matchedIdx] : null;
 
   return {
+    member: matchedStaff,
     idCode: matchedStaff
       ? getStaffDisplayCode(matchedStaff, matchedIdx)
       : normalizeStaffCode(agent?.code) || (agent?.code || "").trim(),

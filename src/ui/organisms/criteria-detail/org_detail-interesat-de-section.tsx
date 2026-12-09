@@ -151,7 +151,11 @@ export const DetailInteresatDeSection: React.FC<DetailInteresatDeSectionProps> =
                       </td>
                       <td className="py-2.5 pl-4 pr-0 align-middle w-full max-w-0">
                         <div
-                          className="truncate text-[12px] text-gray-800 group-hover:text-[#051D35]"
+                          className={
+                            onSelectProperty
+                              ? "truncate text-[12px] text-gray-800 group-hover:text-[#051D35] group-hover:underline"
+                              : "truncate text-[12px] text-gray-800"
+                          }
                           title={displayTitle}
                         >
                           {displayTitle}

@@ -30,6 +30,7 @@ export interface ResolvedLeadClientInfo {
 }
 
 export interface ResolvedLeadAgentInfo {
+  member: StaffMember | null;
   idCode: string;
   fullName: string;
   phone: string;
@@ -82,6 +83,7 @@ export interface DetailPeopleSectionsProps {
   onResolveDuplicateContact: (matched: MatchedExistingContact, openEdit: boolean) => void;
   onAutoEditHandled: () => void;
   onContactClick?: (contact: Contact) => void;
+  onAgentClick?: (agent: StaffMember) => void;
   onSelectProperty?: (property: Lead) => void;
 }
 
@@ -124,6 +126,7 @@ export const DetailPeopleSections: React.FC<DetailPeopleSectionsProps> = React.m
     onSelectOwnerContacts,
     onAutoEditHandled,
     onContactClick,
+    onAgentClick,
     onSelectProperty,
   }) => {
     const isEditingPersoana = editingSection === "persoana";
@@ -342,6 +345,7 @@ export const DetailPeopleSections: React.FC<DetailPeopleSectionsProps> = React.m
             onCancelEdit={onCancelEdit}
             onSaveSection={onSaveSection}
             setField={setField}
+            onAgentClick={onAgentClick}
           />
         </div>
 

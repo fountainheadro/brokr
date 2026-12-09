@@ -40,6 +40,7 @@ const staffSlideTransition: Transition = {
 interface StaffViewProps {
   personal: StaffMember[];
   onAddMemberClick?: () => void;
+  onSelectMember?: (member: StaffMember) => void;
 }
 
 const COMMON_ROLES = [
@@ -61,7 +62,8 @@ const COMMON_ROLES = [
  */
 export const StaffView: React.FC<StaffViewProps> = ({
   personal,
-  onAddMemberClick
+  onAddMemberClick,
+  onSelectMember,
 }) => {
   const [search, setSearch] = useState("");
   const [selectedFilter, setSelectedFilter] = useState<string>("Toți");
@@ -377,7 +379,7 @@ export const StaffView: React.FC<StaffViewProps> = ({
                   return (
                     <tr
                       ref={rowRef}
-                      onClick={() => setSelectedMember(member)}
+                      onClick={() => (onSelectMember ? onSelectMember(member) : setSelectedMember(member))}
                       className="hover:bg-gray-50/70 transition-colors group cursor-pointer"
                     >
                       {/* ID Badge */}
@@ -396,7 +398,9 @@ export const StaffView: React.FC<StaffViewProps> = ({
                           </div>
                           <div className="min-w-0">
                             <div
-                              className={member.notes ? "truncate text-[#051D35] font-normal" : "table-cell-clamp text-[#051D35] font-normal"}
+                              className={`${
+                                member.notes ? "truncate" : "table-cell-clamp"
+                              } text-[#051D35] hover:text-[#BE9662] hover:underline font-normal`}
                               title={member.name}
                             >
                               {member.name}

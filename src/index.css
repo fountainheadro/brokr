@@ -329,6 +329,14 @@ body.public-share-active ::-moz-selection,
     background: #d1d5db;
   }
 
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
   .sign-guide-pulse {
     animation: sign-guide-pulse 2.8s ease-in-out infinite;
     will-change: box-shadow;

@@ -2,14 +2,14 @@ import React, { useCallback, useMemo } from "react";
 import {
   MapPin,
   Users,
-  ChevronRight,
   Share2,
   ExternalLink,
   Building2,
+  ClipboardList,
+  Inbox,
   User,
   Phone,
   Briefcase,
-  Tag,
   Link2,
   Check,
   X,
@@ -32,11 +32,11 @@ import {
   extractLeadPresentation,
   formatCardPriceWithEuro,
   getLeadRoleDisplayLabel,
-  getRoleTagClasses,
   resolveCardPhone,
   type InterestedPropertySummary,
 } from "../utils/leadPresentationUtils";
 import { MolSingleRowPropertyTags } from "../ui/molecules/common/mol_single-row-property-tags";
+import { MolSingleRowZonesText } from "../ui/molecules/common/mol_single-row-zones-text";
 
 export { resolveCardPhone, buildTelHref, buildWhatsAppBusinessHref };
 
@@ -73,6 +73,7 @@ interface LeadCardProps {
   cardContext?: LeadCardContext;
   onClick: () => void;
   onContactClick?: (contact: Contact) => void;
+  onAgentClick?: (agent: StaffMember) => void;
   onInterestedPropertyClick?: (item: InterestedPropertySummary) => void;
   onQuickViewClick?: () => void;
   quickViewLabel?: string;
@@ -92,9 +93,9 @@ export const LeadCard: React.FC<LeadCardProps> = React.memo(({
   cardContext = "property",
   onClick,
   onContactClick,
+  onAgentClick,
   onInterestedPropertyClick,
   onQuickViewClick,
-  quickViewLabel = "Detalii",
   compactTypography = false,
   marketReviewStatus = null,
   onApproveMarketLead,
@@ -106,21 +107,19 @@ export const LeadCard: React.FC<LeadCardProps> = React.memo(({
     role,
     internalId,
     firstImage,
-    specsLine,
     displayZone,
-    zonesLine,
-    compactTypeRoomsZoneLine,
-    clientCategoryLine,
+    zones,
+    typeAndRoomsTitle,
     budgetPriceDisplay,
     primaryOwnerContact,
     ownerDisplayName,
     primaryContact,
     primaryContactDisplayName,
-    primaryContactCode,
     agentDisplayName,
     agentDisplayCode,
+    agentMember,
     interestedContacts,
-    interestedProperties,
+    associatedProperties,
     extractedPhone,
     telHref,
     whatsappBusinessHref,
@@ -130,7 +129,7 @@ export const LeadCard: React.FC<LeadCardProps> = React.memo(({
     [lead, contacts, staffMembers]
   );
 
-  const renderInteresatDeSection = () => (
+  const renderAsocieriSection = () => (
     <>
       <div
         className="h-px w-full bg-[repeating-linear-gradient(to_right,#e5e7eb_0px,#e5e7eb_4px,transparent_4px,transparent_8px)]"
@@ -141,8 +140,8 @@ export const LeadCard: React.FC<LeadCardProps> = React.memo(({
         className="px-4 py-2.5 bg-white hover:bg-gray-50/30 transition-colors"
       >
         <MolSingleRowPropertyTags
-          label="Interesat:"
-          items={interestedProperties}
+          label="Asocieri:"
+          items={associatedProperties}
           onItemClick={onInterestedPropertyClick}
           onFallbackClick={onClick}
         />
@@ -186,28 +185,37 @@ export const LeadCard: React.FC<LeadCardProps> = React.memo(({
   );
 
   const transactionSection = getRecordTransactionSection(lead);
-  const roleTagClasses = getRoleTagClasses(role, transactionSection);
   const roleDisplayLabel = getLeadRoleDisplayLabel(role, transactionSection);
 
-  if (cardContext === "lead") {
-    const isClientLead = role === "Chirias" || role === "Cumparator";
-    const categoryTitleLabel =
-      role === "Chirias" ? "Categorie chiriaș" : "Categorie cumpărător";
+  const renderIdBadge = () =>
+    internalId ? (
+      <span className="table-id-badge">
+        {cardContext === "lead" ? (
+          <Inbox size={11} className="text-gray-400 shrink-0" />
+        ) : cardContext === "cerere" ? (
+          <ClipboardList size={11} className="text-gray-400 shrink-0" />
+        ) : (
+          <Building2 size={11} className="text-gray-400 shrink-0" />
+        )}
+        <span>{internalId.replace(/^#+/, "")}</span>
+      </span>
+    ) : (
+      <span />
+    );
+
+  if (cardContext === "lead" || cardContext === "cerere") {
     const clickableContact = primaryContact || primaryOwnerContact;
+    const contactDisplayName = primaryContactDisplayName || ownerDisplayName;
 
     return (
       <div className="bg-white rounded-xl border border-gray-200 hover:border-[#BE9662]/50 hover:shadow-md hover:-translate-y-[1px] transition-all duration-150 cursor-pointer group h-full flex flex-col overflow-hidden shadow-xs">
-        {/* Header: ID and Type of Lead */}
+        {/* Header: ID and Type of Lead/Cerere */}
         <div
           onClick={onClick}
           className="px-4 py-3 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-2"
         >
-          <span className="font-title text-[12px] font-normal text-gray-900 group-hover:text-[#051D35] transition-colors leading-snug tabular-nums truncate">
-            {internalId ? `#${internalId}` : ""}
-          </span>
-          <span
-            className={`font-title text-[12px] font-normal px-2 py-0.5 leading-snug rounded border shrink-0 ml-auto ${roleTagClasses}`}
-          >
+          {renderIdBadge()}
+          <span className="table-id-badge shrink-0 ml-auto">
             {roleDisplayLabel}
           </span>
         </div>
@@ -219,54 +227,15 @@ export const LeadCard: React.FC<LeadCardProps> = React.memo(({
         >
           {/* Column 1 */}
           <div className="flex-1 min-w-0 flex flex-col justify-start gap-1.5">
-            {isClientLead ? (
-              <>
-                {/* Row 1: Property type + rooms + zones in one row with ellipsis */}
-                <h3
-                  className="font-title text-[12px] font-semibold text-gray-900 group-hover:text-[#051D35] transition-colors leading-snug truncate"
-                  title={compactTypeRoomsZoneLine || lead.title}
-                >
-                  {compactTypeRoomsZoneLine || lead.title}
-                </h3>
+            {/* Row 1: Category + number of rooms (no areas) */}
+            <h3
+              className="font-title text-[12px] font-semibold text-gray-900 group-hover:text-[#051D35] transition-colors leading-snug truncate"
+              title={typeAndRoomsTitle || lead.title}
+            >
+              {typeAndRoomsTitle || lead.title}
+            </h3>
 
-                {/* Row 2: Categorie chiriaș / cumpărător */}
-                <div
-                  className="flex items-center gap-1.5 text-[11px] leading-snug min-w-0"
-                  title={`${categoryTitleLabel}: ${clientCategoryLine || "-"}`}
-                >
-                  <Tag size={11} className="text-[#BE9662] shrink-0" />
-                  <span
-                    className={`truncate ${
-                      clientCategoryLine ? "text-gray-700 font-normal" : "text-gray-400 font-normal"
-                    }`}
-                  >
-                    {clientCategoryLine || "-"}
-                  </span>
-                </div>
-              </>
-            ) : (
-              <>
-                {/* Row 1: Apartment / Property title */}
-                <h3
-                  className="font-title text-[12px] font-semibold text-gray-900 group-hover:text-[#051D35] transition-colors leading-snug line-clamp-2"
-                  title={lead.title}
-                >
-                  {lead.title}
-                </h3>
-
-                {/* Row 2: Property type + rooms + zones in one row with ellipsis */}
-                {compactTypeRoomsZoneLine && (
-                  <div
-                    className="text-[11px] text-gray-700 font-normal leading-snug truncate"
-                    title={compactTypeRoomsZoneLine}
-                  >
-                    {compactTypeRoomsZoneLine}
-                  </div>
-                )}
-              </>
-            )}
-
-            {/* Row 3: Contact */}
+            {/* Row 2: Contact (name only, no ID) */}
             <button
               type="button"
               onClick={(e) => {
@@ -277,60 +246,48 @@ export const LeadCard: React.FC<LeadCardProps> = React.memo(({
                   onClick();
                 }
               }}
-              title={
-                primaryContactDisplayName
-                  ? `Contact: ${primaryContactDisplayName}${
-                      primaryContactCode ? ` (${primaryContactCode})` : ""
-                    }`
-                  : "Contact"
-              }
-              className="flex items-center gap-1.5 text-[11px] text-gray-700 hover:text-[#051D35] hover:underline font-normal min-w-0 max-w-full text-left cursor-pointer leading-snug"
+              title={contactDisplayName ? `Contact: ${contactDisplayName}` : "Contact"}
+              className="flex items-center gap-1.5 text-[11px] text-gray-700 hover:text-[#051D35] hover:underline font-normal min-w-0 max-w-full text-left cursor-pointer leading-snug w-fit"
             >
               <User size={11} className="text-[#BE9662] shrink-0" />
-              <span className={`truncate ${primaryContactDisplayName ? "" : "text-gray-400"}`}>
-                {primaryContactDisplayName || "-"}
+              <span className={`truncate ${contactDisplayName ? "" : "text-gray-400"}`}>
+                {contactDisplayName || "-"}
               </span>
-              {primaryContactCode && (
-                <span className="shrink-0 tabular-nums text-gray-500">({primaryContactCode})</span>
-              )}
             </button>
 
-            {/* Row 4: Contact agent */}
-            <div
-              className="flex items-center gap-1.5 text-[11px] leading-snug min-w-0"
-              title={
-                agentDisplayName
-                  ? `Agent: ${agentDisplayName}${agentDisplayCode ? ` (${agentDisplayCode})` : ""}`
-                  : "Agent"
-              }
-            >
-              <Briefcase size={11} className="text-[#BE9662] shrink-0" />
-              <span
-                className={`truncate ${
-                  agentDisplayName ? "text-gray-700 font-normal" : "text-gray-400 font-normal"
-                }`}
+            {/* Row 3: Agent (exact same hover state as Contact) */}
+            {agentDisplayName ? (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (agentMember && onAgentClick) {
+                    onAgentClick(agentMember);
+                  } else {
+                    onClick();
+                  }
+                }}
+                title={`Agent: ${agentDisplayName}${agentDisplayCode ? ` (${agentDisplayCode})` : ""}`}
+                className="flex items-center gap-1.5 text-[11px] text-gray-700 hover:text-[#051D35] hover:underline font-normal min-w-0 max-w-full text-left cursor-pointer leading-snug w-fit"
               >
-                {agentDisplayName || "-"}
-              </span>
-              {agentDisplayName && agentDisplayCode && (
-                <span className="shrink-0 tabular-nums text-gray-500">({agentDisplayCode})</span>
-              )}
-            </div>
+                <Briefcase size={11} className="text-[#BE9662] shrink-0" />
+                <span className="truncate">{agentDisplayName}</span>
+                {agentDisplayCode && (
+                  <span className="shrink-0 tabular-nums text-gray-500">({agentDisplayCode})</span>
+                )}
+              </button>
+            ) : (
+              <div
+                className="flex items-center gap-1.5 text-[11px] leading-snug min-w-0"
+                title="Agent"
+              >
+                <Briefcase size={11} className="text-[#BE9662] shrink-0" />
+                <span className="truncate text-gray-400 font-normal">-</span>
+              </div>
+            )}
 
-            {/* Row 5: Zone values on one row with ellipsis */}
-            <div
-              className="flex items-center gap-1.5 text-[11px] leading-snug min-w-0"
-              title={zonesLine ? `Zone: ${zonesLine}` : "Zone: -"}
-            >
-              <MapPin size={11} className="text-[#BE9662] shrink-0" />
-              <span
-                className={`truncate ${
-                  zonesLine ? "text-gray-700 font-normal" : "text-gray-400 font-normal"
-                }`}
-              >
-                {zonesLine || "-"}
-              </span>
-            </div>
+            {/* Row 4: Zone values under Agent on one row with +N plain text overflow */}
+            <MolSingleRowZonesText zones={zones} gapClassName="gap-1.5" />
           </div>
 
           {/* Column 2: Price only (no image on Lead cards) */}
@@ -355,8 +312,8 @@ export const LeadCard: React.FC<LeadCardProps> = React.memo(({
           </div>
         </div>
 
-        {/* Interesat de section after body items with 4px dashed divider */}
-        {renderInteresatDeSection()}
+        {/* Asocieri section after body items with 4px dashed divider */}
+        {renderAsocieriSection()}
 
         {/* Footer: Phone, WhatsApp, and Internal Link aligned to the left */}
         <div
@@ -413,7 +370,11 @@ export const LeadCard: React.FC<LeadCardProps> = React.memo(({
               onClick={handleCopyInternalLink}
               disabled={!lead.id && !lead.propertyId}
               className="h-6 w-6 rounded-md flex items-center justify-center text-gray-600 hover:text-[#051D35] hover:bg-gray-200/60 disabled:text-gray-300 disabled:cursor-not-allowed transition-colors cursor-pointer"
-              title="Copiază link intern către acest lead (doar pentru echipa agenției)"
+              title={
+                cardContext === "cerere"
+                  ? "Copiază link intern către această cerere (doar pentru echipa agenției)"
+                  : "Copiază link intern către acest lead (doar pentru echipa agenției)"
+              }
               aria-label="Copiază link intern"
             >
               <Link2 size={13} />
@@ -433,12 +394,8 @@ export const LeadCard: React.FC<LeadCardProps> = React.memo(({
         onClick={onClick}
         className="px-4 py-3 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-2"
       >
-        <span className="font-title text-[12px] font-normal text-gray-900 group-hover:text-[#051D35] transition-colors leading-snug tabular-nums truncate">
-          {internalId ? `#${internalId}` : ""}
-        </span>
-        <span
-          className={`font-title text-[12px] font-normal px-2 py-0.5 leading-snug rounded border shrink-0 ml-auto ${roleTagClasses}`}
-        >
+        {renderIdBadge()}
+        <span className="table-id-badge shrink-0 ml-auto">
           {roleDisplayLabel}
         </span>
       </div>
@@ -451,153 +408,39 @@ export const LeadCard: React.FC<LeadCardProps> = React.memo(({
         {/* Left Info Column */}
         <div className="flex-1 min-w-0 flex flex-col justify-start gap-1.5">
           {/* Title inside card body above price */}
-          <h3 className="font-title text-[12px] font-semibold text-gray-900 group-hover:text-[#051D35] transition-colors leading-snug line-clamp-2">
+          <h3
+            className="font-title text-[12px] font-semibold text-gray-900 group-hover:text-[#051D35] transition-colors leading-snug line-clamp-2"
+            title={lead.title}
+          >
             {lead.title}
           </h3>
 
-          {/* Row 2: Price */}
-          {cardContext === "cerere" ? (
-            <div
-              className={`${compactTypography ? "text-[12px] font-normal" : "text-[14px] font-semibold"} text-[#051D35] font-sans tracking-normal leading-snug`}
-              title={`Preț maxim: ${formatCardPriceWithEuro(lead.price, "La cerere")}`}
-            >
-              <span className="text-[11px] font-medium text-gray-500 mr-1">Preț maxim:</span>
-              <span className="tabular-nums">{formatCardPriceWithEuro(lead.price, "La cerere")}</span>
-            </div>
-          ) : (
-            <div className={`${compactTypography ? "text-[12px] font-normal" : "text-[14px] font-semibold"} text-[#051D35] font-sans tracking-normal leading-snug`}>
-              {formatCardPriceWithEuro(lead.price)}
-            </div>
-          )}
+          {/* Row 2: Price (same font size & weight as Lead-uri price) */}
+          <div className="text-[12px] font-semibold text-[#051D35] font-sans tracking-normal leading-snug tabular-nums">
+            {formatCardPriceWithEuro(lead.price)}
+          </div>
 
-          {/* Row 3: Type of property, number of rooms, surface area */}
-          {specsLine && (
-            <div className="text-[11px] text-gray-700 font-normal leading-snug">
-              {specsLine}
-            </div>
-          )}
-
-          {/* Row 4: Area / Zone (Property cards keep Zone here; Cerere cards show Zone right after Agent) */}
-          {cardContext === "property" && (
-            <div className="flex items-center gap-1 text-[11px] text-gray-700 font-normal truncate leading-snug">
-              <MapPin size={11} className="text-[#BE9662] shrink-0" />
-              <span className="truncate">{displayZone}</span>
-            </div>
-          )}
-
-          {/* Row 4b: Profil chiriaș on Cereri cards */}
-          {cardContext === "cerere" && role === "Chirias" && clientCategoryLine && (
-            <div
-              className="flex items-center gap-1 text-[11px] text-gray-700 font-normal truncate leading-snug"
-              title={`Profil chiriaș: ${clientCategoryLine}`}
-            >
-              <Tag size={11} className="text-[#BE9662] shrink-0" />
-              <span className="truncate">{clientCategoryLine}</span>
-            </div>
-          )}
-
-          {/* Row 5: Contact link button */}
-          {cardContext === "cerere" ? (
-            <>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  const targetContact = primaryContact || primaryOwnerContact;
-                  if (targetContact && onContactClick) {
-                    onContactClick(targetContact);
-                  } else {
-                    onClick();
-                  }
-                }}
-                title={
-                  primaryContactDisplayName || ownerDisplayName
-                    ? `Contact: ${primaryContactDisplayName || ownerDisplayName}${
-                        primaryContactCode ? ` (${primaryContactCode})` : ""
-                      }`
-                    : "Contact"
+          {/* Row 3: Owner / Contact (name only, no ID) */}
+          {ownerDisplayName && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                if (primaryOwnerContact && onContactClick) {
+                  onContactClick(primaryOwnerContact);
+                } else {
+                  onClick();
                 }
-                className="flex items-center gap-1 text-[11px] text-gray-700 hover:text-[#051D35] hover:underline font-normal min-w-0 max-w-full text-left cursor-pointer leading-snug"
-              >
-                <User size={11} className="text-[#BE9662] shrink-0" />
-                <span
-                  className={`truncate ${
-                    primaryContactDisplayName || ownerDisplayName ? "" : "text-gray-400"
-                  }`}
-                >
-                  {primaryContactDisplayName || ownerDisplayName || "-"}
-                </span>
-                {(primaryContactCode || primaryOwnerContact?.contactId) && (
-                  <span className="shrink-0 tabular-nums text-gray-500">
-                    ({primaryContactCode || primaryOwnerContact?.contactId})
-                  </span>
-                )}
-              </button>
-
-              {/* Agent row */}
-              <div
-                className="flex items-center gap-1 text-[11px] leading-snug min-w-0"
-                title={
-                  agentDisplayName
-                    ? `Agent: ${agentDisplayName}${agentDisplayCode ? ` (${agentDisplayCode})` : ""}`
-                    : "Agent"
-                }
-              >
-                <Briefcase size={11} className="text-[#BE9662] shrink-0" />
-                <span
-                  className={`truncate ${
-                    agentDisplayName ? "text-gray-700 font-normal" : "text-gray-400 font-normal"
-                  }`}
-                >
-                  {agentDisplayName || "-"}
-                </span>
-                {agentDisplayName && agentDisplayCode && (
-                  <span className="shrink-0 tabular-nums text-gray-500">({agentDisplayCode})</span>
-                )}
-              </div>
-
-              {/* Zone values row right after Agent (single row with ellipsis) */}
-              <div
-                className="flex items-center gap-1 text-[11px] leading-snug min-w-0"
-                title={zonesLine ? `Zone: ${zonesLine}` : "Zone: -"}
-              >
-                <MapPin size={11} className="text-[#BE9662] shrink-0" />
-                <span
-                  className={`truncate ${
-                    zonesLine ? "text-gray-700 font-normal" : "text-gray-400 font-normal"
-                  }`}
-                >
-                  {zonesLine || "-"}
-                </span>
-              </div>
-            </>
-          ) : (
-            ownerDisplayName && (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (primaryOwnerContact && onContactClick) {
-                    onContactClick(primaryOwnerContact);
-                  } else {
-                    onClick();
-                  }
-                }}
-                title={`Contact: ${ownerDisplayName}${
-                  primaryOwnerContact?.contactId ? ` (${primaryOwnerContact.contactId})` : ""
-                }`}
-                className="flex items-center gap-1 text-[11px] text-gray-700 hover:text-[#051D35] hover:underline font-normal min-w-0 max-w-full text-left cursor-pointer leading-snug"
-              >
-                <User size={11} className="text-[#BE9662] shrink-0" />
-                <span className="truncate">{ownerDisplayName}</span>
-                {primaryOwnerContact?.contactId && (
-                  <span className="shrink-0 tabular-nums">({primaryOwnerContact.contactId})</span>
-                )}
-              </button>
-            )
+              }}
+              title={`Contact: ${ownerDisplayName}`}
+              className="flex items-center gap-1.5 text-[11px] text-gray-700 hover:text-[#051D35] hover:underline font-normal min-w-0 max-w-full text-left cursor-pointer leading-snug w-fit"
+            >
+              <User size={11} className="text-[#BE9662] shrink-0" />
+              <span className="truncate">{ownerDisplayName}</span>
+            </button>
           )}
 
-          {/* Row 6: Interested contacts under owner */}
+          {/* Interested contacts under owner (name only, no ID) */}
           {interestedContacts.map((contact, idx) => {
             const contactName =
               `${contact.firstName || ""} ${contact.lastName || ""}`.trim() ||
@@ -615,41 +458,74 @@ export const LeadCard: React.FC<LeadCardProps> = React.memo(({
                     onClick();
                   }
                 }}
-                className="flex items-center gap-1 text-[11px] text-gray-700 hover:text-[#051D35] hover:underline font-normal min-w-0 max-w-full text-left cursor-pointer leading-snug"
+                title={`Contact: ${contactName}`}
+                className="flex items-center gap-1.5 text-[11px] text-gray-700 hover:text-[#051D35] hover:underline font-normal min-w-0 max-w-full text-left cursor-pointer leading-snug w-fit"
               >
                 <Users size={11} className="text-[#BE9662] shrink-0" />
                 <span className="truncate">{contactName}</span>
-                {contact.contactId && (
-                  <span className="shrink-0 tabular-nums">({contact.contactId})</span>
-                )}
               </button>
             );
           })}
+
+          {/* Row 4: Agent (exact same hover state as Contact) */}
+          {agentDisplayName ? (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                if (agentMember && onAgentClick) {
+                  onAgentClick(agentMember);
+                } else {
+                  onClick();
+                }
+              }}
+              title={`Agent: ${agentDisplayName}${agentDisplayCode ? ` (${agentDisplayCode})` : ""}`}
+              className="flex items-center gap-1.5 text-[11px] text-gray-700 hover:text-[#051D35] hover:underline font-normal min-w-0 max-w-full text-left cursor-pointer leading-snug w-fit"
+            >
+              <Briefcase size={11} className="text-[#BE9662] shrink-0" />
+              <span className="truncate">{agentDisplayName}</span>
+              {agentDisplayCode && (
+                <span className="shrink-0 tabular-nums text-gray-500">({agentDisplayCode})</span>
+              )}
+            </button>
+          ) : (
+            <div
+              className="flex items-center gap-1.5 text-[11px] leading-snug min-w-0"
+              title="Agent"
+            >
+              <Briefcase size={11} className="text-[#BE9662] shrink-0" />
+              <span className="truncate text-gray-400 font-normal">-</span>
+            </div>
+          )}
+
+          {/* Row 5: Area / Zone (after Agent) */}
+          <div
+            className="flex items-center gap-1.5 text-[11px] text-gray-700 font-normal truncate leading-snug"
+            title={displayZone}
+          >
+            <MapPin size={11} className="text-[#BE9662] shrink-0" />
+            <span className="truncate">{displayZone}</span>
+          </div>
         </div>
 
-        {/* Right Thumbnail: only on Property cards (removed on Cereri) */}
-        {cardContext === "property" && (
-          <div className="w-1/3 max-w-[33%] shrink-0 self-stretch relative rounded-lg overflow-hidden bg-gray-100 border border-gray-200 flex items-center justify-center shadow-2xs min-h-[96px]">
-            {firstImage ? (
-              <img
-                src={getThumbnailImageUrl(firstImage, 640)}
-                alt={lead.title}
-                loading="lazy"
-                decoding="async"
-                className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 ease-out"
-                referrerPolicy="no-referrer"
-              />
-            ) : (
-              <div className="w-full h-full flex items-center justify-center text-[#BE9662] bg-gray-50">
-                <Building2 size={18} className="text-[#BE9662]" />
-              </div>
-            )}
-          </div>
-        )}
+        {/* Right Thumbnail */}
+        <div className="w-1/3 max-w-[33%] shrink-0 self-stretch relative rounded-lg overflow-hidden bg-gray-100 border border-gray-200 flex items-center justify-center shadow-2xs min-h-[96px]">
+          {firstImage ? (
+            <img
+              src={getThumbnailImageUrl(firstImage, 640)}
+              alt={lead.title}
+              loading="lazy"
+              decoding="async"
+              className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 ease-out"
+              referrerPolicy="no-referrer"
+            />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center text-[#BE9662] bg-gray-50">
+              <Building2 size={18} className="text-[#BE9662]" />
+            </div>
+          )}
+        </div>
       </div>
-
-      {/* Interesat de section after body items for Cereri with 4px dashed divider */}
-      {cardContext === "cerere" && renderInteresatDeSection()}
 
       {/* Footer Area */}
       <div
@@ -708,110 +584,96 @@ export const LeadCard: React.FC<LeadCardProps> = React.memo(({
             </button>
           )}
 
-          {/* Internal Link (for Cereri & Proprietăți) */}
+          {/* Internal Link (Proprietăți) */}
           <button
             type="button"
             onClick={handleCopyInternalLink}
             disabled={!lead.id && !lead.propertyId}
             className={`h-6 w-6 rounded-md flex items-center justify-center ${compactTypography ? "text-[11px]" : ""} text-gray-600 hover:text-[#051D35] hover:bg-gray-200/60 disabled:text-gray-300 disabled:cursor-not-allowed transition-colors cursor-pointer`}
-            title={
-              cardContext === "cerere"
-                ? "Copiază link intern către această cerere (doar pentru echipa agenției)"
-                : "Copiază link intern către această proprietate (doar pentru echipa agenției)"
-            }
+            title="Copiază link intern către această proprietate (doar pentru echipa agenției)"
             aria-label="Copiază link intern"
           >
             <Link2 size={13} />
           </button>
 
-          {/* External Original Ad URL (Proprietăți only) */}
-          {cardContext === "property" &&
-            (externalAdUrl ? (
-              <a
-                href={externalAdUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`h-6 w-6 rounded-md flex items-center justify-center ${compactTypography ? "text-[11px]" : ""} text-gray-600 hover:text-[#051D35] hover:bg-gray-200/60 transition-colors cursor-pointer`}
-                title="Deschide anunțul original pe platforma externă"
-                aria-label="Deschide anunțul original pe platforma externă"
-              >
-                <ExternalLink size={13} />
-              </a>
-            ) : (
-              <button
-                type="button"
-                disabled
-                className={`h-6 w-6 rounded-md flex items-center justify-center ${compactTypography ? "text-[11px]" : ""} text-gray-300 cursor-not-allowed`}
-                title="Fără link sursă extern"
-                aria-label="Fără link sursă extern"
-              >
-                <ExternalLink size={13} />
-              </button>
-            ))}
+          {/* External Original Ad URL */}
+          {externalAdUrl ? (
+            <a
+              href={externalAdUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`h-6 w-6 rounded-md flex items-center justify-center ${compactTypography ? "text-[11px]" : ""} text-gray-600 hover:text-[#051D35] hover:bg-gray-200/60 transition-colors cursor-pointer`}
+              title="Deschide anunțul original pe platforma externă"
+              aria-label="Deschide anunțul original pe platforma externă"
+            >
+              <ExternalLink size={13} />
+            </a>
+          ) : (
+            <button
+              type="button"
+              disabled
+              className={`h-6 w-6 rounded-md flex items-center justify-center ${compactTypography ? "text-[11px]" : ""} text-gray-300 cursor-not-allowed`}
+              title="Fără link sursă extern"
+              aria-label="Fără link sursă extern"
+            >
+              <ExternalLink size={13} />
+            </button>
+          )}
         </div>
 
         <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-          {cardContext === "property" ? (
-            <>
-              <button
-                type="button"
-                onClick={handleShare}
-                className={`h-6 w-6 rounded-md flex items-center justify-center ${compactTypography ? "text-[11px]" : ""} text-gray-600 hover:text-[#051D35] hover:bg-gray-200/60 transition-colors cursor-pointer`}
-                title="Distribuie link public extern"
-                aria-label="Distribuie link public extern"
-              >
-                <Share2 size={13} />
-              </button>
-              {onApproveMarketLead && (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onApproveMarketLead();
-                  }}
-                  className={`h-6 w-6 rounded-md flex items-center justify-center transition-colors cursor-pointer ${
-                    marketReviewStatus === "approved"
-                      ? "bg-emerald-100 text-emerald-700 hover:bg-emerald-200/80"
-                      : "text-gray-600 hover:text-emerald-700 hover:bg-emerald-50"
-                  }`}
-                  title={
-                    marketReviewStatus === "approved"
-                      ? "Aprobat (click pentru a anula)"
-                      : "Aprobă proprietatea"
-                  }
-                  aria-label="Aprobă proprietatea"
-                >
-                  <Check size={13} />
-                </button>
-              )}
-              {onRejectMarketLead && (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onRejectMarketLead();
-                  }}
-                  className={`h-6 w-6 rounded-md flex items-center justify-center transition-colors cursor-pointer ${
-                    marketReviewStatus === "rejected"
-                      ? "bg-red-100 text-red-700 hover:bg-red-200/80"
-                      : "text-gray-600 hover:text-red-700 hover:bg-red-50"
-                  }`}
-                  title={
-                    marketReviewStatus === "rejected"
-                      ? "Refuzat (click pentru a anula)"
-                      : "Refuză proprietatea"
-                  }
-                  aria-label="Refuză proprietatea"
-                >
-                  <X size={13} />
-                </button>
-              )}
-            </>
-          ) : (
-            <div className={`flex items-center gap-1 ${compactTypography ? "text-[11px]" : "text-[12px]"} font-semibold text-gray-600 group-hover:text-[#051D35] transition-colors`}>
-              <span>{quickViewLabel}</span>
-              <ChevronRight size={13} className="text-[#BE9662]" />
-            </div>
+          <button
+            type="button"
+            onClick={handleShare}
+            className={`h-6 w-6 rounded-md flex items-center justify-center ${compactTypography ? "text-[11px]" : ""} text-gray-600 hover:text-[#051D35] hover:bg-gray-200/60 transition-colors cursor-pointer`}
+            title="Distribuie link public extern"
+            aria-label="Distribuie link public extern"
+          >
+            <Share2 size={13} />
+          </button>
+          {onApproveMarketLead && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onApproveMarketLead();
+              }}
+              className={`h-6 w-6 rounded-md flex items-center justify-center transition-colors cursor-pointer ${
+                marketReviewStatus === "approved"
+                  ? "bg-emerald-100 text-emerald-700 hover:bg-emerald-200/80"
+                  : "text-gray-600 hover:text-emerald-700 hover:bg-emerald-50"
+              }`}
+              title={
+                marketReviewStatus === "approved"
+                  ? "Aprobat (click pentru a anula)"
+                  : "Aprobă proprietatea"
+              }
+              aria-label="Aprobă proprietatea"
+            >
+              <Check size={13} />
+            </button>
+          )}
+          {onRejectMarketLead && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onRejectMarketLead();
+              }}
+              className={`h-6 w-6 rounded-md flex items-center justify-center transition-colors cursor-pointer ${
+                marketReviewStatus === "rejected"
+                  ? "bg-red-100 text-red-700 hover:bg-red-200/80"
+                  : "text-gray-600 hover:text-red-700 hover:bg-red-50"
+              }`}
+              title={
+                marketReviewStatus === "rejected"
+                  ? "Refuzat (click pentru a anula)"
+                  : "Refuză proprietatea"
+              }
+              aria-label="Refuză proprietatea"
+            >
+              <X size={13} />
+            </button>
           )}
         </div>
       </div>

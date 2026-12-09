@@ -388,7 +388,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   return (
     <aside
       className={`shrink-0 h-full bg-white border-r border-gray-200 flex flex-col select-none transition-[width] duration-200 ease-in-out relative z-30 ${
-        isCollapsed ? "w-12" : "w-[230px]"
+        isCollapsed ? "w-12 min-w-12 overflow-x-hidden" : "w-[230px]"
       }`}
     >
       {/* Top Header Box (Height matches the main top header: exact h-12) */}
@@ -608,15 +608,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
             )}
           </>
         ) : (
-          /* Collapsed View: icon buttons */
-          <div className="flex flex-col w-full divide-y divide-gray-100 font-sans">
+          /* Collapsed View: exact square icon buttons (width = height = h-12) */
+          <div className="flex flex-col w-full font-sans">
             {canSeeAnyTransactionGroup && (
               <button
                 type="button"
                 onClick={() =>
                   handleSectionClick("Inchiriere", normalizedActiveEntity || defaultEntitySubItem)
                 }
-                className={`w-full h-12 pr-1 flex items-center justify-center transition-colors cursor-pointer select-none ${
+                className={`w-full h-12 border-b border-gray-100 pr-[4px] flex items-center justify-center transition-colors cursor-pointer select-none ${
                   isInchirieriActive
                     ? "bg-gray-100 text-[#051D35] border-l-4 border-l-[#BE9662]"
                     : "text-gray-500 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent"
@@ -632,7 +632,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onClick={() =>
                   handleSectionClick("Vanzare", normalizedActiveEntity || defaultEntitySubItem)
                 }
-                className={`w-full h-12 pr-1 flex items-center justify-center transition-colors cursor-pointer select-none ${
+                className={`w-full h-12 border-b border-gray-100 pr-[4px] flex items-center justify-center transition-colors cursor-pointer select-none ${
                   isVanzariActive
                     ? "bg-gray-100 text-[#051D35] border-l-4 border-l-[#BE9662]"
                     : "text-gray-500 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent"
@@ -646,7 +646,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <button
                 type="button"
                 onClick={() => handleItemClick("Calendar")}
-                className={`w-full h-12 pr-1 flex items-center justify-center transition-colors cursor-pointer select-none ${
+                className={`w-full h-12 border-b border-gray-100 pr-[4px] flex items-center justify-center transition-colors cursor-pointer select-none ${
                   activeSubItem === "Calendar" || location.pathname === "/calendar"
                     ? "bg-gray-100 text-[#051D35] border-l-4 border-l-[#BE9662]"
                     : "text-gray-500 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent"
@@ -660,7 +660,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <button
                 type="button"
                 onClick={() => handleContractSubTabClick("Toate")}
-                className={`w-full h-12 pr-1 flex items-center justify-center transition-colors cursor-pointer select-none ${
+                className={`w-full h-12 border-b border-gray-100 pr-[4px] flex items-center justify-center transition-colors cursor-pointer select-none ${
                   isContracteActive
                     ? "bg-gray-100 text-[#051D35] border-l-4 border-l-[#BE9662]"
                     : "text-gray-500 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent"
@@ -674,7 +674,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <button
                 type="button"
                 onClick={() => handleItemClick("Contacte")}
-                className={`w-full h-12 pr-1 flex items-center justify-center transition-colors cursor-pointer select-none ${
+                className={`w-full h-12 border-b border-gray-100 pr-[4px] flex items-center justify-center transition-colors cursor-pointer select-none ${
                   isContacteActive
                     ? "bg-gray-100 text-[#051D35] border-l-4 border-l-[#BE9662]"
                     : "text-gray-500 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent"
@@ -689,7 +689,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       {/* Bottom Footer: Automated Version & Update Info */}
-      <div className="shrink-0 border-t border-gray-200 bg-gray-50/80 select-none">
+      <div className="h-12 shrink-0 border-t border-gray-200 bg-gray-50/80 select-none">
         <VersionFooterBadge isCollapsed={isCollapsed} />
       </div>
     </aside>

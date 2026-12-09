@@ -383,9 +383,11 @@ export const PropertyQuickViewModal: React.FC<PropertyQuickViewModalProps> = ({
                         <div
                           key={contact.id || idx}
                           onClick={() => { onContactClick(contact); onClose(); }}
-                          className="flex items-center justify-between p-2 rounded bg-gray-50 hover:bg-gray-100/70 border border-gray-200 transition-colors cursor-pointer text-xs"
+                          className="flex items-center justify-between p-2 rounded bg-gray-50 hover:bg-gray-100/70 border border-gray-200 transition-colors cursor-pointer text-xs group"
                         >
-                          <span className="font-normal text-gray-800">{contact.firstName} {contact.lastName}</span>
+                          <span className="font-normal text-gray-800 group-hover:text-[#051D35] group-hover:underline">
+                            {contact.firstName} {contact.lastName}
+                          </span>
                           <span className="font-sans font-normal text-gray-500 text-[11px] tabular-nums">{contact.phone}</span>
                         </div>
                       ))}
@@ -422,7 +424,7 @@ export const PropertyQuickViewModal: React.FC<PropertyQuickViewModalProps> = ({
                           className="flex items-center justify-between p-3 rounded bg-gray-50 hover:bg-gray-100/70 border border-gray-200 transition-colors cursor-pointer text-xs group"
                         >
                           <div>
-                            <span className="font-normal text-gray-900 block group-hover:text-[#051D35]">
+                            <span className="font-normal text-gray-900 block group-hover:text-[#051D35] group-hover:underline">
                               {contact.firstName} {contact.lastName}
                             </span>
                             <span

@@ -131,7 +131,7 @@ export const StaffDetailView: React.FC<StaffDetailViewProps> = ({
       {/* Top Sticky Header */}
       <MolDetailHeaderBar
         onBack={onBack}
-        backTitle="Înapoi la Personal"
+        backTitle="Înapoi"
         title={member.name}
         entityId={resolveStaffDisplayCode(member.staffId, member.personalId) || member.staffId || member.personalId}
       />

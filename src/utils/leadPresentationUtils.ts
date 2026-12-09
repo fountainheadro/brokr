@@ -422,7 +422,7 @@ function normalizePropertyTypeDisplay(rawType: string, comercialSub?: string): s
   if (norm === "spatiu comercial" || norm === "spatii comerciale") {
     return comercialSub?.trim() || "Spațiu Comercial";
   }
-  if (norm === "spatiu birou" || norm === "birouri") return "Spațiu Birou";
+  if (norm === "spatiu birou" || norm === "birouri") return "Birouri";
   if (norm === "spatiu industrial" || norm === "spatii industriale") return "Spațiu Industrial";
   if (norm === "terenuri" || norm === "teren") return "Teren";
   return trimmed;
@@ -588,7 +588,7 @@ function buildClientCategoryLine(lead: Lead, role: LeadRole): string {
 function resolveLeadAgentInfo(
   lead: Lead,
   staffMembers: StaffMember[]
-): { agentDisplayName: string; agentDisplayCode: string } {
+): { agentDisplayName: string; agentDisplayCode: string; agentMember?: StaffMember } {
   const cf = lead.criteriiFormular;
   const rawLead = lead as unknown as Record<string, unknown>;
 
@@ -623,6 +623,7 @@ function resolveLeadAgentInfo(
       return {
         agentDisplayName: resolvedName,
         agentDisplayCode: resolvedCode,
+        agentMember: matched,
       };
     }
   }
@@ -630,6 +631,7 @@ function resolveLeadAgentInfo(
   return {
     agentDisplayName: isMeaningfulLabel(candidateName) ? candidateName : "",
     agentDisplayCode: candidateCode,
+    agentMember: undefined,
   };
 }
 
@@ -743,7 +745,9 @@ export interface LeadPresentationData {
   firstImage: string | null;
   specsLine: string;
   displayZone: string;
+  zones: string[];
   zonesLine: string;
+  typeAndRoomsTitle: string;
   compactTypeRoomsZoneLine: string;
   clientCategoryLine: string;
   budgetPriceDisplay: string;
@@ -754,8 +758,10 @@ export interface LeadPresentationData {
   primaryContactCode: string;
   agentDisplayName: string;
   agentDisplayCode: string;
+  agentMember?: StaffMember;
   interestedContacts: Contact[];
   interestedProperties: InterestedPropertySummary[];
+  associatedProperties: InterestedPropertySummary[];
   contactSortLabel: string;
   extractedPhone: string;
   telHref: string;
@@ -842,18 +848,19 @@ export function extractLeadPresentation(
   const specsLine = [propertyType, roomsLabel, surfaceLabel].filter(Boolean).join(", ");
   const displayZone = resolveLeadDisplayArea(lead);
 
-  // Compact single-row summary: e.g. "Apartament 3 camere, Bucur Obor, Iancului, Ștefan cel Mare"
-  const cleanType = normalizePropertyTypeDisplay(propertyType, cf?.comercialCategorie);
+  // Compact single-row summary: e.g. "Apartament 3 camere" (without areas)
+  const comercialSub = String(cf?.comercialCategorie || rawLead.comercialCategorie || "").trim();
+  const cleanType = normalizePropertyTypeDisplay(propertyType, comercialSub);
   const compactRooms = formatCompactRoomsLabel(lead);
   const skipDuplicateRooms =
     normalizeLookup(cleanType) === "garsoniera" &&
     (normalizeLookup(compactRooms) === "1 camera" || normalizeLookup(compactRooms) === "garsoniera");
-  const typeAndRooms = [cleanType, skipDuplicateRooms ? "" : compactRooms]
+  const typeAndRoomsTitle = [cleanType, skipDuplicateRooms ? "" : compactRooms]
     .filter(Boolean)
     .join(" ");
   const cleanZones = collectCleanZones(lead, displayZone);
   const zonesLine = cleanZones.join(", ");
-  const compactTypeRoomsZoneLine = [typeAndRooms, ...cleanZones].filter(Boolean).join(", ");
+  const compactTypeRoomsZoneLine = [typeAndRoomsTitle, ...cleanZones].filter(Boolean).join(", ");
 
   const clientCategoryLine = buildClientCategoryLine(lead, role);
   const budgetPriceDisplay = formatLeadBudgetRange(lead, role);
@@ -900,7 +907,10 @@ export function extractLeadPresentation(
     : firstFormContact?.code?.trim().replace(/^#/, "") ||
       String(rawLead.contactCode || "").trim().replace(/^#/, "");
 
-  const { agentDisplayName, agentDisplayCode } = resolveLeadAgentInfo(lead, staffMembers);
+  const { agentDisplayName, agentDisplayCode, agentMember } = resolveLeadAgentInfo(
+    lead,
+    staffMembers
+  );
 
   const contactSortLabel = [
     ownerDisplayName || primaryContactDisplayName,
@@ -911,47 +921,101 @@ export function extractLeadPresentation(
     .filter(Boolean)
     .join(", ");
 
-  const interestedProperties: InterestedPropertySummary[] = (() => {
-    const rawObjects =
+  const collectPropertySummaries = (
+    sources: Array<{
+      objects?: Array<{ id?: string; code?: string; title?: string }>;
+      ids?: string[];
+    }>
+  ): InterestedPropertySummary[] => {
+    const seen = new Set<string>();
+    const out: InterestedPropertySummary[] = [];
+
+    for (const source of sources) {
+      const rawObjects = Array.isArray(source.objects) ? source.objects : [];
+      for (const raw of rawObjects) {
+        if (!raw || typeof raw !== "object") continue;
+        const id = String(raw.id || "").trim();
+        const rawCode = String(raw.code || "").trim().replace(/^#/, "");
+        const code = rawCode ? normalizeSequentialEntityCode(rawCode) || rawCode : "";
+        const title = String(raw.title || "").trim() || (code ? `Proprietate #${code}` : "");
+        if (!id && !code && !title) continue;
+        const idKey = id ? `id:${id.toLowerCase()}` : "";
+        const codeKey = code ? `code:${code.toLowerCase()}` : "";
+        const fallbackKey = !idKey && !codeKey ? `title:${title.toLowerCase()}` : "";
+        if (
+          (idKey && seen.has(idKey)) ||
+          (codeKey && seen.has(codeKey)) ||
+          (fallbackKey && seen.has(fallbackKey))
+        ) {
+          continue;
+        }
+        if (idKey) seen.add(idKey);
+        if (codeKey) seen.add(codeKey);
+        if (fallbackKey) seen.add(fallbackKey);
+        out.push({ id, code, title });
+      }
+
+      if (rawObjects.length === 0 && Array.isArray(source.ids)) {
+        for (const rawId of source.ids) {
+          const clean = String(rawId || "").trim();
+          if (!clean) continue;
+          const cleanNoHash = clean.replace(/^#/, "");
+          const normalizedCode = normalizeSequentialEntityCode(cleanNoHash);
+          const looksLikeCode = /^(RP|SP|P)\d+$/i.test(normalizedCode);
+          const id = looksLikeCode ? "" : clean;
+          const code = looksLikeCode ? normalizedCode : "";
+          const idKey = id ? `id:${id.toLowerCase()}` : "";
+          const codeKey = code ? `code:${code.toLowerCase()}` : "";
+          const rawKey = `raw:${cleanNoHash.toLowerCase()}`;
+          if (
+            (idKey && seen.has(idKey)) ||
+            (codeKey && seen.has(codeKey)) ||
+            seen.has(rawKey)
+          ) {
+            continue;
+          }
+          if (idKey) seen.add(idKey);
+          if (codeKey) seen.add(codeKey);
+          seen.add(rawKey);
+          out.push({
+            id,
+            code,
+            title: looksLikeCode ? `Proprietate #${normalizedCode}` : clean,
+          });
+        }
+      }
+    }
+
+    return out;
+  };
+
+  const interestedPropertySource = {
+    objects:
       Array.isArray(cf?.interesatDeProperties) && cf.interesatDeProperties.length > 0
         ? cf.interesatDeProperties
         : Array.isArray(rawLead.interesatDeProperties) &&
             (rawLead.interesatDeProperties as unknown[]).length > 0
           ? (rawLead.interesatDeProperties as Array<{ id?: string; code?: string; title?: string }>)
-          : [];
-    const seen = new Set<string>();
-    const out: InterestedPropertySummary[] = [];
+          : [],
+    ids: lead.interesatDePropertyIds,
+  };
 
-    for (const raw of rawObjects) {
-      if (!raw || typeof raw !== "object") continue;
-      const id = String(raw.id || "").trim();
-      const rawCode = String(raw.code || "").trim().replace(/^#/, "");
-      const code = rawCode ? normalizeSequentialEntityCode(rawCode) || rawCode : "";
-      const title = String(raw.title || "").trim() || (code ? `Proprietate #${code}` : "");
-      if (!id && !code && !title) continue;
-      const key = id || code || title.toLowerCase();
-      if (seen.has(key)) continue;
-      seen.add(key);
-      out.push({ id, code, title });
-    }
+  const proposedPropertySource = {
+    objects:
+      Array.isArray(cf?.propuseProperties) && cf.propuseProperties.length > 0
+        ? cf.propuseProperties
+        : Array.isArray(rawLead.propuseProperties) &&
+            (rawLead.propuseProperties as unknown[]).length > 0
+          ? (rawLead.propuseProperties as Array<{ id?: string; code?: string; title?: string }>)
+          : [],
+    ids: lead.propusePropertyIds,
+  };
 
-    if (out.length === 0 && Array.isArray(lead.interesatDePropertyIds)) {
-      for (const rawId of lead.interesatDePropertyIds) {
-        const clean = String(rawId || "").trim();
-        if (!clean || seen.has(clean)) continue;
-        seen.add(clean);
-        const normalizedCode = normalizeSequentialEntityCode(clean.replace(/^#/, ""));
-        const looksLikeCode = /^(RP|SP|P)\d+$/i.test(normalizedCode);
-        out.push({
-          id: looksLikeCode ? "" : clean,
-          code: looksLikeCode ? normalizedCode : "",
-          title: looksLikeCode ? `Proprietate #${normalizedCode}` : clean,
-        });
-      }
-    }
-
-    return out;
-  })();
+  const interestedProperties = collectPropertySummaries([interestedPropertySource]);
+  const associatedProperties = collectPropertySummaries([
+    interestedPropertySource,
+    proposedPropertySource,
+  ]);
 
   const extractedPhone = resolveCardPhone(lead, matchedContacts);
   const telHref = extractedPhone ? buildTelHref(extractedPhone) : "";
@@ -965,7 +1029,9 @@ export function extractLeadPresentation(
     firstImage,
     specsLine,
     displayZone,
+    zones: cleanZones,
     zonesLine,
+    typeAndRoomsTitle,
     compactTypeRoomsZoneLine,
     clientCategoryLine,
     budgetPriceDisplay,
@@ -976,8 +1042,10 @@ export function extractLeadPresentation(
     primaryContactCode,
     agentDisplayName,
     agentDisplayCode,
+    agentMember,
     interestedContacts,
     interestedProperties,
+    associatedProperties,
     contactSortLabel,
     extractedPhone,
     telHref,

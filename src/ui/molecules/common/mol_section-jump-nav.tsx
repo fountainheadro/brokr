@@ -35,13 +35,14 @@ export const MolSectionJumpNav: React.FC<MolSectionJumpNavProps> = React.memo(
     onSelectSection,
     completionSuffix = "completat",
   }) => (
-    <nav aria-label={ariaLabel} className="flex flex-col space-y-3 bg-transparent">
-      {sections.map((section) => (
+    <nav aria-label={ariaLabel} className="flex flex-col bg-transparent">
+      {sections.map((section, index) => (
         <AtmJumpNavItem
           key={section.id}
           label={section.label}
           sublabel={`${section.completion}% ${completionSuffix}`}
           active={activeSectionId === section.id}
+          showConnector={index < sections.length - 1}
           onClick={() => onSelectSection(section.id)}
         />
       ))}

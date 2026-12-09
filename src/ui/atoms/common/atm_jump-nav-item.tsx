@@ -7,24 +7,35 @@ export interface AtmJumpNavItemProps {
   sublabel: string;
   /** Whether this section is currently in view */
   active: boolean;
+  /** Whether to draw the 1px vertical connector line down to the next item's dot */
+  showConnector?: boolean;
   /** Click handler to smooth-scroll to the target section */
   onClick: () => void;
 }
 
 /**
- * Single vertical jump-link navigation item atom with an active fill indicator circle,
- * primary section title, and completion metadata underneath.
+ * Single vertical jump-link navigation item atom with a 7x7 active fill indicator dot,
+ * optional 1px vertical connector line uniting consecutive dots, primary section title,
+ * and completion metadata underneath.
  */
 export const AtmJumpNavItem: React.FC<AtmJumpNavItemProps> = React.memo(
-  ({ label, sublabel, active, onClick }) => (
+  ({ label, sublabel, active, showConnector = false, onClick }) => (
     <button
       type="button"
       onClick={onClick}
-      className="group flex items-start gap-3 text-left w-full bg-transparent cursor-pointer focus:outline-none"
+      className={`group relative flex items-start gap-3 text-left w-full bg-transparent cursor-pointer focus:outline-none ${
+        showConnector ? "pb-3" : ""
+      }`}
     >
+      {showConnector && (
+        <span
+          aria-hidden="true"
+          className="absolute left-[3px] top-[11px] -bottom-[4px] border-l border-solid border-gray-300 pointer-events-none"
+        />
+      )}
       <span
         aria-hidden="true"
-        className={`mt-1 w-3 h-3 rounded-full border-2 shrink-0 transition-colors ${
+        className={`relative z-[1] mt-[4px] w-[7px] h-[7px] rounded-full border-2 shrink-0 transition-colors ${
           active
             ? "bg-[#051D35] border-[#051D35]"
             : "bg-transparent border-gray-300 group-hover:border-[#051D35]/60"
@@ -43,7 +54,7 @@ export const AtmJumpNavItem: React.FC<AtmJumpNavItemProps> = React.memo(
         <span
           className={`text-[11px] leading-tight mt-0.5 tabular-nums transition-colors font-sans ${
             active
-              ? "text-[#BE9662] font-medium"
+              ? "text-[#051D35] font-medium"
               : "text-gray-400 group-hover:text-gray-500"
           }`}
         >

@@ -39,6 +39,7 @@ export interface PropertyDetailViewProps {
   onUpdateLead?: (updatedData: Partial<Lead>) => void;
   onRefreshPublicProperty?: () => void;
   onContactClick?: (contact: Contact) => void;
+  onAgentClick?: (agent: StaffMember) => void;
   onSelectProperty?: (property: Lead) => void;
   submenuLeftContent?: React.ReactNode;
 }
@@ -56,6 +57,7 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
   onUpdateLead,
   onRefreshPublicProperty,
   onContactClick,
+  onAgentClick,
   onSelectProperty,
   submenuLeftContent,
 }) => {
@@ -228,6 +230,7 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
                 staffMembers={staffMembers}
                 properties={allProperties}
                 onContactClick={onContactClick}
+                onAgentClick={onAgentClick}
                 onSelectProperty={onSelectProperty}
                 pretConditiiSlot={
                   <OrgPropertyPretConditiiCard
