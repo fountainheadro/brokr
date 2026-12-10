@@ -884,5 +884,127 @@ service cloud.firestore {
       allow get, list: if isPlatformAdmin();
       allow write: if false;
     }
+
+    // --- Phase 2 Agency Onboarding & Super Admin Approval Queue ---
+    function isValidAgencySignup(data, signupId) {
+      return data.keys().hasAll([
+        'id', 'applicantUid', 'applicantEmail', 'applicantName', 'agencyName',
+        'companyCui', 'phone', 'requestedSubdomain', 'selectionMode',
+        'requestedPlanId', 'requestedModules', 'estimatedMonthlyPrice', 'currency',
+        'notes', 'status', 'rejectionReason', 'provisionedTenantId',
+        'provisionedSubdomain', 'reviewedBy', 'reviewedAt', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'id', 'applicantUid', 'applicantEmail', 'applicantName', 'agencyName',
+        'companyCui', 'phone', 'requestedSubdomain', 'selectionMode',
+        'requestedPlanId', 'requestedModules', 'estimatedMonthlyPrice', 'currency',
+        'notes', 'status', 'rejectionReason', 'provisionedTenantId',
+        'provisionedSubdomain', 'reviewedBy', 'reviewedAt', 'createdAt', 'updatedAt'
+      ])
+      && data.id == signupId
+      && data.applicantUid is string && data.applicantUid.size() >= 1 && data.applicantUid.size() <= 128
+      && data.applicantEmail is string && data.applicantEmail.size() >= 3 && data.applicantEmail.size() <= 200
+      && data.applicantName is string && data.applicantName.size() >= 1 && data.applicantName.size() <= 120
+      && data.agencyName is string && data.agencyName.size() >= 2 && data.agencyName.size() <= 120
+      && data.companyCui is string && data.companyCui.size() <= 40
+      && data.phone is string && data.phone.size() <= 40
+      && data.requestedSubdomain is string && data.requestedSubdomain.size() >= 3 && data.requestedSubdomain.size() <= 32
+      && data.selectionMode in ['plan', 'custom']
+      && data.requestedPlanId is string && data.requestedPlanId.size() <= 64
+      && data.requestedModules is list && data.requestedModules.size() >= 1 && data.requestedModules.size() <= 20
+      && data.estimatedMonthlyPrice is number && data.estimatedMonthlyPrice >= 0 && data.estimatedMonthlyPrice <= 100000
+      && data.currency is string && data.currency.size() >= 1 && data.currency.size() <= 10
+      && data.notes is string && data.notes.size() <= 1000
+      && data.status in ['pending', 'approved', 'rejected']
+      && data.rejectionReason is string && data.rejectionReason.size() <= 500
+      && data.provisionedTenantId is string && data.provisionedTenantId.size() <= 128
+      && data.provisionedSubdomain is string && data.provisionedSubdomain.size() <= 64
+      && data.reviewedBy is string && data.reviewedBy.size() <= 200
+      && data.reviewedAt is string && data.reviewedAt.size() <= 64
+      && data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 64
+      && data.updatedAt is string && data.updatedAt.size() >= 10 && data.updatedAt.size() <= 64;
+    }
+
+    match /agency_signups/{signupId} {
+      allow get, list: if isPlatformAdmin() || (
+        isSignedIn() && resource.data.applicantUid == request.auth.uid
+      );
+      allow create: if isSignedIn()
+        && isValidId(signupId)
+        && isValidAgencySignup(request.resource.data, signupId)
+        && request.resource.data.applicantUid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.provisionedTenantId == ''
+        && request.resource.data.provisionedSubdomain == ''
+        && request.resource.data.reviewedBy == ''
+        && request.resource.data.reviewedAt == '';
+      allow update: if isPlatformAdmin()
+        && isValidId(signupId)
+        && isValidAgencySignup(request.resource.data, signupId)
+        && request.resource.data.applicantUid == resource.data.applicantUid
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isPlatformAdmin() && isValidId(signupId);
+    }
+
+    // --- Phase 5 Agency Fiscal Invoices & Transactional Email Logs ---
+    function isValidAgencyInvoice(data, invoiceId) {
+      return data.keys().hasAll([
+        'id', 'invoiceNumber', 'series', 'sequenceNumber', 'tenantId', 'agencyName',
+        'type', 'status', 'billingInterval', 'seatCount', 'planId', 'planDisplayName',
+        'currency', 'subtotalNet', 'vatRate', 'vatAmount', 'totalGross',
+        'issuedAt', 'dueAt', 'createdAt', 'updatedAt'
+      ])
+      && data.id == invoiceId
+      && data.invoiceNumber is string && data.invoiceNumber.size() >= 3 && data.invoiceNumber.size() <= 64
+      && data.series is string && data.series.size() >= 1 && data.series.size() <= 16
+      && data.sequenceNumber is number && data.sequenceNumber >= 1
+      && data.tenantId is string && isValidId(data.tenantId)
+      && data.agencyName is string && data.agencyName.size() >= 1 && data.agencyName.size() <= 160
+      && data.type in ['fiscal', 'proforma']
+      && data.status in ['draft', 'issued', 'paid', 'overdue', 'void']
+      && data.billingInterval in ['month', 'year']
+      && data.seatCount is number && data.seatCount >= 1 && data.seatCount <= 500
+      && data.planId is string && data.planId.size() <= 64
+      && data.planDisplayName is string && data.planDisplayName.size() <= 160
+      && data.currency in ['EUR', 'RON', 'USD']
+      && data.subtotalNet is number && data.subtotalNet >= 0
+      && data.vatRate is number && data.vatRate >= 0 && data.vatRate <= 0.5
+      && data.vatAmount is number && data.vatAmount >= 0
+      && data.totalGross is number && data.totalGross >= 0
+      && data.issuedAt is string && data.issuedAt.size() <= 64
+      && data.dueAt is string && data.dueAt.size() <= 64
+      && data.createdAt is string && data.createdAt.size() <= 64
+      && data.updatedAt is string && data.updatedAt.size() <= 64;
+    }
+
+    match /agency_invoices/{invoiceId} {
+      allow get: if isValidId(invoiceId) && (
+        isPlatformAdmin() ||
+        (isSignedIn() && resource.data.tenantId is string && isTenantAdmin(resource.data.tenantId))
+      );
+      allow list: if isPlatformAdmin() || (
+        isSignedIn() && resource.data.tenantId is string && isTenantAdmin(resource.data.tenantId)
+      );
+      allow create, update: if isPlatformAdmin() && isValidId(invoiceId) && isValidAgencyInvoice(request.resource.data, invoiceId);
+      allow delete: if false;
+    }
+
+    function isValidTransactionalEmail(data, emailId) {
+      return data.keys().hasAll(['id', 'category', 'to', 'subject', 'provider', 'status', 'createdAt'])
+      && data.id == emailId
+      && data.category is string && data.category.size() >= 1 && data.category.size() <= 64
+      && data.to is string && data.to.size() >= 3 && data.to.size() <= 200
+      && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 200
+      && data.provider in ['mock', 'resend']
+      && data.status in ['sent', 'simulated', 'failed']
+      && data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    match /transactional_emails/{emailId} {
+      allow get: if isValidId(emailId) && isPlatformAdmin();
+      allow list: if isPlatformAdmin();
+      allow create: if isPlatformAdmin() && isValidId(emailId) && isValidTransactionalEmail(request.resource.data, emailId);
+      allow update, delete: if false;
+    }
   }
 }

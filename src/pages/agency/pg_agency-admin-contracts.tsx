@@ -20,6 +20,7 @@ import {
   Download,
   Send,
   Users,
+  Copy,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { CmpAgencyAdminLayout } from "../../ui/agency/cmp_agency-admin-layout";
@@ -207,8 +208,10 @@ export const PgAgencyAdminContracts: React.FC = () => {
   const [signer1IsCurrentAgent, setSigner1IsCurrentAgent] = useState(false);
   const [activeSignerSlot, setActiveSignerSlot] = useState<SignerSlotIndex>(1);
   const [signatureFields, setSignatureFields] = useState<ContractSignatureField[]>([]);
+  const [optionalVariables, setOptionalVariables] = useState<string[]>([]);
   const [selectedFieldId, setSelectedFieldId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [cloningTemplateId, setCloningTemplateId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [sortState, setSortState] = useState<
     TableSortState<"id" | "name" | "type" | "signers" | "pages"> | null
@@ -382,6 +385,16 @@ export const PgAgencyAdminContracts: React.FC = () => {
     });
   };
 
+  const handleToggleVariableRequired = (tokenKey: string, isRequired: boolean) => {
+    const clean = tokenKey.trim();
+    if (!clean) return;
+    setOptionalVariables((prev) => {
+      const lower = clean.toLowerCase();
+      const filtered = prev.filter((k) => k.toLowerCase() !== lower);
+      return isRequired ? filtered : [...filtered, clean];
+    });
+  };
+
   const resetForm = () => {
     setEditingTemplateId(null);
     setEditingTemplateCode(null);
@@ -404,6 +417,7 @@ export const PgAgencyAdminContracts: React.FC = () => {
     setSigner1IsCurrentAgent(false);
     setActiveSignerSlot(1);
     setSignatureFields([]);
+    setOptionalVariables([]);
     setSelectedFieldId(null);
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
@@ -429,6 +443,7 @@ export const PgAgencyAdminContracts: React.FC = () => {
     setCurrentStep(1);
     setPageCount(tpl.pageCount || 1);
     setSignatureFields(tpl.signatureFields || []);
+    setOptionalVariables(Array.isArray(tpl.optionalVariables) ? tpl.optionalVariables : []);
     setSelectedFieldId(tpl.signatureFields?.[0]?.id || null);
     setPdfBase64(null);
     setPdfDirty(true);
@@ -635,12 +650,21 @@ export const PgAgencyAdminContracts: React.FC = () => {
       }
 
       const trimmedName = name.trim();
+      const cleanedOptionalVariables = Array.from(
+        new Map(
+          optionalVariables
+            .map((k) => String(k || "").trim())
+            .filter(Boolean)
+            .map((k) => [k.toLowerCase(), k] as const)
+        ).values()
+      );
       const payload = {
         name: trimmedName,
         documentType: effectiveDocumentType,
         fileName: fileName || `${trimmedName}.docx`,
         blocks,
         detectedVariables,
+        optionalVariables: cleanedOptionalVariables,
         signatureFields,
         signerPersonTypes: persistedPersonTypes,
         signerLabels: persistedSignerLabels,
@@ -686,6 +710,73 @@ export const PgAgencyAdminContracts: React.FC = () => {
       toast.success("Șablon șters.");
     } catch (err: any) {
       toast.error(err?.message || "Eroare la ștergerea șablonului.");
+    }
+  };
+
+  const handleCloneTemplate = async (tpl: ContractTemplate) => {
+    const sourceKey = tpl.id || tpl.templateCode;
+    if (cloningTemplateId) return;
+    setCloningTemplateId(sourceKey);
+    try {
+      let allExistingNames = templates.map((item) => item.name || "");
+      if (hasMoreTemplates) {
+        try {
+          const allTemplates = await contractsService.listTemplates();
+          allExistingNames = Array.from(
+            new Set([...allExistingNames, ...allTemplates.map((item) => item.name || "")])
+          );
+        } catch {
+          // Fallback to currently loaded template names
+        }
+      }
+
+      const rawName = (tpl.name || "Șablon").trim();
+      const baseName = rawName.replace(/\s*clona\d+$/i, "").trim() || rawName;
+      const existingLower = new Set(allExistingNames.map((n) => n.trim().toLowerCase()));
+      let cloneIndex = 1;
+      while (existingLower.has(`${baseName} clona${cloneIndex}`.toLowerCase())) {
+        cloneIndex += 1;
+      }
+      const clonedName = `${baseName} clona${cloneIndex}`;
+
+      const clonedBlocks: ContractBlock[] = JSON.parse(JSON.stringify(tpl.blocks || []));
+      const clonedSignatureFields: ContractSignatureField[] = (tpl.signatureFields || []).map(
+        (field, idx) => ({
+          ...field,
+          id: `sig_${Date.now()}_${idx}`,
+        })
+      );
+
+      await contractsService.createTemplate({
+        name: clonedName,
+        documentType: tpl.documentType,
+        fileName: `${clonedName}.docx`,
+        blocks: clonedBlocks,
+        detectedVariables: [...(tpl.detectedVariables || [])],
+        ...(Array.isArray(tpl.optionalVariables) && tpl.optionalVariables.length > 0
+          ? { optionalVariables: [...tpl.optionalVariables] }
+          : {}),
+        signatureFields: clonedSignatureFields,
+        ...(tpl.signerPersonTypes ? { signerPersonTypes: { ...tpl.signerPersonTypes } } : {}),
+        ...(tpl.signerLabels ? { signerLabels: { ...tpl.signerLabels } } : {}),
+        ...(tpl.signer1IsCurrentAgent !== undefined
+          ? { signer1IsCurrentAgent: tpl.signer1IsCurrentAgent }
+          : {}),
+        pageCount: tpl.pageCount || 1,
+        createdBy:
+          membership?.name ||
+          tenantContext?.userName ||
+          user?.displayName ||
+          tenantContext?.userEmail ||
+          user?.email ||
+          "Administrator",
+      });
+
+      toast.success(`Șablon clonat ca „${clonedName}”.`);
+    } catch (err: any) {
+      toast.error(err?.message || "Eroare la clonarea șablonului.");
+    } finally {
+      setCloningTemplateId(null);
     }
   };
 
@@ -1100,6 +1191,8 @@ export const PgAgencyAdminContracts: React.FC = () => {
                   activeSignerSlot={activeSignerSlot}
                   signerPersonTypes={signerPersonTypes}
                   signer1IsCurrentAgent={signer1IsCurrentAgent}
+                  optionalVariables={optionalVariables}
+                  onToggleVariableRequired={handleToggleVariableRequired}
                   onToggleSigner1IsCurrentAgent={handleToggleSigner1IsCurrentAgent}
                   onSelectSignerSlot={setActiveSignerSlot}
                   onAddSignerSlot={handleAddSignerSlot}
@@ -1737,6 +1830,20 @@ export const PgAgencyAdminContracts: React.FC = () => {
                         </td>
                         <td className="py-3 px-4 text-right whitespace-nowrap w-[1%] table-cell-actions">
                           <div className="flex items-center justify-end gap-1">
+                            <button
+                              type="button"
+                              onClick={() => void handleCloneTemplate(tpl)}
+                              disabled={cloningTemplateId !== null}
+                              className="h-7 px-2 inline-flex items-center gap-1 text-[11px] font-medium text-gray-600 hover:text-[#051D35] hover:bg-gray-100 rounded-md transition-colors disabled:opacity-50 cursor-pointer"
+                              title="Clonează șablon"
+                            >
+                              {cloningTemplateId === (tpl.id || tpl.templateCode) ? (
+                                <Loader2 size={12} className="animate-spin text-[#BE9662]" />
+                              ) : (
+                                <Copy size={12} />
+                              )}
+                              <span>Clonează</span>
+                            </button>
                             <button
                               type="button"
                               onClick={() => handleLoadTemplateForEdit(tpl)}

@@ -330,6 +330,10 @@ export const PublicContractSignPage: React.FC = () => {
     let firstInvalidKey: string | null = null;
 
     for (const f of requestedFields) {
+      // Skip fields explicitly configured as optional in the template editor
+      if (f.required === false) {
+        continue;
+      }
       // County is optional/disabled when another country is selected
       if (f.fieldKey === "judet" && hasTaraField && selectedCountry !== "România") {
         continue;
@@ -821,7 +825,7 @@ export const PublicContractSignPage: React.FC = () => {
                   {finalTitle}
                 </h1>
                 <p className="text-[12px] text-gray-500 font-normal">
-                  Completează datele obligatorii de mai jos pentru a genera documentul spre semnare.
+                  Completează datele de mai jos pentru a genera documentul spre semnare.
                 </p>
               </div>
 
@@ -845,6 +849,7 @@ export const PublicContractSignPage: React.FC = () => {
                         field.fieldKey === "judet" &&
                         hasTaraField &&
                         (fieldValues[taraKey] || "") !== "România";
+                      const isFieldOptional = field.required === false || isOptionalCounty;
 
                       return (
                         <div
@@ -855,9 +860,11 @@ export const PublicContractSignPage: React.FC = () => {
                         >
                           <label className={LABEL_CLASS}>
                             {field.label}
-                            {!isOptionalCounty && (
+                            {!isFieldOptional ? (
                               <span className="text-red-500 ml-0.5">*</span>
-                            )}
+                            ) : field.required === false ? (
+                              <span className="text-gray-400 font-normal ml-1">(opțional)</span>
+                            ) : null}
                           </label>
                           {renderFieldInput(field, Boolean(errorMsg))}
                           {errorMsg && (

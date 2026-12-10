@@ -1,122 +1,32 @@
 import { ModuleDefinition, AddonDefinition, ModuleId } from "./typ_subscription";
+import {
+  CORE_FREE_MODULES,
+  DEFAULT_MODULE_DEFINITIONS,
+  isValidModuleId,
+} from "./cfg_modules";
 import { PersistentStoreService } from "../database/svc_persistent-store";
 
 const COL_PLATFORM_SETTINGS = "platform_settings";
 const MODULE_CATALOG_DOC_ID = "module_catalogue";
 
+interface PersistedModuleOverride {
+  isActive: boolean;
+  canBePurchasedAsAddon: boolean;
+  addonPriceMonthly?: number;
+}
+
 interface PersistedModuleCatalogDoc {
   id: string;
-  modules: Record<string, { isActive: boolean; canBePurchasedAsAddon: boolean }>;
+  modules: Record<string, PersistedModuleOverride>;
   updatedAt: string;
 }
 
 /**
- * Built-in catalogue of application modules matching the existing CRM functionality.
+ * Built-in catalogue of application modules hydrated from the canonical cfg_modules definitions.
  */
-const MODULE_CATALOGUE = new Map<ModuleId, ModuleDefinition>([
-  [
-    "mod_leads",
-    {
-      id: "mod_leads",
-      name: "Gestiune Lead-uri",
-      description: "Captare, triere și calificare contacte, lead-uri noi și prospecte imobiliare.",
-      category: "sales",
-      isActive: true,
-      canBePurchasedAsAddon: false,
-    },
-  ],
-  [
-    "mod_requests",
-    {
-      id: "mod_requests",
-      name: "Cereri Cumpărători / Chiriași",
-      description: "Gestiune cereri active clienți, bugete, preferințe de zone și alerte.",
-      category: "sales",
-      isActive: true,
-      canBePurchasedAsAddon: false,
-    },
-  ],
-  [
-    "mod_properties",
-    {
-      id: "mod_properties",
-      name: "Portofoliu Proprietăți",
-      description: "Catalog complet apartamente, case, terenuri și spații comerciale cu galerii foto.",
-      category: "core",
-      isActive: true,
-      canBePurchasedAsAddon: false,
-    },
-  ],
-  [
-    "mod_matching",
-    {
-      id: "mod_matching",
-      name: "Corelare Automată (Matching)",
-      description: "Algoritm inteligent de corelare bidirecțională între cererile clienților și proprietățile din portofoliu.",
-      category: "sales",
-      isActive: true,
-      canBePurchasedAsAddon: true,
-      dependencies: ["mod_leads", "mod_properties"],
-    },
-  ],
-  [
-    "mod_calendar",
-    {
-      id: "mod_calendar",
-      name: "Calendar & Vizionări",
-      description: "Planificare întâlniri, vizionări imobile, sincronizare orare și remindere agenți.",
-      category: "core",
-      isActive: true,
-      canBePurchasedAsAddon: true,
-    },
-  ],
-  [
-    "mod_documents",
-    {
-      id: "mod_documents",
-      name: "Documente & Contracte",
-      description: "Generare fișe de vizionare, contracte de intermediere, acorduri GDPR și arhivă securizată.",
-      category: "core",
-      isActive: true,
-      canBePurchasedAsAddon: true,
-    },
-  ],
-  [
-    "mod_public_share",
-    {
-      id: "mod_public_share",
-      name: "Prezentare & Link-uri Publice",
-      description: "Generare link-uri publice de prezentare pentru clienți (WhatsApp/SMS) cu OpenGraph și branding propriu.",
-      category: "marketing",
-      isActive: true,
-      canBePurchasedAsAddon: false,
-      dependencies: ["mod_properties"],
-    },
-  ],
-  [
-    "mod_ai_extraction",
-    {
-      id: "mod_ai_extraction",
-      name: "Extragere Date Imobiliare cu AI",
-      description: "Extracție automată caracteristici proprietăți, detalii tehnice și clasificare camere din link-uri externe via Gemini.",
-      category: "ai",
-      isActive: true,
-      canBePurchasedAsAddon: true,
-    },
-  ],
-  [
-    "mod_ai_voice",
-    {
-      id: "mod_ai_voice",
-      name: "Asistent Vocal & Apeluri AI",
-      description: "Preluare apeluri telefonice, calificare automată a lead-urilor și notificare brokeri în timp real.",
-      category: "ai",
-      isActive: true,
-      canBePurchasedAsAddon: true,
-      dependencies: ["mod_leads"],
-    },
-  ],
-]);
+const MODULE_CATALOGUE = new Map<ModuleId, ModuleDefinition>(
+  DEFAULT_MODULE_DEFINITIONS.map((m) => [m.id, { ...m }])
+);
 
 /**
  * Built-in catalogue of resource add-ons that agencies can purchase to extend quotas.
@@ -181,16 +91,13 @@ const ADDON_CATALOGUE = new Map<string, AddonDefinition>([
   ],
 ]);
 
-const DEFAULT_MODULES: ModuleDefinition[] = Array.from(MODULE_CATALOGUE.values()).map((m) => ({
-  ...m,
-}));
 let lastModulesHydratedAt = 0;
 
 export class ModuleCatalogService {
   public static resetHydrationCache(): void {
     lastModulesHydratedAt = 0;
     MODULE_CATALOGUE.clear();
-    for (const m of DEFAULT_MODULES) {
+    for (const m of DEFAULT_MODULE_DEFINITIONS) {
       MODULE_CATALOGUE.set(m.id, { ...m });
     }
   }
@@ -206,15 +113,30 @@ export class ModuleCatalogService {
       );
       if (remote && remote.modules && typeof remote.modules === "object") {
         for (const [id, override] of Object.entries(remote.modules)) {
-          const existing = MODULE_CATALOGUE.get(id as ModuleId);
+          if (!isValidModuleId(id)) continue;
+          const existing = MODULE_CATALOGUE.get(id);
           if (existing && override && typeof override === "object") {
-            MODULE_CATALOGUE.set(id as ModuleId, {
+            const isCore = Boolean(existing.isCoreFree || CORE_FREE_MODULES.includes(id));
+            const nextPrice =
+              typeof override.addonPriceMonthly === "number" &&
+              Number.isFinite(override.addonPriceMonthly) &&
+              override.addonPriceMonthly >= 0
+                ? override.addonPriceMonthly
+                : existing.addonPriceMonthly;
+
+            MODULE_CATALOGUE.set(id, {
               ...existing,
-              isActive: typeof override.isActive === "boolean" ? override.isActive : existing.isActive,
-              canBePurchasedAsAddon:
-                typeof override.canBePurchasedAsAddon === "boolean"
+              isActive: isCore
+                ? true
+                : typeof override.isActive === "boolean"
+                  ? override.isActive
+                  : existing.isActive,
+              canBePurchasedAsAddon: isCore
+                ? false
+                : typeof override.canBePurchasedAsAddon === "boolean"
                   ? override.canBePurchasedAsAddon
                   : existing.canBePurchasedAsAddon,
+              addonPriceMonthly: isCore ? 0 : nextPrice,
             });
           }
         }
@@ -226,7 +148,19 @@ export class ModuleCatalogService {
   }
 
   public static getAllModules(): ModuleDefinition[] {
-    return Array.from(MODULE_CATALOGUE.values());
+    return Array.from(MODULE_CATALOGUE.values()).sort(
+      (a, b) => (a.displayOrder ?? 99) - (b.displayOrder ?? 99)
+    );
+  }
+
+  public static getGloballyDisabledModules(): Set<ModuleId> {
+    const disabled = new Set<ModuleId>();
+    for (const mod of MODULE_CATALOGUE.values()) {
+      if (!mod.isActive && !mod.isCoreFree && !CORE_FREE_MODULES.includes(mod.id)) {
+        disabled.add(mod.id);
+      }
+    }
+    return disabled;
   }
 
   public static getModuleById(id: ModuleId): ModuleDefinition | undefined {
@@ -244,20 +178,35 @@ export class ModuleCatalogService {
   public static updateModuleStatus(
     id: ModuleId,
     isActive: boolean,
-    canBePurchasedAsAddon?: boolean
+    canBePurchasedAsAddon?: boolean,
+    addonPriceMonthly?: number
   ): ModuleDefinition {
     const existing = MODULE_CATALOGUE.get(id);
     if (!existing) {
       throw new Error(`Modulul ${id} nu a fost găsit în catalog.`);
     }
 
+    const isCore = Boolean(existing.isCoreFree || CORE_FREE_MODULES.includes(id));
+    if (isCore && !isActive) {
+      throw new Error(`Modulul core gratuit '${existing.name}' nu poate fi dezactivat.`);
+    }
+
+    const validatedPrice =
+      addonPriceMonthly !== undefined &&
+      Number.isFinite(addonPriceMonthly) &&
+      addonPriceMonthly >= 0
+        ? Math.round(addonPriceMonthly * 100) / 100
+        : existing.addonPriceMonthly;
+
     const updated: ModuleDefinition = {
       ...existing,
-      isActive,
-      canBePurchasedAsAddon:
-        canBePurchasedAsAddon !== undefined
+      isActive: isCore ? true : isActive,
+      canBePurchasedAsAddon: isCore
+        ? false
+        : canBePurchasedAsAddon !== undefined
           ? canBePurchasedAsAddon
           : existing.canBePurchasedAsAddon,
+      addonPriceMonthly: isCore ? 0 : validatedPrice,
     };
 
     MODULE_CATALOGUE.set(id, updated);
@@ -267,16 +216,18 @@ export class ModuleCatalogService {
   public static async updateModuleStatusAsync(
     id: ModuleId,
     isActive: boolean,
-    canBePurchasedAsAddon?: boolean
+    canBePurchasedAsAddon?: boolean,
+    addonPriceMonthly?: number
   ): Promise<ModuleDefinition> {
     await this.hydrateFromFirestore();
-    const updated = this.updateModuleStatus(id, isActive, canBePurchasedAsAddon);
+    const updated = this.updateModuleStatus(id, isActive, canBePurchasedAsAddon, addonPriceMonthly);
 
-    const snapshot: Record<string, { isActive: boolean; canBePurchasedAsAddon: boolean }> = {};
+    const snapshot: Record<string, PersistedModuleOverride> = {};
     for (const mod of MODULE_CATALOGUE.values()) {
       snapshot[mod.id] = {
         isActive: mod.isActive,
         canBePurchasedAsAddon: mod.canBePurchasedAsAddon,
+        ...(mod.addonPriceMonthly !== undefined ? { addonPriceMonthly: mod.addonPriceMonthly } : {}),
       };
     }
 

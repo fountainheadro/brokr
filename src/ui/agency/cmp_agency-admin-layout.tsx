@@ -24,6 +24,9 @@ import {
   canAccessAnyAgencyAdminPage,
   type AgencyAdminPageKey,
 } from "../../core/tenancy/svc_rbac";
+import { getRequiredModuleForAgencyAdminPath } from "../../core/subscription/cfg_modules";
+import type { ModuleId } from "../../core/subscription/typ_subscription";
+import { MolModuleLockedState } from "../molecules/common/mol_module-locked-state";
 
 export interface AgencyAdminLayoutProps {
   title?: string;
@@ -42,7 +45,7 @@ export const CmpAgencyAdminLayout: React.FC<AgencyAdminLayoutProps> = ({
 }) => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { tenant, tenantContext, isLoading: isTenantLoading } = useTenantContext();
+  const { tenant, tenantContext, isLoading: isTenantLoading, hasModule } = useTenantContext();
 
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(() => {
     try {
@@ -123,11 +126,25 @@ export const CmpAgencyAdminLayout: React.FC<AgencyAdminLayoutProps> = ({
     },
   ];
 
-  // Navigation definition for Agency Administration filtered by role permissions
+  const adminPageRequiredModule: Partial<Record<AgencyAdminPageKey, ModuleId>> = {
+    automatizare: "mod_ai_extraction",
+    "contracte-electronice": "mod_documents",
+  };
+  const requiredRouteModule = getRequiredModuleForAgencyAdminPath(location.pathname);
+  const isCurrentRouteModuleLocked = Boolean(
+    requiredRouteModule && !hasModule(requiredRouteModule)
+  );
+
+  // Navigation definition for Agency Administration filtered by role permissions and active modules
   const navGroups: NavGroup[] = [
     {
       id: "grp_admin_core",
-      items: allAdminItems.filter((item) => canAccessAgencyAdminPage(roleKey, item.id)),
+      items: allAdminItems.filter((item) => {
+        if (!canAccessAgencyAdminPage(roleKey, item.id)) return false;
+        const reqMod = adminPageRequiredModule[item.id];
+        if (reqMod && !hasModule(reqMod)) return false;
+        return true;
+      }),
     },
     {
       id: "grp_crm_return",
@@ -231,12 +248,20 @@ export const CmpAgencyAdminLayout: React.FC<AgencyAdminLayoutProps> = ({
         {/* Scrollable Main Area */}
         <main
           className={
-            fullBleed
+            fullBleed || isCurrentRouteModuleLocked
               ? "flex-1 flex flex-col min-h-0 overflow-hidden bg-gray-50"
               : "flex-1 overflow-y-auto p-6 custom-scrollbar bg-gray-50"
           }
         >
-          {children}
+          {isCurrentRouteModuleLocked && requiredRouteModule ? (
+            <MolModuleLockedState
+              moduleId={requiredRouteModule}
+              onBack={() => navigate("/agency/admin")}
+              backLabel="Înapoi la Panou General"
+            />
+          ) : (
+            children
+          )}
         </main>
       </div>
 

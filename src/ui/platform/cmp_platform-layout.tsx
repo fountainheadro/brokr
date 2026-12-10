@@ -24,6 +24,7 @@ import {
   Workflow,
   Radar,
   Activity,
+  ClipboardCheck,
 } from "lucide-react";
 import { TplPlatformDashboard } from "../templates/platform/tpl_platform-dashboard";
 import { NavGroup } from "../organisms/common/org_navigation-sidebar";
@@ -179,6 +180,13 @@ export const CmpPlatformLayout: React.FC<PlatformLayoutProps> = ({
             location.pathname === "/platform/agencies" ||
             (location.pathname.startsWith("/platform/agencies/") &&
               !location.pathname.includes("testing")),
+        },
+        {
+          id: "approvals",
+          label: "Cereri Aprobare",
+          onClick: () => navigate("/platform/approvals"),
+          icon: <ClipboardCheck size={17} />,
+          active: location.pathname === "/platform/approvals",
         },
         {
           id: "agency-testing",

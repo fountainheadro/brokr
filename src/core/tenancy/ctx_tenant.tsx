@@ -12,6 +12,8 @@ import {
 import { clientDataHub } from "../crm/svc_client-data-hub";
 import { isMemberEndDateExpired, splitMemberFullName } from "../../utils/userProfileSync";
 import { normalizeUserRole } from "./svc_rbac";
+import type { ModuleId } from "../subscription/typ_subscription";
+import { normalizeEffectiveModules, hasModuleAccess } from "../subscription/cfg_modules";
 
 export interface ActivePreviewInfo {
   token: string;
@@ -25,16 +27,30 @@ export interface ActivePreviewInfo {
   expiresAt: string;
 }
 
+export interface TenantSubscriptionSummary {
+  status: string;
+  planDisplayName: string;
+  seatCount: number;
+  isTrial: boolean;
+  isInGracePeriod: boolean;
+  daysRemainingInTrial?: number;
+  daysRemainingInGrace?: number;
+  currentPeriodEnd: string;
+}
+
 export interface TenantContextState {
   tenant: TenantRecord | null;
   membership: TenantMembershipRecord | null;
   tenantContext: TenantContext | null;
+  subscriptionSummary: TenantSubscriptionSummary | null;
   isLoading: boolean;
   isAccessDenied: boolean;
   accessDeniedReason: string | null;
   isPlatformAdminHost: boolean;
   platformRootDomain: string;
   previewSession: ActivePreviewInfo | null;
+  effectiveModules: ModuleId[];
+  hasModule: (moduleId: ModuleId) => boolean;
   refreshTenant: () => Promise<void>;
   startPreview: (tenantId: string, simulatedRole?: UserRole) => Promise<ActivePreviewInfo>;
   switchSimulatedRole: (newRole: UserRole) => Promise<void>;
@@ -61,6 +77,8 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
     return DEFAULT_PLATFORM_ROOT_DOMAIN;
   });
   const [previewSession, setPreviewSession] = useState<ActivePreviewInfo | null>(null);
+  const [resolvedModules, setResolvedModules] = useState<ModuleId[] | null>(null);
+  const [subscriptionSummary, setSubscriptionSummary] = useState<TenantSubscriptionSummary | null>(null);
   const latestProfileUpdatedMsRef = useRef<number>(0);
 
   const resolveTenant = useCallback(async (options?: { silent?: boolean }) => {
@@ -104,6 +122,11 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
               setPlatformRootDomain(previewJson.data.platformRootDomain.trim().toLowerCase());
             }
 
+            const normalizedPreviewModules = normalizeEffectiveModules(s.effectiveModules, {
+              exactOverride: true,
+            });
+            setResolvedModules(normalizedPreviewModules);
+
             const simTenant: TenantRecord = {
               id: s.tenantId,
               subdomain: s.subdomain,
@@ -116,7 +139,7 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
                 accentColor: "#BE9662",
                 contactEmail: `contact@${s.subdomain}.ro`,
               },
-              enabledModules: s.effectiveModules || DEFAULT_DEV_TENANT.enabledModules,
+              enabledModules: normalizedPreviewModules,
               createdAt: new Date().toISOString(),
               updatedAt: new Date().toISOString(),
             };
@@ -175,8 +198,14 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
           setIsPlatformAdminHost(true);
           setTenant(null);
           setTenantContext(null);
+          setResolvedModules(null);
         } else if (resolvedData.tenantId) {
           setIsPlatformAdminHost(false);
+          const resolvedMods = normalizeEffectiveModules(
+            resolvedData.effectiveModules || resolvedData.enabledModules || DEFAULT_DEV_TENANT.enabledModules,
+            { exactOverride: true }
+          );
+          setResolvedModules(resolvedMods);
           const loadedTenant: TenantRecord = {
             id: resolvedData.tenantId,
             subdomain: resolvedData.subdomain || "default",
@@ -184,7 +213,7 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
             status: resolvedData.status || "active",
             planId: "plan_enterprise",
             branding: resolvedData.branding || DEFAULT_DEV_TENANT.branding,
-            enabledModules: resolvedData.enabledModules || DEFAULT_DEV_TENANT.enabledModules,
+            enabledModules: resolvedMods,
             createdAt: new Date().toISOString(),
             updatedAt: new Date().toISOString(),
           };
@@ -199,10 +228,16 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
         } else {
           setIsPlatformAdminHost(false);
           setTenant(DEFAULT_DEV_TENANT);
+          setResolvedModules(
+            normalizeEffectiveModules(DEFAULT_DEV_TENANT.enabledModules, { exactOverride: true })
+          );
         }
       } else {
         setIsPlatformAdminHost(false);
         setTenant(DEFAULT_DEV_TENANT);
+        setResolvedModules(
+          normalizeEffectiveModules(DEFAULT_DEV_TENANT.enabledModules, { exactOverride: true })
+        );
       }
 
       if (user && !resolvedPlatformAdmin) {
@@ -229,8 +264,13 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
               const {
                 tenant: hydratedTenant,
                 membership: hydratedMembership,
+                effectiveModules: meEffectiveModules,
+                subscriptionSummary: meSubscriptionSummary,
                 ...verifiedContext
               } = meJson.data;
+              if (meSubscriptionSummary && typeof meSubscriptionSummary === "object") {
+                setSubscriptionSummary(meSubscriptionSummary as TenantSubscriptionSummary);
+              }
               const normalizedRole = normalizeUserRole(verifiedContext.role);
               const incomingMem =
                 hydratedMembership && typeof hydratedMembership === "object"
@@ -273,8 +313,23 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
                 }
                 return incomingMem;
               });
+              const liveModulesSource = Array.isArray(meEffectiveModules)
+                ? meEffectiveModules
+                : Array.isArray(hydratedTenant?.enabledModules)
+                  ? hydratedTenant.enabledModules
+                  : null;
+              const liveModules = liveModulesSource
+                ? normalizeEffectiveModules(liveModulesSource, { exactOverride: true })
+                : null;
+              if (liveModules) {
+                setResolvedModules(liveModules);
+              }
               if (hydratedTenant && typeof hydratedTenant === "object" && hydratedTenant.id) {
-                setTenant(hydratedTenant);
+                setTenant(
+                  liveModules
+                    ? { ...hydratedTenant, enabledModules: liveModules }
+                    : hydratedTenant
+                );
               }
             }
           }
@@ -367,11 +422,13 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
       const effectiveRole = normalizeUserRole(s.simulatedRole, normalizedNewRole);
 
       if (previewSession) {
+        const nextPreviewMods = normalizeEffectiveModules(s.effectiveModules, { exactOverride: true });
+        setResolvedModules(nextPreviewMods);
         setPreviewSession({
           ...previewSession,
           simulatedRole: effectiveRole,
           effectivePermissions: s.effectivePermissions,
-          effectiveModules: s.effectiveModules,
+          effectiveModules: nextPreviewMods,
         });
       }
 
@@ -417,6 +474,17 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
       resolveTenant();
     }
   }, [isAuthLoading, resolveTenant]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const handleSubscriptionUpdated = () => {
+      void resolveTenant({ silent: true });
+    };
+    window.addEventListener("brokr:subscription-updated", handleSubscriptionUpdated);
+    return () => {
+      window.removeEventListener("brokr:subscription-updated", handleSubscriptionUpdated);
+    };
+  }, [resolveTenant]);
 
   useEffect(() => {
     setShareDomainContext({
@@ -683,17 +751,39 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
     };
   }, [user, tenantContext?.tenantId, tenantContext?.role, tenantContext?.userAuthVersion, previewSession, isPlatformAdminHost, resolveTenant]);
 
+  const effectiveModules = useMemo<ModuleId[]>(() => {
+    if (resolvedModules) return resolvedModules;
+    if (previewSession?.effectiveModules) {
+      return normalizeEffectiveModules(previewSession.effectiveModules, { exactOverride: true });
+    }
+    if (tenant?.enabledModules) {
+      return normalizeEffectiveModules(tenant.enabledModules, { exactOverride: true });
+    }
+    return normalizeEffectiveModules(DEFAULT_DEV_TENANT.enabledModules, { exactOverride: true });
+  }, [resolvedModules, previewSession?.effectiveModules, tenant?.enabledModules]);
+
+  const hasModule = useCallback(
+    (moduleId: ModuleId): boolean => {
+      const source = resolvedModules ?? previewSession?.effectiveModules ?? tenant?.enabledModules ?? null;
+      return hasModuleAccess(source, moduleId);
+    },
+    [resolvedModules, previewSession?.effectiveModules, tenant?.enabledModules]
+  );
+
   const value = useMemo<TenantContextState>(
     () => ({
       tenant,
       membership,
       tenantContext,
+      subscriptionSummary,
       isLoading: isLoading || isAuthLoading,
       isAccessDenied,
       accessDeniedReason,
       isPlatformAdminHost,
       platformRootDomain,
       previewSession,
+      effectiveModules,
+      hasModule,
       refreshTenant: resolveTenant,
       startPreview,
       switchSimulatedRole,
@@ -703,6 +793,7 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
       tenant,
       membership,
       tenantContext,
+      subscriptionSummary,
       isLoading,
       isAuthLoading,
       isAccessDenied,
@@ -710,6 +801,8 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
       isPlatformAdminHost,
       platformRootDomain,
       previewSession,
+      effectiveModules,
+      hasModule,
       resolveTenant,
       startPreview,
       switchSimulatedRole,
@@ -732,16 +825,21 @@ export function PublicShareTenantProvider({ children }: { children: React.ReactN
         ? extractRootDomainFromHost(window.location.hostname) || DEFAULT_PLATFORM_ROOT_DOMAIN
         : DEFAULT_PLATFORM_ROOT_DOMAIN;
 
+    const publicModules: ModuleId[] = ["mod_contacts", "mod_public_share"];
+
     return {
       tenant: null,
       membership: null,
       tenantContext: null,
+      subscriptionSummary: null,
       isLoading: false,
       isAccessDenied: false,
       accessDeniedReason: null,
       isPlatformAdminHost: false,
       platformRootDomain: detectedRoot,
       previewSession: null,
+      effectiveModules: publicModules,
+      hasModule: (moduleId: ModuleId) => hasModuleAccess(publicModules, moduleId),
       refreshTenant: async () => {},
       startPreview: async () => {
         throw new Error("Preview unavailable on public share pages.");

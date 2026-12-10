@@ -6,6 +6,9 @@ import {
   Clock,
   XCircle,
   CreditCard,
+  Sliders,
+  Users,
+  RefreshCw,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { CmpPlatformLayout } from "../../ui/platform/cmp_platform-layout";
@@ -14,6 +17,13 @@ import { MolSubmenuTabs, type SubmenuTabItem } from "../../ui/molecules/common/m
 import { useAuth } from "../../core/auth/ctx_auth";
 import { apiFetchJson } from "../../lib/apiAuth";
 import { VirtualizedTbody } from "../../components/VirtualizedList";
+import type { ModuleId, SubscriptionPlanRecord } from "../../core/subscription/typ_subscription";
+import {
+  CORE_FREE_MODULES,
+  DEFAULT_MODULE_DEFINITIONS,
+  PRIMARY_SELLABLE_MODULE_IDS,
+  getModuleDisplayName,
+} from "../../core/subscription/cfg_modules";
 
 type SubscriptionStatusFilter = "all" | "active" | "trialing" | "past_due" | "suspended" | "cancelled";
 
@@ -35,11 +45,20 @@ interface SubscriptionRow {
   planDisplayName: string;
   status: string;
   billingInterval: string;
+  seatCount?: number;
+  pricingModel?: "per_seat" | "flat";
   currency: string;
   priceMonthly: number;
+  estimatedPeriodNet?: number;
+  estimatedPeriodGross?: number;
+  daysRemainingInGrace?: number | null;
   currentPeriodEnd: string;
   trialEnd: string | null;
   activeAddons: Array<{ addonId: string; quantity: number }>;
+  moduleOverrideMode?: "additive" | "exact";
+  customModules?: ModuleId[];
+  disabledModules?: ModuleId[];
+  effectiveModules?: ModuleId[];
   usage: {
     agents: number;
     properties: number;
@@ -51,6 +70,7 @@ interface SubscriptionRow {
 export const PgPlatformSubscriptions: React.FC = () => {
   const { user } = useAuth();
   const [subscriptions, setSubscriptions] = useState<SubscriptionRow[]>([]);
+  const [availablePlans, setAvailablePlans] = useState<SubscriptionPlanRecord[]>([]);
   const [search, setSearch] = useState<string>("");
   const [statusFilter, setStatusFilter] = useState<SubscriptionStatusFilter>("all");
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -58,13 +78,21 @@ export const PgPlatformSubscriptions: React.FC = () => {
 
   // Administrative action drawer
   const [selectedSub, setSelectedSub] = useState<SubscriptionRow | null>(null);
-  const [actionType, setActionType] = useState<"change_plan" | "change_status" | "add_addon" | null>(null);
-  const [selectedPlanId, setSelectedPlanId] = useState<string>("plan_professional");
+  const [actionType, setActionType] = useState<
+    "change_plan" | "change_seats" | "change_status" | "add_addon" | "custom_modules" | null
+  >(null);
+  const [selectedPlanId, setSelectedPlanId] = useState<string>("plan_pro");
+  const [selectedSeatCount, setSelectedSeatCount] = useState<number>(1);
+  const [seatReason, setSeatReason] = useState<string>("");
   const [selectedStatus, setSelectedStatus] = useState<string>("active");
   const [statusReason, setStatusReason] = useState<string>("");
   const [selectedAddonId, setSelectedAddonId] = useState<string>("addon_agents_5");
   const [addonQuantity, setAddonQuantity] = useState<number>(1);
+  const [overrideMode, setOverrideMode] = useState<"additive" | "exact">("exact");
+  const [selectedCustomModules, setSelectedCustomModules] = useState<ModuleId[]>(["mod_contacts"]);
+  const [selectedDisabledModules, setSelectedDisabledModules] = useState<ModuleId[]>([]);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const [isSweeping, setIsSweeping] = useState<boolean>(false);
 
   const fetchSubscriptions = useCallback(
     async (signal?: AbortSignal) => {
@@ -76,17 +104,26 @@ export const PgPlatformSubscriptions: React.FC = () => {
           statusFilter !== "all"
             ? `/api/platform/subscriptions?status=${encodeURIComponent(statusFilter)}`
             : "/api/platform/subscriptions";
-        const json = await apiFetchJson<{
-          success?: boolean;
-          data?: SubscriptionRow[];
-          error?: { message?: string };
-        }>(url, { signal });
+        const [subsJson, plansJson] = await Promise.all([
+          apiFetchJson<{
+            success?: boolean;
+            data?: SubscriptionRow[];
+            error?: { message?: string };
+          }>(url, { signal }),
+          apiFetchJson<{
+            success?: boolean;
+            data?: SubscriptionPlanRecord[];
+          }>("/api/platform/plans", { signal }).catch(() => ({ success: false, data: [] })),
+        ]);
 
         if (signal?.aborted) return;
-        if (json.success && Array.isArray(json.data)) {
-          setSubscriptions(json.data);
+        if (subsJson.success && Array.isArray(subsJson.data)) {
+          setSubscriptions(subsJson.data);
         } else {
-          setError(json.error?.message || "Eroare la încărcarea abonamentelor.");
+          setError(subsJson.error?.message || "Eroare la încărcarea abonamentelor.");
+        }
+        if (plansJson.success && Array.isArray(plansJson.data)) {
+          setAvailablePlans(plansJson.data);
         }
       } catch (err: unknown) {
         if (signal?.aborted || (err instanceof DOMException && err.name === "AbortError")) return;
@@ -118,6 +155,141 @@ export const PgPlatformSubscriptions: React.FC = () => {
     );
   }, [subscriptions, search]);
 
+  const primaryDefinitions = useMemo(
+    () => DEFAULT_MODULE_DEFINITIONS.filter((m) => PRIMARY_SELLABLE_MODULE_IDS.includes(m.id)),
+    []
+  );
+
+  const selectedPlanIncludedPrimary = useMemo(() => {
+    if (!selectedSub) return new Set<ModuleId>(["mod_contacts"]);
+    const plan = availablePlans.find((p) => p.id === selectedSub.planId);
+    const list = plan?.includedModules || selectedSub.effectiveModules || [];
+    return new Set<ModuleId>(
+      list.filter((m): m is ModuleId => PRIMARY_SELLABLE_MODULE_IDS.includes(m))
+    );
+  }, [selectedSub, availablePlans]);
+
+  function openCustomModulesDrawer(sub: SubscriptionRow) {
+    const initialMode: "additive" | "exact" =
+      sub.moduleOverrideMode === "exact" ? "exact" : "additive";
+    const effectivePrimary = (sub.effectiveModules || []).filter((m): m is ModuleId =>
+      PRIMARY_SELLABLE_MODULE_IDS.includes(m)
+    );
+    setSelectedSub(sub);
+    setOverrideMode(initialMode);
+    if (initialMode === "exact") {
+      setSelectedCustomModules(
+        Array.from(new Set<ModuleId>([...CORE_FREE_MODULES, ...effectivePrimary]))
+      );
+      setSelectedDisabledModules([]);
+    } else {
+      setSelectedCustomModules(
+        (sub.customModules || []).filter((m): m is ModuleId =>
+          PRIMARY_SELLABLE_MODULE_IDS.includes(m)
+        )
+      );
+      setSelectedDisabledModules(
+        (sub.disabledModules || []).filter(
+          (m): m is ModuleId =>
+            PRIMARY_SELLABLE_MODULE_IDS.includes(m) && !CORE_FREE_MODULES.includes(m)
+        )
+      );
+    }
+    setActionType("custom_modules");
+  }
+
+  function handleModeSwitch(nextMode: "additive" | "exact") {
+    setOverrideMode(nextMode);
+    if (!selectedSub) return;
+    if (nextMode === "exact") {
+      const currentActive = (selectedSub.effectiveModules || []).filter((m): m is ModuleId =>
+        PRIMARY_SELLABLE_MODULE_IDS.includes(m)
+      );
+      setSelectedCustomModules(
+        Array.from(new Set<ModuleId>([...CORE_FREE_MODULES, ...currentActive]))
+      );
+      setSelectedDisabledModules([]);
+    } else {
+      setSelectedCustomModules(
+        (selectedSub.customModules || []).filter((m): m is ModuleId =>
+          PRIMARY_SELLABLE_MODULE_IDS.includes(m)
+        )
+      );
+      setSelectedDisabledModules(
+        (selectedSub.disabledModules || []).filter(
+          (m): m is ModuleId =>
+            PRIMARY_SELLABLE_MODULE_IDS.includes(m) && !CORE_FREE_MODULES.includes(m)
+        )
+      );
+    }
+  }
+
+  function isModuleActiveInEditor(modId: ModuleId): boolean {
+    if (CORE_FREE_MODULES.includes(modId)) return true;
+    if (overrideMode === "exact") {
+      return selectedCustomModules.includes(modId);
+    }
+    const inPlan = selectedPlanIncludedPrimary.has(modId);
+    if (selectedDisabledModules.includes(modId)) return false;
+    return inPlan || selectedCustomModules.includes(modId);
+  }
+
+  function toggleModuleInEditor(modId: ModuleId, nextChecked: boolean) {
+    if (CORE_FREE_MODULES.includes(modId)) return;
+    if (overrideMode === "exact") {
+      setSelectedCustomModules((prev) => {
+        const next = new Set<ModuleId>(prev);
+        if (nextChecked) next.add(modId);
+        else next.delete(modId);
+        for (const core of CORE_FREE_MODULES) next.add(core);
+        return Array.from(next);
+      });
+      return;
+    }
+
+    // Additive mode relative to base plan
+    const inPlan = selectedPlanIncludedPrimary.has(modId);
+    if (nextChecked) {
+      setSelectedDisabledModules((prev) => prev.filter((m) => m !== modId));
+      if (!inPlan) {
+        setSelectedCustomModules((prev) => Array.from(new Set([...prev, modId])));
+      }
+    } else {
+      setSelectedCustomModules((prev) => prev.filter((m) => m !== modId));
+      if (inPlan) {
+        setSelectedDisabledModules((prev) => Array.from(new Set([...prev, modId])));
+      }
+    }
+  }
+
+  async function handleRunLifecycleSweep() {
+    setIsSweeping(true);
+    try {
+      const res = await apiFetchJson<{
+        success?: boolean;
+        data?: {
+          evaluatedCount: number;
+          movedToPastDueCount: number;
+          suspendedCount: number;
+        };
+      }>("/api/platform/subscriptions/lifecycle-sweep", { method: "POST" });
+
+      const data = res.data;
+      if (data) {
+        toast.success(
+          `Verificare finalizată (${data.evaluatedCount} abonamente): ${data.movedToPastDueCount} trial-uri expirate → grație, ${data.suspendedCount} suspendate.`
+        );
+      } else {
+        toast.success("Verificarea Trial & Grație a fost finalizată.");
+      }
+      void fetchSubscriptions();
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Eroare la verificarea ciclului de viață.");
+    } finally {
+      setIsSweeping(false);
+    }
+  }
+
   async function handleExecuteAction(e: React.FormEvent) {
     e.preventDefault();
     if (!selectedSub || !actionType) return;
@@ -130,7 +302,14 @@ export const PgPlatformSubscriptions: React.FC = () => {
 
       if (actionType === "change_plan") {
         url = `/api/platform/subscriptions/${selectedSub.tenantId}/plan`;
-        body = { planId: selectedPlanId, billingInterval: "month" };
+        body = {
+          planId: selectedPlanId,
+          billingInterval: selectedSub.billingInterval || "month",
+          seatCount: selectedSeatCount,
+        };
+      } else if (actionType === "change_seats") {
+        url = `/api/platform/subscriptions/${selectedSub.tenantId}/seats`;
+        body = { seatCount: selectedSeatCount, reason: seatReason };
       } else if (actionType === "change_status") {
         url = `/api/platform/subscriptions/${selectedSub.tenantId}/status`;
         body = { status: selectedStatus, reason: statusReason };
@@ -138,12 +317,22 @@ export const PgPlatformSubscriptions: React.FC = () => {
         url = `/api/platform/subscriptions/${selectedSub.tenantId}/addons`;
         method = "POST";
         body = { addonId: selectedAddonId, quantity: addonQuantity };
+      } else if (actionType === "custom_modules") {
+        url = `/api/platform/subscriptions/${selectedSub.tenantId}/modules`;
+        body = {
+          moduleOverrideMode: overrideMode,
+          customModules: selectedCustomModules,
+          disabledModules: overrideMode === "exact" ? [] : selectedDisabledModules,
+        };
       }
 
       await apiFetchJson(url, { method, body });
       setActionType(null);
       setSelectedSub(null);
       toast.success("Modificarea abonamentului a fost aplicată.");
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("brokr:subscription-updated"));
+      }
       void fetchSubscriptions();
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : "Eroare la executarea acțiunii.");
@@ -151,6 +340,12 @@ export const PgPlatformSubscriptions: React.FC = () => {
       setIsSubmitting(false);
     }
   }
+
+  const resultingPreviewModules = primaryDefinitions.filter((m) => isModuleActiveInEditor(m.id));
+  const estimatedModularTotal = resultingPreviewModules.reduce(
+    (sum, m) => sum + (m.isCoreFree ? 0 : m.addonPriceMonthly || 0),
+    0
+  );
 
   return (
     <CmpPlatformLayout title="Abonamente Agenții">
@@ -168,12 +363,24 @@ export const PgPlatformSubscriptions: React.FC = () => {
             />
           </div>
 
-          <MolSubmenuTabs<SubscriptionStatusFilter>
-            tabs={SUB_STATUS_TABS}
-            activeId={statusFilter}
-            onSelect={setStatusFilter}
-            className="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0"
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            <MolSubmenuTabs<SubscriptionStatusFilter>
+              tabs={SUB_STATUS_TABS}
+              activeId={statusFilter}
+              onSelect={setStatusFilter}
+              className="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0"
+            />
+            <button
+              type="button"
+              disabled={isSweeping}
+              onClick={handleRunLifecycleSweep}
+              className="h-8 px-3 rounded-md bg-[#051D35] hover:bg-[#0a2b4a] text-white text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer shrink-0"
+              title="Verifică trial-urile și perioadele de grație expirate și actualizează statusurile"
+            >
+              <RefreshCw size={12} className={`text-[#BE9662] ${isSweeping ? "animate-spin" : ""}`} />
+              <span>{isSweeping ? "Se verifică..." : "Verificare Trial & Grație"}</span>
+            </button>
+          </div>
         </div>
 
         {/* Subscriptions Table */}
@@ -190,7 +397,7 @@ export const PgPlatformSubscriptions: React.FC = () => {
                 <thead>
                   <tr className="bg-gray-50/80 border-b border-gray-200 text-[11px] font-semibold text-gray-500">
                     <th className="py-3 px-4 font-semibold">Agenție / Tenant</th>
-                    <th className="py-3 px-4 font-semibold">Plan curent</th>
+                    <th className="py-3 px-4 font-semibold">Plan & Module Active</th>
                     <th className="py-3 px-4 font-semibold">Status abonament</th>
                     <th className="py-3 px-4 font-semibold">Utilizare resurse</th>
                     <th className="py-3 px-4 font-semibold">Scadență / Reînnoire</th>
@@ -200,104 +407,164 @@ export const PgPlatformSubscriptions: React.FC = () => {
                 <VirtualizedTbody
                   items={filtered}
                   colSpan={6}
-                  estimateRowHeight={68}
+                  estimateRowHeight={72}
                   getItemKey={(sub) => sub.id}
                   className="divide-y divide-gray-100"
-                  renderRow={(sub, _idx, rowRef) => (
-                    <tr ref={rowRef} className="hover:bg-gray-50/70 transition-colors group">
-                      <td className="py-3 px-4">
-                        <div className="font-semibold text-[#051D35]">{sub.agencyName}</div>
-                        <span className="table-id-badge mt-0.5 inline-block">{sub.tenantId}</span>
-                      </td>
+                  renderRow={(sub, _idx, rowRef) => {
+                    const activePrimaryCount = (sub.effectiveModules || []).filter((m) =>
+                      PRIMARY_SELLABLE_MODULE_IDS.includes(m)
+                    ).length;
+                    const isCustomBundle =
+                      sub.moduleOverrideMode === "exact" ||
+                      (sub.customModules && sub.customModules.length > 0) ||
+                      (sub.disabledModules && sub.disabledModules.length > 0);
 
-                      <td className="py-3 px-4">
-                        <span className="font-medium text-[#051D35] block">{sub.planDisplayName}</span>
-                        <span className="text-[11px] font-normal tabular-nums text-gray-500">
-                          {sub.priceMonthly} {sub.currency} / {sub.billingInterval === "year" ? "an" : "lună"}
-                        </span>
-                      </td>
+                    return (
+                      <tr ref={rowRef} className="hover:bg-gray-50/70 transition-colors group">
+                        <td className="py-3 px-4">
+                          <div className="font-semibold text-[#051D35]">{sub.agencyName}</div>
+                          <span className="table-id-badge mt-0.5 inline-block">{sub.tenantId}</span>
+                        </td>
 
-                      <td className="py-3 px-4">
-                        <span
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 leading-snug rounded text-[11px] font-medium ${
-                            sub.status === "active"
-                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                              : sub.status === "trialing"
-                              ? "bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30"
-                              : sub.status === "past_due"
-                              ? "bg-amber-50 text-amber-700 border border-amber-200"
-                              : "bg-rose-50 text-rose-700 border border-rose-200"
-                          }`}
-                        >
-                          {sub.status === "active" && <CheckCircle2 size={11} />}
-                          {sub.status === "trialing" && <Clock size={11} className="text-[#BE9662]" />}
-                          {sub.status === "past_due" && <AlertTriangle size={11} />}
-                          {sub.status === "suspended" && <XCircle size={11} />}
-                          <span className="capitalize">{sub.status}</span>
-                        </span>
-                        {sub.activeAddons.length > 0 && (
-                          <div className="text-[10px] text-[#8A6736] font-medium tabular-nums mt-1">
-                            +{sub.activeAddons.length} pachete add-on
+                        <td className="py-3 px-4">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="font-medium text-[#051D35]">{sub.planDisplayName}</span>
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-[#051D35]/5 text-[#051D35] border border-[#051D35]/15 tabular-nums">
+                              {sub.seatCount ?? 1} {(sub.seatCount ?? 1) === 1 ? "loc" : "locuri"}
+                            </span>
+                            {isCustomBundle && (
+                              <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30">
+                                {sub.moduleOverrideMode === "exact" ? "Pachet Custom" : "Module Personalizate"}
+                              </span>
+                            )}
                           </div>
-                        )}
-                      </td>
+                          <div className="text-[11px] font-normal tabular-nums text-gray-500 mt-0.5">
+                            {(sub.estimatedPeriodNet ?? sub.priceMonthly * (sub.seatCount ?? 1)).toLocaleString("ro-RO", {
+                              maximumFractionDigits: 2,
+                            })}{" "}
+                            {sub.currency || "EUR"} + TVA / {sub.billingInterval === "year" ? "an" : "lună"}{" "}
+                            <span className="text-gray-400">
+                              ({sub.priceMonthly} €/agent)
+                            </span>{" "}
+                            ·{" "}
+                            <span className="text-[#8A6736] font-medium">{activePrimaryCount} module active</span>
+                          </div>
+                        </td>
 
-                      <td className="py-3 px-4 font-sans font-normal tabular-nums text-[11px] text-gray-600 space-y-0.5">
-                        <div>Brokeri: {sub.usage?.agents ?? 0}</div>
-                        <div>Proprietăți: {sub.usage?.properties ?? 0}</div>
-                        <div>Tokeni AI: {(sub.usage?.aiTokens ?? 0).toLocaleString()}</div>
-                      </td>
-
-                      <td className="py-3 px-4 text-gray-600 font-normal tabular-nums text-[11px]">
-                        <div>{new Date(sub.currentPeriodEnd).toLocaleDateString("ro-RO")}</div>
-                        {sub.trialEnd && sub.status === "trialing" && (
-                          <span className="text-[10px] text-[#8A6736] font-medium block">
-                            Trial până: {new Date(sub.trialEnd).toLocaleDateString("ro-RO")}
+                        <td className="py-3 px-4">
+                          <span
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 leading-snug rounded text-[11px] font-medium ${
+                              sub.status === "active"
+                                ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                : sub.status === "trialing"
+                                ? "bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30"
+                                : sub.status === "past_due"
+                                ? "bg-amber-50 text-amber-700 border border-amber-200"
+                                : "bg-rose-50 text-rose-700 border border-rose-200"
+                            }`}
+                          >
+                            {sub.status === "active" && <CheckCircle2 size={11} />}
+                            {sub.status === "trialing" && <Clock size={11} className="text-[#BE9662]" />}
+                            {sub.status === "past_due" && <AlertTriangle size={11} />}
+                            {sub.status === "suspended" && <XCircle size={11} />}
+                            <span className="capitalize">{sub.status}</span>
                           </span>
-                        )}
-                      </td>
+                          {sub.status === "past_due" && sub.daysRemainingInGrace !== null && sub.daysRemainingInGrace !== undefined && (
+                            <div className="text-[10px] text-amber-700 font-medium tabular-nums mt-1">
+                              Grație: {sub.daysRemainingInGrace} zile rămase
+                            </div>
+                          )}
+                          {sub.activeAddons.length > 0 && (
+                            <div className="text-[10px] text-[#8A6736] font-medium tabular-nums mt-1">
+                              +{sub.activeAddons.length} pachete add-on
+                            </div>
+                          )}
+                        </td>
 
-                      <td className="py-3 px-4 text-right">
-                        <div className="inline-flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSelectedSub(sub);
-                              setSelectedPlanId(sub.planId);
-                              setActionType("change_plan");
-                            }}
-                            className="h-7 px-2.5 text-[11px] font-medium text-gray-700 hover:text-[#051D35] bg-white hover:bg-gray-50 border border-gray-200 rounded-md transition-colors cursor-pointer"
-                          >
-                            Schimbă Plan
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSelectedSub(sub);
-                              setSelectedStatus(sub.status);
-                              setStatusReason("");
-                              setActionType("change_status");
-                            }}
-                            className="h-7 px-2.5 text-[11px] font-medium text-gray-700 hover:text-[#051D35] bg-white hover:bg-gray-50 border border-gray-200 rounded-md transition-colors cursor-pointer"
-                          >
-                            Stare
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSelectedSub(sub);
-                              setSelectedAddonId("addon_agents_5");
-                              setAddonQuantity(1);
-                              setActionType("add_addon");
-                            }}
-                            className="h-7 px-2.5 text-[11px] font-semibold text-[#051D35] bg-[#BE9662]/15 hover:bg-[#BE9662]/25 border border-[#BE9662]/30 rounded-md transition-colors cursor-pointer"
-                          >
-                            + Add-on
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  )}
+                        <td className="py-3 px-4 font-sans font-normal tabular-nums text-[11px] text-gray-600 space-y-0.5">
+                          <div>
+                            Agenți:{" "}
+                            <strong className="text-[#051D35]">
+                              {sub.usage?.agents ?? 0} / {sub.seatCount ?? 1}
+                            </strong>
+                          </div>
+                          <div>Proprietăți: {sub.usage?.properties ?? 0}</div>
+                          <div>Tokeni AI: {(sub.usage?.aiTokens ?? 0).toLocaleString()}</div>
+                        </td>
+
+                        <td className="py-3 px-4 text-gray-600 font-normal tabular-nums text-[11px]">
+                          <div>{new Date(sub.currentPeriodEnd).toLocaleDateString("ro-RO")}</div>
+                          {sub.trialEnd && sub.status === "trialing" && (
+                            <span className="text-[10px] text-[#8A6736] font-medium block">
+                              Trial până: {new Date(sub.trialEnd).toLocaleDateString("ro-RO")}
+                            </span>
+                          )}
+                        </td>
+
+                        <td className="py-3 px-4 text-right">
+                          <div className="inline-flex items-center gap-1.5 flex-wrap justify-end">
+                            <button
+                              type="button"
+                              onClick={() => openCustomModulesDrawer(sub)}
+                              className="h-7 px-2.5 text-[11px] font-semibold text-[#051D35] bg-[#051D35]/5 hover:bg-[#051D35]/10 border border-[#051D35]/20 rounded-md transition-colors cursor-pointer inline-flex items-center gap-1"
+                            >
+                              <Sliders size={11} className="text-[#BE9662]" />
+                              <span>Module</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedSub(sub);
+                                setSelectedSeatCount(Math.max(1, sub.seatCount ?? 1, sub.usage?.agents ?? 1));
+                                setSeatReason("");
+                                setActionType("change_seats");
+                              }}
+                              className="h-7 px-2.5 text-[11px] font-medium text-gray-700 hover:text-[#051D35] bg-white hover:bg-gray-50 border border-gray-200 rounded-md transition-colors cursor-pointer inline-flex items-center gap-1"
+                            >
+                              <Users size={11} className="text-[#BE9662]" />
+                              <span>Locuri</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedSub(sub);
+                                setSelectedPlanId(sub.planId);
+                                setSelectedSeatCount(Math.max(1, sub.seatCount ?? 1, sub.usage?.agents ?? 1));
+                                setActionType("change_plan");
+                              }}
+                              className="h-7 px-2.5 text-[11px] font-medium text-gray-700 hover:text-[#051D35] bg-white hover:bg-gray-50 border border-gray-200 rounded-md transition-colors cursor-pointer"
+                            >
+                              Plan
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedSub(sub);
+                                setSelectedStatus(sub.status);
+                                setStatusReason("");
+                                setActionType("change_status");
+                              }}
+                              className="h-7 px-2.5 text-[11px] font-medium text-gray-700 hover:text-[#051D35] bg-white hover:bg-gray-50 border border-gray-200 rounded-md transition-colors cursor-pointer"
+                            >
+                              Stare
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedSub(sub);
+                                setSelectedAddonId("addon_agents_5");
+                                setAddonQuantity(1);
+                                setActionType("add_addon");
+                              }}
+                              className="h-7 px-2.5 text-[11px] font-semibold text-[#051D35] bg-[#BE9662]/15 hover:bg-[#BE9662]/25 border border-[#BE9662]/30 rounded-md transition-colors cursor-pointer"
+                            >
+                              + Add-on
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  }}
                 />
               </table>
             </div>
@@ -312,12 +579,24 @@ export const PgPlatformSubscriptions: React.FC = () => {
             title={
               actionType === "change_plan"
                 ? "Modificare Plan Abonament"
+                : actionType === "change_seats"
+                ? "Modificare Număr Locuri (Agenți)"
                 : actionType === "change_status"
                 ? "Modificare Stare Abonament"
+                : actionType === "custom_modules"
+                ? "Configurare Module Agenție"
                 : "Adăugare Pachet Add-on"
             }
-            icon={<CreditCard size={15} />}
-            width="md"
+            icon={
+              actionType === "custom_modules" ? (
+                <Sliders size={15} />
+              ) : actionType === "change_seats" ? (
+                <Users size={15} />
+              ) : (
+                <CreditCard size={15} />
+              )
+            }
+            width={actionType === "custom_modules" ? "lg" : "md"}
             footer={
               <>
                 <button
@@ -333,7 +612,7 @@ export const PgPlatformSubscriptions: React.FC = () => {
                   disabled={isSubmitting}
                   className="h-8 px-3.5 bg-[#051D35] hover:bg-[#0a2b4a] text-white text-xs font-semibold rounded-md shadow-xs disabled:opacity-50 transition-colors cursor-pointer"
                 >
-                  {isSubmitting ? "Se execută..." : "Aplică Modificarea"}
+                  {isSubmitting ? "Se aplică..." : "Aplică Modificarea"}
                 </button>
               </>
             }
@@ -348,21 +627,198 @@ export const PgPlatformSubscriptions: React.FC = () => {
               </div>
 
               <form id="platform-subscription-action-form" onSubmit={handleExecuteAction} className="space-y-4">
+                {actionType === "custom_modules" && (
+                  <div className="space-y-4">
+                    {/* Mode Switch */}
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleModeSwitch("exact")}
+                        className={`p-3 rounded-lg border text-left transition-colors cursor-pointer ${
+                          overrideMode === "exact"
+                            ? "bg-[#051D35] text-white border-[#051D35]"
+                            : "bg-white text-gray-700 border-gray-200 hover:border-[#BE9662]/50"
+                        }`}
+                      >
+                        <div className="font-semibold text-xs">Combinație Custom (Exactă)</div>
+                        <div
+                          className={`text-[11px] mt-0.5 ${
+                            overrideMode === "exact" ? "text-gray-300" : "text-gray-500"
+                          }`}
+                        >
+                          Agenția primește exclusiv modulele bifate (+ Contacte gratuit).
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleModeSwitch("additive")}
+                        className={`p-3 rounded-lg border text-left transition-colors cursor-pointer ${
+                          overrideMode === "additive"
+                            ? "bg-[#051D35] text-white border-[#051D35]"
+                            : "bg-white text-gray-700 border-gray-200 hover:border-[#BE9662]/50"
+                        }`}
+                      >
+                        <div className="font-semibold text-xs">Plan + Ajustări (Aditiv)</div>
+                        <div
+                          className={`text-[11px] mt-0.5 ${
+                            overrideMode === "additive" ? "text-gray-300" : "text-gray-500"
+                          }`}
+                        >
+                          Pornește din planul „{selectedSub.planDisplayName}” cu extrase/excluderi.
+                        </div>
+                      </button>
+                    </div>
+
+                    {/* Modules Checklist */}
+                    <div className="space-y-1.5">
+                      {primaryDefinitions.map((modDef) => {
+                        const isCore = CORE_FREE_MODULES.includes(modDef.id);
+                        const isChecked = isModuleActiveInEditor(modDef.id);
+                        const inBasePlan = selectedPlanIncludedPrimary.has(modDef.id);
+                        return (
+                          <label
+                            key={modDef.id}
+                            className={`flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg border transition-colors ${
+                              isCore
+                                ? "bg-emerald-50/50 border-emerald-200 cursor-not-allowed"
+                                : isChecked
+                                  ? "bg-[#BE9662]/10 border-[#BE9662]/40 cursor-pointer"
+                                  : "bg-gray-50/70 border-gray-200 hover:bg-white cursor-pointer"
+                            }`}
+                          >
+                            <div className="flex items-start gap-2.5 min-w-0">
+                              <input
+                                type="checkbox"
+                                checked={isChecked}
+                                disabled={isCore}
+                                onChange={(e) => toggleModuleInEditor(modDef.id, e.target.checked)}
+                                className="mt-0.5 accent-[#051D35] rounded cursor-pointer disabled:cursor-not-allowed"
+                              />
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  <span className="font-semibold text-[#051D35]">{modDef.name}</span>
+                                  {overrideMode === "additive" && inBasePlan && !isCore && (
+                                    <span className="px-1.5 py-0.2 rounded text-[10px] bg-gray-100 text-gray-600 border border-gray-200">
+                                      În plan
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="text-[11px] text-gray-500 leading-snug mt-0.5">
+                                  {modDef.description}
+                                </p>
+                              </div>
+                            </div>
+                            <span className="text-[11px] font-semibold tabular-nums shrink-0 text-[#051D35]">
+                              {isCore ? "Gratuit" : `${modDef.addonPriceMonthly} ${modDef.currency}`}
+                            </span>
+                          </label>
+                        );
+                      })}
+                    </div>
+
+                    {/* Live Preview Strip */}
+                    <div className="p-3 rounded-lg bg-gray-50 border border-gray-200 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="font-semibold text-[#051D35]">
+                          Rezultat activ ({resultingPreviewModules.length} module)
+                        </span>
+                        <span className="text-[11px] font-semibold text-[#8A6736] tabular-nums">
+                          Valoare modulară: {estimatedModularTotal} €/agent/lună + TVA
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {resultingPreviewModules.map((m) => (
+                          <span
+                            key={m.id}
+                            className="px-2 py-0.5 rounded text-[10px] font-medium bg-emerald-50 text-emerald-800 border border-emerald-200"
+                          >
+                            {getModuleDisplayName(m.id).split(" (")[0]}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {actionType === "change_seats" && (
+                  <div className="space-y-4">
+                    <div>
+                      <label className="block font-semibold text-[#051D35] mb-1.5">
+                        Număr Locuri Agenți (Licențe)
+                      </label>
+                      <input
+                        type="number"
+                        required
+                        min={Math.max(1, selectedSub.usage?.agents ?? 1)}
+                        max={500}
+                        value={selectedSeatCount}
+                        onChange={(e) => setSelectedSeatCount(Number(e.target.value))}
+                        className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-semibold tabular-nums focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors"
+                      />
+                      <p className="text-[11px] text-gray-500 mt-1.5 tabular-nums">
+                        Agenți activi în prezent:{" "}
+                        <strong className="text-[#051D35]">{selectedSub.usage?.agents ?? 0}</strong>.
+                        Nu se poate seta sub numărul de agenți activi. Tariful și cotele se recalculează
+                        automat per agent (+ TVA 19%).
+                      </p>
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-[#051D35] mb-1.5">
+                        Motiv Administrativ (opțional)
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="Ex: Extindere echipă agenție +3 brokeri..."
+                        value={seatReason}
+                        onChange={(e) => setSeatReason(e.target.value)}
+                        className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors"
+                      />
+                    </div>
+                  </div>
+                )}
+
                 {actionType === "change_plan" && (
-                  <div>
-                    <label className="block font-semibold text-[#051D35] mb-1.5">Alege Noul Plan Tarifar</label>
-                    <select
-                      value={selectedPlanId}
-                      onChange={(e) => setSelectedPlanId(e.target.value)}
-                      className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors"
-                    >
-                      <option value="plan_starter">Starter Agency (199 RON/lună)</option>
-                      <option value="plan_professional">Professional Agency (499 RON/lună)</option>
-                      <option value="plan_enterprise">Enterprise Cloud (999 RON/lună)</option>
-                    </select>
-                    <p className="text-[11px] text-gray-400 mt-1.5">
-                      Datele existente sunt protejate și nu vor fi șterse nici în caz de downgrade.
-                    </p>
+                  <div className="space-y-4">
+                    <div>
+                      <label className="block font-semibold text-[#051D35] mb-1.5">Alege Noul Plan Tarifar</label>
+                      <select
+                        value={selectedPlanId}
+                        onChange={(e) => setSelectedPlanId(e.target.value)}
+                        className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors"
+                      >
+                        {availablePlans.length > 0 ? (
+                          availablePlans.map((p) => (
+                            <option key={p.id} value={p.id}>
+                              {p.displayName} ({p.priceMonthly} €/agent/lună + TVA)
+                            </option>
+                          ))
+                        ) : (
+                          <>
+                            <option value="plan_start">START (5 €/agent/lună + TVA)</option>
+                            <option value="plan_basic">BASIC (10 €/agent/lună + TVA)</option>
+                            <option value="plan_pro">PRO (15 €/agent/lună + TVA)</option>
+                            <option value="plan_expert">EXPERT (20 €/agent/lună + TVA)</option>
+                          </>
+                        )}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-[#051D35] mb-1.5">
+                        Locuri Agenți (minim {Math.max(1, selectedSub.usage?.agents ?? 1)})
+                      </label>
+                      <input
+                        type="number"
+                        min={Math.max(1, selectedSub.usage?.agents ?? 1)}
+                        max={500}
+                        value={selectedSeatCount}
+                        onChange={(e) => setSelectedSeatCount(Number(e.target.value))}
+                        className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-semibold tabular-nums focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors"
+                      />
+                      <p className="text-[11px] text-gray-400 mt-1.5">
+                        Schimbarea planului aplică modulele planului ales și recalculează cotele per agent. Datele existente nu sunt șterse.
+                      </p>
+                    </div>
                   </div>
                 )}
 

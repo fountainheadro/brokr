@@ -23,7 +23,7 @@ import { logger } from "./src/core/logger/logger";
 import { mwAuthentication } from "./server/middleware/mw_authentication";
 import { mwPlatformAuthorization } from "./server/middleware/mw_platform-authorization";
 import { requireTenantContext } from "./server/middleware/mw_tenant-context";
-import { requireQuota } from "./server/middleware/mw_entitlement";
+import { requireModule, requireQuota } from "./server/middleware/mw_entitlement";
 import { requireWorkerOidc } from "./server/middleware/mw_worker-oidc";
 import { createRateLimiter } from "./server/middleware/mw_rate-limiter";
 import { mwObservability } from "./server/middleware/mw_observability";
@@ -44,6 +44,7 @@ import { storageRouter } from "./server/storage/rtr_storage";
 import { crmRouter } from "./server/crm/rtr_crm";
 import { automationRouter } from "./server/automation/rtr_automation";
 import { contractsAuthRouter, contractsPublicRouter } from "./server/contracts/rtr_contracts";
+import { onboardingRouter } from "./server/onboarding/rtr_onboarding";
 
 // Extracted Domain Route Handlers (Wave 1 Modularization)
 import {
@@ -323,6 +324,7 @@ async function startServer() {
   app.use("/api/storage", storageRouter);
 
   // Domain Feature Routers
+  app.use("/api/onboarding", onboardingRouter);
   app.use("/api/ai-call", aiCallRouter);
   app.use("/api/tenant", tenantRouter);
   app.use("/api/tenant/automation", automationRouter);
@@ -397,10 +399,10 @@ async function startServer() {
     });
   });
 
-  // AI Extraction & Listing Copy Generation (tenant-scoped, rate-limited, quota-enforced)
-  app.post("/api/extract-basic", ...requireTenantContext, aiRouteLimiter, requireQuota("ai_requests", 1), handleExtractBasic);
-  app.post("/api/extract-data", ...requireTenantContext, aiRouteLimiter, requireQuota("ai_requests", 1), handleExtractData);
-  app.post("/api/generate-ai-text", ...requireTenantContext, aiRouteLimiter, requireQuota("ai_requests", 1), handleGenerateAiText);
+  // AI Extraction & Listing Copy Generation (tenant-scoped, module-gated, rate-limited, quota-enforced)
+  app.post("/api/extract-basic", ...requireTenantContext, requireModule("mod_ai_extraction"), aiRouteLimiter, requireQuota("ai_requests", 1), handleExtractBasic);
+  app.post("/api/extract-data", ...requireTenantContext, requireModule("mod_ai_extraction"), aiRouteLimiter, requireQuota("ai_requests", 1), handleExtractData);
+  app.post("/api/generate-ai-text", ...requireTenantContext, requireModule("mod_ai_extraction"), aiRouteLimiter, requireQuota("ai_requests", 1), handleGenerateAiText);
 
   // Lightweight client telemetry heartbeat (PII-free, strictly capped)
   app.post("/api/telemetry/heartbeat", ...requireTenantContext, telemetryHeartbeatLimiter, (req, res) => {
@@ -494,25 +496,27 @@ async function startServer() {
   );
   app.get(["/share/:id", "/p/:id"], publicShareHandlers.handleSharePage);
 
-  // Listing HTML Parsing & Crawling (SSRF-validated, tenant-scoped, quota-enforced)
-  app.post("/api/parse-listing-html", ...requireTenantContext, crawlRouteLimiter, handleParseListingHtml);
-  app.post("/api/crawl", ...requireTenantContext, crawlRouteLimiter, requireQuota("ai_requests", 1), handleCrawl);
+  // Listing HTML Parsing & Crawling (SSRF-validated, tenant-scoped, module-gated, quota-enforced)
+  app.post("/api/parse-listing-html", ...requireTenantContext, requireModule("mod_ai_extraction"), crawlRouteLimiter, handleParseListingHtml);
+  app.post("/api/crawl", ...requireTenantContext, requireModule("mod_ai_extraction"), crawlRouteLimiter, requireQuota("ai_requests", 1), handleCrawl);
   app.post("/api/crawl-olx-leads", mwAuthentication, mwPlatformAuthorization, crawlRouteLimiter, handleCrawlOlxLeads);
   app.post("/api/crawl-storia-leads", mwAuthentication, mwPlatformAuthorization, crawlRouteLimiter, handleCrawlStoriaLeads);
   app.post("/api/crawl-publi24-leads", mwAuthentication, mwPlatformAuthorization, crawlRouteLimiter, handleCrawlPubli24Leads);
-  app.post("/api/crawl-basic", ...requireTenantContext, crawlRouteLimiter, requireQuota("ai_requests", 1), handleCrawlBasic);
+  app.post("/api/crawl-basic", ...requireTenantContext, requireModule("mod_ai_extraction"), crawlRouteLimiter, requireQuota("ai_requests", 1), handleCrawlBasic);
 
   // Image Proxy, Watermark Regeneration & AI Photo Enhancement
   app.get("/api/proxy-image", proxyImageLimiter, handleProxyImage);
   app.post(
     "/api/properties/regenerate-images",
     ...requireTenantContext,
+    requireModule("mod_ai_extraction"),
     crawlRouteLimiter,
     createRegenerateImagesHandler(uploadsDir)
   );
   app.post(
     "/api/properties/enhance-images",
     ...requireTenantContext,
+    requireModule("mod_ai_extraction"),
     crawlRouteLimiter,
     createEnhanceImagesHandler(uploadsDir)
   );

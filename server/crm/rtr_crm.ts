@@ -1,6 +1,12 @@
 import { Router, Request, Response } from "express";
 import { requireTenantContext } from "../middleware/mw_tenant-context";
 import {
+  checkTenantModuleAccessAsync,
+  requireModule,
+  sendModuleDisabledResponse,
+} from "../middleware/mw_entitlement";
+import type { ModuleId } from "../../src/core/subscription/typ_subscription";
+import {
   CrmEntityType,
   CrmTenantStoreService,
 } from "../../src/core/crm/svc_crm-tenant-store";
@@ -254,6 +260,81 @@ function assertNoTenantSpoofing(req: Request, res: Response): boolean {
   return true;
 }
 
+function resolveCollectionRequiredModules(col: string): { modules: ModuleId[]; mode: "all" | "any" } | null {
+  switch (col) {
+    case "activities":
+    case "tours":
+    case "viewings":
+      return { modules: ["mod_calendar"], mode: "all" };
+    case "documents":
+    case "contract_templates":
+    case "generated_contracts":
+      return { modules: ["mod_documents"], mode: "all" };
+    case "leads":
+    case "leads_summary":
+      return { modules: ["mod_rentals", "mod_sales"], mode: "any" };
+    default:
+      return null;
+  }
+}
+
+function resolveVerticalModuleFromValue(rawTx: unknown): ModuleId | null {
+  const norm = String(rawTx || "")
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+  if (!norm) return null;
+  if (norm.includes("vanz")) return "mod_sales";
+  if (norm.includes("inchir") || norm.includes("chir")) return "mod_rentals";
+  return null;
+}
+
+function resolveLeadRecordVerticalModule(record: Record<string, any> | null | undefined): ModuleId | null {
+  if (!record || typeof record !== "object") return null;
+  const candidate =
+    record.transactionType ||
+    record.tipTranzactie ||
+    record.extractedData?.crmData?.detaliiGenerale?.tipTranzactie ||
+    record.criteriiFormular?.tipTranzactie ||
+    record.criteriiFormular?.transactionType;
+  return resolveVerticalModuleFromValue(candidate);
+}
+
+async function enforceCollectionModuleAccess(
+  tenantId: string,
+  col: string,
+  res: Response
+): Promise<{ allowed: boolean; effectiveModules: ModuleId[] }> {
+  const requirement = resolveCollectionRequiredModules(col);
+  if (!requirement) {
+    return { allowed: true, effectiveModules: [] };
+  }
+  const check = await checkTenantModuleAccessAsync(tenantId, requirement.modules, requirement.mode);
+  if (!check.allowed) {
+    sendModuleDisabledResponse(
+      res,
+      check.missingModuleId || requirement.modules[0],
+      check.missingModuleName
+    );
+    return { allowed: false, effectiveModules: check.effectiveModules };
+  }
+  return { allowed: true, effectiveModules: check.effectiveModules };
+}
+
+function filterLeadItemsByAllowedVerticals<T extends Record<string, any>>(
+  items: T[],
+  effectiveModules: ModuleId[]
+): T[] {
+  const hasRentals = effectiveModules.includes("mod_rentals");
+  const hasSales = effectiveModules.includes("mod_sales");
+  if (hasRentals && hasSales) return items;
+  return items.filter((item) => {
+    const verticalMod = resolveLeadRecordVerticalModule(item) || "mod_rentals";
+    return verticalMod === "mod_sales" ? hasSales : hasRentals;
+  });
+}
+
 /**
  * POST /api/crm/counters/next-id
  * Generates sequential entity IDs isolated per verified tenant.
@@ -358,6 +439,9 @@ crmRouter.get("/leads_summary", async (req: Request, res: Response) => {
   if (!assertNoTenantSpoofing(req, res)) return;
   try {
     const ctx = req.tenantContext!;
+    const modCheck = await enforceCollectionModuleAccess(ctx.tenantId, "leads_summary", res);
+    if (!modCheck.allowed) return;
+
     const propertyId =
       typeof req.query.propertyId === "string" && req.query.propertyId.trim()
         ? req.query.propertyId.trim()
@@ -378,6 +462,15 @@ crmRouter.get("/leads_summary", async (req: Request, res: Response) => {
       rawTransactionType === "Închiriere" || rawTransactionType === "Vânzare"
         ? rawTransactionType
         : undefined;
+
+    if (transactionType) {
+      const requestedVertical = resolveVerticalModuleFromValue(transactionType);
+      if (requestedVertical && !modCheck.effectiveModules.includes(requestedVertical)) {
+        sendModuleDisabledResponse(res, requestedVertical);
+        return;
+      }
+    }
+
     const excludeDeleted = req.query.excludeDeleted === "true";
     const rawLimit = typeof req.query.limit === "string" ? parseInt(req.query.limit, 10) : NaN;
     const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(2000, rawLimit) : undefined;
@@ -389,7 +482,7 @@ crmRouter.get("/leads_summary", async (req: Request, res: Response) => {
 
     if (paginated) {
       const pageSize = Math.min(200, Math.max(1, limit ?? 50));
-      const all = await CrmTenantStoreService.listLeadSummaries(ctx.tenantId, {
+      const allRaw = await CrmTenantStoreService.listLeadSummaries(ctx.tenantId, {
         propertyId,
         status: statusFilter,
         entityKind,
@@ -397,6 +490,7 @@ crmRouter.get("/leads_summary", async (req: Request, res: Response) => {
         excludeDeleted,
         limit: 2000,
       });
+      const all = filterLeadItemsByAllowedVerticals(allRaw as any[], modCheck.effectiveModules);
       const startIndex = cursor
         ? Math.max(0, all.findIndex((item) => item.id === cursor) + 1)
         : 0;
@@ -407,7 +501,7 @@ crmRouter.get("/leads_summary", async (req: Request, res: Response) => {
       return;
     }
 
-    const summaries = await CrmTenantStoreService.listLeadSummaries(ctx.tenantId, {
+    const summariesRaw = await CrmTenantStoreService.listLeadSummaries(ctx.tenantId, {
       propertyId,
       status: statusFilter,
       entityKind,
@@ -415,6 +509,7 @@ crmRouter.get("/leads_summary", async (req: Request, res: Response) => {
       excludeDeleted,
       limit,
     });
+    const summaries = filterLeadItemsByAllowedVerticals(summariesRaw as any[], modCheck.effectiveModules);
     res.json(createSuccessResponse(summaries));
   } catch (err: any) {
     const status = err?.statusCode || 500;
@@ -428,11 +523,18 @@ crmRouter.get("/leads_summary/:id", async (req: Request, res: Response) => {
   if (!assertNoTenantSpoofing(req, res)) return;
   try {
     const ctx = req.tenantContext!;
+    const modCheck = await enforceCollectionModuleAccess(ctx.tenantId, "leads_summary", res);
+    if (!modCheck.allowed) return;
     const item = await CrmTenantStoreService.getLeadSummaryById(ctx.tenantId, req.params.id);
     if (!item) {
       res
         .status(404)
         .json(createErrorResponse("NOT_FOUND", "Sumarul solicitat nu există în agenția curentă."));
+      return;
+    }
+    const verticalMod = resolveLeadRecordVerticalModule(item as any);
+    if (verticalMod && !modCheck.effectiveModules.includes(verticalMod)) {
+      sendModuleDisabledResponse(res, verticalMod);
       return;
     }
     res.json(createSuccessResponse(item));
@@ -605,7 +707,7 @@ crmRouter.post("/public-cache/invalidate", async (req: Request, res: Response) =
  * Non-blocking endpoint invoked on share-link copy or property save to pre-generate
  * the hero (w=1280) + 4 mosaic (w=640) WebP variants before the first external visitor opens /share/:id.
  */
-crmRouter.post("/public-cache/prewarm", async (req: Request, res: Response) => {
+crmRouter.post("/public-cache/prewarm", requireModule("mod_public_share"), async (req: Request, res: Response) => {
   if (!assertNoTenantSpoofing(req, res)) return;
   const shareCode =
     typeof req.body?.shareCode === "string" && req.body.shareCode.trim()
@@ -628,6 +730,9 @@ crmRouter.get("/:collection", async (req: Request, res: Response) => {
   try {
     const ctx = req.tenantContext!;
     const col = CrmTenantStoreService.assertValidCollection(req.params.collection);
+    const modCheck = await enforceCollectionModuleAccess(ctx.tenantId, col, res);
+    if (!modCheck.allowed) return;
+
     const propertyId =
       typeof req.query.propertyId === "string" && req.query.propertyId.trim()
         ? req.query.propertyId.trim()
@@ -648,6 +753,15 @@ crmRouter.get("/:collection", async (req: Request, res: Response) => {
       rawTransactionType === "Închiriere" || rawTransactionType === "Vânzare"
         ? rawTransactionType
         : undefined;
+
+    if (col === "leads" && transactionType) {
+      const requestedVertical = resolveVerticalModuleFromValue(transactionType);
+      if (requestedVertical && !modCheck.effectiveModules.includes(requestedVertical)) {
+        sendModuleDisabledResponse(res, requestedVertical);
+        return;
+      }
+    }
+
     const excludeDeleted = req.query.excludeDeleted === "true";
     const rawLimit = typeof req.query.limit === "string" ? parseInt(req.query.limit, 10) : NaN;
     const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(2000, rawLimit) : undefined;
@@ -664,7 +778,7 @@ crmRouter.get("/:collection", async (req: Request, res: Response) => {
         ? req.query.search.trim()
         : undefined;
 
-    const items = await CrmTenantStoreService.list(ctx.tenantId, col, {
+    const rawItems = await CrmTenantStoreService.list(ctx.tenantId, col, {
       propertyId,
       userId: scopeUser,
       status: statusFilter,
@@ -673,6 +787,10 @@ crmRouter.get("/:collection", async (req: Request, res: Response) => {
       excludeDeleted,
       limit: rawSearch ? 500 : limit,
     });
+    const items =
+      col === "leads"
+        ? filterLeadItemsByAllowedVerticals(rawItems as any[], modCheck.effectiveModules)
+        : rawItems;
     const finalItems = rawSearch
       ? items
           .filter((item) =>
@@ -696,10 +814,19 @@ crmRouter.get("/:collection/:id", async (req: Request, res: Response) => {
   try {
     const ctx = req.tenantContext!;
     const col = CrmTenantStoreService.assertValidCollection(req.params.collection);
+    const modCheck = await enforceCollectionModuleAccess(ctx.tenantId, col, res);
+    if (!modCheck.allowed) return;
     const item = await CrmTenantStoreService.getById(ctx.tenantId, col, req.params.id);
     if (!item) {
       res.status(404).json(createErrorResponse("NOT_FOUND", "Înregistrarea solicitată nu există în agenția curentă."));
       return;
+    }
+    if (col === "leads") {
+      const verticalMod = resolveLeadRecordVerticalModule(item as any);
+      if (verticalMod && !modCheck.effectiveModules.includes(verticalMod)) {
+        sendModuleDisabledResponse(res, verticalMod);
+        return;
+      }
     }
     res.json(createSuccessResponse(item));
   } catch (err: any) {
@@ -717,7 +844,17 @@ crmRouter.post("/:collection", async (req: Request, res: Response) => {
   try {
     const ctx = req.tenantContext!;
     const col = CrmTenantStoreService.assertValidCollection(req.params.collection);
+    const modCheck = await enforceCollectionModuleAccess(ctx.tenantId, col, res);
+    if (!modCheck.allowed) return;
+
     const payload = { ...(req.body || {}) };
+    if (col === "leads") {
+      const verticalMod = resolveLeadRecordVerticalModule(payload) || "mod_rentals";
+      if (!modCheck.effectiveModules.includes(verticalMod)) {
+        sendModuleDisabledResponse(res, verticalMod);
+        return;
+      }
+    }
     if (col === "notifications" && !payload.userId) {
       payload.userId = ctx.userId;
     }
@@ -764,11 +901,29 @@ crmRouter.patch("/:collection/:id", async (req: Request, res: Response) => {
   try {
     const ctx = req.tenantContext!;
     const col = CrmTenantStoreService.assertValidCollection(req.params.collection);
+    const modCheck = await enforceCollectionModuleAccess(ctx.tenantId, col, res);
+    if (!modCheck.allowed) return;
+
     const patchBody = req.body || {};
     const shouldCheckAssignment = col === "leads" && patchTouchesAgentFields(patchBody);
-    const previousRecord = shouldCheckAssignment
+    const needsExistingLead =
+      col === "leads" &&
+      (shouldCheckAssignment ||
+        !modCheck.effectiveModules.includes("mod_rentals") ||
+        !modCheck.effectiveModules.includes("mod_sales"));
+    const previousRecord = needsExistingLead
       ? await CrmTenantStoreService.getById(ctx.tenantId, "leads", req.params.id).catch(() => null)
       : null;
+
+    if (col === "leads") {
+      const targetVertical =
+        resolveLeadRecordVerticalModule(patchBody) ||
+        resolveLeadRecordVerticalModule(previousRecord as any);
+      if (targetVertical && !modCheck.effectiveModules.includes(targetVertical)) {
+        sendModuleDisabledResponse(res, targetVertical);
+        return;
+      }
+    }
 
     const updated = await CrmTenantStoreService.update(
       ctx.tenantId,
@@ -833,10 +988,20 @@ crmRouter.delete("/:collection/:id", async (req: Request, res: Response) => {
   try {
     const ctx = req.tenantContext!;
     const col = CrmTenantStoreService.assertValidCollection(req.params.collection);
+    const modCheck = await enforceCollectionModuleAccess(ctx.tenantId, col, res);
+    if (!modCheck.allowed) return;
+
     const existingLead =
       col === "leads"
         ? await CrmTenantStoreService.getById(ctx.tenantId, "leads", req.params.id).catch(() => null)
         : null;
+    if (col === "leads" && existingLead) {
+      const verticalMod = resolveLeadRecordVerticalModule(existingLead as any);
+      if (verticalMod && !modCheck.effectiveModules.includes(verticalMod)) {
+        sendModuleDisabledResponse(res, verticalMod);
+        return;
+      }
+    }
     await CrmTenantStoreService.delete(ctx.tenantId, col, req.params.id);
     if (col === "leads") {
       invalidateEntityPublicShareCaches(

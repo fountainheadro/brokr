@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   CheckCircle2,
   AlertTriangle,
@@ -13,6 +13,9 @@ import {
   Image,
   FileCheck2,
   ShieldCheck,
+  Lock,
+  ExternalLink,
+  Loader2,
 } from "lucide-react";
 import { useTenantContext } from "../../core/tenancy/ctx_tenant";
 import { useAuth } from "../../core/auth/ctx_auth";
@@ -20,83 +23,210 @@ import {
   TenantEffectiveEntitlements,
   resolveWorkloadLimits,
 } from "../../core/subscription/typ_subscription";
+import {
+  DEFAULT_MODULE_DEFINITIONS,
+  PRIMARY_SELLABLE_MODULE_IDS,
+  hasModuleAccess,
+} from "../../core/subscription/cfg_modules";
 import { CmpAgencyAdminLayout } from "../../ui/agency/cmp_agency-admin-layout";
-import { OrgDrawerBase } from "../../ui/organisms/common/org_drawer-base";
+import {
+  CheckoutSubmissionPayload,
+  OrgSubscriptionConfiguratorDrawer,
+  SubscriptionCatalogPayload,
+} from "../../ui/organisms/agency/org_subscription-configurator-drawer";
+import { OrgAgencyBillingProfileCard } from "../../ui/organisms/agency/org_agency-billing-profile-card";
+import { OrgAgencyInvoicesCard } from "../../ui/organisms/agency/org_agency-invoices-card";
 
 export const PgAgencyAdminSubscription: React.FC = () => {
-  const { tenant } = useTenantContext();
+  const { tenant, refreshTenant } = useTenantContext();
   const { user } = useAuth();
 
   const [entitlements, setEntitlements] = useState<TenantEffectiveEntitlements | null>(null);
+  const [catalog, setCatalog] = useState<SubscriptionCatalogPayload | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
-  // Upgrade modal / state
-  const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState<boolean>(false);
-  const [selectedPlanToUpgrade, setSelectedPlanToUpgrade] = useState<string>("plan_professional");
+  // Configurator drawer & billing actions state
+  const [isConfiguratorOpen, setIsConfiguratorOpen] = useState<boolean>(false);
   const [isCheckingOut, setIsCheckingOut] = useState<boolean>(false);
+  const [isOpeningPortal, setIsOpeningPortal] = useState<boolean>(false);
+  const [invoiceRefreshKey, setInvoiceRefreshKey] = useState<number>(0);
+  const handledReturnRef = useRef<boolean>(false);
 
-  async function fetchSubscription() {
+  const buildAuthHeaders = useCallback(async (): Promise<Record<string, string>> => {
+    const token = await user?.getIdToken();
+    const previewToken = localStorage.getItem("brokr_preview_token") || "";
+    return {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(previewToken ? { "x-preview-token": previewToken } : {}),
+    };
+  }, [user]);
+
+  const fetchSubscriptionAndCatalog = useCallback(async () => {
     setIsLoading(true);
     setError(null);
     try {
-      const token = await user?.getIdToken();
-      const previewToken = localStorage.getItem("brokr_preview_token") || "";
-      const res = await fetch("/api/tenant/subscription", {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          ...(previewToken ? { "x-preview-token": previewToken } : {}),
-        },
-      });
+      const headers = await buildAuthHeaders();
+      const [subRes, catRes] = await Promise.all([
+        fetch("/api/tenant/subscription", { headers }),
+        fetch("/api/tenant/subscription/catalog", { headers }),
+      ]);
 
-      const json = await res.json();
-      if (json.success) {
-        setEntitlements(json.data);
+      const subJson = await subRes.json();
+      if (subJson.success) {
+        setEntitlements(subJson.data);
       } else {
-        setError(json.error?.message || "Eroare la încărcarea detaliilor abonamentului.");
+        setError(subJson.error?.message || "Eroare la încărcarea detaliilor abonamentului.");
+      }
+
+      if (catRes.ok) {
+        const catJson = await catRes.json();
+        if (catJson.success) {
+          setCatalog(catJson.data);
+        }
       }
     } catch (err: any) {
       setError(err?.message || "Eroare de conexiune.");
     } finally {
       setIsLoading(false);
     }
-  }
+  }, [buildAuthHeaders]);
+
+  // Handle checkout return params (Stripe success/cancel OR dev simulated checkout auto-completion)
+  useEffect(() => {
+    if (!user || handledReturnRef.current) return;
+    const params = new URLSearchParams(window.location.search);
+    const sessionState = params.get("session");
+    const isSimulated = params.get("simulated") === "true";
+    const isPortalSimulated = params.get("portal_simulated") === "true";
+
+    if (!sessionState && !isPortalSimulated) return;
+    handledReturnRef.current = true;
+
+    async function finalizeReturn() {
+      try {
+        if (isPortalSimulated) {
+          setNotice("Portalul de facturare rulează în mod simulator dev. Configurați STRIPE_SECRET_KEY pentru portalul Stripe live.");
+          window.history.replaceState({}, "", "/agency/admin/subscription");
+          return;
+        }
+
+        if (sessionState === "cancelled") {
+          setNotice("Sesiunea de checkout a fost anulată. Abonamentul curent nu a fost modificat.");
+          window.history.replaceState({}, "", "/agency/admin/subscription");
+          return;
+        }
+
+        if (sessionState === "success" && isSimulated) {
+          const headers = {
+            "Content-Type": "application/json",
+            ...(await buildAuthHeaders()),
+          };
+          const modulesParam = params.get("modules") || "";
+          const customModules = modulesParam
+            .split(",")
+            .map((m) => m.trim())
+            .filter(Boolean);
+
+          const seatCountParam = parseInt(params.get("seat_count") || "", 10);
+          const res = await fetch("/api/tenant/subscription/checkout/complete", {
+            method: "POST",
+            headers,
+            body: JSON.stringify({
+              sessionId: params.get("session_id") || `sim_${Date.now()}`,
+              selectionMode: params.get("selection_mode") === "custom" ? "custom" : "plan",
+              planId: params.get("plan_id") || "plan_pro",
+              billingInterval: params.get("billing_interval") === "year" ? "year" : "month",
+              customModules,
+              ...(Number.isFinite(seatCountParam) && seatCountParam >= 1
+                ? { seatCount: seatCountParam }
+                : {}),
+            }),
+          });
+          const json = await res.json();
+          if (json.success) {
+            if (json.data?.entitlements) {
+              setEntitlements(json.data.entitlements);
+            }
+            setNotice(json.data?.actionTaken || "Abonamentul a fost actualizat cu succes.");
+            await refreshTenant();
+          } else {
+            setError(json.error?.message || "Nu s-a putut finaliza actualizarea abonamentului.");
+          }
+          window.history.replaceState({}, "", "/agency/admin/subscription");
+          return;
+        }
+
+        if (sessionState === "success") {
+          setNotice("Plata a fost înregistrată. Modulele și cotele abonamentului au fost sincronizate.");
+          window.history.replaceState({}, "", "/agency/admin/subscription");
+          await refreshTenant();
+          await fetchSubscriptionAndCatalog();
+        }
+      } catch (err: any) {
+        setError(err?.message || "Eroare la procesarea confirmării de plată.");
+      }
+    }
+
+    finalizeReturn();
+  }, [user, buildAuthHeaders, refreshTenant, fetchSubscriptionAndCatalog]);
 
   useEffect(() => {
-    fetchSubscription();
-  }, [tenant, user]);
+    fetchSubscriptionAndCatalog();
+  }, [tenant?.id, user, fetchSubscriptionAndCatalog]);
 
-  async function handleInitiateCheckout() {
+  async function handleInitiateCheckout(payload: CheckoutSubmissionPayload) {
     setIsCheckingOut(true);
+    setError(null);
     try {
-      const token = await user?.getIdToken();
-      const previewToken = localStorage.getItem("brokr_preview_token") || "";
+      const headers = {
+        "Content-Type": "application/json",
+        ...(await buildAuthHeaders()),
+      };
       const res = await fetch("/api/tenant/subscription/checkout", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-          ...(previewToken ? { "x-preview-token": previewToken } : {}),
-        },
-        body: JSON.stringify({
-          planId: selectedPlanToUpgrade,
-          billingInterval: "month",
-        }),
+        headers,
+        body: JSON.stringify(payload),
       });
 
       const json = await res.json();
       if (json.success && json.data?.checkoutUrl) {
-        // In simulation/mock mode or Stripe mode, redirect to checkout session URL
         window.location.href = json.data.checkoutUrl;
       } else {
-        setIsUpgradeModalOpen(false);
+        setIsConfiguratorOpen(false);
         setError(json.error?.message || "Eroare la inițierea procesului de facturare.");
       }
     } catch (err: any) {
-      setIsUpgradeModalOpen(false);
+      setIsConfiguratorOpen(false);
       setError(err?.message || "Eroare de conexiune la checkout.");
     } finally {
       setIsCheckingOut(false);
+    }
+  }
+
+  async function handleOpenBillingPortal() {
+    setIsOpeningPortal(true);
+    setError(null);
+    try {
+      const headers = {
+        "Content-Type": "application/json",
+        ...(await buildAuthHeaders()),
+      };
+      const res = await fetch("/api/tenant/subscription/portal", {
+        method: "POST",
+        headers,
+      });
+      const json = await res.json();
+      if (json.success && json.data?.portalUrl) {
+        window.location.href = json.data.portalUrl;
+      } else {
+        setError(json.error?.message || "Nu s-a putut deschide portalul de facturare.");
+      }
+    } catch (err: any) {
+      setError(err?.message || "Eroare de conexiune la portalul de facturare.");
+    } finally {
+      setIsOpeningPortal(false);
     }
   }
 
@@ -105,7 +235,9 @@ export const PgAgencyAdminSubscription: React.FC = () => {
       return (
         <div className="space-y-1">
           <div className="flex justify-between text-xs">
-            <span className="font-normal text-gray-900">{current.toLocaleString()} {unit}</span>
+            <span className="font-normal text-gray-900">
+              {current.toLocaleString()} {unit}
+            </span>
             <span className="text-gray-400 font-normal">Nelimitat</span>
           </div>
           <div className="w-full bg-gray-100 rounded-full h-2 overflow-hidden">
@@ -125,7 +257,11 @@ export const PgAgencyAdminSubscription: React.FC = () => {
           <span className="font-normal text-gray-900">
             {current.toLocaleString()} / {max.toLocaleString()} {unit}
           </span>
-          <span className={`font-normal ${isCritical ? "text-rose-600" : isWarning ? "text-amber-600" : "text-gray-500"}`}>
+          <span
+            className={`font-normal ${
+              isCritical ? "text-rose-600" : isWarning ? "text-amber-600" : "text-gray-500"
+            }`}
+          >
             {percent}%
           </span>
         </div>
@@ -141,14 +277,47 @@ export const PgAgencyAdminSubscription: React.FC = () => {
     );
   }
 
+  const displayCatalogModules =
+    catalog?.modules && catalog.modules.length > 0
+      ? catalog.modules
+      : DEFAULT_MODULE_DEFINITIONS.filter((m) => PRIMARY_SELLABLE_MODULE_IDS.includes(m.id));
+
   return (
     <CmpAgencyAdminLayout title="Abonament">
       <div className="max-w-5xl w-full mx-auto space-y-4">
-        {/* Loading / Error states */}
+        {notice && (
+          <div className="p-3.5 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs rounded-xl flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <CheckCircle2 size={15} className="text-emerald-600 shrink-0" />
+              <span>{notice}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setNotice(null)}
+              className="text-[11px] font-semibold text-emerald-700 hover:underline cursor-pointer shrink-0"
+            >
+              Închide
+            </button>
+          </div>
+        )}
+
+        {error && (
+          <div className="p-3.5 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl flex items-center justify-between gap-3">
+            <span>{error}</span>
+            <button
+              type="button"
+              onClick={() => setError(null)}
+              className="text-[11px] font-semibold text-rose-700 hover:underline cursor-pointer shrink-0"
+            >
+              Închide
+            </button>
+          </div>
+        )}
+
         {isLoading ? (
-          <div className="p-16 text-center text-xs text-gray-400">Se încarcă detaliile abonamentului...</div>
-        ) : error ? (
-          <div className="p-4 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-lg">{error}</div>
+          <div className="p-16 text-center text-xs text-gray-400">
+            Se încarcă detaliile abonamentului...
+          </div>
         ) : entitlements ? (
           <>
             {/* Top Warnings if any */}
@@ -166,11 +335,41 @@ export const PgAgencyAdminSubscription: React.FC = () => {
               </div>
             )}
 
-            {/* Plan Overview Card (LeadCard container) */}
+            {/* Grace Period / Suspended Lifecycle Alert */}
+            {(entitlements.isInGracePeriod ||
+              entitlements.subscriptionStatus === "past_due" ||
+              entitlements.subscriptionStatus === "suspended") && (
+              <div className="bg-rose-50 border border-rose-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-start gap-2.5 text-rose-900 text-xs">
+                  <AlertTriangle size={16} className="text-rose-600 shrink-0 mt-0.5" />
+                  <div>
+                    <div className="font-semibold">
+                      {entitlements.subscriptionStatus === "suspended"
+                        ? "Abonamentul agenției este suspendat"
+                        : `Abonament în perioadă de grație (${entitlements.daysRemainingInGrace ?? 0} zile rămase)`}
+                    </div>
+                    <p className="text-rose-800 mt-0.5">
+                      {entitlements.subscriptionStatus === "suspended"
+                        ? "Reactivați un plan plătit din configurator pentru a reda accesul complet echipei."
+                        : "Finalizați plata sau alegeți un pachet activ înainte de expirarea perioadei de grație pentru a evita suspendarea contului."}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsConfiguratorOpen(true)}
+                  className="h-8 px-3.5 bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold rounded-md shrink-0 cursor-pointer transition-colors"
+                >
+                  Activează Abonamentul
+                </button>
+              </div>
+            )}
+
+            {/* Plan Overview Card */}
             <div className="bg-white rounded-xl border border-gray-200 shadow-xs overflow-hidden">
               <div className="px-5 py-4 bg-gray-50/70 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                  <div className="flex items-center gap-2 mb-1">
+                  <div className="flex items-center gap-2 mb-1 flex-wrap">
                     <span className="font-title text-[12px] font-normal text-gray-500">
                       Plan activ
                     </span>
@@ -179,35 +378,84 @@ export const PgAgencyAdminSubscription: React.FC = () => {
                         entitlements.subscriptionStatus === "active"
                           ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                           : entitlements.subscriptionStatus === "trialing"
-                          ? "bg-blue-50 text-blue-700 border-blue-200"
-                          : "bg-amber-50 text-amber-700 border-amber-200"
+                            ? "bg-blue-50 text-blue-700 border-blue-200"
+                            : "bg-amber-50 text-amber-700 border-amber-200"
                       }`}
                     >
                       {entitlements.subscriptionStatus === "active" && "Activ"}
-                      {entitlements.subscriptionStatus === "trialing" && `Perioadă de probă (${entitlements.daysRemainingInTrial} zile rămase)`}
-                      {entitlements.subscriptionStatus === "past_due" && "Plată restantă (În perioadă de grație)"}
+                      {entitlements.subscriptionStatus === "trialing" &&
+                        `Perioadă de probă (${entitlements.daysRemainingInTrial} zile rămase)`}
+                      {entitlements.subscriptionStatus === "past_due" &&
+                        `Plată restantă (${entitlements.daysRemainingInGrace ?? 0} zile grație)`}
                       {entitlements.subscriptionStatus === "suspended" && "Suspendat"}
                     </span>
+                    <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-[#051D35]/5 text-[#051D35] border border-[#051D35]/15 tabular-nums">
+                      {entitlements.seatCount || 1}{" "}
+                      {(entitlements.seatCount || 1) === 1 ? "loc agent" : "locuri agenți"}
+                    </span>
                   </div>
-                  <h2 className="font-title text-lg font-semibold text-[#051D35]">{entitlements.planDisplayName}</h2>
-                  <p className="text-[11px] text-gray-500 mt-0.5 font-normal">
-                    Scadență următoare: {new Date(entitlements.currentPeriodEnd).toLocaleDateString("ro-RO")} (facturare lunară)
-                  </p>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h2 className="font-title text-lg font-semibold text-[#051D35]">
+                      {entitlements.planDisplayName}
+                    </h2>
+                    {entitlements.moduleOverrideMode === "exact" && (
+                      <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30">
+                        Combinație Personalizată de Module
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-gray-500 mt-1 tabular-nums">
+                    <span>
+                      Tarif:{" "}
+                      <strong className="text-[#051D35]">
+                        {(entitlements.estimatedPeriodNet ?? 0).toLocaleString("ro-RO", {
+                          maximumFractionDigits: 2,
+                        })}{" "}
+                        € + TVA
+                      </strong>{" "}
+                      / {entitlements.billingInterval === "year" ? "an" : "lună"}{" "}
+                      <span className="text-gray-400">
+                        (total cu TVA:{" "}
+                        {(entitlements.estimatedPeriodGross ?? 0).toLocaleString("ro-RO", {
+                          maximumFractionDigits: 2,
+                        })}{" "}
+                        €)
+                      </span>
+                    </span>
+                    <span>•</span>
+                    <span>
+                      Scadență următoare:{" "}
+                      {new Date(entitlements.currentPeriodEnd).toLocaleDateString("ro-RO")}
+                    </span>
+                  </div>
                 </div>
 
-                <div className="flex items-center gap-2.5">
+                <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => setIsUpgradeModalOpen(true)}
+                    disabled={isOpeningPortal}
+                    onClick={handleOpenBillingPortal}
+                    className="h-8 px-3 inline-flex items-center gap-1.5 bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 hover:text-[#051D35] text-xs font-medium rounded-md transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    {isOpeningPortal ? (
+                      <Loader2 size={13} className="animate-spin text-[#BE9662]" />
+                    ) : (
+                      <ExternalLink size={13} className="text-[#BE9662]" />
+                    )}
+                    <span>Portal Facturare</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsConfiguratorOpen(true)}
                     className="h-8 px-3.5 inline-flex items-center gap-2 bg-[#051D35] hover:bg-[#0a2b4a] text-white text-xs font-semibold rounded-md shadow-xs transition-colors cursor-pointer"
                   >
                     <Sparkles size={13} className="text-[#BE9662]" />
-                    <span>Schimbă sau Extinde Planul</span>
+                    <span>Configurează Plan sau Module</span>
                   </button>
                 </div>
               </div>
 
-              {/* Resource Quotas Grid (LeadCard items) */}
+              {/* Resource Quotas Grid */}
               <div className="p-5">
                 <h3 className="font-title text-[13px] font-semibold text-[#051D35] mb-3.5">
                   Cote și Utilizare Resurse
@@ -258,7 +506,10 @@ export const PgAgencyAdminSubscription: React.FC = () => {
                       unit: "MB",
                     },
                     ...(() => {
-                      const wl = resolveWorkloadLimits(entitlements.effectiveQuotas, entitlements.planId);
+                      const wl = resolveWorkloadLimits(
+                        entitlements.effectiveQuotas,
+                        entitlements.planId
+                      );
                       return [
                         {
                           label: "Scraping & Extracții URL",
@@ -303,7 +554,10 @@ export const PgAgencyAdminSubscription: React.FC = () => {
 
                 {/* Agency Worker Isolation Guarantees Strip */}
                 {(() => {
-                  const wl = resolveWorkloadLimits(entitlements.effectiveQuotas, entitlements.planId);
+                  const wl = resolveWorkloadLimits(
+                    entitlements.effectiveQuotas,
+                    entitlements.planId
+                  );
                   return (
                     <div className="mt-4 px-4 py-3 bg-gray-50/80 border border-gray-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                       <div className="flex items-center gap-2 text-[#051D35]">
@@ -312,13 +566,16 @@ export const PgAgencyAdminSubscription: React.FC = () => {
                       </div>
                       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-gray-600 tabular-nums">
                         <span>
-                          Job-uri simultane: <strong className="text-[#051D35]">{wl.maxConcurrentJobs}</strong>
+                          Job-uri simultane:{" "}
+                          <strong className="text-[#051D35]">{wl.maxConcurrentJobs}</strong>
                         </span>
                         <span>
-                          Scraping browser simultan: <strong className="text-[#051D35]">{wl.maxConcurrentScrapes}</strong>
+                          Scraping browser simultan:{" "}
+                          <strong className="text-[#051D35]">{wl.maxConcurrentScrapes}</strong>
                         </span>
                         <span>
-                          Timeout execuție / job: <strong className="text-[#051D35]">{wl.jobTimeoutSec}s</strong>
+                          Timeout execuție / job:{" "}
+                          <strong className="text-[#051D35]">{wl.jobTimeoutSec}s</strong>
                         </span>
                       </div>
                     </div>
@@ -327,120 +584,112 @@ export const PgAgencyAdminSubscription: React.FC = () => {
               </div>
             </div>
 
-            {/* Included Modules Grid */}
-            <div className="bg-white rounded-xl border border-gray-200 shadow-xs overflow-hidden">
-              <div className="px-5 py-3 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between">
-                <h3 className="font-title text-[13px] font-semibold text-[#051D35]">
-                  Module Funcționale Incluse în Abonament
-                </h3>
-                <span className="text-[11px] text-gray-500 tabular-nums">
-                  {entitlements.effectiveModules.length} module
-                </span>
-              </div>
-
-              <div className="p-5 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 text-xs">
-                {entitlements.effectiveModules.map((m) => (
-                  <div
-                    key={m}
-                    className="p-3 bg-emerald-50/50 border border-emerald-200 rounded-lg flex items-center gap-2 text-emerald-950 font-normal"
-                  >
-                    <CheckCircle2 size={14} className="text-emerald-600 shrink-0" />
-                    <span className="font-sans text-[11px] truncate">{m}</span>
+            {/* Included & Available Modules Grid */}
+            {(() => {
+              const activeCount = displayCatalogModules.filter((m) =>
+                hasModuleAccess(entitlements.effectiveModules, m.id)
+              ).length;
+              return (
+                <div className="bg-white rounded-xl border border-gray-200 shadow-xs overflow-hidden">
+                  <div className="px-5 py-3 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-2">
+                    <div>
+                      <h3 className="font-title text-[13px] font-semibold text-[#051D35]">
+                        Module Funcționale CRM
+                      </h3>
+                      <p className="text-[11px] text-gray-500 mt-0.5">
+                        Contactele sunt incluse gratuit. Puteți combina module individuale sau alege un plan predefinit din configurator.
+                      </p>
+                    </div>
+                    <span className="text-[11px] font-medium text-[#051D35] tabular-nums shrink-0">
+                      {activeCount} / {displayCatalogModules.length} active
+                    </span>
                   </div>
-                ))}
-              </div>
-            </div>
+
+                  <div className="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+                    {displayCatalogModules.map((mod) => {
+                      const isActive = hasModuleAccess(entitlements.effectiveModules, mod.id);
+                      return (
+                        <div
+                          key={mod.id}
+                          className={`p-3.5 rounded-lg border flex flex-col justify-between gap-2 transition-colors ${
+                            isActive
+                              ? "bg-emerald-50/40 border-emerald-200 text-[#051D35]"
+                              : "bg-gray-50/70 border-gray-200 text-gray-500"
+                          }`}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="flex items-start gap-2 min-w-0">
+                              {isActive ? (
+                                <CheckCircle2
+                                  size={15}
+                                  className="text-emerald-600 shrink-0 mt-0.5"
+                                />
+                              ) : (
+                                <Lock size={14} className="text-gray-400 shrink-0 mt-0.5" />
+                              )}
+                              <div className="min-w-0">
+                                <div
+                                  className={`font-semibold text-xs leading-snug ${
+                                    isActive ? "text-[#051D35]" : "text-gray-700"
+                                  }`}
+                                >
+                                  {mod.name}
+                                </div>
+                                <p className="text-[11px] text-gray-500 leading-relaxed mt-0.5 line-clamp-2">
+                                  {mod.description}
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center justify-between pt-1.5 border-t border-black/5 text-[10px]">
+                            {mod.isCoreFree ? (
+                              <span className="font-semibold text-emerald-700">Inclus gratuit</span>
+                            ) : isActive ? (
+                              <span className="font-semibold text-emerald-700">
+                                Activ în abonament
+                              </span>
+                            ) : (
+                              <span className="font-medium text-gray-500">Neactivat</span>
+                            )}
+                            {!mod.isCoreFree && !isActive && (
+                              mod.id === "mod_ai_extraction" || mod.id === "mod_ai_voice" ? (
+                                <span className="font-semibold text-[#051D35] bg-[#BE9662]/15 px-1.5 py-0.5 rounded">
+                                  Inclus în EXPERT
+                                </span>
+                              ) : mod.addonPriceMonthly > 0 ? (
+                                <span className="font-semibold text-[#8A6736] tabular-nums">
+                                  +{mod.addonPriceMonthly} €/agent/lună + TVA
+                                </span>
+                              ) : null
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* Invoices & Romanian Fiscal Billing Profile */}
+            <OrgAgencyInvoicesCard refreshTrigger={invoiceRefreshKey} />
+            <OrgAgencyBillingProfileCard />
           </>
         ) : null}
 
-        {/* Upgrade Drawer (CRM OrgDrawerBase) */}
-        <OrgDrawerBase
-          isOpen={isUpgradeModalOpen}
-          onClose={() => !isCheckingOut && setIsUpgradeModalOpen(false)}
-          title="Actualizare Plan Tarifar Agenție"
-          subtitle="Sesiune securizată de checkout"
-          icon={<Sparkles size={14} />}
-          width="md"
-          footer={
-            <>
-              <button
-                type="button"
-                onClick={() => setIsUpgradeModalOpen(false)}
-                disabled={isCheckingOut}
-                className="h-8 px-3 bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 hover:text-[#051D35] text-xs font-medium rounded-md transition-colors cursor-pointer"
-              >
-                Anulează
-              </button>
-              <button
-                type="button"
-                disabled={isCheckingOut}
-                onClick={handleInitiateCheckout}
-                className="h-8 px-3.5 bg-[#051D35] hover:bg-[#0a2b4a] text-white text-xs font-semibold rounded-md shadow-xs transition-colors disabled:opacity-50 cursor-pointer flex items-center gap-2"
-              >
-                <Sparkles size={13} className="text-[#BE9662]" />
-                <span>{isCheckingOut ? "Se inițiază..." : "Continuă către Checkout"}</span>
-              </button>
-            </>
-          }
-        >
-          <p className="text-xs text-gray-500">
-            Alegeți planul dorit. Veți fi redirecționat către sesiunea securizată de checkout.
-          </p>
-
-          <div className="space-y-3">
-            <label
-              className={`block p-4 rounded-xl border cursor-pointer transition-all ${
-                selectedPlanToUpgrade === "plan_professional"
-                  ? "border-[#BE9662] bg-[#BE9662]/5 shadow-xs"
-                  : "border-gray-200 hover:border-[#BE9662]/50 bg-white"
-              }`}
-            >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <input
-                    type="radio"
-                    name="plan"
-                    value="plan_professional"
-                    checked={selectedPlanToUpgrade === "plan_professional"}
-                    onChange={() => setSelectedPlanToUpgrade("plan_professional")}
-                    className="accent-[#051D35]"
-                  />
-                  <span className="font-title text-[13px] font-semibold text-[#051D35]">Professional Agency</span>
-                </div>
-                <span className="text-xs font-semibold text-[#051D35] tabular-nums">499 RON / lună</span>
-              </div>
-              <span className="text-[11px] text-gray-500 font-normal block ml-5 mt-1">
-                10 brokeri, 800 proprietăți, 1M tokeni AI, modul matching și documente incluse.
-              </span>
-            </label>
-
-            <label
-              className={`block p-4 rounded-xl border cursor-pointer transition-all ${
-                selectedPlanToUpgrade === "plan_enterprise"
-                  ? "border-[#BE9662] bg-[#BE9662]/5 shadow-xs"
-                  : "border-gray-200 hover:border-[#BE9662]/50 bg-white"
-              }`}
-            >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <input
-                    type="radio"
-                    name="plan"
-                    value="plan_enterprise"
-                    checked={selectedPlanToUpgrade === "plan_enterprise"}
-                    onChange={() => setSelectedPlanToUpgrade("plan_enterprise")}
-                    className="accent-[#051D35]"
-                  />
-                  <span className="font-title text-[13px] font-semibold text-[#051D35]">Enterprise Cloud</span>
-                </div>
-                <span className="text-xs font-semibold text-[#051D35] tabular-nums">999 RON / lună</span>
-              </div>
-              <span className="text-[11px] text-gray-500 font-normal block ml-5 mt-1">
-                Brokeri nelimitați, portofoliu nelimitat, 5M tokeni AI, modul asistent vocal AI.
-              </span>
-            </label>
-          </div>
-        </OrgDrawerBase>
+        {/* Modular Self-Service Configurator Drawer */}
+        <OrgSubscriptionConfiguratorDrawer
+          isOpen={isConfiguratorOpen}
+          onClose={() => setIsConfiguratorOpen(false)}
+          entitlements={entitlements}
+          catalog={catalog}
+          isSubmitting={isCheckingOut}
+          onSubmitCheckout={async (payload) => {
+            await handleInitiateCheckout(payload);
+            setInvoiceRefreshKey((k) => k + 1);
+          }}
+        />
       </div>
     </CmpAgencyAdminLayout>
   );

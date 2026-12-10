@@ -18,6 +18,7 @@ import { runViewingRemindersTick } from "../background-notifications";
 import { createSuccessResponse, createErrorResponse } from "../../src/core/api/api_response";
 import { AppError } from "../../src/core/errors/app_error";
 import { isFullAgencyAdminRole } from "../../src/core/tenancy/svc_rbac";
+import { SubscriptionLifecycleService } from "../../src/core/subscription/svc_subscription-lifecycle";
 
 /**
  * Internal worker endpoints invoked exclusively by Google Cloud Scheduler and Cloud Tasks.
@@ -163,6 +164,61 @@ internalWorkersRouter.post("/agency-market-auto-import", async (req, res) => {
 });
 
 /**
+ * Dedicated OIDC-protected subscription lifecycle worker (trial warnings, past_due grace, suspension).
+ */
+internalWorkersRouter.post("/subscription-lifecycle", async (req, res) => {
+  const triggeredBy = req.workerIdentity?.email || "cloud_scheduler";
+  const run = await TransactionalOutboxService.recordJobRunStart({
+    jobName: "subscription_lifecycle_sweep",
+    tenantId: "platform",
+    triggeredBy,
+  });
+
+  try {
+    const leaseOutcome = await FirestoreLeaseService.withLease(
+      {
+        lockKey: "worker:subscription-lifecycle",
+        ownerId: `oidc:${triggeredBy}:${run.id}`,
+        ttlMs: 120_000,
+      },
+      async (lease) => {
+        const sweep = await SubscriptionLifecycleService.runLifecycleSweepAsync(triggeredBy);
+        return { fencingToken: lease.fencingToken, ...sweep };
+      }
+    );
+
+    if (!leaseOutcome.executed) {
+      await TransactionalOutboxService.recordJobRunFinish(run, {
+        status: "skipped_lease",
+        summary: { reason: leaseOutcome.reason },
+      });
+      res.json(createSuccessResponse({ runId: run.id, executed: false, skippedReason: leaseOutcome.reason }));
+      return;
+    }
+
+    await TransactionalOutboxService.recordJobRunFinish(run, {
+      status: "completed",
+      summary: {
+        evaluatedCount: leaseOutcome.result.evaluatedCount,
+        trialWarningsSentCount: leaseOutcome.result.trialWarningsSentCount,
+        movedToPastDueCount: leaseOutcome.result.movedToPastDueCount,
+        suspendedCount: leaseOutcome.result.suspendedCount,
+      },
+    });
+
+    res.json(createSuccessResponse({ runId: run.id, executed: true, ...leaseOutcome.result }));
+  } catch (err: any) {
+    await TransactionalOutboxService.recordJobRunFinish(run, {
+      status: "failed",
+      errorMessage: err?.message || "Subscription lifecycle worker failed",
+    });
+    res
+      .status(500)
+      .json(createErrorResponse("INTERNAL_ERROR", err?.message || "Eroare worker ciclu de viață abonamente."));
+  }
+});
+
+/**
  * Unified Stage A automation dispatcher called by a single Cloud Scheduler job so total
  * Cloud Scheduler jobs stay strictly within GCP's 3 free jobs/month limit ($0/mo).
  */
@@ -176,6 +232,15 @@ internalWorkersRouter.post("/automation-dispatch", async (req, res) => {
         ttlMs: 55_000,
       },
       async () => TransactionalOutboxService.processDueEvents({ limit: 25, maxPerTenant: 2 })
+    );
+
+    const lifecycleLease = await FirestoreLeaseService.withLease(
+      {
+        lockKey: "worker:subscription-lifecycle",
+        ownerId: `oidc:${triggeredBy}:dispatch`,
+        ttlMs: 120_000,
+      },
+      async () => SubscriptionLifecycleService.runLifecycleSweepAsync(triggeredBy)
     );
 
     const crawl = await ScrapeWorkerService.executePlatformAutoCrawlJob({
@@ -193,6 +258,9 @@ internalWorkersRouter.post("/automation-dispatch", async (req, res) => {
         outbox: outboxLease.executed
           ? { executed: true, ...outboxLease.result }
           : { executed: false, skippedReason: outboxLease.reason },
+        subscriptionLifecycle: lifecycleLease.executed
+          ? { executed: true, ...lifecycleLease.result }
+          : { executed: false, skippedReason: lifecycleLease.reason },
         platformAutoCrawl: crawl,
         agencyMarketAutoImport: agencyImport,
       })

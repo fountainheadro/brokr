@@ -1,4 +1,5 @@
 import {
+  DEFAULT_VAT_RATE,
   PlanQuotas,
   QuotaResourceType,
   QuotaCheckResult,
@@ -10,6 +11,7 @@ import {
 import { SubscriptionRepository } from "./repo_subscription";
 import { PlanService } from "./svc_plan";
 import { ModuleCatalogService } from "./svc_module";
+import { CORE_FREE_MODULES, normalizeEffectiveModules } from "./cfg_modules";
 import { TenantMembershipService } from "../tenancy/svc_tenant-membership";
 import { QuotaExceededError, NotFoundError } from "../errors/app_error";
 import { PersistentStoreService } from "../database/svc_persistent-store";
@@ -203,15 +205,34 @@ export class QuotaService {
   }
 
   /**
-   * Computes effective quotas for a tenant (Plan base + Add-ons + Custom).
+   * Computes effective quotas for a tenant (Plan base scaled by licensed seatCount + Add-ons + Custom).
    */
   public static getEffectiveQuotas(tenantId: string): { quotas: PlanQuotas; modules: ModuleId[] } {
     const subscription = SubscriptionRepository.findByTenantId(tenantId);
-    const plan = PlanService.getPlanById(subscription?.planId || "plan_starter");
+    const plan = PlanService.getPlanById(subscription?.planId || "plan_start");
 
     const baseWorkload = resolveWorkloadLimits(plan.quotas, plan.id);
     const effectiveQuotas: PlanQuotas = { ...plan.quotas, ...baseWorkload };
-    const effectiveModules = new Set<ModuleId>(plan.includedModules);
+
+    // Per-seat plans scale agent capacity and per-agent quotas proportionally by paid seatCount
+    if (plan.pricingModel === "per_seat") {
+      const members = TenantMembershipService.listTenantMembers(tenantId);
+      const activeAgents = members.filter((m) => m.status === "active").length;
+      const seatCount = Math.max(1, Number(subscription?.seatCount || 0) || Math.max(1, activeAgents));
+      effectiveQuotas.maxAgents = seatCount;
+      if (effectiveQuotas.maxProperties !== -1) {
+        effectiveQuotas.maxProperties = plan.quotas.maxProperties * seatCount;
+      }
+      if (effectiveQuotas.maxLeads !== -1) {
+        effectiveQuotas.maxLeads = plan.quotas.maxLeads * seatCount;
+      }
+      effectiveQuotas.storageMb = plan.quotas.storageMb * seatCount;
+      effectiveQuotas.monthlyAiTokens = plan.quotas.monthlyAiTokens * seatCount;
+      effectiveQuotas.monthlyAiRequests = plan.quotas.monthlyAiRequests * seatCount;
+    }
+
+    const isExactMode = subscription?.moduleOverrideMode === "exact";
+    const rawModules = new Set<ModuleId>(isExactMode ? [] : plan.includedModules);
 
     // Apply active add-ons
     if (subscription?.activeAddons) {
@@ -253,7 +274,7 @@ export class QuotaService {
             effectiveQuotas.maxConcurrentScrapes = (effectiveQuotas.maxConcurrentScrapes ?? 1) + addon.quotaGrant.maxConcurrentScrapes * qty;
           }
           if (addon.includedModules) {
-            addon.includedModules.forEach((m) => effectiveModules.add(m));
+            addon.includedModules.forEach((m) => rawModules.add(m));
           }
         }
       }
@@ -264,15 +285,21 @@ export class QuotaService {
       Object.assign(effectiveQuotas, subscription.customQuotas);
     }
     if (subscription?.customModules) {
-      subscription.customModules.forEach((m) => effectiveModules.add(m));
+      subscription.customModules.forEach((m) => rawModules.add(m));
     }
+
+    const modules = normalizeEffectiveModules(Array.from(rawModules), {
+      exactOverride: isExactMode,
+      disabledModules: subscription?.disabledModules,
+      globallyDisabledModules: ModuleCatalogService.getGloballyDisabledModules(),
+    });
 
     return {
       quotas: {
         ...effectiveQuotas,
         ...resolveWorkloadLimits(effectiveQuotas, plan.id),
       },
-      modules: Array.from(effectiveModules),
+      modules,
     };
   }
 
@@ -329,6 +356,40 @@ export class QuotaService {
       !!subscription.gracePeriodEnd &&
       new Date(subscription.gracePeriodEnd).getTime() > Date.now();
 
+    let daysRemainingInGrace: number | undefined;
+    if (isInGracePeriod && subscription.gracePeriodEnd) {
+      const msLeft = new Date(subscription.gracePeriodEnd).getTime() - Date.now();
+      daysRemainingInGrace = Math.max(0, Math.ceil(msLeft / (1000 * 60 * 60 * 24)));
+    }
+
+    const pricingModel = plan.pricingModel || "per_seat";
+    const seatCount =
+      pricingModel === "per_seat"
+        ? Math.max(1, Number(subscription.seatCount || 0) || Math.max(1, usage.agents))
+        : Math.max(1, Number(subscription.seatCount || 1));
+
+    const vatRate = typeof plan.vatRate === "number" ? plan.vatRate : DEFAULT_VAT_RATE;
+    let unitPriceMonthly = plan.priceMonthly;
+    let unitPriceAnnual = plan.priceAnnual;
+
+    if (subscription.moduleOverrideMode === "exact") {
+      const paidCustomSum = modules
+        .filter((m) => !CORE_FREE_MODULES.includes(m))
+        .reduce((sum, modId) => {
+          const def = ModuleCatalogService.getModuleById(modId);
+          return sum + (def && def.canBePurchasedAsAddon ? Number(def.addonPriceMonthly || 0) : 0);
+        }, 0);
+      unitPriceMonthly = Math.round(paidCustomSum * 100) / 100;
+      unitPriceAnnual = Math.round(paidCustomSum * 10 * 100) / 100;
+    }
+
+    const unitForPeriod =
+      subscription.billingInterval === "year" ? unitPriceAnnual : unitPriceMonthly;
+    const multiplier = pricingModel === "per_seat" ? seatCount : 1;
+    const estimatedPeriodNet = Math.round(unitForPeriod * multiplier * 100) / 100;
+    const estimatedPeriodVat = Math.round(estimatedPeriodNet * vatRate * 100) / 100;
+    const estimatedPeriodGross = Math.round((estimatedPeriodNet + estimatedPeriodVat) * 100) / 100;
+
     return {
       tenantId,
       subscriptionId: subscription.id,
@@ -338,9 +399,22 @@ export class QuotaService {
       isInGracePeriod,
       isTrial,
       daysRemainingInTrial,
+      daysRemainingInGrace,
       billingInterval: subscription.billingInterval,
+      pricingModel,
+      seatCount,
+      currency: plan.currency || "EUR",
+      unitPriceMonthly,
+      unitPriceAnnual,
+      vatRate,
+      estimatedPeriodNet,
+      estimatedPeriodVat,
+      estimatedPeriodGross,
       currentPeriodEnd: subscription.currentPeriodEnd,
       effectiveModules: modules,
+      moduleOverrideMode: subscription.moduleOverrideMode || "additive",
+      customModules: subscription.customModules || [],
+      disabledModules: subscription.disabledModules || [],
       effectiveQuotas: quotas,
       currentUsage: usage,
       remainingQuotas: {

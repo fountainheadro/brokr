@@ -1,4 +1,12 @@
-import { BillingInterval, CurrencyCode } from "./typ_subscription";
+import { BillingInterval, CurrencyCode, ModuleId } from "./typ_subscription";
+
+export interface CheckoutLineItem {
+  name: string;
+  description?: string;
+  /** Unit price in major currency units (e.g. 99 RON, 29 EUR). Converted to minor units by the billing adapter. */
+  unitAmount: number;
+  quantity?: number;
+}
 
 export interface CheckoutSessionParams {
   tenantId: string;
@@ -6,6 +14,13 @@ export interface CheckoutSessionParams {
   customerEmail: string;
   planId: string;
   planDisplayName: string;
+  selectionMode?: "plan" | "custom";
+  customModules?: ModuleId[];
+  seatCount?: number;
+  vatRate?: number;
+  vatAmount?: number;
+  lineItems?: CheckoutLineItem[];
+  providerCustomerId?: string | null;
   amount: number;
   currency: CurrencyCode;
   billingInterval: BillingInterval;

@@ -341,6 +341,11 @@
         "id": { "type": "string", "maxLength": 128 },
         "subdomain": { "type": "string", "maxLength": 100 },
         "customDomain": { "type": "string", "maxLength": 255 },
+        "customDomainStatus": { "type": "string", "enum": ["unverified", "verified", "error"] },
+        "customDomainVerificationToken": { "type": "string", "maxLength": 64 },
+        "customDomainVerifiedAt": { "type": "string", "format": "date-time" },
+        "customDomainLastCheckedAt": { "type": "string", "format": "date-time" },
+        "customDomainLastError": { "type": "string", "maxLength": 500 },
         "name": { "type": "string", "maxLength": 200 },
         "status": { "type": "string", "enum": ["pending", "trial", "active", "suspended", "cancelled"] },
         "planId": { "type": "string", "maxLength": 100 },
@@ -847,6 +852,82 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["token", "tenantId", "contractId", "contractCode", "templateName", "documentType", "signerIndex", "signerLabel", "signerName", "status", "renderedBlocks", "signatureFields", "pageCount", "createdAt", "updatedAt"]
+    },
+    "AgencySignup": {
+      "title": "Agency Onboarding Signup Request",
+      "description": "Self-service agency registration request awaiting Super Admin review and subdomain/tenant provisioning",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "applicantUid": { "type": "string", "maxLength": 128 },
+        "applicantEmail": { "type": "string", "maxLength": 200 },
+        "applicantName": { "type": "string", "maxLength": 120 },
+        "agencyName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "companyCui": { "type": "string", "maxLength": 40 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "requestedSubdomain": { "type": "string", "minLength": 3, "maxLength": 32 },
+        "selectionMode": { "type": "string", "enum": ["plan", "custom"] },
+        "requestedPlanId": { "type": "string", "maxLength": 64 },
+        "requestedModules": { "type": "array", "items": { "type": "string" } },
+        "estimatedMonthlyPrice": { "type": "number" },
+        "currency": { "type": "string", "maxLength": 10 },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "rejectionReason": { "type": "string", "maxLength": 500 },
+        "provisionedTenantId": { "type": "string", "maxLength": 128 },
+        "provisionedSubdomain": { "type": "string", "maxLength": 64 },
+        "reviewedBy": { "type": "string", "maxLength": 200 },
+        "reviewedAt": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "applicantUid", "applicantEmail", "applicantName", "agencyName", "requestedSubdomain", "selectionMode", "requestedPlanId", "requestedModules", "estimatedMonthlyPrice", "currency", "status", "createdAt", "updatedAt"]
+    },
+    "AgencyInvoice": {
+      "title": "Agency Fiscal Invoice or Proforma",
+      "description": "Romanian fiscal invoice or proforma issued automatically on subscription payments or manually by Super Admin",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "invoiceNumber": { "type": "string", "maxLength": 64 },
+        "series": { "type": "string", "maxLength": 16 },
+        "sequenceNumber": { "type": "number" },
+        "tenantId": { "type": "string", "maxLength": 128 },
+        "agencyName": { "type": "string", "maxLength": 160 },
+        "type": { "type": "string", "enum": ["fiscal", "proforma"] },
+        "status": { "type": "string", "enum": ["draft", "issued", "paid", "overdue", "void"] },
+        "billingInterval": { "type": "string", "enum": ["month", "year"] },
+        "seatCount": { "type": "number" },
+        "planId": { "type": "string", "maxLength": 64 },
+        "planDisplayName": { "type": "string", "maxLength": 160 },
+        "currency": { "type": "string", "enum": ["EUR", "RON", "USD"] },
+        "subtotalNet": { "type": "number" },
+        "vatRate": { "type": "number" },
+        "vatAmount": { "type": "number" },
+        "totalGross": { "type": "number" },
+        "issuedAt": { "type": "string", "format": "date-time" },
+        "dueAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "invoiceNumber", "series", "sequenceNumber", "tenantId", "agencyName", "type", "status", "billingInterval", "seatCount", "planId", "planDisplayName", "currency", "subtotalNet", "vatRate", "vatAmount", "totalGross", "issuedAt", "dueAt", "createdAt", "updatedAt"]
+    },
+    "TransactionalEmail": {
+      "title": "Transactional Email Dispatch Log",
+      "description": "Audit log of onboarding, billing, and lifecycle emails dispatched via Resend or dev Mock adapter",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "tenantId": { "type": "string", "maxLength": 128 },
+        "category": { "type": "string", "maxLength": 64 },
+        "to": { "type": "string", "maxLength": 200 },
+        "subject": { "type": "string", "maxLength": 200 },
+        "previewText": { "type": "string", "maxLength": 300 },
+        "provider": { "type": "string", "enum": ["mock", "resend"] },
+        "status": { "type": "string", "enum": ["sent", "simulated", "failed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "category", "to", "subject", "provider", "status", "createdAt"]
     }
   },
   "firestore": {
@@ -1001,6 +1082,18 @@
     "platform_agency_usage_rollups/{rollupId}": {
       "schema": { "$ref": "PlatformAgencyUsageRollup" },
       "description": "Phase 9 PII-free 5-minute per-agency usage attribution rollups (Super Admin read-only, backend-written only, 90-day TTL)"
+    },
+    "agency_signups/{signupId}": {
+      "schema": { "$ref": "AgencySignup" },
+      "description": "Phase 2 agency onboarding requests submitted by authenticated users and approved/rejected by Super Admins"
+    },
+    "agency_invoices/{invoiceId}": {
+      "schema": { "$ref": "AgencyInvoice" },
+      "description": "Phase 5 Romanian fiscal invoices and proformas per agency (readable by Platform Admin and owning Agency Admin; written only by Platform Admin/Backend)"
+    },
+    "transactional_emails/{emailId}": {
+      "schema": { "$ref": "TransactionalEmail" },
+      "description": "Phase 5 transactional email dispatch log for onboarding, billing, and subscription lifecycle events (Platform Admin only)"
     }
   }
 }

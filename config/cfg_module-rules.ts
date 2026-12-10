@@ -8,6 +8,24 @@ export interface ModuleDefinition {
 }
 
 export const MODULE_CATALOG: Record<ModuleId, ModuleDefinition> = {
+  mod_contacts: {
+    id: "mod_contacts",
+    name: "Contacte & Clienți",
+    description: "Agendă centralizată de contacte, inclusă gratuit în toate planurile",
+    required_dependencies: [],
+  },
+  mod_rentals: {
+    id: "mod_rentals",
+    name: "Închirieri",
+    description: "Lead-uri, cereri și portofoliu proprietăți pentru închirieri",
+    required_dependencies: [],
+  },
+  mod_sales: {
+    id: "mod_sales",
+    name: "Vânzări",
+    description: "Lead-uri, cereri și portofoliu proprietăți pentru vânzări",
+    required_dependencies: [],
+  },
   mod_leads: {
     id: "mod_leads",
     name: "Lead-uri Imobiliare",
@@ -60,6 +78,24 @@ export const MODULE_CATALOG: Record<ModuleId, ModuleDefinition> = {
     id: "mod_public_share",
     name: "Prezentări Publice & OpenGraph",
     description: "Linkuri personalizate de prezentare pentru clienți și WhatsApp",
+    required_dependencies: ["mod_properties"],
+  },
+  mod_knowledge_base: {
+    id: "mod_knowledge_base",
+    name: "Bază de cunoștințe agenție",
+    description: "Proceduri interne, ghiduri și articole pentru echipa agenției",
+    required_dependencies: [],
+  },
+  mod_internal_chat: {
+    id: "mod_internal_chat",
+    name: "Chat intern",
+    description: "Mesagerie internă în timp real între membrii echipei agenției",
+    required_dependencies: [],
+  },
+  mod_agency_website: {
+    id: "mod_agency_website",
+    name: "Site agenție",
+    description: "Website public dedicat agenției cu listare automată a portofoliului",
     required_dependencies: ["mod_properties"],
   },
 };

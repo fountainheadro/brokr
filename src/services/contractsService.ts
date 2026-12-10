@@ -341,6 +341,7 @@ export const contractsService = {
     documentType: string;
     renderedBlocks: ContractBlock[];
     signatureFields: ContractSignatureField[];
+    optionalVariables?: string[];
     pageCount: number;
     agentDisplayId?: string;
     agentName?: string;

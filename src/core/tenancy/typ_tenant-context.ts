@@ -13,14 +13,37 @@ export interface TenantBrandingInfo {
   contactPhone?: string;
 }
 
+export type CustomDomainStatus = "unverified" | "verified" | "error";
+
+export interface TenantBillingProfile {
+  companyName: string;
+  cui: string;
+  regCom?: string;
+  address?: string;
+  city?: string;
+  county?: string;
+  country?: string;
+  bankName?: string;
+  iban?: string;
+  vatPayer: boolean;
+  billingEmail?: string;
+  updatedAt?: string;
+}
+
 export interface TenantRecord {
   id: string;
   subdomain: string;
   customDomain?: string;
+  customDomainStatus?: CustomDomainStatus;
+  customDomainVerificationToken?: string;
+  customDomainVerifiedAt?: string | null;
+  customDomainLastCheckedAt?: string | null;
+  customDomainLastError?: string | null;
   name: string;
   status: TenantStatus;
   planId: string;
   branding: TenantBrandingInfo;
+  billingProfile?: TenantBillingProfile;
   enabledModules: string[];
   /** Additive numeric revocation epoch (default 1 when absent on legacy docs). Bumped on suspension. */
   authVersion?: number;
@@ -91,6 +114,9 @@ export const DEFAULT_DEV_TENANT: TenantRecord = {
     contactEmail: "contact@brokr.ro",
   },
   enabledModules: [
+    "mod_contacts",
+    "mod_rentals",
+    "mod_sales",
     "mod_leads",
     "mod_requests",
     "mod_properties",

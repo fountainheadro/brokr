@@ -1,35 +1,152 @@
-import React, { useEffect, useState } from "react";
-import { Globe, CheckCircle2, Clock, Info } from "lucide-react";
+import React, { useCallback, useEffect, useState } from "react";
+import {
+  Globe,
+  CheckCircle2,
+  Clock,
+  Info,
+  RefreshCw,
+  Settings2,
+  ShieldCheck,
+  AlertCircle,
+  Loader2,
+  Save,
+} from "lucide-react";
 import { CmpPlatformLayout } from "../../ui/platform/cmp_platform-layout";
 import { useAuth } from "../../core/auth/ctx_auth";
 import { VirtualizedTbody } from "../../components/VirtualizedList";
+import { OrgDrawerBase } from "../../ui/organisms/common/org_drawer-base";
+
+interface PlatformDomainRow {
+  tenantId?: string;
+  subdomain?: string;
+  customDomain?: string | null;
+  domain: string;
+  type: string;
+  status: string;
+  customDomainStatus?: "unverified" | "verified" | "error";
+  verificationToken?: string | null;
+  lastCheckedAt?: string | null;
+  verifiedAt?: string | null;
+  lastError?: string | null;
+  dnsInstructions?: Array<{ type: "CNAME" | "TXT"; host: string; value: string; purpose: string }>;
+  target: string;
+  isCustom: boolean;
+}
 
 export const PgPlatformDomains: React.FC = () => {
   const { user } = useAuth();
-  const [domains, setDomains] = useState<any[]>([]);
+  const [domains, setDomains] = useState<PlatformDomainRow[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [verifyingTenantId, setVerifyingTenantId] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
+
+  // Super Admin Domain Edit Drawer
+  const [editingRow, setEditingRow] = useState<PlatformDomainRow | null>(null);
+  const [subdomainInput, setSubdomainInput] = useState<string>("");
+  const [customDomainInput, setCustomDomainInput] = useState<string>("");
+  const [isSavingEdit, setIsSavingEdit] = useState<boolean>(false);
+
+  const loadDomains = useCallback(async () => {
+    if (!user) return;
+    setIsLoading(true);
+    try {
+      const token = await user.getIdToken();
+      const res = await fetch("/api/platform/domains", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        const json = await res.json();
+        if (json.success) setDomains(json.data);
+      }
+    } catch (err) {
+      console.error("Failed to load domains:", err);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [user]);
 
   useEffect(() => {
-    async function loadDomains() {
-      if (!user) return;
-      try {
-        const token = await user.getIdToken();
-        const res = await fetch("/api/platform/domains", {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (res.ok) {
-          const json = await res.json();
-          if (json.success) setDomains(json.data);
-        }
-      } catch (err) {
-        console.error("Failed to load domains:", err);
-      } finally {
-        setIsLoading(false);
-      }
-    }
-
     loadDomains();
-  }, [user]);
+  }, [loadDomains]);
+
+  function openEditDrawer(row: PlatformDomainRow) {
+    setEditingRow(row);
+    setSubdomainInput(row.subdomain || "");
+    setCustomDomainInput(row.customDomain || "");
+    setFeedback(null);
+  }
+
+  async function handleSaveDomainEdit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!user || !editingRow?.tenantId) return;
+    setIsSavingEdit(true);
+    setFeedback(null);
+    try {
+      const token = await user.getIdToken();
+      const res = await fetch(`/api/platform/domains/${encodeURIComponent(editingRow.tenantId)}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          subdomain: subdomainInput.trim(),
+          customDomain: customDomainInput.trim() || null,
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.success) {
+        throw new Error(json?.error?.message || "Eroare la actualizarea mapării de domeniu.");
+      }
+      setFeedback({
+        type: "success",
+        text: `Configurația de domeniu pentru ${editingRow.target} a fost actualizată.`,
+      });
+      setEditingRow(null);
+      await loadDomains();
+    } catch (err: any) {
+      setFeedback({ type: "error", text: err?.message || "Eroare la salvare." });
+    } finally {
+      setIsSavingEdit(false);
+    }
+  }
+
+  async function handleVerifyDomain(tenantId: string, forceVerify = false) {
+    if (!user) return;
+    setVerifyingTenantId(tenantId);
+    setFeedback(null);
+    try {
+      const token = await user.getIdToken();
+      const res = await fetch(`/api/platform/domains/${encodeURIComponent(tenantId)}/verify`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ forceVerify }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.success) {
+        throw new Error(json?.error?.message || "Eroare la verificarea DNS.");
+      }
+      const verified = forceVerify || json.data?.check?.verified;
+      setFeedback({
+        type: verified ? "success" : "error",
+        text: verified
+          ? forceVerify
+            ? "Domeniul personalizat a fost marcat manual ca verificat și activat în rutare."
+            : "Verificare DNS reușită! Domeniul personalizat este activ."
+          : json.data?.check?.errorMessage ||
+            "Înregistrările DNS nu au fost încă detectate. Verificați CNAME/TXT.",
+      });
+      setEditingRow(null);
+      await loadDomains();
+    } catch (err: any) {
+      setFeedback({ type: "error", text: err?.message || "Eroare la verificarea DNS." });
+    } finally {
+      setVerifyingTenantId(null);
+    }
+  }
 
   return (
     <CmpPlatformLayout title="Domenii & Mapare Infrastructură">
@@ -40,13 +157,38 @@ export const PgPlatformDomains: React.FC = () => {
             <Info size={14} />
           </div>
           <div className="leading-relaxed">
-            <span className="font-semibold text-[#051D35]">Notă Arhitecturală privind Domeniul Rădăcină:</span> Platforma este proiectată
-            decuplat de orice domeniu specific. Nu există o dependență fixă față de vreun domeniu cumpărat anterior.
-            Configurația domeniului de bază se setează opțional prin variabila de mediu{" "}
+            <span className="font-semibold text-[#051D35]">Notă Arhitecturală privind Domeniul Rădăcină:</span>{" "}
+            Platforma suportă subdomenii automate per agenție și domenii personalizate cu verificare DNS live (CNAME / TXT).
+            Configurația domeniului de bază se setează opțional prin{" "}
             <code className="table-id-badge">PLATFORM_ROOT_DOMAIN</code>.
-            În medii de dezvoltare și preview (Cloud Run / Localhost), rezoluția funcționează independent.
           </div>
         </div>
+
+        {feedback && (
+          <div
+            className={`px-4 py-3 rounded-xl border text-xs flex items-center justify-between gap-3 ${
+              feedback.type === "success"
+                ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                : "bg-rose-50 border-rose-200 text-rose-700"
+            }`}
+          >
+            <div className="flex items-center gap-2">
+              {feedback.type === "success" ? (
+                <CheckCircle2 size={14} className="text-emerald-600 shrink-0" />
+              ) : (
+                <AlertCircle size={14} className="text-rose-600 shrink-0" />
+              )}
+              <span>{feedback.text}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setFeedback(null)}
+              className="text-[11px] font-semibold hover:underline cursor-pointer shrink-0"
+            >
+              Închide
+            </button>
+          </div>
+        )}
 
         {/* Domains Table */}
         <div className="bg-white border border-gray-200 rounded-xl overflow-x-auto shadow-xs">
@@ -57,12 +199,15 @@ export const PgPlatformDomains: React.FC = () => {
                 <th className="py-3 px-4 font-semibold whitespace-nowrap w-[1%]">Tip domeniu</th>
                 <th className="py-3 px-4 font-semibold">Destinație / Agenție</th>
                 <th className="py-3 px-4 font-semibold whitespace-nowrap w-[1%]">Status mapare</th>
+                <th className="py-3 px-4 font-semibold whitespace-nowrap w-[1%] text-right">
+                  Acțiuni
+                </th>
               </tr>
             </thead>
             {isLoading ? (
               <tbody className="divide-y divide-gray-100 text-gray-700">
                 <tr>
-                  <td colSpan={4} className="py-8 text-center text-gray-400">
+                  <td colSpan={5} className="py-8 text-center text-gray-400">
                     Se încarcă lista domeniilor...
                   </td>
                 </tr>
@@ -70,7 +215,7 @@ export const PgPlatformDomains: React.FC = () => {
             ) : domains.length === 0 ? (
               <tbody className="divide-y divide-gray-100 text-gray-700">
                 <tr>
-                  <td colSpan={4} className="py-8 text-center text-gray-400">
+                  <td colSpan={5} className="py-8 text-center text-gray-400">
                     Niciun domeniu mapat.
                   </td>
                 </tr>
@@ -78,53 +223,178 @@ export const PgPlatformDomains: React.FC = () => {
             ) : (
               <VirtualizedTbody
                 items={domains}
-                colSpan={4}
+                colSpan={5}
                 estimateRowHeight={48}
-                getItemKey={(d, idx) => `${d.domain}-${idx}`}
+                getItemKey={(d, idx) => `${d.domain}-${d.type}-${idx}`}
                 className="divide-y divide-gray-100 text-gray-700"
-                renderRow={(d, _idx, rowRef) => (
-                  <tr ref={rowRef} className="hover:bg-gray-50/70 transition-colors group">
-                    <td className="py-3 px-4 font-sans font-semibold text-[#051D35]">
-                      <div className="flex items-center gap-2 max-w-[260px]" title={d.domain}>
-                        <Globe size={14} className="text-[#BE9662] shrink-0" />
-                        <span className="table-cell-clamp">{d.domain}</span>
-                      </div>
-                    </td>
-                    <td className="py-3 px-4 whitespace-nowrap w-[1%]">
-                      <span className="px-2 py-0.5 leading-snug rounded text-[11px] font-medium bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30 capitalize">
-                        {d.type.replace(/_/g, " ")}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4 font-normal text-gray-800">
-                      <div className="table-cell-clamp max-w-[240px]" title={d.target}>
-                        {d.target}
-                      </div>
-                    </td>
-                    <td className="py-3 px-4 whitespace-nowrap w-[1%]">
-                      <span
-                        className={`inline-flex items-center gap-1 px-2 py-0.5 leading-snug rounded text-[11px] font-medium ${
-                          d.status === "active" || d.status === "verified"
-                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                            : d.status === "pending_configuration"
-                            ? "bg-amber-50 text-amber-700 border border-amber-200"
-                            : "bg-red-50 text-red-700 border border-red-200"
-                        }`}
-                      >
-                        {d.status === "active" || d.status === "verified" ? (
-                          <CheckCircle2 size={11} />
+                renderRow={(d, _idx, rowRef) => {
+                  const isBusy = Boolean(d.tenantId && verifyingTenantId === d.tenantId);
+                  return (
+                    <tr ref={rowRef} className="hover:bg-gray-50/70 transition-colors group">
+                      <td className="py-3 px-4 font-sans font-semibold text-[#051D35]">
+                        <div className="flex items-center gap-2 max-w-[260px]" title={d.domain}>
+                          <Globe size={14} className="text-[#BE9662] shrink-0" />
+                          <span className="table-cell-clamp">{d.domain}</span>
+                        </div>
+                      </td>
+                      <td className="py-3 px-4 whitespace-nowrap w-[1%]">
+                        <span className="px-2 py-0.5 leading-snug rounded text-[11px] font-medium bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30 capitalize">
+                          {d.type.replace(/_/g, " ")}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 font-normal text-gray-800">
+                        <div className="table-cell-clamp max-w-[220px]" title={d.target}>
+                          {d.target}
+                        </div>
+                      </td>
+                      <td className="py-3 px-4 whitespace-nowrap w-[1%]">
+                        <span
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 leading-snug rounded text-[11px] font-medium ${
+                            d.status === "active" || d.status === "verified"
+                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                              : d.status === "pending_configuration" ||
+                                  d.status === "unverified" ||
+                                  d.status === "trial"
+                                ? "bg-amber-50 text-amber-700 border border-amber-200"
+                                : "bg-red-50 text-red-700 border border-red-200"
+                          }`}
+                        >
+                          {d.status === "active" || d.status === "verified" ? (
+                            <CheckCircle2 size={11} />
+                          ) : (
+                            <Clock size={11} />
+                          )}
+                          <span className="capitalize">{d.status.replace(/_/g, " ")}</span>
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 whitespace-nowrap w-[1%] text-right">
+                        {d.tenantId ? (
+                          <div className="inline-flex items-center gap-1.5">
+                            {d.isCustom && (
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() => handleVerifyDomain(d.tenantId!, false)}
+                                className="h-7 px-2.5 bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 hover:text-[#051D35] rounded text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                                title="Rulează verificare DNS live (CNAME/TXT)"
+                              >
+                                <RefreshCw
+                                  size={11}
+                                  className={`text-[#BE9662] ${isBusy ? "animate-spin" : ""}`}
+                                />
+                                <span>Verifică DNS</span>
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => openEditDrawer(d)}
+                              className="h-7 px-2.5 bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer"
+                            >
+                              <Settings2 size={11} className="text-[#BE9662]" />
+                              <span>Configurează</span>
+                            </button>
+                          </div>
                         ) : (
-                          <Clock size={11} />
+                          <span className="text-[11px] text-gray-400">Sistem</span>
                         )}
-                        <span className="capitalize">{d.status.replace(/_/g, " ")}</span>
-                      </span>
-                    </td>
-                  </tr>
-                )}
+                      </td>
+                    </tr>
+                  );
+                }}
               />
             )}
           </table>
         </div>
       </div>
+
+      {/* Super Admin Domain Edit & Verification Drawer */}
+      <OrgDrawerBase
+        isOpen={Boolean(editingRow)}
+        onClose={() => !isSavingEdit && setEditingRow(null)}
+        title={`Configurare Domeniu — ${editingRow?.target || ""}`}
+        subtitle={editingRow?.tenantId || ""}
+        icon={<Globe size={14} />}
+        width="md"
+        footer={
+          <div className="w-full flex items-center justify-between gap-2">
+            {editingRow?.tenantId && editingRow.customDomain ? (
+              <button
+                type="button"
+                disabled={verifyingTenantId === editingRow.tenantId}
+                onClick={() => handleVerifyDomain(editingRow.tenantId!, true)}
+                className="h-8 px-3 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-semibold rounded-md inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                <ShieldCheck size={13} />
+                <span>Verifică Manual</span>
+              </button>
+            ) : (
+              <div />
+            )}
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setEditingRow(null)}
+                disabled={isSavingEdit}
+                className="h-8 px-3 bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 text-xs font-medium rounded-md cursor-pointer"
+              >
+                Anulează
+              </button>
+              <button
+                type="submit"
+                form="platform-domain-edit-form"
+                disabled={isSavingEdit}
+                className="h-8 px-3.5 bg-[#051D35] hover:bg-[#0a2b4a] text-white text-xs font-semibold rounded-md inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                {isSavingEdit ? (
+                  <Loader2 size={13} className="animate-spin text-[#BE9662]" />
+                ) : (
+                  <Save size={13} className="text-[#BE9662]" />
+                )}
+                <span>Salvează Maparea</span>
+              </button>
+            </div>
+          </div>
+        }
+      >
+        <form id="platform-domain-edit-form" onSubmit={handleSaveDomainEdit} className="space-y-4 text-xs">
+          <div className="space-y-1.5">
+            <label className="font-semibold text-gray-700 block">Subdomeniu Agenție (slug)</label>
+            <input
+              type="text"
+              required
+              value={subdomainInput}
+              onChange={(e) => setSubdomainInput(e.target.value)}
+              placeholder="ex: agentia-mea"
+              className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs focus:bg-white focus:outline-none focus:border-[#BE9662]"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="font-semibold text-gray-700 block">
+              Domeniu Personalizat (lăsați gol pentru eliminare)
+            </label>
+            <input
+              type="text"
+              value={customDomainInput}
+              onChange={(e) => setCustomDomainInput(e.target.value)}
+              placeholder="ex: crm.agentia-mea.ro"
+              className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs focus:bg-white focus:outline-none focus:border-[#BE9662]"
+            />
+          </div>
+
+          {editingRow?.verificationToken && (
+            <div className="p-3 rounded-lg bg-gray-50 border border-gray-200 space-y-1.5">
+              <div className="font-semibold text-[#051D35]">Token TXT Verificare</div>
+              <div className="font-mono text-[11px] text-gray-700 break-all">
+                {editingRow.verificationToken}
+              </div>
+              {editingRow.lastError && (
+                <p className="text-[11px] text-rose-700 pt-1">{editingRow.lastError}</p>
+              )}
+            </div>
+          )}
+        </form>
+      </OrgDrawerBase>
     </CmpPlatformLayout>
   );
 };

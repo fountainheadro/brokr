@@ -1,171 +1,282 @@
-import { SubscriptionPlanRecord, resolveWorkloadLimits } from "./typ_subscription";
+import {
+  DEFAULT_VAT_RATE,
+  SubscriptionPlanRecord,
+  resolveWorkloadLimits,
+} from "./typ_subscription";
+import { normalizeEffectiveModules } from "./cfg_modules";
 import { PersistentStoreService } from "../database/svc_persistent-store";
 
 const COL_PLANS = "subscription_plans";
 
 /**
- * Built-in default plans (labeled as provisional test data).
+ * Backwards-compatible mapping from legacy provisional plan IDs to the 4 official EUR per-agent tiers.
  */
-const DEFAULT_PLANS: SubscriptionPlanRecord[] = [
+export const LEGACY_PLAN_ID_ALIAS: Record<string, string> = {
+  plan_starter: "plan_start",
+  plan_professional: "plan_pro",
+  plan_scale: "plan_pro",
+  plan_enterprise: "plan_expert",
+};
+
+export function resolveCanonicalPlanId(rawPlanId: string | null | undefined): string {
+  const clean = String(rawPlanId || "").trim().toLowerCase();
+  if (!clean) return "plan_start";
+  return LEGACY_PLAN_ID_ALIAS[clean] || clean;
+}
+
+/**
+ * Official 4-tier EUR + TVA per-agent pricing catalog:
+ * 1. START  – 5 €/agent/lună + TVA  (Anual: 4,17 €/agent/lună = 50 €/an + TVA)
+ * 2. BASIC  – 10 €/agent/lună + TVA (Anual: 8,33 €/agent/lună = 100 €/an + TVA)
+ * 3. PRO    – 15 €/agent/lună + TVA (Anual: 12,50 €/agent/lună = 150 €/an + TVA)
+ * 4. EXPERT – 20 €/agent/lună + TVA (Anual: 16,67 €/agent/lună = 200 €/an + TVA) — includes AI modules
+ */
+export const DEFAULT_PLANS: SubscriptionPlanRecord[] = [
   {
-    id: "plan_starter",
-    name: "Starter (Provisional Test Plan)",
-    displayName: "Starter Agency",
-    description: "Ideal pentru agenții la început de drum sau brokeri independenți.",
-    priceMonthly: 199,
-    priceAnnual: 1990,
-    currency: "RON",
+    id: "plan_start",
+    name: "START",
+    displayName: "START",
+    description: "Pachet esențial per agent pentru gestionarea completă a închirierilor, vânzărilor și contactelor.",
+    priceMonthly: 5,
+    priceAnnual: 50,
+    priceAnnualMonthlyEquivalent: 4.17,
+    currency: "EUR",
+    pricingModel: "per_seat",
+    vatRate: DEFAULT_VAT_RATE,
     billingInterval: "month",
     status: "active",
     trialAvailable: true,
     trialDays: 14,
     includedModules: [
+      "mod_contacts",
+      "mod_rentals",
+      "mod_sales",
       "mod_leads",
       "mod_requests",
       "mod_properties",
-      "mod_public_share",
-      "mod_ai_extraction",
     ],
     quotas: {
-      maxAgents: 3,
-      maxProperties: 150,
-      maxLeads: 300,
-      monthlyAiTokens: 250000,
-      monthlyAiRequests: 300,
-      storageMb: 5120, // 5 GB
+      maxAgents: 1, // Scaled dynamically by subscription.seatCount
+      maxProperties: 200,
+      maxLeads: 500,
+      monthlyAiTokens: 0,
+      monthlyAiRequests: 0,
+      storageMb: 2048, // 2 GB / agent
       maxConcurrentJobs: 2,
       maxConcurrentScrapes: 1,
-      monthlyScrapes: 200,
-      monthlyImageJobs: 600,
-      monthlyPdfJobs: 150,
+      monthlyScrapes: 100,
+      monthlyImageJobs: 400,
+      monthlyPdfJobs: 50,
       jobTimeoutSec: 45,
     },
     features: [
-      "Până la 3 conturi de broker",
-      "150 de proprietăți active în portofoliu",
-      "300 de lead-uri și cereri",
-      "250.000 tokeni AI lunar pentru extragere oferte",
-      "Link-uri de prezentare cu branding",
-      "Suport tehnic standard pe email",
+      "Închirieri (Lead-uri, Cereri, Proprietăți)",
+      "Vânzări (Lead-uri, Cereri, Proprietăți)",
+      "Contacte centralizate (inclus gratuit)",
+      "Tarifare flexibilă per agent (+ TVA)",
     ],
     displayOrder: 1,
+    metadata: { verticalExplicit: true, tierRank: 1 },
     createdAt: "2026-01-01T00:00:00.000Z",
     updatedAt: "2026-01-01T00:00:00.000Z",
   },
   {
-    id: "plan_professional",
-    name: "Professional (Provisional Test Plan)",
-    displayName: "Professional Agency",
-    description: "Pentru echipe imobiliare active în plină expansiune pe piață.",
-    priceMonthly: 499,
-    priceAnnual: 4990,
-    currency: "RON",
+    id: "plan_basic",
+    name: "BASIC",
+    displayName: "BASIC",
+    description: "Tot ce include START plus Documente electronice și Calendar activități per agent.",
+    priceMonthly: 10,
+    priceAnnual: 100,
+    priceAnnualMonthlyEquivalent: 8.33,
+    currency: "EUR",
+    pricingModel: "per_seat",
+    vatRate: DEFAULT_VAT_RATE,
     billingInterval: "month",
     status: "active",
     trialAvailable: true,
     trialDays: 14,
     includedModules: [
+      "mod_contacts",
+      "mod_rentals",
+      "mod_sales",
       "mod_leads",
       "mod_requests",
       "mod_properties",
-      "mod_matching",
-      "mod_calendar",
       "mod_documents",
-      "mod_public_share",
-      "mod_ai_extraction",
+      "mod_calendar",
     ],
     quotas: {
-      maxAgents: 10,
-      maxProperties: 800,
-      maxLeads: 2000,
-      monthlyAiTokens: 1000000,
-      monthlyAiRequests: 1200,
-      storageMb: 25600, // 25 GB
+      maxAgents: 1,
+      maxProperties: 500,
+      maxLeads: 1200,
+      monthlyAiTokens: 0,
+      monthlyAiRequests: 0,
+      storageMb: 5120, // 5 GB / agent
+      maxConcurrentJobs: 3,
+      maxConcurrentScrapes: 1,
+      monthlyScrapes: 250,
+      monthlyImageJobs: 800,
+      monthlyPdfJobs: 300,
+      jobTimeoutSec: 50,
+    },
+    features: [
+      "Tot ce include pachetul START",
+      "Documente (fișe vizionare, contracte, semnare)",
+      "Calendar activități & vizionări",
+      "5 GB stocare / agent (+ TVA)",
+    ],
+    displayOrder: 2,
+    metadata: { verticalExplicit: true, tierRank: 2 },
+    createdAt: "2026-01-01T00:00:00.000Z",
+    updatedAt: "2026-01-01T00:00:00.000Z",
+  },
+  {
+    id: "plan_pro",
+    name: "PRO",
+    displayName: "PRO",
+    description: "Pentru echipe profesioniste: adaugă Baza de cunoștințe a agenției și Prezentare proprietăți.",
+    priceMonthly: 15,
+    priceAnnual: 150,
+    priceAnnualMonthlyEquivalent: 12.5,
+    currency: "EUR",
+    pricingModel: "per_seat",
+    vatRate: DEFAULT_VAT_RATE,
+    billingInterval: "month",
+    status: "active",
+    trialAvailable: true,
+    trialDays: 14,
+    includedModules: [
+      "mod_contacts",
+      "mod_rentals",
+      "mod_sales",
+      "mod_leads",
+      "mod_requests",
+      "mod_properties",
+      "mod_documents",
+      "mod_calendar",
+      "mod_knowledge_base",
+      "mod_public_share",
+    ],
+    quotas: {
+      maxAgents: 1,
+      maxProperties: 1500,
+      maxLeads: 3500,
+      monthlyAiTokens: 0,
+      monthlyAiRequests: 0,
+      storageMb: 10240, // 10 GB / agent
       maxConcurrentJobs: 4,
       maxConcurrentScrapes: 2,
-      monthlyScrapes: 1000,
-      monthlyImageJobs: 3000,
+      monthlyScrapes: 600,
+      monthlyImageJobs: 2000,
       monthlyPdfJobs: 800,
       jobTimeoutSec: 60,
     },
     features: [
-      "Până la 10 conturi de broker",
-      "800 de proprietăți active în portofoliu",
-      "2.000 de lead-uri și cereri clienți",
-      "Corelare automată (Matching inteligent)",
-      "Calendar integrat & gestiune vizionări",
-      "Generator contracte și fișe de vizionare",
-      "1.000.000 tokeni AI lunar",
-      "Suport prioritar",
+      "Tot ce include pachetul BASIC",
+      "Bază de cunoștințe agenție",
+      "Prezentare proprietăți (link-uri publice branded)",
+      "10 GB stocare / agent (+ TVA)",
     ],
-    displayOrder: 2,
+    displayOrder: 3,
+    metadata: { verticalExplicit: true, tierRank: 3 },
     createdAt: "2026-01-01T00:00:00.000Z",
     updatedAt: "2026-01-01T00:00:00.000Z",
   },
   {
-    id: "plan_enterprise",
-    name: "Enterprise (Provisional Test Plan)",
-    displayName: "Enterprise Cloud",
-    description: "Soluția completă pentru agenții mari și rețele de franciză imobiliară.",
-    priceMonthly: 999,
-    priceAnnual: 9990,
-    currency: "RON",
+    id: "plan_expert",
+    name: "EXPERT",
+    displayName: "EXPERT",
+    description: "Pachetul complet cu Chat intern, Matching automat, Site agenție și funcțiile AI incluse.",
+    priceMonthly: 20,
+    priceAnnual: 200,
+    priceAnnualMonthlyEquivalent: 16.67,
+    currency: "EUR",
+    pricingModel: "per_seat",
+    vatRate: DEFAULT_VAT_RATE,
     billingInterval: "month",
     status: "active",
-    trialAvailable: false,
-    trialDays: 0,
+    trialAvailable: true,
+    trialDays: 14,
     includedModules: [
+      "mod_contacts",
+      "mod_rentals",
+      "mod_sales",
       "mod_leads",
       "mod_requests",
       "mod_properties",
-      "mod_matching",
-      "mod_calendar",
       "mod_documents",
+      "mod_calendar",
+      "mod_knowledge_base",
       "mod_public_share",
+      "mod_internal_chat",
+      "mod_matching",
+      "mod_agency_website",
       "mod_ai_extraction",
       "mod_ai_voice",
     ],
     quotas: {
-      maxAgents: -1, // Nelimitat
+      maxAgents: 1,
       maxProperties: -1, // Nelimitat
       maxLeads: -1, // Nelimitat
-      monthlyAiTokens: 5000000,
-      monthlyAiRequests: 6000,
-      storageMb: 102400, // 100 GB
+      monthlyAiTokens: 500000, // 500k tokeni AI / agent / lună
+      monthlyAiRequests: 600, // 600 apeluri AI / agent / lună
+      storageMb: 25600, // 25 GB / agent
       maxConcurrentJobs: 8,
       maxConcurrentScrapes: 4,
-      monthlyScrapes: 5000,
-      monthlyImageJobs: 15000,
-      monthlyPdfJobs: 4000,
+      monthlyScrapes: 2500,
+      monthlyImageJobs: 10000,
+      monthlyPdfJobs: 3000,
       jobTimeoutSec: 90,
     },
     features: [
-      "Număr nelimitat de brokeri și manageri",
-      "Portofoliu nelimitat de proprietăți",
-      "Lead-uri și contacte nelimitate",
-      "Toate modulele active incluse",
-      "Asistent vocal & apeluri AI",
-      "5.000.000 tokeni AI lunar",
-      "100 GB stocare cloud dedicată",
-      "Suport dedicat 24/7 & SLA garantat",
+      "Tot ce include pachetul PRO",
+      "Chat intern & Matching automat",
+      "Site agenție integrat",
+      "Funcții AI incluse (Extragere AI + Asistent Vocal AI)",
+      "500.000 tokeni AI & 25 GB stocare / agent",
     ],
-    displayOrder: 3,
+    displayOrder: 4,
+    metadata: { verticalExplicit: true, tierRank: 4 },
     createdAt: "2026-01-01T00:00:00.000Z",
     updatedAt: "2026-01-01T00:00:00.000Z",
   },
 ];
 
+const OFFICIAL_PLAN_IDS = new Set(DEFAULT_PLANS.map((p) => p.id));
+
 function ensureSeeded(): Record<string, SubscriptionPlanRecord> {
-  return PersistentStoreService.seedIfEmpty<SubscriptionPlanRecord>(
-    COL_PLANS,
-    DEFAULT_PLANS.map((p) => ({ id: p.id, value: { ...p } }))
-  );
+  const existing = PersistentStoreService.getAll<SubscriptionPlanRecord>(COL_PLANS);
+  // Always ensure the 4 official plans exist in memory cache
+  for (const def of DEFAULT_PLANS) {
+    if (!existing[def.id]) {
+      PersistentStoreService.setCacheOnly(COL_PLANS, def.id, { ...def });
+    }
+  }
+  return PersistentStoreService.getAll<SubscriptionPlanRecord>(COL_PLANS);
 }
 
 function normalizePlan(plan: SubscriptionPlanRecord): SubscriptionPlanRecord {
   const wl = resolveWorkloadLimits(plan.quotas, plan.id);
+  const explicitVerticalConfigured = Boolean(
+    plan.metadata && (plan.metadata as Record<string, unknown>).verticalExplicit === true
+  );
+  const priceAnnual =
+    typeof plan.priceAnnual === "number" ? plan.priceAnnual : Math.round(plan.priceMonthly * 10 * 100) / 100;
+  const priceAnnualMonthlyEquivalent =
+    typeof plan.priceAnnualMonthlyEquivalent === "number"
+      ? plan.priceAnnualMonthlyEquivalent
+      : Math.round((priceAnnual / 12) * 100) / 100;
+
   return {
     ...plan,
+    currency: plan.currency || "EUR",
+    pricingModel: plan.pricingModel || "per_seat",
+    vatRate: typeof plan.vatRate === "number" ? plan.vatRate : DEFAULT_VAT_RATE,
+    priceAnnual,
+    priceAnnualMonthlyEquivalent,
+    includedModules: normalizeEffectiveModules(plan.includedModules, {
+      exactOverride: explicitVerticalConfigured,
+    }),
     quotas: {
       ...plan.quotas,
       ...wl,
@@ -181,19 +292,27 @@ export class PlanRepository {
   }
 
   public static list(statusFilter?: string): SubscriptionPlanRecord[] {
-    const all = Object.values(ensureSeeded())
+    const allMap = ensureSeeded();
+    const hasOfficial = DEFAULT_PLANS.every((p) => Boolean(allMap[p.id]));
+    const values = Object.values(allMap)
+      // Hide legacy provisional RON plan rows once official 4-tier EUR catalog is active
+      .filter((p) => !(hasOfficial && p.id in LEGACY_PLAN_ID_ALIAS && !OFFICIAL_PLAN_IDS.has(p.id)))
       .map(normalizePlan)
       .sort((a, b) => a.displayOrder - b.displayOrder);
+
     if (!statusFilter || statusFilter === "all") {
-      return all;
+      return values;
     }
-    return all.filter((p) => p.status === statusFilter);
+    return values.filter((p) => p.status === statusFilter);
   }
 
   public static findById(id: string): SubscriptionPlanRecord | null {
     ensureSeeded();
-    const found = PersistentStoreService.get<SubscriptionPlanRecord>(COL_PLANS, id);
-    return found ? normalizePlan(found) : null;
+    const canonical = resolveCanonicalPlanId(id);
+    const direct =
+      PersistentStoreService.get<SubscriptionPlanRecord>(COL_PLANS, canonical) ||
+      PersistentStoreService.get<SubscriptionPlanRecord>(COL_PLANS, id);
+    return direct ? normalizePlan(direct) : null;
   }
 
   public static create(plan: SubscriptionPlanRecord): SubscriptionPlanRecord {
@@ -202,7 +321,7 @@ export class PlanRepository {
       throw new Error(`Planul cu ID-ul ${plan.id} există deja.`);
     }
     PersistentStoreService.set(COL_PLANS, plan.id, { ...plan });
-    return plan;
+    return normalizePlan(plan);
   }
 
   public static async createAsync(plan: SubscriptionPlanRecord): Promise<SubscriptionPlanRecord> {
@@ -212,12 +331,13 @@ export class PlanRepository {
       throw new Error(`Planul cu ID-ul ${plan.id} există deja.`);
     }
     await PersistentStoreService.setAsync(COL_PLANS, plan.id, { ...plan });
-    return plan;
+    return normalizePlan(plan);
   }
 
   public static update(id: string, updates: Partial<SubscriptionPlanRecord>): SubscriptionPlanRecord {
     ensureSeeded();
-    const existing = PersistentStoreService.get<SubscriptionPlanRecord>(COL_PLANS, id);
+    const canonical = resolveCanonicalPlanId(id);
+    const existing = PersistentStoreService.get<SubscriptionPlanRecord>(COL_PLANS, canonical);
     if (!existing) {
       throw new Error(`Planul cu ID-ul ${id} nu a fost găsit.`);
     }
@@ -229,8 +349,8 @@ export class PlanRepository {
       updatedAt: new Date().toISOString(),
     };
 
-    PersistentStoreService.set(COL_PLANS, id, updated);
-    return updated;
+    PersistentStoreService.set(COL_PLANS, existing.id, updated);
+    return normalizePlan(updated);
   }
 
   public static async updateAsync(
@@ -239,7 +359,8 @@ export class PlanRepository {
   ): Promise<SubscriptionPlanRecord> {
     await this.hydrateAsync();
     ensureSeeded();
-    const existing = PersistentStoreService.get<SubscriptionPlanRecord>(COL_PLANS, id);
+    const canonical = resolveCanonicalPlanId(id);
+    const existing = PersistentStoreService.get<SubscriptionPlanRecord>(COL_PLANS, canonical);
     if (!existing) {
       throw new Error(`Planul cu ID-ul ${id} nu a fost găsit.`);
     }
@@ -251,8 +372,8 @@ export class PlanRepository {
       updatedAt: new Date().toISOString(),
     };
 
-    await PersistentStoreService.setAsync(COL_PLANS, id, updated);
-    return updated;
+    await PersistentStoreService.setAsync(COL_PLANS, existing.id, updated);
+    return normalizePlan(updated);
   }
 
   public static resetDefaults(): void {

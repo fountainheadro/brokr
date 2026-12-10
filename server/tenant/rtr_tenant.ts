@@ -26,12 +26,25 @@ import {
   updateMembershipStatusValidator,
 } from "../../src/core/tenancy/sch_tenant-membership";
 import { AppError } from "../../src/core/errors/app_error";
-import { requireModule, requireQuota } from "../middleware/mw_entitlement";
+import { requireAnyModule, requireQuota } from "../middleware/mw_entitlement";
 import { QuotaService } from "../../src/core/subscription/svc_quota";
 import { BillingManager } from "../../src/core/subscription/svc_billing-manager";
 import { PlanService } from "../../src/core/subscription/svc_plan";
+import { ModuleCatalogService } from "../../src/core/subscription/svc_module";
+import { SubscriptionRepository } from "../../src/core/subscription/repo_subscription";
+import {
+  CORE_FREE_MODULES,
+  PRIMARY_SELLABLE_MODULE_IDS,
+  isValidModuleId,
+} from "../../src/core/subscription/cfg_modules";
+import type { BillingInterval, ModuleId } from "../../src/core/subscription/typ_subscription";
+import { DEFAULT_VAT_RATE } from "../../src/core/subscription/typ_subscription";
+import { computePerSeatBillingBreakdown } from "../../src/core/subscription/svc_subscription-lifecycle";
+import { DomainVerificationService } from "../../src/core/tenancy/svc_domain-verification";
+import { tenantBillingDocsRouter } from "./rtr_tenant-billing-docs";
 
 export const tenantRouter = Router();
+tenantRouter.use("/", tenantBillingDocsRouter);
 
 /**
  * Public endpoint to resolve public tenant branding for the requesting domain.
@@ -70,6 +83,8 @@ tenantRouter.get("/resolve", async (req: Request, res: Response) => {
         (await TenantResolutionService.hydrateSingleTenantFromFirestore(resolved.tenantId)) ||
         TenantResolutionService.getTenantById(resolved.tenantId);
       if (tenant) {
+        await QuotaService.hydrateTenantStateAsync(tenant.id);
+        const { modules: effectiveModules } = QuotaService.getEffectiveQuotas(tenant.id);
         res.json(
           createSuccessResponse({
             tenantId: tenant.id,
@@ -78,7 +93,8 @@ tenantRouter.get("/resolve", async (req: Request, res: Response) => {
             name: tenant.name,
             status: tenant.status,
             branding: tenant.branding,
-            enabledModules: tenant.enabledModules,
+            enabledModules: effectiveModules,
+            effectiveModules,
             platformRootDomain,
           })
         );
@@ -102,15 +118,46 @@ tenantRouter.get("/resolve", async (req: Request, res: Response) => {
  * Protected: Returns the verified TenantContext of the authenticated user along with
  * the freshly Cloud Firestore-hydrated TenantRecord (name, branding, status).
  */
-tenantRouter.get("/me", requireTenantContext, (req: Request, res: Response) => {
+tenantRouter.get("/me", requireTenantContext, async (req: Request, res: Response) => {
   res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
-  const tenant = req.resolvedTenant || TenantResolutionService.getTenantById(req.tenantContext!.tenantId) || null;
+  const tenantId = req.tenantContext!.tenantId;
+  await QuotaService.hydrateTenantStateAsync(tenantId);
+  const { modules: effectiveModules } = QuotaService.getEffectiveQuotas(tenantId);
+  const baseTenant = req.resolvedTenant || TenantResolutionService.getTenantById(tenantId) || null;
+  const tenant = baseTenant ? { ...baseTenant, enabledModules: effectiveModules } : null;
   const membership = req.membership ? normalizeMemberProfileFields(req.membership) : null;
+  let subscriptionSummary: {
+    status: string;
+    planDisplayName: string;
+    seatCount: number;
+    isTrial: boolean;
+    isInGracePeriod: boolean;
+    daysRemainingInTrial?: number;
+    daysRemainingInGrace?: number;
+    currentPeriodEnd: string;
+  } | null = null;
+  try {
+    const ent = QuotaService.getTenantEntitlements(tenantId);
+    subscriptionSummary = {
+      status: ent.subscriptionStatus,
+      planDisplayName: ent.planDisplayName,
+      seatCount: ent.seatCount,
+      isTrial: ent.isTrial,
+      isInGracePeriod: ent.isInGracePeriod,
+      daysRemainingInTrial: ent.daysRemainingInTrial,
+      daysRemainingInGrace: ent.daysRemainingInGrace,
+      currentPeriodEnd: ent.currentPeriodEnd,
+    };
+  } catch {
+    subscriptionSummary = null;
+  }
   res.json(
     createSuccessResponse({
       ...req.tenantContext!,
+      effectiveModules,
       tenant,
       membership,
+      subscriptionSummary,
     })
   );
 });
@@ -288,6 +335,7 @@ tenantRouter.post(
   "/members/invite",
   requireTenantContext,
   requireRole(ADMIN_OPS_ROLES),
+  requireQuota("agents", 1),
   async (req: Request, res: Response) => {
     res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
     try {
@@ -539,7 +587,7 @@ tenantRouter.delete(
 tenantRouter.get(
   "/leads",
   requireTenantContext,
-  requireModule("mod_leads"),
+  requireAnyModule(["mod_rentals", "mod_sales", "mod_leads"]),
   async (req: Request, res: Response) => {
     try {
       const tenantId = req.tenantContext!.tenantId;
@@ -560,7 +608,7 @@ tenantRouter.get(
 tenantRouter.post(
   "/leads",
   requireTenantContext,
-  requireModule("mod_leads"),
+  requireAnyModule(["mod_rentals", "mod_sales", "mod_leads"]),
   requireQuota("leads", 1),
   async (req: Request, res: Response) => {
     try {
@@ -595,7 +643,11 @@ tenantRouter.post(
 /**
  * Protected: Retrieves a single lead directly from Cloud Firestore.
  */
-tenantRouter.get("/leads/:id", requireTenantContext, async (req: Request, res: Response) => {
+tenantRouter.get(
+  "/leads/:id",
+  requireTenantContext,
+  requireAnyModule(["mod_rentals", "mod_sales", "mod_leads"]),
+  async (req: Request, res: Response) => {
   try {
     const tenantId = req.tenantContext!.tenantId;
     const lead = await CrmTenantStoreService.getById(tenantId, "leads", req.params.id);
@@ -703,7 +755,36 @@ tenantRouter.get("/subscription", requireTenantContext, async (req: Request, res
 });
 
 /**
- * Protected: Initiates a checkout session for upgrading or changing the agency subscription.
+ * Protected: Returns active subscription plans, sellable modules catalog, and billing provider status
+ * for the Agency Admin self-service modular subscription configurator.
+ */
+tenantRouter.get("/subscription/catalog", requireTenantContext, async (_req: Request, res: Response) => {
+  try {
+    const plans = PlanService.listPlans("active");
+    const primarySet = new Set<string>(PRIMARY_SELLABLE_MODULE_IDS);
+    const modules = ModuleCatalogService.getAllModules()
+      .filter((m) => m.isActive && primarySet.has(m.id))
+      .sort((a, b) => a.displayOrder - b.displayOrder);
+    const providerStatus = BillingManager.getProviderStatus();
+
+    res.json(
+      createSuccessResponse({
+        plans,
+        modules,
+        providerStatus,
+      })
+    );
+  } catch (err: any) {
+    res
+      .status(500)
+      .json(createErrorResponse("INTERNAL_ERROR", err?.message || "Eroare la încărcarea catalogului de abonamente."));
+  }
+});
+
+/**
+ * Protected: Initiates a checkout session for upgrading or customizing the agency subscription.
+ * Supports BOTH predefined plans (`selectionMode: "plan"`) AND bespoke modular combinations (`selectionMode: "custom"`).
+ * Pricing is strictly computed server-side (never trusted from the client).
  * Restricted strictly to Administrator.
  */
 tenantRouter.post(
@@ -713,40 +794,243 @@ tenantRouter.post(
   async (req: Request, res: Response) => {
     try {
       const tenantContext = req.tenantContext!;
-      const { planId, billingInterval = "month" } = req.body;
+      const rawMode = req.body?.selectionMode === "custom" ? "custom" : "plan";
+      const billingInterval: BillingInterval = req.body?.billingInterval === "year" ? "year" : "month";
+      const existingSub = await SubscriptionRepository.findByTenantIdAsync(tenantContext.tenantId);
+      const liveUsage = QuotaService.getUsage(tenantContext.tenantId);
+      const minRequiredSeats = Math.max(1, liveUsage.agents);
 
+      const requestedSeatsRaw =
+        req.body?.seatCount !== undefined
+          ? Math.round(Number(req.body.seatCount))
+          : Math.max(minRequiredSeats, Number(existingSub?.seatCount || minRequiredSeats));
+
+      if (!Number.isFinite(requestedSeatsRaw) || requestedSeatsRaw < 1 || requestedSeatsRaw > 500) {
+        res
+          .status(400)
+          .json(
+            createErrorResponse(
+              "VALIDATION_ERROR",
+              "Numărul de locuri (agenți) trebuie să fie un număr întreg între 1 și 500."
+            )
+          );
+        return;
+      }
+
+      if (requestedSeatsRaw < minRequiredSeats) {
+        res
+          .status(400)
+          .json(
+            createErrorResponse(
+              "VALIDATION_ERROR",
+              `Aveți ${liveUsage.agents} agenți activi. Selectați cel puțin ${minRequiredSeats} locuri sau suspendați mai întâi conturile inactive.`
+            )
+          );
+        return;
+      }
+
+      const seatCount = requestedSeatsRaw;
+      const appOrigin = `${req.protocol}://${req.get("host") || "localhost:3000"}`;
+      const successUrl = `${appOrigin}/agency/admin/subscription?session=success`;
+      const cancelUrl = `${appOrigin}/agency/admin/subscription?session=cancelled`;
+
+      if (rawMode === "custom") {
+        const rawModules: unknown[] = Array.isArray(req.body?.customModules) ? req.body.customModules : [];
+        const primarySet = new Set<string>(PRIMARY_SELLABLE_MODULE_IDS);
+        const validRequested = Array.from(
+          new Set(
+            rawModules.filter(
+              (m): m is ModuleId => isValidModuleId(m) && primarySet.has(m)
+            )
+          )
+        );
+
+        const paidModules = validRequested.filter((id) => !CORE_FREE_MODULES.includes(id));
+        if (paidModules.length === 0) {
+          res
+            .status(400)
+            .json(
+              createErrorResponse(
+                "VALIDATION_ERROR",
+                "Selectați cel puțin un modul plătit pentru pachetul personalizat."
+              )
+            );
+          return;
+        }
+
+        const multiplier = billingInterval === "year" ? 10 : 1; // 2 luni gratuite la facturare anuală
+        const lineItems: Array<{ name: string; description?: string; unitAmount: number; quantity: number }> = [];
+        let unitMonthlySum = 0;
+
+        for (const modId of paidModules) {
+          const def = ModuleCatalogService.getModuleById(modId);
+          if (!def || !def.isActive) {
+            res
+              .status(400)
+              .json(createErrorResponse("VALIDATION_ERROR", `Modulul "${modId}" nu este disponibil.`));
+            return;
+          }
+          const monthlyPrice = Number(def.addonPriceMonthly || 0);
+          const intervalUnitPrice = Math.round(monthlyPrice * multiplier * 100) / 100;
+          if (intervalUnitPrice > 0) {
+            lineItems.push({
+              name: `${def.name} (per agent)`,
+              description: def.description,
+              unitAmount: intervalUnitPrice,
+              quantity: seatCount,
+            });
+            unitMonthlySum += monthlyPrice;
+          }
+        }
+
+        const breakdown = computePerSeatBillingBreakdown({
+          unitPriceMonthly: unitMonthlySum,
+          billingInterval,
+          seatCount,
+          vatRate: DEFAULT_VAT_RATE,
+          currency: "EUR",
+        });
+
+        const effectiveSelectedModules: ModuleId[] = Array.from(
+          new Set<ModuleId>([...CORE_FREE_MODULES, ...paidModules])
+        );
+
+        const checkout = await BillingManager.createCheckoutSession({
+          tenantId: tenantContext.tenantId,
+          agencyName: tenantContext.tenantName,
+          customerEmail: tenantContext.userEmail,
+          planId: existingSub?.planId || "plan_start",
+          planDisplayName: `Pachet Modular Custom (${paidModules.length} module × ${seatCount} ${seatCount === 1 ? "agent" : "agenți"})`,
+          selectionMode: "custom",
+          customModules: effectiveSelectedModules,
+          seatCount,
+          vatRate: breakdown.vatRate,
+          vatAmount: breakdown.vatAmount,
+          lineItems,
+          providerCustomerId: existingSub?.providerCustomerId || null,
+          amount: breakdown.subtotalNet,
+          currency: "EUR",
+          billingInterval,
+          successUrl,
+          cancelUrl,
+        });
+
+        res.json(createSuccessResponse({ ...checkout, billingBreakdown: breakdown }));
+        return;
+      }
+
+      // Predefined per-agent tier checkout (START / BASIC / PRO / EXPERT)
+      const planId = String(req.body?.planId || "").trim();
       if (!planId) {
         res.status(400).json(createErrorResponse("VALIDATION_ERROR", "ID-ul planului este obligatoriu."));
         return;
       }
 
       const plan = PlanService.getPlanById(planId);
-      const amount = billingInterval === "year" ? plan.priceAnnual : plan.priceMonthly;
+      if (plan.status !== "active") {
+        res.status(400).json(createErrorResponse("VALIDATION_ERROR", "Planul selectat nu mai este activ."));
+        return;
+      }
 
-      const appOrigin = `${req.protocol}://${req.get("host") || "localhost:3000"}`;
-      const successUrl = `${appOrigin}/agency/admin/subscription?session=success`;
-      const cancelUrl = `${appOrigin}/agency/admin/subscription?session=cancelled`;
+      const breakdown = computePerSeatBillingBreakdown({
+        unitPriceMonthly: plan.priceMonthly,
+        unitPriceAnnual: plan.priceAnnual,
+        billingInterval,
+        seatCount,
+        vatRate: plan.vatRate ?? DEFAULT_VAT_RATE,
+        currency: plan.currency,
+      });
 
       const checkout = await BillingManager.createCheckoutSession({
         tenantId: tenantContext.tenantId,
         agencyName: tenantContext.tenantName,
         customerEmail: tenantContext.userEmail,
         planId: plan.id,
-        planDisplayName: plan.displayName,
-        amount,
+        planDisplayName: `Abonament ${plan.displayName} (${seatCount} ${seatCount === 1 ? "agent" : "agenți"})`,
+        selectionMode: "plan",
+        seatCount,
+        vatRate: breakdown.vatRate,
+        vatAmount: breakdown.vatAmount,
+        providerCustomerId: existingSub?.providerCustomerId || null,
+        lineItems: [
+          {
+            name: `Pachet ${plan.displayName} — licență per agent`,
+            description: plan.description,
+            unitAmount: breakdown.unitPriceForInterval,
+            quantity: seatCount,
+          },
+        ],
+        amount: breakdown.subtotalNet,
         currency: plan.currency,
         billingInterval,
         successUrl,
         cancelUrl,
       });
 
-      res.json(createSuccessResponse(checkout));
+      res.json(createSuccessResponse({ ...checkout, billingBreakdown: breakdown }));
     } catch (err: any) {
       if (err instanceof AppError) {
         res.status(err.statusCode).json(createErrorResponse(err.code, err.message));
         return;
       }
-      res.status(500).json(createErrorResponse("INTERNAL_ERROR", err?.message || "Eroare la inițierea sesiunii de plată."));
+      res
+        .status(500)
+        .json(createErrorResponse("INTERNAL_ERROR", err?.message || "Eroare la inițierea sesiunii de plată."));
+    }
+  }
+);
+
+/**
+ * Protected (Dev/Mock Mode Only): Completes a simulated checkout redirect so Agency Admins can test
+ * predefined per-agent tiers and modular custom bundles end-to-end when STRIPE_SECRET_KEY is not configured.
+ */
+tenantRouter.post(
+  "/subscription/checkout/complete",
+  requireTenantContext,
+  requireRole(FULL_ADMIN_ROLES),
+  async (req: Request, res: Response) => {
+    try {
+      const tenantContext = req.tenantContext!;
+      const sessionId = String(req.body?.sessionId || `sim_${Date.now()}`).trim();
+      const selectionMode: "plan" | "custom" = req.body?.selectionMode === "custom" ? "custom" : "plan";
+      const planId = String(req.body?.planId || "plan_pro").trim();
+      const billingInterval: BillingInterval = req.body?.billingInterval === "year" ? "year" : "month";
+      const rawSeatCount = req.body?.seatCount !== undefined ? Number(req.body.seatCount) : undefined;
+      const seatCount =
+        typeof rawSeatCount === "number" && Number.isFinite(rawSeatCount) && rawSeatCount >= 1
+          ? Math.min(500, Math.round(rawSeatCount))
+          : undefined;
+      const rawModules: unknown[] = Array.isArray(req.body?.customModules) ? req.body.customModules : [];
+      const customModules = Array.from(
+        new Set(rawModules.filter((m): m is ModuleId => isValidModuleId(m)))
+      );
+
+      const result = await BillingManager.completeMockCheckoutAsync({
+        tenantId: tenantContext.tenantId,
+        sessionId,
+        selectionMode,
+        planId,
+        customModules,
+        billingInterval,
+        seatCount,
+        actorEmail: tenantContext.userEmail,
+      });
+
+      const entitlements = QuotaService.getTenantEntitlements(tenantContext.tenantId);
+      res.json(
+        createSuccessResponse({
+          actionTaken: result.actionTaken,
+          entitlements,
+        })
+      );
+    } catch (err: any) {
+      if (err instanceof AppError) {
+        res.status(err.statusCode).json(createErrorResponse(err.code, err.message));
+        return;
+      }
+      res
+        .status(400)
+        .json(createErrorResponse("VALIDATION_ERROR", err?.message || "Eroare la finalizarea simulată a abonamentului."));
     }
   }
 );
@@ -761,18 +1045,120 @@ tenantRouter.post(
   async (req: Request, res: Response) => {
     try {
       const tenantContext = req.tenantContext!;
+      const existingSub = await SubscriptionRepository.findByTenantIdAsync(tenantContext.tenantId);
       const appOrigin = `${req.protocol}://${req.get("host") || "localhost:3000"}`;
 
       const portal = await BillingManager.createCustomerPortalSession({
         tenantId: tenantContext.tenantId,
         customerEmail: tenantContext.userEmail,
+        providerCustomerId: existingSub?.providerCustomerId || undefined,
         returnUrl: `${appOrigin}/agency/admin/subscription`,
       });
 
       res.json(createSuccessResponse(portal));
     } catch (err: any) {
-      res.status(500).json(createErrorResponse("INTERNAL_ERROR", err?.message || "Eroare la deschiderea portalului de facturare."));
+      res
+        .status(500)
+        .json(createErrorResponse("INTERNAL_ERROR", err?.message || "Eroare la deschiderea portalului de facturare."));
     }
   }
 );
+
+/**
+ * Protected: Returns subdomain, custom domain, and live DNS verification instructions for the agency.
+ */
+tenantRouter.get(
+  "/domain",
+  requireTenantContext,
+  requireRole(FULL_ADMIN_ROLES),
+  async (req: Request, res: Response) => {
+    try {
+      const tenantId = req.tenantContext!.tenantId;
+      await TenantResolutionService.hydrateSingleTenantFromFirestore(tenantId, 0);
+      const rawHost =
+        (req.headers["x-forwarded-host"] as string) ||
+        (req.headers.host as string) ||
+        req.hostname ||
+        "";
+      const summary = DomainVerificationService.getAgencyDomainSummary(tenantId, rawHost);
+      res.json(createSuccessResponse(summary));
+    } catch (err: any) {
+      if (err instanceof AppError) {
+        res.status(err.statusCode).json(createErrorResponse(err.code, err.message));
+        return;
+      }
+      res.status(500).json(createErrorResponse("INTERNAL_ERROR", err?.message || "Eroare la încărcarea setărilor de domeniu."));
+    }
+  }
+);
+
+/**
+ * Protected: Configures or removes the agency's custom domain (always starts unverified until DNS check passes).
+ */
+tenantRouter.put(
+  "/domain/custom",
+  requireTenantContext,
+  requireRole(FULL_ADMIN_ROLES),
+  async (req: Request, res: Response) => {
+    try {
+      const tenantContext = req.tenantContext!;
+      const rawHost =
+        (req.headers["x-forwarded-host"] as string) ||
+        (req.headers.host as string) ||
+        req.hostname ||
+        "";
+      const customDomain = typeof req.body?.customDomain === "string" ? req.body.customDomain : null;
+
+      const summary = await DomainVerificationService.setAgencyCustomDomainAsync(
+        tenantContext.tenantId,
+        customDomain,
+        tenantContext.userEmail,
+        rawHost
+      );
+      res.json(createSuccessResponse(summary));
+    } catch (err: any) {
+      if (err instanceof AppError) {
+        res.status(err.statusCode).json(createErrorResponse(err.code, err.message));
+        return;
+      }
+      res.status(500).json(createErrorResponse("INTERNAL_ERROR", err?.message || "Eroare la salvarea domeniului personalizat."));
+    }
+  }
+);
+
+/**
+ * Protected: Runs real-time DNS CNAME/TXT verification for the agency's configured custom domain.
+ */
+tenantRouter.post(
+  "/domain/verify",
+  requireTenantContext,
+  requireRole(FULL_ADMIN_ROLES),
+  async (req: Request, res: Response) => {
+    try {
+      const tenantContext = req.tenantContext!;
+      const rawHost =
+        (req.headers["x-forwarded-host"] as string) ||
+        (req.headers.host as string) ||
+        req.hostname ||
+        "";
+
+      const result = await DomainVerificationService.verifyAgencyCustomDomainAsync(
+        tenantContext.tenantId,
+        {
+          forceVerify: false,
+          actorEmail: tenantContext.userEmail,
+          requestHost: rawHost,
+        }
+      );
+      res.json(createSuccessResponse(result));
+    } catch (err: any) {
+      if (err instanceof AppError) {
+        res.status(err.statusCode).json(createErrorResponse(err.code, err.message));
+        return;
+      }
+      res.status(500).json(createErrorResponse("INTERNAL_ERROR", err?.message || "Eroare la verificarea DNS a domeniului."));
+    }
+  }
+);
+
 

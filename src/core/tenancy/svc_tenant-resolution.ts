@@ -383,6 +383,41 @@ export class TenantResolutionService {
     return null;
   }
 
+  public static findTenantByCustomDomain(customDomain: string): TenantRecord | null {
+    const clean = this.normalizeHost(customDomain);
+    if (!clean) return null;
+    for (const tenant of KNOWN_TENANTS.values()) {
+      if (tenant.customDomain && this.normalizeHost(tenant.customDomain) === clean) {
+        return tenant;
+      }
+    }
+    const mappedId = CUSTOM_DOMAINS.get(clean);
+    if (mappedId) {
+      return KNOWN_TENANTS.get(mappedId) || null;
+    }
+    return null;
+  }
+
+  private static syncCustomDomainMapping(tenant: TenantRecord, previousCustomDomain?: string): void {
+    const prevHost = previousCustomDomain ? this.normalizeHost(previousCustomDomain) : "";
+    const nextHost = tenant.customDomain ? this.normalizeHost(tenant.customDomain) : "";
+    const isRoutable =
+      Boolean(nextHost) &&
+      (!tenant.customDomainStatus || tenant.customDomainStatus === "verified");
+
+    if (prevHost && (prevHost !== nextHost || !isRoutable)) {
+      if (CUSTOM_DOMAINS.get(prevHost) === tenant.id) {
+        CUSTOM_DOMAINS.delete(prevHost);
+      }
+    }
+
+    if (nextHost && isRoutable) {
+      CUSTOM_DOMAINS.set(nextHost, tenant.id);
+    } else if (nextHost && CUSTOM_DOMAINS.get(nextHost) === tenant.id) {
+      CUSTOM_DOMAINS.delete(nextHost);
+    }
+  }
+
   public static registerTenant(tenant: TenantRecord, customDomain?: string): void {
     const prev = KNOWN_TENANTS.get(tenant.id);
     const statusChangedToRestricted =
@@ -396,13 +431,25 @@ export class TenantResolutionService {
           ? (prev.authVersion ?? 1) + 1
           : (tenant.authVersion ?? prev?.authVersion ?? 1);
 
-    const record: TenantRecord = customDomain
-      ? { ...tenant, authVersion: nextAuthVersion, customDomain: this.normalizeHost(customDomain) }
-      : { ...tenant, authVersion: nextAuthVersion };
-    KNOWN_TENANTS.set(record.id, record);
-    if (record.customDomain) {
-      CUSTOM_DOMAINS.set(this.normalizeHost(record.customDomain), record.id);
+    const resolvedCustomDomain =
+      customDomain !== undefined
+        ? customDomain
+          ? this.normalizeHost(customDomain)
+          : undefined
+        : tenant.customDomain
+          ? this.normalizeHost(tenant.customDomain)
+          : undefined;
+
+    const record: TenantRecord = {
+      ...tenant,
+      authVersion: nextAuthVersion,
+      customDomain: resolvedCustomDomain,
+    };
+    if (!record.customDomain) {
+      delete record.customDomain;
     }
+    KNOWN_TENANTS.set(record.id, record);
+    this.syncCustomDomainMapping(record, prev?.customDomain);
   }
 
   public static async bumpTenantAuthVersion(tenantId: string): Promise<number> {
@@ -472,13 +519,13 @@ export class TenantResolutionService {
           { silentOnStatuses: [403, 429] }
         );
         if (remoteTenant && remoteTenant.id) {
-          KNOWN_TENANTS.set(remoteTenant.id, {
+          const prev = KNOWN_TENANTS.get(remoteTenant.id);
+          const merged: TenantRecord = {
             ...remoteTenant,
             authVersion: remoteTenant.authVersion ?? 1,
-          });
-          if (remoteTenant.customDomain) {
-            CUSTOM_DOMAINS.set(this.normalizeHost(remoteTenant.customDomain), remoteTenant.id);
-          }
+          };
+          KNOWN_TENANTS.set(remoteTenant.id, merged);
+          this.syncCustomDomainMapping(merged, prev?.customDomain);
           this.ensuredTenants.add(remoteTenant.id);
         }
       } catch {
@@ -521,13 +568,13 @@ export class TenantResolutionService {
         );
         for (const t of remoteTenants) {
           if (t && t.id) {
-            KNOWN_TENANTS.set(t.id, {
+            const prev = KNOWN_TENANTS.get(t.id);
+            const merged: TenantRecord = {
               ...t,
               authVersion: t.authVersion ?? 1,
-            });
-            if (t.customDomain) {
-              CUSTOM_DOMAINS.set(this.normalizeHost(t.customDomain), t.id);
-            }
+            };
+            KNOWN_TENANTS.set(t.id, merged);
+            this.syncCustomDomainMapping(merged, prev?.customDomain);
             this.ensuredTenants.add(t.id);
             this.singleTenantHydratedAt.set(t.id, Date.now());
           }
@@ -560,13 +607,26 @@ export class TenantResolutionService {
           ? (prev.authVersion ?? 1) + 1
           : (tenant.authVersion ?? prev?.authVersion ?? 1);
 
+    const resolvedCustomDomain =
+      customDomain !== undefined
+        ? customDomain
+          ? this.normalizeHost(customDomain)
+          : undefined
+        : tenant.customDomain
+          ? this.normalizeHost(tenant.customDomain)
+          : undefined;
+
     const normalized: TenantRecord = {
       ...tenant,
       authVersion: nextAuthVersion,
-      ...(customDomain ? { customDomain: this.normalizeHost(customDomain) } : {}),
       updatedAt: tenant.updatedAt || new Date().toISOString(),
     };
-    this.registerTenant(normalized, normalized.customDomain);
+    if (resolvedCustomDomain) {
+      normalized.customDomain = resolvedCustomDomain;
+    } else {
+      delete normalized.customDomain;
+    }
+    this.registerTenant(normalized, resolvedCustomDomain ?? "");
     if (process.env.NODE_ENV !== "test" || PersistentStoreService.isRemoteFirestoreConfigured()) {
       await PersistentStoreService.remoteSetAtPath(`tenants/${normalized.id}`, normalized);
       this.ensuredTenants.add(normalized.id);
@@ -631,10 +691,9 @@ export class TenantResolutionService {
       this.singleTenantHydratedAt.set(tenantId, Date.now());
     }
 
+    const prev = KNOWN_TENANTS.get(tenantId);
     KNOWN_TENANTS.set(tenantId, updated);
-    if (updated.customDomain) {
-      CUSTOM_DOMAINS.set(this.normalizeHost(updated.customDomain), updated.id);
-    }
+    this.syncCustomDomainMapping(updated, prev?.customDomain);
     return updated;
   }
 
@@ -660,10 +719,9 @@ export class TenantResolutionService {
         { silentOnStatuses: [403, 429] }
       );
       if (existing) {
+        const prev = KNOWN_TENANTS.get(tenantId);
         KNOWN_TENANTS.set(tenantId, existing);
-        if (existing.customDomain) {
-          CUSTOM_DOMAINS.set(this.normalizeHost(existing.customDomain), tenantId);
-        }
+        this.syncCustomDomainMapping(existing, prev?.customDomain);
         this.ensuredTenants.add(tenantId);
         this.singleTenantHydratedAt.set(tenantId, Date.now());
         return;

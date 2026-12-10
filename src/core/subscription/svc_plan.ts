@@ -1,5 +1,6 @@
 import { PlanRepository } from "./repo_plan";
 import { SubscriptionPlanRecord, resolveWorkloadLimits } from "./typ_subscription";
+import { isValidModuleId, normalizeEffectiveModules } from "./cfg_modules";
 import { ValidationError, NotFoundError } from "../errors/app_error";
 
 export class PlanService {
@@ -39,7 +40,12 @@ export class PlanService {
       status: data.status || "active",
       trialAvailable: data.trialAvailable ?? true,
       trialDays: data.trialDays ?? 14,
-      includedModules: data.includedModules || ["mod_leads", "mod_properties", "mod_public_share"],
+      includedModules: normalizeEffectiveModules(
+        Array.isArray(data.includedModules)
+          ? data.includedModules.filter(isValidModuleId)
+          : ["mod_contacts", "mod_rentals", "mod_sales", "mod_public_share"],
+        { exactOverride: Array.isArray(data.includedModules) }
+      ),
       quotas: {
         maxAgents: data.quotas?.maxAgents ?? 5,
         maxProperties: data.quotas?.maxProperties ?? 200,
@@ -51,7 +57,10 @@ export class PlanService {
       },
       features: data.features || [],
       displayOrder: data.displayOrder ?? 99,
-      metadata: data.metadata || {},
+      metadata: {
+        ...(data.metadata || {}),
+        verticalExplicit: true,
+      },
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
@@ -70,8 +79,20 @@ export class PlanService {
   }
 
   public static updatePlan(id: string, updates: Partial<SubscriptionPlanRecord>): SubscriptionPlanRecord {
-    this.getPlanById(id); // Throws NotFoundError if missing
-    return PlanRepository.update(id, updates);
+    const existing = this.getPlanById(id); // Throws NotFoundError if missing
+    const sanitizedUpdates: Partial<SubscriptionPlanRecord> = { ...updates };
+    if (Array.isArray(updates.includedModules)) {
+      sanitizedUpdates.includedModules = normalizeEffectiveModules(
+        updates.includedModules.filter(isValidModuleId),
+        { exactOverride: true }
+      );
+      sanitizedUpdates.metadata = {
+        ...(existing.metadata || {}),
+        ...(updates.metadata || {}),
+        verticalExplicit: true,
+      };
+    }
+    return PlanRepository.update(id, sanitizedUpdates);
   }
 
   public static async updatePlanAsync(
@@ -79,8 +100,20 @@ export class PlanService {
     updates: Partial<SubscriptionPlanRecord>
   ): Promise<SubscriptionPlanRecord> {
     await PlanRepository.hydrateAsync();
-    this.getPlanById(id);
-    return PlanRepository.updateAsync(id, updates);
+    const existing = this.getPlanById(id);
+    const sanitizedUpdates: Partial<SubscriptionPlanRecord> = { ...updates };
+    if (Array.isArray(updates.includedModules)) {
+      sanitizedUpdates.includedModules = normalizeEffectiveModules(
+        updates.includedModules.filter(isValidModuleId),
+        { exactOverride: true }
+      );
+      sanitizedUpdates.metadata = {
+        ...(existing.metadata || {}),
+        ...(updates.metadata || {}),
+        verticalExplicit: true,
+      };
+    }
+    return PlanRepository.updateAsync(id, sanitizedUpdates);
   }
 
   public static setPlanStatus(id: string, status: "active" | "inactive" | "archived"): SubscriptionPlanRecord {

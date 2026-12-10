@@ -22,10 +22,51 @@ import {
   canAccessCrmSection,
   getDefaultAllowedCrmSection,
 } from "../core/tenancy/svc_rbac";
+import {
+  hasModuleAccess,
+  hasTransactionVerticalAccess,
+  hasCrmSectionModuleAccess,
+  getRequiredModuleForCrmSection,
+  getModuleDisplayName,
+} from "../core/subscription/cfg_modules";
 
 export interface UseHomeNavigationParams {
   user: any;
   tenantRole?: string;
+  effectiveModules?: readonly string[];
+}
+
+function resolveAllowedFallbackTarget(
+  tenantRole: string | undefined,
+  effectiveModules: readonly string[] | undefined
+): { sidebarItem: NavSubItem; tx?: TransactionSection } {
+  const entityCandidates: CrmEntityNavItem[] = ["Lead-uri", "Cereri", "Proprietati"];
+  const allowedEntity = entityCandidates.find((item) => canAccessCrmSection(tenantRole, item));
+
+  if (allowedEntity) {
+    if (hasTransactionVerticalAccess(effectiveModules, "Inchiriere")) {
+      return { sidebarItem: allowedEntity, tx: "Inchiriere" };
+    }
+    if (hasTransactionVerticalAccess(effectiveModules, "Vanzare")) {
+      return { sidebarItem: allowedEntity, tx: "Vanzare" };
+    }
+  }
+  if (
+    canAccessCrmSection(tenantRole, "Calendar") &&
+    hasModuleAccess(effectiveModules, "mod_calendar")
+  ) {
+    return { sidebarItem: "Calendar" };
+  }
+  if (
+    canAccessCrmSection(tenantRole, "Contracte") &&
+    hasModuleAccess(effectiveModules, "mod_documents")
+  ) {
+    return { sidebarItem: "Contracte" };
+  }
+  if (canAccessCrmSection(tenantRole, "Contacte")) {
+    return { sidebarItem: "Contacte" };
+  }
+  return { sidebarItem: getDefaultAllowedCrmSection(tenantRole) };
 }
 
 export interface WorkspaceNavigationSnapshot {
@@ -44,7 +85,7 @@ export interface WorkspaceNavigationSnapshot {
 const MAX_NAVIGATION_STACK_DEPTH = 50;
 
 export function useHomeNavigation(params: UseHomeNavigationParams) {
-  const { user, tenantRole } = params;
+  const { user, tenantRole, effectiveModules } = params;
 
   const [activeTransactionSection, setActiveTransactionSection] =
     useState<TransactionSection>("Inchiriere");
@@ -177,11 +218,16 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
         toast.error("Rolul dumneavoastră nu are acces la această secțiune.");
         return;
       }
+      if (!hasTransactionVerticalAccess(effectiveModules, tx)) {
+        const modName = getModuleDisplayName(tx === "Vanzare" ? "mod_sales" : "mod_rentals");
+        toast.error(`Modulul „${modName}” nu este activat în abonamentul agenției.`);
+        return;
+      }
       clearDetailViewForNavigation();
       setActiveTransactionSection(tx);
       setActiveSidebarItem(subItem);
     },
-    [tenantRole, clearDetailViewForNavigation]
+    [tenantRole, effectiveModules, clearDetailViewForNavigation]
   );
 
   const handleSelectSidebarItem = useCallback(
@@ -196,13 +242,33 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
         toast.error("Rolul dumneavoastră nu are acces la această secțiune.");
         return;
       }
+      const isEntity =
+        normalized === "Lead-uri" || normalized === "Cereri" || normalized === "Proprietati";
+      if (isEntity) {
+        let targetTx = activeTransactionSectionRef.current;
+        if (!hasTransactionVerticalAccess(effectiveModules, targetTx)) {
+          const altTx: TransactionSection = targetTx === "Inchiriere" ? "Vanzare" : "Inchiriere";
+          if (hasTransactionVerticalAccess(effectiveModules, altTx)) {
+            targetTx = altTx;
+            setActiveTransactionSection(altTx);
+          } else {
+            toast.error("Niciun modul de tranzacții (Închirieri / Vânzări) nu este activ în abonament.");
+            return;
+          }
+        }
+      } else if (!hasCrmSectionModuleAccess(effectiveModules, normalized)) {
+        const reqMod = getRequiredModuleForCrmSection(normalized);
+        const modName = reqMod ? getModuleDisplayName(reqMod) : normalized;
+        toast.error(`Modulul „${modName}” nu este activat în abonamentul agenției.`);
+        return;
+      }
       clearDetailViewForNavigation();
       setActiveSidebarItem(normalized);
       if (normalized === "Contracte") {
         setActiveContractSubTab("Toate");
       }
     },
-    [tenantRole, clearDetailViewForNavigation]
+    [tenantRole, effectiveModules, clearDetailViewForNavigation]
   );
 
   const handleSelectContractSubTab = useCallback(
@@ -211,16 +277,25 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
         toast.error("Rolul dumneavoastră nu are acces la secțiunea Documente.");
         return;
       }
+      if (!hasModuleAccess(effectiveModules, "mod_documents")) {
+        toast.error(`Modulul „${getModuleDisplayName("mod_documents")}” nu este activat în abonament.`);
+        return;
+      }
       clearDetailViewForNavigation();
       setActiveSidebarItem("Contracte");
       setActiveContractSubTab(subTab);
     },
-    [tenantRole, clearDetailViewForNavigation]
+    [tenantRole, effectiveModules, clearDetailViewForNavigation]
   );
 
   const handleLeadClick = useCallback(
     (lead: Lead) => {
       const recordTx = getRecordTransactionSection(lead);
+      if (!hasTransactionVerticalAccess(effectiveModules, recordTx)) {
+        const modName = getModuleDisplayName(recordTx === "Vanzare" ? "mod_sales" : "mod_rentals");
+        toast.error(`Modulul „${modName}” nu este activat în abonamentul agenției.`);
+        return;
+      }
       let targetSidebar: NavSubItem;
       let targetPath: string;
 
@@ -276,7 +351,7 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
         navigate(targetPath);
       }
     },
-    [navigate, tenantRole, pushOriginSnapshot]
+    [navigate, tenantRole, effectiveModules, pushOriginSnapshot]
   );
 
   const handleContactClick = useCallback(
@@ -377,14 +452,21 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
     }
   }, [location.state, handleSelectSection, handleSelectContractSubTab, handleSelectSidebarItem]);
 
-  // Enforce RBAC whenever role or active section changes
+  // Enforce RBAC and subscription module entitlements whenever role, modules, or active section change
   useEffect(() => {
-    if (!tenantRole) return;
-    if (!canAccessCrmSection(tenantRole, activeSidebarItem)) {
-      const fallbackSection = getDefaultAllowedCrmSection(tenantRole);
+    const rbacBlocked = Boolean(tenantRole) && !canAccessCrmSection(tenantRole, activeSidebarItem);
+    const moduleBlocked =
+      Array.isArray(effectiveModules) &&
+      !hasCrmSectionModuleAccess(effectiveModules, activeSidebarItem, activeTransactionSection);
+
+    if (rbacBlocked || moduleBlocked) {
+      const fallback = resolveAllowedFallbackTarget(tenantRole, effectiveModules);
       navigationStackRef.current = [];
       pendingTargetPathRef.current = null;
-      setActiveSidebarItem(fallbackSection);
+      if (fallback.tx) {
+        setActiveTransactionSection(fallback.tx);
+      }
+      setActiveSidebarItem(fallback.sidebarItem);
       setSelectedLead(null);
       setSelectedContact(null);
       setSelectedStaff(null);
@@ -393,17 +475,27 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
         navigate("/", { replace: true });
       }
     }
-  }, [tenantRole, activeSidebarItem, location.pathname, navigate]);
+  }, [
+    tenantRole,
+    effectiveModules,
+    activeSidebarItem,
+    activeTransactionSection,
+    location.pathname,
+    navigate,
+  ]);
 
   // Redirect ?calendar=true query param into Calendar section
   useEffect(() => {
     if (location.search.includes("calendar=true")) {
-      if (canAccessCrmSection(tenantRole, "Calendar")) {
+      if (
+        canAccessCrmSection(tenantRole, "Calendar") &&
+        hasModuleAccess(effectiveModules, "mod_calendar")
+      ) {
         handleSelectSidebarItem("Calendar");
       }
       navigate("/", { replace: true });
     }
-  }, [location.search, navigate, tenantRole, handleSelectSidebarItem]);
+  }, [location.search, navigate, tenantRole, effectiveModules, handleSelectSidebarItem]);
 
   const activeSubTabKey =
     activeSidebarItem === "Lead-uri"
@@ -460,6 +552,7 @@ export interface UseHomeLeadRouteSyncParams {
   leads: Lead[];
   user: any;
   tenantRole?: string;
+  effectiveModules?: readonly string[];
   activeSubTabKey: string;
   selectedLead: Lead | null;
   selectedLeadRef: React.MutableRefObject<Lead | null>;
@@ -488,6 +581,7 @@ export function useHomeLeadRouteSync(params: UseHomeLeadRouteSyncParams) {
     leads,
     user,
     tenantRole,
+    effectiveModules,
     activeSubTabKey,
     selectedLead,
     selectedLeadRef,
@@ -590,7 +684,16 @@ export function useHomeLeadRouteSync(params: UseHomeLeadRouteSyncParams) {
 
       const found = leads.find((l) => l.id === targetId);
       if (found) {
-        setActiveTransactionSection(getRecordTransactionSection(found));
+        const foundTx = getRecordTransactionSection(found);
+        if (!hasTransactionVerticalAccess(effectiveModules, foundTx)) {
+          const fallback = resolveAllowedFallbackTarget(tenantRole, effectiveModules);
+          setSelectedLead(null);
+          if (fallback.tx) setActiveTransactionSection(fallback.tx);
+          setActiveSidebarItem(fallback.sidebarItem);
+          navigate("/", { replace: true });
+          return;
+        }
+        setActiveTransactionSection(foundTx);
         if (selectedLeadRef.current?.id !== found.id) {
           setSelectedLead(found);
           setIsEditingDetails(false);
@@ -599,7 +702,16 @@ export function useHomeLeadRouteSync(params: UseHomeLeadRouteSyncParams) {
         let cancelled = false;
         void leadsService.getLead(targetId).then((fetched) => {
           if (!cancelled && fetched && !closingDetailRouteRef.current) {
-            setActiveTransactionSection(getRecordTransactionSection(fetched));
+            const fetchedTx = getRecordTransactionSection(fetched);
+            if (!hasTransactionVerticalAccess(effectiveModules, fetchedTx)) {
+              const fallback = resolveAllowedFallbackTarget(tenantRole, effectiveModules);
+              setSelectedLead(null);
+              if (fallback.tx) setActiveTransactionSection(fallback.tx);
+              setActiveSidebarItem(fallback.sidebarItem);
+              navigate("/", { replace: true });
+              return;
+            }
+            setActiveTransactionSection(fetchedTx);
             setSelectedLead(fetched);
             setIsEditingDetails(false);
           }
@@ -629,6 +741,7 @@ export function useHomeLeadRouteSync(params: UseHomeLeadRouteSyncParams) {
     leads,
     user,
     tenantRole,
+    effectiveModules,
     navigate,
     closingDetailRouteRef,
     prevPathnameRef,

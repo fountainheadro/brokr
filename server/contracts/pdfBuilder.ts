@@ -345,15 +345,15 @@ function extractPngBytesFromDataUrl(dataUrl?: string): Uint8Array | null {
   return new Uint8Array(buf);
 }
 
-const INLINE_SIG_TOKEN_REGEX =
-  /\[\s*(?:signature|semnatura_agent|semn[aă]tur[aă]_agent|semnatura|semn[aă]tur[aă])(\d)?\s*\]/gi;
+const INLINE_SIG_TOKEN_REGEX = /\[(?:signature([1-5])|semnatura_agent(1))\]/gi;
 
 function extractInlineSigSlots(text: string): SignerSlotIndex[] {
   const slots: SignerSlotIndex[] = [];
   INLINE_SIG_TOKEN_REGEX.lastIndex = 0;
   let m: RegExpExecArray | null;
   while ((m = INLINE_SIG_TOKEN_REGEX.exec(text)) !== null) {
-    const n = m[1] ? Number(m[1]) : 1;
+    const rawSlot = m[1] || m[2];
+    const n = rawSlot ? Number(rawSlot) : 0;
     if (n >= 1 && n <= 5) {
       slots.push(n as SignerSlotIndex);
     }

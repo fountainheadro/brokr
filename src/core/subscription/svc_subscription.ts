@@ -2,13 +2,15 @@ import {
   AgencySubscriptionRecord,
   SubscriptionStatus,
   BillingInterval,
+  ModuleId,
 } from "./typ_subscription";
 import { SubscriptionRepository } from "./repo_subscription";
 import { PlanService } from "./svc_plan";
 import { ModuleCatalogService } from "./svc_module";
 import { QuotaService } from "./svc_quota";
+import { isValidModuleId, CORE_FREE_MODULES } from "./cfg_modules";
 import { PlatformAuditLogRepository } from "../platform/repo_platform-audit-log";
-import { NotFoundError } from "../errors/app_error";
+import { NotFoundError, ValidationError } from "../errors/app_error";
 
 export class SubscriptionService {
   public static getByTenantId(tenantId: string): AgencySubscriptionRecord {
@@ -62,6 +64,9 @@ export class SubscriptionService {
       suspendedReason: null,
       gracePeriodEnd: null,
       activeAddons: existing?.activeAddons || [],
+      moduleOverrideMode: "additive",
+      customModules: [],
+      disabledModules: [],
       provider: existing?.provider || "mock",
       providerSubscriptionId: existing?.providerSubscriptionId || `sub_mock_${Date.now()}`,
       providerCustomerId: existing?.providerCustomerId || `cus_mock_${tenantId}`,
@@ -252,7 +257,8 @@ export class SubscriptionService {
     tenantId: string,
     newPlanId: string,
     billingInterval: BillingInterval,
-    actorEmail: string
+    actorEmail: string,
+    seatCount?: number
   ): Promise<AgencySubscriptionRecord> {
     const newPlan = PlanService.getPlanById(newPlanId);
     const existing = await SubscriptionRepository.findByTenantIdAsync(tenantId);
@@ -267,12 +273,18 @@ export class SubscriptionService {
       periodEnd.setMonth(periodEnd.getMonth() + 1);
     }
 
+    const resolvedSeatCount =
+      typeof seatCount === "number" && Number.isFinite(seatCount) && seatCount >= 1
+        ? Math.min(500, Math.round(seatCount))
+        : existing?.seatCount || 1;
+
     const updated: AgencySubscriptionRecord = {
       id: existing ? existing.id : `sub_${tenantId}_${Date.now()}`,
       tenantId,
       planId: newPlan.id,
       status: "active",
       billingInterval,
+      seatCount: resolvedSeatCount,
       currentPeriodStart,
       currentPeriodEnd: periodEnd.toISOString(),
       trialEnd: null,
@@ -282,6 +294,9 @@ export class SubscriptionService {
       suspendedReason: null,
       gracePeriodEnd: null,
       activeAddons: existing?.activeAddons || [],
+      moduleOverrideMode: "additive",
+      customModules: [],
+      disabledModules: [],
       provider: existing?.provider || "mock",
       providerSubscriptionId: existing?.providerSubscriptionId || `sub_mock_${Date.now()}`,
       providerCustomerId: existing?.providerCustomerId || `cus_mock_${tenantId}`,
@@ -302,6 +317,7 @@ export class SubscriptionService {
         previousPlanId: existing?.planId,
         newPlanId: newPlan.id,
         billingInterval,
+        seatCount: resolvedSeatCount,
         downgradeImpact: downgradeCheck.exceededResources,
       },
     });
@@ -422,6 +438,70 @@ export class SubscriptionService {
       targetId: tenantId,
       tenantId,
       details: { addonId },
+    });
+
+    return saved;
+  }
+
+  /**
+   * Configures custom module entitlements for a specific agency.
+   * Supports both "additive" (plan + custom extras - disabled) and "exact" (fully bespoke bundle + free core Contacts).
+   */
+  public static async updateCustomModulesAsync(
+    tenantId: string,
+    config: {
+      moduleOverrideMode?: "additive" | "exact";
+      customModules?: string[];
+      disabledModules?: string[];
+    },
+    actorEmail: string
+  ): Promise<AgencySubscriptionRecord> {
+    const existing = await SubscriptionRepository.findByTenantIdAsync(tenantId);
+    if (!existing) {
+      throw new NotFoundError("Abonamentul agenției", tenantId);
+    }
+
+    const mode: "additive" | "exact" =
+      config.moduleOverrideMode === "exact" ? "exact" : "additive";
+
+    const rawCustom = Array.isArray(config.customModules) ? config.customModules : [];
+    const invalidCustom = rawCustom.filter((m) => !isValidModuleId(m));
+    if (invalidCustom.length > 0) {
+      throw new ValidationError(`Module invalide: ${invalidCustom.join(", ")}`);
+    }
+
+    const rawDisabled = Array.isArray(config.disabledModules) ? config.disabledModules : [];
+    const invalidDisabled = rawDisabled.filter((m) => !isValidModuleId(m));
+    if (invalidDisabled.length > 0) {
+      throw new ValidationError(`Module excluse invalide: ${invalidDisabled.join(", ")}`);
+    }
+
+    const customModules = Array.from(new Set(rawCustom as ModuleId[]));
+    const disabledModules = Array.from(
+      new Set(
+        (rawDisabled as ModuleId[]).filter((m) => !CORE_FREE_MODULES.includes(m))
+      )
+    );
+
+    const saved = await SubscriptionRepository.saveAsync({
+      ...existing,
+      moduleOverrideMode: mode,
+      customModules,
+      disabledModules,
+    });
+
+    await PlatformAuditLogRepository.record({
+      action: "agency_custom_modules_updated",
+      actorId: actorEmail,
+      actorEmail,
+      targetType: "agency",
+      targetId: tenantId,
+      tenantId,
+      details: {
+        moduleOverrideMode: mode,
+        customModules,
+        disabledModules,
+      },
     });
 
     return saved;

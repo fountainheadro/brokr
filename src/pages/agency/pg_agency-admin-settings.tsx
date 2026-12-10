@@ -3,6 +3,7 @@ import { CmpAgencyAdminLayout } from "../../ui/agency/cmp_agency-admin-layout";
 import { useTenantContext } from "../../core/tenancy/ctx_tenant";
 import { useAuth } from "../../core/auth/ctx_auth";
 import { Building2, Save, Palette, Mail, Phone, Check, AlertCircle, Loader2 } from "lucide-react";
+import { OrgAgencyDomainSettingsCard } from "../../ui/organisms/agency/org_agency-domain-settings-card";
 
 export const PgAgencyAdminSettings: React.FC = () => {
   const { tenant, refreshTenant } = useTenantContext();
@@ -225,6 +226,9 @@ export const PgAgencyAdminSettings: React.FC = () => {
             </button>
           </div>
         </form>
+
+        {/* Dedicated Subdomain & Custom Domain DNS Verification Card */}
+        <OrgAgencyDomainSettingsCard />
       </div>
     </CmpAgencyAdminLayout>
   );

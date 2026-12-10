@@ -1,12 +1,18 @@
 export type TenantStatus = "active" | "suspended" | "trial" | "pending_payment" | "cancelled";
 
 export type ModuleId =
+  | "mod_contacts"
+  | "mod_rentals"
+  | "mod_sales"
   | "mod_leads"
   | "mod_requests"
   | "mod_properties"
   | "mod_matching"
   | "mod_calendar"
   | "mod_documents"
+  | "mod_knowledge_base"
+  | "mod_internal_chat"
+  | "mod_agency_website"
   | "mod_ai_extraction"
   | "mod_ai_voice"
   | "mod_public_share";

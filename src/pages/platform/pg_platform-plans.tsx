@@ -20,8 +20,15 @@ import { OrgDrawerBase } from "../../ui/organisms/common/org_drawer-base";
 import { MolSubmenuTabs, type SubmenuTabItem } from "../../ui/molecules/common/mol_submenu-tabs";
 import {
   SubscriptionPlanRecord,
+  ModuleId,
   resolveWorkloadLimits,
 } from "../../core/subscription/typ_subscription";
+import {
+  CORE_FREE_MODULES,
+  DEFAULT_MODULE_DEFINITIONS,
+  PRIMARY_SELLABLE_MODULE_IDS,
+  getModuleDisplayName,
+} from "../../core/subscription/cfg_modules";
 import { useAuth } from "../../core/auth/ctx_auth";
 import { apiFetchJson } from "../../lib/apiAuth";
 
@@ -158,7 +165,12 @@ export const PgPlatformPlans: React.FC = () => {
                   status: "active",
                   trialAvailable: true,
                   trialDays: 14,
-                  includedModules: ["mod_leads", "mod_properties", "mod_public_share"],
+                  includedModules: [
+                    "mod_contacts",
+                    "mod_rentals",
+                    "mod_calendar",
+                    "mod_public_share",
+                  ],
                   quotas: {
                     maxAgents: 5,
                     maxProperties: 250,
@@ -292,14 +304,33 @@ export const PgPlatformPlans: React.FC = () => {
                       </span>
                     </div>
 
-                    <div className="flex items-center justify-between text-gray-600 pt-1">
-                      <span className="flex items-center gap-2 font-medium text-gray-600">
-                        <Layers size={13} className="text-[#BE9662]" />
-                        Module incluse
-                      </span>
-                      <span className="font-semibold text-[#8A6736] font-sans tabular-nums text-[11px]">
-                        {plan.includedModules.length} module
-                      </span>
+                    <div className="pt-2 border-t border-gray-100 space-y-1.5">
+                      <div className="flex items-center justify-between text-gray-600">
+                        <span className="flex items-center gap-2 font-medium text-gray-600">
+                          <Layers size={13} className="text-[#BE9662]" />
+                          Module incluse
+                        </span>
+                        <span className="font-semibold text-[#8A6736] font-sans tabular-nums text-[11px]">
+                          {
+                            plan.includedModules.filter((m) =>
+                              PRIMARY_SELLABLE_MODULE_IDS.includes(m)
+                            ).length
+                          }{" "}
+                          module
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap gap-1">
+                        {PRIMARY_SELLABLE_MODULE_IDS.filter((m) =>
+                          plan.includedModules.includes(m)
+                        ).map((modId) => (
+                          <span
+                            key={modId}
+                            className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-gray-100 text-[#051D35] border border-gray-200"
+                          >
+                            {getModuleDisplayName(modId).split(" (")[0]}
+                          </span>
+                        ))}
+                      </div>
                     </div>
 
                     {/* Per-Agency Worker Isolation & Heavy Job Limits */}
@@ -520,6 +551,80 @@ export const PgPlatformPlans: React.FC = () => {
                     }
                     className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal tabular-nums focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors"
                   />
+                </div>
+              </div>
+
+              {/* Module Incluse în Plan */}
+              <div className="pt-3 border-t border-gray-200 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1.5">
+                    <Layers size={13} className="text-[#BE9662]" />
+                    <h4 className="font-title text-xs font-semibold text-[#051D35]">
+                      Module Incluse în Plan
+                    </h4>
+                  </div>
+                  <span className="text-[11px] text-gray-500 tabular-nums">
+                    {
+                      (editingPlan.includedModules || []).filter((m) =>
+                        PRIMARY_SELLABLE_MODULE_IDS.includes(m)
+                      ).length
+                    }{" "}
+                    / {PRIMARY_SELLABLE_MODULE_IDS.length} selectate
+                  </span>
+                </div>
+                <p className="text-[11px] text-gray-500 -mt-1">
+                  Selectează exact verticalele și modulele incluse implicit în acest plan tarifar. Contactele rămân gratuite în toate planurile.
+                </p>
+                <div className="grid grid-cols-1 gap-1.5">
+                  {DEFAULT_MODULE_DEFINITIONS.filter((m) =>
+                    PRIMARY_SELLABLE_MODULE_IDS.includes(m.id)
+                  ).map((modDef) => {
+                    const isCore = CORE_FREE_MODULES.includes(modDef.id);
+                    const currentMods = new Set<ModuleId>(editingPlan.includedModules || []);
+                    const isChecked = isCore || currentMods.has(modDef.id);
+                    return (
+                      <label
+                        key={modDef.id}
+                        className={`flex items-center justify-between gap-2 px-3 py-2 rounded-lg border transition-colors ${
+                          isCore
+                            ? "bg-emerald-50/40 border-emerald-200/80 cursor-not-allowed"
+                            : isChecked
+                              ? "bg-[#BE9662]/10 border-[#BE9662]/40 cursor-pointer"
+                              : "bg-gray-50/70 border-gray-200 hover:bg-white cursor-pointer"
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            disabled={isCore}
+                            onChange={(e) => {
+                              const next = new Set<ModuleId>(editingPlan.includedModules || []);
+                              if (e.target.checked) {
+                                next.add(modDef.id);
+                              } else {
+                                next.delete(modDef.id);
+                              }
+                              for (const c of CORE_FREE_MODULES) next.add(c);
+                              setEditingPlan({
+                                ...editingPlan,
+                                includedModules: Array.from(next),
+                              });
+                            }}
+                            className="accent-[#051D35] rounded cursor-pointer disabled:cursor-not-allowed"
+                          />
+                          <div className="min-w-0">
+                            <span className="font-medium text-[#051D35] block truncate">
+                              {modDef.name}
+                            </span>
+                          </div>
+                        </div>
+                        <span className="text-[10px] font-medium shrink-0 text-gray-500 tabular-nums">
+                          {isCore ? "Core gratuit" : `${modDef.addonPriceMonthly} ${modDef.currency}/lună`}
+                        </span>
+                      </label>
+                    );
+                  })}
                 </div>
               </div>
 

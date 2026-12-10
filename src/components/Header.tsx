@@ -59,7 +59,7 @@ export const Header: React.FC<HeaderProps> = React.memo(
     onSearchChange,
   }) => {
     const [currentUser, setCurrentUser] = useState<any>(auth.currentUser);
-    const { tenant, membership, tenantContext } = useTenantContext();
+    const { tenant, membership, tenantContext, hasModule } = useTenantContext();
 
     useEffect(() => {
       const unsub = onAuthStateChanged(auth, (u) => setCurrentUser(u));
@@ -153,9 +153,11 @@ export const Header: React.FC<HeaderProps> = React.memo(
           </div>
         </header>
 
-        <Suspense fallback={null}>
-          <AICallModal />
-        </Suspense>
+        {hasModule("mod_ai_voice") && (
+          <Suspense fallback={null}>
+            <AICallModal />
+          </Suspense>
+        )}
         {profileDrawerReady && (
           <Suspense fallback={null}>
             <ProfileDrawer

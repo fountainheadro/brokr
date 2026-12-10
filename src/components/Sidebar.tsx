@@ -80,14 +80,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
 }) => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { tenantContext } = useTenantContext();
+  const { tenantContext, hasModule } = useTenantContext();
   const currentRole = tenantContext?.role;
   const canSeeLeads = canAccessCrmSection(currentRole, "Lead-uri");
   const canSeeCereri = canAccessCrmSection(currentRole, "Cereri");
   const canSeeProprietati = canAccessCrmSection(currentRole, "Proprietati");
   const canSeeAnyTransactionGroup = canSeeLeads || canSeeCereri || canSeeProprietati;
-  const canSeeCalendar = canAccessCrmSection(currentRole, "Calendar");
-  const canSeeContracte = canAccessCrmSection(currentRole, "Contracte");
+  const canSeeInchirieri = canSeeAnyTransactionGroup && hasModule("mod_rentals");
+  const canSeeVanzari = canSeeAnyTransactionGroup && hasModule("mod_sales");
+  const canSeeCalendar = canAccessCrmSection(currentRole, "Calendar") && hasModule("mod_calendar");
+  const canSeeContracte = canAccessCrmSection(currentRole, "Contracte") && hasModule("mod_documents");
   const canSeeContacte = canAccessCrmSection(currentRole, "Contacte");
 
   const defaultEntitySubItem: CrmEntityNavItem = canSeeLeads
@@ -439,7 +441,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {!isCollapsed ? (
           <>
             {/* Închirieri (Lead-uri, Cereri, Proprietăți) */}
-            {canSeeAnyTransactionGroup &&
+            {canSeeInchirieri &&
               renderTransactionGroup({
                 tx: "Inchiriere",
                 groupKey: "inchirieri",
@@ -451,7 +453,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               })}
 
             {/* Vânzări (Lead-uri, Cereri, Proprietăți) */}
-            {canSeeAnyTransactionGroup &&
+            {canSeeVanzari &&
               renderTransactionGroup({
                 tx: "Vanzare",
                 groupKey: "vanzari",
@@ -610,7 +612,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         ) : (
           /* Collapsed View: exact square icon buttons (width = height = h-12) */
           <div className="flex flex-col w-full font-sans">
-            {canSeeAnyTransactionGroup && (
+            {canSeeInchirieri && (
               <button
                 type="button"
                 onClick={() =>
@@ -626,7 +628,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <KeyRound size={18} />
               </button>
             )}
-            {canSeeAnyTransactionGroup && (
+            {canSeeVanzari && (
               <button
                 type="button"
                 onClick={() =>

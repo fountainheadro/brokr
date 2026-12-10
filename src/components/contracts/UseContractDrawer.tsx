@@ -242,6 +242,7 @@ function buildRenderedBlocksWithSigners(
     agencyName?: string;
     price?: string;
     propertyAddress?: string;
+    clearKeys?: string[];
   }
 ): ContractBlock[] {
   // 1. Interpolate {{mustache}} variables (automatically skips client_fills & current-agent signers)
@@ -262,8 +263,10 @@ function buildRenderedBlocksWithSigners(
       Object.assign(agentProvidedValues, s.prefilledFieldValues);
     }
   }
-  if (Object.keys(agentProvidedValues).length > 0) {
-    rendered = applyBracketPlaceholders(rendered, agentProvidedValues);
+  if (Object.keys(agentProvidedValues).length > 0 || (meta?.clearKeys && meta.clearKeys.length > 0)) {
+    rendered = applyBracketPlaceholders(rendered, agentProvidedValues, {
+      clearKeys: meta?.clearKeys,
+    });
   }
   return rendered;
 }
@@ -387,6 +390,7 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
           s.isCurrentAgent &&
           getRequestedDataFieldsForSigner(template.blocks || [], s.signerIndex, {
             isCurrentAgent: true,
+            optionalVariables: template.optionalVariables,
           }).length > 0
       );
       if (firstAgentWithFields) {
@@ -994,6 +998,9 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
         globalFieldValues,
         signers
       );
+      const optionalGlobalClearKeys = requestedGlobalFields
+        .filter((gf) => !gf.required)
+        .map((gf) => gf.key);
       const renderedBlocks = buildRenderedBlocksWithSigners(template.blocks || [], signers, {
         contractCode: initialDraft?.contractCode,
         agentName,
@@ -1001,6 +1008,7 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
         agencyName,
         price: trimmedPrice || undefined,
         propertyAddress: trimmedAddress || undefined,
+        clearKeys: optionalGlobalClearKeys,
       });
 
       let saved: GeneratedContract;
@@ -1010,6 +1018,9 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
           signers,
           renderedBlocks,
           signatureFields: template.signatureFields || [],
+          ...(template.optionalVariables && template.optionalVariables.length > 0
+            ? { optionalVariables: template.optionalVariables }
+            : {}),
           pageCount: template.pageCount || 1,
           ...(trimmedPrice ? { price: trimmedPrice } : {}),
           ...(trimmedAddress ? { propertyAddress: trimmedAddress } : {}),
@@ -1030,6 +1041,9 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
           signers,
           renderedBlocks,
           signatureFields: template.signatureFields || [],
+          ...(template.optionalVariables && template.optionalVariables.length > 0
+            ? { optionalVariables: template.optionalVariables }
+            : {}),
           pageCount: template.pageCount || 1,
           ...(trimmedPrice ? { price: trimmedPrice } : {}),
           ...(trimmedAddress ? { propertyAddress: trimmedAddress } : {}),
@@ -1053,6 +1067,14 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
   };
 
   const handleGenerate = async () => {
+    for (const gf of requestedGlobalFields) {
+      if (gf.required && !String(globalFieldValues[gf.key] || "").trim()) {
+        setOpenAccordionKey("global");
+        toast.error(`Te rugăm să completezi câmpul obligatoriu „${gf.label}”.`);
+        return;
+      }
+    }
+
     for (const s of signersForm) {
       if (s.mode === "client_fills") {
         continue;
@@ -1068,28 +1090,77 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
         }
         continue;
       }
+
+      const templateFieldsForSlot = getRequestedDataFieldsForSigner(
+        template.blocks || [],
+        s.signerIndex,
+        {
+          isCurrentAgent: false,
+          optionalVariables: template.optionalVariables,
+        }
+      );
+      const isPj = s.personType === "juridica";
+      const nameTokenKey = isPj ? `denumire${s.signerIndex}` : `name${s.signerIndex}`;
+      const prenumeTokenKey = `prenume${s.signerIndex}`;
+      const phoneTokenKey = `telefon${s.signerIndex}`;
+      const nameField = templateFieldsForSlot.find(
+        (f) => f.tokenKey.toLowerCase() === nameTokenKey.toLowerCase()
+      );
+      const phoneField = templateFieldsForSlot.find(
+        (f) => f.tokenKey.toLowerCase() === phoneTokenKey.toLowerCase()
+      );
+      const prenumeField = templateFieldsForSlot.find(
+        (f) => f.tokenKey.toLowerCase() === prenumeTokenKey.toLowerCase()
+      );
+      const isNameRequired = nameField ? nameField.required !== false : true;
+      const isPhoneRequired = phoneField ? phoneField.required !== false : true;
+
       const hasName = Boolean(s.firstName.trim() || s.lastName.trim());
-      if (!hasName) {
+      if (isNameRequired && !hasName) {
         setOpenAccordionKey(`signer-${s.signerIndex}`);
         toast.error(
-          s.personType === "juridica"
+          isPj
             ? "Te rugăm să completezi denumirea societății."
             : "Te rugăm să completezi numele."
         );
         return;
       }
-      if (!s.phone.trim()) {
+      if (!isPj && prenumeField && prenumeField.required !== false && !s.firstName.trim()) {
+        setOpenAccordionKey(`signer-${s.signerIndex}`);
+        toast.error(`Te rugăm să completezi câmpul obligatoriu „${prenumeField.label}”.`);
+        return;
+      }
+      if (isPhoneRequired && !s.phone.trim()) {
         setOpenAccordionKey(`signer-${s.signerIndex}`);
         toast.error("Te rugăm să completezi numărul de telefon.");
         return;
       }
-      const existingMatch = findExistingContactByPhone(contacts, s.phone);
-      if (existingMatch && existingMatch.contact.id !== s.contactId) {
-        setOpenAccordionKey(`signer-${s.signerIndex}`);
-        toast.error(
-          `Există deja un contact cu acest număr de telefon (${existingMatch.item.name}). Folosește sau editează contactul existent.`
-        );
-        return;
+      if (s.phone.trim()) {
+        const existingMatch = findExistingContactByPhone(contacts, s.phone);
+        if (existingMatch && existingMatch.contact.id !== s.contactId) {
+          setOpenAccordionKey(`signer-${s.signerIndex}`);
+          toast.error(
+            `Există deja un contact cu acest număr de telefon (${existingMatch.item.name}). Folosește sau editează contactul existent.`
+          );
+          return;
+        }
+      }
+
+      const essentialFieldKeys = isPj
+        ? new Set(["denumire", "telefon"])
+        : new Set(["name", "prenume", "telefon"]);
+      for (const field of templateFieldsForSlot) {
+        if (essentialFieldKeys.has(field.fieldKey) && !field.tokenKey.startsWith("mustache_")) {
+          continue;
+        }
+        if (field.required === false) {
+          continue;
+        }
+        if (!String(s.fieldValues[field.tokenKey] || "").trim()) {
+          setOpenAccordionKey(`signer-${s.signerIndex}`);
+          toast.error(`Te rugăm să completezi câmpul obligatoriu „${field.label}”.`);
+          return;
+        }
       }
     }
 
@@ -1102,6 +1173,9 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
         globalFieldValues,
         baseSigners
       );
+      const optionalGlobalClearKeys = requestedGlobalFields
+        .filter((gf) => !gf.required)
+        .map((gf) => gf.key);
       const tempBlocks = buildRenderedBlocksWithSigners(template.blocks || [], baseSigners, {
         contractCode: initialDraft?.contractCode,
         agentName,
@@ -1109,6 +1183,7 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
         agencyName,
         price: trimmedPrice || undefined,
         propertyAddress: trimmedAddress || undefined,
+        clearKeys: optionalGlobalClearKeys,
       });
 
       // 1. Create or update the generated_contracts record first so we have a permanent contractId & contractCode
@@ -1119,6 +1194,9 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
           signers: baseSigners,
           renderedBlocks: tempBlocks,
           signatureFields: template.signatureFields || [],
+          ...(template.optionalVariables && template.optionalVariables.length > 0
+            ? { optionalVariables: template.optionalVariables }
+            : {}),
           pageCount: template.pageCount || 1,
           ...(trimmedPrice ? { price: trimmedPrice } : {}),
           ...(trimmedAddress ? { propertyAddress: trimmedAddress } : {}),
@@ -1139,6 +1217,9 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
           signers: baseSigners,
           renderedBlocks: tempBlocks,
           signatureFields: template.signatureFields || [],
+          ...(template.optionalVariables && template.optionalVariables.length > 0
+            ? { optionalVariables: template.optionalVariables }
+            : {}),
           pageCount: template.pageCount || 1,
           ...(trimmedPrice ? { price: trimmedPrice } : {}),
           ...(trimmedAddress ? { propertyAddress: trimmedAddress } : {}),
@@ -1159,6 +1240,7 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
         agencyName,
         price: trimmedPrice || undefined,
         propertyAddress: trimmedAddress || undefined,
+        clearKeys: optionalGlobalClearKeys,
       });
 
       // 2. Register cryptographic signing sessions on the backend (returns signers populated with unique tokens + server-verified creatorAudit)
@@ -1171,6 +1253,9 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
           documentType: template.documentType,
           renderedBlocks: finalRenderedBlocks,
           signatureFields: template.signatureFields || [],
+          ...(template.optionalVariables && template.optionalVariables.length > 0
+            ? { optionalVariables: template.optionalVariables }
+            : {}),
           pageCount: template.pageCount || 1,
           agentDisplayId: normalizedAgentDisplayId || undefined,
           agentName,
@@ -1393,20 +1478,30 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                   isOpen={openAccordionKey === "global"}
                   onToggle={() => toggleAccordion("global")}
                 >
-                  {requestedGlobalFields.map((gf) => (
-                    <div key={gf.key} className="space-y-1.5">
-                      <label className="block text-xs font-semibold text-[#051D35]">{gf.label}</label>
-                      <input
-                        type={gf.inputType === "date" ? "date" : "text"}
-                        value={globalFieldValues[gf.key] || ""}
-                        onChange={(e) =>
-                          setGlobalFieldValues((prev) => ({ ...prev, [gf.key]: e.target.value }))
-                        }
-                        placeholder={gf.placeholder || ""}
-                        className="w-full h-9 px-3 rounded-md border border-gray-200 bg-white text-xs text-gray-900 focus:outline-none focus:border-[#BE9662]"
-                      />
-                    </div>
-                  ))}
+                  {requestedGlobalFields.map((gf) => {
+                    const isGlobalOptional = !gf.required;
+                    return (
+                      <div key={gf.key} className="space-y-1.5">
+                        <label className="block text-xs font-semibold text-[#051D35]">
+                          {gf.label}
+                          {isGlobalOptional ? (
+                            <span className="text-gray-400 font-normal ml-1">(opțional)</span>
+                          ) : (
+                            <span className="text-red-500 ml-0.5">*</span>
+                          )}
+                        </label>
+                        <input
+                          type={gf.inputType === "date" ? "date" : "text"}
+                          value={globalFieldValues[gf.key] || ""}
+                          onChange={(e) =>
+                            setGlobalFieldValues((prev) => ({ ...prev, [gf.key]: e.target.value }))
+                          }
+                          placeholder={gf.placeholder || ""}
+                          className="w-full h-9 px-3 rounded-md border border-gray-200 bg-white text-xs text-gray-900 focus:outline-none focus:border-[#BE9662]"
+                        />
+                      </div>
+                    );
+                  })}
                 </AccordionSection>
               )}
 
@@ -1419,7 +1514,10 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                       ? getRequestedDataFieldsForSigner(
                           template.blocks || [],
                           signer.signerIndex,
-                          { isCurrentAgent: true }
+                          {
+                            isCurrentAgent: true,
+                            optionalVariables: template.optionalVariables,
+                          }
                         )
                       : [],
                   }))
@@ -1435,11 +1533,17 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                   field: RequestedSignerField
                 ) => {
                   const val = signer.fieldValues[field.tokenKey] ?? "";
+                  const isOptional = field.required === false;
 
                   return (
                     <div key={field.tokenKey}>
                       <label className="block text-[11px] font-medium text-gray-600 truncate mb-1">
                         {field.label}
+                        {isOptional ? (
+                          <span className="text-gray-400 font-normal ml-1">(opțional)</span>
+                        ) : !signer.isCurrentAgent ? (
+                          <span className="text-red-500 ml-0.5">*</span>
+                        ) : null}
                       </label>
                       {field.inputType === "select_doc_type" ? (
                         <select
@@ -1503,7 +1607,10 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                   const templateFieldsForSlot = getRequestedDataFieldsForSigner(
                     template.blocks || [],
                     signer.signerIndex,
-                    { isCurrentAgent: false }
+                    {
+                      isCurrentAgent: false,
+                      optionalVariables: template.optionalVariables,
+                    }
                   );
                   const isPj = signer.personType === "juridica";
                   const essentialFieldKeys = isPj
@@ -1629,7 +1736,19 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                             <div>
                               <label className="block text-[11px] font-medium text-gray-600 mb-1">
                                 {isPj ? "Denumire societate" : "Nume"}{" "}
-                                <span className="text-red-500">*</span>
+                                {(() => {
+                                  const nameField = templateFieldsForSlot.find(
+                                    (f) =>
+                                      f.tokenKey.toLowerCase() ===
+                                      `${isPj ? "denumire" : "name"}${signer.signerIndex}`
+                                  );
+                                  const required = nameField ? nameField.required !== false : true;
+                                  return required ? (
+                                    <span className="text-red-500">*</span>
+                                  ) : (
+                                    <span className="text-gray-400 font-normal">(opțional)</span>
+                                  );
+                                })()}
                               </label>
                               <input
                                 type="text"
@@ -1647,7 +1766,16 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                             {!isPj && (
                               <div>
                                 <label className="block text-[11px] font-medium text-gray-600 mb-1">
-                                  Prenume
+                                  Prenume{" "}
+                                  {templateFieldsForSlot.some(
+                                    (f) =>
+                                      f.tokenKey.toLowerCase() === `prenume${signer.signerIndex}` &&
+                                      f.required !== false
+                                  ) ? (
+                                    <span className="text-red-500">*</span>
+                                  ) : (
+                                    <span className="text-gray-400 font-normal">(opțional)</span>
+                                  )}
                                 </label>
                                 <input
                                   type="text"
@@ -1668,7 +1796,18 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
 
                             <div>
                               <label className="block text-[11px] font-medium text-gray-600 mb-1">
-                                Telefon <span className="text-red-500">*</span>
+                                Telefon{" "}
+                                {(() => {
+                                  const phoneField = templateFieldsForSlot.find(
+                                    (f) => f.tokenKey.toLowerCase() === `telefon${signer.signerIndex}`
+                                  );
+                                  const required = phoneField ? phoneField.required !== false : true;
+                                  return required ? (
+                                    <span className="text-red-500">*</span>
+                                  ) : (
+                                    <span className="text-gray-400 font-normal">(opțional)</span>
+                                  );
+                                })()}
                               </label>
                               <input
                                 type="tel"
@@ -1726,6 +1865,9 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                                         className="px-2 py-0.5 rounded bg-white border border-gray-200 text-[11px] text-gray-700"
                                       >
                                         {field.label}
+                                        {field.required === false && (
+                                          <span className="text-gray-400 ml-1">(opțional)</span>
+                                        )}
                                       </span>
                                     ))}
                                   </div>

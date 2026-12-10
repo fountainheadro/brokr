@@ -30,6 +30,14 @@ export type AuditActionType =
   | "agency_subscription_status_updated"
   | "agency_addon_added"
   | "agency_addon_removed"
+  | "agency_custom_modules_updated"
+  | "agency_seats_updated"
+  | "subscription_lifecycle_sweep"
+  | "agency_invoice_issued"
+  | "agency_invoice_status_updated"
+  | "agency_billing_profile_updated"
+  | "agency_signup_approved"
+  | "agency_signup_rejected"
   | "AGENCY_PREVIEW_START"
   | "AGENCY_PREVIEW_ROLE_SWITCH"
   | "AGENCY_PREVIEW_EXIT"
@@ -47,6 +55,7 @@ export interface PlatformAuditLogEntry {
   action: AuditActionType;
   targetType:
     | "agency"
+    | "signup"
     | "user"
     | "domain"
     | "settings"

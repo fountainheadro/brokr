@@ -5,21 +5,25 @@ import { NotificationProvider } from "./components/NotificationProvider";
 import { AuthProvider } from "./core/auth/ctx_auth";
 import { PublicShareTenantProvider, TenantProvider, useTenantContext } from "./core/tenancy/ctx_tenant";
 import { MolPreviewBanner } from "./ui/molecules/platform/mol_preview-banner";
+import { MolSubscriptionStatusBanner } from "./ui/molecules/agency/mol_subscription-status-banner";
 import { MolErrorRecoveryBanner } from "./ui/molecules/common/mol_error-recovery-banner";
 import { MolLoadingScreen } from "./ui/molecules/common/mol_loading-screen";
 import { useDataHubSyncState } from "./core/crm/hooks_crm-hub";
 import { clientDataHub } from "./core/crm/svc_client-data-hub";
 import { lazyWithRetry } from "./utils/lazyWithRetry";
 import { reportClientError } from "./core/observability/svc_client-error-tracker";
+import { OrgAppPinGate } from "./ui/organisms/auth/org_app-pin-gate";
 
 // Route-level lazy loading with automatic retry for transient chunk/module fetch errors
 const Home = lazyWithRetry(() => import("./pages/Home").then((m) => ({ default: m.Home })));
 const SharedProperty = lazyWithRetry(() => import("./pages/SharedProperty").then((m) => ({ default: m.SharedProperty })));
 const PgDesignSystemShowcase = lazyWithRetry(() => import("./pages/pg_design-system-showcase").then((m) => ({ default: m.PgDesignSystemShowcase })));
+const PgAgencySignup = lazyWithRetry(() => import("./pages/onboarding/pg_agency-signup").then((m) => ({ default: m.PgAgencySignup })));
 
 // Platform Super Admin routes (lazy loaded)
 const PgPlatformDashboard = lazyWithRetry(() => import("./pages/platform/pg_platform-dashboard").then((m) => ({ default: m.PgPlatformDashboard })));
 const PgPlatformAgencies = lazyWithRetry(() => import("./pages/platform/pg_platform-agencies").then((m) => ({ default: m.PgPlatformAgencies })));
+const PgPlatformApprovals = lazyWithRetry(() => import("./pages/platform/pg_platform-approvals").then((m) => ({ default: m.PgPlatformApprovals })));
 const PgPlatformAgencyDetail = lazyWithRetry(() => import("./pages/platform/pg_platform-agency-detail").then((m) => ({ default: m.PgPlatformAgencyDetail })));
 const PgPlatformAgencyTesting = lazyWithRetry(() => import("./pages/platform/pg_platform-agency-testing").then((m) => ({ default: m.PgPlatformAgencyTesting })));
 const PgPlatformUsers = lazyWithRetry(() => import("./pages/platform/pg_platform-users").then((m) => ({ default: m.PgPlatformUsers })));
@@ -186,61 +190,66 @@ const AppShellRouter: React.FC = () => {
 
   return (
     <AuthProvider>
-      <TenantProvider>
-        <NotificationProvider>
-          <MolPreviewBanner />
-          <DataHubStatusBanner />
-          <RouteErrorBoundary>
-            <Suspense fallback={<RouteLoadingFallback />}>
-              <Routes>
-                <Route element={<HomeRouteShell />}>
-                  <Route path="/" element={null} />
-                  <Route path="/leads/:id" element={null} />
-                  <Route path="/cereri/:id" element={null} />
-                  <Route path="/proprietati/:id" element={null} />
-                </Route>
-                <Route path="/calendar" element={<Navigate to="/?calendar=true" replace />} />
-                <Route path="/share/:id" element={<SharedProperty />} />
-                <Route path="/p/:id" element={<SharedProperty />} />
-                <Route path="/showcase" element={<PgDesignSystemShowcase />} />
-                <Route path="/design-system" element={<PgDesignSystemShowcase />} />
+      <OrgAppPinGate>
+        <TenantProvider>
+          <NotificationProvider>
+            <MolPreviewBanner />
+            <MolSubscriptionStatusBanner />
+            <DataHubStatusBanner />
+            <RouteErrorBoundary>
+              <Suspense fallback={<RouteLoadingFallback />}>
+                <Routes>
+                  <Route element={<HomeRouteShell />}>
+                    <Route path="/" element={null} />
+                    <Route path="/leads/:id" element={null} />
+                    <Route path="/cereri/:id" element={null} />
+                    <Route path="/proprietati/:id" element={null} />
+                  </Route>
+                  <Route path="/signup" element={<PgAgencySignup />} />
+                  <Route path="/calendar" element={<Navigate to="/?calendar=true" replace />} />
+                  <Route path="/share/:id" element={<SharedProperty />} />
+                  <Route path="/p/:id" element={<SharedProperty />} />
+                  <Route path="/showcase" element={<PgDesignSystemShowcase />} />
+                  <Route path="/design-system" element={<PgDesignSystemShowcase />} />
 
-                {/* Super Admin Platform Routes */}
-                <Route path="/platform" element={<Navigate to="/platform/dashboard" replace />} />
-                <Route path="/platform/dashboard" element={<PgPlatformDashboard />} />
-                <Route path="/platform/agencies" element={<PgPlatformAgencies />} />
-                <Route path="/platform/agencies/:tenant_id" element={<PgPlatformAgencyDetail />} />
-                <Route path="/platform/agency-testing" element={<PgPlatformAgencyTesting />} />
-                <Route path="/platform/users" element={<PgPlatformUsers />} />
-                <Route path="/platform/domains" element={<PgPlatformDomains />} />
-                <Route path="/platform/analytics" element={<PgPlatformAnalytics />} />
-                <Route path="/platform/performance" element={<PgPlatformPerformance />} />
-                <Route path="/platform/ai-usage" element={<PgPlatformAiUsage />} />
-                <Route path="/platform/audit-logs" element={<PgPlatformAuditLogs />} />
-                <Route path="/platform/settings" element={<PgPlatformSettings />} />
-                <Route path="/platform/plans" element={<PgPlatformPlans />} />
-                <Route path="/platform/subscriptions" element={<PgPlatformSubscriptions />} />
-                <Route path="/platform/modules" element={<PgPlatformModules />} />
-                <Route path="/platform/usage" element={<PgPlatformUsage />} />
-                <Route path="/platform/billing" element={<PgPlatformBilling />} />
-                <Route path="/platform/migration" element={<PgPlatformMigration />} />
-                <Route path="/platform/automatizare" element={<PgPlatformAutomation />} />
-                <Route path="/platform/auto-crawl" element={<PgPlatformAutoCrawl />} />
+                  {/* Super Admin Platform Routes */}
+                  <Route path="/platform" element={<Navigate to="/platform/dashboard" replace />} />
+                  <Route path="/platform/dashboard" element={<PgPlatformDashboard />} />
+                  <Route path="/platform/agencies" element={<PgPlatformAgencies />} />
+                  <Route path="/platform/approvals" element={<PgPlatformApprovals />} />
+                  <Route path="/platform/agencies/:tenant_id" element={<PgPlatformAgencyDetail />} />
+                  <Route path="/platform/agency-testing" element={<PgPlatformAgencyTesting />} />
+                  <Route path="/platform/users" element={<PgPlatformUsers />} />
+                  <Route path="/platform/domains" element={<PgPlatformDomains />} />
+                  <Route path="/platform/analytics" element={<PgPlatformAnalytics />} />
+                  <Route path="/platform/performance" element={<PgPlatformPerformance />} />
+                  <Route path="/platform/ai-usage" element={<PgPlatformAiUsage />} />
+                  <Route path="/platform/audit-logs" element={<PgPlatformAuditLogs />} />
+                  <Route path="/platform/settings" element={<PgPlatformSettings />} />
+                  <Route path="/platform/plans" element={<PgPlatformPlans />} />
+                  <Route path="/platform/subscriptions" element={<PgPlatformSubscriptions />} />
+                  <Route path="/platform/modules" element={<PgPlatformModules />} />
+                  <Route path="/platform/usage" element={<PgPlatformUsage />} />
+                  <Route path="/platform/billing" element={<PgPlatformBilling />} />
+                  <Route path="/platform/migration" element={<PgPlatformMigration />} />
+                  <Route path="/platform/automatizare" element={<PgPlatformAutomation />} />
+                  <Route path="/platform/auto-crawl" element={<PgPlatformAutoCrawl />} />
 
-                {/* Agency Administration Boundaries */}
-                <Route path="/agency/admin" element={<PgAgencyAdminBoundary />} />
-                <Route path="/agency/admin/piata-imobiliara" element={<PgAgencyAdminPropertyMarket />} />
-                <Route path="/agency/admin/settings" element={<PgAgencyAdminSettings />} />
-                <Route path="/agency/admin/members" element={<PgAgencyAdminMembers />} />
-                <Route path="/agency/admin/members/:memberId" element={<PgAgencyAdminMemberEdit />} />
-                <Route path="/agency/admin/subscription" element={<PgAgencyAdminSubscription />} />
-                <Route path="/agency/admin/automatizare" element={<PgAgencyAdminAutomation />} />
-                <Route path="/agency/admin/contracte-electronice" element={<PgAgencyAdminContracts />} />
-              </Routes>
-            </Suspense>
-          </RouteErrorBoundary>
-        </NotificationProvider>
-      </TenantProvider>
+                  {/* Agency Administration Boundaries */}
+                  <Route path="/agency/admin" element={<PgAgencyAdminBoundary />} />
+                  <Route path="/agency/admin/piata-imobiliara" element={<PgAgencyAdminPropertyMarket />} />
+                  <Route path="/agency/admin/settings" element={<PgAgencyAdminSettings />} />
+                  <Route path="/agency/admin/members" element={<PgAgencyAdminMembers />} />
+                  <Route path="/agency/admin/members/:memberId" element={<PgAgencyAdminMemberEdit />} />
+                  <Route path="/agency/admin/subscription" element={<PgAgencyAdminSubscription />} />
+                  <Route path="/agency/admin/automatizare" element={<PgAgencyAdminAutomation />} />
+                  <Route path="/agency/admin/contracte-electronice" element={<PgAgencyAdminContracts />} />
+                </Routes>
+              </Suspense>
+            </RouteErrorBoundary>
+          </NotificationProvider>
+        </TenantProvider>
+      </OrgAppPinGate>
     </AuthProvider>
   );
 };

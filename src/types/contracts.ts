@@ -65,6 +65,8 @@ export interface RequestedSignerField {
   group: string;
   inputType: ContractPlaceholderInputType;
   placeholder?: string;
+  /** True when the field must be filled in before submitting the form (defaults to true) */
+  required?: boolean;
 }
 
 export interface ParsedBracketPlaceholder {
@@ -74,6 +76,8 @@ export interface ParsedBracketPlaceholder {
   signerIndex: SignerSlotIndex;
   isSignature: boolean;
   isGlobal?: boolean;
+  /** True when the tag includes a trailing '*' inside brackets, e.g. [denumire1*] */
+  isRequired?: boolean;
   def?: ContractPlaceholderFieldDef;
 }
 
@@ -190,6 +194,14 @@ export const ALL_CONTRACT_PLACEHOLDER_FIELDS: ContractPlaceholderFieldDef[] = ((
   return Array.from(byKey.values());
 })();
 
+const CANONICAL_BRACKET_FIELD_MAP: Map<string, ContractPlaceholderFieldDef> = (() => {
+  const map = new Map<string, ContractPlaceholderFieldDef>();
+  for (const def of ALL_CONTRACT_PLACEHOLDER_FIELDS) {
+    map.set(def.key.toLowerCase(), def);
+  }
+  return map;
+})();
+
 const FIELD_LOOKUP_MAP: Map<string, ContractPlaceholderFieldDef> = (() => {
   const map = new Map<string, ContractPlaceholderFieldDef>();
   for (const def of [...ALL_CONTRACT_PLACEHOLDER_FIELDS, ...LEGACY_ADDRESS_PLACEHOLDER_FIELDS]) {
@@ -200,8 +212,6 @@ const FIELD_LOOKUP_MAP: Map<string, ContractPlaceholderFieldDef> = (() => {
   }
   return map;
 })();
-
-const SIGNATURE_BASE_KEYS = new Set(["signature", "semnatura", "semnatura_agent"]);
 
 export function getPlaceholderFieldsForPersonType(
   personType: ContractPersonType
@@ -277,6 +287,8 @@ export interface ContractTemplate {
   signerLabels?: Record<number, string>;
   /** When true, Persoana 1 uses the current logged-in agent's information and gets a separate signing link */
   signer1IsCurrentAgent?: boolean;
+  /** Token keys (without brackets, e.g. "denumire1") explicitly marked optional by the template creator */
+  optionalVariables?: string[];
   pageCount: number;
   createdBy?: string;
   createdAt?: any;
@@ -396,6 +408,7 @@ export interface GeneratedContract {
   signers: ContractSigner[];
   renderedBlocks: ContractBlock[];
   signatureFields: ContractSignatureField[];
+  optionalVariables?: string[];
   pageCount: number;
   price?: string;
   propertyAddress?: string;
@@ -441,6 +454,7 @@ export interface PublicSigningSession {
   status: "pending" | "signed";
   renderedBlocks: ContractBlock[];
   signatureFields: ContractSignatureField[];
+  optionalVariables?: string[];
   allSignersSummary: Array<{
     signerIndex: SignerSlotIndex;
     label: string;
@@ -481,42 +495,47 @@ export const CONTRACT_DOCUMENT_TYPES = [
 
 export const SIGNER_SLOT_COLORS: Record<
   SignerSlotIndex,
-  { border: string; bg: string; badge: string; text: string; hex: string }
+  { border: string; bg: string; badge: string; text: string; hex: string; bg15: string }
 > = {
   1: {
-    border: "border-[#051D35]",
-    bg: "bg-[#051D35]/10",
-    badge: "bg-[#051D35] text-white",
-    text: "text-[#051D35]",
-    hex: "#051D35",
+    border: "border-[#15803D]",
+    bg: "bg-[#15803D]/15",
+    badge: "bg-[#15803D] text-white",
+    text: "text-[#15803D]",
+    hex: "#15803D",
+    bg15: "rgba(21, 128, 61, 0.15)",
   },
   2: {
-    border: "border-[#BE9662]",
-    bg: "bg-[#BE9662]/15",
-    badge: "bg-[#BE9662] text-white",
-    text: "text-[#8B6B3F]",
-    hex: "#BE9662",
+    border: "border-[#C2410C]",
+    bg: "bg-[#C2410C]/15",
+    badge: "bg-[#C2410C] text-white",
+    text: "text-[#C2410C]",
+    hex: "#C2410C",
+    bg15: "rgba(194, 65, 12, 0.15)",
   },
   3: {
-    border: "border-emerald-600",
-    bg: "bg-emerald-500/10",
-    badge: "bg-emerald-600 text-white",
-    text: "text-emerald-800",
-    hex: "#059669",
+    border: "border-[#7E22CE]",
+    bg: "bg-[#7E22CE]/15",
+    badge: "bg-[#7E22CE] text-white",
+    text: "text-[#7E22CE]",
+    hex: "#7E22CE",
+    bg15: "rgba(126, 34, 206, 0.15)",
   },
   4: {
-    border: "border-indigo-600",
-    bg: "bg-indigo-500/10",
-    badge: "bg-indigo-600 text-white",
-    text: "text-indigo-800",
-    hex: "#4F46E5",
+    border: "border-[#A21CAF]",
+    bg: "bg-[#A21CAF]/15",
+    badge: "bg-[#A21CAF] text-white",
+    text: "text-[#A21CAF]",
+    hex: "#A21CAF",
+    bg15: "rgba(162, 28, 175, 0.15)",
   },
   5: {
-    border: "border-rose-600",
-    bg: "bg-rose-500/10",
-    badge: "bg-rose-600 text-white",
-    text: "text-rose-800",
-    hex: "#E11D48",
+    border: "border-[#0F766E]",
+    bg: "bg-[#0F766E]/15",
+    badge: "bg-[#0F766E] text-white",
+    text: "text-[#0F766E]",
+    hex: "#0F766E",
+    bg15: "rgba(15, 118, 110, 0.15)",
   },
 };
 
@@ -528,44 +547,39 @@ function normalizeKey(key: string): string {
     .replace(/[\u0300-\u036f]/g, "");
 }
 
-const BRACKET_TOKEN_REGEX = /\[\s*([a-zA-ZăâîșțĂÂÎȘȚ_]+?)(\d)?\s*\]/g;
+export const BRACKET_TOKEN_REGEX = /\[([a-zA-Z_]+)([1-5])(\*)?\]/g;
 
 export function parseSingleBracketToken(rawToken: string): ParsedBracketPlaceholder | null {
-  const m = rawToken.match(/^\[\s*([a-zA-ZăâîșțĂÂÎȘȚ_]+?)(\d)?\s*\]$/);
+  const m = rawToken.match(/^\[([a-zA-Z_]+)([1-5])(\*)?\]$/);
   if (!m) return null;
-  const rawBase = normalizeKey(m[1]).replace(/_+$/, "");
-  const def = FIELD_LOOKUP_MAP.get(rawBase);
 
-  // Global contract-level placeholder (e.g. [pret_proprietate], [adresa_proprietate])
-  if (def?.isGlobal && !m[2]) {
+  const rawBase = m[1].toLowerCase();
+  const signerIndex = Number(m[2]) as SignerSlotIndex;
+  const isRequired = Boolean(m[3]);
+
+  if (rawBase === "signature") {
+    if (isRequired) return null;
     return {
       rawToken,
-      tokenKey: def.key,
-      fieldKey: def.key,
-      signerIndex: 1,
-      isSignature: false,
-      isGlobal: true,
-      def,
-    };
-  }
-
-  const num = m[2] ? Number(m[2]) : 1;
-  if (num < 1 || num > 5) return null;
-  const signerIndex = num as SignerSlotIndex;
-
-  if (SIGNATURE_BASE_KEYS.has(rawBase)) {
-    return {
-      rawToken,
-      tokenKey:
-        rawBase === "semnatura_agent"
-          ? `semnatura_agent${signerIndex}`
-          : `signature${signerIndex}`,
+      tokenKey: `signature${signerIndex}`,
       fieldKey: "signature",
       signerIndex,
       isSignature: true,
     };
   }
 
+  if (rawBase === "semnatura_agent") {
+    if (isRequired || signerIndex !== 1) return null;
+    return {
+      rawToken,
+      tokenKey: "semnatura_agent1",
+      fieldKey: "signature",
+      signerIndex: 1,
+      isSignature: true,
+    };
+  }
+
+  const def = CANONICAL_BRACKET_FIELD_MAP.get(rawBase);
   if (!def) return null;
 
   return {
@@ -574,6 +588,7 @@ export function parseSingleBracketToken(rawToken: string): ParsedBracketPlacehol
     fieldKey: def.key,
     signerIndex,
     isSignature: false,
+    isRequired,
     def,
   };
 }
@@ -709,12 +724,21 @@ function parseMustacheKey(rawKey: string): ParsedMustacheField | null {
 export function getRequestedDataFieldsForSigner(
   blocks: ContractBlock[],
   signerIndex: SignerSlotIndex,
-  options?: { isCurrentAgent?: boolean }
+  options?: { isCurrentAgent?: boolean; optionalVariables?: string[] }
 ): RequestedSignerField[] {
   // When Persoana 1 is the current agent, only property data fields (pret_proprietate1, adresa_proprietate1)
   // are usable as data fields for slot 1 (in addition to [semnatura_agent1])
   const isCurrentAgentSlot = signerIndex === 1 && Boolean(options?.isCurrentAgent);
+  const optionalSet = new Set(
+    (options?.optionalVariables || []).map((k) => String(k || "").trim().toLowerCase())
+  );
   const parsed = parseBracketPlaceholders(blocks);
+  const requiredByAsterisk = new Set<string>();
+  for (const item of parsed) {
+    if (!item.isSignature && !item.isGlobal && item.signerIndex === signerIndex && item.isRequired) {
+      requiredByAsterisk.add(item.tokenKey.toLowerCase());
+    }
+  }
   const seen = new Set<string>();
   const out: RequestedSignerField[] = [];
   for (const item of parsed) {
@@ -731,6 +755,7 @@ export function getRequestedDataFieldsForSigner(
       group: item.def.group,
       inputType: item.def.inputType,
       placeholder: item.def.placeholder,
+      required: requiredByAsterisk.has(item.tokenKey.toLowerCase()),
     });
   }
 
@@ -754,6 +779,7 @@ export function getRequestedDataFieldsForSigner(
         group: mField.group,
         inputType: mField.inputType,
         placeholder: mField.placeholder,
+        required: !optionalSet.has(mField.tokenKey.toLowerCase()),
       });
     }
   }
@@ -1009,34 +1035,67 @@ export function templateUsesGlobalField(
   return false;
 }
 
-export function getRequestedGlobalFields(blocks: ContractBlock[]): ContractPlaceholderFieldDef[] {
+export function getRequestedGlobalFields(
+  blocks: ContractBlock[]
+): Array<ContractPlaceholderFieldDef & { required: boolean }> {
+  const parsed = parseBracketPlaceholders(blocks);
   return CONTRACT_GLOBAL_PLACEHOLDER_FIELDS.filter((def) =>
     templateUsesGlobalField(blocks, def.key)
-  );
+  ).map((def) => {
+    const acceptedKeys = new Set<string>([
+      def.key,
+      ...(def.aliases || []).map((a) => normalizeKey(a)),
+    ]);
+    const hasAsterisk = parsed.some(
+      (p) =>
+        p.isGlobal &&
+        p.isRequired === true &&
+        (p.fieldKey === def.key || acceptedKeys.has(normalizeKey(p.fieldKey)))
+    );
+    return {
+      ...def,
+      required: hasAsterisk,
+    };
+  });
 }
 
 export function applyBracketPlaceholders(
   blocks: ContractBlock[],
-  values: Record<string, string> | undefined
+  values: Record<string, string> | undefined,
+  options?: { clearKeys?: Iterable<string> }
 ): ContractBlock[] {
-  if (!values || Object.keys(values).length === 0) return blocks;
+  const clearSet = new Set<string>();
+  if (options?.clearKeys) {
+    for (const key of options.clearKeys) {
+      const clean = String(key || "").trim().toLowerCase();
+      if (clean) clearSet.add(clean);
+    }
+  }
+  if ((!values || Object.keys(values).length === 0) && clearSet.size === 0) return blocks;
 
   const replaceInText = (input: string): string => {
     let result = input.replace(BRACKET_TOKEN_REGEX, (raw) => {
       const parsed = parseSingleBracketToken(raw);
       if (!parsed || parsed.isSignature) return raw;
-      const val = values[parsed.tokenKey];
+      const val = values?.[parsed.tokenKey];
       if (typeof val === "string" && val.trim() !== "") {
         return val.trim();
+      }
+      if (clearSet.has(parsed.tokenKey.toLowerCase())) {
+        return "";
       }
       return raw;
     });
 
     result = result.replace(MUSTACHE_TOKEN_REGEX, (raw, key: string) => {
       const norm = normalizeKey(key).replace(/[^a-z0-9_]/g, "_");
-      const val = values[`mustache_${norm}`];
+      const tokenKey = `mustache_${norm}`;
+      const val = values?.[tokenKey];
       if (typeof val === "string" && val.trim() !== "") {
         return val.trim();
+      }
+      if (clearSet.has(tokenKey.toLowerCase())) {
+        return "";
       }
       return raw;
     });

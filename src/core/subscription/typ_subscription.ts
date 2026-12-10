@@ -6,6 +6,10 @@ export type BillingInterval = "month" | "year";
 
 export type CurrencyCode = "RON" | "EUR" | "USD";
 
+export type PricingModel = "per_seat" | "flat";
+
+export const DEFAULT_VAT_RATE = 0.19;
+
 export type PlanStatus = "active" | "inactive" | "archived";
 
 export type SubscriptionStatus =
@@ -43,28 +47,61 @@ export interface ResolvedWorkloadLimits {
 }
 
 export const DEFAULT_WORKLOAD_LIMITS_BY_PLAN: Record<string, ResolvedWorkloadLimits> = {
+  plan_start: {
+    maxConcurrentJobs: 2,
+    maxConcurrentScrapes: 1,
+    monthlyScrapes: 100,
+    monthlyImageJobs: 400,
+    monthlyPdfJobs: 50,
+    jobTimeoutSec: 45,
+  },
+  plan_basic: {
+    maxConcurrentJobs: 3,
+    maxConcurrentScrapes: 1,
+    monthlyScrapes: 250,
+    monthlyImageJobs: 800,
+    monthlyPdfJobs: 300,
+    jobTimeoutSec: 50,
+  },
+  plan_pro: {
+    maxConcurrentJobs: 4,
+    maxConcurrentScrapes: 2,
+    monthlyScrapes: 600,
+    monthlyImageJobs: 2000,
+    monthlyPdfJobs: 800,
+    jobTimeoutSec: 60,
+  },
+  plan_expert: {
+    maxConcurrentJobs: 8,
+    maxConcurrentScrapes: 4,
+    monthlyScrapes: 2500,
+    monthlyImageJobs: 10000,
+    monthlyPdfJobs: 3000,
+    jobTimeoutSec: 90,
+  },
+  // Legacy plan ID aliases
   plan_starter: {
     maxConcurrentJobs: 2,
     maxConcurrentScrapes: 1,
-    monthlyScrapes: 200,
-    monthlyImageJobs: 600,
-    monthlyPdfJobs: 150,
+    monthlyScrapes: 100,
+    monthlyImageJobs: 400,
+    monthlyPdfJobs: 50,
     jobTimeoutSec: 45,
   },
   plan_professional: {
     maxConcurrentJobs: 4,
     maxConcurrentScrapes: 2,
-    monthlyScrapes: 1000,
-    monthlyImageJobs: 3000,
+    monthlyScrapes: 600,
+    monthlyImageJobs: 2000,
     monthlyPdfJobs: 800,
     jobTimeoutSec: 60,
   },
   plan_enterprise: {
     maxConcurrentJobs: 8,
     maxConcurrentScrapes: 4,
-    monthlyScrapes: 5000,
-    monthlyImageJobs: 15000,
-    monthlyPdfJobs: 4000,
+    monthlyScrapes: 2500,
+    monthlyImageJobs: 10000,
+    monthlyPdfJobs: 3000,
     jobTimeoutSec: 90,
   },
 };
@@ -97,13 +134,16 @@ export function resolveWorkloadLimits(
 }
 
 export interface SubscriptionPlanRecord {
-  id: string; // e.g. "plan_starter", "plan_professional", "plan_enterprise"
+  id: string; // e.g. "plan_start", "plan_basic", "plan_pro", "plan_expert"
   name: string;
   displayName: string;
   description: string;
-  priceMonthly: number; // in configured currency (e.g. RON)
-  priceAnnual: number;
+  priceMonthly: number; // per agent (when pricingModel === "per_seat") in configured currency (EUR), excluding VAT
+  priceAnnual: number; // annual total per agent (excluding VAT), e.g. 10 months billed (2 months free)
+  priceAnnualMonthlyEquivalent?: number; // e.g. 4.17, 8.33, 12.50, 16.67 EUR/agent/month
   currency: CurrencyCode;
+  pricingModel?: PricingModel;
+  vatRate?: number; // e.g. 0.19 (19% TVA)
   billingInterval: BillingInterval;
   status: PlanStatus;
   trialAvailable: boolean;
@@ -117,13 +157,19 @@ export interface SubscriptionPlanRecord {
   updatedAt: string;
 }
 
+export type ModuleCategory = "core" | "vertical" | "sales" | "marketing" | "ai" | "integration";
+
 export interface ModuleDefinition {
   id: ModuleId;
   name: string;
   description: string;
-  category: "core" | "sales" | "marketing" | "ai" | "integration";
+  category: ModuleCategory;
   isActive: boolean;
+  isCoreFree?: boolean;
   canBePurchasedAsAddon: boolean;
+  addonPriceMonthly?: number;
+  currency?: CurrencyCode;
+  displayOrder?: number;
   dependencies?: ModuleId[];
   defaultQuotaGrant?: Partial<PlanQuotas>;
 }
@@ -151,6 +197,8 @@ export interface AgencySubscriptionRecord {
   planId: string;
   status: SubscriptionStatus;
   billingInterval: BillingInterval;
+  /** Number of paid agent seats (minimum 1 for per-seat plans). */
+  seatCount?: number;
   currentPeriodStart: string;
   currentPeriodEnd: string;
   trialEnd: string | null;
@@ -162,9 +210,12 @@ export interface AgencySubscriptionRecord {
   activeAddons: ActiveAddonRecord[];
   customQuotas?: Partial<PlanQuotas>;
   customModules?: ModuleId[];
+  disabledModules?: ModuleId[];
+  moduleOverrideMode?: "additive" | "exact";
   provider: "mock" | "stripe" | "netopia";
   providerSubscriptionId: string | null;
   providerCustomerId: string | null;
+  lastTrialWarningSentAt?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -178,9 +229,22 @@ export interface TenantEffectiveEntitlements {
   isInGracePeriod: boolean;
   isTrial: boolean;
   daysRemainingInTrial?: number;
+  daysRemainingInGrace?: number;
   billingInterval: BillingInterval;
+  pricingModel: PricingModel;
+  seatCount: number;
+  currency: CurrencyCode;
+  unitPriceMonthly: number;
+  unitPriceAnnual: number;
+  vatRate: number;
+  estimatedPeriodNet: number;
+  estimatedPeriodVat: number;
+  estimatedPeriodGross: number;
   currentPeriodEnd: string;
   effectiveModules: ModuleId[];
+  moduleOverrideMode?: "additive" | "exact";
+  customModules?: ModuleId[];
+  disabledModules?: ModuleId[];
   effectiveQuotas: PlanQuotas;
   currentUsage: {
     agents: number;

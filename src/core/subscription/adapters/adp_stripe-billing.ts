@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import axios from "axios";
 import {
   BillingProviderAdapter,
   CheckoutSessionParams,
@@ -8,6 +9,9 @@ import {
   WebhookEventPayload,
 } from "../typ_billing";
 
+const STRIPE_API_BASE = "https://api.stripe.com/v1";
+const STRIPE_TIMEOUT_MS = 15_000;
+
 export class StripeBillingProvider implements BillingProviderAdapter {
   public readonly providerName = "stripe" as const;
 
@@ -15,40 +19,223 @@ export class StripeBillingProvider implements BillingProviderAdapter {
   private webhookSecret: string | null = null;
 
   constructor(apiKey?: string, webhookSecret?: string) {
-    this.apiKey = apiKey || (typeof process !== "undefined" ? process.env.STRIPE_SECRET_KEY || null : null);
-    this.webhookSecret = webhookSecret || (typeof process !== "undefined" ? process.env.STRIPE_WEBHOOK_SECRET || null : null);
+    this.apiKey =
+      apiKey || (typeof process !== "undefined" ? process.env.STRIPE_SECRET_KEY || null : null);
+    this.webhookSecret =
+      webhookSecret ||
+      (typeof process !== "undefined" ? process.env.STRIPE_WEBHOOK_SECRET || null : null);
   }
 
   public isConfigured(): boolean {
     return !!this.apiKey;
   }
 
-  public async createCheckoutSession(_params: CheckoutSessionParams): Promise<CheckoutSessionResult> {
+  private getAuthHeaders(): Record<string, string> {
+    if (!this.apiKey) {
+      throw new Error("Stripe Billing nu este configurat (STRIPE_SECRET_KEY lipsește).");
+    }
+    return {
+      Authorization: `Bearer ${this.apiKey}`,
+      "Content-Type": "application/x-www-form-urlencoded",
+    };
+  }
+
+  private extractStripeError(err: any, fallbackMessage: string): string {
+    const stripeMsg = err?.response?.data?.error?.message;
+    if (typeof stripeMsg === "string" && stripeMsg.trim()) {
+      return `Stripe: ${stripeMsg.trim()}`;
+    }
+    return err?.message || fallbackMessage;
+  }
+
+  private async ensureStripeCustomerId(
+    existingCustomerId: string | null | undefined,
+    email: string,
+    tenantId: string,
+    agencyName?: string
+  ): Promise<string | null> {
+    if (existingCustomerId && existingCustomerId.startsWith("cus_") && !existingCustomerId.startsWith("cus_mock_")) {
+      return existingCustomerId;
+    }
+
+    try {
+      const form = new URLSearchParams();
+      form.append("email", email);
+      if (agencyName) {
+        form.append("name", agencyName);
+      }
+      form.append("metadata[tenantId]", tenantId);
+
+      const response = await axios.post(`${STRIPE_API_BASE}/customers`, form.toString(), {
+        headers: this.getAuthHeaders(),
+        timeout: STRIPE_TIMEOUT_MS,
+      });
+
+      return typeof response.data?.id === "string" ? response.data.id : null;
+    } catch {
+      return null;
+    }
+  }
+
+  public async createCheckoutSession(params: CheckoutSessionParams): Promise<CheckoutSessionResult> {
     if (!this.isConfigured()) {
       throw new Error(
         "Stripe Billing nu este configurat (STRIPE_SECRET_KEY lipsește). Vă rugăm să utilizați adaptorul mock sau să configurați cheia Stripe."
       );
     }
 
-    // When configured with Stripe SDK/HTTP, this calls Stripe Checkout Session API.
-    // For SaaS subscriptions, mode is 'subscription', customer_email is set, metadata includes tenantId.
-    const sessionId = `cs_stripe_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-    return {
-      sessionId,
-      checkoutUrl: `https://checkout.stripe.com/c/pay/${sessionId}`,
-      provider: "stripe",
-      expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+    const currency = params.currency.toLowerCase();
+    const interval = params.billingInterval === "year" ? "year" : "month";
+    const selectionMode = params.selectionMode === "custom" ? "custom" : "plan";
+    const seatCount = Math.max(1, Math.min(500, Math.round(Number(params.seatCount || 1))));
+    const customModulesCsv = Array.isArray(params.customModules)
+      ? params.customModules.join(",")
+      : "";
+
+    const form = new URLSearchParams();
+    form.append("mode", "subscription");
+    form.append("success_url", params.successUrl);
+    form.append("cancel_url", params.cancelUrl);
+    form.append("client_reference_id", params.tenantId);
+    form.append("allow_promotion_codes", "true");
+    form.append("tax_id_collection[enabled]", "true");
+
+    if (
+      params.providerCustomerId &&
+      params.providerCustomerId.startsWith("cus_") &&
+      !params.providerCustomerId.startsWith("cus_mock_")
+    ) {
+      form.append("customer", params.providerCustomerId);
+    } else if (params.customerEmail) {
+      form.append("customer_email", params.customerEmail);
+    }
+
+    const items =
+      Array.isArray(params.lineItems) && params.lineItems.length > 0
+        ? params.lineItems.filter((item) => item.unitAmount > 0)
+        : [
+            {
+              name: params.planDisplayName,
+              description: `Abonament ${params.agencyName} (${interval === "year" ? "anual" : "lunar"}, per agent)`,
+              unitAmount: params.amount,
+              quantity: seatCount,
+            },
+          ];
+
+    if (items.length === 0) {
+      throw new Error("Nu există linii tarifabile valide pentru inițierea sesiunii Stripe Checkout.");
+    }
+
+    const checkoutItems = [...items];
+    if (typeof params.vatAmount === "number" && params.vatAmount > 0) {
+      const vatPct = Math.round((params.vatRate ?? 0.19) * 100);
+      checkoutItems.push({
+        name: `TVA (${vatPct}%)`,
+        description: `Taxă pe valoarea adăugată (${vatPct}%) pentru ${seatCount} ${seatCount === 1 ? "agent" : "agenți"}`,
+        unitAmount: params.vatAmount,
+        quantity: 1,
+      });
+    }
+
+    checkoutItems.forEach((item, index) => {
+      const unitAmountMinor = Math.max(50, Math.round(item.unitAmount * 100));
+      form.append(`line_items[${index}][quantity]`, String(item.quantity || 1));
+      form.append(`line_items[${index}][price_data][currency]`, currency);
+      form.append(`line_items[${index}][price_data][unit_amount]`, String(unitAmountMinor));
+      form.append(`line_items[${index}][price_data][recurring][interval]`, interval);
+      form.append(`line_items[${index}][price_data][product_data][name]`, item.name.slice(0, 120));
+      if (item.description) {
+        form.append(
+          `line_items[${index}][price_data][product_data][description]`,
+          item.description.slice(0, 250)
+        );
+      }
+    });
+
+    const sessionMetadata: Record<string, string> = {
+      tenantId: params.tenantId,
+      agencyName: params.agencyName.slice(0, 100),
+      selectionMode,
+      planId: params.planId,
+      billingInterval: interval,
+      seatCount: String(seatCount),
+      ...(customModulesCsv ? { customModules: customModulesCsv } : {}),
+      ...(params.metadata || {}),
     };
+
+    for (const [key, value] of Object.entries(sessionMetadata)) {
+      form.append(`metadata[${key}]`, String(value));
+      form.append(`subscription_data[metadata][${key}]`, String(value));
+    }
+
+    try {
+      const response = await axios.post(`${STRIPE_API_BASE}/checkout/sessions`, form.toString(), {
+        headers: this.getAuthHeaders(),
+        timeout: STRIPE_TIMEOUT_MS,
+      });
+
+      const session = response.data;
+      if (!session?.id || !session?.url) {
+        throw new Error("Stripe nu a returnat un URL de checkout valid.");
+      }
+
+      return {
+        sessionId: session.id,
+        checkoutUrl: session.url,
+        provider: "stripe",
+        expiresAt: session.expires_at
+          ? new Date(session.expires_at * 1000).toISOString()
+          : new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+      };
+    } catch (err: any) {
+      throw new Error(this.extractStripeError(err, "Eroare la crearea sesiunii Stripe Checkout."));
+    }
   }
 
-  public async createCustomerPortalSession(params: CustomerPortalParams): Promise<CustomerPortalResult> {
+  public async createCustomerPortalSession(
+    params: CustomerPortalParams
+  ): Promise<CustomerPortalResult> {
     if (!this.isConfigured()) {
       throw new Error("Stripe Billing nu este configurat.");
     }
 
-    return {
-      portalUrl: `https://billing.stripe.com/p/session_${params.tenantId}`,
-    };
+    const customerId = await this.ensureStripeCustomerId(
+      params.providerCustomerId,
+      params.customerEmail,
+      params.tenantId
+    );
+    if (!customerId) {
+      throw new Error(
+        "Nu există încă un profil de client Stripe activ pentru această agenție. Finalizați mai întâi un checkout."
+      );
+    }
+
+    const form = new URLSearchParams();
+    form.append("customer", customerId);
+    form.append("return_url", params.returnUrl);
+
+    try {
+      const response = await axios.post(
+        `${STRIPE_API_BASE}/billing_portal/sessions`,
+        form.toString(),
+        {
+          headers: this.getAuthHeaders(),
+          timeout: STRIPE_TIMEOUT_MS,
+        }
+      );
+
+      if (!response.data?.url) {
+        throw new Error("Stripe nu a returnat un URL de portal valid.");
+      }
+
+      return {
+        portalUrl: response.data.url,
+      };
+    } catch (err: any) {
+      throw new Error(
+        this.extractStripeError(err, "Eroare la deschiderea portalului Stripe Customer Portal.")
+      );
+    }
   }
 
   public verifyWebhookSignature(payload: string | Buffer, signature: string): boolean {
@@ -60,12 +247,11 @@ export class StripeBillingProvider implements BillingProviderAdapter {
       // Signature header format: t=timestamp,v1=signature
       const parts = signature.split(",");
       const timestampPart = parts.find((p) => p.startsWith("t="));
-      const sigPart = parts.find((p) => p.startsWith("v1="));
+      const sigParts = parts.filter((p) => p.startsWith("v1="));
 
-      if (!timestampPart || !sigPart) return false;
+      if (!timestampPart || sigParts.length === 0) return false;
 
       const timestampStr = timestampPart.slice(2);
-      const expectedSig = sigPart.slice(3);
       const timestampSec = parseInt(timestampStr, 10);
 
       if (!timestampStr || Number.isNaN(timestampSec)) return false;
@@ -83,10 +269,11 @@ export class StripeBillingProvider implements BillingProviderAdapter {
         .digest("hex");
 
       const computedBuf = Buffer.from(computedSig, "utf8");
-      const expectedBuf = Buffer.from(expectedSig, "utf8");
-      if (computedBuf.length !== expectedBuf.length) return false;
-
-      return crypto.timingSafeEqual(computedBuf, expectedBuf);
+      return sigParts.some((part) => {
+        const expectedBuf = Buffer.from(part.slice(3), "utf8");
+        if (computedBuf.length !== expectedBuf.length) return false;
+        return crypto.timingSafeEqual(computedBuf, expectedBuf);
+      });
     } catch {
       return false;
     }
@@ -98,7 +285,7 @@ export class StripeBillingProvider implements BillingProviderAdapter {
       id: event.id,
       type: event.type,
       provider: "stripe",
-      createdAt: new Date(event.created * 1000).toISOString(),
+      createdAt: event.created ? new Date(event.created * 1000).toISOString() : new Date().toISOString(),
       data: event.data?.object || event.data || {},
     };
   }

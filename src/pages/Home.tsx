@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, Suspense } from "react";
+import { useNavigate } from "react-router-dom";
 import { motion } from "motion/react";
 import { Loader2, ShieldAlert } from "lucide-react";
 import { lazyWithRetry } from "../utils/lazyWithRetry";
@@ -18,6 +19,11 @@ import { useHomeLeadMutations } from "../hooks/useHomeLeadMutations";
 import { OrgWorkspaceEntityList } from "../ui/organisms/workspace/org_workspace-entity-list";
 import { OrgWorkspaceDetailLayer } from "../ui/organisms/workspace/org_workspace-detail-layer";
 import { OrgWorkspaceModals } from "../ui/organisms/workspace/org_workspace-modals";
+import { MolModuleLockedState } from "../ui/molecules/common/mol_module-locked-state";
+import {
+  getRequiredModuleForCrmSection,
+  hasCrmSectionModuleAccess,
+} from "../core/subscription/cfg_modules";
 
 const OrgWorkspaceContractsSection = lazyWithRetry(() =>
   import("../ui/organisms/workspace/org_workspace-contracts-section").then((m) => ({
@@ -35,6 +41,7 @@ const CalendarView = lazyWithRetry(() =>
 );
 
 export const Home: React.FC = () => {
+  const navigate = useNavigate();
   const { user, isLoading: authLoading, loginWithGoogle, logout } = useAuth();
   const {
     tenant,
@@ -44,6 +51,8 @@ export const Home: React.FC = () => {
     isAccessDenied,
     accessDeniedReason,
     isLoading: isTenantLoading,
+    effectiveModules,
+    hasModule,
   } = useTenantContext();
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -69,6 +78,7 @@ export const Home: React.FC = () => {
   const nav = useHomeNavigation({
     user,
     tenantRole: tenantContext?.role,
+    effectiveModules,
   });
 
   const needsContactsSubscription = Boolean(
@@ -84,11 +94,12 @@ export const Home: React.FC = () => {
         Boolean(nav.selectedContact))
   );
 
+  const hasDocumentsModule = hasModule("mod_documents");
   const needsContractTemplatesSubscription = Boolean(
-    user && (nav.activeSidebarItem === "Contracte" || Boolean(activeUseTemplate))
+    user && hasDocumentsModule && (nav.activeSidebarItem === "Contracte" || Boolean(activeUseTemplate))
   );
   const needsGeneratedContractsSubscription = Boolean(
-    user && nav.activeSidebarItem === "Contracte"
+    user && hasDocumentsModule && nav.activeSidebarItem === "Contracte"
   );
 
   const data = useHomeWorkspaceData({
@@ -108,6 +119,7 @@ export const Home: React.FC = () => {
     leads: data.leads,
     user,
     tenantRole: tenantContext?.role,
+    effectiveModules,
     activeSubTabKey: nav.activeSubTabKey,
     selectedLead: nav.selectedLead,
     selectedLeadRef: nav.selectedLeadRef,
@@ -280,13 +292,22 @@ export const Home: React.FC = () => {
           <p className="text-xs text-gray-600 leading-relaxed mb-6 font-normal">
             {accessDeniedReason || "Nu aveți calitatea de membru activ în această agenție."}
           </p>
-          <motion.button
-            whileTap={{ scale: 0.98 }}
-            onClick={() => logout()}
-            className="w-full h-10 bg-[#051D35] hover:bg-[#0a2b4a] text-white transition-colors rounded-md font-semibold text-xs flex items-center justify-center gap-2 cursor-pointer shadow-2xs"
-          >
-            Deconectare / Schimbă contul
-          </motion.button>
+          <div className="w-full space-y-2.5">
+            <motion.button
+              whileTap={{ scale: 0.98 }}
+              onClick={() => navigate("/signup")}
+              className="w-full h-10 bg-[#051D35] hover:bg-[#0a2b4a] text-white transition-colors rounded-md font-semibold text-xs flex items-center justify-center gap-2 cursor-pointer shadow-2xs"
+            >
+              Înregistrează o agenție nouă / Status cerere
+            </motion.button>
+            <motion.button
+              whileTap={{ scale: 0.98 }}
+              onClick={() => logout()}
+              className="w-full h-9 bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 transition-colors rounded-md font-medium text-xs flex items-center justify-center gap-2 cursor-pointer"
+            >
+              Deconectare / Schimbă contul
+            </motion.button>
+          </div>
         </div>
       </div>
     );
@@ -387,7 +408,22 @@ export const Home: React.FC = () => {
               hasActiveDetailView ? "pointer-events-none" : ""
             }`}
           >
-            {nav.activeSidebarItem === "Clienți" || nav.activeSidebarItem === "Contacte" ? (
+            {!hasCrmSectionModuleAccess(
+              effectiveModules,
+              nav.activeSidebarItem,
+              nav.activeTransactionSection
+            ) ? (
+              <MolModuleLockedState
+                moduleId={
+                  getRequiredModuleForCrmSection(
+                    nav.activeSidebarItem,
+                    nav.activeTransactionSection
+                  ) || "mod_rentals"
+                }
+                onBack={() => nav.handleSelectSidebarItem("Contacte")}
+                backLabel="Mergi la Contacte"
+              />
+            ) : nav.activeSidebarItem === "Clienți" || nav.activeSidebarItem === "Contacte" ? (
               <Suspense fallback={null}>
                 <ContactsView
                   contacts={data.contacts}

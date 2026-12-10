@@ -1,8 +1,20 @@
-import React, { useEffect, useState } from "react";
-import { CheckCircle2, RefreshCw } from "lucide-react";
+import React, { useCallback, useEffect, useState } from "react";
+import {
+  CheckCircle2,
+  Loader2,
+  Mail,
+  Play,
+  Receipt,
+  RefreshCw,
+  TrendingUp,
+  Users,
+  Webhook,
+} from "lucide-react";
 import { CmpPlatformLayout } from "../../ui/platform/cmp_platform-layout";
 import { useAuth } from "../../core/auth/ctx_auth";
 import { VirtualizedTbody } from "../../components/VirtualizedList";
+import { OrgPlatformBillingInvoices } from "../../ui/organisms/platform/org_platform-billing-invoices";
+import { OrgPlatformBillingEmails } from "../../ui/organisms/platform/org_platform-billing-emails";
 
 interface BillingStatusResponse {
   providerStatus: {
@@ -10,6 +22,38 @@ interface BillingStatusResponse {
     stripeConfigured: boolean;
     isDevelopmentMode: boolean;
   };
+  invoiceProviderStatus?: {
+    activeProvider: string;
+    smartBillConfigured: boolean;
+    invoiceSeries: string;
+    isDevelopmentMode: boolean;
+  };
+  emailProviderStatus?: {
+    activeProvider: string;
+    resendConfigured: boolean;
+    fromAddress: string;
+    isDevelopmentMode: boolean;
+  };
+  revenueMetrics?: {
+    mrrEurNet: number;
+    arrEurNet: number;
+    mrrEurGross: number;
+    activePaidAgencies: number;
+    trialAgencies: number;
+    pastDueAgencies: number;
+    suspendedAgencies: number;
+    totalLicensedSeats: number;
+    totalInvoicedGrossEur: number;
+    totalPaidGrossEur: number;
+    unpaidInvoicesCount: number;
+  };
+  lastLifecycleSweep?: {
+    evaluatedCount: number;
+    trialWarningsSentCount: number;
+    movedToPastDueCount: number;
+    suspendedCount: number;
+    executedAt: string;
+  } | null;
   eventLogs: Array<{
     id: string;
     provider: string;
@@ -21,13 +65,19 @@ interface BillingStatusResponse {
   }>;
 }
 
+type BillingTab = "invoices" | "emails" | "webhooks";
+
 export const PgPlatformBilling: React.FC = () => {
   const { user } = useAuth();
   const [data, setData] = useState<BillingStatusResponse | null>(null);
+  const [activeTab, setActiveTab] = useState<BillingTab>("invoices");
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isSweeping, setIsSweeping] = useState<boolean>(false);
+  const [sweepNotice, setSweepNotice] = useState<string | null>(null);
+  const [refreshCounter, setRefreshCounter] = useState<number>(0);
   const [error, setError] = useState<string | null>(null);
 
-  async function fetchBillingStatus() {
+  const fetchBillingStatus = useCallback(async () => {
     setIsLoading(true);
     setError(null);
     try {
@@ -46,183 +96,326 @@ export const PgPlatformBilling: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
-  }
+  }, [user]);
 
   useEffect(() => {
     fetchBillingStatus();
-  }, [user]);
+  }, [fetchBillingStatus]);
+
+  const handleRunLifecycleSweep = async () => {
+    setIsSweeping(true);
+    setSweepNotice(null);
+    setError(null);
+    try {
+      const token = await user?.getIdToken();
+      const res = await fetch("/api/platform/subscriptions/lifecycle-sweep", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        throw new Error(json?.error?.message || "Verificarea ciclului de viață a eșuat.");
+      }
+      const r = json.data;
+      setSweepNotice(
+        `Verificare finalizată (${r.evaluatedCount} abonamente): ${r.trialWarningsSentCount || 0} alerte trial, ${r.movedToPastDueCount} trecute în grație, ${r.suspendedCount} suspendate.`
+      );
+      await fetchBillingStatus();
+      setRefreshCounter((c) => c + 1);
+    } catch (err: any) {
+      setError(err?.message || "Eroare la rularea verificării.");
+    } finally {
+      setIsSweeping(false);
+    }
+  };
+
+  const rm = data?.revenueMetrics;
 
   return (
-    <CmpPlatformLayout title="Facturare & Furnizori de Plată">
+    <CmpPlatformLayout title="Facturare, Venituri & Automatizare">
       <div className="space-y-4">
-        {/* Top Info Banner */}
-        <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden hover:border-[#BE9662]/50 transition-all">
-          <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-3">
-            <h2 className="font-title text-xs font-semibold text-[#051D35]">Arhitectură Furnizori de Plată (SaaS Billing)</h2>
+        {sweepNotice && (
+          <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs rounded-xl flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <CheckCircle2 size={14} className="text-emerald-600 shrink-0" />
+              <span>{sweepNotice}</span>
+            </div>
             <button
               type="button"
-              onClick={fetchBillingStatus}
-              className="h-8 px-3 bg-white hover:bg-gray-50 text-gray-700 hover:text-[#051D35] border border-gray-200 rounded-md text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+              onClick={() => setSweepNotice(null)}
+              className="text-[11px] font-semibold hover:underline cursor-pointer"
             >
-              <RefreshCw size={13} className="text-[#BE9662]" />
-              <span>Actualizează</span>
+              Închide
             </button>
           </div>
-          <div className="p-4 bg-white">
-            <p className="text-xs text-gray-500 leading-relaxed">
-              Sistemul utilizează un model decuplat de tip Provider Adapter. Plățile recurente pentru abonamentele agențiilor
-              sunt gestionate prin checkout extern și webhook-uri securizate cu verificare a semnăturii HMAC și protecție la re-procesare (idempotency).
-            </p>
+        )}
+
+        {error && (
+          <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl">
+            {error}
+          </div>
+        )}
+
+        {/* Revenue & Subscriptions KPI Strip */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-xs">
+            <div className="flex items-center justify-between text-[11px] font-semibold text-gray-500">
+              <span>MRR Net (Recurent Lunar)</span>
+              <TrendingUp size={14} className="text-[#BE9662]" />
+            </div>
+            <div className="mt-2 font-title text-xl font-semibold text-[#051D35] tabular-nums">
+              {(rm?.mrrEurNet ?? 0).toLocaleString("ro-RO", { minimumFractionDigits: 2 })} €
+            </div>
+            <div className="text-[11px] text-gray-400 mt-0.5 tabular-nums">
+              ARR: {(rm?.arrEurNet ?? 0).toLocaleString("ro-RO", { minimumFractionDigits: 2 })} € + TVA
+            </div>
+          </div>
+
+          <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-xs">
+            <div className="flex items-center justify-between text-[11px] font-semibold text-gray-500">
+              <span>Încasat Facturi (cu TVA)</span>
+              <Receipt size={14} className="text-emerald-600" />
+            </div>
+            <div className="mt-2 font-title text-xl font-semibold text-[#051D35] tabular-nums">
+              {(rm?.totalPaidGrossEur ?? 0).toLocaleString("ro-RO", { minimumFractionDigits: 2 })} €
+            </div>
+            <div className="text-[11px] text-gray-400 mt-0.5 tabular-nums">
+              Neîncasate: {rm?.unpaidInvoicesCount ?? 0} facturi
+            </div>
+          </div>
+
+          <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-xs">
+            <div className="flex items-center justify-between text-[11px] font-semibold text-gray-500">
+              <span>Locuri Licențiate (Agenți)</span>
+              <Users size={14} className="text-[#BE9662]" />
+            </div>
+            <div className="mt-2 font-title text-xl font-semibold text-[#051D35] tabular-nums">
+              {rm?.totalLicensedSeats ?? 0}
+            </div>
+            <div className="text-[11px] text-gray-400 mt-0.5 tabular-nums">
+              {rm?.activePaidAgencies ?? 0} active • {rm?.trialAgencies ?? 0} trial •{" "}
+              {rm?.pastDueAgencies ?? 0} grație
+            </div>
+          </div>
+
+          <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-xs flex flex-col justify-between">
+            <div className="flex items-center justify-between text-[11px] font-semibold text-gray-500">
+              <span>Automatizare Ciclu Viață</span>
+              <button
+                type="button"
+                disabled={isSweeping}
+                onClick={handleRunLifecycleSweep}
+                className="h-6 px-2 bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+              >
+                {isSweeping ? <Loader2 size={10} className="animate-spin" /> : <Play size={10} className="text-[#BE9662]" />}
+                <span>Rulează Acum</span>
+              </button>
+            </div>
+            <div className="mt-2 text-[11px] text-gray-600">
+              {data?.lastLifecycleSweep ? (
+                <>
+                  Ultima rulare:{" "}
+                  <strong className="text-[#051D35] tabular-nums">
+                    {new Date(data.lastLifecycleSweep.executedAt).toLocaleString("ro-RO")}
+                  </strong>
+                </>
+              ) : (
+                "Scheduler automat configurat (/internal/workers/subscription-lifecycle)."
+              )}
+            </div>
           </div>
         </div>
 
-        {/* Provider Status Cards */}
+        {/* Provider Readiness Strip */}
         {data && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {/* Active Provider Card */}
-            <div className="bg-white rounded-xl border border-gray-200 hover:border-[#BE9662]/50 hover:shadow-md transition-all flex flex-col overflow-hidden shadow-xs">
-              <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between">
-                <span className="text-[11px] font-semibold text-gray-500">
-                  Furnizor Activ În Sistem
-                </span>
+          <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden">
+            <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-2">
+              <h2 className="font-title text-xs font-semibold text-[#051D35]">
+                Stare Conectori Externi (Mod Sigur Mock / Producție via Env)
+              </h2>
+              <button
+                type="button"
+                onClick={() => {
+                  fetchBillingStatus();
+                  setRefreshCounter((c) => c + 1);
+                }}
+                className="h-7 px-2.5 bg-white hover:bg-gray-50 text-gray-700 border border-gray-200 rounded-md text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <RefreshCw size={12} className="text-[#BE9662]" />
+                <span>Actualizează</span>
+              </button>
+            </div>
+            <div className="p-4 grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+              <div className="p-3 rounded-lg bg-gray-50/70 border border-gray-200 flex items-center justify-between gap-2">
+                <div>
+                  <div className="font-semibold text-[#051D35]">Plăți Recurente</div>
+                  <div className="text-[11px] text-gray-500">
+                    {data.providerStatus.stripeConfigured ? "Stripe Live" : "Mock Checkout (Dev)"}
+                  </div>
+                </div>
                 <span
-                  className={`px-2 py-0.5 rounded text-[10px] font-medium ${
-                    data.providerStatus.isDevelopmentMode
-                      ? "bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30"
-                      : "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                  className={`px-2 py-0.5 rounded text-[10px] font-medium border ${
+                    data.providerStatus.stripeConfigured
+                      ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                      : "bg-[#BE9662]/15 text-[#051D35] border-[#BE9662]/30"
                   }`}
                 >
-                  {data.providerStatus.isDevelopmentMode ? "Mock / Dev" : "Producție"}
+                  {data.providerStatus.stripeConfigured ? "Producție" : "Mock"}
                 </span>
               </div>
-              <div className="p-4 flex-1 bg-white">
-                <h3 className="font-title text-base font-semibold text-[#051D35] capitalize">
-                  {data.providerStatus.activeProvider === "mock"
-                    ? "Simulator Plăți (Mock Billing Adapter)"
-                    : "Stripe Billing (Producție)"}
-                </h3>
-                <p className="text-xs text-gray-500 font-normal mt-1">
-                  {data.providerStatus.isDevelopmentMode
-                    ? "Mediu de simulare sigur (nu se efectuează tranzacții bancare reale)"
-                    : "Tranzacționare activă securizată"}
-                </p>
-              </div>
-            </div>
 
-            {/* Provider Readiness Card */}
-            <div className="bg-white rounded-xl border border-gray-200 hover:border-[#BE9662]/50 hover:shadow-md transition-all flex flex-col overflow-hidden shadow-xs">
-              <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100">
-                <span className="text-[11px] font-semibold text-gray-500">
-                  Stare Conectori & Secrete
+              <div className="p-3 rounded-lg bg-gray-50/70 border border-gray-200 flex items-center justify-between gap-2">
+                <div>
+                  <div className="font-semibold text-[#051D35]">Facturare Fiscală</div>
+                  <div className="text-[11px] text-gray-500">
+                    {data.invoiceProviderStatus?.smartBillConfigured
+                      ? `SmartBill (${data.invoiceProviderStatus.invoiceSeries})`
+                      : `PDF Intern (${data.invoiceProviderStatus?.invoiceSeries || "BRK"})`}
+                  </div>
+                </div>
+                <span
+                  className={`px-2 py-0.5 rounded text-[10px] font-medium border ${
+                    data.invoiceProviderStatus?.smartBillConfigured
+                      ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                      : "bg-[#BE9662]/15 text-[#051D35] border-[#BE9662]/30"
+                  }`}
+                >
+                  {data.invoiceProviderStatus?.smartBillConfigured ? "SmartBill" : "PDF Intern"}
                 </span>
               </div>
-              <div className="p-4 flex-1 bg-white space-y-2.5 text-xs">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-medium text-gray-600">Adaptor Stripe Billing:</span>
-                  <span
-                    className={`font-normal flex items-center gap-1 ${
-                      data.providerStatus.stripeConfigured ? "text-emerald-700" : "text-gray-400"
-                    }`}
-                  >
-                    {data.providerStatus.stripeConfigured ? (
-                      <>
-                        <CheckCircle2 size={13} /> Configurat (STRIPE_SECRET_KEY activ)
-                      </>
-                    ) : (
-                      "Neconfigurat (implicit Mock)"
-                    )}
-                  </span>
+
+              <div className="p-3 rounded-lg bg-gray-50/70 border border-gray-200 flex items-center justify-between gap-2">
+                <div>
+                  <div className="font-semibold text-[#051D35]">Email-uri Tranzacționale</div>
+                  <div className="text-[11px] text-gray-500">
+                    {data.emailProviderStatus?.resendConfigured
+                      ? "Resend API Live"
+                      : "Simulare & Jurnal Local"}
+                  </div>
                 </div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-medium text-gray-600">Endpoint Webhook:</span>
-                  <span className="table-id-badge">
-                    POST /api/billing/webhook
-                  </span>
-                </div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-medium text-gray-600">Idempotență & Replay Protection:</span>
-                  <span className="text-emerald-700 font-normal flex items-center gap-1">
-                    <CheckCircle2 size={13} /> Activă (filtrare evenimente duplicate)
-                  </span>
-                </div>
+                <span
+                  className={`px-2 py-0.5 rounded text-[10px] font-medium border ${
+                    data.emailProviderStatus?.resendConfigured
+                      ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                      : "bg-[#BE9662]/15 text-[#051D35] border-[#BE9662]/30"
+                  }`}
+                >
+                  {data.emailProviderStatus?.resendConfigured ? "Resend" : "Mock"}
+                </span>
               </div>
             </div>
           </div>
         )}
 
-        {/* Webhook Events History */}
-        <div className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-xs">
-          <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between">
-            <h3 className="font-title text-xs font-semibold text-[#051D35]">Jurnal Evenimente Facturare & Webhook-uri</h3>
-            <span className="text-[11px] text-gray-500 font-sans font-medium tabular-nums">
-              Total recepționate: <span className="text-[#051D35] font-semibold">{data?.eventLogs?.length ?? 0}</span>
-            </span>
-          </div>
-
-          {isLoading ? (
-            <div className="p-10 text-center text-xs text-gray-400">Se încarcă istoricul...</div>
-          ) : error ? (
-            <div className="p-4 bg-rose-50 border-t border-rose-200 text-rose-700 text-xs">{error}</div>
-          ) : !data || data.eventLogs.length === 0 ? (
-            <div className="p-10 text-center text-xs text-gray-400">
-              Nu s-au înregistrat încă evenimente de facturare sau webhook-uri primite.
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-xs">
-                <thead>
-                  <tr className="bg-gray-50/80 border-b border-gray-200 text-[11px] font-semibold text-gray-500">
-                    <th className="py-3 px-4">ID Eveniment</th>
-                    <th className="py-3 px-4">Tip Eveniment</th>
-                    <th className="py-3 px-4">Furnizor</th>
-                    <th className="py-3 px-4">Agenție / Tenant</th>
-                    <th className="py-3 px-4">Stare Procesare</th>
-                    <th className="py-3 px-4">Data & Ora</th>
-                  </tr>
-                </thead>
-                <VirtualizedTbody
-                  items={data.eventLogs}
-                  colSpan={6}
-                  estimateRowHeight={44}
-                  getItemKey={(evt, idx) => `${evt.id}_${idx}`}
-                  className="divide-y divide-gray-100 font-sans font-normal"
-                  renderRow={(evt, _idx, rowRef) => (
-                    <tr ref={rowRef} className="hover:bg-gray-50/70 transition-colors group">
-                      <td className="py-3 px-4">
-                        <span className="table-id-badge">{evt.id}</span>
-                      </td>
-                      <td className="py-3 px-4 font-semibold text-[#051D35]">{evt.eventType}</td>
-                      <td className="py-3 px-4 uppercase font-normal text-[10px] text-gray-500">
-                        {evt.provider}
-                      </td>
-                      <td className="py-3 px-4 font-sans text-[11px] text-gray-700">
-                        {evt.tenantId || "—"}
-                      </td>
-                      <td className="py-3 px-4">
-                        <span
-                          className={`px-2 py-0.5 leading-none rounded text-[10px] font-medium ${
-                            evt.status === "processed"
-                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                              : evt.status === "duplicate"
-                              ? "bg-amber-50 text-amber-700 border border-amber-200"
-                              : "bg-rose-50 text-rose-700 border border-rose-200"
-                          }`}
-                        >
-                          {evt.status === "processed" && "Procesat cu succes"}
-                          {evt.status === "duplicate" && "Duplicat (Ignorat)"}
-                          {evt.status === "failed" && "Eșuat"}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4 text-gray-400 text-[11px] tabular-nums">
-                        {new Date(evt.receivedAt).toLocaleString("ro-RO")}
-                      </td>
-                    </tr>
-                  )}
-                />
-              </table>
-            </div>
-          )}
+        {/* Navigation Tabs */}
+        <div className="flex items-center gap-1 border-b border-gray-200">
+          {[
+            { id: "invoices" as const, label: "Facturi & Proforme", icon: <Receipt size={13} /> },
+            { id: "emails" as const, label: "Email-uri Tranzacționale", icon: <Mail size={13} /> },
+            {
+              id: "webhooks" as const,
+              label: `Jurnal Webhook-uri (${data?.eventLogs?.length ?? 0})`,
+              icon: <Webhook size={13} />,
+            },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`px-3.5 py-2 text-xs font-semibold inline-flex items-center gap-1.5 border-b-2 transition-colors cursor-pointer ${
+                activeTab === tab.id
+                  ? "border-[#051D35] text-[#051D35]"
+                  : "border-transparent text-gray-500 hover:text-gray-700"
+              }`}
+            >
+              {tab.icon}
+              <span>{tab.label}</span>
+            </button>
+          ))}
         </div>
+
+        {/* Active Tab Content */}
+        {activeTab === "invoices" && (
+          <OrgPlatformBillingInvoices
+            onInvoiceMutated={() => {
+              fetchBillingStatus();
+              setRefreshCounter((c) => c + 1);
+            }}
+          />
+        )}
+
+        {activeTab === "emails" && <OrgPlatformBillingEmails refreshTrigger={refreshCounter} />}
+
+        {activeTab === "webhooks" && (
+          <div className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-xs">
+            <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between">
+              <h3 className="font-title text-xs font-semibold text-[#051D35]">
+                Jurnal Evenimente Facturare & Webhook-uri
+              </h3>
+              <span className="text-[11px] text-gray-500 tabular-nums">
+                Total: <strong className="text-[#051D35]">{data?.eventLogs?.length ?? 0}</strong>
+              </span>
+            </div>
+
+            {isLoading ? (
+              <div className="p-10 text-center text-xs text-gray-400">Se încarcă istoricul...</div>
+            ) : !data || data.eventLogs.length === 0 ? (
+              <div className="p-10 text-center text-xs text-gray-400">
+                Nu s-au înregistrat încă evenimente de facturare sau webhook-uri primite.
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr className="bg-gray-50/80 border-b border-gray-200 text-[11px] font-semibold text-gray-500">
+                      <th className="py-3 px-4">ID Eveniment</th>
+                      <th className="py-3 px-4">Tip Eveniment</th>
+                      <th className="py-3 px-4">Furnizor</th>
+                      <th className="py-3 px-4">Agenție / Tenant</th>
+                      <th className="py-3 px-4">Stare Procesare</th>
+                      <th className="py-3 px-4">Data & Ora</th>
+                    </tr>
+                  </thead>
+                  <VirtualizedTbody
+                    items={data.eventLogs}
+                    colSpan={6}
+                    estimateRowHeight={44}
+                    getItemKey={(evt, idx) => `${evt.id}_${idx}`}
+                    className="divide-y divide-gray-100 font-sans font-normal"
+                    renderRow={(evt, _idx, rowRef) => (
+                      <tr ref={rowRef} className="hover:bg-gray-50/70 transition-colors">
+                        <td className="py-3 px-4">
+                          <span className="table-id-badge">{evt.id}</span>
+                        </td>
+                        <td className="py-3 px-4 font-semibold text-[#051D35]">{evt.eventType}</td>
+                        <td className="py-3 px-4 uppercase text-[10px] text-gray-500">{evt.provider}</td>
+                        <td className="py-3 px-4 text-[11px] text-gray-700">{evt.tenantId || "—"}</td>
+                        <td className="py-3 px-4">
+                          <span
+                            className={`px-2 py-0.5 leading-none rounded text-[10px] font-medium border ${
+                              evt.status === "processed"
+                                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                : evt.status === "duplicate"
+                                  ? "bg-amber-50 text-amber-700 border-amber-200"
+                                  : "bg-rose-50 text-rose-700 border-rose-200"
+                            }`}
+                          >
+                            {evt.status === "processed" && "Procesat"}
+                            {evt.status === "duplicate" && "Duplicat"}
+                            {evt.status === "failed" && "Eșuat"}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4 text-gray-400 text-[11px] tabular-nums">
+                          {new Date(evt.receivedAt).toLocaleString("ro-RO")}
+                        </td>
+                      </tr>
+                    )}
+                  />
+                </table>
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </CmpPlatformLayout>
   );

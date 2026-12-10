@@ -5,6 +5,7 @@ import path from "path";
 import os from "os";
 import axios from "axios";
 import { requireTenantContext } from "../middleware/mw_tenant-context";
+import { requireModule } from "../middleware/mw_entitlement";
 import { createRateLimiter } from "../middleware/mw_rate-limiter";
 import { PersistentStoreService } from "../../src/core/database/svc_persistent-store";
 import { CrmTenantStoreService } from "../../src/core/crm/svc_crm-tenant-store";
@@ -730,7 +731,7 @@ function computeContractStatusFromSigners(signers: Array<{ status?: string }>): 
 // 1. Authenticated Agency CRM Contracts Router (/api/contracts)
 // ============================================================================
 export const contractsAuthRouter = Router();
-contractsAuthRouter.use(...requireTenantContext);
+contractsAuthRouter.use(...requireTenantContext, requireModule("mod_documents"));
 
 /**
  * POST /api/contracts/parse-docx
@@ -916,6 +917,22 @@ contractsAuthRouter.post("/render-pdf", async (req: Request, res: Response) => {
  * POST /api/contracts/register-sessions
  * Generates high-entropy signing tokens and writes public_contract_signings/{token} docs for each signer.
  */
+function sanitizeOptionalVariables(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const entry of raw) {
+    if (out.length >= 100) break;
+    const clean = String(entry || "").trim();
+    if (!clean || !/^[a-zA-Z0-9_]{1,64}$/.test(clean)) continue;
+    const lower = clean.toLowerCase();
+    if (seen.has(lower)) continue;
+    seen.add(lower);
+    out.push(clean);
+  }
+  return out;
+}
+
 contractsAuthRouter.post("/register-sessions", async (req: Request, res: Response) => {
   try {
     const ctx = req.tenantContext!;
@@ -926,6 +943,7 @@ contractsAuthRouter.post("/register-sessions", async (req: Request, res: Respons
     const documentType = String(req.body?.documentType || "Contract").trim().slice(0, 150);
     const renderedBlocks = validateBlocksArray(req.body?.renderedBlocks);
     const signatureFields = validateSignatureFieldArray(req.body?.signatureFields);
+    const optionalVariables = sanitizeOptionalVariables(req.body?.optionalVariables);
     const pageCount = Math.max(1, Math.min(50, Math.round(Number(req.body?.pageCount) || 1)));
     let agentDisplayId = normalizeStaffIdPattern(req.body?.agentDisplayId);
     const agentName = String(req.body?.agentName || "").trim().slice(0, 200);
@@ -1093,6 +1111,7 @@ contractsAuthRouter.post("/register-sessions", async (req: Request, res: Respons
         status: signer.status,
         renderedBlocks,
         signatureFields,
+        ...(optionalVariables.length > 0 ? { optionalVariables } : {}),
         allSignersSummary,
         pageCount,
         createdAt: nowIso,
@@ -1383,9 +1402,26 @@ contractsAuthRouter.post("/sync-statuses", async (req: Request, res: Response) =
           .filter((s) => s.status === "signed" && s.signedAtUtc)
           .sort((a, b) => Date.parse(b.signedAtUtc || "") - Date.parse(a.signedAtUtc || ""))[0];
 
+        const signedOptionalClearKeys: string[] = [];
+        for (const s of nextSigners) {
+          if (s.status !== "signed") continue;
+          const slotOptional = getRequestedDataFieldsForSigner(
+            contract.renderedBlocks || [],
+            s.signerIndex,
+            {
+              isCurrentAgent: Boolean(s.isCurrentAgent),
+              optionalVariables: contract.optionalVariables,
+            }
+          )
+            .filter((f) => f.required === false)
+            .map((f) => f.tokenKey);
+          signedOptionalClearKeys.push(...slotOptional);
+        }
         const nextRenderedBlocks =
-          Object.keys(mergedSubmittedValues).length > 0
-            ? applyBracketPlaceholders(contract.renderedBlocks || [], mergedSubmittedValues)
+          Object.keys(mergedSubmittedValues).length > 0 || signedOptionalClearKeys.length > 0
+            ? applyBracketPlaceholders(contract.renderedBlocks || [], mergedSubmittedValues, {
+                clearKeys: signedOptionalClearKeys,
+              })
             : contract.renderedBlocks || [];
 
         // Compute final composite hash when all signers signed
@@ -1611,10 +1647,22 @@ contractsPublicRouter.get("/sign/:token", async (req: Request, res: Response) =>
     const requestedFields = getRequestedDataFieldsForSigner(
       session.renderedBlocks || [],
       session.signerIndex,
-      { isCurrentAgent: Boolean(session.isCurrentAgent) }
+      {
+        isCurrentAgent: Boolean(session.isCurrentAgent),
+        optionalVariables: session.optionalVariables,
+      }
     );
+    const optionalKeysForSigner = requestedFields
+      .filter((f) => f.required === false)
+      .map((f) => f.tokenKey);
     const mergedSubmitted = mergeSubmittedFieldValuesForSession(session);
-    const effectiveBlocks = applyBracketPlaceholders(session.renderedBlocks || [], mergedSubmitted);
+    const effectiveBlocks = applyBracketPlaceholders(
+      session.renderedBlocks || [],
+      mergedSubmitted,
+      session.status === "signed" && optionalKeysForSigner.length > 0
+        ? { clearKeys: optionalKeysForSigner }
+        : undefined
+    );
 
     const pdf = await PdfWorkerService.buildContractPdfIsolated(
       session.tenantId,
@@ -1742,7 +1790,19 @@ contractsPublicRouter.post("/sign/:token/preview", async (req: Request, res: Res
       ...s,
       fullName: deriveSignerNameFromFieldValues(mergedValues, s.signerIndex, s.fullName),
     }));
-    const effectiveBlocks = applyBracketPlaceholders(session.renderedBlocks || [], mergedValues);
+    const optionalKeysForSigner = getRequestedDataFieldsForSigner(
+      session.renderedBlocks || [],
+      session.signerIndex,
+      {
+        isCurrentAgent: Boolean(session.isCurrentAgent),
+        optionalVariables: session.optionalVariables,
+      }
+    )
+      .filter((f) => f.required === false)
+      .map((f) => f.tokenKey);
+    const effectiveBlocks = applyBracketPlaceholders(session.renderedBlocks || [], mergedValues, {
+      clearKeys: optionalKeysForSigner,
+    });
 
     const pdf = await PdfWorkerService.buildContractPdfIsolated(
       session.tenantId,
@@ -1842,7 +1902,21 @@ contractsPublicRouter.post("/sign/:token", async (req: Request, res: Response) =
 
     const submittedFieldValues = sanitizeFieldValuesMap(req.body?.fieldValues);
     const mergedFieldValues = mergeSubmittedFieldValuesForSession(session, submittedFieldValues);
-    const effectiveBlocks = applyBracketPlaceholders(session.renderedBlocks || [], mergedFieldValues);
+    const optionalKeysForSigner = getRequestedDataFieldsForSigner(
+      session.renderedBlocks || [],
+      session.signerIndex,
+      {
+        isCurrentAgent: Boolean(session.isCurrentAgent),
+        optionalVariables: session.optionalVariables,
+      }
+    )
+      .filter((f) => f.required === false)
+      .map((f) => f.tokenKey);
+    const effectiveBlocks = applyBracketPlaceholders(
+      session.renderedBlocks || [],
+      mergedFieldValues,
+      { clearKeys: optionalKeysForSigner }
+    );
 
     const now = new Date();
     const signedAtUtc = now.toISOString();
@@ -1998,7 +2072,11 @@ contractsPublicRouter.post("/sign/:token", async (req: Request, res: Response) =
             session.contractId,
             {
               signers: nextParentSigners,
-              renderedBlocks: applyBracketPlaceholders(parent.renderedBlocks || [], mergedFieldValues),
+              renderedBlocks: applyBracketPlaceholders(
+                parent.renderedBlocks || [],
+                mergedFieldValues,
+                { clearKeys: optionalKeysForSigner }
+              ),
               status: parentStatus,
               documentHash: pdf.sha256,
               shortHash: pdf.shortHash,
@@ -2073,7 +2151,20 @@ contractsPublicRouter.get("/sign/:token/pdf", async (req: Request, res: Response
     const mergedSigners = await buildMergedSignersForSession(session);
     const hasAnySignature = mergedSigners.some((s) => s.status === "signed");
     const mergedSubmitted = mergeSubmittedFieldValuesForSession(session);
-    const effectiveBlocks = applyBracketPlaceholders(session.renderedBlocks || [], mergedSubmitted);
+    const optionalKeysForDownload =
+      session.status === "signed"
+        ? getRequestedDataFieldsForSigner(session.renderedBlocks || [], session.signerIndex, {
+            isCurrentAgent: Boolean(session.isCurrentAgent),
+            optionalVariables: session.optionalVariables,
+          })
+            .filter((f) => f.required === false)
+            .map((f) => f.tokenKey)
+        : [];
+    const effectiveBlocks = applyBracketPlaceholders(
+      session.renderedBlocks || [],
+      mergedSubmitted,
+      optionalKeysForDownload.length > 0 ? { clearKeys: optionalKeysForDownload } : undefined
+    );
 
     const pdf = await PdfWorkerService.buildContractPdfIsolated(
       session.tenantId,

@@ -15,6 +15,8 @@ import { ulawToPcm, pcmToUlaw, resample8To16, resample24To8 } from "./g711";
 import { GoogleGenAI, LiveServerMessage, Modality } from "@google/genai";
 import axios from "axios";
 import { mwAuthentication, authenticateTokenString } from "../middleware/mw_authentication";
+import { requireTenantContext } from "../middleware/mw_tenant-context";
+import { requireModule } from "../middleware/mw_entitlement";
 import {
   mwTwilioSignature,
   verifyTwilioWsUpgrade,
@@ -127,7 +129,7 @@ const formatE164 = (numStr: string): string => {
 /**
  * Initiates an outbound trial/real Call
  */
-aiCallRouter.post("/dial", mwAuthentication, async (req, res) => {
+aiCallRouter.post("/dial", ...requireTenantContext, requireModule("mod_ai_voice"), async (req, res) => {
   const { phoneNumber, prompt } = req.body;
 
   if (!phoneNumber) {
@@ -145,10 +147,8 @@ aiCallRouter.post("/dial", mwAuthentication, async (req, res) => {
     const mockCallSid = `CA_mock_${crypto.randomBytes(12).toString("hex")}`;
     log(`⚠️ Twilio credentials missing in environmental variables. Starting SIMULATION session ${mockCallSid} for demo.`);
     
-    // Create actual active session bound to caller UID and tenant
-    const reqTenantId =
-      req.tenantContext?.tenantId ||
-      (typeof req.headers["x-tenant-id"] === "string" ? req.headers["x-tenant-id"] : undefined);
+    // Create actual active session bound to caller UID and server-verified tenant
+    const reqTenantId = req.tenantContext!.tenantId;
     const session = createSession(mockCallSid, phoneNumber, prompt, req.authUser?.uid, reqTenantId);
     updateSessionStatus(session, "calling");
 
@@ -226,10 +226,8 @@ aiCallRouter.post("/dial", mwAuthentication, async (req, res) => {
     const callSid = response.data.sid;
     log(`Outbound call successfully initiated. CallSid: ${callSid}`);
 
-    // Create persistent call session bound to caller UID and tenant
-    const reqTenantId =
-      req.tenantContext?.tenantId ||
-      (typeof req.headers["x-tenant-id"] === "string" ? req.headers["x-tenant-id"] : undefined);
+    // Create persistent call session bound to caller UID and verified tenant
+    const reqTenantId = req.tenantContext!.tenantId;
     createSession(callSid, formattedTo, prompt, req.authUser?.uid, reqTenantId);
 
     return res.json({
@@ -260,10 +258,8 @@ aiCallRouter.post("/dial", mwAuthentication, async (req, res) => {
 /**
  * Returns currently active call session or status
  */
-aiCallRouter.get("/session/:callSid", mwAuthentication, async (req, res) => {
-  const reqTenantId =
-    req.tenantContext?.tenantId ||
-    (typeof req.headers["x-tenant-id"] === "string" ? req.headers["x-tenant-id"] : undefined);
+aiCallRouter.get("/session/:callSid", ...requireTenantContext, requireModule("mod_ai_voice"), async (req, res) => {
+  const reqTenantId = req.tenantContext!.tenantId;
   const session =
     activeSessions.get(req.params.callSid) ||
     (await loadPersistedCallSession(req.params.callSid, reqTenantId));

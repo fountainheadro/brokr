@@ -14,12 +14,18 @@ import { SubscriptionService } from "../../src/core/subscription/svc_subscriptio
 import { ModuleCatalogService } from "../../src/core/subscription/svc_module";
 import { QuotaService } from "../../src/core/subscription/svc_quota";
 import { BillingManager } from "../../src/core/subscription/svc_billing-manager";
+import { SubscriptionLifecycleService } from "../../src/core/subscription/svc_subscription-lifecycle";
 import { ModuleId } from "../../src/core/subscription/typ_subscription";
 import { logger } from "../../src/core/logger/logger";
 import { validateProductionEnvironment } from "../../src/core/env/svc_production-config";
 import { AutomationConfigRepository } from "../../src/core/automation/repo_automation-config";
 import { PersistentStoreService } from "../../src/core/database/svc_persistent-store";
 import { SharedLeadStoreService } from "../../src/core/crm/svc_shared-leads-store";
+import { AgencySignupService } from "../../src/core/onboarding/svc_agency-signup";
+import type { AgencySignupStatus } from "../../src/core/onboarding/typ_agency-signup";
+import { getPlatformRootDomain } from "../../src/core/tenancy/svc_tenant-resolution";
+import { DomainVerificationService } from "../../src/core/tenancy/svc_domain-verification";
+import { AppError } from "../../src/core/errors/app_error";
 import {
   invalidateEntityPublicShareCaches,
   schedulePublicSharePrewarmFromRecord,
@@ -47,6 +53,7 @@ import {
   type WorkloadPool,
 } from "../workers/svc_heavy-workload-orchestrator";
 import { ProductionObservabilityService } from "../monitoring/svc_production-observability";
+import { platformBillingRouter } from "./rtr_platform-billing";
 
 export const platformRouter = Router();
 
@@ -72,6 +79,8 @@ platformRouter.use(async (_req, _res, next) => {
   }
   next();
 });
+
+platformRouter.use("/", platformBillingRouter);
 
 /**
  * GET /api/platform/me
@@ -352,13 +361,19 @@ platformRouter.get("/users", (req: Request, res: Response) => {
 
 /**
  * GET /api/platform/domains
- * Lists all registered platform domains and verification states.
+ * Lists all registered platform domains and live DNS verification states.
  */
-platformRouter.get("/domains", (req: Request, res: Response) => {
+platformRouter.get("/domains", async (req: Request, res: Response) => {
+  await TenantResolutionService.hydrateFromFirestore();
   const agencies = TenantResolutionService.getAllTenants();
   const settings = PlatformSettingsService.getSettings();
+  const rawHost =
+    (req.headers["x-forwarded-host"] as string) ||
+    (req.headers.host as string) ||
+    req.hostname ||
+    "";
 
-  const domainList = [
+  const domainList: Array<Record<string, any>> = [
     {
       domain: settings.configuredRootDomain ? settings.configuredRootDomain : "Domeniu rădăcină neconfigurat",
       type: "platform_root",
@@ -378,19 +393,35 @@ platformRouter.get("/domains", (req: Request, res: Response) => {
   ];
 
   for (const a of agencies) {
+    const summary = DomainVerificationService.getAgencyDomainSummary(a.id, rawHost);
     domainList.push({
-      domain: settings.configuredRootDomain ? `${a.subdomain}.${settings.configuredRootDomain}` : `${a.subdomain}.[subdomain]`,
+      tenantId: a.id,
+      subdomain: a.subdomain,
+      customDomain: summary.customDomain,
+      domain: `${a.subdomain}.${summary.rootDomain}`,
       type: "agency_subdomain",
       status: a.status === "active" ? "active" : a.status === "suspended" ? "suspended" : "trial",
       target: a.name,
       isCustom: false,
     });
 
-    if (a.customDomain) {
+    if (summary.customDomain) {
       domainList.push({
-        domain: a.customDomain,
+        tenantId: a.id,
+        subdomain: a.subdomain,
+        customDomain: summary.customDomain,
+        domain: summary.customDomain,
         type: "agency_custom",
-        status: a.status === "active" ? "verified" : "suspended",
+        status:
+          a.status === "suspended"
+            ? "suspended"
+            : summary.customDomainStatus || "unverified",
+        customDomainStatus: summary.customDomainStatus || "unverified",
+        verificationToken: summary.verificationToken,
+        lastCheckedAt: summary.customDomainLastCheckedAt,
+        verifiedAt: summary.customDomainVerifiedAt,
+        lastError: summary.customDomainLastError,
+        dnsInstructions: summary.dnsInstructions,
         target: a.name,
         isCustom: true,
       });
@@ -398,6 +429,77 @@ platformRouter.get("/domains", (req: Request, res: Response) => {
   }
 
   res.json(createSuccessResponse(domainList, { total: domainList.length }));
+});
+
+/**
+ * PUT /api/platform/domains/:tenantId
+ * Allows Platform Super Admin to update an agency's subdomain or custom domain with collision validation.
+ */
+platformRouter.put("/domains/:tenantId", async (req: Request, res: Response) => {
+  try {
+    const tenantId = req.params.tenantId;
+    const actorEmail = req.platformAdmin?.email || "platform_admin";
+    const rawHost =
+      (req.headers["x-forwarded-host"] as string) ||
+      (req.headers.host as string) ||
+      req.hostname ||
+      "";
+
+    const summary = await DomainVerificationService.updatePlatformTenantDomainAsync(
+      tenantId,
+      {
+        ...(req.body?.subdomain !== undefined ? { subdomain: String(req.body.subdomain) } : {}),
+        ...(req.body?.customDomain !== undefined
+          ? { customDomain: req.body.customDomain === null ? null : String(req.body.customDomain) }
+          : {}),
+      },
+      actorEmail,
+      rawHost
+    );
+
+    res.json(createSuccessResponse(summary));
+  } catch (err: any) {
+    if (err instanceof AppError) {
+      res.status(err.statusCode).json(createErrorResponse(err.code, err.message));
+      return;
+    }
+    res
+      .status(500)
+      .json(createErrorResponse("INTERNAL_ERROR", err?.message || "Eroare la actualizarea domeniului agenției."));
+  }
+});
+
+/**
+ * POST /api/platform/domains/:tenantId/verify
+ * Triggers live DNS CNAME/TXT verification for a custom agency domain, or optional manual force-verify by Super Admin.
+ */
+platformRouter.post("/domains/:tenantId/verify", async (req: Request, res: Response) => {
+  try {
+    const tenantId = req.params.tenantId;
+    const actorEmail = req.platformAdmin?.email || "platform_admin";
+    const forceVerify = req.body?.forceVerify === true;
+    const rawHost =
+      (req.headers["x-forwarded-host"] as string) ||
+      (req.headers.host as string) ||
+      req.hostname ||
+      "";
+
+    const result = await DomainVerificationService.verifyAgencyCustomDomainAsync(tenantId, {
+      forceVerify,
+      actorEmail,
+      requestHost: rawHost,
+    });
+
+    res.json(createSuccessResponse(result));
+  } catch (err: any) {
+    if (err instanceof AppError) {
+      res.status(err.statusCode).json(createErrorResponse(err.code, err.message));
+      return;
+    }
+    res
+      .status(500)
+      .json(createErrorResponse("INTERNAL_ERROR", err?.message || "Eroare la verificarea DNS a domeniului."));
+  }
 });
 
 /**
@@ -688,22 +790,34 @@ platformRouter.patch("/plans/:id/status", async (req: Request, res: Response) =>
  * GET /api/platform/subscriptions
  * Lists subscriptions across all agencies with filtering.
  */
-platformRouter.get("/subscriptions", (req: Request, res: Response) => {
+platformRouter.get("/subscriptions", async (req: Request, res: Response) => {
   const status = req.query.status as string | undefined;
   const planId = req.query.planId as string | undefined;
+  await ModuleCatalogService.hydrateFromFirestore();
 
   const subs = SubscriptionService.listSubscriptions({ status, planId });
   const enriched = subs.map((s) => {
     const agency = TenantResolutionService.getTenantById(s.tenantId);
     const plan = PlanService.getPlanById(s.planId);
     const usage = QuotaService.getUsage(s.tenantId);
+    const { modules: effectiveModules } = QuotaService.getEffectiveQuotas(s.tenantId);
+    const entitlements = QuotaService.getTenantEntitlements(s.tenantId);
     return {
       ...s,
+      seatCount: entitlements.seatCount,
+      pricingModel: entitlements.pricingModel,
       agencyName: agency?.name || s.tenantId,
       subdomain: agency?.subdomain || "",
       planDisplayName: plan?.displayName || s.planId,
-      currency: plan?.currency || "RON",
+      currency: plan?.currency || "EUR",
       priceMonthly: plan?.priceMonthly || 0,
+      estimatedPeriodNet: entitlements.estimatedPeriodNet,
+      estimatedPeriodGross: entitlements.estimatedPeriodGross,
+      daysRemainingInGrace: entitlements.daysRemainingInGrace,
+      effectiveModules,
+      moduleOverrideMode: s.moduleOverrideMode || "additive",
+      customModules: s.customModules || [],
+      disabledModules: s.disabledModules || [],
       usage,
     };
   });
@@ -731,7 +845,7 @@ platformRouter.get("/subscriptions/:tenantId", (req: Request, res: Response) => 
  */
 platformRouter.patch("/subscriptions/:tenantId/plan", async (req: Request, res: Response) => {
   try {
-    const { planId, billingInterval = "month" } = req.body;
+    const { planId, billingInterval = "month", seatCount } = req.body;
     if (!planId) {
       res.status(400).json(createErrorResponse("VALIDATION_ERROR", "planId este obligatoriu."));
       return;
@@ -741,12 +855,53 @@ platformRouter.patch("/subscriptions/:tenantId/plan", async (req: Request, res: 
       req.params.tenantId,
       planId,
       billingInterval,
-      req.authUser!.email
+      req.authUser!.email,
+      seatCount !== undefined ? Number(seatCount) : undefined
     );
 
     res.json(createSuccessResponse(updated));
   } catch (err: any) {
     res.status(400).json(createErrorResponse("VALIDATION_ERROR", err?.message || String(err)));
+  }
+});
+
+/**
+ * PATCH /api/platform/subscriptions/:tenantId/seats
+ * Super Admin updates licensed agent seat count for an agency with active-member floor validation.
+ */
+platformRouter.patch("/subscriptions/:tenantId/seats", async (req: Request, res: Response) => {
+  try {
+    const seatCount = Number(req.body?.seatCount);
+    const updated = await SubscriptionLifecycleService.updateSeatCountAsync(
+      req.params.tenantId,
+      seatCount,
+      req.authUser!.email
+    );
+    const entitlements = QuotaService.getTenantEntitlements(req.params.tenantId);
+    res.json(createSuccessResponse({ subscription: updated, entitlements }));
+  } catch (err: any) {
+    if (err instanceof AppError) {
+      res.status(err.statusCode).json(createErrorResponse(err.code, err.message));
+      return;
+    }
+    res.status(400).json(createErrorResponse("VALIDATION_ERROR", err?.message || String(err)));
+  }
+});
+
+/**
+ * POST /api/platform/subscriptions/lifecycle-sweep
+ * Evaluates all subscriptions for expired trials (trialing -> past_due) and expired grace periods (past_due -> suspended).
+ */
+platformRouter.post("/subscriptions/lifecycle-sweep", async (req: Request, res: Response) => {
+  try {
+    const result = await SubscriptionLifecycleService.runLifecycleSweepAsync(
+      req.platformAdmin?.email || req.authUser?.email || "platform_admin"
+    );
+    res.json(createSuccessResponse(result));
+  } catch (err: any) {
+    res
+      .status(500)
+      .json(createErrorResponse("INTERNAL_ERROR", err?.message || "Eroare la rularea verificării de ciclu de viață."));
   }
 });
 
@@ -818,6 +973,29 @@ platformRouter.delete("/subscriptions/:tenantId/addons/:addonId", async (req: Re
 });
 
 /**
+ * PATCH /api/platform/subscriptions/:tenantId/modules
+ * Super Admin configures custom per-agency modules (additive or exact custom bundle).
+ */
+platformRouter.patch("/subscriptions/:tenantId/modules", async (req: Request, res: Response) => {
+  try {
+    const { moduleOverrideMode = "additive", customModules = [], disabledModules = [] } = req.body || {};
+    const updated = await SubscriptionService.updateCustomModulesAsync(
+      req.params.tenantId,
+      {
+        moduleOverrideMode,
+        customModules,
+        disabledModules,
+      },
+      req.authUser!.email
+    );
+    const { modules: effectiveModules } = QuotaService.getEffectiveQuotas(req.params.tenantId);
+    res.json(createSuccessResponse({ ...updated, effectiveModules }));
+  } catch (err: any) {
+    res.status(400).json(createErrorResponse("VALIDATION_ERROR", err?.message || String(err)));
+  }
+});
+
+/**
  * GET /api/platform/modules
  * Lists central module catalogue and available add-ons hydrated from Cloud Firestore.
  */
@@ -847,11 +1025,27 @@ platformRouter.get("/modules", async (_req: Request, res: Response) => {
  */
 platformRouter.patch("/modules/:id", async (req: Request, res: Response) => {
   try {
-    const { isActive, canBePurchasedAsAddon } = req.body;
+    const { isActive, canBePurchasedAsAddon, addonPriceMonthly } = req.body || {};
+    const existing = ModuleCatalogService.getModuleById(req.params.id as ModuleId);
+    if (!existing) {
+      res.status(404).json(createErrorResponse("NOT_FOUND", `Modulul ${req.params.id} nu a fost găsit.`));
+      return;
+    }
+
+    const parsedPrice =
+      addonPriceMonthly !== undefined && addonPriceMonthly !== ""
+        ? Number(addonPriceMonthly)
+        : undefined;
+    if (parsedPrice !== undefined && (!Number.isFinite(parsedPrice) || parsedPrice < 0)) {
+      res.status(400).json(createErrorResponse("VALIDATION_ERROR", "Prețul lunar trebuie să fie un număr pozitiv."));
+      return;
+    }
+
     const updated = await ModuleCatalogService.updateModuleStatusAsync(
       req.params.id as ModuleId,
-      Boolean(isActive),
-      canBePurchasedAsAddon !== undefined ? Boolean(canBePurchasedAsAddon) : undefined
+      isActive !== undefined ? Boolean(isActive) : existing.isActive,
+      canBePurchasedAsAddon !== undefined ? Boolean(canBePurchasedAsAddon) : undefined,
+      parsedPrice
     );
 
     await PlatformAuditLogRepository.record({
@@ -862,7 +1056,11 @@ platformRouter.patch("/modules/:id", async (req: Request, res: Response) => {
       targetType: "module",
       targetId: updated.id,
       targetName: updated.name,
-      details: { isActive, canBePurchasedAsAddon },
+      details: {
+        isActive: updated.isActive,
+        canBePurchasedAsAddon: updated.canBePurchasedAsAddon,
+        addonPriceMonthly: updated.addonPriceMonthly,
+      },
       result: "success",
     });
 
@@ -971,15 +1169,7 @@ platformRouter.post("/usage/:tenantId/reset-circuit", (req: Request, res: Respon
   );
 });
 
-/**
- * GET /api/platform/billing/status
- * Displays payment provider configuration health and recent webhook event logs.
- */
-platformRouter.get("/billing/status", (req: Request, res: Response) => {
-  const providerStatus = BillingManager.getProviderStatus();
-  const eventLogs = BillingManager.getEventLogs();
-  res.json(createSuccessResponse({ providerStatus, eventLogs }));
-});
+/* Billing status, invoices, PDFs & transactional emails are mounted via platformBillingRouter */
 
 /**
  * GET /api/platform/observability/metrics
@@ -1327,6 +1517,96 @@ platformRouter.get("/scale/readiness", async (req: Request, res: Response) => {
       .json(createErrorResponse(err?.code || "INTERNAL_ERROR", err?.message || String(err)));
   }
 });
+
+/* ========================================================================== */
+/* PHASE 2: AGENCY SIGNUP APPROVAL QUEUE & ATOMIC PROVISIONING ENDPOINTS      */
+/* ========================================================================== */
+
+/**
+ * GET /api/platform/approvals
+ * Lists agency onboarding/signup requests with status filter and counts.
+ */
+platformRouter.get("/approvals", async (req: Request, res: Response) => {
+  try {
+    const rawStatus = String(req.query.status || "all").trim().toLowerCase();
+    const validStatuses: Array<AgencySignupStatus | "all"> = ["all", "pending", "approved", "rejected"];
+    const statusFilter = validStatuses.includes(rawStatus as AgencySignupStatus | "all")
+      ? (rawStatus as AgencySignupStatus | "all")
+      : "all";
+
+    const all = await AgencySignupService.listAllSignupsAsync("all");
+    const filtered = statusFilter === "all" ? all : all.filter((s) => s.status === statusFilter);
+    const counts = {
+      all: all.length,
+      pending: all.filter((s) => s.status === "pending").length,
+      approved: all.filter((s) => s.status === "approved").length,
+      rejected: all.filter((s) => s.status === "rejected").length,
+    };
+
+    res.json(
+      createSuccessResponse({
+        items: filtered,
+        counts,
+        rootDomain: getPlatformRootDomain() || "highline.ro",
+      })
+    );
+  } catch (err: any) {
+    const status = Number(err?.statusCode) || 500;
+    res
+      .status(status)
+      .json(createErrorResponse(err?.code || "INTERNAL_ERROR", err?.message || "Eroare la încărcarea cererilor."));
+  }
+});
+
+/**
+ * POST /api/platform/approvals/:signupId/approve
+ * Approves a pending agency registration and atomically provisions tenant, subscription, and owner admin.
+ */
+platformRouter.post("/approvals/:signupId/approve", async (req: Request, res: Response) => {
+  try {
+    const signupId = String(req.params.signupId || "").trim();
+    const result = await AgencySignupService.approveSignupAsync(
+      signupId,
+      req.body || {},
+      {
+        uid: req.authUser!.uid,
+        email: req.authUser!.email,
+        role: req.platformAdmin?.role || "super_admin",
+      }
+    );
+
+    res.json(createSuccessResponse(result));
+  } catch (err: any) {
+    const status = Number(err?.statusCode) || 400;
+    res
+      .status(status)
+      .json(createErrorResponse(err?.code || "VALIDATION_ERROR", err?.message || "Aprobarea a eșuat."));
+  }
+});
+
+/**
+ * POST /api/platform/approvals/:signupId/reject
+ * Rejects a pending agency registration request with an explicit reason.
+ */
+platformRouter.post("/approvals/:signupId/reject", async (req: Request, res: Response) => {
+  try {
+    const signupId = String(req.params.signupId || "").trim();
+    const reason = String(req.body?.reason || "").trim();
+    const updated = await AgencySignupService.rejectSignupAsync(signupId, reason, {
+      uid: req.authUser!.uid,
+      email: req.authUser!.email,
+      role: req.platformAdmin?.role || "super_admin",
+    });
+
+    res.json(createSuccessResponse(updated));
+  } catch (err: any) {
+    const status = Number(err?.statusCode) || 400;
+    res
+      .status(status)
+      .json(createErrorResponse(err?.code || "VALIDATION_ERROR", err?.message || "Respingerea a eșuat."));
+  }
+});
+
 
 
 

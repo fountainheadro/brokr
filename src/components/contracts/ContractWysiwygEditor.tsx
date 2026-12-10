@@ -18,10 +18,12 @@ import {
   Trash2,
 } from "lucide-react";
 import {
+  BRACKET_TOKEN_REGEX,
   CONTRACT_GLOBAL_PLACEHOLDER_FIELDS,
   formatBracketPlaceholder,
   formatSignaturePlaceholder,
   getPlaceholderFieldsForPersonType,
+  parseSingleBracketToken,
   SIGNER_SLOT_COLORS,
   type ContractBlock,
   type ContractBlockRun,
@@ -39,6 +41,8 @@ export interface ContractWysiwygEditorProps {
   activeSignerSlot: SignerSlotIndex;
   signerPersonTypes: Record<SignerSlotIndex, ContractPersonType>;
   signer1IsCurrentAgent?: boolean;
+  optionalVariables?: string[];
+  onToggleVariableRequired?: (tokenKey: string, isRequired: boolean) => void;
   onToggleSigner1IsCurrentAgent?: (checked: boolean) => void;
   onSelectSignerSlot: (slot: SignerSlotIndex) => void;
   onAddSignerSlot: () => void;
@@ -65,11 +69,304 @@ function escapeHtml(str: string): string {
     .replace(/\n/g, "<br>");
 }
 
+const INLINE_BRACKET_TAG_REGEX = new RegExp(BRACKET_TOKEN_REGEX.source, "g");
+
+function formatTagWithRequiredAsterisk(rawText: string, isRequired: boolean): string {
+  const m = rawText.match(/^(\[[a-zA-Z_]+[1-5])\*?(\])$/);
+  if (!m) return rawText;
+  return isRequired ? `${m[1]}*${m[2]}` : `${m[1]}${m[2]}`;
+}
+
+function buildTagSpanHtml(rawToken: string): string {
+  const parsed = parseSingleBracketToken(rawToken);
+  if (!parsed) return escapeHtml(rawToken);
+  const color = SIGNER_SLOT_COLORS[parsed.signerIndex] || SIGNER_SLOT_COLORS[1];
+  const safeKey = parsed.tokenKey.replace(/[^a-zA-Z0-9_]/g, "");
+  return `<span data-contract-tag="${safeKey}" data-signer-slot="${parsed.signerIndex}" data-is-signature="${
+    parsed.isSignature ? "true" : "false"
+  }" data-tag-required="${parsed.isRequired ? "true" : "false"}" style="color:${color.hex};border-radius:3px;">${escapeHtml(rawToken)}</span>`;
+}
+
+function escapeHtmlWithInlineTags(str: string): string {
+  const clean = sanitizeCleanText(str);
+  if (!clean) return "";
+  INLINE_BRACKET_TAG_REGEX.lastIndex = 0;
+  let lastIndex = 0;
+  let out = "";
+  let match: RegExpExecArray | null;
+  while ((match = INLINE_BRACKET_TAG_REGEX.exec(clean)) !== null) {
+    if (match.index > lastIndex) {
+      out += escapeHtml(clean.slice(lastIndex, match.index));
+    }
+    out += buildTagSpanHtml(match[0]);
+    lastIndex = match.index + match[0].length;
+  }
+  if (lastIndex < clean.length) {
+    out += escapeHtml(clean.slice(lastIndex));
+  }
+  return out;
+}
+
+function createTagSpanElement(rawToken: string): HTMLSpanElement | null {
+  const parsed = parseSingleBracketToken(rawToken);
+  if (!parsed) return null;
+  const color = SIGNER_SLOT_COLORS[parsed.signerIndex] || SIGNER_SLOT_COLORS[1];
+  const span = document.createElement("span");
+  span.setAttribute("data-contract-tag", parsed.tokenKey);
+  span.setAttribute("data-signer-slot", String(parsed.signerIndex));
+  span.setAttribute("data-is-signature", parsed.isSignature ? "true" : "false");
+  span.setAttribute("data-tag-required", parsed.isRequired ? "true" : "false");
+  span.style.color = color.hex;
+  span.style.borderRadius = "3px";
+  span.textContent = rawToken;
+  return span;
+}
+
+function findEnclosingBlockElement(node: Node | null, root: HTMLElement): HTMLElement {
+  const blockTags = new Set(["p", "div", "h1", "h2", "h3", "h4", "li", "td", "th"]);
+  let curr: Node | null = node?.nodeType === Node.ELEMENT_NODE ? node : node?.parentNode || null;
+  while (curr && curr !== root) {
+    if (curr.nodeType === Node.ELEMENT_NODE && blockTags.has((curr as HTMLElement).tagName.toLowerCase())) {
+      return curr as HTMLElement;
+    }
+    curr = curr.parentNode;
+  }
+  return root;
+}
+
+function getCharOffsetInContainer(container: HTMLElement, targetNode: Node, targetOffset: number): number {
+  const range = document.createRange();
+  range.selectNodeContents(container);
+  try {
+    range.setEnd(targetNode, targetOffset);
+    return range.toString().length;
+  } catch {
+    return 0;
+  }
+}
+
+function resolveCharOffsetInContainer(
+  container: HTMLElement,
+  charOffset: number
+): { node: Node; offset: number } | null {
+  const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+  let remaining = Math.max(0, charOffset);
+  let lastText: Text | null = null;
+  let current = walker.nextNode() as Text | null;
+  while (current) {
+    lastText = current;
+    const len = current.data.length;
+    if (remaining <= len) {
+      return { node: current, offset: remaining };
+    }
+    remaining -= len;
+    current = walker.nextNode() as Text | null;
+  }
+  if (lastText) {
+    return { node: lastText, offset: lastText.data.length };
+  }
+  return { node: container, offset: container.childNodes.length };
+}
+
+function textContainsValidBracketTag(text: string): boolean {
+  if (!text.includes("[") || !text.includes("]")) return false;
+  INLINE_BRACKET_TAG_REGEX.lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = INLINE_BRACKET_TAG_REGEX.exec(text)) !== null) {
+    if (parseSingleBracketToken(match[0])) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function collectPlainTextNodesToWrap(root: HTMLElement): Text[] {
+  const result: Text[] = [];
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let tNode = walker.nextNode() as Text | null;
+  while (tNode) {
+    const insideTag = Boolean(tNode.parentElement?.closest("span[data-contract-tag]"));
+    if (!insideTag && textContainsValidBracketTag(tNode.data)) {
+      result.push(tNode);
+    }
+    tNode = walker.nextNode() as Text | null;
+  }
+  return result;
+}
+
+function collectFragmentedParentsWithValidTags(root: HTMLElement): Set<Node> {
+  const parents = new Set<Node>();
+  const inspectContainer = (container: Node) => {
+    if (
+      container.nodeType === Node.ELEMENT_NODE &&
+      (container as HTMLElement).hasAttribute("data-contract-tag")
+    ) {
+      return;
+    }
+    let runCount = 0;
+    let runText = "";
+    const flushRun = () => {
+      if (runCount >= 2 && textContainsValidBracketTag(runText)) {
+        parents.add(container);
+      }
+      runCount = 0;
+      runText = "";
+    };
+    const children = Array.from(container.childNodes);
+    for (const child of children) {
+      if (child.nodeType === Node.TEXT_NODE) {
+        runCount += 1;
+        runText += child.textContent || "";
+      } else {
+        flushRun();
+        if (child.nodeType === Node.ELEMENT_NODE) {
+          inspectContainer(child);
+        }
+      }
+    }
+    flushRun();
+  };
+  inspectContainer(root);
+  return parents;
+}
+
+function syncInlineTagsInDom(root: HTMLElement): boolean {
+  // 1. Check if any existing tag span is invalid/changed, or any plain text (including split sibling text nodes) contains a valid tag
+  const existingSpans = Array.from(root.querySelectorAll("span[data-contract-tag]")) as HTMLSpanElement[];
+  const invalidOrChangedSpans: HTMLSpanElement[] = [];
+  for (const span of existingSpans) {
+    const raw = span.textContent || "";
+    const parsed = parseSingleBracketToken(raw);
+    const prevKey = span.getAttribute("data-contract-tag") || "";
+    const prevSlot = span.getAttribute("data-signer-slot") || "";
+    const prevSig = span.getAttribute("data-is-signature") || "";
+    const prevReq = span.getAttribute("data-tag-required") || "";
+    if (
+      !parsed ||
+      parsed.tokenKey !== prevKey ||
+      String(parsed.signerIndex) !== prevSlot ||
+      String(parsed.isSignature) !== prevSig ||
+      String(Boolean(parsed.isRequired)) !== prevReq ||
+      span.children.length > 0
+    ) {
+      invalidOrChangedSpans.push(span);
+    }
+  }
+
+  const fragmentedParents = collectFragmentedParentsWithValidTags(root);
+  const initialPlainTextNodes = collectPlainTextNodesToWrap(root);
+
+  if (
+    invalidOrChangedSpans.length === 0 &&
+    fragmentedParents.size === 0 &&
+    initialPlainTextNodes.length === 0
+  ) {
+    return false;
+  }
+
+  // Save caret position relative to nearest enclosing block
+  const sel = window.getSelection();
+  let savedCaret: { block: HTMLElement; start: number; end: number } | null = null;
+  if (sel && sel.rangeCount > 0 && root.contains(sel.anchorNode)) {
+    const range = sel.getRangeAt(0);
+    const block = findEnclosingBlockElement(range.startContainer, root);
+    if (block.contains(range.endContainer)) {
+      savedCaret = {
+        block,
+        start: getCharOffsetInContainer(block, range.startContainer, range.startOffset),
+        end: getCharOffsetInContainer(block, range.endContainer, range.endOffset),
+      };
+    }
+  }
+
+  // Update valid changed spans in-place; unwrap invalid spans back into plain text
+  const parentsToNormalize = new Set<Node>(fragmentedParents);
+  for (const span of invalidOrChangedSpans) {
+    if (!span.isConnected) continue;
+    const raw = span.textContent || "";
+    const parsed = parseSingleBracketToken(raw);
+    if (parsed && span.children.length === 0) {
+      const color = SIGNER_SLOT_COLORS[parsed.signerIndex] || SIGNER_SLOT_COLORS[1];
+      span.setAttribute("data-contract-tag", parsed.tokenKey);
+      span.setAttribute("data-signer-slot", String(parsed.signerIndex));
+      span.setAttribute("data-is-signature", parsed.isSignature ? "true" : "false");
+      span.setAttribute("data-tag-required", parsed.isRequired ? "true" : "false");
+      span.style.color = color.hex;
+    } else {
+      const parent = span.parentNode;
+      if (parent) {
+        const textReplacement = document.createTextNode(raw);
+        parent.replaceChild(textReplacement, span);
+        parentsToNormalize.add(parent);
+      }
+    }
+  }
+
+  // Merge adjacent sibling plain text nodes so manually completed tags across split nodes are recognized
+  for (const parent of parentsToNormalize) {
+    if (parent.isConnected) {
+      parent.normalize();
+    }
+  }
+
+  // Wrap valid exact bracket tags inside plain text nodes
+  const textNodesToWrap = collectPlainTextNodesToWrap(root);
+  for (const textNode of textNodesToWrap) {
+    if (!textNode.isConnected) continue;
+    const parent = textNode.parentNode;
+    if (!parent) continue;
+
+    const text = textNode.data;
+    INLINE_BRACKET_TAG_REGEX.lastIndex = 0;
+    let lastIndex = 0;
+    let match: RegExpExecArray | null;
+    const frag = document.createDocumentFragment();
+    let wrappedAny = false;
+
+    while ((match = INLINE_BRACKET_TAG_REGEX.exec(text)) !== null) {
+      const span = createTagSpanElement(match[0]);
+      if (!span) continue;
+      wrappedAny = true;
+      if (match.index > lastIndex) {
+        frag.appendChild(document.createTextNode(text.slice(lastIndex, match.index)));
+      }
+      frag.appendChild(span);
+      lastIndex = match.index + match[0].length;
+    }
+
+    if (wrappedAny) {
+      if (lastIndex < text.length) {
+        frag.appendChild(document.createTextNode(text.slice(lastIndex)));
+      }
+      parent.replaceChild(frag, textNode);
+    }
+  }
+
+  // Restore exact caret position
+  if (savedCaret && sel && savedCaret.block.isConnected) {
+    const startPos = resolveCharOffsetInContainer(savedCaret.block, savedCaret.start);
+    const endPos = resolveCharOffsetInContainer(savedCaret.block, savedCaret.end);
+    if (startPos && endPos) {
+      try {
+        const nextRange = document.createRange();
+        nextRange.setStart(startPos.node, startPos.offset);
+        nextRange.setEnd(endPos.node, endPos.offset);
+        sel.removeAllRanges();
+        sel.addRange(nextRange);
+      } catch {
+        // Ignore if DOM shifted unexpectedly
+      }
+    }
+  }
+
+  return true;
+}
+
 function renderRunsHtml(block: ContractBlock): string {
   if (Array.isArray(block.runs) && block.runs.length > 0) {
     return block.runs
       .map((run) => {
-        let content = escapeHtml(run.text || "");
+        let content = escapeHtmlWithInlineTags(run.text || "");
         if (!content) return "";
         if (run.underline) content = `<u>${content}</u>`;
         if (run.italic) content = `<em>${content}</em>`;
@@ -78,14 +375,14 @@ function renderRunsHtml(block: ContractBlock): string {
       })
       .join("");
   }
-  return escapeHtml(block.text || "");
+  return escapeHtmlWithInlineTags(block.text || "");
 }
 
 function renderCellRunsHtml(cell: ContractTableCell): string {
   if (Array.isArray(cell.runs) && cell.runs.length > 0) {
     return cell.runs
       .map((run) => {
-        let content = escapeHtml(run.text || "");
+        let content = escapeHtmlWithInlineTags(run.text || "");
         if (!content) return "";
         if (run.underline) content = `<u>${content}</u>`;
         if (run.italic) content = `<em>${content}</em>`;
@@ -94,7 +391,7 @@ function renderCellRunsHtml(cell: ContractTableCell): string {
       })
       .join("");
   }
-  return escapeHtml(cell.text || "");
+  return escapeHtmlWithInlineTags(cell.text || "");
 }
 
 function blocksToEditorHtml(blocks: ContractBlock[]): string {
@@ -410,6 +707,8 @@ export const ContractWysiwygEditor: React.FC<ContractWysiwygEditorProps> = ({
   activeSignerSlot,
   signerPersonTypes,
   signer1IsCurrentAgent = false,
+  optionalVariables = [],
+  onToggleVariableRequired,
   onToggleSigner1IsCurrentAgent,
   onSelectSignerSlot,
   onAddSignerSlot,
@@ -417,6 +716,9 @@ export const ContractWysiwygEditor: React.FC<ContractWysiwygEditorProps> = ({
   onChangeBlocks,
 }) => {
   const editorRef = useRef<HTMLDivElement | null>(null);
+  const paperCanvasRef = useRef<HTMLDivElement | null>(null);
+  const bubbleRef = useRef<HTMLDivElement | null>(null);
+  const activeTagElRef = useRef<HTMLSpanElement | null>(null);
   const savedRangeRef = useRef<Range | null>(null);
   const activeCellRef = useRef<HTMLTableCellElement | null>(null);
   const tableMenuRef = useRef<HTMLDivElement | null>(null);
@@ -429,6 +731,14 @@ export const ContractWysiwygEditor: React.FC<ContractWysiwygEditorProps> = ({
     rows: number;
     cols: number;
     bordered: boolean;
+  } | null>(null);
+  const [activeTagPopup, setActiveTagPopup] = useState<{
+    tokenKey: string;
+    signerSlot: SignerSlotIndex;
+    isSignature: boolean;
+    isRequired: boolean;
+    top: number;
+    left: number;
   } | null>(null);
 
   const currentPersonType: ContractPersonType =
@@ -458,25 +768,181 @@ export const ContractWysiwygEditor: React.FC<ContractWysiwygEditorProps> = ({
     return groups;
   }, [currentPersonType, isActiveCurrentAgent]);
 
+  const clearActiveTagHighlight = () => {
+    if (activeTagElRef.current) {
+      activeTagElRef.current.style.backgroundColor = "";
+      activeTagElRef.current.style.boxShadow = "";
+      activeTagElRef.current.removeAttribute("data-active-tag");
+      activeTagElRef.current = null;
+    }
+    setActiveTagPopup(null);
+  };
+
+  const findAncestorTagSpan = (node: Node | null): HTMLSpanElement | null => {
+    if (!node || !editorRef.current) return null;
+    let curr: Node | null = node.nodeType === Node.ELEMENT_NODE ? node : node.parentNode;
+    while (curr && curr !== editorRef.current) {
+      if (
+        curr.nodeType === Node.ELEMENT_NODE &&
+        (curr as HTMLElement).hasAttribute("data-contract-tag")
+      ) {
+        return curr as HTMLSpanElement;
+      }
+      curr = curr.parentNode;
+    }
+    return null;
+  };
+
+  const syncActiveTagFromRange = (range: Range | null) => {
+    if (!range || !editorRef.current || !editorRef.current.contains(range.startContainer)) {
+      clearActiveTagHighlight();
+      return;
+    }
+    const tagSpan = findAncestorTagSpan(range.startContainer);
+    if (!tagSpan) {
+      clearActiveTagHighlight();
+      return;
+    }
+
+    const tokenKey = tagSpan.getAttribute("data-contract-tag") || "";
+    const slotNum = Number(tagSpan.getAttribute("data-signer-slot") || "1");
+    const signerSlot = (slotNum >= 1 && slotNum <= 5 ? slotNum : 1) as SignerSlotIndex;
+    const isSignature = tagSpan.getAttribute("data-is-signature") === "true";
+    const parsedLive = parseSingleBracketToken(tagSpan.textContent || "");
+    const isRequired = parsedLive
+      ? Boolean(parsedLive.isRequired)
+      : tagSpan.getAttribute("data-tag-required") === "true";
+    const color = SIGNER_SLOT_COLORS[signerSlot] || SIGNER_SLOT_COLORS[1];
+
+    if (activeTagElRef.current && activeTagElRef.current !== tagSpan) {
+      activeTagElRef.current.style.backgroundColor = "";
+      activeTagElRef.current.style.boxShadow = "";
+      activeTagElRef.current.removeAttribute("data-active-tag");
+    }
+
+    tagSpan.style.backgroundColor = color.bg15;
+    tagSpan.style.boxShadow = `0 0 0 2px ${color.bg15}`;
+    tagSpan.setAttribute("data-active-tag", "true");
+    activeTagElRef.current = tagSpan;
+
+    const paperEl = paperCanvasRef.current;
+    if (paperEl) {
+      const tagRect = tagSpan.getBoundingClientRect();
+      const paperRect = paperEl.getBoundingClientRect();
+      const rawLeft = tagRect.left - paperRect.left + tagRect.width / 2;
+      const clampedLeft = Math.max(92, Math.min(paperRect.width - 92, rawLeft));
+      const top = tagRect.top - paperRect.top;
+      setActiveTagPopup({
+        tokenKey,
+        signerSlot,
+        isSignature,
+        isRequired,
+        top,
+        left: clampedLeft,
+      });
+    }
+  };
+
+  const handleToggleActiveTagRequired = (checked: boolean) => {
+    const activeSpan = activeTagElRef.current;
+    const popup = activeTagPopup;
+    if (!activeSpan || !popup || !editorRef.current || !editorRef.current.contains(activeSpan)) {
+      return;
+    }
+
+    const matchingSpans = Array.from(
+      editorRef.current.querySelectorAll("span[data-contract-tag]")
+    ).filter(
+      (el) =>
+        (el.getAttribute("data-contract-tag") || "").toLowerCase() ===
+        popup.tokenKey.toLowerCase()
+    ) as HTMLSpanElement[];
+
+    const spansToUpdate = matchingSpans.length > 0 ? matchingSpans : [activeSpan];
+    for (const span of spansToUpdate) {
+      const nextText = formatTagWithRequiredAsterisk(span.textContent || "", checked);
+      if (span.textContent !== nextText) {
+        span.textContent = nextText;
+      }
+      span.setAttribute("data-tag-required", checked ? "true" : "false");
+    }
+
+    const paperEl = paperCanvasRef.current;
+    if (paperEl) {
+      const tagRect = activeSpan.getBoundingClientRect();
+      const paperRect = paperEl.getBoundingClientRect();
+      const rawLeft = tagRect.left - paperRect.left + tagRect.width / 2;
+      const clampedLeft = Math.max(92, Math.min(paperRect.width - 92, rawLeft));
+      const top = tagRect.top - paperRect.top;
+      setActiveTagPopup({
+        ...popup,
+        isRequired: checked,
+        top,
+        left: clampedLeft,
+      });
+    } else {
+      setActiveTagPopup({
+        ...popup,
+        isRequired: checked,
+      });
+    }
+
+    const textNode = activeSpan.firstChild;
+    if (textNode && textNode.nodeType === Node.TEXT_NODE) {
+      const len = (textNode as Text).data.length;
+      const r = document.createRange();
+      r.setStart(textNode, Math.max(1, len - 1));
+      r.collapse(true);
+      savedRangeRef.current = r;
+    }
+
+    onToggleVariableRequired?.(popup.tokenKey, checked);
+    emitBlocksFromEditor();
+  };
+
   // Load blocks into contentEditable ONLY when external syncKey changes
   useEffect(() => {
     if (!editorRef.current) return;
     editorRef.current.innerHTML = blocksToEditorHtml(blocks);
     activeCellRef.current = null;
     setActiveTableInfo(null);
+    clearActiveTagHighlight();
   }, [syncKey]);
 
-  // Close insert-table popover on outside click
+  // Dismiss active tag highlight & bubble when clicking outside editor + bubble
   useEffect(() => {
-    if (!showTableMenu) return;
     const onDocMouseDown = (e: MouseEvent) => {
-      if (tableMenuRef.current && !tableMenuRef.current.contains(e.target as Node)) {
+      const target = e.target as Node | null;
+      if (showTableMenu && tableMenuRef.current && target && !tableMenuRef.current.contains(target)) {
         setShowTableMenu(false);
+      }
+      if (
+        activeTagElRef.current &&
+        target &&
+        !editorRef.current?.contains(target) &&
+        !bubbleRef.current?.contains(target)
+      ) {
+        clearActiveTagHighlight();
       }
     };
     document.addEventListener("mousedown", onDocMouseDown);
     return () => document.removeEventListener("mousedown", onDocMouseDown);
   }, [showTableMenu]);
+
+  // Keep active tag highlight & bubble synced on arrow-key / programmatic selection changes
+  useEffect(() => {
+    const onSelectionChange = () => {
+      const sel = window.getSelection();
+      if (!sel || sel.rangeCount === 0 || !editorRef.current) return;
+      const range = sel.getRangeAt(0);
+      if (editorRef.current.contains(range.commonAncestorContainer)) {
+        savedRangeRef.current = range.cloneRange();
+        syncActiveTagFromRange(range);
+      }
+    };
+    document.addEventListener("selectionchange", onSelectionChange);
+    return () => document.removeEventListener("selectionchange", onSelectionChange);
+  }, []);
 
   // Ensure Enter always creates clean <p> elements instead of inconsistent <div>/<br>
   useEffect(() => {
@@ -542,12 +1008,16 @@ export const ContractWysiwygEditor: React.FC<ContractWysiwygEditorProps> = ({
   };
 
   const saveSelection = () => {
+    if (activeTagElRef.current && !activeTagElRef.current.isConnected) {
+      clearActiveTagHighlight();
+    }
     const sel = window.getSelection();
     if (!sel || sel.rangeCount === 0 || !editorRef.current) return;
     const range = sel.getRangeAt(0);
     if (editorRef.current.contains(range.commonAncestorContainer)) {
       savedRangeRef.current = range.cloneRange();
       syncActiveTableInfoFromCell(findAncestorCell(range.startContainer));
+      syncActiveTagFromRange(range);
     }
   };
 
@@ -566,6 +1036,9 @@ export const ContractWysiwygEditor: React.FC<ContractWysiwygEditorProps> = ({
   const runCommand = (command: string, value?: string) => {
     restoreSelection();
     document.execCommand(command, false, value);
+    if (editorRef.current) {
+      syncInlineTagsInDom(editorRef.current);
+    }
     saveSelection();
     emitBlocksFromEditor();
   };
@@ -749,9 +1222,12 @@ export const ContractWysiwygEditor: React.FC<ContractWysiwygEditorProps> = ({
       document.execCommand("insertText", false, clean);
     } else {
       const html = lines
-        .map((line) => (line ? `<p>${escapeHtml(line)}</p>` : "<p><br></p>"))
+        .map((line) => (line ? `<p>${escapeHtmlWithInlineTags(line)}</p>` : "<p><br></p>"))
         .join("");
       document.execCommand("insertHTML", false, html);
+    }
+    if (editorRef.current) {
+      syncInlineTagsInDom(editorRef.current);
     }
     saveSelection();
     emitBlocksFromEditor();
@@ -761,19 +1237,27 @@ export const ContractWysiwygEditor: React.FC<ContractWysiwygEditorProps> = ({
     if (!editorRef.current) return;
     restoreSelection();
     const sel = window.getSelection();
+    const tagNode: Node = createTagSpanElement(token) || document.createTextNode(token);
     if (sel && sel.rangeCount > 0 && editorRef.current.contains(sel.anchorNode)) {
       const range = sel.getRangeAt(0);
       range.deleteContents();
-      const textNode = document.createTextNode(token);
-      range.insertNode(textNode);
-      range.setStartAfter(textNode);
-      range.setEndAfter(textNode);
+      // If cursor is currently inside an existing tag span, insert after that span rather than nesting
+      const existingTag = findAncestorTagSpan(range.startContainer);
+      if (existingTag && existingTag.parentNode) {
+        existingTag.parentNode.insertBefore(tagNode, existingTag.nextSibling);
+      } else {
+        range.insertNode(tagNode);
+      }
+      const nextRange = document.createRange();
+      nextRange.setStartAfter(tagNode);
+      nextRange.setEndAfter(tagNode);
       sel.removeAllRanges();
-      sel.addRange(range);
-      savedRangeRef.current = range.cloneRange();
+      sel.addRange(nextRange);
+      savedRangeRef.current = nextRange.cloneRange();
+      syncActiveTagFromRange(nextRange);
     } else {
       const p = document.createElement("p");
-      p.textContent = token;
+      p.appendChild(tagNode);
       editorRef.current.appendChild(p);
     }
     emitBlocksFromEditor();
@@ -1236,7 +1720,45 @@ export const ContractWysiwygEditor: React.FC<ContractWysiwygEditorProps> = ({
 
       {/* Editable A4 Paper Canvas — matched 1:1 to A4 PDF proportions (1pt = 1.3333px) */}
       <div className="p-5 bg-gray-100/70 min-h-[500px] max-h-[720px] overflow-y-auto">
-        <div className="max-w-[794px] mx-auto bg-white border border-gray-200 rounded-lg shadow-xs px-[67px] py-[64px] min-h-[520px]">
+        <div
+          ref={paperCanvasRef}
+          className="relative max-w-[794px] mx-auto bg-white border border-gray-200 rounded-lg shadow-xs px-[67px] py-[64px] min-h-[520px]"
+        >
+          {/* Floating Top Bubble when cursor is inside a fillable placeholder tag */}
+          {activeTagPopup && !activeTagPopup.isSignature && (
+            <div
+              ref={bubbleRef}
+              onMouseDown={(e) => e.stopPropagation()}
+              style={{
+                top: activeTagPopup.top,
+                left: activeTagPopup.left,
+                transform: "translate(-50%, calc(-100% - 8px))",
+              }}
+              className="absolute z-30 bg-white border border-gray-200 shadow-lg rounded-lg px-3 py-1.5 flex items-center"
+            >
+              <label className="flex items-center gap-2 text-xs font-medium text-[#051D35] cursor-pointer select-none whitespace-nowrap">
+                <input
+                  type="checkbox"
+                  checked={activeTagPopup.isRequired}
+                  onChange={(e) => {
+                    handleToggleActiveTagRequired(e.target.checked);
+                  }}
+                  style={{
+                    accentColor: (
+                      SIGNER_SLOT_COLORS[activeTagPopup.signerSlot] || SIGNER_SLOT_COLORS[1]
+                    ).hex,
+                  }}
+                  className="h-3.5 w-3.5 rounded border-gray-300 cursor-pointer"
+                />
+                <span>Câmp obligatoriu</span>
+              </label>
+              <span
+                aria-hidden="true"
+                className="absolute left-1/2 -bottom-[5px] -translate-x-1/2 w-2.5 h-2.5 bg-white border-r border-b border-gray-200 rotate-45"
+              />
+            </div>
+          )}
+
           <div
             ref={editorRef}
             contentEditable
@@ -1251,13 +1773,21 @@ export const ContractWysiwygEditor: React.FC<ContractWysiwygEditorProps> = ({
             onPaste={handlePaste}
             onKeyDown={handleEditorKeyDown}
             onInput={() => {
+              if (editorRef.current) {
+                syncInlineTagsInDom(editorRef.current);
+              }
               saveSelection();
               emitBlocksFromEditor();
             }}
             onKeyUp={saveSelection}
             onMouseUp={saveSelection}
             onClick={saveSelection}
-            onBlur={() => {
+            onBlur={(e) => {
+              const nextTarget = e.relatedTarget as Node | null;
+              if (nextTarget && bubbleRef.current?.contains(nextTarget)) {
+                emitBlocksFromEditor();
+                return;
+              }
               saveSelection();
               emitBlocksFromEditor();
             }}
