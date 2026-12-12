@@ -25,9 +25,10 @@ const STAGE_ORDER: Record<string, number> = {
   Disponibile: 1,
   Prospectare: 2,
   Portofoliu: 3,
-  Convertite: 4,
-  Pierdute: 5,
-  Arhivate: 6,
+  Antecontract: 4,
+  Convertite: 5,
+  Pierdute: 6,
+  Arhivate: 7,
 };
 
 export interface HeaderSearchResults {

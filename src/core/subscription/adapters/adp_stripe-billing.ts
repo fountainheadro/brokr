@@ -289,4 +289,93 @@ export class StripeBillingProvider implements BillingProviderAdapter {
       data: event.data?.object || event.data || {},
     };
   }
+
+  /**
+   * Updates Stripe subscription `cancel_at_period_end` flag when a real Stripe subscription exists.
+   * Mock or non-Stripe subscription IDs are safely skipped so dev/mock environments remain seamless.
+   */
+  public async updateSubscriptionCancelAtPeriodEnd(
+    providerSubscriptionId: string | null | undefined,
+    cancelAtPeriodEnd: boolean
+  ): Promise<{ syncedWithStripe: boolean; stripeSubscriptionId?: string }> {
+    const key = this.apiKey || (typeof process !== "undefined" ? process.env.STRIPE_SECRET_KEY || null : null);
+    if (!key) {
+      return { syncedWithStripe: false };
+    }
+    if (
+      !providerSubscriptionId ||
+      !providerSubscriptionId.startsWith("sub_") ||
+      providerSubscriptionId.startsWith("sub_mock_")
+    ) {
+      return { syncedWithStripe: false };
+    }
+
+    const form = new URLSearchParams();
+    form.append("cancel_at_period_end", cancelAtPeriodEnd ? "true" : "false");
+
+    try {
+      await axios.post(
+        `${STRIPE_API_BASE}/subscriptions/${encodeURIComponent(providerSubscriptionId)}`,
+        form.toString(),
+        {
+          headers: {
+            Authorization: `Bearer ${key}`,
+            "Content-Type": "application/x-www-form-urlencoded",
+          },
+          timeout: STRIPE_TIMEOUT_MS,
+        }
+      );
+      return { syncedWithStripe: true, stripeSubscriptionId: providerSubscriptionId };
+    } catch (err: any) {
+      throw new Error(
+        this.extractStripeError(
+          err,
+          "Eroare la sincronizarea stării de anulare/reactivare în Stripe."
+        )
+      );
+    }
+  }
+
+  /**
+   * Performs a read-only Stripe API connectivity check (GET /v1/balance) without exposing credentials.
+   */
+  public async testConnection(): Promise<{
+    ok: boolean;
+    mode: "live" | "test" | "mock";
+    latencyMs: number;
+    message: string;
+  }> {
+    const started = Date.now();
+    const key = this.apiKey || (typeof process !== "undefined" ? process.env.STRIPE_SECRET_KEY || null : null);
+    if (!key) {
+      return {
+        ok: true,
+        mode: "mock",
+        latencyMs: Date.now() - started,
+        message: "STRIPE_SECRET_KEY nu este setat — platforma rulează sigur în modul Mock Checkout.",
+      };
+    }
+
+    const detectedMode: "live" | "test" = key.startsWith("sk_live_") ? "live" : "test";
+    try {
+      const response = await axios.get(`${STRIPE_API_BASE}/balance`, {
+        headers: { Authorization: `Bearer ${key}` },
+        timeout: STRIPE_TIMEOUT_MS,
+      });
+      const livemode = Boolean(response.data?.livemode);
+      return {
+        ok: true,
+        mode: livemode ? "live" : detectedMode,
+        latencyMs: Date.now() - started,
+        message: `Conexiune Stripe confirmată (${livemode ? "LIVE" : "TEST"}).`,
+      };
+    } catch (err: any) {
+      return {
+        ok: false,
+        mode: detectedMode,
+        latencyMs: Date.now() - started,
+        message: this.extractStripeError(err, "Conexiunea cu API-ul Stripe a eșuat."),
+      };
+    }
+  }
 }

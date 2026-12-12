@@ -25,6 +25,7 @@ import {
   Radar,
   Activity,
   ClipboardCheck,
+  GitCompareArrows,
 } from "lucide-react";
 import { TplPlatformDashboard } from "../templates/platform/tpl_platform-dashboard";
 import { NavGroup } from "../organisms/common/org_navigation-sidebar";
@@ -277,6 +278,13 @@ export const CmpPlatformLayout: React.FC<PlatformLayoutProps> = ({
           onClick: () => navigate("/platform/automatizare"),
           icon: <Workflow size={17} />,
           active: location.pathname === "/platform/automatizare",
+        },
+        {
+          id: "matching",
+          label: "Matching",
+          onClick: () => navigate("/platform/matching"),
+          icon: <GitCompareArrows size={17} />,
+          active: location.pathname === "/platform/matching",
         },
         {
           id: "settings",

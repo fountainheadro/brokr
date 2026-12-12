@@ -32,6 +32,9 @@ export interface ProductionValidationReport {
     gcsStorageConfigured: boolean;
     infrastructureVerified: boolean;
     storageSigningSecretConfigured: boolean;
+    smartBillConfigured: boolean;
+    resendConfigured: boolean;
+    invoiceIssuerConfigured: boolean;
   };
 }
 
@@ -134,6 +137,13 @@ export function validateProductionEnvironment(
   const storageSigningSecretConfigured = Boolean(
     env.STORAGE_SIGNING_SECRET?.trim() || env.SESSION_SECRET?.trim()
   );
+  const smartBillConfigured = Boolean(
+    env.SMARTBILL_EMAIL?.trim() && env.SMARTBILL_TOKEN?.trim() && env.SMARTBILL_CIF?.trim()
+  );
+  const resendConfigured = Boolean(env.RESEND_API_KEY?.trim());
+  const invoiceIssuerConfigured = Boolean(
+    env.INVOICE_ISSUER_NAME?.trim() && env.INVOICE_ISSUER_CUI?.trim()
+  );
 
   if (isProduction) {
     if (!geminiApiKeyConfigured) {
@@ -220,6 +230,9 @@ export function validateProductionEnvironment(
       gcsStorageConfigured,
       infrastructureVerified,
       storageSigningSecretConfigured,
+      smartBillConfigured,
+      resendConfigured,
+      invoiceIssuerConfigured,
     },
   };
 }

@@ -246,6 +246,20 @@ export function deriveDomainExtraCriteriaFields(lead: Lead) {
     intermediereTip: String(cf?.intermediereTip ?? "").trim(),
     intermediereComision: String(cf?.intermediereComision ?? "").trim(),
     intermediereContract: String(cf?.intermediereContract ?? "").trim(),
+    intermediereContractFileUrl: String(cf?.intermediereContractFileUrl ?? "").trim(),
+    intermediereContractFileKey: String(cf?.intermediereContractFileKey ?? "").trim(),
+    intermediereContractFileName: String(cf?.intermediereContractFileName ?? "").trim(),
+    intermediereContractIds: Array.isArray(cf?.intermediereContractIds)
+      ? cf.intermediereContractIds
+          .filter((item) => item && (item.contractCode || item.id))
+          .map((item) => ({
+            id: String(item.id || item.contractCode || "").trim(),
+            contractCode: String(item.contractCode || item.id || "").trim(),
+            templateName: item.templateName ? String(item.templateName).trim() : "",
+            documentType: item.documentType ? String(item.documentType).trim() : "",
+            status: item.status ? String(item.status).trim() : "",
+          }))
+      : [],
     intermediereObservatii: String(cf?.intermediereObservatii ?? "").trim(),
     chiriasDoritProfil: Array.isArray(cf?.chiriasDoritProfil)
       ? cf.chiriasDoritProfil.map((v) => String(v).trim()).filter(Boolean)

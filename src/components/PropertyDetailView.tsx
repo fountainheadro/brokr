@@ -24,6 +24,7 @@ import {
 import { OrgPropertyPhotoGallery } from "../ui/organisms/property-detail/org_property-photo-gallery";
 import { OrgPropertyPhotoLightbox } from "../ui/organisms/property-detail/org_property-photo-lightbox";
 import { OrgPropertyPublicSections } from "../ui/organisms/property-detail/org_property-public-sections";
+import type { SelectedGeneratedContractItem } from "../ui/molecules/common/mol_generated-contracts-picker";
 
 export interface PropertyDetailViewProps {
   lead: Lead;
@@ -42,6 +43,7 @@ export interface PropertyDetailViewProps {
   onContactClick?: (contact: Contact) => void;
   onAgentClick?: (agent: StaffMember) => void;
   onSelectProperty?: (property: Lead) => void;
+  onContractClick?: (item: SelectedGeneratedContractItem) => void;
   submenuLeftContent?: React.ReactNode;
 }
 
@@ -61,6 +63,7 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
   onContactClick,
   onAgentClick,
   onSelectProperty,
+  onContractClick,
   submenuLeftContent,
 }) => {
   const { tenant, platformRootDomain } = useTenantContext();
@@ -235,6 +238,7 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
                 onContactClick={onContactClick}
                 onAgentClick={onAgentClick}
                 onSelectProperty={onSelectProperty}
+                onContractClick={onContractClick}
                 pretConditiiSlot={
                   <OrgPropertyPretConditiiCard
                     isRent={isRent}

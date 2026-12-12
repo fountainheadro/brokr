@@ -23,6 +23,7 @@ import {
 } from "../ui/organisms/criteria-detail/org_detail-pricing-info-sections";
 import { DetailImobilSection } from "../ui/organisms/criteria-detail/org_detail-imobil-section";
 import { DetailLocationSections } from "../ui/organisms/criteria-detail/org_detail-location-sections";
+import type { SelectedGeneratedContractItem } from "../ui/molecules/common/mol_generated-contracts-picker";
 
 export {
   derivePropertyCriteriaStateFromLead,
@@ -51,6 +52,7 @@ export interface CriteriaDetailSectionsProps {
   onContactClick?: (contact: Contact) => void;
   onAgentClick?: (agent: StaffMember) => void;
   onSelectProperty?: (property: Lead) => void;
+  onContractClick?: (item: SelectedGeneratedContractItem) => void;
 }
 
 const CARD_SHELL_CLASS =
@@ -81,6 +83,7 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
   onContactClick,
   onAgentClick,
   onSelectProperty,
+  onContractClick,
 }) => {
   const ctx = useCriteriaDetailState({
     lead,
@@ -169,6 +172,7 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
         onContactClick={onContactClick}
         onAgentClick={onAgentClick}
         onSelectProperty={onSelectProperty}
+        onContractClick={onContractClick}
       />
 
       {pretConditiiSlot ? (

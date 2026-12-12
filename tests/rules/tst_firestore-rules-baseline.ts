@@ -333,6 +333,33 @@ async function main() {
     "platform_shared_leads_summary rule missing sign-in read guard or platform-admin schema-validated write guard"
   );
 
+  // Matching Phase 2/6/7: Platform matching_configs & tenant-isolated matching_decisions
+  const matchingConfigsBlock = extractMatchBlock(rulesSource, "match /matching_configs/{scopeId}");
+  assertCheck(
+    matchingConfigsBlock.includes("scopeId in ['rent', 'sale']") &&
+      matchingConfigsBlock.includes("allow get: if scopeId in ['rent', 'sale'] && isSignedIn()") &&
+      matchingConfigsBlock.includes("allow list: if isPlatformAdmin()") &&
+      matchingConfigsBlock.includes("allow create, update: if isPlatformAdmin()") &&
+      matchingConfigsBlock.includes("request.resource.data.keys().hasOnly") &&
+      matchingConfigsBlock.includes("allow delete: if false"),
+    "/matching_configs/{scopeId} restricts scopeId to rent/sale, gates reads/lists, requires platform-admin + schema whitelist on writes, and forbids deletion",
+    "matching_configs rule missing scopeId guard, read/list gate, platform-admin schema validation, or delete deny"
+  );
+
+  const matchingDecisionsBlock = extractMatchBlock(tenantsBlock, "match /matching_decisions/{decisionId}");
+  const matchingDecisionValidatorBody = extractFunctionBody(rulesSource, "isValidMatchingDecision");
+  assertCheck(
+    matchingDecisionsBlock.includes("isActiveTenantMember(tenantId)") &&
+      matchingDecisionsBlock.includes("hasMatchingTenantId(tenantId)") &&
+      matchingDecisionsBlock.includes("preservesTenantId(tenantId)") &&
+      matchingDecisionsBlock.includes("isValidMatchingDecision(request.resource.data, decisionId)") &&
+      matchingDecisionsBlock.includes("request.resource.data.updatedByUid == request.auth.uid") &&
+      matchingDecisionValidatorBody.includes("data.scope in ['rent', 'sale']") &&
+      matchingDecisionValidatorBody.includes("data.status in ['Noi', 'Propuse', 'Vizionare', 'Respinse']"),
+    "/tenants/{tenantId}/matching_decisions/{decisionId} enforces active tenant membership, tenantId integrity, actor UID binding, and strict schema validation",
+    "matching_decisions rule missing tenant isolation, actor UID binding, or strict schema validation"
+  );
+
   // 4. Lookup-Cost Audit Baseline (informational + baseline capture for Phase 3 optimization)
   const isTenantMemberBody = extractFunctionBody(rulesSource, "isTenantMember");
   const isTenantActiveBody = extractFunctionBody(rulesSource, "isTenantActive");

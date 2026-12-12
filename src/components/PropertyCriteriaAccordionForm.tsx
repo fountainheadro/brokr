@@ -114,8 +114,14 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
   const isPropertyInternal = resolvedVariant === "propertyInternal";
   const isPropertyMode = isOwnerVariant;
 
-  const personAccordionTitle = "Contact";
-  const personAdvancedAccordionTitle = "Contact avansat";
+  const personAccordionTitle = isOwnerVariant
+    ? isChirias
+      ? "Locator"
+      : "Proprietar"
+    : isChirias
+      ? "Chiriaș"
+      : "Cumpărător";
+  const personAdvancedAccordionTitle = `${personAccordionTitle} avansat`;
 
   const propertyAccordionTitle =
     state.buildingType === "Apartament"

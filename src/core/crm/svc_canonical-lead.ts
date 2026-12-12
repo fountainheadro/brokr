@@ -116,6 +116,8 @@ const CRM_LINK_TRIGGER_KEYS = new Set<string>([
 const ACTIVE_PIPELINE_STAGE_STATUSES = new Set<string>([
   "Prospectare",
   "Portofoliu",
+  "Antecontract",
+  "Vizionare",
   "Convertite",
   "Pierdute",
   "Arhivate",

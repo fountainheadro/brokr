@@ -6,6 +6,7 @@ import {
   Play,
   Receipt,
   RefreshCw,
+  Rocket,
   TrendingUp,
   Users,
   Webhook,
@@ -15,6 +16,7 @@ import { useAuth } from "../../core/auth/ctx_auth";
 import { VirtualizedTbody } from "../../components/VirtualizedList";
 import { OrgPlatformBillingInvoices } from "../../ui/organisms/platform/org_platform-billing-invoices";
 import { OrgPlatformBillingEmails } from "../../ui/organisms/platform/org_platform-billing-emails";
+import { OrgPlatformGoLiveReadiness } from "../../ui/organisms/platform/org_platform-go-live-readiness";
 
 interface BillingStatusResponse {
   providerStatus: {
@@ -65,7 +67,7 @@ interface BillingStatusResponse {
   }>;
 }
 
-type BillingTab = "invoices" | "emails" | "webhooks";
+type BillingTab = "invoices" | "emails" | "webhooks" | "go_live";
 
 export const PgPlatformBilling: React.FC = () => {
   const { user } = useAuth();
@@ -317,6 +319,11 @@ export const PgPlatformBilling: React.FC = () => {
               label: `Jurnal Webhook-uri (${data?.eventLogs?.length ?? 0})`,
               icon: <Webhook size={13} />,
             },
+            {
+              id: "go_live" as const,
+              label: "Lansare Producție (Go-Live)",
+              icon: <Rocket size={13} />,
+            },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -416,6 +423,7 @@ export const PgPlatformBilling: React.FC = () => {
             )}
           </div>
         )}
+        {activeTab === "go_live" && <OrgPlatformGoLiveReadiness />}
       </div>
     </CmpPlatformLayout>
   );

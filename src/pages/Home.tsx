@@ -17,6 +17,7 @@ import { useHomeNavigation, useHomeLeadRouteSync } from "../hooks/useHomeNavigat
 import { useHomeWorkspaceData } from "../hooks/useHomeWorkspaceData";
 import { useHomeLeadMutations } from "../hooks/useHomeLeadMutations";
 import { OrgWorkspaceEntityList } from "../ui/organisms/workspace/org_workspace-entity-list";
+import { OrgWorkspaceMatchingSection } from "../ui/organisms/workspace/org_workspace-matching-section";
 import { OrgWorkspaceDetailLayer } from "../ui/organisms/workspace/org_workspace-detail-layer";
 import { OrgWorkspaceModals } from "../ui/organisms/workspace/org_workspace-modals";
 import { MolModuleLockedState } from "../ui/molecules/common/mol_module-locked-state";
@@ -358,16 +359,18 @@ export const Home: React.FC = () => {
     isExtractionRulesOpen;
 
   const hasActiveDetailView = Boolean(
-    nav.selectedLead || nav.selectedContact || nav.selectedStaff
+    nav.selectedLead || nav.selectedContact || nav.selectedStaff || nav.selectedContract
   );
 
   return (
     <div className="h-full w-full flex flex-row overflow-hidden bg-gray-50">
       <Sidebar
         activeTransactionSection={nav.activeTransactionSection}
+        activeMatchingSection={nav.activeMatchingSection}
         activeSubItem={nav.activeSidebarItem}
         activeContractSubTab={nav.activeContractSubTab}
         onSelectSection={nav.handleSelectSection}
+        onSelectMatching={nav.handleSelectMatching}
         onSelectItem={nav.handleSelectSidebarItem}
         onSelectContractSubTab={nav.handleSelectContractSubTab}
         leads={data.leads}
@@ -411,17 +414,29 @@ export const Home: React.FC = () => {
             {!hasCrmSectionModuleAccess(
               effectiveModules,
               nav.activeSidebarItem,
-              nav.activeTransactionSection
+              nav.activeSidebarItem === "Matching"
+                ? nav.activeMatchingSection
+                : nav.activeTransactionSection
             ) ? (
               <MolModuleLockedState
                 moduleId={
                   getRequiredModuleForCrmSection(
                     nav.activeSidebarItem,
-                    nav.activeTransactionSection
+                    nav.activeSidebarItem === "Matching"
+                      ? nav.activeMatchingSection
+                      : nav.activeTransactionSection
                   ) || "mod_rentals"
                 }
                 onBack={() => nav.handleSelectSidebarItem("Contacte")}
                 backLabel="Mergi la Contacte"
+              />
+            ) : nav.activeSidebarItem === "Matching" ? (
+              <OrgWorkspaceMatchingSection
+                activeTransactionSection={nav.activeMatchingSection}
+                activeTab={nav.activeMatchingTab}
+                onSelectTab={nav.setActiveMatchingTab}
+                tenantId={tenant?.id}
+                onSelectRecordById={handleContactPropertySelect}
               />
             ) : nav.activeSidebarItem === "Clienți" || nav.activeSidebarItem === "Contacte" ? (
               <Suspense fallback={null}>
@@ -505,16 +520,20 @@ export const Home: React.FC = () => {
             selectedLead={nav.selectedLead}
             selectedContact={nav.selectedContact}
             selectedStaff={nav.selectedStaff}
+            selectedContract={nav.selectedContract}
             isEditingDetails={nav.isEditingDetails}
             setIsEditingDetails={nav.setIsEditingDetails}
             hasAnyModalOpen={hasAnyModalOpen}
             leads={data.leads}
             contacts={data.contacts}
             personal={data.personal}
+            generatedContracts={data.generatedContracts}
+            agencyName={tenant?.name || ""}
             copiedShareId={mutations.copiedShareId}
             onCloseLeadDetails={nav.handleCloseDetails}
             onCloseContactDetails={nav.handleCloseContactDetails}
             onCloseStaffDetails={nav.handleCloseStaffDetails}
+            onCloseContractDetails={nav.handleCloseContractDetails}
             onCopyShareLink={mutations.handleCopyShareLink}
             onSaveDetails={mutations.handleSaveDetails}
             onUpdateField={mutations.handleUpdate}
@@ -524,6 +543,7 @@ export const Home: React.FC = () => {
             onSelectLead={nav.handleLeadClick}
             onSelectContact={nav.handleContactClick}
             onSelectStaff={nav.handleStaffClick}
+            onSelectContract={nav.handleContractClick}
             onContactUpdated={nav.setSelectedContact}
             onStaffUpdated={nav.setSelectedStaff}
             onOpenAddContactModal={handleOpenContactModal}

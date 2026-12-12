@@ -411,6 +411,8 @@ export class QuotaService {
       estimatedPeriodVat,
       estimatedPeriodGross,
       currentPeriodEnd: subscription.currentPeriodEnd,
+      cancelAtPeriodEnd: Boolean(subscription.cancelAtPeriodEnd),
+      cancelledAt: subscription.cancelledAt || null,
       effectiveModules: modules,
       moduleOverrideMode: subscription.moduleOverrideMode || "additive",
       customModules: subscription.customModules || [],

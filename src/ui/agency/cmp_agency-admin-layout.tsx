@@ -218,8 +218,8 @@ export const CmpAgencyAdminLayout: React.FC<AgencyAdminLayoutProps> = ({
 
       {/* Main Content Viewport */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        {/* Top Header (Matches CRM h-12 white header bar) */}
-        <header className="h-12 shrink-0 bg-white border-b border-gray-200 px-6 flex items-center justify-between gap-4 z-20 select-none">
+        {/* Top Header (Matches CRM h-14 / 56px white header bar) */}
+        <header className="h-14 shrink-0 bg-white border-b border-gray-200 px-6 flex items-center justify-between gap-4 z-20 select-none">
           <div className="flex items-center gap-3 min-w-0">
             <Link
               to="/"

@@ -254,6 +254,11 @@ export const contractsService = {
     return crmApiClient.list<GeneratedContract>("generated_contracts", { limit: 50 });
   },
 
+  async getGeneratedContractById(id: string): Promise<GeneratedContract | null> {
+    if (!id) return null;
+    return crmApiClient.getById<GeneratedContract>("generated_contracts", id);
+  },
+
   async createGeneratedContract(
     data: Omit<GeneratedContract, "id" | "contractCode" | "createdAt" | "updatedAt"> & {
       contractCode?: string;

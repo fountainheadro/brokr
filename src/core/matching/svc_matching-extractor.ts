@@ -1,0 +1,413 @@
+import type { Lead } from "../../services/leadsService";
+import { getRecordTransactionSection } from "../../services/leadsService";
+import { derivePropertyCriteriaStateFromLead } from "../../utils/criteriaStateDerivation";
+import { isPlaceholderText } from "../../utils/criteriaValueParsers";
+import type { PropertyCriteriaFormState } from "../crm/cfg_property-criteria";
+import { getMatchingCatalog } from "./cfg_matching-catalog";
+import type {
+  MatchingAttributeDefinition,
+  MatchingEntitySnapshot,
+  MatchingNumericRangeValue,
+  MatchingScope,
+  MatchingTenantProfilePropertyValue,
+  MatchingWorkspaceCerereSummary,
+  MatchingWorkspacePropertySummary,
+} from "./typ_matching";
+
+/**
+ * Normalizes a string for exact diacritic-insensitive, case-insensitive comparison.
+ * Does NOT perform fuzzy matching.
+ */
+export function normalizeMatchingToken(raw: unknown): string {
+  if (raw === null || raw === undefined) return "";
+  return String(raw)
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/**
+ * Parses numeric values from Romanian CRM strings such as:
+ * "1.500 €", "650 EUR/lună", "120.000", "2 luni", "12 luni", "2 locuri", "Fără" -> 0.
+ */
+export function parseMatchingNumber(raw: unknown): number | null {
+  if (typeof raw === "number") {
+    return Number.isFinite(raw) ? raw : null;
+  }
+  if (raw === null || raw === undefined) return null;
+  const str = String(raw).trim();
+  if (!str || isPlaceholderText(str)) return null;
+
+  const norm = normalizeMatchingToken(str);
+  if (norm === "fara" || norm === "nu" || norm === "niciunul" || norm === "0") {
+    return 0;
+  }
+
+  // Match first numeric token supporting dot/space thousands separators and comma/dot decimals
+  const match = str.match(/-?\d[\d.\s]*(?:,\d+)?/);
+  if (!match) return null;
+
+  let token = match[0].replace(/\s+/g, "");
+  if (token.includes(".") && token.includes(",")) {
+    // Format like 1.250,50
+    token = token.replace(/\./g, "").replace(",", ".");
+  } else if (token.includes(",")) {
+    // Format like 65,5 or 1,500
+    const parts = token.split(",");
+    if (parts.length === 2 && parts[1].length === 3 && parts[0].length <= 3) {
+      token = parts.join("");
+    } else {
+      token = token.replace(",", ".");
+    }
+  } else if (token.includes(".")) {
+    // Dot thousands separator (e.g. "1.500", "120.000") vs decimal (e.g. "65.5")
+    const dotParts = token.split(".");
+    if (dotParts.length > 2 || (dotParts.length === 2 && dotParts[1].length === 3)) {
+      token = dotParts.join("");
+    }
+  }
+
+  const num = Number(token);
+  return Number.isFinite(num) ? num : null;
+}
+
+/**
+ * Parses boolean values cleanly while preserving `false` as a valid filled value.
+ */
+export function parseMatchingBoolean(raw: unknown): boolean | null {
+  if (typeof raw === "boolean") return raw;
+  if (raw === null || raw === undefined) return null;
+  const norm = normalizeMatchingToken(raw);
+  if (!norm || isPlaceholderText(raw)) return null;
+  if (norm === "da" || norm === "true" || norm === "yes" || norm === "1") return true;
+  if (norm === "nu" || norm === "false" || norm === "no" || norm === "0" || norm === "fara") {
+    return false;
+  }
+  return null;
+}
+
+function toCleanStringList(raw: unknown): string[] {
+  if (Array.isArray(raw)) {
+    const out: string[] = [];
+    const seen = new Set<string>();
+    for (const item of raw) {
+      const str = String(item ?? "").trim();
+      if (!str || isPlaceholderText(str)) continue;
+      const norm = normalizeMatchingToken(str);
+      if (!norm || seen.has(norm)) continue;
+      seen.add(norm);
+      out.push(str);
+    }
+    return out;
+  }
+  if (typeof raw === "string") {
+    const trimmed = raw.trim();
+    if (!trimmed || isPlaceholderText(trimmed)) return [];
+    const out: string[] = [];
+    const seen = new Set<string>();
+    for (const part of trimmed.split(/[,;]+/)) {
+      const cleaned = part.trim();
+      if (!cleaned || isPlaceholderText(cleaned)) continue;
+      const norm = normalizeMatchingToken(cleaned);
+      if (!norm || seen.has(norm)) continue;
+      seen.add(norm);
+      out.push(cleaned);
+    }
+    return out;
+  }
+  return [];
+}
+
+function cleanSingleText(raw: unknown): string | null {
+  if (raw === null || raw === undefined) return null;
+  const str = String(raw).trim();
+  if (!str || isPlaceholderText(str)) return null;
+  return str;
+}
+
+function hasExplicitBuildingType(lead: Lead): boolean {
+  const cf = lead.criteriiFormular;
+  const crmCat = lead.extractedData?.crmData?.detaliiGenerale?.categoria;
+  return Boolean(
+    cleanSingleText(cf?.buildingType) ||
+      cleanSingleText(lead.buildingType) ||
+      cleanSingleText(crmCat) ||
+      cleanSingleText(lead.categoria)
+  );
+}
+
+function hasExplicitCity(lead: Lead, criteria: PropertyCriteriaFormState): boolean {
+  const cf = lead.criteriiFormular;
+  const savedPres = (lead.extractedData as any)?.presentationSections?.configuratie;
+  const crmOras = (lead.extractedData?.crmData?.detaliiGenerale?.localizare as any)?.oras;
+  return Boolean(
+    cleanSingleText(cf?.propertyCity) ||
+      cleanSingleText(savedPres?.["Oraș"]) ||
+      cleanSingleText(crmOras) ||
+      criteria.zoneList.length > 0
+  );
+}
+
+function extractNumericRange(minRaw: unknown, maxRaw: unknown): MatchingNumericRangeValue | null {
+  const min = parseMatchingNumber(minRaw);
+  const max = parseMatchingNumber(maxRaw);
+  if (min === null && max === null) return null;
+  return { min, max };
+}
+
+function extractCererePriceValue(
+  lead: Lead,
+  criteria: PropertyCriteriaFormState
+): number | MatchingNumericRangeValue | null {
+  const minBudget = parseMatchingNumber(criteria.minBudget || lead.minBudget);
+  const maxBudget = parseMatchingNumber(criteria.pret || criteria.maxBudget || lead.maxBudget || lead.price);
+  if (minBudget !== null && maxBudget !== null) {
+    return { min: minBudget, max: maxBudget };
+  }
+  if (maxBudget !== null) {
+    return maxBudget;
+  }
+  if (minBudget !== null) {
+    return { min: minBudget, max: null };
+  }
+  return null;
+}
+
+function extractAttributeValueFromCriteria(
+  attr: MatchingAttributeDefinition,
+  role: "cerere" | "property",
+  lead: Lead,
+  criteria: PropertyCriteriaFormState
+): unknown {
+  const fieldSpec = role === "cerere" ? attr.cerereSourceField : attr.propertySourceField;
+
+  // Special handling for buildingType so unfilled cereri do not receive fabricated defaults
+  if (fieldSpec === "buildingType") {
+    if (!hasExplicitBuildingType(lead)) return null;
+    return cleanSingleText(criteria.buildingType);
+  }
+
+  // Special handling for propertyCity so unfilled cereri do not receive fabricated defaults
+  if (fieldSpec === "propertyCity") {
+    if (!hasExplicitCity(lead, criteria)) return null;
+    return cleanSingleText(criteria.propertyCity);
+  }
+
+  // Special handling for price (supports max budget or min..max budget on Cerere)
+  if (fieldSpec === "pret") {
+    if (role === "cerere") {
+      return extractCererePriceValue(lead, criteria);
+    }
+    return parseMatchingNumber(criteria.pret || lead.price);
+  }
+
+  // Numeric range fields on Cerere ("minField..maxField")
+  if (fieldSpec.includes("..")) {
+    const [minField, maxField] = fieldSpec.split("..");
+    const criteriaRecord = criteria as unknown as Record<string, unknown>;
+    return extractNumericRange(criteriaRecord[minField], criteriaRecord[maxField]);
+  }
+
+  // Tenant profile compatibility (accepted + excluded lists on Property)
+  if (attr.valueType === "tenant_profile") {
+    if (role === "cerere") {
+      const list = toCleanStringList(criteria.chiriasDoritProfil);
+      return list.length > 0 ? list : null;
+    }
+    const accepted = toCleanStringList(criteria.chiriasDoritProfil);
+    const excluded = toCleanStringList(criteria.chiriasDoritCategoriiEvitat);
+    if (accepted.length === 0 && excluded.length === 0) return null;
+    const val: MatchingTenantProfilePropertyValue = { accepted, excluded };
+    return val;
+  }
+
+  // Sale acquisition compatibility (supports combined pipe-separated fields)
+  if (attr.valueType === "sale_acquisition") {
+    const fields = fieldSpec.split("|").map((s) => s.trim()).filter(Boolean);
+    const criteriaRecord = criteria as unknown as Record<string, unknown>;
+    const combined: string[] = [];
+    const seen = new Set<string>();
+    for (const f of fields) {
+      for (const token of toCleanStringList(criteriaRecord[f])) {
+        const norm = normalizeMatchingToken(token);
+        if (norm && !seen.has(norm)) {
+          seen.add(norm);
+          combined.push(token);
+        }
+      }
+    }
+    return combined.length > 0 ? combined : null;
+  }
+
+  const criteriaRecord = criteria as unknown as Record<string, unknown>;
+  const raw = criteriaRecord[fieldSpec];
+
+  switch (attr.valueType) {
+    case "numeric":
+    case "numeric_range":
+      return parseMatchingNumber(raw);
+
+    case "boolean":
+      return parseMatchingBoolean(raw);
+
+    case "multi_select": {
+      const list = toCleanStringList(raw);
+      return list.length > 0 ? list : null;
+    }
+
+    case "single_select":
+    case "text":
+    case "tenant_pets":
+    case "tenant_smokers":
+      return cleanSingleText(raw);
+
+    default:
+      return cleanSingleText(raw);
+  }
+}
+
+export function resolveLeadMatchingScope(lead: Partial<Lead>): MatchingScope {
+  return getRecordTransactionSection(lead) === "Inchiriere" ? "rent" : "sale";
+}
+
+/**
+ * Extracts a canonical MatchingEntitySnapshot directly from an existing CRM Lead
+ * (either a Cerere or a Property) without duplicating underlying CRM storage.
+ */
+export function extractMatchingSnapshotFromLead(
+  scope: MatchingScope,
+  role: "cerere" | "property",
+  lead: Lead
+): MatchingEntitySnapshot {
+  const catalog = getMatchingCatalog(scope);
+  const criteria = derivePropertyCriteriaStateFromLead(lead);
+  const values: Record<string, unknown> = {};
+
+  for (const attr of catalog.attributes) {
+    values[attr.id] = extractAttributeValueFromCriteria(attr, role, lead, criteria);
+  }
+
+  return {
+    id: String(lead.id || lead.propertyId || "").trim(),
+    scope,
+    values,
+  };
+}
+
+export function countFilledSnapshotAttributes(snapshot: MatchingEntitySnapshot): number {
+  let count = 0;
+  for (const val of Object.values(snapshot.values)) {
+    if (isMatchingValueFilled(val)) count += 1;
+  }
+  return count;
+}
+
+export function isMatchingValueFilled(val: unknown): boolean {
+  if (val === null || val === undefined) return false;
+  if (typeof val === "boolean") return true; // false is a valid filled value!
+  if (typeof val === "number") return Number.isFinite(val);
+  if (typeof val === "string") return val.trim().length > 0 && !isPlaceholderText(val);
+  if (Array.isArray(val)) return val.length > 0;
+  if (typeof val === "object") {
+    const rec = val as Record<string, unknown>;
+    if ("min" in rec || "max" in rec) {
+      return rec.min !== null && rec.min !== undefined
+        ? true
+        : rec.max !== null && rec.max !== undefined;
+    }
+    if ("accepted" in rec || "excluded" in rec) {
+      const acc = Array.isArray(rec.accepted) ? rec.accepted.length : 0;
+      const exc = Array.isArray(rec.excluded) ? rec.excluded.length : 0;
+      return acc > 0 || exc > 0;
+    }
+  }
+  return false;
+}
+
+export function buildCerereSummary(
+  lead: Lead,
+  stats: { filledAttributesCount: number; eligibleCount: number; eliminatedCount: number }
+): MatchingWorkspaceCerereSummary {
+  const criteria = derivePropertyCriteriaStateFromLead(lead);
+  const code = String(lead.propertyId || lead.id || "").trim();
+  const zone = criteria.zoneList.length > 0 ? criteria.zoneList.join(", ") : cleanSingleText(lead.zone) || "";
+  const price =
+    cleanSingleText(criteria.pret) ||
+    cleanSingleText(lead.maxBudget) ||
+    cleanSingleText(lead.price) ||
+    "";
+  const rooms =
+    criteria.selectedRooms.length > 0
+      ? criteria.selectedRooms.join(", ")
+      : cleanSingleText(lead.rooms) || "";
+
+  return {
+    id: String(lead.id || code),
+    code,
+    title: cleanSingleText(lead.title) || `Cerere ${code}`,
+    clientName: criteria.clientName || cleanSingleText(lead.ownerName) || "Client nespecificat",
+    clientPhone: criteria.clientPhone || cleanSingleText(lead.ownerPhone) || "",
+    zone,
+    price,
+    rooms,
+    status: String(lead.status || "Nou"),
+    filledAttributesCount: stats.filledAttributesCount,
+    eligibleCount: stats.eligibleCount,
+    eliminatedCount: stats.eliminatedCount,
+  };
+}
+
+export function sanitizeSafeMatchingMediaUrl(raw: unknown): string {
+  const cleaned = cleanSingleText(raw);
+  if (!cleaned) return "";
+  if (cleaned.startsWith("/") && !cleaned.startsWith("//")) {
+    return cleaned;
+  }
+  try {
+    const parsed = new URL(cleaned);
+    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+      return cleaned;
+    }
+  } catch {
+    return "";
+  }
+  return "";
+}
+
+export function buildPropertySummary(lead: Lead): MatchingWorkspacePropertySummary {
+  const criteria = derivePropertyCriteriaStateFromLead(lead);
+  const code = String(lead.propertyId || lead.id || "").trim();
+  const zone = criteria.zoneList.length > 0 ? criteria.zoneList.join(", ") : cleanSingleText(lead.zone) || "";
+  const price = cleanSingleText(criteria.pret) || cleanSingleText(lead.price) || "";
+  const rooms =
+    criteria.selectedRooms.length > 0
+      ? criteria.selectedRooms.join(", ")
+      : cleanSingleText(lead.rooms) || "";
+  const usefulArea =
+    cleanSingleText(criteria.suprafataUtila) ||
+    (lead.usefulArea ? `${lead.usefulArea} mp` : "");
+  const floor =
+    criteria.selectedFloors.length > 0
+      ? criteria.selectedFloors.join(", ")
+      : cleanSingleText(lead.floor) || "";
+  const coverThumbUrl =
+    sanitizeSafeMatchingMediaUrl(lead.coverThumbUrl) ||
+    (Array.isArray(lead.images) && lead.images.length > 0
+      ? sanitizeSafeMatchingMediaUrl(lead.images[0])
+      : "");
+
+  return {
+    id: String(lead.id || code),
+    code,
+    title: cleanSingleText(lead.title) || `Proprietate ${code}`,
+    zone,
+    price,
+    rooms,
+    usefulArea,
+    floor,
+    status: String(lead.status || "Disponibile"),
+    coverThumbUrl,
+  };
+}

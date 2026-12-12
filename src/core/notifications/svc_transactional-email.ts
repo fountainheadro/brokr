@@ -14,7 +14,10 @@ export type TransactionalEmailCategory =
   | "payment_succeeded"
   | "payment_failed"
   | "account_suspended"
-  | "invoice_issued";
+  | "invoice_issued"
+  | "subscription_cancelled"
+  | "subscription_reactivated"
+  | "diagnostic_test";
 
 export type EmailProviderType = "mock" | "resend";
 

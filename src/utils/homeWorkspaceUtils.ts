@@ -2,7 +2,9 @@ import type { Transition } from "motion/react";
 import {
   type Lead,
   type LeadPipelineStatus,
+  type CererePipelineStatus,
   LEAD_PIPELINE_STATUSES,
+  CERERE_PIPELINE_STATUSES,
   type PropertyStage,
   type TransactionSection,
   getLeadRole,
@@ -12,6 +14,7 @@ import {
   isCerereRecord,
   getPropertyStage,
   getLeadPipelineStatus,
+  getCererePipelineStatus,
 } from "../services/leadsService";
 import { matchesLeadSearchQuery } from "../core/crm/svc_lead-projection";
 import type { ContractTemplate, GeneratedContract } from "../types/contracts";
@@ -33,6 +36,7 @@ export const PROPERTY_STAGE_TABS: Array<{ id: PropertyStage; label: string }> = 
   { id: "Disponibile", label: "Disponibile" },
   { id: "Prospectare", label: "Prospectare" },
   { id: "Portofoliu", label: "Portofoliu" },
+  { id: "Antecontract", label: "Antecontract" },
   { id: "Convertite", label: "Convertite" },
   { id: "Pierdute", label: "Pierdute" },
   { id: "Arhivate", label: "Arhivate" },
@@ -239,9 +243,9 @@ export function computeCerereStatusTabItems(params: {
   agentSelection: string[];
   leadAgentOptions: LeadAgentOption[];
   activeTransactionSection: TransactionSection;
-  activeCerereStatusTab: LeadPipelineStatus;
+  activeCerereStatusTab: CererePipelineStatus;
   lastVisitedTimes: Record<string, number>;
-}): WorkspaceTabItem<LeadPipelineStatus>[] {
+}): WorkspaceTabItem<CererePipelineStatus>[] {
   const {
     leads,
     agentSelection,
@@ -259,7 +263,7 @@ export function computeCerereStatusTabItems(params: {
     if (!matchesMultiLeadAgentFilter(lead, agentSelection, leadAgentOptions)) continue;
     if (getRecordTransactionSection(lead) !== activeTransactionSection) continue;
 
-    const statusId = getLeadPipelineStatus(lead);
+    const statusId = getCererePipelineStatus(lead);
     countsByStatus[statusId] = (countsByStatus[statusId] || 0) + 1;
 
     if (statusId !== activeCerereStatusTab && !hasNewByStatus[statusId]) {
@@ -274,7 +278,7 @@ export function computeCerereStatusTabItems(params: {
     }
   }
 
-  return LEAD_PIPELINE_STATUSES.map((tab) => ({
+  return CERERE_PIPELINE_STATUSES.map((tab) => ({
     id: tab.id,
     label: tab.label,
     count: countsByStatus[tab.id] || 0,
@@ -336,7 +340,7 @@ export function groupAndSortWorkspaceLeads(params: {
   section: PropertyFilterSection;
   activeTransactionSection: TransactionSection;
   activeLeadStatusTab: LeadPipelineStatus;
-  activeCerereStatusTab: LeadPipelineStatus;
+  activeCerereStatusTab: CererePipelineStatus;
   activePropertyStageTab: PropertyStage;
   sortOption: SortOption;
   searchQuery: string;
@@ -372,7 +376,7 @@ export function groupAndSortWorkspaceLeads(params: {
       }
       if (section === "Cereri") {
         if (!isCerereRecord(lead) || getLeadRole(lead) === "Proprietar") return false;
-        return getLeadPipelineStatus(lead) === activeCerereStatusTab;
+        return getCererePipelineStatus(lead) === activeCerereStatusTab;
       }
       if (!isPropertyRecord(lead)) return false;
       return getPropertyStage(lead) === activePropertyStageTab;

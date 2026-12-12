@@ -367,6 +367,8 @@ export function getRequiredModuleForCrmSection(
     case "Contacte":
     case "Clienți":
       return "mod_contacts";
+    case "Matching":
+      return "mod_matching";
     case "Calendar":
       return "mod_calendar";
     case "Contracte":
@@ -390,6 +392,18 @@ export function hasCrmSectionModuleAccess(
   section: string,
   tx?: "Inchiriere" | "Vanzare"
 ): boolean {
+  if (section === "Matching") {
+    if (!hasModuleAccess(effectiveModules, "mod_matching")) {
+      return false;
+    }
+    if (tx) {
+      return hasTransactionVerticalAccess(effectiveModules, tx);
+    }
+    return (
+      hasModuleAccess(effectiveModules, "mod_rentals") ||
+      hasModuleAccess(effectiveModules, "mod_sales")
+    );
+  }
   if (
     section === "Lead-uri" ||
     section === "Cereri" ||

@@ -54,6 +54,7 @@ import {
 } from "../workers/svc_heavy-workload-orchestrator";
 import { ProductionObservabilityService } from "../monitoring/svc_production-observability";
 import { platformBillingRouter } from "./rtr_platform-billing";
+import { platformMatchingRouter } from "./rtr_platform-matching";
 
 export const platformRouter = Router();
 
@@ -72,6 +73,7 @@ platformRouter.use(async (_req, _res, next) => {
         PersistentStoreService.hydrateCollectionOnce("tenant_usage"),
         PersistentStoreService.hydrateCollectionOnce("billing_events"),
         PersistentStoreService.hydrateCollectionOnce("platform_settings"),
+        PersistentStoreService.hydrateCollectionOnce("matching_configs"),
       ]);
     }
   } catch {
@@ -81,6 +83,7 @@ platformRouter.use(async (_req, _res, next) => {
 });
 
 platformRouter.use("/", platformBillingRouter);
+platformRouter.use("/matching", platformMatchingRouter);
 
 /**
  * GET /api/platform/me

@@ -19,6 +19,7 @@ import { copyTextToClipboard } from "../../utils/clipboardUtils";
 import { MolPageHeaderBar } from "../../ui/molecules/common/mol_page-header-bar";
 import { MolPageSubmenuBar } from "../../ui/molecules/common/mol_page-submenu-bar";
 import { MolSubmenuTabs } from "../../ui/molecules/common/mol_submenu-tabs";
+import { MolEmptyState } from "../../ui/molecules/common/mol_empty-state";
 import {
   AtmSortableTh,
   compareTableValues,
@@ -49,6 +50,8 @@ export interface GeneratedContractsTableProps {
   onResumeDraft?: (contract: GeneratedContract) => void;
   onGoToTemplates?: () => void;
   emptyCompact?: boolean;
+  emptyTitle?: string;
+  emptyDescription?: string;
 }
 
 export interface GeneratedContractsViewProps {
@@ -117,6 +120,8 @@ export const GeneratedContractsTable: React.FC<GeneratedContractsTableProps> = (
   onResumeDraft,
   onGoToTemplates,
   emptyCompact = false,
+  emptyTitle = "Niciun document generat momentan",
+  emptyDescription = "Alege un șablon din secțiunea Șabloane și apasă „Folosește contract” pentru a genera primul document.",
 }) => {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [busyKey, setBusyKey] = useState<string | null>(null);
@@ -268,31 +273,23 @@ export const GeneratedContractsTable: React.FC<GeneratedContractsTableProps> = (
 
   if (contracts.length === 0) {
     return (
-      <div
-        className={`flex flex-col items-center justify-center ${
-          emptyCompact ? "py-10" : "h-64"
-        } text-center bg-white rounded-xl border border-gray-200 p-8`}
-      >
-        <div className="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center text-[#BE9662] mb-3">
-          <FileCheck2 size={20} />
-        </div>
-        <h3 className="font-title text-sm font-semibold text-gray-900">
-          Niciun document generat
-        </h3>
-        <p className="text-xs text-gray-500 mt-1 max-w-sm">
-          Alege un șablon din secțiunea Șabloane și apasă „Folosește contract” pentru a genera și
-          trimite primul document spre semnare.
-        </p>
-        {onGoToTemplates && (
-          <button
-            type="button"
-            onClick={onGoToTemplates}
-            className="mt-4 h-8 px-4 rounded-md bg-[#051D35] hover:bg-[#0a2b4a] text-white text-xs font-medium transition-colors cursor-pointer"
-          >
-            Mergi la Șabloane
-          </button>
-        )}
-      </div>
+      <MolEmptyState
+        icon={<FileCheck2 size={20} />}
+        title={emptyTitle}
+        description={emptyDescription}
+        compact={emptyCompact}
+        actions={
+          onGoToTemplates ? (
+            <button
+              type="button"
+              onClick={onGoToTemplates}
+              className="h-8 px-4 rounded-md bg-[#051D35] hover:bg-[#0a2b4a] text-white text-xs font-medium transition-colors cursor-pointer"
+            >
+              Mergi la Șabloane
+            </button>
+          ) : undefined
+        }
+      />
     );
   }
 
@@ -713,13 +710,45 @@ export const GeneratedContractsView: React.FC<GeneratedContractsViewProps> = ({
       </MolPageSubmenuBar>
 
       {/* Table Container matching ContactsView */}
-      <div className="flex-1 overflow-y-auto p-6">
-        <GeneratedContractsTable
-          contracts={filteredContracts}
-          agencyName={agencyName}
-          onResumeDraft={onResumeDraft}
-          onGoToTemplates={onGoToTemplates}
-        />
+      <div
+        className={`flex-1 overflow-y-auto ${filteredContracts.length === 0 ? "flex flex-col items-center justify-center" : "p-6"}`}
+      >
+        {(() => {
+          const emptyByStatus: Record<string, { title: string; description: string }> = {
+            Toate: {
+              title: "Niciun document generat momentan",
+              description:
+                "Alege un șablon din secțiunea Șabloane și apasă „Folosește contract” pentru a genera primul document.",
+            },
+            Draft: {
+              title: "Niciun document în draft",
+              description: "Contractele salvate ca draft și nefinalizate vor apărea în această secțiune.",
+            },
+            Trimis: {
+              title: "Niciun document trimis",
+              description: "Contractele trimise către semnatari vor apărea în această secțiune.",
+            },
+            "Parțial semnat": {
+              title: "Niciun document semnat parțial",
+              description: "Contractele semnate doar de o parte dintre semnatari vor apărea aici.",
+            },
+            Semnat: {
+              title: "Niciun document semnat",
+              description: "Contractele semnate complet de toate părțile vor apărea în această secțiune.",
+            },
+          };
+          const meta = emptyByStatus[selectedStatus] || emptyByStatus.Toate;
+          return (
+            <GeneratedContractsTable
+              contracts={filteredContracts}
+              agencyName={agencyName}
+              onResumeDraft={onResumeDraft}
+              onGoToTemplates={onGoToTemplates}
+              emptyTitle={meta.title}
+              emptyDescription={meta.description}
+            />
+          );
+        })()}
         {onLoadMore && (
           <AtmLoadMoreButton
             hasMore={hasMore}

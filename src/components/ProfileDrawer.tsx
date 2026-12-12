@@ -103,8 +103,8 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
           transition={{ type: "tween", ease: "easeInOut", duration: 0.25 }}
           className="fixed inset-y-0 right-0 w-[260px] max-w-[85vw] bg-white border-l border-gray-200 shadow-2xl z-[301] flex flex-col select-none font-sans"
         >
-          {/* Top Header Box (matches main header & sidebar top bar: h-12) */}
-          <div className="h-12 shrink-0 border-b border-gray-200 bg-white flex items-center justify-between px-4">
+          {/* Top Header Box (matches main header & sidebar top bar: h-14 / 56px) */}
+          <div className="h-14 shrink-0 border-b border-gray-200 bg-white flex items-center justify-between px-4">
             <h3 className="text-[13px] font-semibold text-[#051D35] truncate">
               Contul Meu
             </h3>

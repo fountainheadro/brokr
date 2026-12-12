@@ -25,6 +25,7 @@ import {
 import toast from "react-hot-toast";
 import { CmpAgencyAdminLayout } from "../../ui/agency/cmp_agency-admin-layout";
 import { MolPageSubmenuBar } from "../../ui/molecules/common/mol_page-submenu-bar";
+import { MolEmptyState } from "../../ui/molecules/common/mol_empty-state";
 import {
   AtmSortableTh,
   compareTableValues,
@@ -1753,10 +1754,12 @@ export const PgAgencyAdminContracts: React.FC = () => {
               <span>Se încarcă...</span>
             </div>
           ) : templates.length === 0 ? (
-            <div className="py-10 text-center text-xs text-gray-400">
-              Nu există șabloane salvate încă. Completează cei 4 pași de mai sus pentru a publica
-              primul șablon.
-            </div>
+            <MolEmptyState
+              icon={<FileSignature size={20} />}
+              title="Niciun șablon salvat momentan"
+              description="Completează pașii de mai sus pentru a publica primul șablon de contract."
+              compact
+            />
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full table-auto text-left border-collapse text-xs">

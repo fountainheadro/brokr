@@ -18,6 +18,8 @@ export type AuditActionType =
   | "platform_settings_updated"
   | "platform_automation_default_updated"
   | "platform_automation_default_reset"
+  | "platform_matching_config_updated"
+  | "platform_matching_config_reset"
   | "platform_admin_added"
   | "domain_mapping_updated"
   | "platform_plan_created"
@@ -44,7 +46,10 @@ export type AuditActionType =
   | "CRM_DATA_MIGRATION_DRY_RUN"
   | "CRM_DATA_MIGRATION_EXECUTE"
   | "outbox_dead_letter_replayed"
-  | "telemetry_rollup_flushed";
+  | "telemetry_rollup_flushed"
+  | "platform_connector_tested"
+  | "subscription_cancellation_scheduled"
+  | "subscription_reactivated";
 
 export interface PlatformAuditLogEntry {
   id: string;

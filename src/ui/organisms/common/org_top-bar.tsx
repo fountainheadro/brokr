@@ -30,7 +30,7 @@ export const OrgTopBar: React.FC<OrgTopBarProps> = ({
 }) => {
   return (
     <header
-      className={`h-12 shrink-0 bg-white border-b border-gray-200 px-6 flex items-center justify-between gap-4 sticky top-0 z-20 select-none ${className}`}
+      className={`h-14 shrink-0 bg-white border-b border-gray-200 px-6 flex items-center justify-between gap-4 sticky top-0 z-20 select-none ${className}`}
     >
       {/* Left: Mobile hamburger + Title/Breadcrumb */}
       <div className="flex items-center gap-3 min-w-0 flex-1">

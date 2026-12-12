@@ -40,6 +40,7 @@ const PgPlatformUsage = lazyWithRetry(() => import("./pages/platform/pg_platform
 const PgPlatformBilling = lazyWithRetry(() => import("./pages/platform/pg_platform-billing").then((m) => ({ default: m.PgPlatformBilling })));
 const PgPlatformMigration = lazyWithRetry(() => import("./pages/platform/pg_platform-migration").then((m) => ({ default: m.PgPlatformMigration })));
 const PgPlatformAutomation = lazyWithRetry(() => import("./pages/platform/pg_platform-automation").then((m) => ({ default: m.PgPlatformAutomation })));
+const PgPlatformMatching = lazyWithRetry(() => import("./pages/platform/pg_platform-matching").then((m) => ({ default: m.PgPlatformMatching })));
 const PgPlatformAutoCrawl = lazyWithRetry(() => import("./pages/platform/pg_platform-auto-crawl").then((m) => ({ default: m.PgPlatformAutoCrawl })));
 const PgAgencyAdminBoundary = lazyWithRetry(() => import("./pages/platform/pg_agency-admin-boundary").then((m) => ({ default: m.PgAgencyAdminBoundary })));
 const PgAgencyAdminPropertyMarket = lazyWithRetry(() => import("./pages/agency/pg_agency-admin-property-market").then((m) => ({ default: m.PgAgencyAdminPropertyMarket })));
@@ -233,6 +234,7 @@ const AppShellRouter: React.FC = () => {
                   <Route path="/platform/billing" element={<PgPlatformBilling />} />
                   <Route path="/platform/migration" element={<PgPlatformMigration />} />
                   <Route path="/platform/automatizare" element={<PgPlatformAutomation />} />
+                  <Route path="/platform/matching" element={<PgPlatformMatching />} />
                   <Route path="/platform/auto-crawl" element={<PgPlatformAutoCrawl />} />
 
                   {/* Agency Administration Boundaries */}

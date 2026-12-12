@@ -16,6 +16,12 @@ import { AutoResizeTextarea } from "./AutoResizeTextarea";
 import { getThumbnailImageUrl } from "../utils/imageUtils";
 import { formatCardPriceWithEuro } from "../utils/leadPresentationUtils";
 import type { SimilarPublicPropertySummary } from "../services/leadsService";
+import { useTenantContext } from "../core/tenancy/ctx_tenant";
+import { MolIntermediereContractFile } from "../ui/molecules/common/mol_intermediere-contract-file";
+import {
+  MolGeneratedContractsPicker,
+  type SelectedGeneratedContractItem,
+} from "../ui/molecules/common/mol_generated-contracts-picker";
 
 export const INTERMEDIERE_TIP_OPTIONS = [
   "Exclusivitate",
@@ -25,10 +31,35 @@ export const INTERMEDIERE_TIP_OPTIONS = [
 ] as const;
 
 export const INTERMEDIERE_CONTRACT_OPTIONS = [
-  "Semnat",
-  "În curs",
+  "Semnat olograf",
+  "Semnat electronic",
+  "Semnat în platformă",
   "Nesemnat",
 ] as const;
+
+export function getIntermediereContractOptions(hasDocumentsAccess: boolean): string[] {
+  return hasDocumentsAccess
+    ? [...INTERMEDIERE_CONTRACT_OPTIONS]
+    : INTERMEDIERE_CONTRACT_OPTIONS.filter((opt) => opt !== "Semnat în platformă");
+}
+
+export function isIntermediereFileContractOption(value?: string | null): boolean {
+  const norm = String(value || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+  return norm === "semnat olograf" || norm === "semnat electronic";
+}
+
+export function isIntermedierePlatformContractOption(value?: string | null): boolean {
+  const norm = String(value || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+  return norm === "semnat in platforma";
+}
 
 export const CHIRIAS_DORIT_PROFIL_OPTIONS = [
   "Angajați",
@@ -170,13 +201,17 @@ const ReadOnlyChipsRow: React.FC<{
 );
 
 /* ============================================================================
- * 1. INFORMAȚII INTERMEDIERE (Vânzări — intern, extern, lead-uri, cereri, add)
+ * 1. INFORMAȚII INTERMEDIERE (Închirieri & Vânzări — lead-uri, cereri, proprietăți)
  * ============================================================================ */
 
 export interface IntermediereValues {
   intermediereTip: string;
   intermediereComision: string;
   intermediereContract: string;
+  intermediereContractFileUrl: string;
+  intermediereContractFileKey: string;
+  intermediereContractFileName: string;
+  intermediereContractIds: SelectedGeneratedContractItem[];
   intermediereObservatii: string;
 }
 
@@ -184,77 +219,114 @@ export const IntermediereFormFields: React.FC<{
   values: IntermediereValues;
   onChange: <K extends keyof IntermediereValues>(key: K, value: IntermediereValues[K]) => void;
   disabled?: boolean;
-}> = ({ values, onChange, disabled = false }) => (
-  <div className="space-y-3">
-    <div className="grid grid-cols-1 gap-3">
-      <div>
-        <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-          Tip intermediere
-        </label>
-        <select
-          value={values.intermediereTip}
-          onChange={(e) => onChange("intermediereTip", e.target.value)}
-          disabled={disabled}
-          className={FORM_SELECT_CLASS}
-        >
-          <option value="">Selectează...</option>
-          {INTERMEDIERE_TIP_OPTIONS.map((opt) => (
-            <option key={opt} value={opt}>
-              {opt}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div>
-        <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-          Comision intermediere
-        </label>
-        <input
-          type="text"
-          value={values.intermediereComision}
-          onChange={(e) => onChange("intermediereComision", e.target.value)}
-          placeholder="ex. 2% + TVA"
-          disabled={disabled}
-          className={FORM_INPUT_CLASS}
-        />
-      </div>
-    </div>
+}> = ({ values, onChange, disabled = false }) => {
+  const { hasModule } = useTenantContext();
+  const hasDocumentsAccess = hasModule("mod_documents");
+  const contractOptions = getIntermediereContractOptions(hasDocumentsAccess);
+  const showFilePicker = isIntermediereFileContractOption(values.intermediereContract);
+  const showPlatformContracts =
+    hasDocumentsAccess && isIntermedierePlatformContractOption(values.intermediereContract);
 
-    <div className="grid grid-cols-1 gap-3">
-      <div>
-        <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-          Contract reprezentare
-        </label>
-        <select
-          value={values.intermediereContract}
-          onChange={(e) => onChange("intermediereContract", e.target.value)}
-          disabled={disabled}
-          className={FORM_SELECT_CLASS}
-        >
-          <option value="">Selectează...</option>
-          {INTERMEDIERE_CONTRACT_OPTIONS.map((opt) => (
-            <option key={opt} value={opt}>
-              {opt}
-            </option>
-          ))}
-        </select>
+  return (
+    <div className="space-y-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+            Tip intermediere
+          </label>
+          <select
+            value={values.intermediereTip}
+            onChange={(e) => onChange("intermediereTip", e.target.value)}
+            disabled={disabled}
+            className={FORM_SELECT_CLASS}
+          >
+            <option value="">Selectează...</option>
+            {INTERMEDIERE_TIP_OPTIONS.map((opt) => (
+              <option key={opt} value={opt}>
+                {opt}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+            Comision intermediere
+          </label>
+          <input
+            type="text"
+            value={values.intermediereComision}
+            onChange={(e) => onChange("intermediereComision", e.target.value)}
+            placeholder="ex. 2% + TVA"
+            disabled={disabled}
+            className={FORM_INPUT_CLASS}
+          />
+        </div>
       </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
+        <div>
+          <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+            Contract reprezentare
+          </label>
+          <select
+            value={values.intermediereContract}
+            onChange={(e) => onChange("intermediereContract", e.target.value)}
+            disabled={disabled}
+            className={FORM_SELECT_CLASS}
+          >
+            <option value="">Selectează...</option>
+            {contractOptions.map((opt) => (
+              <option key={opt} value={opt}>
+                {opt}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {showFilePicker && (
+          <MolIntermediereContractFile
+            size="sm"
+            isEditing
+            disabled={disabled}
+            value={{
+              fileUrl: values.intermediereContractFileUrl,
+              fileKey: values.intermediereContractFileKey,
+              fileName: values.intermediereContractFileName,
+            }}
+            onChange={(next) => {
+              onChange("intermediereContractFileUrl", next.fileUrl);
+              onChange("intermediereContractFileKey", next.fileKey);
+              onChange("intermediereContractFileName", next.fileName);
+            }}
+          />
+        )}
+
+        {showPlatformContracts && (
+          <MolGeneratedContractsPicker
+            size="sm"
+            isEditing
+            disabled={disabled}
+            selected={values.intermediereContractIds}
+            onChange={(next) => onChange("intermediereContractIds", next)}
+          />
+        )}
+      </div>
+
       <div>
         <label className="block text-[11px] font-semibold text-gray-700 mb-1">
           Observații intermediere
         </label>
-        <input
-          type="text"
+        <AutoResizeTextarea
+          sizeVariant="sm"
           value={values.intermediereObservatii}
           onChange={(e) => onChange("intermediereObservatii", e.target.value)}
           placeholder="Detalii reprezentare / colaborare..."
           disabled={disabled}
-          className={FORM_INPUT_CLASS}
         />
       </div>
     </div>
-  </div>
-);
+  );
+};
 
 export const IntermediereDetailFields: React.FC<{
   values: IntermediereValues;
@@ -262,36 +334,85 @@ export const IntermediereDetailFields: React.FC<{
   isEditing: boolean;
   disabled?: boolean;
   onChange: <K extends keyof IntermediereValues>(key: K, value: IntermediereValues[K]) => void;
-}> = ({ values, draft, isEditing, disabled = false, onChange }) => (
-  <div className="space-y-4">
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-      <InlineDetailField
-        label="Tip intermediere"
-        options={[...INTERMEDIERE_TIP_OPTIONS]}
-        isEditing={isEditing}
-        value={values.intermediereTip || "-"}
-        editValue={draft.intermediereTip}
-        onChange={(v) => onChange("intermediereTip", v)}
-      />
-      <InlineDetailField
-        label="Comision intermediere"
-        type="text"
-        isEditing={isEditing}
-        value={values.intermediereComision || "-"}
-        editValue={draft.intermediereComision}
-        placeholder="ex. 2% + TVA"
-        onChange={(v) => onChange("intermediereComision", v)}
-      />
-    </div>
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-      <InlineDetailField
-        label="Contract reprezentare"
-        options={[...INTERMEDIERE_CONTRACT_OPTIONS]}
-        isEditing={isEditing}
-        value={values.intermediereContract || "-"}
-        editValue={draft.intermediereContract}
-        onChange={(v) => onChange("intermediereContract", v)}
-      />
+  onContractClick?: (item: SelectedGeneratedContractItem) => void;
+}> = ({ values, draft, isEditing, disabled = false, onChange, onContractClick }) => {
+  const { hasModule } = useTenantContext();
+  const hasDocumentsAccess = hasModule("mod_documents");
+  const contractOptions = getIntermediereContractOptions(hasDocumentsAccess);
+
+  const activeContract = isEditing ? draft.intermediereContract : values.intermediereContract;
+  const showFilePicker = isIntermediereFileContractOption(activeContract);
+  const showPlatformContracts =
+    hasDocumentsAccess && isIntermedierePlatformContractOption(activeContract);
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <InlineDetailField
+          label="Tip intermediere"
+          options={[...INTERMEDIERE_TIP_OPTIONS]}
+          isEditing={isEditing}
+          value={values.intermediereTip || "-"}
+          editValue={draft.intermediereTip}
+          onChange={(v) => onChange("intermediereTip", v)}
+        />
+        <InlineDetailField
+          label="Comision intermediere"
+          type="text"
+          isEditing={isEditing}
+          value={values.intermediereComision || "-"}
+          editValue={draft.intermediereComision}
+          placeholder="ex. 2% + TVA"
+          onChange={(v) => onChange("intermediereComision", v)}
+        />
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
+        <InlineDetailField
+          label="Contract reprezentare"
+          options={contractOptions}
+          isEditing={isEditing}
+          value={values.intermediereContract || "-"}
+          editValue={draft.intermediereContract}
+          onChange={(v) => onChange("intermediereContract", v)}
+        />
+
+        {showFilePicker && (
+          <MolIntermediereContractFile
+            size="md"
+            isEditing={isEditing}
+            disabled={disabled}
+            value={{
+              fileUrl: isEditing
+                ? draft.intermediereContractFileUrl
+                : values.intermediereContractFileUrl,
+              fileKey: isEditing
+                ? draft.intermediereContractFileKey
+                : values.intermediereContractFileKey,
+              fileName: isEditing
+                ? draft.intermediereContractFileName
+                : values.intermediereContractFileName,
+            }}
+            onChange={(next) => {
+              onChange("intermediereContractFileUrl", next.fileUrl);
+              onChange("intermediereContractFileKey", next.fileKey);
+              onChange("intermediereContractFileName", next.fileName);
+            }}
+          />
+        )}
+
+        {showPlatformContracts && (
+          <MolGeneratedContractsPicker
+            size="md"
+            isEditing={isEditing}
+            disabled={disabled}
+            selected={isEditing ? draft.intermediereContractIds : values.intermediereContractIds}
+            onChange={(next) => onChange("intermediereContractIds", next)}
+            onContractClick={onContractClick}
+          />
+        )}
+      </div>
+
       <div className="min-w-0 font-sans">
         <label className="text-[12px] leading-4 mb-1 font-semibold text-[#051D35] block select-none">
           Observații intermediere
@@ -311,8 +432,8 @@ export const IntermediereDetailFields: React.FC<{
         )}
       </div>
     </div>
-  </div>
-);
+  );
+};
 
 /* ============================================================================
  * 2. PROFIL CHIRIAȘ (Închirieri -> Proprietăți & Detalii intern; exclus extern)

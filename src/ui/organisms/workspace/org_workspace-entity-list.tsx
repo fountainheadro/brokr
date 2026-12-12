@@ -7,6 +7,7 @@ import { ActiveFilterTagsBar } from "../../../components/ActiveFilterTagsBar";
 import {
   type Lead,
   type LeadPipelineStatus,
+  type CererePipelineStatus,
   type PropertyStage,
   type TransactionSection,
   getLeadRole,
@@ -46,8 +47,8 @@ export interface OrgWorkspaceEntityListProps {
   activeSidebarItem: NavSubItem;
   activeLeadStatusTab: LeadPipelineStatus;
   onSelectLeadStatusTab: (status: LeadPipelineStatus) => void;
-  activeCerereStatusTab: LeadPipelineStatus;
-  onSelectCerereStatusTab: (status: LeadPipelineStatus) => void;
+  activeCerereStatusTab: CererePipelineStatus;
+  onSelectCerereStatusTab: (status: CererePipelineStatus) => void;
   activePropertyStageTab: PropertyStage;
   onSelectPropertyStageTab: (stage: PropertyStage) => void;
   hasActiveDetailView: boolean;
@@ -203,6 +204,137 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
       };
     }, [activeSidebarItem, activeTransactionSection, counts]);
 
+    const emptyStateMeta = useMemo(() => {
+      const isRent = activeTransactionSection === "Inchiriere";
+      const txContext = isRent ? "de închiriere" : "de vânzare";
+      const hasSearchOrFilter = activeFilterCount > 0 || Boolean(searchQuery.trim());
+
+      if (activeSidebarItem === "Lead-uri") {
+        if (hasSearchOrFilter) {
+          return {
+            icon: <Inbox size={20} />,
+            title: "Niciun lead găsit",
+            description: "Nu există niciun lead care să corespundă filtrelor sau căutării active.",
+          };
+        }
+        const leadMeta: Record<LeadPipelineStatus, { title: string; description: string }> = {
+          Nou: {
+            title: "Niciun lead nou momentan",
+            description: `Lead-urile noi ${txContext} primite în agenție vor apărea aici.`,
+          },
+          InLucru: {
+            title: "Niciun lead în lucru momentan",
+            description: `Lead-urile ${txContext} preluate și aflate în curs de procesare vor apărea aici.`,
+          },
+          Calificat: {
+            title: "Niciun lead calificat momentan",
+            description: `Lead-urile ${txContext} calificate de echipă vor fi afișate în această secțiune.`,
+          },
+          Convertit: {
+            title: "Niciun lead convertit momentan",
+            description: `Lead-urile ${txContext} convertite în cereri sau proprietăți vor apărea aici.`,
+          },
+          Pierdut: {
+            title: "Niciun lead pierdut momentan",
+            description: `Lead-urile ${txContext} marcate ca pierdute vor fi arhivate în această secțiune.`,
+          },
+          Inactiv: {
+            title: "Niciun lead inactiv momentan",
+            description: `Lead-urile ${txContext} inactive sau puse pe pauză vor apărea aici.`,
+          },
+        };
+        return { icon: <Inbox size={20} />, ...leadMeta[activeLeadStatusTab] };
+      }
+
+      if (activeSidebarItem === "Cereri") {
+        if (hasSearchOrFilter) {
+          return {
+            icon: <ClipboardList size={20} />,
+            title: "Nicio cerere găsită",
+            description: "Nu există nicio cerere care să corespundă filtrelor sau căutării active.",
+          };
+        }
+        const cerereMeta: Record<CererePipelineStatus, { title: string; description: string }> = {
+          Nou: {
+            title: "Nicio cerere nouă",
+            description: `Cererile noi ${txContext} înregistrate în CRM vor apărea aici.`,
+          },
+          InLucru: {
+            title: "Nicio cerere în lucru",
+            description: `Cererile ${txContext} aflate în curs de procesare și ofertare vor apărea aici.`,
+          },
+          Calificat: {
+            title: "Nicio cerere calificată",
+            description: `Cererile ${txContext} calificate și pregătite pentru oferte vor apărea aici.`,
+          },
+          Vizionare: {
+            title: "Nicio cerere în vizionări",
+            description: `Cererile ${txContext} care au vizionări programate sau în desfășurare vor apărea aici.`,
+          },
+          Convertit: {
+            title: "Nicio cerere convertită",
+            description: `Cererile ${txContext} finalizate și convertite în tranzacții vor apărea aici.`,
+          },
+          Pierdut: {
+            title: "Nicio cerere pierdută",
+            description: `Cererile ${txContext} marcate ca pierdute vor fi păstrate în această secțiune.`,
+          },
+          Inactiv: {
+            title: "Nicio cerere inactivă",
+            description: `Cererile ${txContext} inactive sau suspendate temporar vor apărea aici.`,
+          },
+        };
+        return { icon: <ClipboardList size={20} />, ...cerereMeta[activeCerereStatusTab] };
+      }
+
+      if (hasSearchOrFilter) {
+        return {
+          icon: <Building2 size={20} />,
+          title: "Nicio proprietate găsită",
+          description: "Nu există nicio proprietate care să corespundă filtrelor sau căutării active.",
+        };
+      }
+      const propMeta: Record<PropertyStage, { title: string; description: string }> = {
+        Disponibile: {
+          title: "Nicio proprietate disponibilă",
+          description: `Proprietățile disponibile ${txContext} vor apărea în această secțiune.`,
+        },
+        Prospectare: {
+          title: "Nicio proprietate în prospectare",
+          description: `Proprietățile ${txContext} aflate în etapa de prospectare și verificare vor apărea aici.`,
+        },
+        Portofoliu: {
+          title: "Nicio proprietate în portofoliu",
+          description: `Proprietățile ${txContext} preluate activ în portofoliul agenției vor apărea aici.`,
+        },
+        Antecontract: {
+          title: "Nicio proprietate în antecontract",
+          description: `Proprietățile ${txContext} ajunse în etapa de antecontract vor apărea în această secțiune.`,
+        },
+        Convertite: {
+          title: "Nicio proprietate convertită",
+          description: `Proprietățile ${txContext} tranzacționate și finalizate vor apărea aici.`,
+        },
+        Pierdute: {
+          title: "Nicio proprietate pierdută",
+          description: `Proprietățile ${txContext} retrase sau pierdute vor fi păstrate în această secțiune.`,
+        },
+        Arhivate: {
+          title: "Nicio proprietate arhivată",
+          description: `Proprietățile ${txContext} arhivate de agenție vor apărea în această secțiune.`,
+        },
+      };
+      return { icon: <Building2 size={20} />, ...propMeta[activePropertyStageTab] };
+    }, [
+      activeSidebarItem,
+      activeTransactionSection,
+      activeLeadStatusTab,
+      activeCerereStatusTab,
+      activePropertyStageTab,
+      activeFilterCount,
+      searchQuery,
+    ]);
+
     const leadStatusTabItems = useMemo(
       () =>
         computeLeadStatusTabItems({
@@ -353,7 +485,7 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
               tabs={leadStatusTabItems}
             />
           ) : activeSidebarItem === "Cereri" ? (
-            <MolSubmenuTabs<LeadPipelineStatus>
+            <MolSubmenuTabs<CererePipelineStatus>
               activeId={activeCerereStatusTab}
               onSelect={onSelectCerereStatusTab}
               tabs={cerereStatusTabItems}
@@ -426,6 +558,9 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
               activeSidebarItem === "Lead-uri" || activeSidebarItem === "Cereri"
             }
             viewMode={activeViewMode}
+            emptyIcon={emptyStateMeta.icon}
+            emptyTitle={emptyStateMeta.title}
+            emptyDescription={emptyStateMeta.description}
             footer={
               leads.length > 0 || hasMoreLeads ? (
                 <AtmLoadMoreButton

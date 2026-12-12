@@ -1,11 +1,17 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useLocation, useNavigate, matchPath } from "react-router-dom";
 import { toast } from "react-hot-toast";
-import type { NavSubItem, CrmEntityNavItem, ContractSubTab } from "../components/Sidebar";
+import type {
+  NavSubItem,
+  CrmEntityNavItem,
+  ContractSubTab,
+  MatchingStatusTab,
+} from "../components/Sidebar";
 import {
   leadsService,
   type Lead,
   type LeadPipelineStatus,
+  type CererePipelineStatus,
   type PropertyStage,
   type TransactionSection,
   getRecordTransactionSection,
@@ -18,6 +24,7 @@ import {
 } from "../core/crm/svc_lead-projection";
 import type { Contact } from "../services/contactsService";
 import type { StaffMember } from "../services/staffService";
+import type { SelectedGeneratedContractItem } from "../ui/molecules/common/mol_generated-contracts-picker";
 import {
   canAccessCrmSection,
   getDefaultAllowedCrmSection,
@@ -71,14 +78,17 @@ function resolveAllowedFallbackTarget(
 
 export interface WorkspaceNavigationSnapshot {
   activeTransactionSection: TransactionSection;
+  activeMatchingSection: TransactionSection;
+  activeMatchingTab: MatchingStatusTab;
   activeSidebarItem: NavSubItem;
   activeLeadStatusTab: LeadPipelineStatus;
-  activeCerereStatusTab: LeadPipelineStatus;
+  activeCerereStatusTab: CererePipelineStatus;
   activePropertyStageTab: PropertyStage;
   activeContractSubTab: ContractSubTab;
   selectedLead: Lead | null;
   selectedContact: Contact | null;
   selectedStaff: StaffMember | null;
+  selectedContract: SelectedGeneratedContractItem | null;
   pathname: string;
 }
 
@@ -89,8 +99,11 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
 
   const [activeTransactionSection, setActiveTransactionSection] =
     useState<TransactionSection>("Inchiriere");
+  const [activeMatchingSection, setActiveMatchingSection] =
+    useState<TransactionSection>("Inchiriere");
+  const [activeMatchingTab, setActiveMatchingTab] = useState<MatchingStatusTab>("Noi");
   const [activeLeadStatusTab, setActiveLeadStatusTab] = useState<LeadPipelineStatus>("Nou");
-  const [activeCerereStatusTab, setActiveCerereStatusTab] = useState<LeadPipelineStatus>("Nou");
+  const [activeCerereStatusTab, setActiveCerereStatusTab] = useState<CererePipelineStatus>("Nou");
   const [activePropertyStageTab, setActivePropertyStageTab] =
     useState<PropertyStage>("Disponibile");
   const [activeContractSubTab, setActiveContractSubTab] = useState<ContractSubTab>("Toate");
@@ -99,6 +112,9 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
   const [selectedLead, setSelectedLead] = useState<Lead | null>(null);
   const [selectedContact, setSelectedContact] = useState<Contact | null>(null);
   const [selectedStaff, setSelectedStaff] = useState<StaffMember | null>(null);
+  const [selectedContract, setSelectedContract] = useState<SelectedGeneratedContractItem | null>(
+    null
+  );
   const [isEditingDetails, setIsEditingDetails] = useState(false);
 
   const [lastVisitedTimes, setLastVisitedTimes] = useState<Record<string, number>>(() => {
@@ -122,6 +138,10 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
 
   const activeTransactionSectionRef = useRef(activeTransactionSection);
   activeTransactionSectionRef.current = activeTransactionSection;
+  const activeMatchingSectionRef = useRef(activeMatchingSection);
+  activeMatchingSectionRef.current = activeMatchingSection;
+  const activeMatchingTabRef = useRef(activeMatchingTab);
+  activeMatchingTabRef.current = activeMatchingTab;
   const activeSidebarItemRef = useRef(activeSidebarItem);
   activeSidebarItemRef.current = activeSidebarItem;
   const activeLeadStatusTabRef = useRef(activeLeadStatusTab);
@@ -138,10 +158,14 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
   selectedContactRef.current = selectedContact;
   const selectedStaffRef = useRef<StaffMember | null>(selectedStaff);
   selectedStaffRef.current = selectedStaff;
+  const selectedContractRef = useRef<SelectedGeneratedContractItem | null>(selectedContract);
+  selectedContractRef.current = selectedContract;
 
   const captureCurrentSnapshot = useCallback((): WorkspaceNavigationSnapshot => {
     return {
       activeTransactionSection: activeTransactionSectionRef.current,
+      activeMatchingSection: activeMatchingSectionRef.current,
+      activeMatchingTab: activeMatchingTabRef.current,
       activeSidebarItem: activeSidebarItemRef.current,
       activeLeadStatusTab: activeLeadStatusTabRef.current,
       activeCerereStatusTab: activeCerereStatusTabRef.current,
@@ -150,6 +174,7 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
       selectedLead: selectedLeadRef.current,
       selectedContact: selectedContactRef.current,
       selectedStaff: selectedStaffRef.current,
+      selectedContract: selectedContractRef.current,
       pathname: locationPathnameRef.current,
     };
   }, []);
@@ -167,6 +192,8 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
     (snapshot: WorkspaceNavigationSnapshot, options?: { skipNavigate?: boolean }) => {
       setIsEditingDetails(false);
       setActiveTransactionSection(snapshot.activeTransactionSection);
+      setActiveMatchingSection(snapshot.activeMatchingSection);
+      setActiveMatchingTab(snapshot.activeMatchingTab);
       setActiveSidebarItem(snapshot.activeSidebarItem);
       setActiveLeadStatusTab(snapshot.activeLeadStatusTab);
       setActiveCerereStatusTab(snapshot.activeCerereStatusTab);
@@ -175,6 +202,7 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
       setSelectedLead(snapshot.selectedLead);
       setSelectedContact(snapshot.selectedContact);
       setSelectedStaff(snapshot.selectedStaff);
+      setSelectedContract(snapshot.selectedContract);
 
       const targetPath = snapshot.pathname || "/";
       if (!options?.skipNavigate && locationPathnameRef.current !== targetPath) {
@@ -209,6 +237,9 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
     }
     if (selectedStaffRef.current) {
       setSelectedStaff(null);
+    }
+    if (selectedContractRef.current) {
+      setSelectedContract(null);
     }
   }, [navigate]);
 
@@ -288,6 +319,28 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
     [tenantRole, effectiveModules, clearDetailViewForNavigation]
   );
 
+  const handleSelectMatching = useCallback(
+    (tx: TransactionSection) => {
+      if (!canAccessCrmSection(tenantRole, "Matching")) {
+        toast.error("Rolul dumneavoastră nu are acces la secțiunea Matching.");
+        return;
+      }
+      if (!hasModuleAccess(effectiveModules, "mod_matching")) {
+        toast.error(`Modulul „${getModuleDisplayName("mod_matching")}” nu este activat în abonament.`);
+        return;
+      }
+      if (!hasTransactionVerticalAccess(effectiveModules, tx)) {
+        const modName = getModuleDisplayName(tx === "Vanzare" ? "mod_sales" : "mod_rentals");
+        toast.error(`Modulul „${modName}” nu este activat în abonamentul agenției.`);
+        return;
+      }
+      clearDetailViewForNavigation();
+      setActiveMatchingSection(tx);
+      setActiveSidebarItem("Matching");
+    },
+    [tenantRole, effectiveModules, clearDetailViewForNavigation]
+  );
+
   const handleLeadClick = useCallback(
     (lead: Lead) => {
       const recordTx = getRecordTransactionSection(lead);
@@ -327,7 +380,8 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
         lead.id &&
         selectedLeadRef.current.id === lead.id &&
         !selectedContactRef.current &&
-        !selectedStaffRef.current
+        !selectedStaffRef.current &&
+        !selectedContractRef.current
       ) {
         return;
       }
@@ -336,6 +390,7 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
       closingDetailRouteRef.current = false;
       setSelectedContact(null);
       setSelectedStaff(null);
+      setSelectedContract(null);
       setActiveTransactionSection(recordTx);
       setActiveSidebarItem(targetSidebar);
       setSelectedLead(lead);
@@ -360,13 +415,15 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
         selectedContactRef.current?.id &&
         contact.id &&
         selectedContactRef.current.id === contact.id &&
-        !selectedStaffRef.current
+        !selectedStaffRef.current &&
+        !selectedContractRef.current
       ) {
         setSelectedContact(contact);
         return;
       }
       pushOriginSnapshot();
       setSelectedStaff(null);
+      setSelectedContract(null);
       setSelectedContact(contact);
     },
     [pushOriginSnapshot]
@@ -378,14 +435,39 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
         selectedStaffRef.current?.id &&
         member.id &&
         selectedStaffRef.current.id === member.id &&
-        !selectedContactRef.current
+        !selectedContactRef.current &&
+        !selectedContractRef.current
       ) {
         setSelectedStaff(member);
         return;
       }
       pushOriginSnapshot();
       setSelectedContact(null);
+      setSelectedContract(null);
       setSelectedStaff(member);
+    },
+    [pushOriginSnapshot]
+  );
+
+  const handleContractClick = useCallback(
+    (contract: SelectedGeneratedContractItem) => {
+      const current = selectedContractRef.current;
+      if (
+        current &&
+        ((current.id && contract.id && current.id === contract.id) ||
+          (current.contractCode &&
+            contract.contractCode &&
+            current.contractCode === contract.contractCode)) &&
+        !selectedContactRef.current &&
+        !selectedStaffRef.current
+      ) {
+        setSelectedContract(contract);
+        return;
+      }
+      pushOriginSnapshot();
+      setSelectedContact(null);
+      setSelectedStaff(null);
+      setSelectedContract(contract);
     },
     [pushOriginSnapshot]
   );
@@ -404,6 +486,7 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
     setSelectedLead(null);
     setSelectedContact(null);
     setSelectedStaff(null);
+    setSelectedContract(null);
     if (locationPathnameRef.current !== "/") {
       navigate("/");
     }
@@ -427,6 +510,15 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
     setSelectedStaff(null);
   }, [restoreSnapshot]);
 
+  const handleCloseContractDetails = useCallback(() => {
+    const previous = navigationStackRef.current.pop();
+    if (previous) {
+      restoreSnapshot(previous);
+      return;
+    }
+    setSelectedContract(null);
+  }, [restoreSnapshot]);
+
   const navigateToLeadRecord = useCallback(
     (targetLead: Lead) => {
       handleLeadClick(targetLead);
@@ -437,8 +529,12 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
   // Sync sidebar navigation requests passed via react-router location.state
   useEffect(() => {
     if (location.state && (location.state as any).sidebarNav) {
-      const { transactionSection, subItem, contractSubTab } = (location.state as any).sidebarNav;
-      if (
+      const { transactionSection, matchingSection, subItem, contractSubTab } = (
+        location.state as any
+      ).sidebarNav;
+      if (matchingSection === "Inchiriere" || matchingSection === "Vanzare") {
+        handleSelectMatching(matchingSection);
+      } else if (
         transactionSection &&
         (subItem === "Lead-uri" || subItem === "Cereri" || subItem === "Proprietati")
       ) {
@@ -450,14 +546,22 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
       }
       window.history.replaceState({}, document.title);
     }
-  }, [location.state, handleSelectSection, handleSelectContractSubTab, handleSelectSidebarItem]);
+  }, [
+    location.state,
+    handleSelectMatching,
+    handleSelectSection,
+    handleSelectContractSubTab,
+    handleSelectSidebarItem,
+  ]);
 
   // Enforce RBAC and subscription module entitlements whenever role, modules, or active section change
   useEffect(() => {
+    const effectiveTx =
+      activeSidebarItem === "Matching" ? activeMatchingSection : activeTransactionSection;
     const rbacBlocked = Boolean(tenantRole) && !canAccessCrmSection(tenantRole, activeSidebarItem);
     const moduleBlocked =
       Array.isArray(effectiveModules) &&
-      !hasCrmSectionModuleAccess(effectiveModules, activeSidebarItem, activeTransactionSection);
+      !hasCrmSectionModuleAccess(effectiveModules, activeSidebarItem, effectiveTx);
 
     if (rbacBlocked || moduleBlocked) {
       const fallback = resolveAllowedFallbackTarget(tenantRole, effectiveModules);
@@ -470,6 +574,7 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
       setSelectedLead(null);
       setSelectedContact(null);
       setSelectedStaff(null);
+      setSelectedContract(null);
       setIsEditingDetails(false);
       if (location.pathname !== "/") {
         navigate("/", { replace: true });
@@ -480,6 +585,7 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
     effectiveModules,
     activeSidebarItem,
     activeTransactionSection,
+    activeMatchingSection,
     location.pathname,
     navigate,
   ]);
@@ -502,11 +608,17 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
       ? `${activeTransactionSection}:lead:${activeLeadStatusTab}`
       : activeSidebarItem === "Cereri"
         ? `${activeTransactionSection}:cerere:${activeCerereStatusTab}`
-        : `${activeTransactionSection}:prop:${activePropertyStageTab}`;
+        : activeSidebarItem === "Matching"
+          ? `${activeMatchingSection}:matching:${activeMatchingTab}`
+          : `${activeTransactionSection}:prop:${activePropertyStageTab}`;
 
   return {
     activeTransactionSection,
     setActiveTransactionSection,
+    activeMatchingSection,
+    setActiveMatchingSection,
+    activeMatchingTab,
+    setActiveMatchingTab,
     activeLeadStatusTab,
     setActiveLeadStatusTab,
     activeCerereStatusTab,
@@ -523,6 +635,8 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
     setSelectedContact,
     selectedStaff,
     setSelectedStaff,
+    selectedContract,
+    setSelectedContract,
     isEditingDetails,
     setIsEditingDetails,
     lastVisitedTimes,
@@ -536,14 +650,17 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
     selectedLeadRef,
     restoreSnapshot,
     handleSelectSection,
+    handleSelectMatching,
     handleSelectSidebarItem,
     handleSelectContractSubTab,
     handleLeadClick,
     handleContactClick,
     handleStaffClick,
+    handleContractClick,
     handleCloseDetails,
     handleCloseContactDetails,
     handleCloseStaffDetails,
+    handleCloseContractDetails,
     navigateToLeadRecord,
   };
 }

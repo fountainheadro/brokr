@@ -87,6 +87,7 @@ export type PropertyStage =
   | 'Disponibile'
   | 'Prospectare'
   | 'Portofoliu'
+  | 'Antecontract'
   | 'Convertite'
   | 'Pierdute'
   | 'Arhivate';
@@ -102,10 +103,20 @@ export type LeadPipelineStatus =
   | 'Pierdut'
   | 'Inactiv';
 
+export type CererePipelineStatus =
+  | 'Nou'
+  | 'InLucru'
+  | 'Calificat'
+  | 'Vizionare'
+  | 'Convertit'
+  | 'Pierdut'
+  | 'Inactiv';
+
 export const PROPRIETATI_STATUSES: PropertyStage[] = [
   'Disponibile',
   'Prospectare',
   'Portofoliu',
+  'Antecontract',
   'Convertite',
   'Pierdute',
   'Arhivate',
@@ -120,6 +131,16 @@ export const LEAD_PIPELINE_STATUSES: Array<{ id: LeadPipelineStatus; label: stri
   { id: 'Inactiv', label: 'Inactive' },
 ];
 
+export const CERERE_PIPELINE_STATUSES: Array<{ id: CererePipelineStatus; label: string }> = [
+  { id: 'Nou', label: 'Noi' },
+  { id: 'InLucru', label: 'În lucru' },
+  { id: 'Calificat', label: 'Calificate' },
+  { id: 'Vizionare', label: 'Vizionări' },
+  { id: 'Convertit', label: 'Convertite' },
+  { id: 'Pierdut', label: 'Pierdute' },
+  { id: 'Inactiv', label: 'Inactive' },
+];
+
 const LEAD_PIPELINE_STATUS_SET = new Set<string>(LEAD_PIPELINE_STATUSES.map((s) => s.id));
 
 const LEGACY_PROPERTY_PORTFOLIO_STATUSES = new Set<string>([
@@ -128,7 +149,6 @@ const LEGACY_PROPERTY_PORTFOLIO_STATUSES = new Set<string>([
   'Colaborare',
   'Vizionare',
   'Ofertare',
-  'Antecontract',
   'Contract',
   'InNegociere',
   'Finalizata',
@@ -164,9 +184,11 @@ export const mapStatus = (status: string): LeadStatus => {
   if (status === 'Disponibile' || status === 'Publicare') return 'Disponibile';
   if (status === 'Prospectare') return 'Prospectare';
   if (status === 'Portofoliu') return 'Portofoliu';
+  if (status === 'Antecontract') return 'Antecontract';
   if (status === 'Convertite') return 'Convertite';
   if (status === 'Pierdute') return 'Pierdute';
   if (status === 'Arhivate') return 'Arhivate';
+  if (status === 'Vizionare' || status === 'Vizionari' || status === 'Vizionări') return 'Vizionare';
   if (status === 'Nou' || status === 'Calificat' || status === 'InLucru' || status === 'Convertit' || status === 'Pierdut' || status === 'Inactiv') {
     return status;
   }
@@ -234,6 +256,7 @@ export const isPropertyRecord = (l?: Partial<Lead> | null): boolean => {
   if (
     status === 'Disponibile' ||
     status === 'Prospectare' ||
+    status === 'Antecontract' ||
     status === 'Convertite' ||
     LEGACY_PROPERTY_PORTFOLIO_STATUSES.has(status) ||
     LEGACY_PROPERTY_AVAILABLE_STATUSES.has(status) ||
@@ -260,6 +283,7 @@ export const getPropertyStage = (l?: Partial<Lead> | null): PropertyStage => {
   if (status === 'Pierdute' || status === 'Pierdut') return 'Pierdute';
   if (LEGACY_PROPERTY_ARCHIVED_STATUSES.has(status)) return 'Arhivate';
   if (status === 'Prospectare') return 'Prospectare';
+  if (status === 'Antecontract') return 'Antecontract';
   if (LEGACY_PROPERTY_PORTFOLIO_STATUSES.has(status)) return 'Portofoliu';
   return 'Disponibile';
 };
@@ -327,10 +351,23 @@ export const getLeadPipelineStatusLabel = (status: LeadPipelineStatus): string =
   return LEAD_PIPELINE_STATUSES.find((item) => item.id === status)?.label || status;
 };
 
+export const getCererePipelineStatus = (l?: Partial<Lead> | null): CererePipelineStatus => {
+  const status = String(l?.status || '').trim();
+  if (status === 'Vizionare' || status === 'Vizionari' || status === 'Vizionări') return 'Vizionare';
+  return getLeadPipelineStatus(l);
+};
+
+export const getCererePipelineStatusLabel = (status: CererePipelineStatus): string => {
+  return CERERE_PIPELINE_STATUSES.find((item) => item.id === status)?.label || status;
+};
+
 export const getRecordStatusDisplayLabel = (l?: Partial<Lead> | null): string => {
   if (!l) return '';
   if (isPropertyRecord(l)) {
     return getPropertyStage(l);
+  }
+  if (isCerereRecord(l)) {
+    return getCererePipelineStatusLabel(getCererePipelineStatus(l));
   }
   return getLeadPipelineStatusLabel(getLeadPipelineStatus(l));
 };
@@ -440,10 +477,20 @@ export interface PropertyCriteriaData {
   transportAutobuze?: string[];
   transportTroleibuze?: string[];
   transportMetrou?: string[];
-  // Informații intermediere (Vânzări)
+  // Informații intermediere (Închirieri & Vânzări)
   intermediereTip?: string;
   intermediereComision?: string;
   intermediereContract?: string;
+  intermediereContractFileUrl?: string;
+  intermediereContractFileKey?: string;
+  intermediereContractFileName?: string;
+  intermediereContractIds?: Array<{
+    id: string;
+    contractCode: string;
+    templateName?: string;
+    documentType?: string;
+    status?: string;
+  }>;
   intermediereObservatii?: string;
   // Profil chiriaș (Închirieri -> Proprietăți / Intern)
   chiriasDoritProfil?: string[];

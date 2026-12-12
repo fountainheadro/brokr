@@ -928,6 +928,41 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "category", "to", "subject", "provider", "status", "createdAt"]
+    },
+    "MatchingConfig": {
+      "title": "Platform Matching Configuration",
+      "description": "Independent 4-round Matching algorithm configuration for rent (Închirieri) or sale (Vânzări)",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 32, "pattern": "^matching_(rent|sale)$" },
+        "scope": { "type": "string", "enum": ["rent", "sale"] },
+        "schemaVersion": { "type": "number" },
+        "version": { "type": "number" },
+        "isDefault": { "type": "boolean" },
+        "attributes": { "type": "array" },
+        "updatedBy": { "type": "string", "maxLength": 160 },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": ["id", "scope", "schemaVersion", "version", "isDefault", "attributes", "updatedBy", "updatedAt"]
+    },
+    "MatchingDecision": {
+      "title": "Tenant Matching Workflow Decision",
+      "description": "Persisted CRM Matching pipeline decision (Noi, Propuse, Vizionare, Respinse) for a (cerereId, propertyId) pair isolated per tenant and scope",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "tenantId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "scope": { "type": "string", "enum": ["rent", "sale"] },
+        "cerereId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "propertyId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "status": { "type": "string", "enum": ["Noi", "Propuse", "Vizionare", "Respinse"] },
+        "note": { "type": "string", "maxLength": 500 },
+        "updatedByUid": { "type": "string", "maxLength": 128 },
+        "updatedByEmail": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": ["id", "tenantId", "scope", "cerereId", "propertyId", "status", "updatedByUid", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -962,6 +997,10 @@
     "automation_configs/{configId}": {
       "schema": { "$ref": "AutomationConfig" },
       "description": "Platform default and agency-scoped external ad title automation configs"
+    },
+    "matching_configs/{scopeId}": {
+      "schema": { "$ref": "MatchingConfig" },
+      "description": "Independent Super Admin Matching algorithm configurations for rent (Închirieri) and sale (Vânzări)"
     },
     "tenants/{tenantId}": {
       "schema": { "$ref": "Tenant" },
@@ -1034,6 +1073,10 @@
     "tenants/{tenantId}/viewings/{viewingId}": {
       "schema": { "$ref": "Viewing" },
       "description": "Agency-isolated viewing reminder mirror records"
+    },
+    "tenants/{tenantId}/matching_decisions/{decisionId}": {
+      "schema": { "$ref": "MatchingDecision" },
+      "description": "Agency-isolated Matching pipeline decisions (Noi, Propuse, Vizionare, Respinse) per (scope, cerereId, propertyId)"
     },
     "tenants/{tenantId}/notifications/{notificationId}": {
       "schema": { "$ref": "Notification" },

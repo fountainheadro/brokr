@@ -146,6 +146,152 @@ export class SubscriptionLifecycleService {
   }
 
   /**
+   * Schedules an agency subscription to cancel at the end of the current billing period.
+   * Synchronizes with Stripe when a real Stripe subscription is linked and emails confirmation.
+   */
+  public static async scheduleCancellationAsync(
+    tenantId: string,
+    reason: string | undefined,
+    actorEmail: string
+  ) {
+    const existing = await SubscriptionRepository.findByTenantIdAsync(tenantId);
+    if (!existing) {
+      throw new NotFoundError("Abonamentul agenției", tenantId);
+    }
+    if (existing.status === "cancelled" || existing.status === "expired") {
+      throw new ValidationError("Abonamentul este deja anulat sau expirat.");
+    }
+
+    const sanitizedReason = String(reason || "")
+      .trim()
+      .slice(0, 300);
+
+    const { StripeBillingProvider } = await import("./adapters/adp_stripe-billing");
+    const stripe = new StripeBillingProvider();
+    const stripeSync = await stripe.updateSubscriptionCancelAtPeriodEnd(
+      existing.providerSubscriptionId,
+      true
+    );
+
+    const nowIso = new Date().toISOString();
+    const saved = await SubscriptionRepository.saveAsync({
+      ...existing,
+      cancelAtPeriodEnd: true,
+      cancelledAt: nowIso,
+      updatedAt: nowIso,
+    });
+
+    const tenant = TenantResolutionService.getTenantById(tenantId);
+    const recipientEmail =
+      tenant?.billingProfile?.billingEmail || tenant?.branding?.contactEmail || actorEmail;
+    if (recipientEmail) {
+      await TransactionalEmailService.sendAsync({
+        tenantId,
+        category: "subscription_cancelled",
+        to: recipientEmail,
+        subject: `Confirmare programare anulare abonament — ${tenant?.name || tenantId}`,
+        headline: "Anularea reînnoirii automate a fost programată",
+        bodyLines: [
+          `Abonamentul agenției „${tenant?.name || tenantId}” va rămâne activ până la finalul perioadei curente (${new Date(saved.currentPeriodEnd).toLocaleDateString("ro-RO")}).`,
+          sanitizedReason ? `Motiv înregistrat: ${sanitizedReason}` : "Nu se vor mai efectua încasări automate la următoarea scadență.",
+          "Puteți reactiva reînnoirea automată oricând înainte de data expirării, direct din Administrare Agenție -> Abonament.",
+        ],
+        metadata: {
+          cancelAtPeriodEnd: true,
+          currentPeriodEnd: saved.currentPeriodEnd,
+          syncedWithStripe: stripeSync.syncedWithStripe,
+        },
+      }).catch(() => {});
+    }
+
+    await PlatformAuditLogRepository.record({
+      action: "subscription_cancellation_scheduled",
+      actorId: actorEmail,
+      actorEmail,
+      targetType: "agency",
+      targetId: tenantId,
+      tenantId,
+      details: {
+        reason: sanitizedReason || null,
+        currentPeriodEnd: saved.currentPeriodEnd,
+        syncedWithStripe: stripeSync.syncedWithStripe,
+      },
+    }).catch(() => {});
+
+    return {
+      subscription: saved,
+      syncedWithStripe: stripeSync.syncedWithStripe,
+    };
+  }
+
+  /**
+   * Cancels a scheduled end-of-period cancellation and resumes automatic renewal.
+   */
+  public static async reactivateSubscriptionAsync(tenantId: string, actorEmail: string) {
+    const existing = await SubscriptionRepository.findByTenantIdAsync(tenantId);
+    if (!existing) {
+      throw new NotFoundError("Abonamentul agenției", tenantId);
+    }
+    if (existing.status === "cancelled" || existing.status === "expired") {
+      throw new ValidationError(
+        "Abonamentul este deja închis definitiv. Alegeți un plan din configurator pentru reactivare."
+      );
+    }
+
+    const { StripeBillingProvider } = await import("./adapters/adp_stripe-billing");
+    const stripe = new StripeBillingProvider();
+    const stripeSync = await stripe.updateSubscriptionCancelAtPeriodEnd(
+      existing.providerSubscriptionId,
+      false
+    );
+
+    const nowIso = new Date().toISOString();
+    const saved = await SubscriptionRepository.saveAsync({
+      ...existing,
+      cancelAtPeriodEnd: false,
+      cancelledAt: null,
+      updatedAt: nowIso,
+    });
+
+    const tenant = TenantResolutionService.getTenantById(tenantId);
+    const recipientEmail =
+      tenant?.billingProfile?.billingEmail || tenant?.branding?.contactEmail || actorEmail;
+    if (recipientEmail) {
+      await TransactionalEmailService.sendAsync({
+        tenantId,
+        category: "subscription_reactivated",
+        to: recipientEmail,
+        subject: `Reînnoire automată reactivată — ${tenant?.name || tenantId}`,
+        headline: "Reînnoirea automată a abonamentului a fost reactivată",
+        bodyLines: [
+          `Abonamentul agenției „${tenant?.name || tenantId}” continuă fără întreruperi și se va reînnoi automat după ${new Date(saved.currentPeriodEnd).toLocaleDateString("ro-RO")}.`,
+        ],
+        metadata: {
+          cancelAtPeriodEnd: false,
+          syncedWithStripe: stripeSync.syncedWithStripe,
+        },
+      }).catch(() => {});
+    }
+
+    await PlatformAuditLogRepository.record({
+      action: "subscription_reactivated",
+      actorId: actorEmail,
+      actorEmail,
+      targetType: "agency",
+      targetId: tenantId,
+      tenantId,
+      details: {
+        syncedWithStripe: stripeSync.syncedWithStripe,
+      },
+    }).catch(() => {});
+
+    return {
+      subscription: saved,
+      syncedWithStripe: stripeSync.syncedWithStripe,
+    };
+  }
+
+  /**
    * Evaluates all agency subscriptions for:
    * 1. Expiring trials within 3 days (sends deduplicated warning email once per trial window)
    * 2. Expired trials (trialing -> past_due with 7-day grace + email notification)

@@ -241,6 +241,8 @@ export interface TenantEffectiveEntitlements {
   estimatedPeriodVat: number;
   estimatedPeriodGross: number;
   currentPeriodEnd: string;
+  cancelAtPeriodEnd: boolean;
+  cancelledAt: string | null;
   effectiveModules: ModuleId[];
   moduleOverrideMode?: "additive" | "exact";
   customModules?: ModuleId[];

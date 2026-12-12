@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { CheckCircle2, Download, FilePlus2, Loader2, XCircle } from "lucide-react";
+import { CheckCircle2, Download, FilePlus2, FileSpreadsheet, Loader2, XCircle } from "lucide-react";
 import { useAuth } from "../../../core/auth/ctx_auth";
 import type { AgencyInvoiceRecord, InvoiceStatus } from "../../../core/subscription/typ_invoice";
 
@@ -88,6 +88,32 @@ export const OrgPlatformBillingInvoices: React.FC<OrgPlatformBillingInvoicesProp
       }
     };
 
+    const handleExportCsv = async () => {
+      setBusyId("export_csv");
+      setError(null);
+      try {
+        const token = await user?.getIdToken();
+        const res = await fetch(
+          `/api/platform/invoices/export.csv?status=${encodeURIComponent(statusFilter)}`,
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+        if (!res.ok) throw new Error("Exportul CSV al facturilor a eșuat.");
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `Facturi_Brokr_${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+      } catch (err: any) {
+        setError(err?.message || "Eroare la exportul CSV.");
+      } finally {
+        setBusyId(null);
+      }
+    };
+
     const handleUpdateStatus = async (inv: AgencyInvoiceRecord, newStatus: InvoiceStatus) => {
       setBusyId(inv.id);
       setError(null);
@@ -171,14 +197,29 @@ export const OrgPlatformBillingInvoices: React.FC<OrgPlatformBillingInvoicesProp
               <option value="void">Anulate</option>
             </select>
           </div>
-          <button
-            type="button"
-            onClick={() => setIsFormOpen((v) => !v)}
-            className="h-7 px-3 bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-          >
-            <FilePlus2 size={13} className="text-[#BE9662]" />
-            <span>{isFormOpen ? "Închide Formular" : "Emite Factură / Proformă"}</span>
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={busyId === "export_csv"}
+              onClick={handleExportCsv}
+              className="h-7 px-2.5 bg-white hover:bg-gray-50 border border-gray-200 text-[#051D35] rounded-md text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            >
+              {busyId === "export_csv" ? (
+                <Loader2 size={12} className="animate-spin text-[#BE9662]" />
+              ) : (
+                <FileSpreadsheet size={12} className="text-[#BE9662]" />
+              )}
+              <span>Export CSV Contabilitate</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsFormOpen((v) => !v)}
+              className="h-7 px-3 bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <FilePlus2 size={13} className="text-[#BE9662]" />
+              <span>{isFormOpen ? "Închide Formular" : "Emite Factură / Proformă"}</span>
+            </button>
+          </div>
         </div>
 
         {isFormOpen && (

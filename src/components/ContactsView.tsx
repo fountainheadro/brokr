@@ -29,6 +29,7 @@ import { MolPageHeaderBar } from "../ui/molecules/common/mol_page-header-bar";
 import { MolPageSubmenuBar } from "../ui/molecules/common/mol_page-submenu-bar";
 import { MolSubmenuTabs } from "../ui/molecules/common/mol_submenu-tabs";
 import { MolFilterTriggerButton } from "../ui/molecules/common/mol_filter-trigger-button";
+import { MolEmptyState } from "../ui/molecules/common/mol_empty-state";
 import { ActiveFilterTagsBar } from "./ActiveFilterTagsBar";
 import { ContactFilterDrawer } from "./ContactFilterDrawer";
 import {
@@ -321,40 +322,71 @@ export const ContactsView: React.FC<ContactsViewProps> = React.memo(({
       />
 
       {/* Table Container */}
-      <div ref={scrollContainerRef} className="flex-1 overflow-y-auto p-6">
-        {filteredContacts.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-64 text-center bg-white rounded-xl border border-gray-200 p-8">
-            <div className="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center text-gray-400 mb-3">
-              <Users size={20} />
-            </div>
-            <h3 className="font-title text-sm font-semibold text-gray-900">Niciun contact găsit</h3>
-            <p className="text-xs text-gray-500 mt-1 max-w-sm">
-              {activeFilterCount > 0
-                ? "Nu există niciun contact care să corespundă filtrelor selectate."
-                : "Nu aveți niciun contact înregistrat în această categorie."}
-            </p>
-            <div className="mt-4 flex items-center gap-2">
-              {activeFilterCount > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setFilters({ ...DEFAULT_CONTACT_FILTERS })}
-                  className="h-8 px-3.5 flex items-center gap-1.5 text-xs font-medium bg-white border border-gray-200 text-gray-700 rounded-md hover:bg-gray-50 transition-colors cursor-pointer"
-                >
-                  <RotateCcw size={13} />
-                  <span>Resetează filtrele</span>
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={onAddContactClick}
-                className="h-8 px-4 flex items-center gap-2 text-xs font-medium bg-[#051D35] text-white rounded-md hover:bg-[#0a2b4a] transition-colors cursor-pointer"
-              >
-                <Plus size={14} className="text-[#BE9662]" />
-                <span>Adaugă primul contact</span>
-              </button>
-            </div>
-          </div>
-        ) : (
+      <div
+        ref={scrollContainerRef}
+        className={`flex-1 overflow-y-auto ${filteredContacts.length === 0 ? "flex items-center justify-center" : "p-6"}`}
+      >
+        {filteredContacts.length === 0 ? (() => {
+          const contactEmptyByTab: Record<string, { title: string; description: string }> = {
+            Toate: {
+              title: "Niciun contact momentan",
+              description: "Contactele înregistrate în agenda agenției vor apărea aici.",
+            },
+            Locatori: {
+              title: "Niciun locator momentan",
+              description: "Proprietarii care oferă imobile spre închiriere vor apărea în această secțiune.",
+            },
+            Vanzatori: {
+              title: "Niciun vânzător momentan",
+              description: "Proprietarii care oferă imobile spre vânzare vor apărea în această secțiune.",
+            },
+            Cumparatori: {
+              title: "Niciun cumpărător momentan",
+              description: "Clienții interesați să cumpere proprietăți vor apărea în această secțiune.",
+            },
+            Chiriasi: {
+              title: "Niciun chiriaș momentan",
+              description: "Clienții interesați să închirieze proprietăți vor apărea în această secțiune.",
+            },
+          };
+          const meta =
+            activeFilterCount > 0
+              ? {
+                  title: "Niciun contact găsit",
+                  description: "Nu există niciun contact care să corespundă filtrelor selectate.",
+                }
+              : contactEmptyByTab[selectedType] || contactEmptyByTab.Toate;
+
+          return (
+            <MolEmptyState
+              icon={<Users size={20} />}
+              title={meta.title}
+              description={meta.description}
+              actions={
+                <>
+                  {activeFilterCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setFilters({ ...DEFAULT_CONTACT_FILTERS })}
+                      className="h-8 px-3.5 flex items-center gap-1.5 text-xs font-medium bg-white border border-gray-200 text-gray-700 rounded-md hover:bg-gray-50 transition-colors cursor-pointer"
+                    >
+                      <RotateCcw size={13} />
+                      <span>Resetează filtrele</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={onAddContactClick}
+                    className="h-8 px-4 flex items-center gap-2 text-xs font-medium bg-[#051D35] text-white rounded-md hover:bg-[#0a2b4a] transition-colors cursor-pointer"
+                  >
+                    <Plus size={14} className="text-[#BE9662]" />
+                    <span>Adaugă primul contact</span>
+                  </button>
+                </>
+              }
+            />
+          );
+        })() : (
           <div className="bg-white rounded-xl border border-gray-200 overflow-x-auto shadow-xs">
             <table className="w-full table-auto text-left border-collapse text-xs">
               <thead>

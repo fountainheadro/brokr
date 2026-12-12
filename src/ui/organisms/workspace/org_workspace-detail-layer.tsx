@@ -7,6 +7,7 @@ import {
   type Lead,
   type LeadStatus,
   LEAD_PIPELINE_STATUSES,
+  CERERE_PIPELINE_STATUSES,
   PROPRIETATI_STATUSES,
   getLeadRole,
   getRecordTransactionSection,
@@ -15,9 +16,12 @@ import {
   isCerereRecord,
   getPropertyStage,
   getLeadPipelineStatus,
+  getCererePipelineStatus,
 } from "../../../services/leadsService";
 import type { Contact } from "../../../services/contactsService";
 import type { StaffMember } from "../../../services/staffService";
+import type { GeneratedContract } from "../../../types/contracts";
+import type { SelectedGeneratedContractItem } from "../../molecules/common/mol_generated-contracts-picker";
 import { pageSlideTransition } from "../../../utils/homeWorkspaceUtils";
 import {
   extractLeadPresentation,
@@ -42,21 +46,30 @@ const ContactDetailView = lazyWithRetry(() =>
 const StaffDetailView = lazyWithRetry(() =>
   import("../../../components/StaffDetailView").then((m) => ({ default: m.StaffDetailView }))
 );
+const GeneratedContractDetailView = lazyWithRetry(() =>
+  import("../../../components/contracts/GeneratedContractDetailView").then((m) => ({
+    default: m.GeneratedContractDetailView,
+  }))
+);
 
 export interface OrgWorkspaceDetailLayerProps {
   selectedLead: Lead | null;
   selectedContact: Contact | null;
   selectedStaff: StaffMember | null;
+  selectedContract: SelectedGeneratedContractItem | null;
   isEditingDetails: boolean;
   setIsEditingDetails: React.Dispatch<React.SetStateAction<boolean>>;
   hasAnyModalOpen: boolean;
   leads: Lead[];
   contacts: Contact[];
   personal: StaffMember[];
+  generatedContracts: GeneratedContract[];
+  agencyName?: string;
   copiedShareId: string | null;
   onCloseLeadDetails: () => void;
   onCloseContactDetails: () => void;
   onCloseStaffDetails: () => void;
+  onCloseContractDetails: () => void;
   onCopyShareLink: (lead: Lead) => Promise<void>;
   onSaveDetails: (draft: BasicDetailsDraft) => Promise<{ saved: boolean; finalTitle?: string }>;
   onUpdateField: (leadId: string, path: string, val: any) => Promise<void>;
@@ -66,6 +79,7 @@ export interface OrgWorkspaceDetailLayerProps {
   onSelectLead: (lead: Lead) => void;
   onSelectContact: (contact: Contact) => void;
   onSelectStaff?: (member: StaffMember) => void;
+  onSelectContract?: (contract: SelectedGeneratedContractItem) => void;
   onContactUpdated: (contact: Contact) => void;
   onStaffUpdated: (member: StaffMember) => void;
   onOpenAddContactModal: () => void;
@@ -81,16 +95,20 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
     selectedLead,
     selectedContact,
     selectedStaff,
+    selectedContract,
     isEditingDetails,
     setIsEditingDetails,
     hasAnyModalOpen,
     leads,
     contacts,
     personal,
+    generatedContracts,
+    agencyName = "",
     copiedShareId,
     onCloseLeadDetails,
     onCloseContactDetails,
     onCloseStaffDetails,
+    onCloseContractDetails,
     onCopyShareLink,
     onSaveDetails,
     onUpdateField,
@@ -100,6 +118,7 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
     onSelectLead,
     onSelectContact,
     onSelectStaff,
+    onSelectContract,
     onContactUpdated,
     onStaffUpdated,
     onOpenAddContactModal,
@@ -186,7 +205,7 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
       return selectedLead.title;
     }, [selectedLead, isEditingDetails, isLeadOrCerere, selectedLeadPresentation]);
 
-    const hasLayer3Overlay = Boolean(selectedContact || selectedStaff);
+    const hasLayer3Overlay = Boolean(selectedContact || selectedStaff || selectedContract);
 
     return (
       <>
@@ -310,14 +329,20 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
                   <MolPageSubmenuBar surface="transparent" className="select-none">
                     <MolStatusRadioGroup
                       ariaLabel={isCerere ? "Status cerere" : "Status lead"}
-                      value={getLeadPipelineStatus(selectedLead)}
-                      options={LEAD_PIPELINE_STATUSES.map((st) => ({
-                        value: st.id,
-                        label: st.label,
-                        title: isCerere
-                          ? `Setează statusul cererii la ${st.label}`
-                          : `Setează statusul lead-ului la ${st.label}`,
-                      }))}
+                      value={
+                        isCerere
+                          ? getCererePipelineStatus(selectedLead)
+                          : getLeadPipelineStatus(selectedLead)
+                      }
+                      options={(isCerere ? CERERE_PIPELINE_STATUSES : LEAD_PIPELINE_STATUSES).map(
+                        (st) => ({
+                          value: st.id,
+                          label: st.label,
+                          title: isCerere
+                            ? `Setează statusul cererii la ${st.label}`
+                            : `Setează statusul lead-ului la ${st.label}`,
+                        })
+                      )}
                       onChange={(nextStatus, option) => {
                         if (selectedLead.id) {
                           const isConvertingLead =
@@ -351,6 +376,7 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
                       onContactClick={onSelectContact}
                       onAgentClick={onSelectStaff}
                       onSelectProperty={onSelectLead}
+                      onContractClick={onSelectContract}
                       onAddContactClick={onOpenAddContactModal}
                       onDeleteLead={onDeleteRecordById}
                     />
@@ -392,6 +418,7 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
                     onContactClick={onSelectContact}
                     onAgentClick={onSelectStaff}
                     onSelectProperty={onSelectLead}
+                    onContractClick={onSelectContract}
                   />
                 </Suspense>
               )}
@@ -448,6 +475,29 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
                   }
                   onBack={onCloseStaffDetails}
                   onMemberUpdated={onStaffUpdated}
+                />
+              </Suspense>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Layer 3: Generated Contract Detail View */}
+        <AnimatePresence initial={false}>
+          {selectedContract && (
+            <motion.div
+              key="contract-detail"
+              initial={{ x: "100%" }}
+              animate={{ x: "0%" }}
+              exit={{ x: "100%" }}
+              transition={pageSlideTransition}
+              className="absolute inset-0 w-full h-full bg-gray-50 overflow-hidden flex flex-col z-30 will-change-transform"
+            >
+              <Suspense fallback={null}>
+                <GeneratedContractDetailView
+                  contractRef={selectedContract}
+                  knownContracts={generatedContracts}
+                  agencyName={agencyName}
+                  onBack={onCloseContractDetails}
                 />
               </Suspense>
             </motion.div>

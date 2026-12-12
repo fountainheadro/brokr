@@ -39,6 +39,7 @@
     "test:phase9:telemetry": "NODE_ENV=test tsx tests/telemetry/tst_phase9-telemetry.ts",
     "test:phase10:scale": "NODE_ENV=test tsx tests/scale/tst_phase10-scale-and-chaos.ts",
     "test:observability": "NODE_ENV=test ALLOW_LOCAL_PERSISTENCE=true tsx tests/monitoring/tst_production-observability.ts",
+    "test:matching": "NODE_ENV=test ALLOW_LOCAL_PERSISTENCE=true tsx tests/matching/tst_matching-phase2-persistence.ts && NODE_ENV=test ALLOW_LOCAL_PERSISTENCE=true tsx tests/matching/tst_matching-phase6-engine.ts && NODE_ENV=test ALLOW_LOCAL_PERSISTENCE=true tsx tests/matching/tst_matching-phase7-audit.ts",
     "test:e2e": "playwright test",
     "migrate:local-media": "tsx server/migration/job_migrate-local-media.ts",
     "baseline:phase0": "tsx tests/baseline/run_phase0-baseline.ts",

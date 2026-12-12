@@ -95,6 +95,20 @@ export class BillingManager {
     return provider.createCustomerPortalSession(params);
   }
 
+  public static async syncSubscriptionCancelAtPeriodEnd(
+    providerSubscriptionId: string | null | undefined,
+    cancelAtPeriodEnd: boolean
+  ): Promise<{ syncedWithStripe: boolean; stripeSubscriptionId?: string }> {
+    return this.stripeProvider.updateSubscriptionCancelAtPeriodEnd(
+      providerSubscriptionId,
+      cancelAtPeriodEnd
+    );
+  }
+
+  public static async testStripeConnection() {
+    return this.stripeProvider.testConnection();
+  }
+
   public static getEventLogs(): BillingEventLog[] {
     return BillingEventsRepository.getLogs();
   }

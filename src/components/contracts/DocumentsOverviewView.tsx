@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { MolPageHeaderBar } from "../../ui/molecules/common/mol_page-header-bar";
+import { MolEmptyState } from "../../ui/molecules/common/mol_empty-state";
 import { ContractPdfPreview } from "./ContractPdfPreview";
 import { GeneratedContractsTable } from "./GeneratedContractsView";
 import { useLiveContractStatusSync } from "./useLiveContractStatusSync";
@@ -221,17 +222,12 @@ export const DocumentsOverviewView: React.FC<DocumentsOverviewViewProps> = ({
           </div>
 
           {visibleTemplates.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-10 text-center bg-white rounded-xl border border-gray-200 p-8">
-              <div className="w-10 h-10 rounded-full bg-gray-100 text-[#BE9662] flex items-center justify-center mb-2.5">
-                <FileSignature size={18} />
-              </div>
-              <h3 className="font-title text-sm font-semibold text-gray-900">
-                Niciun șablon configurat
-              </h3>
-              <p className="text-xs text-gray-500 mt-1 max-w-md">
-                Șabloanele de contract sunt configurate de administratorul agenției.
-              </p>
-            </div>
+            <MolEmptyState
+              icon={<FileSignature size={20} />}
+              title="Niciun șablon momentan"
+              description="Șabloanele de contract configurate de administratorul agenției vor apărea aici."
+              compact
+            />
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
               {visibleTemplates.map((tpl) => {

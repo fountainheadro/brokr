@@ -84,20 +84,19 @@ export function usePropertyDetailNavigation({
   }, [internalSectionTitles.imobilTitle, internalIsRent]);
 
   const internalNavSections: PropertyNavSection[] = useMemo(() => {
-    const baseHead: PropertyNavSection[] = [
-      { id: "sec-persoana", label: internalSectionTitles.persoanaTitle, icon: User },
+    const topSections: PropertyNavSection[] = [
       { id: "sec-agent", label: internalSectionTitles.agentTitle, icon: UserCheck },
+      { id: "sec-intermediere", label: "Intermediere", icon: Briefcase },
+      { id: "sec-persoana", label: internalSectionTitles.persoanaTitle, icon: User },
+      internalIsRent
+        ? { id: "sec-chirias-dorit", label: "Profil chiriaș", icon: UserCheck }
+        : { id: "sec-cumparator-dorit", label: "Profil cumpărător", icon: UserCheck },
+      ...(!internalIsRent
+        ? [{ id: "sec-situatie-acte", label: "Situație acte", icon: FileCheck2 }]
+        : []),
     ];
-    const domainSections: PropertyNavSection[] = internalIsRent
-      ? [{ id: "sec-chirias-dorit", label: "Profil chiriaș", icon: UserCheck }]
-      : [
-          { id: "sec-intermediere", label: "Intermediere", icon: Briefcase },
-          { id: "sec-situatie-acte", label: "Situație acte", icon: FileCheck2 },
-          { id: "sec-cumparator-dorit", label: "Profil cumpărător", icon: UserCheck },
-        ];
     return [
-      ...baseHead,
-      ...domainSections,
+      ...topSections,
       { id: "sec-pret-conditii", label: "Preț și condiții", icon: BadgePercent },
       { id: "sec-introducere", label: "Introducere", icon: FileText },
       { id: "sec-imobil", label: internalSectionTitles.imobilTitle, icon: Home },
@@ -118,7 +117,7 @@ export function usePropertyDetailNavigation({
   ]);
 
   const [activeSection, setActiveSection] = useState<string>(
-    isPublicShared ? visiblePublicNavSections[0]?.id || "photos" : "sec-persoana"
+    isPublicShared ? visiblePublicNavSections[0]?.id || "photos" : "sec-agent"
   );
   const [showBackToTop, setShowBackToTop] = useState<boolean>(false);
 
@@ -139,7 +138,7 @@ export function usePropertyDetailNavigation({
     setActiveSection(
       isPublicShared
         ? visiblePublicNavSections[0]?.id || "photos"
-        : internalNavSections[0]?.id || "sec-persoana"
+        : internalNavSections[0]?.id || "sec-agent"
     );
     if (isPublicShared) {
       window.scrollTo(0, 0);
@@ -219,7 +218,7 @@ export function usePropertyDetailNavigation({
       }
 
       const triggerLine = scrollContainer.getBoundingClientRect().top + 70;
-      let currentSectionId = internalNavSections[0]?.id || "sec-persoana";
+      let currentSectionId = internalNavSections[0]?.id || "sec-agent";
       for (const sect of internalNavSections) {
         const el = document.getElementById(sect.id);
         if (el && el.getBoundingClientRect().top <= triggerLine) {
@@ -255,7 +254,7 @@ export function usePropertyDetailNavigation({
         isManualScrollingRef.current = false;
       }, 850);
 
-      if (sectionId === "photos" || (!isPublicShared && sectionId === "sec-persoana")) {
+      if (sectionId === "photos" || (!isPublicShared && sectionId === "sec-agent")) {
         if (isPublicShared) {
           window.scrollTo({ top: 0, behavior: "smooth" });
         } else if (mainScrollRef.current instanceof HTMLElement) {

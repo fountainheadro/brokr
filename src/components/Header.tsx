@@ -92,7 +92,7 @@ export const Header: React.FC<HeaderProps> = React.memo(
 
     return (
       <>
-        <header className="shrink-0 bg-white border-b border-gray-200 shadow-none relative z-40 h-12">
+        <header className="shrink-0 bg-white border-b border-gray-200 shadow-none relative z-40 h-14">
           <div className="h-full flex justify-between items-stretch">
             <OrgHeaderGlobalSearch
               searchQuery={searchQuery}
@@ -109,21 +109,21 @@ export const Header: React.FC<HeaderProps> = React.memo(
               <button
                 type="button"
                 onClick={onNotificationsClick}
-                className="h-full w-12 aspect-square flex items-center justify-center border-l border-gray-200 hover:bg-gray-50 text-gray-600 hover:text-[#051D35] transition-colors relative cursor-pointer select-none shrink-0 focus:outline-none"
+                className="h-full w-14 aspect-square flex items-center justify-center border-l border-gray-200 hover:bg-gray-50 text-gray-600 hover:text-[#051D35] transition-colors relative cursor-pointer select-none shrink-0 focus:outline-none"
                 title="Alerte și Notificări"
               >
-                <div className="w-2 h-2 bg-[#BE9662] rounded-full absolute top-3 right-3 border border-white" />
+                <div className="w-2 h-2 bg-[#BE9662] rounded-full absolute top-3.5 right-3.5 border border-white" />
                 <Bell size={16} className="shrink-0 block" />
               </button>
 
               <button
                 type="button"
                 onClick={openProfileDrawer}
-                className="h-full w-12 sm:w-auto sm:min-w-[192px] flex items-center border-l border-gray-200 pr-0 sm:pr-3 hover:bg-gray-50 transition-colors text-left focus:outline-none cursor-pointer select-none shrink-0 group"
+                className="h-full w-14 sm:w-auto sm:min-w-[192px] flex items-center border-l border-gray-200 pr-0 sm:pr-3 hover:bg-gray-50 transition-colors text-left focus:outline-none cursor-pointer select-none shrink-0 group"
                 title="Deschide meniul de profil"
                 aria-label={`${userName} - ${userRole}`}
               >
-                <div className="h-full w-12 aspect-square bg-[#051D35]/5 flex items-center justify-center overflow-hidden shrink-0">
+                <div className="h-full w-14 aspect-square bg-[#051D35]/5 flex items-center justify-center overflow-hidden shrink-0">
                   {userPhoto ? (
                     <img src={userPhoto} alt={userName} className="w-full h-full object-cover" />
                   ) : (

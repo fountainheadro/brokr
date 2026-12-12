@@ -3,6 +3,9 @@ import type {
   SelectedStaffItem,
   SelectedPropertyItem,
 } from "../../components/EntityTagPickers";
+import type { SelectedGeneratedContractItem } from "../../ui/molecules/common/mol_generated-contracts-picker";
+
+export type { SelectedGeneratedContractItem };
 import {
   createInitialManualContactData,
   type ManualContactFormData,
@@ -333,6 +336,10 @@ export interface PropertyCriteriaFormState {
   intermediereTip: string;
   intermediereComision: string;
   intermediereContract: string;
+  intermediereContractFileUrl: string;
+  intermediereContractFileKey: string;
+  intermediereContractFileName: string;
+  intermediereContractIds: SelectedGeneratedContractItem[];
   intermediereObservatii: string;
   chiriasDoritProfil: string[];
   chiriasDoritCategoriiEvitat: string[];
@@ -465,6 +472,10 @@ export function createInitialPropertyCriteriaState(): PropertyCriteriaFormState 
     intermediereTip: "",
     intermediereComision: "",
     intermediereContract: "",
+    intermediereContractFileUrl: "",
+    intermediereContractFileKey: "",
+    intermediereContractFileName: "",
+    intermediereContractIds: [],
     intermediereObservatii: "",
     chiriasDoritProfil: [],
     chiriasDoritCategoriiEvitat: [],

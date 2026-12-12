@@ -12,8 +12,11 @@ import {
   SituatieActeDetailFields,
 } from "../../../components/DomainExtraSections";
 import { DetailInteresatDeSection } from "./org_detail-interesat-de-section";
+import type { SelectedGeneratedContractItem } from "../../molecules/common/mol_generated-contracts-picker";
 
 export interface DetailDomainExtraSectionsProps {
+  agentSection: React.ReactNode;
+  persoanaSection: React.ReactNode;
   activeState: PropertyCriteriaFormState;
   draft: PropertyCriteriaFormState;
   properties: Lead[];
@@ -36,10 +39,13 @@ export interface DetailDomainExtraSectionsProps {
     value: PropertyCriteriaFormState[K]
   ) => void;
   onSelectProperty?: (property: Lead) => void;
+  onContractClick?: (item: SelectedGeneratedContractItem) => void;
 }
 
 export const DetailDomainExtraSections: React.FC<DetailDomainExtraSectionsProps> = React.memo(
   ({
+    agentSection,
+    persoanaSection,
     activeState,
     draft,
     properties,
@@ -59,6 +65,7 @@ export const DetailDomainExtraSections: React.FC<DetailDomainExtraSectionsProps>
     onSaveSection,
     setField,
     onSelectProperty,
+    onContractClick,
   }) => {
     const isEditingIntermediere = editingSection === "intermediere";
     const isEditingSituatieActe = editingSection === "situatieActe";
@@ -67,10 +74,7 @@ export const DetailDomainExtraSections: React.FC<DetailDomainExtraSectionsProps>
     const isEditingInteresati = editingSection === "interesati";
 
     const cumparatorDoritSection = (
-      <section
-        id="sec-cumparator-dorit"
-        className={`${cardShellClass} ${isLeadOrCerere ? "h-full flex flex-col" : ""}`}
-      >
+      <section id="sec-cumparator-dorit" className={`${cardShellClass} h-full flex flex-col`}>
         <div className={cardHeaderClass}>
           <div className="flex items-center gap-3 min-w-0">
             <div className={iconBoxClass}>
@@ -103,10 +107,7 @@ export const DetailDomainExtraSections: React.FC<DetailDomainExtraSectionsProps>
     );
 
     const chiriasDoritSection = (
-      <section
-        id="sec-chirias-dorit"
-        className={`${cardShellClass} ${isLeadOrCerere ? "h-full flex flex-col" : ""}`}
-      >
+      <section id="sec-chirias-dorit" className={`${cardShellClass} h-full flex flex-col`}>
         <div className={cardHeaderClass}>
           <div className="flex items-center gap-3 min-w-0">
             <div className={iconBoxClass}>
@@ -142,61 +143,71 @@ export const DetailDomainExtraSections: React.FC<DetailDomainExtraSectionsProps>
       </section>
     );
 
+    const intermediereSection = (
+      <section id="sec-intermediere" className={`${cardShellClass} h-full flex flex-col`}>
+        <div className={cardHeaderClass}>
+          <div className="flex items-center gap-3 min-w-0">
+            <div className={iconBoxClass}>
+              <Briefcase size={15} />
+            </div>
+            <h2 className="font-title text-[12px] font-semibold text-[#051D35] truncate">
+              Intermediere
+            </h2>
+          </div>
+          <SectionActionButtons
+            isEditing={isEditingIntermediere}
+            isSaving={savingSection === "intermediere"}
+            onStartEdit={() => onStartEdit("intermediere")}
+            onCancel={onCancelEdit}
+            onSave={() => onSaveSection("intermediere")}
+          />
+        </div>
+        <div className="p-5 flex-1">
+          <IntermediereDetailFields
+            values={activeState}
+            draft={draft}
+            isEditing={isEditingIntermediere}
+            disabled={savingSection === "intermediere"}
+            onChange={(key, value) =>
+              setField(key, value as PropertyCriteriaFormState[typeof key])
+            }
+            onContractClick={onContractClick}
+          />
+        </div>
+      </section>
+    );
+
     return (
       <>
-        {isVanzari && isLeadOrCerere && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
-            {cumparatorDoritSection}
-            <DetailInteresatDeSection
-              activeItems={activeState.interesatDeProperties}
-              draftItems={draft.interesatDeProperties}
-              properties={properties}
-              transactionType="Vânzare"
-              isEditing={isEditingInteresati}
-              isSaving={savingSection === "interesati"}
-              cardShellClass={cardShellClass}
-              cardHeaderClass={cardHeaderClass}
-              iconBoxClass={iconBoxClass}
-              labelStyle={labelStyle}
-              pickerContainerStyle={pickerContainerStyle}
-              onStartEdit={onStartEdit}
-              onCancelEdit={onCancelEdit}
-              onSaveSection={onSaveSection}
-              setField={setField}
-              onSelectProperty={onSelectProperty}
-            />
-          </div>
-        )}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
+          {agentSection}
+          {intermediereSection}
+        </div>
 
-        {isVanzari && (
-          <section id="sec-intermediere" className={cardShellClass}>
-            <div className={cardHeaderClass}>
-              <div className="flex items-center gap-3 min-w-0">
-                <div className={iconBoxClass}>
-                  <Briefcase size={15} />
-                </div>
-                <h2 className="font-title text-[12px] font-semibold text-[#051D35] truncate">
-                  Intermediere
-                </h2>
-              </div>
-              <SectionActionButtons
-                isEditing={isEditingIntermediere}
-                isSaving={savingSection === "intermediere"}
-                onStartEdit={() => onStartEdit("intermediere")}
-                onCancel={onCancelEdit}
-                onSave={() => onSaveSection("intermediere")}
-              />
-            </div>
-            <div className="p-5">
-              <IntermediereDetailFields
-                values={activeState}
-                draft={draft}
-                isEditing={isEditingIntermediere}
-                disabled={savingSection === "intermediere"}
-                onChange={(key, value) => setField(key, value)}
-              />
-            </div>
-          </section>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
+          {persoanaSection}
+          {isInchirieri ? chiriasDoritSection : cumparatorDoritSection}
+        </div>
+
+        {!isOwnerVariant && isLeadOrCerere && (
+          <DetailInteresatDeSection
+            activeItems={activeState.interesatDeProperties}
+            draftItems={draft.interesatDeProperties}
+            properties={properties}
+            transactionType={isInchirieri ? "Închiriere" : "Vânzare"}
+            isEditing={isEditingInteresati}
+            isSaving={savingSection === "interesati"}
+            cardShellClass={cardShellClass}
+            cardHeaderClass={cardHeaderClass}
+            iconBoxClass={iconBoxClass}
+            labelStyle={labelStyle}
+            pickerContainerStyle={pickerContainerStyle}
+            onStartEdit={onStartEdit}
+            onCancelEdit={onCancelEdit}
+            onSaveSection={onSaveSection}
+            setField={setField}
+            onSelectProperty={onSelectProperty}
+          />
         )}
 
         {isVanzari && isOwnerVariant && (
@@ -229,35 +240,6 @@ export const DetailDomainExtraSections: React.FC<DetailDomainExtraSectionsProps>
             </div>
           </section>
         )}
-
-        {isInchirieri &&
-          (isLeadOrCerere ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
-              {chiriasDoritSection}
-              <DetailInteresatDeSection
-                activeItems={activeState.interesatDeProperties}
-                draftItems={draft.interesatDeProperties}
-                properties={properties}
-                transactionType="Închiriere"
-                isEditing={isEditingInteresati}
-                isSaving={savingSection === "interesati"}
-                cardShellClass={cardShellClass}
-                cardHeaderClass={cardHeaderClass}
-                iconBoxClass={iconBoxClass}
-                labelStyle={labelStyle}
-                pickerContainerStyle={pickerContainerStyle}
-                onStartEdit={onStartEdit}
-                onCancelEdit={onCancelEdit}
-                onSaveSection={onSaveSection}
-                setField={setField}
-                onSelectProperty={onSelectProperty}
-              />
-            </div>
-          ) : (
-            chiriasDoritSection
-          ))}
-
-        {isVanzari && !isLeadOrCerere && isOwnerVariant && cumparatorDoritSection}
       </>
     );
   }

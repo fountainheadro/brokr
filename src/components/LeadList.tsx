@@ -27,6 +27,7 @@ import {
   type TableSortState,
 } from "../ui/atoms/common/atm_sortable-th";
 import type { ListViewMode } from "../ui/atoms/common/atm_view-mode-select";
+import { MolEmptyState } from "../ui/molecules/common/mol_empty-state";
 import { getPublicShareUrl } from "../utils/shareUtils";
 import { publishPublicShareSnapshot } from "../services/publicShareService";
 import { useTenantContext } from "../core/tenancy/ctx_tenant";
@@ -57,6 +58,9 @@ interface LeadListProps {
   viewMode?: ListViewMode;
   header?: React.ReactNode;
   footer?: React.ReactNode;
+  emptyIcon?: React.ReactNode;
+  emptyTitle?: string;
+  emptyDescription?: string;
   getMarketReviewStatus?: (lead: Lead) => "approved" | "rejected" | null;
   onApproveMarketLead?: (lead: Lead) => void;
   onRejectMarketLead?: (lead: Lead) => void;
@@ -102,6 +106,9 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
   viewMode = "cards",
   header,
   footer,
+  emptyIcon,
+  emptyTitle,
+  emptyDescription,
   getMarketReviewStatus,
   onApproveMarketLead,
   onRejectMarketLead,
@@ -305,15 +312,40 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
   }, [viewMode, groups, groupedLeads, columns]);
 
   if (groups.length === 0) {
+    const fallbackIcon =
+      emptyIcon ??
+      (cardContext === "lead" ? (
+        <Inbox size={20} />
+      ) : cardContext === "cerere" ? (
+        <ClipboardList size={20} />
+      ) : (
+        <Building2 size={20} />
+      ));
+    const fallbackTitle =
+      emptyTitle ??
+      (cardContext === "lead"
+        ? "Niciun lead momentan"
+        : cardContext === "cerere"
+          ? "Nicio cerere momentan"
+          : "Nicio proprietate momentan");
+    const fallbackDescription =
+      emptyDescription ??
+      (cardContext === "lead"
+        ? "Lead-urile înregistrate în această secțiune vor apărea aici."
+        : cardContext === "cerere"
+          ? "Cererile înregistrate în această secțiune vor apărea aici."
+          : "Proprietățile din această secțiune vor apărea aici.");
+
     return (
-      <div className="flex flex-col h-full p-4 overflow-y-auto custom-scrollbar">
-        {header && <div className="mb-3 shrink-0">{header}</div>}
-        <div className="flex-1 flex flex-col items-center justify-center text-center p-4">
-          <div className="w-10 h-10 bg-gray-100 rounded-md flex items-center justify-center mb-3">
-            <div className="w-5 h-5 border border-dashed border-gray-300 rounded" />
-          </div>
-          <p className="text-[12px] font-medium text-gray-500">Nicio Proprietate Găsită</p>
-          {footer && <div className="mt-6 w-full flex justify-center">{footer}</div>}
+      <div className="flex flex-col h-full overflow-y-auto custom-scrollbar">
+        {header && <div className="p-4 pb-0 shrink-0">{header}</div>}
+        <div className="flex-1 flex flex-col items-center justify-center">
+          <MolEmptyState
+            icon={fallbackIcon}
+            title={fallbackTitle}
+            description={fallbackDescription}
+          />
+          {footer && <div className="mt-2 pb-6 w-full flex justify-center">{footer}</div>}
         </div>
       </div>
     );

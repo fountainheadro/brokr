@@ -16,6 +16,7 @@ import { areContactCodesEquivalent, resolveContactDisplayCode } from "../../../u
 import type { ManualContactFormData } from "../../../components/ManualContactFields";
 import { DetailAgentSection } from "./org_detail-agent-section";
 import { DetailDomainExtraSections } from "./org_detail-domain-extra-sections";
+import type { SelectedGeneratedContractItem } from "../../molecules/common/mol_generated-contracts-picker";
 
 export interface ResolvedLeadClientInfo {
   contact: Contact | null;
@@ -85,6 +86,7 @@ export interface DetailPeopleSectionsProps {
   onContactClick?: (contact: Contact) => void;
   onAgentClick?: (agent: StaffMember) => void;
   onSelectProperty?: (property: Lead) => void;
+  onContractClick?: (item: SelectedGeneratedContractItem) => void;
 }
 
 const renderLeadInfoRow = (label: string, content: React.ReactNode) => (
@@ -128,249 +130,253 @@ export const DetailPeopleSections: React.FC<DetailPeopleSectionsProps> = React.m
     onContactClick,
     onAgentClick,
     onSelectProperty,
+    onContractClick,
   }) => {
     const isEditingPersoana = editingSection === "persoana";
     const isEditingAgent = editingSection === "agent";
 
-    return (
-      <>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
-          <section id="sec-persoana" className={`${cardShellClass} h-full flex flex-col`}>
-            <div className={cardHeaderClass}>
-              <div className="flex items-center gap-3 min-w-0">
-                <div className={iconBoxClass}>
-                  <User size={15} />
-                </div>
-                <h2 className="font-title text-[12px] font-semibold text-[#051D35] truncate">
-                  {persoanaTitle}
-                </h2>
-              </div>
-              <SectionActionButtons
-                isEditing={isEditingPersoana}
-                isSaving={savingSection === "persoana"}
-                onStartEdit={() => onStartEdit("persoana")}
-                onCancel={onCancelEdit}
-                onSave={() => onSaveSection("persoana")}
-              />
+    const persoanaSection = (
+      <section id="sec-persoana" className={`${cardShellClass} h-full flex flex-col`}>
+        <div className={cardHeaderClass}>
+          <div className="flex items-center gap-3 min-w-0">
+            <div className={iconBoxClass}>
+              <User size={15} />
             </div>
-            <div className="p-5 flex-1 space-y-4">
-              {isEditingPersoana && (
-                <ContactTagsPicker
-                  label={`Selectează ${persoanaTitle.toLowerCase()}`}
-                  placeholder={`Caută ${persoanaTitle.toLowerCase()}...`}
-                  entityLabel={persoanaTitle}
-                  defaultContactType={
-                    isOwnerVariant
-                      ? isInchirieri
-                        ? "Landlord"
-                        : "Seller"
-                      : isInchirieri
-                        ? "Renter"
-                        : "Buyer"
-                  }
-                  contacts={contacts}
-                  selected={draft.selectedContacts}
-                  onChange={(next) =>
-                    isOwnerVariant
-                      ? onSelectOwnerContacts(next)
-                      : setField("selectedContacts", next)
-                  }
-                  disabled={savingSection === "persoana"}
-                  allowInlineEdit
-                  allowInlineCreate
-                  singleSelect={!isOwnerVariant}
-                  autoEditContactKey={isOwnerVariant ? pendingAutoEditKey : null}
-                  onAutoEditHandled={onAutoEditHandled}
-                  labelClassName={labelStyle}
-                  containerClassName={pickerContainerStyle}
-                />
-              )}
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
-                {renderLeadInfoRow(
-                  "ID",
-                  resolvedLeadClient.idCode ? (
-                    resolvedLeadClient.contact && onContactClick ? (
-                      <button
-                        type="button"
-                        onClick={() => onContactClick(resolvedLeadClient.contact!)}
-                        className="table-id-badge-interactive"
-                      >
-                        <Users size={11} className="text-gray-400 shrink-0" />
-                        <span>{resolvedLeadClient.idCode.replace(/^#+/, "")}</span>
-                      </button>
-                    ) : (
-                      <span className="table-id-badge">
-                        <Users size={11} className="text-gray-400 shrink-0" />
-                        <span>{resolvedLeadClient.idCode.replace(/^#+/, "")}</span>
-                      </span>
-                    )
-                  ) : (
-                    <span className="text-gray-400">-</span>
-                  )
-                )}
-                {renderLeadInfoRow(
-                  "Nume și prenume",
-                  resolvedLeadClient.fullName ? (
-                    resolvedLeadClient.contact && onContactClick ? (
-                      <button
-                        type="button"
-                        onClick={() => onContactClick(resolvedLeadClient.contact!)}
-                        className="text-left text-gray-800 hover:text-[#051D35] hover:underline font-medium cursor-pointer"
-                      >
-                        {resolvedLeadClient.fullName}
-                      </button>
-                    ) : (
-                      <span className="font-medium text-gray-800">
-                        {resolvedLeadClient.fullName}
-                      </span>
-                    )
-                  ) : (
-                    <span className="text-gray-400">-</span>
-                  )
-                )}
-                {renderLeadInfoRow(
-                  "Tip contact",
-                  resolvedLeadClient.contactTypeLabel ? (
-                    <span>{resolvedLeadClient.contactTypeLabel}</span>
-                  ) : (
-                    <span className="text-gray-400">-</span>
-                  )
-                )}
-                {renderLeadInfoRow(
-                  "Tip persoană",
-                  resolvedLeadClient.personTypeLabel ? (
-                    <span>{resolvedLeadClient.personTypeLabel}</span>
-                  ) : (
-                    <span className="text-gray-400">-</span>
-                  )
-                )}
-                {renderLeadInfoRow(
-                  "Telefon",
-                  resolvedLeadClient.phone ? (
-                    <a
-                      href={`tel:${resolvedLeadClient.phone.replace(/\s+/g, "")}`}
-                      className="text-[#051D35] hover:underline tabular-nums"
-                    >
-                      {resolvedLeadClient.phone}
-                    </a>
-                  ) : (
-                    <span className="text-gray-400">-</span>
-                  )
-                )}
-                {renderLeadInfoRow(
-                  "Email",
-                  resolvedLeadClient.email ? (
-                    <a
-                      href={`mailto:${resolvedLeadClient.email}`}
-                      className="text-[#051D35] hover:underline break-all"
-                    >
-                      {resolvedLeadClient.email}
-                    </a>
-                  ) : (
-                    <span className="text-gray-400">-</span>
-                  )
-                )}
-              </div>
-
-              {resolvedLeadClient.extraCount > 0 && (
-                <div className="pt-2 border-t border-gray-100 flex flex-wrap items-center gap-1.5">
-                  <span className="text-[11px] font-semibold text-gray-500 mr-1">
-                    Alte contacte:
-                  </span>
-                  {resolvedLeadClient.allContacts.slice(1).map((c, idx) => {
-                    const matchedIdx = contacts.findIndex(
-                      (ct, cIdx) =>
-                        (c.id && ct.id === c.id) ||
-                        (c.code &&
-                          areContactCodesEquivalent(
-                            resolveContactDisplayCode(ct.contactId, cIdx),
-                            c.code
-                          ))
-                    );
-                    const matchedContact = matchedIdx >= 0 ? contacts[matchedIdx] : undefined;
-                    const chipCode = matchedContact
-                      ? resolveContactDisplayCode(matchedContact.contactId, matchedIdx)
-                      : resolveContactDisplayCode(c.code) || c.code;
-                    const chipName = matchedContact
-                      ? getContactDisplayName(matchedContact)
-                      : c.name;
-                    const chipInner = (
-                      <>
-                        <Users size={11} className="text-gray-400 shrink-0" />
-                        {chipCode && (
-                          <span className="tabular-nums">
-                            {chipCode.replace(/^#+/, "")}
-                          </span>
-                        )}
-                        <span>{chipName}</span>
-                      </>
-                    );
-                    return matchedContact && onContactClick ? (
-                      <button
-                        key={c.id || c.code || `${c.name}_${idx}`}
-                        type="button"
-                        onClick={() => onContactClick(matchedContact)}
-                        className="table-id-badge-interactive"
-                      >
-                        {chipInner}
-                      </button>
-                    ) : (
-                      <span
-                        key={c.id || c.code || `${c.name}_${idx}`}
-                        className="table-id-badge"
-                      >
-                        {chipInner}
-                      </span>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          </section>
-
-          <DetailAgentSection
-            draft={draft}
-            staffMembers={staffMembers}
-            agentTitle={agentTitle}
-            isEditing={isEditingAgent}
-            isSaving={savingSection === "agent"}
-            resolvedLeadAgent={resolvedLeadAgent}
-            cardShellClass={cardShellClass}
-            cardHeaderClass={cardHeaderClass}
-            iconBoxClass={iconBoxClass}
-            labelStyle={labelStyle}
-            pickerContainerStyle={pickerContainerStyle}
-            onStartEdit={onStartEdit}
-            onCancelEdit={onCancelEdit}
-            onSaveSection={onSaveSection}
-            setField={setField}
-            onAgentClick={onAgentClick}
+            <h2 className="font-title text-[12px] font-semibold text-[#051D35] truncate">
+              {persoanaTitle}
+            </h2>
+          </div>
+          <SectionActionButtons
+            isEditing={isEditingPersoana}
+            isSaving={savingSection === "persoana"}
+            onStartEdit={() => onStartEdit("persoana")}
+            onCancel={onCancelEdit}
+            onSave={() => onSaveSection("persoana")}
           />
         </div>
+        <div className="p-5 flex-1 space-y-4">
+          {isEditingPersoana && (
+            <ContactTagsPicker
+              label={`Selectează ${persoanaTitle.toLowerCase()}`}
+              placeholder={`Caută ${persoanaTitle.toLowerCase()}...`}
+              entityLabel={persoanaTitle}
+              defaultContactType={
+                isOwnerVariant
+                  ? isInchirieri
+                    ? "Landlord"
+                    : "Seller"
+                  : isInchirieri
+                    ? "Renter"
+                    : "Buyer"
+              }
+              contacts={contacts}
+              selected={draft.selectedContacts}
+              onChange={(next) =>
+                isOwnerVariant
+                  ? onSelectOwnerContacts(next)
+                  : setField("selectedContacts", next)
+              }
+              disabled={savingSection === "persoana"}
+              allowInlineEdit
+              allowInlineCreate
+              singleSelect={!isOwnerVariant}
+              autoEditContactKey={isOwnerVariant ? pendingAutoEditKey : null}
+              onAutoEditHandled={onAutoEditHandled}
+              labelClassName={labelStyle}
+              containerClassName={pickerContainerStyle}
+            />
+          )}
 
-        <DetailDomainExtraSections
-          activeState={activeState}
-          draft={draft}
-          properties={properties}
-          editingSection={editingSection}
-          savingSection={savingSection}
-          isOwnerVariant={isOwnerVariant}
-          isLeadOrCerere={isLeadOrCerere}
-          isVanzari={isVanzari}
-          isInchirieri={isInchirieri}
-          cardShellClass={cardShellClass}
-          cardHeaderClass={cardHeaderClass}
-          iconBoxClass={iconBoxClass}
-          labelStyle={labelStyle}
-          pickerContainerStyle={pickerContainerStyle}
-          onStartEdit={onStartEdit}
-          onCancelEdit={onCancelEdit}
-          onSaveSection={onSaveSection}
-          setField={setField}
-          onSelectProperty={onSelectProperty}
-        />
-      </>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
+            {renderLeadInfoRow(
+              "ID",
+              resolvedLeadClient.idCode ? (
+                resolvedLeadClient.contact && onContactClick ? (
+                  <button
+                    type="button"
+                    onClick={() => onContactClick(resolvedLeadClient.contact!)}
+                    className="table-id-badge-interactive"
+                  >
+                    <Users size={11} className="text-gray-400 shrink-0" />
+                    <span>{resolvedLeadClient.idCode.replace(/^#+/, "")}</span>
+                  </button>
+                ) : (
+                  <span className="table-id-badge">
+                    <Users size={11} className="text-gray-400 shrink-0" />
+                    <span>{resolvedLeadClient.idCode.replace(/^#+/, "")}</span>
+                  </span>
+                )
+              ) : (
+                <span className="text-gray-400">-</span>
+              )
+            )}
+            {renderLeadInfoRow(
+              "Nume și prenume",
+              resolvedLeadClient.fullName ? (
+                resolvedLeadClient.contact && onContactClick ? (
+                  <button
+                    type="button"
+                    onClick={() => onContactClick(resolvedLeadClient.contact!)}
+                    className="text-left text-gray-800 hover:text-[#051D35] hover:underline font-medium cursor-pointer"
+                  >
+                    {resolvedLeadClient.fullName}
+                  </button>
+                ) : (
+                  <span className="font-medium text-gray-800">
+                    {resolvedLeadClient.fullName}
+                  </span>
+                )
+              ) : (
+                <span className="text-gray-400">-</span>
+              )
+            )}
+            {renderLeadInfoRow(
+              "Tip contact",
+              resolvedLeadClient.contactTypeLabel ? (
+                <span>{resolvedLeadClient.contactTypeLabel}</span>
+              ) : (
+                <span className="text-gray-400">-</span>
+              )
+            )}
+            {renderLeadInfoRow(
+              "Tip persoană",
+              resolvedLeadClient.personTypeLabel ? (
+                <span>{resolvedLeadClient.personTypeLabel}</span>
+              ) : (
+                <span className="text-gray-400">-</span>
+              )
+            )}
+            {renderLeadInfoRow(
+              "Telefon",
+              resolvedLeadClient.phone ? (
+                <a
+                  href={`tel:${resolvedLeadClient.phone.replace(/\s+/g, "")}`}
+                  className="text-[#051D35] hover:underline tabular-nums"
+                >
+                  {resolvedLeadClient.phone}
+                </a>
+              ) : (
+                <span className="text-gray-400">-</span>
+              )
+            )}
+            {renderLeadInfoRow(
+              "Email",
+              resolvedLeadClient.email ? (
+                <a
+                  href={`mailto:${resolvedLeadClient.email}`}
+                  className="text-[#051D35] hover:underline break-all"
+                >
+                  {resolvedLeadClient.email}
+                </a>
+              ) : (
+                <span className="text-gray-400">-</span>
+              )
+            )}
+          </div>
+
+          {resolvedLeadClient.extraCount > 0 && (
+            <div className="pt-2 border-t border-gray-100 flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] font-semibold text-gray-500 mr-1">
+                Alte contacte:
+              </span>
+              {resolvedLeadClient.allContacts.slice(1).map((c, idx) => {
+                const matchedIdx = contacts.findIndex(
+                  (ct, cIdx) =>
+                    (c.id && ct.id === c.id) ||
+                    (c.code &&
+                      areContactCodesEquivalent(
+                        resolveContactDisplayCode(ct.contactId, cIdx),
+                        c.code
+                      ))
+                );
+                const matchedContact = matchedIdx >= 0 ? contacts[matchedIdx] : undefined;
+                const chipCode = matchedContact
+                  ? resolveContactDisplayCode(matchedContact.contactId, matchedIdx)
+                  : resolveContactDisplayCode(c.code) || c.code;
+                const chipName = matchedContact
+                  ? getContactDisplayName(matchedContact)
+                  : c.name;
+                const chipInner = (
+                  <>
+                    <Users size={11} className="text-gray-400 shrink-0" />
+                    {chipCode && (
+                      <span className="tabular-nums">
+                        {chipCode.replace(/^#+/, "")}
+                      </span>
+                    )}
+                    <span>{chipName}</span>
+                  </>
+                );
+                return matchedContact && onContactClick ? (
+                  <button
+                    key={c.id || c.code || `${c.name}_${idx}`}
+                    type="button"
+                    onClick={() => onContactClick(matchedContact)}
+                    className="table-id-badge-interactive"
+                  >
+                    {chipInner}
+                  </button>
+                ) : (
+                  <span
+                    key={c.id || c.code || `${c.name}_${idx}`}
+                    className="table-id-badge"
+                  >
+                    {chipInner}
+                  </span>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </section>
+    );
+
+    const agentSection = (
+      <DetailAgentSection
+        draft={draft}
+        staffMembers={staffMembers}
+        agentTitle={agentTitle}
+        isEditing={isEditingAgent}
+        isSaving={savingSection === "agent"}
+        resolvedLeadAgent={resolvedLeadAgent}
+        cardShellClass={cardShellClass}
+        cardHeaderClass={cardHeaderClass}
+        iconBoxClass={iconBoxClass}
+        labelStyle={labelStyle}
+        pickerContainerStyle={pickerContainerStyle}
+        onStartEdit={onStartEdit}
+        onCancelEdit={onCancelEdit}
+        onSaveSection={onSaveSection}
+        setField={setField}
+        onAgentClick={onAgentClick}
+      />
+    );
+
+    return (
+      <DetailDomainExtraSections
+        agentSection={agentSection}
+        persoanaSection={persoanaSection}
+        activeState={activeState}
+        draft={draft}
+        properties={properties}
+        editingSection={editingSection}
+        savingSection={savingSection}
+        isOwnerVariant={isOwnerVariant}
+        isLeadOrCerere={isLeadOrCerere}
+        isVanzari={isVanzari}
+        isInchirieri={isInchirieri}
+        cardShellClass={cardShellClass}
+        cardHeaderClass={cardHeaderClass}
+        iconBoxClass={iconBoxClass}
+        labelStyle={labelStyle}
+        pickerContainerStyle={pickerContainerStyle}
+        onStartEdit={onStartEdit}
+        onCancelEdit={onCancelEdit}
+        onSaveSection={onSaveSection}
+        setField={setField}
+        onSelectProperty={onSelectProperty}
+        onContractClick={onContractClick}
+      />
     );
   }
 );

@@ -43,6 +43,7 @@ import { migrationRouter } from "./server/migration/rtr_migration";
 import { storageRouter } from "./server/storage/rtr_storage";
 import { crmRouter } from "./server/crm/rtr_crm";
 import { automationRouter } from "./server/automation/rtr_automation";
+import { matchingRouter } from "./server/matching/rtr_matching";
 import { contractsAuthRouter, contractsPublicRouter } from "./server/contracts/rtr_contracts";
 import { onboardingRouter } from "./server/onboarding/rtr_onboarding";
 
@@ -328,6 +329,7 @@ async function startServer() {
   app.use("/api/ai-call", aiCallRouter);
   app.use("/api/tenant", tenantRouter);
   app.use("/api/tenant/automation", automationRouter);
+  app.use("/api/tenant/matching", matchingRouter);
   app.use("/api/crm", crmRouter);
   app.use("/api/contracts", contractsAuthRouter);
   app.use("/api/public/contracts", contractsPublicRouter);
@@ -648,6 +650,7 @@ async function startServer() {
   // Warm core Firestore collections concurrently in the background without blocking startup
   void PersistentStoreService.hydrateFromFirestore([
     "automation_configs",
+    "matching_configs",
     "platform_settings",
     "platform_audit_logs",
     "tenant_memberships",

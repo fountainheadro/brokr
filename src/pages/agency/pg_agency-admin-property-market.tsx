@@ -892,6 +892,16 @@ export const PgAgencyAdminPropertyMarket: React.FC = () => {
           onQuickViewClick={handleQuickViewClick}
           quickViewLabel="Detalii"
           viewMode={viewMode}
+          emptyTitle={
+            activeFilterCount > 0
+              ? "Nicio proprietate găsită"
+              : "Nicio proprietate în piață momentan"
+          }
+          emptyDescription={
+            activeFilterCount > 0
+              ? "Nu există nicio proprietate care să corespundă filtrelor active."
+              : "Proprietățile preluate din piața imobiliară vor apărea în această secțiune."
+          }
           getMarketReviewStatus={getMarketReviewStatus}
           onApproveMarketLead={handleApproveLead}
           onRejectMarketLead={handleRejectLead}

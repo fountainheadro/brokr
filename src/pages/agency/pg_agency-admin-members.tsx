@@ -26,7 +26,9 @@ import {
   Pencil,
   Phone,
   Calendar,
+  Users,
 } from "lucide-react";
+import { MolEmptyState } from "../../ui/molecules/common/mol_empty-state";
 import { VirtualizedTbody } from "../../components/VirtualizedList";
 import { OrgDrawerBase } from "../../ui/organisms/common/org_drawer-base";
 import {
@@ -662,8 +664,13 @@ export const PgAgencyAdminMembers: React.FC = () => {
             ) : members.length === 0 ? (
               <tbody>
                 <tr>
-                  <td colSpan={7} className="py-10 text-center text-gray-500">
-                    Nu există membri înregistrați încă. Folosiți butonul „Invită Membru Nou” pentru a adăuga echipa.
+                  <td colSpan={7}>
+                    <MolEmptyState
+                      icon={<Users size={20} />}
+                      title="Niciun membru momentan"
+                      description="Folosește butonul „Invită Membru Nou” pentru a adăuga echipa agenției."
+                      compact
+                    />
                   </td>
                 </tr>
               </tbody>

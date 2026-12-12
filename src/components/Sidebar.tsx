@@ -6,6 +6,7 @@ import {
   ChevronDown,
   ClipboardList,
   FileSignature,
+  GitCompareArrows,
   Inbox,
   KeyRound,
   PanelLeftClose,
@@ -34,6 +35,7 @@ export type NavSubItem =
   | "Proprietati"
   | "Imobile"
   | "Proprietăți"
+  | "Matching"
   | "Calendar"
   | "Contacte"
   | "Clienți"
@@ -42,13 +44,16 @@ export type NavSubItem =
 export type NavTransactionType = "Închiriere" | "Vânzare";
 export type CrmEntityNavItem = "Lead-uri" | "Cereri" | "Proprietati";
 export type ContractSubTab = "Toate" | "Modele" | "Documente generate";
+export type MatchingStatusTab = "Noi" | "Propuse" | "Vizionare" | "Respinse";
 
 interface SidebarProps {
   activeType?: NavTransactionType | "Toate";
   activeTransactionSection?: TransactionSection;
+  activeMatchingSection?: TransactionSection;
   activeSubItem?: NavSubItem;
   activeContractSubTab?: ContractSubTab;
   onSelectSection?: (tx: TransactionSection, subItem: CrmEntityNavItem) => void;
+  onSelectMatching?: (tx: TransactionSection) => void;
   onSelectItem?: (subItem: NavSubItem) => void;
   onSelectContractSubTab?: (subTab: ContractSubTab) => void;
   onSelectNav?: (type: any, subItem: NavSubItem) => void;
@@ -64,9 +69,11 @@ interface SidebarProps {
 
 export const Sidebar: React.FC<SidebarProps> = ({
   activeTransactionSection = "Inchiriere",
+  activeMatchingSection = "Inchiriere",
   activeSubItem,
   activeContractSubTab = "Toate",
   onSelectSection,
+  onSelectMatching,
   onSelectItem,
   onSelectContractSubTab,
   onSelectNav,
@@ -88,6 +95,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const canSeeAnyTransactionGroup = canSeeLeads || canSeeCereri || canSeeProprietati;
   const canSeeInchirieri = canSeeAnyTransactionGroup && hasModule("mod_rentals");
   const canSeeVanzari = canSeeAnyTransactionGroup && hasModule("mod_sales");
+  const canSeeMatchingRentals = hasModule("mod_rentals");
+  const canSeeMatchingSales = hasModule("mod_sales");
+  const canSeeMatching =
+    canAccessCrmSection(currentRole, "Matching") &&
+    hasModule("mod_matching") &&
+    (canSeeMatchingRentals || canSeeMatchingSales);
   const canSeeCalendar = canAccessCrmSection(currentRole, "Calendar") && hasModule("mod_calendar");
   const canSeeContracte = canAccessCrmSection(currentRole, "Contracte") && hasModule("mod_documents");
   const canSeeContacte = canAccessCrmSection(currentRole, "Contacte");
@@ -98,16 +111,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
       ? "Cereri"
       : "Proprietati";
 
+  const defaultMatchingTx: TransactionSection = canSeeMatchingRentals ? "Inchiriere" : "Vanzare";
+
   const [internalCollapsed, setInternalCollapsed] = useState(() => {
     return localStorage.getItem("brokr_sidebar_collapsed") === "true";
   });
   const [collapsedGroups, setCollapsedGroups] = useState<{
     inchirieri: boolean;
     vanzari: boolean;
+    matching: boolean;
     contracte: boolean;
   }>({
     inchirieri: false,
     vanzari: false,
+    matching: false,
     contracte: false,
   });
 
@@ -159,6 +176,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
       onSelectContractSubTab(subTab);
     } else {
       handleItemClick("Contracte");
+    }
+  };
+
+  const handleMatchingClick = (tx: TransactionSection) => {
+    if (location.pathname !== "/") {
+      navigate("/");
+    }
+    if (onSelectMatching) {
+      onSelectMatching(tx);
+    } else {
+      handleItemClick("Matching");
     }
   };
 
@@ -232,11 +260,33 @@ export const Sidebar: React.FC<SidebarProps> = ({
     normalizedActiveEntity !== null && activeTransactionSection === "Inchiriere";
   const isVanzariActive =
     normalizedActiveEntity !== null && activeTransactionSection === "Vanzare";
+  const isMatchingActive = activeSubItem === "Matching" && location.pathname !== "/calendar";
   const isContacteActive =
     (activeSubItem === "Contacte" || activeSubItem === "Clienți") &&
     location.pathname !== "/calendar";
   const isContracteActive = activeSubItem === "Contracte" && location.pathname !== "/calendar";
   const isContracteParentSelected = isContracteActive && activeContractSubTab === "Toate";
+
+  const allMatchingSubItems: Array<{
+    tx: TransactionSection;
+    label: string;
+    icon: React.ReactNode;
+    visible: boolean;
+  }> = [
+    {
+      tx: "Inchiriere",
+      label: "Închirieri",
+      icon: <KeyRound size={14} />,
+      visible: canSeeMatchingRentals,
+    },
+    {
+      tx: "Vanzare",
+      label: "Vânzări",
+      icon: <Tag size={14} />,
+      visible: canSeeMatchingSales,
+    },
+  ];
+  const matchingSubItems = allMatchingSubItems.filter((item) => item.visible);
 
   const buildEntitySubItems = (
     tx: TransactionSection
@@ -372,7 +422,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     <span className="text-[12px] truncate">{sub.label}</span>
                   </span>
                   <span
-                    className={`text-[10px] tabular-nums px-1.5 py-0.5 rounded shrink-0 ${
+                    className={`text-[11px] tabular-nums px-1.5 py-0.5 rounded shrink-0 ${
                       isSubActive ? "bg-[#051D35]/10 text-[#051D35] font-semibold" : "text-gray-400"
                     }`}
                   >
@@ -393,9 +443,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
         isCollapsed ? "w-12 min-w-12 overflow-x-hidden" : "w-[230px]"
       }`}
     >
-      {/* Top Header Box (Height matches the main top header: exact h-12) */}
+      {/* Top Header Box (Height matches the main top header: exact h-14 / 56px) */}
       <div
-        className={`h-12 shrink-0 border-b border-gray-200 bg-white flex items-center ${
+        className={`h-14 shrink-0 border-b border-gray-200 bg-white flex items-center ${
           isCollapsed ? "justify-center px-0" : "justify-between px-4"
         }`}
       >
@@ -463,6 +513,87 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 icon: <Tag size={18} />,
                 subItems: vanzariSubItems,
               })}
+
+            {/* Matching (Închirieri, Vânzări) */}
+            {canSeeMatching && (
+              <div>
+                <div
+                  className={`w-full h-12 rounded-none flex items-center transition-colors select-none font-sans ${
+                    isMatchingActive
+                      ? "bg-gray-100/70 text-[#051D35] font-semibold border-l-4 border-l-transparent"
+                      : "text-gray-700 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent"
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (collapsedGroups.matching) {
+                        setCollapsedGroups((prev) => ({ ...prev, matching: false }));
+                      }
+                      const targetTx = matchingSubItems.some((s) => s.tx === activeMatchingSection)
+                        ? activeMatchingSection
+                        : defaultMatchingTx;
+                      handleMatchingClick(targetTx);
+                    }}
+                    className="flex-1 h-full pl-5 pr-1 flex items-center justify-between gap-2 min-w-0 cursor-pointer text-left focus:outline-none"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className={isMatchingActive ? "text-[#BE9662]" : "text-gray-500"}>
+                        <GitCompareArrows size={18} />
+                      </span>
+                      <span className="text-[13px] font-sans font-medium truncate">Matching</span>
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setCollapsedGroups((prev) => ({
+                        ...prev,
+                        matching: !prev.matching,
+                      }))
+                    }
+                    className="w-6 h-6 mr-3 flex items-center justify-center rounded text-gray-400 hover:text-gray-700 hover:bg-gray-200/70 transition-colors cursor-pointer shrink-0 focus:outline-none"
+                    title={collapsedGroups.matching ? "Extinde Matching" : "Restrânge Matching"}
+                    aria-label={collapsedGroups.matching ? "Extinde Matching" : "Restrânge Matching"}
+                    aria-expanded={!collapsedGroups.matching}
+                  >
+                    <ChevronDown
+                      size={14}
+                      className={`transition-transform duration-150 ${
+                        collapsedGroups.matching ? "-rotate-90" : ""
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                {!collapsedGroups.matching && (
+                  <div className="bg-gray-50/40 border-t border-gray-100/80">
+                    {matchingSubItems.map((sub) => {
+                      const isSubActive = isMatchingActive && activeMatchingSection === sub.tx;
+                      return (
+                        <button
+                          key={`matching-${sub.tx}`}
+                          type="button"
+                          onClick={() => handleMatchingClick(sub.tx)}
+                          className={`w-full h-9 pl-10 pr-[40px] flex items-center justify-between transition-colors cursor-pointer select-none text-left font-sans focus:outline-none ${
+                            isSubActive
+                              ? "bg-white text-[#051D35] font-semibold border-l-4 border-l-[#BE9662]"
+                              : "text-gray-600 hover:bg-gray-100/70 hover:text-[#051D35] border-l-4 border-l-transparent font-normal"
+                          }`}
+                        >
+                          <span className="flex items-center gap-2 min-w-0">
+                            <span className={isSubActive ? "text-[#BE9662]" : "text-gray-400"}>
+                              {sub.icon}
+                            </span>
+                            <span className="text-[12px] truncate">{sub.label}</span>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Calendar */}
             {canSeeCalendar && (
@@ -561,7 +692,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         >
                           <span className="text-[12px] truncate">{sub.label}</span>
                           <span
-                            className={`text-[10px] tabular-nums px-1.5 py-0.5 rounded shrink-0 ${
+                            className={`text-[11px] tabular-nums px-1.5 py-0.5 rounded shrink-0 ${
                               isSubActive
                                 ? "bg-[#051D35]/10 text-[#051D35] font-semibold"
                                 : "text-gray-400"
@@ -642,6 +773,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 title={`Vânzări (${counts.vanzariTotal})`}
               >
                 <Tag size={18} />
+              </button>
+            )}
+            {canSeeMatching && (
+              <button
+                type="button"
+                onClick={() => {
+                  const targetTx = matchingSubItems.some((s) => s.tx === activeMatchingSection)
+                    ? activeMatchingSection
+                    : defaultMatchingTx;
+                  handleMatchingClick(targetTx);
+                }}
+                className={`w-full h-12 border-b border-gray-100 pr-[4px] flex items-center justify-center transition-colors cursor-pointer select-none ${
+                  isMatchingActive
+                    ? "bg-gray-100 text-[#051D35] border-l-4 border-l-[#BE9662]"
+                    : "text-gray-500 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent"
+                }`}
+                title="Matching"
+              >
+                <GitCompareArrows size={18} />
               </button>
             )}
             {canSeeCalendar && (

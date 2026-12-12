@@ -22,6 +22,10 @@ Validarea la pornire este executată automat prin `assertProductionEnvironment()
 | `PLATFORM_ADMIN_SUBDOMAIN` | Recomandat (`admin`) | Subdomeniul consolei Super Admin (`admin.brokr.ro`). |
 | `APP_URL` / `PLATFORM_PUBLIC_URL` | Obligatoriu dacă există Twilio/OG | URL-ul public HTTPS folosit la reconstrucția URL-ului canonic pentru `X-Twilio-Signature` și linkuri de partajare. |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_PHONE_NUMBER` | Opțional, dar **pereche completă** | Dacă modulul AI Call este activat, `TWILIO_ACCOUNT_SID` și `TWILIO_AUTH_TOKEN` trebuie setate împreună (altfel startup-ul eșuează). |
+| `INVOICE_ISSUER_NAME`, `INVOICE_ISSUER_CUI`, `INVOICE_ISSUER_REG_COM`, `INVOICE_ISSUER_ADDRESS`, `INVOICE_ISSUER_IBAN`, `INVOICE_ISSUER_BANK` | Recomandat pentru facturare | Datele fiscale ale firmei furnizoare brokr afișate pe facturile fiscale și proformele PDF A4 emise automat. |
+| `SMARTBILL_EMAIL`, `SMARTBILL_TOKEN`, `SMARTBILL_CIF`, `SMARTBILL_SERIES_NAME` | Opțional (fallback PDF A4 intern) | Conectează emiterea automată a facturilor cu TVA 19% în SmartBill Cloud (compatibil e-Factura). Fără ele, platforma folosește generatorul intern A4 PDF. |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Recomandat pentru producție | Activează expedierea live a email-urilor tranzacționale (onboarding, alerte trial, facturi, anulări). Fără cheie, email-urile sunt salvate în jurnalul intern simulat. |
+| `INTERNAL_WORKER_SECRET` | Obligatoriu pentru Cloud Scheduler | Protejează endpoint-urile `/internal/workers/subscription-lifecycle` și `/internal/workers/automation-dispatch`. |
 | `ALLOW_PREVIEW_MODE_IN_PRODUCTION` | Implicit `false` | Dezactivează crearea/interceptarea sesiunilor `Agency Preview` în producție. Activați temporar doar pentru diagnoză controlată, apoi reveniți la `false`. |
 
 \* Obligatoriu dacă `ALLOW_MOCK_BILLING_IN_PRODUCTION` nu este setat explicit `true`.
@@ -40,14 +44,20 @@ Validarea la pornire este executată automat prin `assertProductionEnvironment()
 3. **Stripe Live Webhooks**:
    - Configurați endpoint-ul `https://<domeniu>/api/billing/webhook` în Stripe Dashboard cu evenimentele:
      - `checkout.session.completed`
-     - `invoice.payment_succeeded`
+     - `invoice.paid`
      - `invoice.payment_failed`
+     - `customer.subscription.updated`
      - `customer.subscription.deleted`
    - Setați `STRIPE_WEBHOOK_SECRET` cu secretul `whsec_...` corespunzător.
-4. **Twilio Voice & Media Streams**:
+4. **Automatizare Ciclu Viață Abonamente (Cloud Scheduler)**:
+   - Programați un job zilnic (ex: `0 7 * * *`, Europe/Bucharest):
+     - `POST https://<domeniu>/internal/workers/subscription-lifecycle`
+     - Header: `x-internal-worker-secret: <INTERNAL_WORKER_SECRET>`
+   - Gestionează automat alertele de expirare trial (cu 3 zile înainte), trecerea în perioadă de grație de 7 zile și suspendarea la expirarea grației.
+5. **Twilio Voice & Media Streams**:
    - Configurați webhook-ul Twilio să apeleze `https://<domeniu>/api/ai-call/twiml`.
    - Setați `PLATFORM_PUBLIC_URL` exact la URL-ul extern HTTPS (terminat fără `/` la final) pentru potrivirea exactă a `X-Twilio-Signature` în spatele reverse proxy-ului.
-5. **Domain / TLS / Reverse Proxy**:
+6. **Domain / TLS / Reverse Proxy**:
    - Verificați wildcard DNS (`*.brokr.ro`) și certificatul TLS valid pentru toate subdomeniile de agenții + `admin.brokr.ro`.
    - Proxy-ul trebuie să transmită `X-Forwarded-Proto: https` și `X-Forwarded-Host`.
 
@@ -75,4 +85,6 @@ Verificați explicit că bundle-ul frontend (`dist/assets/`) nu conține secrete
 3. Încercați un request către `/api/proxy-image?url=http://169.254.169.254/latest/meta-data/` -> trebuie să returneze `400` (blocat SSRF).
 4. Verificați `/api/public-property/<lead_id_existent>` -> returnează datele anunțului **fără** câmpuri private (`ownerName`, `ownerPhone`, `proprietar`, `memoPrivat`, `comisioane`).
 5. Verificați `/api/platform/observability/metrics` (cu cont Super Admin autentic) -> returnează contoare de sănătate și latențe HTTP.
-6. Testați login + creare lead + salvare setări AI cu un cont verificat și confirmați absența erorilor în loguri.
+6. Accesați `/platform/billing` -> tab-ul **Lansare Producție (Go-Live)** și rulați butoanele **Testează** pentru Stripe API, SmartBill Cloud, Resend Email, Generator PDF A4 și DNS Domeniu.
+7. Descărcați **Export CSV Contabilitate** din `/platform/billing` și verificați deschiderea corectă cu diacritice în Excel / Saga.
+8. Testați fluxul agenției pe `/agency/admin/subscription`: scalare locuri agenți, configurator plan/module, programare anulare + reactivare și descărcare factură PDF A4.

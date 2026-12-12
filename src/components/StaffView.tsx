@@ -25,6 +25,7 @@ import {
 import { MolPageHeaderBar } from "../ui/molecules/common/mol_page-header-bar";
 import { MolPageSubmenuBar } from "../ui/molecules/common/mol_page-submenu-bar";
 import { MolSubmenuTabs } from "../ui/molecules/common/mol_submenu-tabs";
+import { MolEmptyState } from "../ui/molecules/common/mol_empty-state";
 import { motion, AnimatePresence, type Transition } from "motion/react";
 import toast from "react-hot-toast";
 import { copyTextToClipboard } from "../utils/clipboardUtils";
@@ -329,28 +330,54 @@ export const StaffView: React.FC<StaffViewProps> = ({
       </MolPageSubmenuBar>
 
       {/* Table Container */}
-      <div ref={scrollContainerRef} className="flex-1 overflow-y-auto p-6">
-        {filteredMembers.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-64 text-center bg-white rounded-xl border border-gray-200 p-8">
-            <div className="w-10 h-10 bg-[#BE9662]/10 border border-[#BE9662]/20 rounded-full flex items-center justify-center text-[#BE9662] mb-3">
-              <UserCheck size={20} />
-            </div>
-            <h3 className="font-title text-sm font-semibold text-gray-900">Niciun membru găsit</h3>
-            <p className="text-xs text-gray-500 mt-1 max-w-sm">
-              {search 
-                ? `Nu există niciun membru care să corespundă căutării "${search}".` 
-                : "Nu aveți membri înregistrați în această categorie a personalului."}
-            </p>
-            <button
-              type="button"
-              onClick={handleOpenAdd}
-              className="mt-4 h-8 px-4 flex items-center gap-2 text-xs font-medium bg-[#051D35] text-white rounded-md hover:bg-[#0a2b4a] transition-colors"
-            >
-              <Plus size={14} className="text-[#BE9662]" />
-              <span>Adaugă primul membru</span>
-            </button>
-          </div>
-        ) : (
+      <div
+        ref={scrollContainerRef}
+        className={`flex-1 overflow-y-auto ${filteredMembers.length === 0 ? "flex items-center justify-center" : "p-6"}`}
+      >
+        {filteredMembers.length === 0 ? (() => {
+          const staffEmptyByTab: Record<string, { title: string; description: string }> = {
+            Toți: {
+              title: "Niciun membru momentan",
+              description: "Membrii înregistrați în echipa agenției vor apărea în această secțiune.",
+            },
+            Administratori: {
+              title: "Niciun administrator momentan",
+              description: "Administratorii înregistrați în echipă vor apărea aici.",
+            },
+            Manageri: {
+              title: "Niciun manager momentan",
+              description: "Managerii înregistrați în echipă vor apărea aici.",
+            },
+            Agenți: {
+              title: "Niciun agent momentan",
+              description: "Agenții imobiliari înregistrați în echipă vor apărea aici.",
+            },
+          };
+          const meta = search
+            ? {
+                title: "Niciun membru găsit",
+                description: `Nu există niciun membru care să corespundă căutării „${search}”.`,
+              }
+            : staffEmptyByTab[selectedFilter] || staffEmptyByTab["Toți"];
+
+          return (
+            <MolEmptyState
+              icon={<UserCheck size={20} />}
+              title={meta.title}
+              description={meta.description}
+              actions={
+                <button
+                  type="button"
+                  onClick={handleOpenAdd}
+                  className="h-8 px-4 flex items-center gap-2 text-xs font-medium bg-[#051D35] text-white rounded-md hover:bg-[#0a2b4a] transition-colors cursor-pointer"
+                >
+                  <Plus size={14} className="text-[#BE9662]" />
+                  <span>Adaugă primul membru</span>
+                </button>
+              }
+            />
+          );
+        })() : (
           <div className="bg-white rounded-xl border border-gray-200 overflow-x-auto shadow-xs">
             <table className="w-full table-auto text-left border-collapse text-xs">
               <thead>

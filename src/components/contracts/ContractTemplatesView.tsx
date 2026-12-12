@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { MolPageHeaderBar } from "../../ui/molecules/common/mol_page-header-bar";
+import { MolEmptyState } from "../../ui/molecules/common/mol_empty-state";
 import { AtmViewModeSelect, type ListViewMode } from "../../ui/atoms/common/atm_view-mode-select";
 import {
   AtmSortableTh,
@@ -389,21 +390,19 @@ export const ContractTemplatesView: React.FC<ContractTemplatesViewProps> = ({
       />
 
       {/* Grid of Template Cards */}
-      <div className="flex-1 overflow-y-auto p-6">
+      <div
+        className={`flex-1 overflow-y-auto ${filteredTemplates.length === 0 ? "flex items-center justify-center" : "p-6"}`}
+      >
         {filteredTemplates.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-72 text-center bg-white rounded-xl border border-gray-200 p-8">
-            <div className="w-12 h-12 rounded-full bg-gray-100 text-[#BE9662] flex items-center justify-center mb-3">
-              <FileSignature size={22} />
-            </div>
-            <h3 className="font-title text-sm font-semibold text-gray-900">
-              {templates.length === 0 ? "Niciun șablon de contract configurat" : "Niciun șablon găsit"}
-            </h3>
-            <p className="text-xs text-gray-500 mt-1 max-w-md">
-              {templates.length === 0
-                ? "Șabloanele de contract sunt configurate de administratorul agenției."
-                : "Încearcă un alt termen de căutare."}
-            </p>
-          </div>
+          <MolEmptyState
+            icon={<FileSignature size={20} />}
+            title={templates.length === 0 ? "Niciun șablon momentan" : "Niciun șablon găsit"}
+            description={
+              templates.length === 0
+                ? "Șabloanele de contract configurate de administratorul agenției vor apărea aici."
+                : "Nu există niciun șablon care să corespundă căutării active."
+            }
+          />
         ) : viewMode === "table" ? (
           <div className="bg-white rounded-xl border border-gray-200 overflow-x-auto shadow-xs">
             <table className="w-full table-auto text-left border-collapse text-xs">

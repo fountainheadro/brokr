@@ -68,9 +68,9 @@ export const OrgNavigationSidebar: React.FC<OrgNavigationSidebarProps> = ({
         isCollapsed ? "w-12 min-w-12 overflow-x-hidden" : "w-[230px]"
       } ${className}`}
     >
-      {/* Top Header Box (Matches main CRM Sidebar & Top Header: exact h-12) */}
+      {/* Top Header Box (Matches main CRM Sidebar & Top Header: exact h-14 / 56px) */}
       <div
-        className={`h-12 shrink-0 border-b border-gray-200 bg-white flex items-center ${
+        className={`h-14 shrink-0 border-b border-gray-200 bg-white flex items-center ${
           isCollapsed ? "justify-center px-0" : "justify-between px-4"
         }`}
       >

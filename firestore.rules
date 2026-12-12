@@ -13,11 +13,7 @@ service cloud.firestore {
     }
 
     function isValidId(id) {
-      return id is string && id.size() >= 1 && id.size() <= 128 && id != '.' && id != '..' && id.matches('^[a-zA-Z0-9_.\\-]+$');
-    }
-
-    function isValidEmailDocId(id) {
-      return id is string && id.size() >= 3 && id.size() <= 254 && id.matches('^[^/]+@[^/]+$');
+      return id is string && id.size() >= 1 && id.size() <= 128;
     }
 
     function isPlatformAdmin() {
@@ -31,177 +27,43 @@ service cloud.firestore {
       );
     }
 
-    // --- Tenant Isolation Helpers (O(1) direct lookups — Phase 3: 2 get() calls max, 0 redundant exists()) ---
-    function getTenantDoc(tenantId) {
-      return get(/databases/$(database)/documents/tenants/$(tenantId)).data;
-    }
-
+    // --- Tenant Isolation Helpers (O(1) direct lookups) ---
     function getTenantMembership(tenantId) {
       return get(/databases/$(database)/documents/tenants/$(tenantId)/users/$(request.auth.uid)).data;
     }
 
-    function hasValidTokenAuthVersion(tenantId, tenantData, memberData) {
-      return (!('tid' in request.auth.token) || request.auth.token.tid == tenantId) &&
+    function isActiveTenantMember(tenantId) {
+      let tenantData = get(/databases/$(database)/documents/tenants/$(tenantId)).data;
+      let memberData = getTenantMembership(tenantId);
+      return isSignedIn() &&
+        tenantData.status in ['active', 'trial'] &&
+        memberData.status == 'active' &&
+        (!('tid' in request.auth.token) || request.auth.token.tid == tenantId) &&
         (!('uVer' in request.auth.token) || (request.auth.token.uVer is int && request.auth.token.uVer >= memberData.get('authVersion', 1))) &&
         (!('tVer' in request.auth.token) || (request.auth.token.tVer is int && request.auth.token.tVer >= tenantData.get('authVersion', 1)));
     }
 
-    function isTenantActive(tenantId) {
-      return getTenantDoc(tenantId).status in ['active', 'trial'];
-    }
-
-    function isActiveTenantMember(tenantId) {
-      return isSignedIn() &&
-        getTenantDoc(tenantId).status in ['active', 'trial'] &&
-        getTenantMembership(tenantId).status == 'active' &&
-        hasValidTokenAuthVersion(tenantId, getTenantDoc(tenantId), getTenantMembership(tenantId));
-    }
-
-    function isValidAgencyRole(role) {
-      return role in ['administrator', 'manager', 'agent', 'call_center', 'back_office'];
-    }
-
-    function isNonAdminAgencyRole(role) {
-      return role in ['manager', 'agent', 'call_center', 'back_office'];
-    }
-
-    function isAdminRoleValue(role) {
-      return role in ['administrator', 'agency_owner', 'agency_admin'];
-    }
-
-    function isTenantAdmin(tenantId) {
-      return isActiveTenantMember(tenantId) &&
-        isAdminRoleValue(getTenantMembership(tenantId).role);
-    }
-
-    function isTenantAdminOps(tenantId) {
-      return isActiveTenantMember(tenantId) &&
-        getTenantMembership(tenantId).role in ['administrator', 'agency_owner', 'agency_admin', 'manager', 'back_office'];
-    }
-
-    function hasMatchingTenantId(tenantId) {
-      return request.resource.data.tenantId == tenantId;
-    }
-
-    function preservesTenantId(tenantId) {
-      return (!('tenantId' in resource.data) || resource.data.tenantId == tenantId) &&
-        request.resource.data.tenantId == tenantId;
-    }
-
-    // Strict schema & size validator for <=2.5 KB slim LeadSummary projections.
-    // Explicitly whitelists summary keys so heavy/private canonical fields
-    // (images, extractedData, notes, memoPrivat, notePrivate, rawHtml) can never be stored.
-    function isValidLeadSummary(data, leadId, isShared) {
-      return data.keys().hasAll([
-          'id', 'propertyId', 'url', 'title', 'zone', 'city', 'price', 'priceNumeric',
-          'currency', 'transactionType', 'categoria', 'status', 'leadType', 'entityKind',
-          'rooms', 'usefulArea', 'compartimentare', 'floor', 'constructieBuckets',
-          'coverThumbUrl', 'ownerName', 'ownerPhone', 'agent', 'agentUid', 'author',
-          'source', 'isSharedLead', 'publishedAt', 'createdAt', 'updatedAt', 'lastMovedAt',
-          'deletedAt', 'docVersion', 'searchTokens', 'isSummary'
-        ]) &&
-        data.keys().hasOnly([
-          'id', 'tenantId', 'propertyId', 'sourcePropertyId', 'sharedLeadId',
-          'sourceGlobalId', 'sourceLeadId', 'convertedCerereId', 'url',
-          'normalizedSourceUrl', 'origin', 'isDetached', 'title', 'zone', 'zoneList',
-          'clientProfile', 'minBudget', 'maxBudget', 'contactId', 'contactCode',
-          'agentCode', 'interesatDePropertyIds', 'interesatDeProperties', 'city', 'price', 'priceNumeric', 'currency', 'transactionType',
-          'categoria', 'status', 'leadType', 'entityKind', 'rooms', 'usefulArea',
-          'compartimentare', 'floor', 'constructieBuckets', 'olxCategoryId',
-          'coverThumbUrl', 'ownerName', 'ownerPhone', 'agent', 'agentUid', 'author',
-          'source', 'isSharedLead', 'publishedAt', 'createdAt', 'updatedAt',
-          'lastMovedAt', 'deletedAt', 'docVersion', 'searchTokens', 'isSummary'
-        ]) &&
-        data.id is string && data.id == leadId &&
-        data.isSummary == true &&
-        data.isSharedLead is bool && data.isSharedLead == isShared &&
-        (isShared
-          ? !('tenantId' in data)
-          : ('tenantId' in data && data.tenantId is string && isValidId(data.tenantId))) &&
-        data.propertyId is string && data.propertyId.size() <= 64 &&
-        data.url is string && data.url.size() <= 512 &&
-        data.title is string && data.title.size() <= 220 &&
-        data.zone is string && data.zone.size() <= 120 &&
-        data.city is string && data.city.size() <= 80 &&
-        data.price is string && data.price.size() <= 64 &&
-        data.priceNumeric is number &&
-        data.currency in ['EUR', 'RON'] &&
-        data.transactionType in ['Vânzare', 'Închiriere'] &&
-        data.categoria is string && data.categoria.size() <= 64 &&
-        data.status is string && data.status.size() <= 64 &&
-        data.leadType is string && data.leadType.size() <= 64 &&
-        data.entityKind in ['lead', 'property', 'cerere'] &&
-        data.rooms is string && data.rooms.size() <= 32 &&
-        data.usefulArea is number &&
-        data.compartimentare is string && data.compartimentare.size() <= 64 &&
-        data.floor is string && data.floor.size() <= 64 &&
-        data.constructieBuckets is list && data.constructieBuckets.size() <= 10 &&
-        data.coverThumbUrl is string && data.coverThumbUrl.size() <= 512 &&
-        data.ownerName is string && data.ownerName.size() <= 120 &&
-        data.ownerPhone is string && data.ownerPhone.size() <= 48 &&
-        data.agent is string && data.agent.size() <= 120 &&
-        data.agentUid is string && data.agentUid.size() <= 128 &&
-        data.author is string && data.author.size() <= 120 &&
-        data.source is string && data.source.size() <= 64 &&
-        data.publishedAt is string && data.publishedAt.size() <= 64 &&
-        data.createdAt is string && data.createdAt.size() <= 64 &&
-        data.updatedAt is string && data.updatedAt.size() <= 64 &&
-        data.lastMovedAt is string && data.lastMovedAt.size() <= 64 &&
-        (data.deletedAt == null || (data.deletedAt is string && data.deletedAt.size() <= 64)) &&
-        data.docVersion is number && data.docVersion >= 1 &&
-        data.searchTokens is list && data.searchTokens.size() <= 30 &&
-        (!('sourcePropertyId' in data) || (data.sourcePropertyId is string && data.sourcePropertyId.size() <= 64)) &&
-        (!('sharedLeadId' in data) || (data.sharedLeadId is string && data.sharedLeadId.size() <= 128)) &&
-        (!('sourceGlobalId' in data) || (data.sourceGlobalId is string && data.sourceGlobalId.size() <= 128)) &&
-        (!('normalizedSourceUrl' in data) || (data.normalizedSourceUrl is string && data.normalizedSourceUrl.size() <= 512)) &&
-        (!('origin' in data) || data.origin in ['global_pool_import', 'agency_url_import', 'agency_manual', 'lead_conversion']) &&
-        (!('isDetached' in data) || data.isDetached is bool) &&
-        (!('sourceLeadId' in data) || (data.sourceLeadId is string && data.sourceLeadId.size() <= 128)) &&
-        (!('convertedCerereId' in data) || (data.convertedCerereId is string && data.convertedCerereId.size() <= 128)) &&
-        (!('zoneList' in data) || (data.zoneList is list && data.zoneList.size() <= 10)) &&
-        (!('clientProfile' in data) || (data.clientProfile is string && data.clientProfile.size() <= 160)) &&
-        (!('minBudget' in data) || (data.minBudget is string && data.minBudget.size() <= 32)) &&
-        (!('maxBudget' in data) || (data.maxBudget is string && data.maxBudget.size() <= 32)) &&
-        (!('contactId' in data) || (data.contactId is string && data.contactId.size() <= 64)) &&
-        (!('contactCode' in data) || (data.contactCode is string && data.contactCode.size() <= 32)) &&
-        (!('agentCode' in data) || (data.agentCode is string && data.agentCode.size() <= 32)) &&
-        (!('interesatDePropertyIds' in data) || (data.interesatDePropertyIds is list && data.interesatDePropertyIds.size() <= 20)) &&
-        (!('interesatDeProperties' in data) || (data.interesatDeProperties is list && data.interesatDeProperties.size() <= 20)) &&
-        (!('olxCategoryId' in data) || (data.olxCategoryId is number && data.olxCategoryId >= 1));
-    }
-
-    function isValidTenantUserCreate(tenantId, userId) {
-      return request.resource.data.tenantId == tenantId &&
-        request.resource.data.userId == userId &&
-        request.resource.data.email is string &&
-        request.resource.data.email.size() >= 3 &&
-        request.resource.data.email.size() <= 254 &&
-        isValidAgencyRole(request.resource.data.role) &&
-        request.resource.data.status in ['invited', 'active', 'suspended', 'revoked'];
-    }
-
-    // Allows an invited agency member to auto-bind their real Firebase UID on first login
-    // strictly matching the role & active status configured in /invites/{email}.
-    function isSelfBindingFromActiveInvite(tenantId, userId) {
-      return isSignedIn() &&
-        request.auth.uid == userId &&
-        request.auth.token.email is string &&
-        isTenantActive(tenantId) &&
-        exists(/databases/$(database)/documents/tenants/$(tenantId)/invites/$(request.auth.token.email.lower())) &&
-        get(/databases/$(database)/documents/tenants/$(tenantId)/invites/$(request.auth.token.email.lower())).data.status == 'active' &&
-        request.resource.data.tenantId == tenantId &&
-        request.resource.data.userId == request.auth.uid &&
-        request.resource.data.email is string &&
-        request.resource.data.email.lower() == request.auth.token.email.lower() &&
-        request.resource.data.status == 'active' && (
-          request.resource.data.role == get(/databases/$(database)/documents/tenants/$(tenantId)/invites/$(request.auth.token.email.lower())).data.role ||
-          (isAdminRoleValue(get(/databases/$(database)/documents/tenants/$(tenantId)/invites/$(request.auth.token.email.lower())).data.role) && request.resource.data.role == 'administrator') ||
-          (get(/databases/$(database)/documents/tenants/$(tenantId)/invites/$(request.auth.token.email.lower())).data.role == 'assistant' && request.resource.data.role == 'back_office')
-        );
-    }
-
     // --- Multi-Tenant Data Boundaries ---
     match /tenants/{tenantId} {
+      function isTenantAdmin(tid) {
+        return isActiveTenantMember(tid) &&
+          getTenantMembership(tid).role in ['administrator', 'agency_owner', 'agency_admin'];
+      }
+
+      function isTenantAdminOps(tid) {
+        return isActiveTenantMember(tid) &&
+          getTenantMembership(tid).role in ['administrator', 'agency_owner', 'agency_admin', 'manager', 'back_office'];
+      }
+
+      function hasMatchingTenantId(tid) {
+        return request.resource.data.tenantId == tid;
+      }
+
+      function preservesTenantId(tid) {
+        return (!('tenantId' in resource.data) || resource.data.tenantId == tid) &&
+          request.resource.data.tenantId == tid;
+      }
+
       allow get: if isValidId(tenantId) && (isPlatformAdmin() || isActiveTenantMember(tenantId));
       allow list: if isPlatformAdmin();
       allow create: if isPlatformAdmin() && isValidId(tenantId) && request.resource.data.id == tenantId;
@@ -216,6 +78,43 @@ service cloud.firestore {
       // 1. Authoritative O(1) Tenant Members (/tenants/{tenantId}/users/{userId})
       // Users can NEVER escalate their own role or alter their own status.
       match /users/{userId} {
+        function isTenantActive(tid) {
+          return get(/databases/$(database)/documents/tenants/$(tid)).data.status in ['active', 'trial'];
+        }
+
+        function isValidTenantUserCreate(tid, uid) {
+          return request.resource.data.tenantId == tid &&
+            request.resource.data.userId == uid &&
+            request.resource.data.email is string &&
+            request.resource.data.email.size() >= 3 &&
+            request.resource.data.email.size() <= 254 &&
+            request.resource.data.role in ['administrator', 'manager', 'agent', 'call_center', 'back_office'] &&
+            request.resource.data.status in ['invited', 'active', 'suspended', 'revoked'];
+        }
+
+        // Allows an invited agency member to auto-bind their real Firebase UID on first login
+        // strictly matching the role & active status configured in /invites/{email}.
+        function isSelfBindingFromActiveInvite(tid, uid) {
+          let emailLower = request.auth.token.email is string ? request.auth.token.email.lower() : '';
+          let invitePath = /databases/$(database)/documents/tenants/$(tid)/invites/$(emailLower);
+          let inviteData = get(invitePath).data;
+          return isSignedIn() &&
+            request.auth.uid == uid &&
+            emailLower != '' &&
+            isTenantActive(tid) &&
+            exists(invitePath) &&
+            inviteData.status == 'active' &&
+            request.resource.data.tenantId == tid &&
+            request.resource.data.userId == request.auth.uid &&
+            request.resource.data.email is string &&
+            request.resource.data.email.lower() == emailLower &&
+            request.resource.data.status == 'active' && (
+              request.resource.data.role == inviteData.role ||
+              (inviteData.role in ['administrator', 'agency_owner', 'agency_admin'] && request.resource.data.role == 'administrator') ||
+              (inviteData.role == 'assistant' && request.resource.data.role == 'back_office')
+            );
+        }
+
         allow get: if isValidId(tenantId) && (
           isPlatformAdmin() ||
           (isSignedIn() && request.auth.uid == userId) ||
@@ -224,66 +123,74 @@ service cloud.firestore {
         allow list: if isValidId(tenantId) && (isPlatformAdmin() || isActiveTenantMember(tenantId));
         allow create: if isValidId(tenantId) && isValidTenantUserCreate(tenantId, userId) && (
           isPlatformAdmin() ||
-          isSelfBindingFromActiveInvite(tenantId, userId) ||
-          isTenantAdmin(tenantId) ||
-          (isTenantAdminOps(tenantId) && isNonAdminAgencyRole(request.resource.data.role))
+          isSelfBindingFromActiveInvite(tenantId, userId) || (
+            isActiveTenantMember(tenantId) && (
+              getTenantMembership(tenantId).role in ['administrator', 'agency_owner', 'agency_admin'] ||
+              (getTenantMembership(tenantId).role in ['manager', 'back_office'] && request.resource.data.role in ['manager', 'agent', 'call_center', 'back_office'])
+            )
+          )
         );
         allow update: if isValidId(tenantId) && hasMatchingTenantId(tenantId) && (
           isPlatformAdmin() || (
-            preservesTenantId(tenantId) &&
-            isTenantAdmin(tenantId) &&
-            request.auth.uid != userId &&
-            isValidAgencyRole(request.resource.data.role) &&
-            request.resource.data.status in ['invited', 'active', 'suspended', 'revoked']
-          ) || (
-            preservesTenantId(tenantId) &&
-            isTenantAdminOps(tenantId) &&
-            request.auth.uid != userId &&
-            !isAdminRoleValue(resource.data.role) &&
-            isNonAdminAgencyRole(request.resource.data.role) &&
-            request.resource.data.status in ['invited', 'active', 'suspended', 'revoked']
-          ) || (
-            (!('tenantId' in resource.data) || resource.data.tenantId == tenantId || resource.data.tenantId == '' || resource.data.tenantId == null) &&
-            isTenantAdminOps(tenantId) &&
-            request.auth.uid == userId &&
-            !request.resource.data.diff(resource.data).affectedKeys().hasAny([
-              'id', 'userId', 'role', 'status', 'permissions', 'authVersion'
-            ])
+            isActiveTenantMember(tenantId) && (
+              (
+                preservesTenantId(tenantId) &&
+                request.auth.uid != userId &&
+                request.resource.data.status in ['invited', 'active', 'suspended', 'revoked'] && (
+                  (getTenantMembership(tenantId).role in ['administrator', 'agency_owner', 'agency_admin'] && request.resource.data.role in ['administrator', 'manager', 'agent', 'call_center', 'back_office']) ||
+                  (getTenantMembership(tenantId).role in ['manager', 'back_office'] && !(resource.data.role in ['administrator', 'agency_owner', 'agency_admin']) && request.resource.data.role in ['manager', 'agent', 'call_center', 'back_office'])
+                )
+              ) || (
+                (!('tenantId' in resource.data) || resource.data.tenantId == tenantId || resource.data.tenantId == '' || resource.data.tenantId == null) &&
+                getTenantMembership(tenantId).role in ['administrator', 'agency_owner', 'agency_admin', 'manager', 'back_office'] &&
+                request.auth.uid == userId &&
+                !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+                  'id', 'userId', 'role', 'status', 'permissions', 'authVersion'
+                ])
+              )
+            )
           )
         );
         allow delete: if isValidId(tenantId) && (
-          isPlatformAdmin() ||
-          (isTenantAdmin(tenantId) && request.auth.uid != userId) ||
-          (isTenantAdminOps(tenantId) && request.auth.uid != userId && !isAdminRoleValue(resource.data.role))
+          isPlatformAdmin() || (
+            isActiveTenantMember(tenantId) &&
+            request.auth.uid != userId && (
+              getTenantMembership(tenantId).role in ['administrator', 'agency_owner', 'agency_admin'] ||
+              (getTenantMembership(tenantId).role in ['manager', 'back_office'] && !(resource.data.role in ['administrator', 'agency_owner', 'agency_admin']))
+            )
+          )
         );
       }
 
       // 2. O(1) Email Invites (/tenants/{tenantId}/invites/{inviteEmail})
       match /invites/{inviteEmail} {
+        function isValidEmailDocId(id) {
+          return id is string && id.size() >= 3 && id.size() <= 254 && id.matches('^[^/]+@[^/]+$');
+        }
+
         allow get: if isValidId(tenantId) && isValidEmailDocId(inviteEmail) && (
           isPlatformAdmin() ||
           (isSignedIn() && request.auth.token.email is string && request.auth.token.email.lower() == inviteEmail.lower()) ||
           isTenantAdminOps(tenantId)
         );
         allow list: if isValidId(tenantId) && (isPlatformAdmin() || isTenantAdminOps(tenantId));
-        allow create: if isValidId(tenantId) && isValidEmailDocId(inviteEmail) &&
+        allow create, update: if isValidId(tenantId) && isValidEmailDocId(inviteEmail) &&
           hasMatchingTenantId(tenantId) &&
           request.resource.data.status in ['invited', 'active', 'suspended', 'revoked'] && (
-            (isPlatformAdmin() && isValidAgencyRole(request.resource.data.role)) ||
-            (isTenantAdmin(tenantId) && isValidAgencyRole(request.resource.data.role)) ||
-            (isTenantAdminOps(tenantId) && isNonAdminAgencyRole(request.resource.data.role))
-          );
-        allow update: if isValidId(tenantId) && isValidEmailDocId(inviteEmail) &&
-          hasMatchingTenantId(tenantId) &&
-          request.resource.data.status in ['invited', 'active', 'suspended', 'revoked'] && (
-            (isPlatformAdmin() && isValidAgencyRole(request.resource.data.role)) ||
-            (isTenantAdmin(tenantId) && isValidAgencyRole(request.resource.data.role)) ||
-            (isTenantAdminOps(tenantId) && !isAdminRoleValue(resource.data.role) && isNonAdminAgencyRole(request.resource.data.role))
+            (isPlatformAdmin() && request.resource.data.role in ['administrator', 'manager', 'agent', 'call_center', 'back_office']) || (
+              isActiveTenantMember(tenantId) && (
+                (getTenantMembership(tenantId).role in ['administrator', 'agency_owner', 'agency_admin'] && request.resource.data.role in ['administrator', 'manager', 'agent', 'call_center', 'back_office']) ||
+                (getTenantMembership(tenantId).role in ['manager', 'back_office'] && (resource == null || !(resource.data.role in ['administrator', 'agency_owner', 'agency_admin'])) && request.resource.data.role in ['manager', 'agent', 'call_center', 'back_office'])
+              )
+            )
           );
         allow delete: if isValidId(tenantId) && isValidEmailDocId(inviteEmail) && (
-          isPlatformAdmin() ||
-          isTenantAdmin(tenantId) ||
-          (isTenantAdminOps(tenantId) && !isAdminRoleValue(resource.data.role))
+          isPlatformAdmin() || (
+            isActiveTenantMember(tenantId) && (
+              getTenantMembership(tenantId).role in ['administrator', 'agency_owner', 'agency_admin'] ||
+              (getTenantMembership(tenantId).role in ['manager', 'back_office'] && !(resource.data.role in ['administrator', 'agency_owner', 'agency_admin']))
+            )
+          )
         );
       }
 
@@ -321,22 +228,54 @@ service cloud.firestore {
       // 6. Agency Leads, Properties & Requests
       match /leads/{leadId} {
         allow get, list: if isValidId(tenantId) && (isPlatformAdmin() || isActiveTenantMember(tenantId));
-        allow create: if isValidId(tenantId) && isValidId(leadId) && hasMatchingTenantId(tenantId) &&
-          (isPlatformAdmin() || isActiveTenantMember(tenantId));
-        allow update: if isValidId(tenantId) && isValidId(leadId) && preservesTenantId(tenantId) &&
-          (isPlatformAdmin() || isActiveTenantMember(tenantId));
-        allow delete: if isValidId(tenantId) && isValidId(leadId) && (
-          isPlatformAdmin() || isActiveTenantMember(tenantId)
-        );
+        allow create, update, delete: if isValidId(tenantId) && isValidId(leadId) &&
+          (isPlatformAdmin() || isActiveTenantMember(tenantId)) &&
+          (request.resource == null || (resource == null ? hasMatchingTenantId(tenantId) : preservesTenantId(tenantId)));
       }
 
       // 6b. Phase 2 Slim Lead Summary Projections (Strict schema + tenant-isolated atomic dual-write)
       match /leads_summary/{leadId} {
+        function isValidLeadSummary(data, docId, isShared) {
+          return data.keys().hasAll([
+              'id', 'propertyId', 'url', 'title', 'zone', 'city', 'price', 'priceNumeric',
+              'currency', 'transactionType', 'categoria', 'status', 'leadType', 'entityKind',
+              'rooms', 'usefulArea', 'compartimentare', 'floor', 'constructieBuckets',
+              'coverThumbUrl', 'ownerName', 'ownerPhone', 'agent', 'agentUid', 'author',
+              'source', 'isSharedLead', 'publishedAt', 'createdAt', 'updatedAt', 'lastMovedAt',
+              'deletedAt', 'docVersion', 'searchTokens', 'isSummary'
+            ]) &&
+            data.keys().hasOnly([
+              'id', 'tenantId', 'propertyId', 'sourcePropertyId', 'sharedLeadId',
+              'sourceGlobalId', 'sourceLeadId', 'convertedCerereId', 'url',
+              'normalizedSourceUrl', 'origin', 'isDetached', 'title', 'zone', 'zoneList',
+              'clientProfile', 'minBudget', 'maxBudget', 'contactId', 'contactCode',
+              'agentCode', 'interesatDePropertyIds', 'interesatDeProperties', 'city', 'price', 'priceNumeric', 'currency', 'transactionType',
+              'categoria', 'status', 'leadType', 'entityKind', 'rooms', 'usefulArea',
+              'compartimentare', 'floor', 'constructieBuckets', 'olxCategoryId',
+              'coverThumbUrl', 'ownerName', 'ownerPhone', 'agent', 'agentUid', 'author',
+              'source', 'isSharedLead', 'publishedAt', 'createdAt', 'updatedAt',
+              'lastMovedAt', 'deletedAt', 'docVersion', 'searchTokens', 'isSummary'
+            ]) &&
+            data.id == docId &&
+            data.isSummary == true &&
+            data.isSharedLead == isShared &&
+            (isShared ? !('tenantId' in data) : ('tenantId' in data && isValidId(data.tenantId))) &&
+            data.priceNumeric is number &&
+            data.currency in ['EUR', 'RON'] &&
+            data.transactionType in ['Vânzare', 'Închiriere'] &&
+            data.entityKind in ['lead', 'property', 'cerere'] &&
+            data.usefulArea is number &&
+            data.constructieBuckets is list && data.constructieBuckets.size() <= 10 &&
+            data.docVersion is number && data.docVersion >= 1 &&
+            data.searchTokens is list && data.searchTokens.size() <= 30 &&
+            data.title is string && data.title.size() <= 220 &&
+            data.url is string && data.url.size() <= 512 &&
+            data.coverThumbUrl is string && data.coverThumbUrl.size() <= 512;
+        }
+
         allow get, list: if isValidId(tenantId) && (isPlatformAdmin() || isActiveTenantMember(tenantId));
-        allow create: if isValidId(tenantId) && isValidId(leadId) && hasMatchingTenantId(tenantId) &&
-          isValidLeadSummary(request.resource.data, leadId, false) &&
-          (isPlatformAdmin() || isActiveTenantMember(tenantId));
-        allow update: if isValidId(tenantId) && isValidId(leadId) && preservesTenantId(tenantId) &&
+        allow create, update: if isValidId(tenantId) && isValidId(leadId) &&
+          (resource == null ? hasMatchingTenantId(tenantId) : preservesTenantId(tenantId)) &&
           isValidLeadSummary(request.resource.data, leadId, false) &&
           (isPlatformAdmin() || isActiveTenantMember(tenantId));
         allow delete: if isValidId(tenantId) && isValidId(leadId) && (
@@ -347,22 +286,17 @@ service cloud.firestore {
       // 7. Agency Contacts
       match /contacts/{contactId} {
         allow get, list: if isValidId(tenantId) && (isPlatformAdmin() || isActiveTenantMember(tenantId));
-        allow create: if isValidId(tenantId) && isValidId(contactId) && hasMatchingTenantId(tenantId) &&
-          (isPlatformAdmin() || isActiveTenantMember(tenantId));
-        allow update: if isValidId(tenantId) && isValidId(contactId) && preservesTenantId(tenantId) &&
-          (isPlatformAdmin() || isActiveTenantMember(tenantId));
-        allow delete: if isValidId(tenantId) && isValidId(contactId) && (
-          isPlatformAdmin() || isActiveTenantMember(tenantId)
-        );
+        allow create, update, delete: if isValidId(tenantId) && isValidId(contactId) &&
+          (isPlatformAdmin() || isActiveTenantMember(tenantId)) &&
+          (request.resource == null || (resource == null ? hasMatchingTenantId(tenantId) : preservesTenantId(tenantId)));
       }
 
       // 8. Agency Staff & Legacy Personal
       match /staff/{staffId} {
         allow get, list: if isValidId(tenantId) && (isPlatformAdmin() || isActiveTenantMember(tenantId));
-        allow create: if isValidId(tenantId) && isValidId(staffId) && hasMatchingTenantId(tenantId) &&
-          (isPlatformAdmin() || isTenantAdminOps(tenantId) || isActiveTenantMember(tenantId));
-        allow update: if isValidId(tenantId) && isValidId(staffId) && preservesTenantId(tenantId) &&
-          (isPlatformAdmin() || isTenantAdminOps(tenantId) || isActiveTenantMember(tenantId));
+        allow create, update: if isValidId(tenantId) && isValidId(staffId) &&
+          (resource == null ? hasMatchingTenantId(tenantId) : preservesTenantId(tenantId)) &&
+          (isPlatformAdmin() || isActiveTenantMember(tenantId));
         allow delete: if isValidId(tenantId) && isValidId(staffId) && (
           isPlatformAdmin() || isTenantAdminOps(tenantId)
         );
@@ -370,9 +304,8 @@ service cloud.firestore {
 
       match /personal/{personalId} {
         allow get, list: if isValidId(tenantId) && (isPlatformAdmin() || isActiveTenantMember(tenantId));
-        allow create: if isValidId(tenantId) && isValidId(personalId) && hasMatchingTenantId(tenantId) &&
-          (isPlatformAdmin() || isActiveTenantMember(tenantId));
-        allow update: if isValidId(tenantId) && isValidId(personalId) && preservesTenantId(tenantId) &&
+        allow create, update: if isValidId(tenantId) && isValidId(personalId) &&
+          (resource == null ? hasMatchingTenantId(tenantId) : preservesTenantId(tenantId)) &&
           (isPlatformAdmin() || isActiveTenantMember(tenantId));
         allow delete: if isValidId(tenantId) && isValidId(personalId) && (
           isPlatformAdmin() || isTenantAdminOps(tenantId)
@@ -382,71 +315,90 @@ service cloud.firestore {
       // 9. Agency Documents
       match /documents/{documentId} {
         allow get, list: if isValidId(tenantId) && (isPlatformAdmin() || isActiveTenantMember(tenantId));
-        allow create: if isValidId(tenantId) && isValidId(documentId) && hasMatchingTenantId(tenantId) &&
-          (isPlatformAdmin() || isActiveTenantMember(tenantId));
-        allow update: if isValidId(tenantId) && isValidId(documentId) && preservesTenantId(tenantId) &&
-          (isPlatformAdmin() || isActiveTenantMember(tenantId));
-        allow delete: if isValidId(tenantId) && isValidId(documentId) && (
-          isPlatformAdmin() || isActiveTenantMember(tenantId)
-        );
+        allow create, update, delete: if isValidId(tenantId) && isValidId(documentId) &&
+          (isPlatformAdmin() || isActiveTenantMember(tenantId)) &&
+          (request.resource == null || (resource == null ? hasMatchingTenantId(tenantId) : preservesTenantId(tenantId)));
       }
 
       // 9b. Electronic Contract Templates (Admin/Manager/Back Office managed, readable by active agency members)
       match /contract_templates/{templateId} {
         allow get, list: if isValidId(tenantId) && (isPlatformAdmin() || isActiveTenantMember(tenantId));
-        allow create: if isValidId(tenantId) && isValidId(templateId) && hasMatchingTenantId(tenantId) &&
-          (isPlatformAdmin() || isTenantAdminOps(tenantId));
-        allow update: if isValidId(tenantId) && isValidId(templateId) && preservesTenantId(tenantId) &&
-          (isPlatformAdmin() || isTenantAdminOps(tenantId));
-        allow delete: if isValidId(tenantId) && isValidId(templateId) && (
-          isPlatformAdmin() || isTenantAdminOps(tenantId)
-        );
+        allow create, update, delete: if isValidId(tenantId) && isValidId(templateId) &&
+          (isPlatformAdmin() || isTenantAdminOps(tenantId)) &&
+          (request.resource == null || (resource == null ? hasMatchingTenantId(tenantId) : preservesTenantId(tenantId)));
       }
 
       // 9c. Generated Agency Contracts
       match /generated_contracts/{contractId} {
         allow get, list: if isValidId(tenantId) && (isPlatformAdmin() || isActiveTenantMember(tenantId));
-        allow create: if isValidId(tenantId) && isValidId(contractId) && hasMatchingTenantId(tenantId) &&
-          (isPlatformAdmin() || isActiveTenantMember(tenantId));
-        allow update: if isValidId(tenantId) && isValidId(contractId) && preservesTenantId(tenantId) &&
-          (isPlatformAdmin() || isActiveTenantMember(tenantId));
-        allow delete: if isValidId(tenantId) && isValidId(contractId) && (
-          isPlatformAdmin() || isActiveTenantMember(tenantId)
-        );
+        allow create, update, delete: if isValidId(tenantId) && isValidId(contractId) &&
+          (isPlatformAdmin() || isActiveTenantMember(tenantId)) &&
+          (request.resource == null || (resource == null ? hasMatchingTenantId(tenantId) : preservesTenantId(tenantId)));
       }
 
       // 10. Agency Calendar Activities, Tours & Viewings
       match /activities/{activityId} {
         allow get, list: if isValidId(tenantId) && (isPlatformAdmin() || isActiveTenantMember(tenantId));
-        allow create: if isValidId(tenantId) && isValidId(activityId) && hasMatchingTenantId(tenantId) &&
-          (isPlatformAdmin() || isActiveTenantMember(tenantId));
-        allow update: if isValidId(tenantId) && isValidId(activityId) && preservesTenantId(tenantId) &&
-          (isPlatformAdmin() || isActiveTenantMember(tenantId));
-        allow delete: if isValidId(tenantId) && isValidId(activityId) && (
-          isPlatformAdmin() || isActiveTenantMember(tenantId)
-        );
+        allow create, update, delete: if isValidId(tenantId) && isValidId(activityId) &&
+          (isPlatformAdmin() || isActiveTenantMember(tenantId)) &&
+          (request.resource == null || (resource == null ? hasMatchingTenantId(tenantId) : preservesTenantId(tenantId)));
       }
 
       match /tours/{tourId} {
         allow get, list: if isValidId(tenantId) && (isPlatformAdmin() || isActiveTenantMember(tenantId));
-        allow create: if isValidId(tenantId) && isValidId(tourId) && hasMatchingTenantId(tenantId) &&
-          (isPlatformAdmin() || isActiveTenantMember(tenantId));
-        allow update: if isValidId(tenantId) && isValidId(tourId) && preservesTenantId(tenantId) &&
-          (isPlatformAdmin() || isActiveTenantMember(tenantId));
-        allow delete: if isValidId(tenantId) && isValidId(tourId) && (
-          isPlatformAdmin() || isActiveTenantMember(tenantId)
-        );
+        allow create, update, delete: if isValidId(tenantId) && isValidId(tourId) &&
+          (isPlatformAdmin() || isActiveTenantMember(tenantId)) &&
+          (request.resource == null || (resource == null ? hasMatchingTenantId(tenantId) : preservesTenantId(tenantId)));
       }
 
       match /viewings/{viewingId} {
         allow get, list: if isValidId(tenantId) && (isPlatformAdmin() || isActiveTenantMember(tenantId));
-        allow create: if isValidId(tenantId) && isValidId(viewingId) && hasMatchingTenantId(tenantId) &&
-          (isPlatformAdmin() || isActiveTenantMember(tenantId));
-        allow update: if isValidId(tenantId) && isValidId(viewingId) && preservesTenantId(tenantId) &&
-          (isPlatformAdmin() || isActiveTenantMember(tenantId));
-        allow delete: if isValidId(tenantId) && isValidId(viewingId) && (
-          isPlatformAdmin() || isActiveTenantMember(tenantId)
-        );
+        allow create, update, delete: if isValidId(tenantId) && isValidId(viewingId) &&
+          (isPlatformAdmin() || isActiveTenantMember(tenantId)) &&
+          (request.resource == null || (resource == null ? hasMatchingTenantId(tenantId) : preservesTenantId(tenantId)));
+      }
+
+      // 10b. Agency Matching Pipeline Decisions (Noi / Propuse / Vizionare / Respinse)
+      match /matching_decisions/{decisionId} {
+        function isValidMatchingDecision(data, docId) {
+          return data.keys().hasAll([
+            'id', 'tenantId', 'scope', 'cerereId', 'propertyId', 'status',
+            'updatedByUid', 'createdAt', 'updatedAt'
+          ])
+          && data.keys().hasOnly([
+            'id', 'tenantId', 'scope', 'cerereId', 'propertyId', 'status',
+            'note', 'updatedByUid', 'updatedByEmail', 'createdAt', 'updatedAt'
+          ])
+          && data.id == docId
+          && data.tenantId == tenantId
+          && data.scope in ['rent', 'sale']
+          && data.cerereId is string && data.cerereId.size() >= 1 && data.cerereId.size() <= 128 && data.cerereId.matches('^[a-zA-Z0-9_-]+$')
+          && data.propertyId is string && data.propertyId.size() >= 1 && data.propertyId.size() <= 128 && data.propertyId.matches('^[a-zA-Z0-9_-]+$')
+          && data.status in ['Noi', 'Propuse', 'Vizionare', 'Respinse']
+          && (!('note' in data) || (data.note is string && data.note.size() <= 500))
+          && data.updatedByUid is string && data.updatedByUid.size() >= 1 && data.updatedByUid.size() <= 128
+          && (!('updatedByEmail' in data) || (data.updatedByEmail is string && data.updatedByEmail.size() <= 200))
+          && data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 64
+          && data.updatedAt is string && data.updatedAt.size() >= 10 && data.updatedAt.size() <= 64;
+        }
+
+        allow get, list: if isValidId(tenantId) && (isPlatformAdmin() || isActiveTenantMember(tenantId));
+        allow create: if isValidId(tenantId) && isValidId(decisionId) &&
+          (isPlatformAdmin() || isActiveTenantMember(tenantId)) &&
+          hasMatchingTenantId(tenantId) &&
+          isValidMatchingDecision(request.resource.data, decisionId) &&
+          request.resource.data.updatedByUid == request.auth.uid;
+        allow update: if isValidId(tenantId) && isValidId(decisionId) &&
+          (isPlatformAdmin() || isActiveTenantMember(tenantId)) &&
+          preservesTenantId(tenantId) &&
+          isValidMatchingDecision(request.resource.data, decisionId) &&
+          request.resource.data.scope == resource.data.scope &&
+          request.resource.data.cerereId == resource.data.cerereId &&
+          request.resource.data.propertyId == resource.data.propertyId &&
+          request.resource.data.createdAt == resource.data.createdAt &&
+          request.resource.data.updatedByUid == request.auth.uid;
+        allow delete: if isValidId(tenantId) && isValidId(decisionId) &&
+          (isPlatformAdmin() || isTenantAdmin(tenantId));
       }
 
       // 11. User-Scoped Agency Notifications (each agent reads/updates strictly their own)
@@ -500,10 +452,7 @@ service cloud.firestore {
         allow write: if false;
 
         match /events/{eventId} {
-          allow get: if isValidId(tenantId) && isValidId(callSid) && isValidId(eventId) && (
-            isPlatformAdmin() || isTenantAdmin(tenantId)
-          );
-          allow list: if isValidId(tenantId) && isValidId(callSid) && (
+          allow get, list: if isValidId(tenantId) && isValidId(callSid) && (
             isPlatformAdmin() || isTenantAdmin(tenantId)
           );
           allow write: if false;
@@ -512,12 +461,7 @@ service cloud.firestore {
 
       // Phase 7 External Portal Connections (metadata only; backend-written only)
       match /portal_connections/{providerId} {
-        allow get: if isValidId(tenantId) && isValidId(providerId) && (
-          isPlatformAdmin() || isActiveTenantMember(tenantId)
-        );
-        allow list: if isValidId(tenantId) && (
-          isPlatformAdmin() || isActiveTenantMember(tenantId)
-        );
+        allow get, list: if isValidId(tenantId) && (isPlatformAdmin() || isActiveTenantMember(tenantId));
         allow write: if false;
       }
 
@@ -528,128 +472,109 @@ service cloud.firestore {
 
       // Phase 7 Per-Property Portal Publication Lifecycle Records (backend-written only)
       match /portal_publications/{publicationId} {
-        allow get: if isValidId(tenantId) && isValidId(publicationId) && (
-          isPlatformAdmin() || isActiveTenantMember(tenantId)
-        );
-        allow list: if isValidId(tenantId) && (
-          isPlatformAdmin() || isActiveTenantMember(tenantId)
-        );
+        allow get, list: if isValidId(tenantId) && (isPlatformAdmin() || isActiveTenantMember(tenantId));
         allow write: if false;
       }
     }
 
     // --- Platform Global Auto-Crawl, Shared Leads & Public Shares ---
-    function isValidSharedLead(data) {
-      return data.keys().hasAll(['url', 'title', 'status', 'isSharedLead', 'createdAt', 'updatedAt']) &&
-        data.url is string && data.url.size() >= 1 && data.url.size() <= 2048 &&
-        data.title is string && data.title.size() >= 1 && data.title.size() <= 500 &&
-        data.status is string && data.status.size() >= 1 && data.status.size() <= 64 &&
-        data.isSharedLead == true &&
-        data.createdAt is string && data.createdAt.size() <= 64 &&
-        data.updatedAt is string && data.updatedAt.size() <= 64 &&
-        (!('globalStatus' in data) || data.globalStatus in ['active', 'archived']) &&
-        (!('archivedAt' in data) || data.archivedAt == null || (data.archivedAt is string && data.archivedAt.size() <= 64)) &&
-        (!('normalizedSourceUrl' in data) || (data.normalizedSourceUrl is string && data.normalizedSourceUrl.size() <= 2048)) &&
-        (!('images' in data) || (data.images is list && data.images.size() <= 100));
-    }
-
-    function isValidPublicShare(data) {
-      return data.keys().hasAll(['shareCode', 'entityKind', 'title', 'isPublicSnapshot', 'updatedAt']) &&
-        data.keys().hasOnly([
-          'shareCode', 'entityKind', 'tenantId', 'propertyId', 'sourceDocId',
-          'title', 'zone', 'price', 'transactionType', 'categoria', 'status',
-          'leadType', 'mobilare', 'parcare', 'sursaIncalzire', 'modIncalzire',
-          'coverImage', 'images', 'extractedData', 'author', 'agent',
-          'isPublicSnapshot', 'createdAt', 'updatedAt'
-        ]) &&
-        data.shareCode is string && data.shareCode.size() >= 1 && data.shareCode.size() <= 64 &&
-        data.shareCode.matches('^[a-zA-Z0-9_\\-]+$') &&
-        data.entityKind in ['lead', 'property', 'cerere'] &&
-        data.title is string && data.title.size() >= 1 && data.title.size() <= 500 &&
-        data.isPublicSnapshot == true &&
-        data.updatedAt is string && data.updatedAt.size() <= 64 &&
-        (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 64)) &&
-        (!('propertyId' in data) || (data.propertyId is string && data.propertyId.size() <= 64)) &&
-        (!('tenantId' in data) || (data.tenantId is string && data.tenantId.size() <= 128)) &&
-        (!('sourceDocId' in data) || (data.sourceDocId is string && data.sourceDocId.size() <= 128)) &&
-        (!('zone' in data) || (data.zone is string && data.zone.size() <= 200)) &&
-        (!('price' in data) || (data.price is string && data.price.size() <= 100)) &&
-        (!('transactionType' in data) || (data.transactionType is string && data.transactionType.size() <= 64)) &&
-        (!('categoria' in data) || (data.categoria is string && data.categoria.size() <= 100)) &&
-        (!('status' in data) || (data.status is string && data.status.size() <= 64)) &&
-        (!('leadType' in data) || (data.leadType is string && data.leadType.size() <= 64)) &&
-        (!('mobilare' in data) || (data.mobilare is string && data.mobilare.size() <= 200)) &&
-        (!('parcare' in data) || (data.parcare is string && data.parcare.size() <= 200)) &&
-        (!('sursaIncalzire' in data) || (data.sursaIncalzire is string && data.sursaIncalzire.size() <= 200)) &&
-        (!('modIncalzire' in data) || (data.modIncalzire is string && data.modIncalzire.size() <= 200)) &&
-        (!('author' in data) || (data.author is string && data.author.size() <= 200)) &&
-        (!('agent' in data) || (data.agent is string && data.agent.size() <= 200)) &&
-        (!('coverImage' in data) || (data.coverImage is string && data.coverImage.size() <= 2048)) &&
-        (!('images' in data) || (data.images is list && data.images.size() <= 100 && (data.images.size() == 0 || data.images[0] is string || data.images[0] is map)));
-    }
-
     match /public_shares/{shareId} {
+      function isValidPublicShare(data) {
+        return data.keys().hasAll(['shareCode', 'entityKind', 'title', 'isPublicSnapshot', 'updatedAt']) &&
+          data.keys().hasOnly([
+            'shareCode', 'entityKind', 'tenantId', 'propertyId', 'sourceDocId',
+            'title', 'zone', 'price', 'transactionType', 'categoria', 'status',
+            'leadType', 'mobilare', 'parcare', 'sursaIncalzire', 'modIncalzire',
+            'coverImage', 'images', 'extractedData', 'author', 'agent',
+            'isPublicSnapshot', 'createdAt', 'updatedAt'
+          ]) &&
+          data.shareCode is string && data.shareCode.size() >= 1 && data.shareCode.size() <= 64 &&
+          data.shareCode.matches('^[a-zA-Z0-9_\\-]+$') &&
+          data.entityKind in ['lead', 'property', 'cerere'] &&
+          data.title is string && data.title.size() >= 1 && data.title.size() <= 500 &&
+          data.isPublicSnapshot == true &&
+          data.updatedAt is string && data.updatedAt.size() <= 64 &&
+          (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 64)) &&
+          (!('propertyId' in data) || (data.propertyId is string && data.propertyId.size() <= 64)) &&
+          (!('tenantId' in data) || (data.tenantId is string && data.tenantId.size() <= 128)) &&
+          (!('sourceDocId' in data) || (data.sourceDocId is string && data.sourceDocId.size() <= 128)) &&
+          (!('zone' in data) || (data.zone is string && data.zone.size() <= 200)) &&
+          (!('price' in data) || (data.price is string && data.price.size() <= 100)) &&
+          (!('transactionType' in data) || (data.transactionType is string && data.transactionType.size() <= 64)) &&
+          (!('categoria' in data) || (data.categoria is string && data.categoria.size() <= 100)) &&
+          (!('status' in data) || (data.status is string && data.status.size() <= 64)) &&
+          (!('leadType' in data) || (data.leadType is string && data.leadType.size() <= 64)) &&
+          (!('mobilare' in data) || (data.mobilare is string && data.mobilare.size() <= 200)) &&
+          (!('parcare' in data) || (data.parcare is string && data.parcare.size() <= 200)) &&
+          (!('sursaIncalzire' in data) || (data.sursaIncalzire is string && data.sursaIncalzire.size() <= 200)) &&
+          (!('modIncalzire' in data) || (data.modIncalzire is string && data.modIncalzire.size() <= 200)) &&
+          (!('author' in data) || (data.author is string && data.author.size() <= 200)) &&
+          (!('agent' in data) || (data.agent is string && data.agent.size() <= 200)) &&
+          (!('coverImage' in data) || (data.coverImage is string && data.coverImage.size() <= 2048)) &&
+          (!('images' in data) || (data.images is list && data.images.size() <= 100 && (data.images.size() == 0 || data.images[0] is string || data.images[0] is map)));
+      }
+
       allow get: if isValidId(shareId);
       allow list: if false;
       allow create, update: if isSignedIn() && isValidId(shareId) && isValidPublicShare(request.resource.data);
       allow delete: if isPlatformAdmin() && isValidId(shareId);
     }
 
-    function isValidPublicContractSigningCreate(data, tokenId) {
-      return data.keys().hasAll([
-          'token', 'tenantId', 'contractId', 'contractCode', 'templateName',
-          'documentType', 'signerIndex', 'signerLabel', 'signerName', 'status',
-          'renderedBlocks', 'signatureFields', 'pageCount', 'createdAt', 'updatedAt'
-        ]) &&
-        data.token == tokenId &&
-        data.tenantId is string && isValidId(data.tenantId) &&
-        data.contractId is string && isValidId(data.contractId) &&
-        data.contractCode is string && data.contractCode.size() >= 1 && data.contractCode.size() <= 64 &&
-        data.templateName is string && data.templateName.size() >= 1 && data.templateName.size() <= 300 &&
-        data.documentType is string && data.documentType.size() >= 1 && data.documentType.size() <= 150 &&
-        data.signerIndex is int && data.signerIndex >= 1 && data.signerIndex <= 5 &&
-        data.status == 'pending' &&
-        data.renderedBlocks is list && data.renderedBlocks.size() <= 1500 &&
-        data.signatureFields is list && data.signatureFields.size() <= 20 &&
-        data.pageCount is int && data.pageCount >= 1 && data.pageCount <= 50;
-    }
-
-    function isValidSingleUsePublicSigningTransition(prev, next, tokenId) {
-      return prev.status == 'pending' &&
-        next.status == 'signed' &&
-        next.acceptedTerms == true &&
-        next.token == tokenId &&
-        next.tenantId == prev.tenantId &&
-        next.contractId == prev.contractId &&
-        next.contractCode == prev.contractCode &&
-        next.templateName == prev.templateName &&
-        next.documentType == prev.documentType &&
-        next.signerIndex == prev.signerIndex &&
-        next.signerLabel == prev.signerLabel &&
-        next.signerName is string &&
-        next.signerName.size() >= 1 &&
-        next.signerName.size() <= 200 &&
-        (!('contactDisplayId' in next) || (next.contactDisplayId is string && next.contactDisplayId.size() <= 64)) &&
-        next.renderedBlocks == prev.renderedBlocks &&
-        next.signatureFields == prev.signatureFields &&
-        next.pageCount == prev.pageCount &&
-        next.signatureDataUrl is string &&
-        next.signatureDataUrl.size() >= 64 &&
-        next.signatureDataUrl.size() <= 450000 &&
-        next.signedAt is string && next.signedAt.size() <= 64 &&
-        next.signedAtUtc is string && next.signedAtUtc.size() <= 64 &&
-        next.documentHash is string && next.documentHash.size() == 64 &&
-        next.shortHash is string && next.shortHash.size() >= 8 && next.shortHash.size() <= 24 &&
-        (!('submittedFieldValues' in next) || (next.submittedFieldValues is map && next.submittedFieldValues.size() <= 80)) &&
-        next.diff(prev).affectedKeys().hasOnly([
-          'status', 'acceptedTerms', 'signatureDataUrl', 'signedAt', 'signedAtUtc',
-          'ipAddress', 'userAgent', 'documentHash', 'shortHash', 'allSignersSummary',
-          'submittedFieldValues', 'signerName', 'contactDisplayId', 'updatedAt'
-        ]);
-    }
-
     // Token-gated single-use electronic contract signing sessions (unenumerable high-entropy token IDs)
     match /public_contract_signings/{token} {
+      function isValidPublicContractSigningCreate(data, tokenId) {
+        return data.keys().hasAll([
+            'token', 'tenantId', 'contractId', 'contractCode', 'templateName',
+            'documentType', 'signerIndex', 'signerLabel', 'signerName', 'status',
+            'renderedBlocks', 'signatureFields', 'pageCount', 'createdAt', 'updatedAt'
+          ]) &&
+          data.token == tokenId &&
+          data.tenantId is string && isValidId(data.tenantId) &&
+          data.contractId is string && isValidId(data.contractId) &&
+          data.contractCode is string && data.contractCode.size() >= 1 && data.contractCode.size() <= 64 &&
+          data.templateName is string && data.templateName.size() >= 1 && data.templateName.size() <= 300 &&
+          data.documentType is string && data.documentType.size() >= 1 && data.documentType.size() <= 150 &&
+          data.signerIndex is int && data.signerIndex >= 1 && data.signerIndex <= 5 &&
+          data.status == 'pending' &&
+          data.renderedBlocks is list && data.renderedBlocks.size() <= 1500 &&
+          data.signatureFields is list && data.signatureFields.size() <= 20 &&
+          data.pageCount is int && data.pageCount >= 1 && data.pageCount <= 50;
+      }
+
+      function isValidSingleUsePublicSigningTransition(prev, next, tokenId) {
+        return prev.status == 'pending' &&
+          next.status == 'signed' &&
+          next.acceptedTerms == true &&
+          next.token == tokenId &&
+          next.tenantId == prev.tenantId &&
+          next.contractId == prev.contractId &&
+          next.contractCode == prev.contractCode &&
+          next.templateName == prev.templateName &&
+          next.documentType == prev.documentType &&
+          next.signerIndex == prev.signerIndex &&
+          next.signerLabel == prev.signerLabel &&
+          next.signerName is string &&
+          next.signerName.size() >= 1 &&
+          next.signerName.size() <= 200 &&
+          (!('contactDisplayId' in next) || (next.contactDisplayId is string && next.contactDisplayId.size() <= 64)) &&
+          next.renderedBlocks == prev.renderedBlocks &&
+          next.signatureFields == prev.signatureFields &&
+          next.pageCount == prev.pageCount &&
+          next.signatureDataUrl is string &&
+          next.signatureDataUrl.size() >= 64 &&
+          next.signatureDataUrl.size() <= 450000 &&
+          next.signedAt is string && next.signedAt.size() <= 64 &&
+          next.signedAtUtc is string && next.signedAtUtc.size() <= 64 &&
+          next.documentHash is string && next.documentHash.size() == 64 &&
+          next.shortHash is string && next.shortHash.size() >= 8 && next.shortHash.size() <= 24 &&
+          (!('submittedFieldValues' in next) || (next.submittedFieldValues is map && next.submittedFieldValues.size() <= 80)) &&
+          next.diff(prev).affectedKeys().hasOnly([
+            'status', 'acceptedTerms', 'signatureDataUrl', 'signedAt', 'signedAtUtc',
+            'ipAddress', 'userAgent', 'documentHash', 'shortHash', 'allSignersSummary',
+            'submittedFieldValues', 'signerName', 'contactDisplayId', 'updatedAt'
+          ]);
+      }
+
       allow get: if isValidId(token) && token.size() >= 32;
       allow list: if false;
       allow create: if isValidId(token) && token.size() >= 32 &&
@@ -667,33 +592,33 @@ service cloud.firestore {
       );
     }
 
-    function isValidPublicPropertyMedia(data) {
-      return data.keys().hasAll([
-          'objectKey', 'tenantId', 'entityId', 'mimeType', 'dataBase64', 'sizeBytes', 'updatedAt'
-        ]) &&
-        data.keys().hasOnly([
-          'objectKey', 'tenantId', 'entityId', 'mimeType', 'dataBase64', 'sizeBytes', 'updatedAt'
-        ]) &&
-        data.objectKey is string &&
-        data.objectKey.size() >= 10 &&
-        data.objectKey.size() <= 512 &&
-        data.objectKey.matches('^tenants/[a-zA-Z0-9_.\\-]+/properties/[a-zA-Z0-9_.\\-]+/[a-zA-Z0-9_.\\-]+$') &&
-        data.tenantId is string &&
-        isValidId(data.tenantId) &&
-        data.entityId is string &&
-        isValidId(data.entityId) &&
-        data.mimeType in ['image/jpeg', 'image/png', 'image/webp'] &&
-        data.dataBase64 is string &&
-        data.dataBase64.size() >= 16 &&
-        data.dataBase64.size() <= 820000 &&
-        data.sizeBytes is int &&
-        data.sizeBytes >= 1 &&
-        data.sizeBytes <= 620000 &&
-        data.updatedAt is string &&
-        data.updatedAt.size() <= 64;
-    }
-
     match /public_property_media/{mediaId} {
+      function isValidPublicPropertyMedia(data) {
+        return data.keys().hasAll([
+            'objectKey', 'tenantId', 'entityId', 'mimeType', 'dataBase64', 'sizeBytes', 'updatedAt'
+          ]) &&
+          data.keys().hasOnly([
+            'objectKey', 'tenantId', 'entityId', 'mimeType', 'dataBase64', 'sizeBytes', 'updatedAt'
+          ]) &&
+          data.objectKey is string &&
+          data.objectKey.size() >= 10 &&
+          data.objectKey.size() <= 512 &&
+          data.objectKey.matches('^tenants/[a-zA-Z0-9_.\\-]+/properties/[a-zA-Z0-9_.\\-]+/[a-zA-Z0-9_.\\-]+$') &&
+          data.tenantId is string &&
+          isValidId(data.tenantId) &&
+          data.entityId is string &&
+          isValidId(data.entityId) &&
+          data.mimeType in ['image/jpeg', 'image/png', 'image/webp'] &&
+          data.dataBase64 is string &&
+          data.dataBase64.size() >= 16 &&
+          data.dataBase64.size() <= 820000 &&
+          data.sizeBytes is int &&
+          data.sizeBytes >= 1 &&
+          data.sizeBytes <= 620000 &&
+          data.updatedAt is string &&
+          data.updatedAt.size() <= 64;
+      }
+
       allow get: if isValidId(mediaId);
       allow list: if false;
       allow create, update: if isValidId(mediaId) &&
@@ -707,6 +632,20 @@ service cloud.firestore {
     }
 
     match /platform_shared_leads/{leadId} {
+      function isValidSharedLead(data) {
+        return data.keys().hasAll(['url', 'title', 'status', 'isSharedLead', 'createdAt', 'updatedAt']) &&
+          data.url is string && data.url.size() >= 1 && data.url.size() <= 2048 &&
+          data.title is string && data.title.size() >= 1 && data.title.size() <= 500 &&
+          data.status is string && data.status.size() >= 1 && data.status.size() <= 64 &&
+          data.isSharedLead == true &&
+          data.createdAt is string && data.createdAt.size() <= 64 &&
+          data.updatedAt is string && data.updatedAt.size() <= 64 &&
+          (!('globalStatus' in data) || data.globalStatus in ['active', 'archived']) &&
+          (!('archivedAt' in data) || data.archivedAt == null || (data.archivedAt is string && data.archivedAt.size() <= 64)) &&
+          (!('normalizedSourceUrl' in data) || (data.normalizedSourceUrl is string && data.normalizedSourceUrl.size() <= 2048)) &&
+          (!('images' in data) || (data.images is list && data.images.size() <= 100));
+      }
+
       allow get: if isSignedIn() && isValidId(leadId);
       allow list: if isSignedIn();
       allow create, update: if isPlatformAdmin() && isValidId(leadId) && isValidSharedLead(request.resource.data);
@@ -715,16 +654,49 @@ service cloud.firestore {
 
     // Phase 2 Slim Shared Lead Summary Projections (Verified read; platform admin schema-validated write)
     match /platform_shared_leads_summary/{leadId} {
+      function isValidLeadSummary(data, docId, isShared) {
+        return data.keys().hasAll([
+            'id', 'propertyId', 'url', 'title', 'zone', 'city', 'price', 'priceNumeric',
+            'currency', 'transactionType', 'categoria', 'status', 'leadType', 'entityKind',
+            'rooms', 'usefulArea', 'compartimentare', 'floor', 'constructieBuckets',
+            'coverThumbUrl', 'ownerName', 'ownerPhone', 'agent', 'agentUid', 'author',
+            'source', 'isSharedLead', 'publishedAt', 'createdAt', 'updatedAt', 'lastMovedAt',
+            'deletedAt', 'docVersion', 'searchTokens', 'isSummary'
+          ]) &&
+          data.keys().hasOnly([
+            'id', 'tenantId', 'propertyId', 'sourcePropertyId', 'sharedLeadId',
+            'sourceGlobalId', 'sourceLeadId', 'convertedCerereId', 'url',
+            'normalizedSourceUrl', 'origin', 'isDetached', 'title', 'zone', 'zoneList',
+            'clientProfile', 'minBudget', 'maxBudget', 'contactId', 'contactCode',
+            'agentCode', 'interesatDePropertyIds', 'interesatDeProperties', 'city', 'price', 'priceNumeric', 'currency', 'transactionType',
+            'categoria', 'status', 'leadType', 'entityKind', 'rooms', 'usefulArea',
+            'compartimentare', 'floor', 'constructieBuckets', 'olxCategoryId',
+            'coverThumbUrl', 'ownerName', 'ownerPhone', 'agent', 'agentUid', 'author',
+            'source', 'isSharedLead', 'publishedAt', 'createdAt', 'updatedAt',
+            'lastMovedAt', 'deletedAt', 'docVersion', 'searchTokens', 'isSummary'
+          ]) &&
+          data.id == docId &&
+          data.isSummary == true &&
+          data.isSharedLead == isShared &&
+          (isShared ? !('tenantId' in data) : ('tenantId' in data && isValidId(data.tenantId))) &&
+          data.priceNumeric is number &&
+          data.currency in ['EUR', 'RON'] &&
+          data.transactionType in ['Vânzare', 'Închiriere'] &&
+          data.entityKind in ['lead', 'property', 'cerere'] &&
+          data.usefulArea is number &&
+          data.constructieBuckets is list && data.constructieBuckets.size() <= 10 &&
+          data.docVersion is number && data.docVersion >= 1 &&
+          data.searchTokens is list && data.searchTokens.size() <= 30 &&
+          data.title is string && data.title.size() <= 220 &&
+          data.url is string && data.url.size() <= 512 &&
+          data.coverThumbUrl is string && data.coverThumbUrl.size() <= 512;
+      }
+
       allow get: if isSignedIn() && isValidId(leadId);
       allow list: if isSignedIn();
       allow create, update: if isPlatformAdmin() && isValidId(leadId) &&
         isValidLeadSummary(request.resource.data, leadId, true);
       allow delete: if isPlatformAdmin() && isValidId(leadId);
-    }
-
-    match /platform_auto_crawl/{configId} {
-      allow get, list: if isPlatformAdmin();
-      allow create, update, delete: if isPlatformAdmin() && isValidId(configId);
     }
 
     // --- Platform & Agency Configuration Collections ---
@@ -755,14 +727,25 @@ service cloud.firestore {
       allow list: if isPlatformAdmin();
       allow create, update: if isValidId(configId) && (
         isPlatformAdmin() ||
-        (configId != 'platform_default' && isTenantAdminOps(configId))
+        (configId != 'platform_default' && isActiveTenantMember(configId) && getTenantMembership(configId).role in ['administrator', 'agency_owner', 'agency_admin', 'manager', 'back_office'])
       );
       allow delete: if isPlatformAdmin() && isValidId(configId);
     }
 
-    match /preview_sessions/{sessionId} {
-      allow get, create, update, delete: if isPlatformAdmin() && isValidId(sessionId);
+    match /matching_configs/{scopeId} {
+      allow get: if scopeId in ['rent', 'sale'] && isSignedIn();
       allow list: if isPlatformAdmin();
+      allow create, update: if isPlatformAdmin() &&
+        scopeId in ['rent', 'sale'] &&
+        request.resource.data.keys().hasOnly([
+          'id', 'scope', 'schemaVersion', 'version', 'isDefault', 'attributes', 'updatedBy', 'updatedAt'
+        ]) &&
+        request.resource.data.id == 'matching_' + scopeId &&
+        request.resource.data.scope == scopeId &&
+        request.resource.data.attributes is list &&
+        request.resource.data.attributes.size() >= 1 &&
+        request.resource.data.attributes.size() <= 100;
+      allow delete: if false;
     }
 
     match /subscription_plans/{planId} {
@@ -789,143 +772,91 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
-    match /billing_tenant_state/{tenantId} {
-      allow get, create, update: if isPlatformAdmin() && isValidId(tenantId);
-      allow list: if isPlatformAdmin();
-      allow delete: if false;
-    }
-
     match /ai_configs/{tenantId} {
       allow get: if isValidId(tenantId) && (isPlatformAdmin() || isActiveTenantMember(tenantId));
       allow list: if isPlatformAdmin();
-      allow create, update: if isValidId(tenantId) && (isPlatformAdmin() || isTenantAdminOps(tenantId));
+      allow create, update: if isValidId(tenantId) && (
+        isPlatformAdmin() ||
+        (isActiveTenantMember(tenantId) && getTenantMembership(tenantId).role in ['administrator', 'agency_owner', 'agency_admin', 'manager', 'back_office'])
+      );
       allow delete: if isPlatformAdmin() && isValidId(tenantId);
     }
 
-    match /ai_conversations/{conversationId} {
-      allow get, list: if isPlatformAdmin() || (
-        isSignedIn() && resource.data.tenantId is string && isActiveTenantMember(resource.data.tenantId)
-      );
-      allow create, update: if isValidId(conversationId) && (
-        isPlatformAdmin() || (
-          isSignedIn() && request.resource.data.tenantId is string && isActiveTenantMember(request.resource.data.tenantId)
+    // Strict allowlist router for top-level tenant-scoped AI/storage & platform-admin operational collections
+    match /{col}/{docId} {
+      allow get, list: if (
+        col in ['ai_conversations', 'ai_jobs', 'storage_objects'] && (
+          isPlatformAdmin() || (
+            isSignedIn() && resource.data.tenantId is string && isActiveTenantMember(resource.data.tenantId)
+          )
         )
+      ) || (
+        col in [
+          'platform_auto_crawl', 'preview_sessions', 'ai_reservations',
+          'billing_tenant_state', 'platform_cutover_config', 'file_migration_reports',
+          'worker_leases', 'outbox_events', 'job_runs', 'notification_dispatches',
+          'platform_telemetry_rollups', 'platform_agency_usage_rollups'
+        ] && isPlatformAdmin()
       );
-      allow delete: if isPlatformAdmin() && isValidId(conversationId);
-    }
-
-    match /ai_jobs/{jobId} {
-      allow get, list: if isPlatformAdmin() || (
-        isSignedIn() && resource.data.tenantId is string && isActiveTenantMember(resource.data.tenantId)
-      );
-      allow create, update: if isValidId(jobId) && (
-        isPlatformAdmin() || (
-          isSignedIn() && request.resource.data.tenantId is string && isActiveTenantMember(request.resource.data.tenantId)
+      allow create, update: if (
+        col in ['ai_conversations', 'ai_jobs', 'storage_objects'] && (
+          isPlatformAdmin() || (
+            isSignedIn() && request.resource.data.tenantId is string && isActiveTenantMember(request.resource.data.tenantId)
+          )
         )
+      ) || (
+        col in [
+          'platform_auto_crawl', 'preview_sessions', 'ai_reservations',
+          'billing_tenant_state', 'platform_cutover_config', 'file_migration_reports'
+        ] && isPlatformAdmin() && isValidId(docId)
       );
-      allow delete: if isPlatformAdmin() && isValidId(jobId);
-    }
-
-    match /ai_reservations/{reservationId} {
-      allow get, list: if isPlatformAdmin();
-      allow create, update, delete: if isPlatformAdmin() && isValidId(reservationId);
-    }
-
-    match /platform_cutover_config/{configId} {
-      allow get, create, update: if isPlatformAdmin() && isValidId(configId);
-      allow list: if isPlatformAdmin();
-      allow delete: if false;
-    }
-
-    match /storage_objects/{objectId} {
-      allow get, list: if isPlatformAdmin() || (
-        isSignedIn() && resource.data.tenantId is string && isActiveTenantMember(resource.data.tenantId)
+      allow delete: if (
+        col in ['ai_conversations', 'ai_jobs', 'storage_objects', 'platform_auto_crawl', 'preview_sessions', 'ai_reservations'] &&
+        isPlatformAdmin() && isValidId(docId)
       );
-      allow create, update: if isPlatformAdmin() || (
-        isSignedIn() && request.resource.data.tenantId is string && isActiveTenantMember(request.resource.data.tenantId)
-      );
-      allow delete: if isPlatformAdmin();
-    }
-
-    match /file_migration_reports/{reportId} {
-      allow get, create, update: if isPlatformAdmin() && isValidId(reportId);
-      allow list: if isPlatformAdmin();
-      allow delete: if false;
-    }
-
-    // --- Phase 6 Backend-Owned Scheduling, Leases, Transactional Outbox & Job Runs ---
-    match /worker_leases/{lockKey} {
-      allow get, list: if isPlatformAdmin();
-      allow write: if false;
-    }
-
-    match /outbox_events/{eventId} {
-      allow get, list: if isPlatformAdmin();
-      allow write: if false;
-    }
-
-    match /job_runs/{runId} {
-      allow get, list: if isPlatformAdmin();
-      allow write: if false;
-    }
-
-    match /notification_dispatches/{dispatchId} {
-      allow get, list: if isPlatformAdmin();
-      allow write: if false;
-    }
-
-    // --- Phase 9 Super Admin Pilot Telemetry & Agency Usage Rollups (PII-Free, Backend-Written Only) ---
-    match /platform_telemetry_rollups/{rollupId} {
-      allow get, list: if isPlatformAdmin();
-      allow write: if false;
-    }
-
-    match /platform_agency_usage_rollups/{rollupId} {
-      allow get, list: if isPlatformAdmin();
-      allow write: if false;
     }
 
     // --- Phase 2 Agency Onboarding & Super Admin Approval Queue ---
-    function isValidAgencySignup(data, signupId) {
-      return data.keys().hasAll([
-        'id', 'applicantUid', 'applicantEmail', 'applicantName', 'agencyName',
-        'companyCui', 'phone', 'requestedSubdomain', 'selectionMode',
-        'requestedPlanId', 'requestedModules', 'estimatedMonthlyPrice', 'currency',
-        'notes', 'status', 'rejectionReason', 'provisionedTenantId',
-        'provisionedSubdomain', 'reviewedBy', 'reviewedAt', 'createdAt', 'updatedAt'
-      ])
-      && data.keys().hasOnly([
-        'id', 'applicantUid', 'applicantEmail', 'applicantName', 'agencyName',
-        'companyCui', 'phone', 'requestedSubdomain', 'selectionMode',
-        'requestedPlanId', 'requestedModules', 'estimatedMonthlyPrice', 'currency',
-        'notes', 'status', 'rejectionReason', 'provisionedTenantId',
-        'provisionedSubdomain', 'reviewedBy', 'reviewedAt', 'createdAt', 'updatedAt'
-      ])
-      && data.id == signupId
-      && data.applicantUid is string && data.applicantUid.size() >= 1 && data.applicantUid.size() <= 128
-      && data.applicantEmail is string && data.applicantEmail.size() >= 3 && data.applicantEmail.size() <= 200
-      && data.applicantName is string && data.applicantName.size() >= 1 && data.applicantName.size() <= 120
-      && data.agencyName is string && data.agencyName.size() >= 2 && data.agencyName.size() <= 120
-      && data.companyCui is string && data.companyCui.size() <= 40
-      && data.phone is string && data.phone.size() <= 40
-      && data.requestedSubdomain is string && data.requestedSubdomain.size() >= 3 && data.requestedSubdomain.size() <= 32
-      && data.selectionMode in ['plan', 'custom']
-      && data.requestedPlanId is string && data.requestedPlanId.size() <= 64
-      && data.requestedModules is list && data.requestedModules.size() >= 1 && data.requestedModules.size() <= 20
-      && data.estimatedMonthlyPrice is number && data.estimatedMonthlyPrice >= 0 && data.estimatedMonthlyPrice <= 100000
-      && data.currency is string && data.currency.size() >= 1 && data.currency.size() <= 10
-      && data.notes is string && data.notes.size() <= 1000
-      && data.status in ['pending', 'approved', 'rejected']
-      && data.rejectionReason is string && data.rejectionReason.size() <= 500
-      && data.provisionedTenantId is string && data.provisionedTenantId.size() <= 128
-      && data.provisionedSubdomain is string && data.provisionedSubdomain.size() <= 64
-      && data.reviewedBy is string && data.reviewedBy.size() <= 200
-      && data.reviewedAt is string && data.reviewedAt.size() <= 64
-      && data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 64
-      && data.updatedAt is string && data.updatedAt.size() >= 10 && data.updatedAt.size() <= 64;
-    }
-
     match /agency_signups/{signupId} {
+      function isValidAgencySignup(data, docId) {
+        return data.keys().hasAll([
+          'id', 'applicantUid', 'applicantEmail', 'applicantName', 'agencyName',
+          'companyCui', 'phone', 'requestedSubdomain', 'selectionMode',
+          'requestedPlanId', 'requestedModules', 'estimatedMonthlyPrice', 'currency',
+          'notes', 'status', 'rejectionReason', 'provisionedTenantId',
+          'provisionedSubdomain', 'reviewedBy', 'reviewedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'applicantUid', 'applicantEmail', 'applicantName', 'agencyName',
+          'companyCui', 'phone', 'requestedSubdomain', 'selectionMode',
+          'requestedPlanId', 'requestedModules', 'estimatedMonthlyPrice', 'currency',
+          'notes', 'status', 'rejectionReason', 'provisionedTenantId',
+          'provisionedSubdomain', 'reviewedBy', 'reviewedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.id == docId
+        && data.applicantUid is string && data.applicantUid.size() >= 1 && data.applicantUid.size() <= 128
+        && data.applicantEmail is string && data.applicantEmail.size() >= 3 && data.applicantEmail.size() <= 200
+        && data.applicantName is string && data.applicantName.size() >= 1 && data.applicantName.size() <= 120
+        && data.agencyName is string && data.agencyName.size() >= 2 && data.agencyName.size() <= 120
+        && data.companyCui is string && data.companyCui.size() <= 40
+        && data.phone is string && data.phone.size() <= 40
+        && data.requestedSubdomain is string && data.requestedSubdomain.size() >= 3 && data.requestedSubdomain.size() <= 32
+        && data.selectionMode in ['plan', 'custom']
+        && data.requestedPlanId is string && data.requestedPlanId.size() <= 64
+        && data.requestedModules is list && data.requestedModules.size() >= 1 && data.requestedModules.size() <= 20
+        && data.estimatedMonthlyPrice is number && data.estimatedMonthlyPrice >= 0 && data.estimatedMonthlyPrice <= 100000
+        && data.currency is string && data.currency.size() >= 1 && data.currency.size() <= 10
+        && data.notes is string && data.notes.size() <= 1000
+        && data.status in ['pending', 'approved', 'rejected']
+        && data.rejectionReason is string && data.rejectionReason.size() <= 500
+        && data.provisionedTenantId is string && data.provisionedTenantId.size() <= 128
+        && data.provisionedSubdomain is string && data.provisionedSubdomain.size() <= 64
+        && data.reviewedBy is string && data.reviewedBy.size() <= 200
+        && data.reviewedAt is string && data.reviewedAt.size() <= 64
+        && data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 64
+        && data.updatedAt is string && data.updatedAt.size() >= 10 && data.updatedAt.size() <= 64;
+      }
+
       allow get, list: if isPlatformAdmin() || (
         isSignedIn() && resource.data.applicantUid == request.auth.uid
       );
@@ -947,60 +878,59 @@ service cloud.firestore {
     }
 
     // --- Phase 5 Agency Fiscal Invoices & Transactional Email Logs ---
-    function isValidAgencyInvoice(data, invoiceId) {
-      return data.keys().hasAll([
-        'id', 'invoiceNumber', 'series', 'sequenceNumber', 'tenantId', 'agencyName',
-        'type', 'status', 'billingInterval', 'seatCount', 'planId', 'planDisplayName',
-        'currency', 'subtotalNet', 'vatRate', 'vatAmount', 'totalGross',
-        'issuedAt', 'dueAt', 'createdAt', 'updatedAt'
-      ])
-      && data.id == invoiceId
-      && data.invoiceNumber is string && data.invoiceNumber.size() >= 3 && data.invoiceNumber.size() <= 64
-      && data.series is string && data.series.size() >= 1 && data.series.size() <= 16
-      && data.sequenceNumber is number && data.sequenceNumber >= 1
-      && data.tenantId is string && isValidId(data.tenantId)
-      && data.agencyName is string && data.agencyName.size() >= 1 && data.agencyName.size() <= 160
-      && data.type in ['fiscal', 'proforma']
-      && data.status in ['draft', 'issued', 'paid', 'overdue', 'void']
-      && data.billingInterval in ['month', 'year']
-      && data.seatCount is number && data.seatCount >= 1 && data.seatCount <= 500
-      && data.planId is string && data.planId.size() <= 64
-      && data.planDisplayName is string && data.planDisplayName.size() <= 160
-      && data.currency in ['EUR', 'RON', 'USD']
-      && data.subtotalNet is number && data.subtotalNet >= 0
-      && data.vatRate is number && data.vatRate >= 0 && data.vatRate <= 0.5
-      && data.vatAmount is number && data.vatAmount >= 0
-      && data.totalGross is number && data.totalGross >= 0
-      && data.issuedAt is string && data.issuedAt.size() <= 64
-      && data.dueAt is string && data.dueAt.size() <= 64
-      && data.createdAt is string && data.createdAt.size() <= 64
-      && data.updatedAt is string && data.updatedAt.size() <= 64;
-    }
-
     match /agency_invoices/{invoiceId} {
-      allow get: if isValidId(invoiceId) && (
-        isPlatformAdmin() ||
-        (isSignedIn() && resource.data.tenantId is string && isTenantAdmin(resource.data.tenantId))
-      );
-      allow list: if isPlatformAdmin() || (
-        isSignedIn() && resource.data.tenantId is string && isTenantAdmin(resource.data.tenantId)
+      function isValidAgencyInvoice(data, docId) {
+        return data.keys().hasAll([
+          'id', 'invoiceNumber', 'series', 'sequenceNumber', 'tenantId', 'agencyName',
+          'type', 'status', 'billingInterval', 'seatCount', 'planId', 'planDisplayName',
+          'currency', 'subtotalNet', 'vatRate', 'vatAmount', 'totalGross',
+          'issuedAt', 'dueAt', 'createdAt', 'updatedAt'
+        ])
+        && data.id == docId
+        && data.invoiceNumber is string && data.invoiceNumber.size() >= 3 && data.invoiceNumber.size() <= 64
+        && data.series is string && data.series.size() >= 1 && data.series.size() <= 16
+        && data.sequenceNumber is number && data.sequenceNumber >= 1
+        && data.tenantId is string && isValidId(data.tenantId)
+        && data.agencyName is string && data.agencyName.size() >= 1 && data.agencyName.size() <= 160
+        && data.type in ['fiscal', 'proforma']
+        && data.status in ['draft', 'issued', 'paid', 'overdue', 'void']
+        && data.billingInterval in ['month', 'year']
+        && data.seatCount is number && data.seatCount >= 1 && data.seatCount <= 500
+        && data.planId is string && data.planId.size() <= 64
+        && data.planDisplayName is string && data.planDisplayName.size() <= 160
+        && data.currency in ['EUR', 'RON', 'USD']
+        && data.subtotalNet is number && data.subtotalNet >= 0
+        && data.vatRate is number && data.vatRate >= 0 && data.vatRate <= 0.5
+        && data.vatAmount is number && data.vatAmount >= 0
+        && data.totalGross is number && data.totalGross >= 0
+        && data.issuedAt is string && data.issuedAt.size() <= 64
+        && data.dueAt is string && data.dueAt.size() <= 64
+        && data.createdAt is string && data.createdAt.size() <= 64
+        && data.updatedAt is string && data.updatedAt.size() <= 64;
+      }
+
+      allow get, list: if isPlatformAdmin() || (
+        isSignedIn() &&
+        resource.data.tenantId is string &&
+        isActiveTenantMember(resource.data.tenantId) &&
+        getTenantMembership(resource.data.tenantId).role in ['administrator', 'agency_owner', 'agency_admin']
       );
       allow create, update: if isPlatformAdmin() && isValidId(invoiceId) && isValidAgencyInvoice(request.resource.data, invoiceId);
       allow delete: if false;
     }
 
-    function isValidTransactionalEmail(data, emailId) {
-      return data.keys().hasAll(['id', 'category', 'to', 'subject', 'provider', 'status', 'createdAt'])
-      && data.id == emailId
-      && data.category is string && data.category.size() >= 1 && data.category.size() <= 64
-      && data.to is string && data.to.size() >= 3 && data.to.size() <= 200
-      && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 200
-      && data.provider in ['mock', 'resend']
-      && data.status in ['sent', 'simulated', 'failed']
-      && data.createdAt is string && data.createdAt.size() <= 64;
-    }
-
     match /transactional_emails/{emailId} {
+      function isValidTransactionalEmail(data, docId) {
+        return data.keys().hasAll(['id', 'category', 'to', 'subject', 'provider', 'status', 'createdAt'])
+        && data.id == docId
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 64
+        && data.to is string && data.to.size() >= 3 && data.to.size() <= 200
+        && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 200
+        && data.provider in ['mock', 'resend']
+        && data.status in ['sent', 'simulated', 'failed']
+        && data.createdAt is string && data.createdAt.size() <= 64;
+      }
+
       allow get: if isValidId(emailId) && isPlatformAdmin();
       allow list: if isPlatformAdmin();
       allow create: if isPlatformAdmin() && isValidId(emailId) && isValidTransactionalEmail(request.resource.data, emailId);

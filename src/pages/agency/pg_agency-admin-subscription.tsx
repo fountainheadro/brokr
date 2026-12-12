@@ -36,6 +36,7 @@ import {
 } from "../../ui/organisms/agency/org_subscription-configurator-drawer";
 import { OrgAgencyBillingProfileCard } from "../../ui/organisms/agency/org_agency-billing-profile-card";
 import { OrgAgencyInvoicesCard } from "../../ui/organisms/agency/org_agency-invoices-card";
+import { OrgAgencySubscriptionControls } from "../../ui/organisms/agency/org_agency-subscription-controls";
 
 export const PgAgencyAdminSubscription: React.FC = () => {
   const { tenant, refreshTenant } = useTenantContext();
@@ -671,6 +672,19 @@ export const PgAgencyAdminSubscription: React.FC = () => {
                 </div>
               );
             })()}
+
+            {/* Self-Service Seat Scaling & Renewal/Cancellation Controls */}
+            <OrgAgencySubscriptionControls
+              entitlements={entitlements}
+              buildAuthHeaders={buildAuthHeaders}
+              onEntitlementsUpdated={(updated, msg) => {
+                setEntitlements(updated);
+                setNotice(msg);
+                setError(null);
+                refreshTenant();
+              }}
+              onError={(msg) => setError(msg)}
+            />
 
             {/* Invoices & Romanian Fiscal Billing Profile */}
             <OrgAgencyInvoicesCard refreshTrigger={invoiceRefreshKey} />

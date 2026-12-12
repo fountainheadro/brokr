@@ -39,7 +39,10 @@ import {
 } from "../../src/core/subscription/cfg_modules";
 import type { BillingInterval, ModuleId } from "../../src/core/subscription/typ_subscription";
 import { DEFAULT_VAT_RATE } from "../../src/core/subscription/typ_subscription";
-import { computePerSeatBillingBreakdown } from "../../src/core/subscription/svc_subscription-lifecycle";
+import {
+  SubscriptionLifecycleService,
+  computePerSeatBillingBreakdown,
+} from "../../src/core/subscription/svc_subscription-lifecycle";
 import { DomainVerificationService } from "../../src/core/tenancy/svc_domain-verification";
 import { tenantBillingDocsRouter } from "./rtr_tenant-billing-docs";
 
@@ -1060,6 +1063,104 @@ tenantRouter.post(
       res
         .status(500)
         .json(createErrorResponse("INTERNAL_ERROR", err?.message || "Eroare la deschiderea portalului de facturare."));
+    }
+  }
+);
+
+/**
+ * Protected: Self-service seat scaling for Agency Admins (1..500, cannot drop below active agent count).
+ */
+tenantRouter.patch(
+  "/subscription/seats",
+  requireTenantContext,
+  requireRole(FULL_ADMIN_ROLES),
+  async (req: Request, res: Response) => {
+    try {
+      const tenantContext = req.tenantContext!;
+      const requestedSeatCount = Number(req.body?.seatCount);
+      await SubscriptionLifecycleService.updateSeatCountAsync(
+        tenantContext.tenantId,
+        requestedSeatCount,
+        tenantContext.userEmail
+      );
+      const entitlements = QuotaService.getTenantEntitlements(tenantContext.tenantId);
+      res.json(createSuccessResponse({ entitlements }));
+    } catch (err: any) {
+      if (err instanceof AppError) {
+        res.status(err.statusCode).json(createErrorResponse(err.code, err.message));
+        return;
+      }
+      res
+        .status(500)
+        .json(createErrorResponse("INTERNAL_ERROR", err?.message || "Eroare la actualizarea locurilor de agenți."));
+    }
+  }
+);
+
+/**
+ * Protected: Schedules subscription cancellation at the end of the current billing period.
+ */
+tenantRouter.post(
+  "/subscription/cancel",
+  requireTenantContext,
+  requireRole(FULL_ADMIN_ROLES),
+  async (req: Request, res: Response) => {
+    try {
+      const tenantContext = req.tenantContext!;
+      const reason = typeof req.body?.reason === "string" ? req.body.reason : undefined;
+      const result = await SubscriptionLifecycleService.scheduleCancellationAsync(
+        tenantContext.tenantId,
+        reason,
+        tenantContext.userEmail
+      );
+      const entitlements = QuotaService.getTenantEntitlements(tenantContext.tenantId);
+      res.json(
+        createSuccessResponse({
+          syncedWithStripe: result.syncedWithStripe,
+          entitlements,
+        })
+      );
+    } catch (err: any) {
+      if (err instanceof AppError) {
+        res.status(err.statusCode).json(createErrorResponse(err.code, err.message));
+        return;
+      }
+      res
+        .status(500)
+        .json(createErrorResponse("INTERNAL_ERROR", err?.message || "Eroare la programarea anulării abonamentului."));
+    }
+  }
+);
+
+/**
+ * Protected: Reactivates automatic renewal for a subscription scheduled to cancel at period end.
+ */
+tenantRouter.post(
+  "/subscription/reactivate",
+  requireTenantContext,
+  requireRole(FULL_ADMIN_ROLES),
+  async (req: Request, res: Response) => {
+    try {
+      const tenantContext = req.tenantContext!;
+      const result = await SubscriptionLifecycleService.reactivateSubscriptionAsync(
+        tenantContext.tenantId,
+        tenantContext.userEmail
+      );
+      const entitlements = QuotaService.getTenantEntitlements(tenantContext.tenantId);
+      res.json(
+        createSuccessResponse({
+          syncedWithStripe: result.syncedWithStripe,
+          entitlements,
+        })
+      );
+    } catch (err: any) {
+      if (err instanceof AppError) {
+        res.status(err.statusCode).json(createErrorResponse(err.code, err.message));
+        return;
+      }
+      res
+        .status(500)
+        .json(createErrorResponse("INTERNAL_ERROR", err?.message || "Eroare la reactivarea reînnoirii automate."));
     }
   }
 );

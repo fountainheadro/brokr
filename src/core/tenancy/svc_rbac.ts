@@ -33,6 +33,7 @@ export type CrmSectionKey =
   | "Lead-uri"
   | "Cereri"
   | "Proprietati"
+  | "Matching"
   | "Calendar"
   | "Contracte"
   | "Contacte"
@@ -174,6 +175,7 @@ export function normalizeCrmSectionKey(section: string): CrmSectionKey {
     return "Contracte";
   }
   if (section === "Cereri") return "Cereri";
+  if (section === "Matching") return "Matching";
   if (section === "Calendar") return "Calendar";
   if (section === "Personal") return "Personal";
   return "Lead-uri";

@@ -15,6 +15,7 @@ import {
   getCriteriaSectionTitles,
 } from "./CriteriaDetailSections";
 import { MolSectionJumpNav } from "../ui/molecules/common/mol_section-jump-nav";
+import type { SelectedGeneratedContractItem } from "../ui/molecules/common/mol_generated-contracts-picker";
 
 export const MOBILARE_OPTIONS = ["Fără", "Parțială", "Completă"] as const;
 export const PARCARE_OPTIONS = ["Fără", "1 loc", "2 locuri", "3 locuri", "4 locuri", "5 locuri"] as const;
@@ -33,6 +34,7 @@ interface LeadDetailPageProps {
   onContactClick: (contact: Contact) => void;
   onAgentClick?: (agent: StaffMember) => void;
   onSelectProperty?: (property: Lead) => void;
+  onContractClick?: (item: SelectedGeneratedContractItem) => void;
   onAddContactClick: () => void;
   onDeleteLead?: (leadId: string) => Promise<void>;
 }
@@ -49,6 +51,7 @@ export const LeadDetailPage: React.FC<LeadDetailPageProps> = ({
   onContactClick,
   onAgentClick,
   onSelectProperty,
+  onContractClick,
   onDeleteLead,
 }) => {
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -57,7 +60,7 @@ export const LeadDetailPage: React.FC<LeadDetailPageProps> = ({
     () => derivePropertyCriteriaStateFromLead(lead).buildingType
   );
   const [sectionCompletionMap, setSectionCompletionMap] = useState<Record<string, number>>({});
-  const [activeSection, setActiveSection] = useState<string>("sec-persoana");
+  const [activeSection, setActiveSection] = useState<string>("sec-agent");
 
   const mainScrollRef = useRef<HTMLElement>(null);
   const isManualScrollingRef = useRef(false);
@@ -73,7 +76,7 @@ export const LeadDetailPage: React.FC<LeadDetailPageProps> = ({
   useEffect(() => {
     setConfirmDelete(false);
     setBuildingType(derivePropertyCriteriaStateFromLead(lead).buildingType);
-    setActiveSection("sec-persoana");
+    setActiveSection("sec-agent");
     if (mainScrollRef.current) {
       mainScrollRef.current.scrollTop = 0;
     }
@@ -91,25 +94,19 @@ export const LeadDetailPage: React.FC<LeadDetailPageProps> = ({
   );
 
   const navSections = useMemo(() => {
-    const baseHead = [
-      { id: "sec-persoana", label: sectionTitles.persoanaTitle },
+    const topSections = [
       { id: "sec-agent", label: sectionTitles.agentTitle },
+      { id: "sec-intermediere", label: "Intermediere" },
+      { id: "sec-persoana", label: sectionTitles.persoanaTitle },
+      isRent
+        ? { id: "sec-chirias-dorit", label: "Profil chiriaș" }
+        : { id: "sec-cumparator-dorit", label: "Profil cumpărător" },
+      ...(!isPropertyLead ? [{ id: "sec-interesat-de", label: "Interesat de" }] : []),
+      ...(!isRent && isPropertyLead ? [{ id: "sec-situatie-acte", label: "Situație acte" }] : []),
     ];
-    const domainSections = isRent
-      ? [
-          { id: "sec-chirias-dorit", label: "Profil chiriaș" },
-          { id: "sec-interesat-de", label: "Interesat de" },
-        ]
-      : [
-          { id: "sec-cumparator-dorit", label: "Profil cumpărător" },
-          { id: "sec-interesat-de", label: "Interesat de" },
-          { id: "sec-intermediere", label: "Intermediere" },
-          ...(isPropertyLead ? [{ id: "sec-situatie-acte", label: "Situație acte" }] : []),
-        ];
 
     return [
-      ...baseHead,
-      ...domainSections,
+      ...topSections,
       { id: "sec-pret-conditii", label: "Preț și condiții" },
       { id: "sec-imobil", label: sectionTitles.imobilTitle },
       { id: "sec-bloc", label: sectionTitles.blocTitle },
@@ -148,7 +145,7 @@ export const LeadDetailPage: React.FC<LeadDetailPageProps> = ({
       }
 
       const triggerLine = scrollContainer.getBoundingClientRect().top + 70;
-      let currentSectionId = navSections[0]?.id || "sec-persoana";
+      let currentSectionId = navSections[0]?.id || "sec-agent";
       for (const sect of navSections) {
         const el = document.getElementById(sect.id);
         if (el && el.getBoundingClientRect().top <= triggerLine) {
@@ -174,7 +171,7 @@ export const LeadDetailPage: React.FC<LeadDetailPageProps> = ({
     }, 850);
 
     const scrollContainer = mainScrollRef.current;
-    if (sectionId === "sec-persoana" && scrollContainer) {
+    if (sectionId === "sec-agent" && scrollContainer) {
       scrollContainer.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
@@ -211,6 +208,7 @@ export const LeadDetailPage: React.FC<LeadDetailPageProps> = ({
             onContactClick={onContactClick}
             onAgentClick={onAgentClick}
             onSelectProperty={onSelectProperty}
+            onContractClick={onContractClick}
           />
 
           {/* Footer Actions */}

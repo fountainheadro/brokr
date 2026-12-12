@@ -10,6 +10,10 @@ import { TenantResolutionService } from "../../src/core/tenancy/svc_tenant-resol
 import { TransactionalEmailService } from "../../src/core/notifications/svc_transactional-email";
 import { BillingInterval, DEFAULT_VAT_RATE } from "../../src/core/subscription/typ_subscription";
 import { InvoiceStatus, InvoiceType } from "../../src/core/subscription/typ_invoice";
+import {
+  CommercialReadinessService,
+  formatInvoicesCsv,
+} from "../../src/core/subscription/svc_commercial-readiness";
 import { createSuccessResponse, createErrorResponse } from "../../src/core/api/api_response";
 import { AppError } from "../../src/core/errors/app_error";
 
@@ -59,6 +63,94 @@ platformBillingRouter.get("/billing/emails", async (req: Request, res: Response)
     res
       .status(500)
       .json(createErrorResponse("INTERNAL_ERROR", err?.message || "Eroare la încărcarea jurnalului de email-uri."));
+  }
+});
+
+/**
+ * GET /api/platform/billing/go-live-readiness
+ * Comprehensive Phase 6 Go-Live commercial launch readiness report (never exposes secret values).
+ */
+platformBillingRouter.get("/billing/go-live-readiness", async (req: Request, res: Response) => {
+  try {
+    const rawHost =
+      (req.headers["x-forwarded-host"] as string) ||
+      (req.headers.host as string) ||
+      req.hostname ||
+      "localhost:3000";
+    const proto = (req.headers["x-forwarded-proto"] as string) || req.protocol || "https";
+    const origin = `${proto}://${rawHost}`;
+    const report = CommercialReadinessService.buildGoLiveReport(origin);
+    res.json(createSuccessResponse(report));
+  } catch (err: any) {
+    res
+      .status(500)
+      .json(
+        createErrorResponse("INTERNAL_ERROR", err?.message || "Eroare la generarea raportului Go-Live.")
+      );
+  }
+});
+
+/**
+ * POST /api/platform/billing/test-connector
+ * Runs a safe, strictly allowlisted diagnostic test against Stripe, SmartBill, Resend, PDF Engine, or DNS.
+ */
+platformBillingRouter.post("/billing/test-connector", async (req: Request, res: Response) => {
+  try {
+    const connector = req.body?.connector;
+    if (!CommercialReadinessService.isValidConnector(connector)) {
+      res
+        .status(400)
+        .json(
+          createErrorResponse(
+            "VALIDATION_ERROR",
+            "Conector invalid. Valori permise: stripe, smartbill, resend, pdf_engine, dns."
+          )
+        );
+      return;
+    }
+
+    const result = await CommercialReadinessService.testConnectorAsync(
+      connector,
+      req.authUser?.email || "platform_admin"
+    );
+    res.json(createSuccessResponse(result));
+  } catch (err: any) {
+    res
+      .status(500)
+      .json(
+        createErrorResponse("INTERNAL_ERROR", err?.message || "Eroare la testarea conectorului comercial.")
+      );
+  }
+});
+
+/**
+ * GET /api/platform/invoices/export.csv
+ * Exports agency invoices as UTF-8 BOM CSV sanitized against spreadsheet formula injection for accounting.
+ */
+platformBillingRouter.get("/invoices/export.csv", async (req: Request, res: Response) => {
+  try {
+    const limit = Math.min(500, Math.max(1, Number(req.query.limit || 500)));
+    const tenantFilter = typeof req.query.tenantId === "string" ? req.query.tenantId.trim() : "";
+    const statusFilter = typeof req.query.status === "string" ? req.query.status.trim() : "";
+
+    let items = await InvoiceRepository.listAllAsync(limit);
+    if (tenantFilter) {
+      items = items.filter((inv) => inv.tenantId === tenantFilter);
+    }
+    if (statusFilter && statusFilter !== "all") {
+      items = items.filter((inv) => inv.status === statusFilter);
+    }
+
+    const csv = formatInvoicesCsv(items);
+    const today = new Date().toISOString().slice(0, 10);
+    res.setHeader("Content-Type", "text/csv; charset=utf-8");
+    res.setHeader("Content-Disposition", `attachment; filename="Facturi_Brokr_${today}.csv"`);
+    res.setHeader("Cache-Control", "no-store");
+    res.send(csv);
+  } catch (err: any) {
+    res
+      .status(500)
+      .json(createErrorResponse("INTERNAL_ERROR", err?.message || "Eroare la exportul CSV al facturilor."));
   }
 });
 
