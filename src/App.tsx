@@ -42,6 +42,8 @@ const PgPlatformMigration = lazyWithRetry(() => import("./pages/platform/pg_plat
 const PgPlatformAutomation = lazyWithRetry(() => import("./pages/platform/pg_platform-automation").then((m) => ({ default: m.PgPlatformAutomation })));
 const PgPlatformMatching = lazyWithRetry(() => import("./pages/platform/pg_platform-matching").then((m) => ({ default: m.PgPlatformMatching })));
 const PgPlatformAutoCrawl = lazyWithRetry(() => import("./pages/platform/pg_platform-auto-crawl").then((m) => ({ default: m.PgPlatformAutoCrawl })));
+const PgPlatformNews = lazyWithRetry(() => import("./pages/platform/pg_platform-news").then((m) => ({ default: m.PgPlatformNews })));
+const PgPlatformNewsArticle = lazyWithRetry(() => import("./pages/pg_platform-news-article").then((m) => ({ default: m.PgPlatformNewsArticle })));
 const PgAgencyAdminBoundary = lazyWithRetry(() => import("./pages/platform/pg_agency-admin-boundary").then((m) => ({ default: m.PgAgencyAdminBoundary })));
 const PgAgencyAdminPropertyMarket = lazyWithRetry(() => import("./pages/agency/pg_agency-admin-property-market").then((m) => ({ default: m.PgAgencyAdminPropertyMarket })));
 const PgAgencyAdminSettings = lazyWithRetry(() => import("./pages/agency/pg_agency-admin-settings").then((m) => ({ default: m.PgAgencyAdminSettings })));
@@ -151,6 +153,22 @@ const AppShellRouter: React.FC = () => {
   const isPublicShareRoute =
     location.pathname.startsWith("/share/") || location.pathname.startsWith("/p/");
   const isPublicContractSignRoute = location.pathname.startsWith("/semnare/");
+  const isPlatformNewsArticleRoute = location.pathname.startsWith("/stiri/");
+
+  // Fast path: platform news article pages support both public (unauthenticated) and authenticated readers
+  if (isPlatformNewsArticleRoute) {
+    return (
+      <AuthProvider>
+        <RouteErrorBoundary>
+          <Suspense fallback={<RouteLoadingFallback />}>
+            <Routes>
+              <Route path="/stiri/:id" element={<PgPlatformNewsArticle />} />
+            </Routes>
+          </Suspense>
+        </RouteErrorBoundary>
+      </AuthProvider>
+    );
+  }
 
   // Fast path: public unauthenticated electronic contract signing route (/semnare/:token)
   if (isPublicContractSignRoute) {
@@ -236,6 +254,7 @@ const AppShellRouter: React.FC = () => {
                   <Route path="/platform/automatizare" element={<PgPlatformAutomation />} />
                   <Route path="/platform/matching" element={<PgPlatformMatching />} />
                   <Route path="/platform/auto-crawl" element={<PgPlatformAutoCrawl />} />
+                  <Route path="/platform/news" element={<PgPlatformNews />} />
 
                   {/* Agency Administration Boundaries */}
                   <Route path="/agency/admin" element={<PgAgencyAdminBoundary />} />

@@ -401,6 +401,65 @@ service cloud.firestore {
           (isPlatformAdmin() || isTenantAdmin(tenantId));
       }
 
+      // 10c. Agency Internal News & Per-User Read Confirmations
+      match /agency_news/{newsId} {
+        function isValidAgencyNews(data, docId) {
+          return data.keys().hasAll([
+            'id', 'tenantId', 'title', 'content', 'category', 'pinned',
+            'authorUid', 'authorName', 'authorRole', 'createdAt', 'updatedAt'
+          ])
+          && data.keys().hasOnly([
+            'id', 'tenantId', 'title', 'content', 'category', 'pinned',
+            'authorUid', 'authorName', 'authorRole', 'createdAt', 'updatedAt'
+          ])
+          && data.id == docId
+          && data.tenantId == tenantId
+          && data.title is string && data.title.size() >= 1 && data.title.size() <= 220
+          && data.content is string && data.content.size() >= 1 && data.content.size() <= 25000
+          && data.category in ['Anunț administrativ', 'Noutăți', 'Obiective', 'Comunicare internă']
+          && data.pinned is bool
+          && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
+          && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 200
+          && data.authorRole is string && data.authorRole.size() >= 1 && data.authorRole.size() <= 64
+          && data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 64
+          && data.updatedAt is string && data.updatedAt.size() >= 10 && data.updatedAt.size() <= 64;
+        }
+
+        allow get, list: if isValidId(tenantId) && (isPlatformAdmin() || isActiveTenantMember(tenantId));
+        allow create: if isValidId(tenantId) && isValidId(newsId) &&
+          (isPlatformAdmin() || isTenantAdminOps(tenantId)) &&
+          hasMatchingTenantId(tenantId) &&
+          isValidAgencyNews(request.resource.data, newsId);
+        allow update: if isValidId(tenantId) && isValidId(newsId) &&
+          (isPlatformAdmin() || isTenantAdminOps(tenantId)) &&
+          preservesTenantId(tenantId) &&
+          isValidAgencyNews(request.resource.data, newsId) &&
+          request.resource.data.createdAt == resource.data.createdAt;
+        allow delete: if isValidId(tenantId) && isValidId(newsId) &&
+          (isPlatformAdmin() || isTenantAdminOps(tenantId));
+      }
+
+      match /agency_news_reads/{userId} {
+        function isValidAgencyNewsReads(data, docId) {
+          return data.keys().hasAll(['userId', 'tenantId', 'readNewsIds', 'updatedAt'])
+          && data.keys().hasOnly(['userId', 'tenantId', 'readNewsIds', 'updatedAt'])
+          && data.userId == docId
+          && data.tenantId == tenantId
+          && data.readNewsIds is list && data.readNewsIds.size() <= 500
+          && data.updatedAt is string && data.updatedAt.size() >= 10 && data.updatedAt.size() <= 64;
+        }
+
+        allow get: if isValidId(tenantId) && isValidId(userId) &&
+          (isPlatformAdmin() || (isActiveTenantMember(tenantId) && request.auth.uid == userId));
+        allow list: if isValidId(tenantId) && isPlatformAdmin();
+        allow create, update: if isValidId(tenantId) && isValidId(userId) &&
+          (isPlatformAdmin() || (isActiveTenantMember(tenantId) && request.auth.uid == userId)) &&
+          hasMatchingTenantId(tenantId) &&
+          isValidAgencyNewsReads(request.resource.data, userId);
+        allow delete: if isValidId(tenantId) && isValidId(userId) &&
+          (isPlatformAdmin() || (isActiveTenantMember(tenantId) && request.auth.uid == userId));
+      }
+
       // 11. User-Scoped Agency Notifications (each agent reads/updates strictly their own)
       match /notifications/{notificationId} {
         allow get, list: if isValidId(tenantId) && (
@@ -935,6 +994,42 @@ service cloud.firestore {
       allow list: if isPlatformAdmin();
       allow create: if isPlatformAdmin() && isValidId(emailId) && isValidTransactionalEmail(request.resource.data, emailId);
       allow update, delete: if false;
+    }
+
+    // --- Platform News (Super Admin managed, public and/or authenticated visibility) ---
+    match /platform_news/{newsId} {
+      function isValidPlatformNews(data, docId) {
+        return data.keys().hasAll([
+          'id', 'title', 'summary', 'content', 'category', 'status',
+          'isPublic', 'publishedAt', 'authorUid', 'authorName', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'title', 'summary', 'content', 'category', 'status',
+          'isPublic', 'publishedAt', 'authorUid', 'authorName', 'createdAt', 'updatedAt'
+        ])
+        && data.id == docId
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 220
+        && data.summary is string && data.summary.size() <= 500
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 25000
+        && data.category in ['Actualizare', 'Funcționalitate', 'Anunț', 'Mentenanță']
+        && data.status in ['draft', 'published']
+        && data.isPublic is bool
+        && (data.publishedAt == null || (data.publishedAt is string && data.publishedAt.size() >= 10 && data.publishedAt.size() <= 64))
+        && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 200
+        && data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 64
+        && data.updatedAt is string && data.updatedAt.size() >= 10 && data.updatedAt.size() <= 64;
+      }
+
+      allow get: if isValidId(newsId) && (
+        isPlatformAdmin() ||
+        (resource.data.status == 'published' && (resource.data.isPublic == true || isSignedIn()))
+      );
+      allow list: if isPlatformAdmin() ||
+        (isSignedIn() && resource.data.status == 'published') ||
+        (resource.data.status == 'published' && resource.data.isPublic == true);
+      allow create, update: if isPlatformAdmin() && isValidId(newsId) && isValidPlatformNews(request.resource.data, newsId);
+      allow delete: if isPlatformAdmin() && isValidId(newsId);
     }
   }
 }

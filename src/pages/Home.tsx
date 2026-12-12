@@ -26,6 +26,11 @@ import {
   hasCrmSectionModuleAccess,
 } from "../core/subscription/cfg_modules";
 
+const OrgWorkspaceDashboardSection = lazyWithRetry(() =>
+  import("../ui/organisms/workspace/org_workspace-dashboard-section").then((m) => ({
+    default: m.OrgWorkspaceDashboardSection,
+  }))
+);
 const OrgWorkspaceContractsSection = lazyWithRetry(() =>
   import("../ui/organisms/workspace/org_workspace-contracts-section").then((m) => ({
     default: m.OrgWorkspaceContractsSection,
@@ -218,6 +223,16 @@ export const Home: React.FC = () => {
         .catch(() => {});
     },
     [data.leads, nav.handleLeadClick]
+  );
+
+  const handleDashboardViewAllEntity = useCallback(
+    (entity: CrmEntityNavItem) => {
+      const targetTx: TransactionSection = hasModule("mod_rentals")
+        ? "Inchiriere"
+        : "Vanzare";
+      nav.handleSelectSection(targetTx, entity);
+    },
+    [hasModule, nav.handleSelectSection]
   );
 
   const handleCalendarAddActivity = useCallback((defaultDate?: string, defaultHour?: string) => {
@@ -430,6 +445,17 @@ export const Home: React.FC = () => {
                 onBack={() => nav.handleSelectSidebarItem("Contacte")}
                 backLabel="Mergi la Contacte"
               />
+            ) : nav.activeSidebarItem === "Dashboard" ? (
+              <Suspense fallback={null}>
+                <OrgWorkspaceDashboardSection
+                  tenantId={tenant?.id}
+                  canManageAgencyNews={canManageAgencyMembersRole(tenantContext?.role)}
+                  onOpenRecordById={handleContactPropertySelect}
+                  onViewAllEntity={handleDashboardViewAllEntity}
+                  onOpenCalendar={handleHeaderSelectActivity}
+                  onOpenMatching={nav.handleSelectMatching}
+                />
+              </Suspense>
             ) : nav.activeSidebarItem === "Matching" ? (
               <OrgWorkspaceMatchingSection
                 activeTransactionSection={nav.activeMatchingSection}

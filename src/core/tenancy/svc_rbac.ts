@@ -30,6 +30,7 @@ export const ROLE_DESCRIPTIONS: Record<UserRole, string> = {
 };
 
 export type CrmSectionKey =
+  | "Dashboard"
   | "Lead-uri"
   | "Cereri"
   | "Proprietati"
@@ -54,7 +55,7 @@ const AGENCY_ADMIN_RESTRICTED_FOR_MANAGER_AND_BACK_OFFICE = new Set<AgencyAdminP
   "piata-imobiliara",
 ]);
 
-const CALL_CENTER_ALLOWED_CRM_SECTIONS = new Set<CrmSectionKey>(["Lead-uri", "Contacte"]);
+const CALL_CENTER_ALLOWED_CRM_SECTIONS = new Set<CrmSectionKey>(["Dashboard", "Lead-uri", "Contacte"]);
 
 /**
  * Normalizes any persisted or legacy role string (including previous roles like
@@ -165,6 +166,7 @@ export function canAccessAgencyAdminPath(role: string | null | undefined, pathna
 }
 
 export function normalizeCrmSectionKey(section: string): CrmSectionKey {
+  if (section === "Dashboard") return "Dashboard";
   if (section === "Imobile" || section === "Proprietăți" || section === "Proprietati") {
     return "Proprietati";
   }
@@ -195,7 +197,7 @@ export function canAccessCrmSection(role: string | null | undefined, section: st
 }
 
 export function getDefaultAllowedCrmSection(_role?: string | null): CrmSectionKey {
-  return "Lead-uri";
+  return "Dashboard";
 }
 
 /**

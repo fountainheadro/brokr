@@ -9,6 +9,7 @@ import {
   GitCompareArrows,
   Inbox,
   KeyRound,
+  LayoutDashboard,
   PanelLeftClose,
   Tag,
   Users,
@@ -30,6 +31,7 @@ import { canAccessCrmSection } from "../core/tenancy/svc_rbac";
 import type { WorkspaceCounts } from "../utils/homeWorkspaceUtils";
 
 export type NavSubItem =
+  | "Dashboard"
   | "Lead-uri"
   | "Cereri"
   | "Proprietati"
@@ -256,6 +258,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             ? "Proprietati"
             : null;
 
+  const isDashboardActive = activeSubItem === "Dashboard" && location.pathname !== "/calendar";
   const isInchirieriActive =
     normalizedActiveEntity !== null && activeTransactionSection === "Inchiriere";
   const isVanzariActive =
@@ -490,6 +493,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
       <div className="flex-1 overflow-y-auto no-scrollbar p-0 divide-y divide-gray-100 font-sans">
         {!isCollapsed ? (
           <>
+            {/* Dashboard (First Main Menu Section) */}
+            <button
+              type="button"
+              onClick={() => handleItemClick("Dashboard")}
+              className={`w-full h-12 pl-5 pr-[40px] rounded-none flex items-center justify-between transition-colors cursor-pointer select-none text-left font-sans focus:outline-none ${
+                isDashboardActive
+                  ? "bg-gray-100 text-gray-900 font-semibold border-l-4 border-l-[#BE9662]"
+                  : "text-gray-700 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent"
+              }`}
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <LayoutDashboard
+                  size={18}
+                  className={isDashboardActive ? "text-[#BE9662]" : "text-gray-500"}
+                />
+                <span className="text-[13px] font-sans font-medium truncate">Dashboard</span>
+              </div>
+            </button>
+
             {/* Închirieri (Lead-uri, Cereri, Proprietăți) */}
             {canSeeInchirieri &&
               renderTransactionGroup({
@@ -743,6 +765,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
         ) : (
           /* Collapsed View: exact square icon buttons (width = height = h-12) */
           <div className="flex flex-col w-full font-sans">
+            <button
+              type="button"
+              onClick={() => handleItemClick("Dashboard")}
+              className={`w-full h-12 border-b border-gray-100 pr-[4px] flex items-center justify-center transition-colors cursor-pointer select-none ${
+                isDashboardActive
+                  ? "bg-gray-100 text-[#051D35] border-l-4 border-l-[#BE9662]"
+                  : "text-gray-500 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent"
+              }`}
+              title="Dashboard"
+            >
+              <LayoutDashboard size={18} />
+            </button>
             {canSeeInchirieri && (
               <button
                 type="button"

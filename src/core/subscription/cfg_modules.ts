@@ -364,6 +364,8 @@ export function getRequiredModuleForCrmSection(
   tx?: "Inchiriere" | "Vanzare"
 ): ModuleId | null {
   switch (section) {
+    case "Dashboard":
+      return null;
     case "Contacte":
     case "Clienți":
       return "mod_contacts";

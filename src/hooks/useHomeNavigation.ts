@@ -47,6 +47,9 @@ function resolveAllowedFallbackTarget(
   tenantRole: string | undefined,
   effectiveModules: readonly string[] | undefined
 ): { sidebarItem: NavSubItem; tx?: TransactionSection } {
+  if (canAccessCrmSection(tenantRole, "Dashboard")) {
+    return { sidebarItem: "Dashboard" };
+  }
   const entityCandidates: CrmEntityNavItem[] = ["Lead-uri", "Cereri", "Proprietati"];
   const allowedEntity = entityCandidates.find((item) => canAccessCrmSection(tenantRole, item));
 
@@ -107,7 +110,7 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
   const [activePropertyStageTab, setActivePropertyStageTab] =
     useState<PropertyStage>("Disponibile");
   const [activeContractSubTab, setActiveContractSubTab] = useState<ContractSubTab>("Toate");
-  const [activeSidebarItem, setActiveSidebarItem] = useState<NavSubItem>("Lead-uri");
+  const [activeSidebarItem, setActiveSidebarItem] = useState<NavSubItem>("Dashboard");
 
   const [selectedLead, setSelectedLead] = useState<Lead | null>(null);
   const [selectedContact, setSelectedContact] = useState<Contact | null>(null);

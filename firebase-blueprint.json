@@ -963,6 +963,57 @@
         "updatedAt": { "type": "string", "format": "date-time", "maxLength": 64 }
       },
       "required": ["id", "tenantId", "scope", "cerereId", "propertyId", "status", "updatedByUid", "createdAt", "updatedAt"]
+    },
+    "PlatformNews": {
+      "title": "Platform News Article",
+      "description": "Global platform announcement or release note managed by Super Admins with explicit public vs logged-in visibility",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "title": { "type": "string", "maxLength": 220 },
+        "summary": { "type": "string", "maxLength": 500 },
+        "content": { "type": "string", "maxLength": 25000 },
+        "category": { "type": "string", "enum": ["Actualizare", "Funcționalitate", "Anunț", "Mentenanță"] },
+        "status": { "type": "string", "enum": ["draft", "published"] },
+        "isPublic": { "type": "boolean" },
+        "publishedAt": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "authorUid": { "type": "string", "maxLength": 128 },
+        "authorName": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": ["id", "title", "summary", "content", "category", "status", "isPublic", "authorUid", "authorName", "createdAt", "updatedAt"]
+    },
+    "AgencyNews": {
+      "title": "Agency Internal News Item",
+      "description": "Internal communication or announcement published by agency administrators for active agency members",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "tenantId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "title": { "type": "string", "maxLength": 220 },
+        "content": { "type": "string", "maxLength": 25000 },
+        "category": { "type": "string", "enum": ["Anunț administrativ", "Noutăți", "Obiective", "Comunicare internă"] },
+        "pinned": { "type": "boolean" },
+        "authorUid": { "type": "string", "maxLength": 128 },
+        "authorName": { "type": "string", "maxLength": 200 },
+        "authorRole": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": ["id", "tenantId", "title", "content", "category", "pinned", "authorUid", "authorName", "authorRole", "createdAt", "updatedAt"]
+    },
+    "AgencyNewsReadReceipt": {
+      "title": "Agency News Read Receipt",
+      "description": "Per-user read confirmation ledger for internal agency news announcements",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "tenantId": { "type": "string", "maxLength": 128 },
+        "readNewsIds": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": ["userId", "tenantId", "readNewsIds", "updatedAt"]
     }
   },
   "firestore": {
@@ -1078,6 +1129,14 @@
       "schema": { "$ref": "MatchingDecision" },
       "description": "Agency-isolated Matching pipeline decisions (Noi, Propuse, Vizionare, Respinse) per (scope, cerereId, propertyId)"
     },
+    "tenants/{tenantId}/agency_news/{newsId}": {
+      "schema": { "$ref": "AgencyNews" },
+      "description": "Agency-isolated internal news and administrative announcements readable by active members and managed by agency admins"
+    },
+    "tenants/{tenantId}/agency_news_reads/{userId}": {
+      "schema": { "$ref": "AgencyNewsReadReceipt" },
+      "description": "Per-user read confirmation ledger for agency internal news inside a tenant"
+    },
     "tenants/{tenantId}/notifications/{notificationId}": {
       "schema": { "$ref": "Notification" },
       "description": "User-scoped notifications inside an agency"
@@ -1137,6 +1196,10 @@
     "transactional_emails/{emailId}": {
       "schema": { "$ref": "TransactionalEmail" },
       "description": "Phase 5 transactional email dispatch log for onboarding, billing, and subscription lifecycle events (Platform Admin only)"
+    },
+    "platform_news/{newsId}": {
+      "schema": { "$ref": "PlatformNews" },
+      "description": "Super Admin managed platform news articles with public and/or authenticated-only visibility"
     }
   }
 }

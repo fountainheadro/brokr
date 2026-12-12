@@ -10,7 +10,9 @@ import { PlatformGlobalStats } from "../../src/core/platform/typ_platform-admin"
 import { createSuccessResponse, createErrorResponse } from "../../src/core/api/api_response";
 import { TenantStatus } from "../../src/core/tenancy/typ_tenant-context";
 import { PlanService } from "../../src/core/subscription/svc_plan";
+import { PlanRepository } from "../../src/core/subscription/repo_plan";
 import { SubscriptionService } from "../../src/core/subscription/svc_subscription";
+import { SubscriptionRepository } from "../../src/core/subscription/repo_subscription";
 import { ModuleCatalogService } from "../../src/core/subscription/svc_module";
 import { QuotaService } from "../../src/core/subscription/svc_quota";
 import { BillingManager } from "../../src/core/subscription/svc_billing-manager";
@@ -55,6 +57,7 @@ import {
 import { ProductionObservabilityService } from "../monitoring/svc_production-observability";
 import { platformBillingRouter } from "./rtr_platform-billing";
 import { platformMatchingRouter } from "./rtr_platform-matching";
+import { platformNewsAdminRouter } from "../news/rtr_news";
 
 export const platformRouter = Router();
 
@@ -84,6 +87,7 @@ platformRouter.use(async (_req, _res, next) => {
 
 platformRouter.use("/", platformBillingRouter);
 platformRouter.use("/matching", platformMatchingRouter);
+platformRouter.use("/news", platformNewsAdminRouter);
 
 /**
  * GET /api/platform/me
@@ -796,9 +800,28 @@ platformRouter.patch("/plans/:id/status", async (req: Request, res: Response) =>
 platformRouter.get("/subscriptions", async (req: Request, res: Response) => {
   const status = req.query.status as string | undefined;
   const planId = req.query.planId as string | undefined;
-  await ModuleCatalogService.hydrateFromFirestore();
+
+  await Promise.all([
+    TenantResolutionService.hydrateFromFirestore().catch(() => {}),
+    SubscriptionRepository.hydrateAsync().catch(() => {}),
+    PlanRepository.hydrateAsync().catch(() => {}),
+    ModuleCatalogService.hydrateFromFirestore().catch(() => {}),
+  ]);
+
+  // Ensure every registered agency (including ten_brokr_default and newly registered Firestore agencies)
+  // has a manageable subscription record before listing.
+  const allAgencies = TenantResolutionService.getAllTenants();
+  for (const agency of allAgencies) {
+    SubscriptionRepository.ensureForTenant(agency);
+  }
 
   const subs = SubscriptionService.listSubscriptions({ status, planId });
+  subs.sort((a, b) => {
+    if (a.tenantId === "ten_brokr_default") return -1;
+    if (b.tenantId === "ten_brokr_default") return 1;
+    return a.tenantId.localeCompare(b.tenantId);
+  });
+
   const enriched = subs.map((s) => {
     const agency = TenantResolutionService.getTenantById(s.tenantId);
     const plan = PlanService.getPlanById(s.planId);
@@ -828,14 +851,26 @@ platformRouter.get("/subscriptions", async (req: Request, res: Response) => {
   res.json(createSuccessResponse(enriched));
 });
 
+async function ensureTenantSubscriptionHydrated(tenantId: string): Promise<void> {
+  await QuotaService.hydrateTenantStateAsync(tenantId);
+  const agency =
+    (await TenantResolutionService.hydrateSingleTenantFromFirestore(tenantId).catch(() => null)) ||
+    TenantResolutionService.getTenantById(tenantId);
+  if (agency) {
+    SubscriptionRepository.ensureForTenant(agency);
+  }
+}
+
 /**
  * GET /api/platform/subscriptions/:tenantId
  * Retrieves detailed subscription and entitlement breakdown for a specific agency.
  */
-platformRouter.get("/subscriptions/:tenantId", (req: Request, res: Response) => {
+platformRouter.get("/subscriptions/:tenantId", async (req: Request, res: Response) => {
   try {
-    const entitlements = QuotaService.getTenantEntitlements(req.params.tenantId);
-    const subscription = SubscriptionService.getByTenantId(req.params.tenantId);
+    const tenantId = req.params.tenantId;
+    await ensureTenantSubscriptionHydrated(tenantId);
+    const entitlements = QuotaService.getTenantEntitlements(tenantId);
+    const subscription = SubscriptionService.getByTenantId(tenantId);
     res.json(createSuccessResponse({ subscription, entitlements }));
   } catch (err: any) {
     res.status(404).json(createErrorResponse("NOT_FOUND", err?.message || String(err)));
@@ -853,6 +888,8 @@ platformRouter.patch("/subscriptions/:tenantId/plan", async (req: Request, res: 
       res.status(400).json(createErrorResponse("VALIDATION_ERROR", "planId este obligatoriu."));
       return;
     }
+
+    await ensureTenantSubscriptionHydrated(req.params.tenantId);
 
     const updated = await SubscriptionService.changePlanAsync(
       req.params.tenantId,
@@ -874,6 +911,7 @@ platformRouter.patch("/subscriptions/:tenantId/plan", async (req: Request, res: 
  */
 platformRouter.patch("/subscriptions/:tenantId/seats", async (req: Request, res: Response) => {
   try {
+    await ensureTenantSubscriptionHydrated(req.params.tenantId);
     const seatCount = Number(req.body?.seatCount);
     const updated = await SubscriptionLifecycleService.updateSeatCountAsync(
       req.params.tenantId,
@@ -920,6 +958,8 @@ platformRouter.patch("/subscriptions/:tenantId/status", async (req: Request, res
       return;
     }
 
+    await ensureTenantSubscriptionHydrated(req.params.tenantId);
+
     const updated = await SubscriptionService.updateStatusAsync(
       req.params.tenantId,
       status,
@@ -945,6 +985,8 @@ platformRouter.post("/subscriptions/:tenantId/addons", async (req: Request, res:
       return;
     }
 
+    await ensureTenantSubscriptionHydrated(req.params.tenantId);
+
     const updated = await SubscriptionService.addAddonAsync(
       req.params.tenantId,
       addonId,
@@ -964,6 +1006,8 @@ platformRouter.post("/subscriptions/:tenantId/addons", async (req: Request, res:
  */
 platformRouter.delete("/subscriptions/:tenantId/addons/:addonId", async (req: Request, res: Response) => {
   try {
+    await ensureTenantSubscriptionHydrated(req.params.tenantId);
+
     const updated = await SubscriptionService.removeAddonAsync(
       req.params.tenantId,
       req.params.addonId,
@@ -981,6 +1025,8 @@ platformRouter.delete("/subscriptions/:tenantId/addons/:addonId", async (req: Re
  */
 platformRouter.patch("/subscriptions/:tenantId/modules", async (req: Request, res: Response) => {
   try {
+    await ensureTenantSubscriptionHydrated(req.params.tenantId);
+
     const { moduleOverrideMode = "additive", customModules = [], disabledModules = [] } = req.body || {};
     const updated = await SubscriptionService.updateCustomModulesAsync(
       req.params.tenantId,
