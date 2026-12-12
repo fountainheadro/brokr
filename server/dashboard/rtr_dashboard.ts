@@ -15,10 +15,18 @@ dashboardRouter.use(...requireTenantContext);
  */
 dashboardRouter.get("/agent", async (req: Request, res: Response) => {
   try {
-    const tenantId = req.tenantContext!.tenantId;
-    const userId = req.authUser!.uid;
-    const userEmail = req.authUser!.email || "";
-    const userName = req.authUser?.name || "";
+    const ctx = req.tenantContext!;
+    const tenantId = ctx.tenantId;
+    const userId = ctx.userId || req.authUser!.uid;
+    const authUid = req.authUser?.uid || "";
+    const membershipId = ctx.membershipId || "";
+    const userEmail = ctx.userEmail || req.authUser?.email || "";
+    const authEmail = req.authUser?.email || "";
+    const fullCtxName =
+      ctx.userName ||
+      [ctx.userFirstName, ctx.userLastName].filter(Boolean).join(" ").trim();
+    const userName = fullCtxName || req.authUser?.name || "";
+    const authName = req.authUser?.name || "";
 
     await QuotaService.hydrateTenantStateAsync(tenantId);
     const { modules: effectiveModules } = QuotaService.getEffectiveQuotas(tenantId);
@@ -26,8 +34,12 @@ dashboardRouter.get("/agent", async (req: Request, res: Response) => {
     const payload = await AgentDashboardService.buildDashboardPayload({
       tenantId,
       userId,
+      authUid,
+      membershipId,
       userEmail,
+      authEmail,
       userName,
+      authName,
       effectiveModules,
     });
 

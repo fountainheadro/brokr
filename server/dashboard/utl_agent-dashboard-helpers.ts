@@ -12,12 +12,33 @@ import type {
 } from "../../src/core/news/typ_news";
 
 export interface AgentIdentity {
-  uid: string;
-  emailLower: string;
+  uids: Set<string>;
+  emailsLower: Set<string>;
   displayName: string;
   normalizedNames: Set<string>;
   staffIds: Set<string>;
+  staffCodes: Set<string>;
 }
+
+const SYSTEM_AGENT_PLACEHOLDERS = new Set<string>([
+  "auto crawl platform",
+  "auto crawl",
+  "autocrawl",
+  "nespecificat",
+  "neasignat",
+  "nealocat",
+  "neatribuit",
+  "fara agent",
+  "n/a",
+  "-",
+  "consilier brokr.",
+  "consilier brokr",
+  "consilier imobiliar",
+  "system",
+  "administrator agentie",
+  "migration",
+  "usr_superadmin_sim",
+]);
 
 export const LEAD_STATUS_IDS: readonly string[] = LEAD_PIPELINE_STATUSES.map((s) => s.id);
 export const CERERE_STATUS_IDS: readonly string[] = CERERE_PIPELINE_STATUSES.map((s) => s.id);
@@ -61,9 +82,46 @@ export function normalizeText(value: unknown): string {
     .replace(/\s+/g, " ");
 }
 
+export function isSystemAgentPlaceholder(value: unknown): boolean {
+  const norm = normalizeText(value);
+  if (!norm) return true;
+  return SYSTEM_AGENT_PLACEHOLDERS.has(norm);
+}
+
+export function normalizeStaffCodeToken(value: unknown): string {
+  const clean = String(value || "")
+    .trim()
+    .replace(/^#+/, "")
+    .toUpperCase();
+  if (!clean) return "";
+  const m = clean.match(/^([A-Z]+)0*(\d+)$/);
+  return m ? `${m[1]}${m[2]}` : clean;
+}
+
+export function addStaffCodeVariants(set: Set<string>, rawCode?: unknown): void {
+  const norm = normalizeStaffCodeToken(rawCode);
+  if (norm) set.add(norm);
+  const rawClean = String(rawCode || "")
+    .trim()
+    .replace(/^#+/, "")
+    .toUpperCase();
+  if (rawClean) set.add(rawClean);
+}
+
+export function formatEmailDisplayName(email?: string | null): string {
+  const clean = String(email || "").trim().toLowerCase();
+  if (!clean || !clean.includes("@")) return "";
+  const local = clean.split("@")[0] || "";
+  if (!local) return "";
+  return local
+    .replace(/[._-]+/g, " ")
+    .trim()
+    .replace(/\s+/g, " ");
+}
+
 export function addNameVariants(set: Set<string>, rawName?: string | null): void {
   const clean = normalizeText(rawName);
-  if (!clean) return;
+  if (!clean || SYSTEM_AGENT_PLACEHOLDERS.has(clean)) return;
   set.add(clean);
   const parts = clean.split(" ").filter(Boolean);
   if (parts.length === 2) {
@@ -100,6 +158,21 @@ export function toIsoString(raw: unknown): string {
   return ms > 0 ? new Date(ms).toISOString() : "";
 }
 
+function isMeaningfulAgentCandidate(c: unknown): boolean {
+  if (c === null || c === undefined) return false;
+  if (typeof c === "string") {
+    const stripped = c.trim().replace(/^#[A-Z0-9_-]+\s*/i, "").trim();
+    if (c.trim().startsWith("#") && /^#[A-Z]+\d+/i.test(c.trim())) {
+      return true;
+    }
+    return !isSystemAgentPlaceholder(stripped || c);
+  }
+  if (typeof c === "object") {
+    return Object.values(c as Record<string, any>).some((v) => isMeaningfulAgentCandidate(v));
+  }
+  return false;
+}
+
 function matchesIdentityValue(value: unknown, identity: AgentIdentity): boolean {
   if (!value) return false;
   if (typeof value === "object") {
@@ -109,70 +182,101 @@ function matchesIdentityValue(value: unknown, identity: AgentIdentity): boolean 
       matchesIdentityValue(obj.userId, identity) ||
       matchesIdentityValue(obj.id, identity) ||
       matchesIdentityValue(obj.staffId, identity) ||
+      matchesIdentityValue(obj.personalId, identity) ||
+      matchesIdentityValue(obj.code, identity) ||
+      matchesIdentityValue(obj.agentCode, identity) ||
       matchesIdentityValue(obj.email, identity) ||
       matchesIdentityValue(obj.name, identity) ||
       matchesIdentityValue(obj.fullName, identity)
     );
   }
   const raw = String(value).trim();
-  if (!raw) return false;
-  if (raw === identity.uid || identity.staffIds.has(raw)) return true;
+  if (!raw || isSystemAgentPlaceholder(raw)) return false;
+
+  if (identity.uids.has(raw) || identity.staffIds.has(raw)) return true;
+
+  // Handle formatted "#ST0001 Name" strings
+  const codePrefixMatch = raw.match(/^#([A-Z]+\d+)\b\s*(.*)$/i);
+  if (codePrefixMatch) {
+    const prefixCode = normalizeStaffCodeToken(codePrefixMatch[1]);
+    if (prefixCode && identity.staffCodes.has(prefixCode)) return true;
+    const remainderName = normalizeText(codePrefixMatch[2]);
+    if (remainderName && identity.normalizedNames.has(remainderName)) return true;
+  }
+
+  const codeToken = normalizeStaffCodeToken(raw);
+  if (codeToken && identity.staffCodes.has(codeToken)) return true;
+
   const lower = normalizeText(raw);
-  return Boolean(
-    (identity.emailLower && lower === identity.emailLower) ||
-      identity.normalizedNames.has(lower)
-  );
+  if (identity.emailsLower.has(lower)) return true;
+  if (identity.normalizedNames.has(lower)) return true;
+
+  return false;
 }
 
 export function isLeadAssignedToAgent(
   lead: Record<string, any>,
   identity: AgentIdentity
 ): boolean {
+  const cf = (lead.criteriiFormular || {}) as Record<string, any>;
+  const extCrm = (lead.extractedData?.crmData || lead.crmData || {}) as Record<string, any>;
+  const extCf = (extCrm.criteriiFormular || {}) as Record<string, any>;
+  const crmAgent = extCrm.agent;
+
   const explicitCandidates: unknown[] = [
     lead.agentUid,
     lead.assignedUserId,
     lead.assignedAgentUid,
     lead.agentId,
     lead.assignedAgentId,
+    lead.agentCode,
     lead.staffId,
     lead.personalId,
     lead.agentEmail,
     lead.agentName,
     lead.agent,
-    lead.crmData?.agent?.uid,
-    lead.crmData?.agent?.userId,
-    lead.crmData?.agent?.id,
-    lead.crmData?.agent?.staffId,
-    lead.crmData?.agent?.email,
-    lead.crmData?.agent?.name,
-    lead.crmData?.agent,
-  ].filter((c) => {
-    if (c === null || c === undefined) return false;
-    if (typeof c === "string") {
-      const n = normalizeText(c);
-      return Boolean(n && n !== "nealocat" && n !== "neatribuit" && n !== "-");
-    }
-    if (typeof c === "object") {
-      return Object.values(c as Record<string, any>).some(
-        (v) => typeof v === "string" && normalizeText(v).length > 0
-      );
-    }
-    return false;
-  });
+    lead.assignedTo,
+    cf.agentUid,
+    cf.agentId,
+    cf.agentCode,
+    cf.agentEmail,
+    cf.agentName,
+    extCf.agentUid,
+    extCf.agentId,
+    extCf.agentCode,
+    extCf.agentEmail,
+    extCf.agentName,
+    crmAgent?.uid,
+    crmAgent?.userId,
+    crmAgent?.id,
+    crmAgent?.staffId,
+    crmAgent?.code,
+    crmAgent?.email,
+    crmAgent?.name,
+    crmAgent,
+  ].filter(isMeaningfulAgentCandidate);
 
   if (explicitCandidates.length > 0) {
     return explicitCandidates.some((val) => matchesIdentityValue(val, identity));
   }
 
-  return [
+  const creatorCandidates: unknown[] = [
     lead.createdByUid,
     lead.ownerUid,
     lead.userId,
     lead.createdByEmail,
+    lead.createdByName,
     lead.createdBy,
     lead.authorEmail,
     lead.author,
-  ].some((val) => matchesIdentityValue(val, identity));
+  ].filter(isMeaningfulAgentCandidate);
+
+  if (creatorCandidates.length > 0) {
+    return creatorCandidates.some((val) => matchesIdentityValue(val, identity));
+  }
+
+  // Record has no assigned agent and no attributed creator (e.g. unassigned or legacy imported tenant record)
+  return true;
 }
 
 export function isActivityAssignedToAgent(
@@ -185,20 +289,31 @@ export function isActivityAssignedToAgent(
     activity.staffId,
     activity.agentUid,
     activity.agentId,
+    activity.agentCode,
     activity.staffEmail,
+    activity.agentEmail,
     activity.staffName,
-  ].filter((c) => c !== null && c !== undefined && String(c).trim() !== "");
+    activity.agentName,
+    activity.assignedTo,
+  ].filter(isMeaningfulAgentCandidate);
 
   if (explicitCandidates.length > 0) {
     return explicitCandidates.some((val) => matchesIdentityValue(val, identity));
   }
 
-  return [
+  const creatorCandidates = [
     activity.createdByUid,
     activity.userId,
     activity.createdByEmail,
+    activity.createdByName,
     activity.createdBy,
-  ].some((val) => matchesIdentityValue(val, identity));
+  ].filter(isMeaningfulAgentCandidate);
+
+  if (creatorCandidates.length > 0) {
+    return creatorCandidates.some((val) => matchesIdentityValue(val, identity));
+  }
+
+  return true;
 }
 
 export function normalizeLeadPipelineStatus(rawStatus: unknown): string {
@@ -304,11 +419,16 @@ export function resolveDisplayTransaction(lead: Lead): "Închiriere" | "Vânzare
 }
 
 export function resolveLeadDisplayName(lead: Record<string, any>): string {
+  const extCrm = (lead.extractedData?.crmData || lead.crmData || {}) as Record<string, any>;
+  const selectedContactName = Array.isArray(lead.criteriiFormular?.selectedContacts)
+    ? lead.criteriiFormular.selectedContacts[0]?.name
+    : "";
   return String(
     lead.ownerName ||
       lead.clientName ||
-      lead.crmData?.proprietar?.nume ||
-      lead.crmData?.contact?.nume ||
+      selectedContactName ||
+      extCrm?.proprietar?.nume ||
+      extCrm?.contact?.nume ||
       lead.title ||
       lead.propertyId ||
       "Lead fără nume"
@@ -316,28 +436,42 @@ export function resolveLeadDisplayName(lead: Record<string, any>): string {
 }
 
 export function resolvePropertyTitle(lead: Record<string, any>): string {
+  const extCrm = (lead.extractedData?.crmData || lead.crmData || {}) as Record<string, any>;
   return String(
     lead.title ||
-      lead.crmData?.descriere?.titlu ||
-      [lead.categoria, lead.zone].filter(Boolean).join(" • ") ||
+      lead.criteriiFormular?.propertyTitle ||
+      extCrm?.descriere?.titlu ||
+      [lead.categoria, lead.zone || lead.zona].filter(Boolean).join(" • ") ||
       lead.propertyId ||
       "Proprietate"
   ).trim();
 }
 
 export function resolvePropertyAddress(lead: Record<string, any>): string {
+  const extCrm = (lead.extractedData?.crmData || lead.crmData || {}) as Record<string, any>;
+  const cfZone =
+    lead.criteriiFormular?.zona ||
+    (Array.isArray(lead.criteriiFormular?.zoneList) ? lead.criteriiFormular.zoneList[0] : "");
   return String(
     lead.zone ||
-      lead.crmData?.localizare?.zona ||
-      lead.crmData?.localizare?.oras ||
+      lead.zona ||
+      cfZone ||
+      extCrm?.localizare?.zona ||
+      extCrm?.localizare?.oras ||
       lead.city ||
       ""
   ).trim();
 }
 
 export function resolvePropertyPrice(lead: Record<string, any>): string {
+  const extCrm = (lead.extractedData?.crmData || lead.crmData || {}) as Record<string, any>;
   const text = String(
-    lead.price || lead.crmData?.pret?.pret || lead.crmData?.pret?.valoare || ""
+    lead.price ||
+      lead.criteriiFormular?.pret ||
+      extCrm?.pret?.detalii?.pret ||
+      extCrm?.pret?.pret ||
+      extCrm?.pret?.valoare ||
+      ""
   ).trim();
   if (!text) return "—";
   return /[€$]|eur|ron|lei/i.test(text) ? text : `${text} €`;

@@ -63,6 +63,24 @@ export const OrgWorkspaceDashboardSection: React.FC<OrgWorkspaceDashboardSection
         return () => controller.abort();
       }, [loadDashboard]);
 
+      useEffect(() => {
+        let timer: ReturnType<typeof setTimeout> | null = null;
+        const handleCollectionUpdated = (event: Event) => {
+          const col = (event as CustomEvent<{ collectionName?: string }>).detail?.collectionName;
+          if (!col || ["leads", "activities", "viewings", "staff", "personal"].includes(col)) {
+            if (timer) clearTimeout(timer);
+            timer = setTimeout(() => {
+              void loadDashboard(true);
+            }, 400);
+          }
+        };
+        window.addEventListener("brokr:crm-collection-updated", handleCollectionUpdated);
+        return () => {
+          if (timer) clearTimeout(timer);
+          window.removeEventListener("brokr:crm-collection-updated", handleCollectionUpdated);
+        };
+      }, [loadDashboard]);
+
       const handleAgencyNewsChange = useCallback(
         (updater: (prev: AgencyNewsItem[]) => AgencyNewsItem[]) => {
           setPayload((prev) =>

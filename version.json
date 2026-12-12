@@ -2,10 +2,23 @@
   "scheme": "option-b-weighted-semantic-3level",
   "major": 0,
   "minor": 42,
-  "patch": 431,
-  "aiInputsCount": 360,
-  "builtAt": "2026-12-12T18:31:27.136Z",
+  "patch": 481,
+  "aiInputsCount": 361,
+  "builtAt": "2026-12-12T18:48:48.493Z",
   "history": [
+    {
+      "version": "0.42.481",
+      "aiInputsCount": 361,
+      "builtAt": "2026-12-12T18:48:48.493Z",
+      "bumpType": "patch",
+      "updateType": "bug",
+      "pointsAdded": 50,
+      "filesAdded": 0,
+      "filesModified": 4,
+      "filesDeleted": 0,
+      "linesChanged": 1072,
+      "summary": "Corectare rezolvare identitate agent și filtrare lead-uri/cereri/proprietăți/activități în Dashboard"
+    },
     {
       "version": "0.42.431",
       "aiInputsCount": 360,
@@ -382,19 +395,6 @@
       "filesDeleted": 0,
       "linesChanged": 1544,
       "summary": "Agency Admin Sabloane salvate: buton Cloneaza cu denumire automata clona1/clona2"
-    },
-    {
-      "version": "0.35.465",
-      "aiInputsCount": 332,
-      "builtAt": "2026-12-10T12:07:18.690Z",
-      "bumpType": "patch",
-      "updateType": "addition",
-      "pointsAdded": 250,
-      "filesAdded": 1,
-      "filesModified": 18,
-      "filesDeleted": 0,
-      "linesChanged": 7155,
-      "summary": "Faza 4: Pachete START/BASIC/PRO/EXPERT in EUR per agent + TVA, scalare locuri si ciclu de viata trial/gratie"
     }
   ]
 }

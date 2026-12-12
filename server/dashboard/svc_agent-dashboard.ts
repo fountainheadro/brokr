@@ -8,6 +8,7 @@ import {
 import { CrmTenantStoreService } from "../../src/core/crm/svc_crm-tenant-store";
 import { MatchingWorkspaceService } from "../../src/core/matching/svc_matching-workspace";
 import { hasModuleAccess } from "../../src/core/subscription/cfg_modules";
+import { TenantMembershipService } from "../../src/core/tenancy/svc_tenant-membership";
 import { NewsStoreService } from "../news/svc_news-store";
 import type {
   AgentDashboardPayload,
@@ -26,8 +27,10 @@ import {
   PROPERTY_STATUS_IDS,
   PROPERTY_STATUS_META,
   addNameVariants,
+  addStaffCodeVariants,
   buildEntityChartData,
   formatAgeLabel,
+  formatEmailDisplayName,
   isActivityAssignedToAgent,
   isLeadAssignedToAgent,
   normalizeCererePipelineStatus,
@@ -53,21 +56,36 @@ export class AgentDashboardService {
   public static async buildDashboardPayload(params: {
     tenantId: string;
     userId: string;
+    authUid?: string;
+    membershipId?: string;
     userEmail: string;
+    authEmail?: string;
     userName?: string;
+    authName?: string;
     effectiveModules: readonly string[];
   }): Promise<AgentDashboardPayload> {
-    const { tenantId, userId, userEmail, userName, effectiveModules } = params;
+    const {
+      tenantId,
+      userId,
+      authUid,
+      membershipId,
+      userEmail,
+      authEmail,
+      userName,
+      authName,
+      effectiveModules,
+    } = params;
 
     const canRent = hasModuleAccess(effectiveModules, "mod_rentals");
     const canSale = hasModuleAccess(effectiveModules, "mod_sales");
     const canMatching = hasModuleAccess(effectiveModules, "mod_matching") && (canRent || canSale);
     const canCalendar = hasModuleAccess(effectiveModules, "mod_calendar");
 
-    // 1. Fetch bounded tenant CRM data + news in parallel
+    // 1. Fetch bounded tenant CRM data + memberships + news in parallel
     const [
       rawLeads,
       rawStaff,
+      rawMembers,
       rawActivities,
       rawViewings,
       platformNews,
@@ -77,9 +95,16 @@ export class AgentDashboardService {
     ] = await Promise.all([
       CrmTenantStoreService.list(tenantId, "leads", {
         excludeDeleted: true,
-        limit: 600,
-      }).catch(() => []),
-      CrmTenantStoreService.list(tenantId, "staff", { limit: 200 }).catch(() => []),
+        limit: 1000,
+      }).catch((err) => {
+        console.warn("[AgentDashboardService] Failed to list leads:", err?.message || err);
+        return [];
+      }),
+      CrmTenantStoreService.list(tenantId, "staff", { limit: 200 }).catch((err) => {
+        console.warn("[AgentDashboardService] Failed to list staff:", err?.message || err);
+        return [];
+      }),
+      TenantMembershipService.listTenantMembersAsync(tenantId).catch(() => []),
       canCalendar
         ? CrmTenantStoreService.list(tenantId, "activities", { limit: 300 }).catch(() => [])
         : Promise.resolve([]),
@@ -96,39 +121,119 @@ export class AgentDashboardService {
         : Promise.resolve(null),
     ]);
 
-    // 2. Build authenticated agent identity set (UID + email + linked staff record IDs/names)
+    // 2. Build authenticated agent identity set (UIDs + emails + membership + linked staff IDs/codes/names)
+    const uids = new Set<string>();
+    const emailsLower = new Set<string>();
     const normalizedNames = new Set<string>();
     const staffIds = new Set<string>();
-    const emailLower = normalizeText(userEmail);
-    addNameVariants(normalizedNames, userName);
+    const staffCodes = new Set<string>();
 
-    let resolvedDisplayName = (userName || userEmail || "Agent").trim();
+    if (userId) uids.add(userId.trim());
+    if (authUid) uids.add(authUid.trim());
+    if (membershipId) staffIds.add(membershipId.trim());
+
+    for (const rawEmail of [userEmail, authEmail]) {
+      const e = normalizeText(rawEmail);
+      if (e) {
+        emailsLower.add(e);
+        addNameVariants(normalizedNames, formatEmailDisplayName(e));
+      }
+    }
+
+    addNameVariants(normalizedNames, userName);
+    addNameVariants(normalizedNames, authName);
+
+    let resolvedDisplayName = (userName || authName || userEmail || authEmail || "Agent").trim();
+
+    // Link authenticated user's tenant membership record
+    for (const m of rawMembers) {
+      const mUid = String(m.userId || "").trim();
+      const mId = String(m.id || "").trim();
+      const mEmail = normalizeText(m.email);
+      if (
+        (mUid && uids.has(mUid)) ||
+        (mId && staffIds.has(mId)) ||
+        (mEmail && emailsLower.has(mEmail))
+      ) {
+        if (mUid) uids.add(mUid);
+        if (mId) staffIds.add(mId);
+        if (mEmail) {
+          emailsLower.add(mEmail);
+          addNameVariants(normalizedNames, formatEmailDisplayName(mEmail));
+        }
+        const fullMemberName =
+          [m.firstName, m.lastName].filter(Boolean).join(" ").trim() || String(m.name || "").trim();
+        if (fullMemberName) {
+          addNameVariants(normalizedNames, fullMemberName);
+          resolvedDisplayName = fullMemberName;
+        }
+        if (m.name) addNameVariants(normalizedNames, m.name);
+      }
+    }
+
+    // Link agency staff records (pass 1: UID/email/ID, pass 2: normalized name match)
+    const absorbStaffRecord = (s: Record<string, any>) => {
+      if (s.id) staffIds.add(String(s.id).trim());
+      if (s.staffId) {
+        staffIds.add(String(s.staffId).trim());
+        addStaffCodeVariants(staffCodes, s.staffId);
+      }
+      if (s.personalId) {
+        staffIds.add(String(s.personalId).trim());
+        addStaffCodeVariants(staffCodes, s.personalId);
+      }
+      if (s.code) addStaffCodeVariants(staffCodes, s.code);
+      const sUid = String(s.uid || s.userId || "").trim();
+      if (sUid) uids.add(sUid);
+      const sEmail = normalizeText(s.email);
+      if (sEmail) {
+        emailsLower.add(sEmail);
+        addNameVariants(normalizedNames, formatEmailDisplayName(sEmail));
+      }
+      const fullName = [s.firstName, s.lastName].filter(Boolean).join(" ").trim() || s.name;
+      if (fullName) {
+        addNameVariants(normalizedNames, fullName);
+        if (!userName || resolvedDisplayName === userEmail) {
+          resolvedDisplayName = String(fullName).trim();
+        }
+      }
+      if (s.name) addNameVariants(normalizedNames, s.name);
+    };
+
     for (const s of rawStaff as Array<Record<string, any>>) {
       const sUid = String(s.uid || s.userId || "").trim();
       const sEmail = normalizeText(s.email);
-      if ((sUid && sUid === userId) || (emailLower && sEmail === emailLower)) {
-        if (s.id) staffIds.add(String(s.id));
-        if (s.staffId) staffIds.add(String(s.staffId));
-        const fullName = [s.firstName, s.lastName].filter(Boolean).join(" ").trim() || s.name;
-        if (fullName) {
-          addNameVariants(normalizedNames, fullName);
-          resolvedDisplayName = String(fullName).trim();
-        }
-        if (s.name) addNameVariants(normalizedNames, s.name);
+      const sId = String(s.id || "").trim();
+      if (
+        (sUid && uids.has(sUid)) ||
+        (sEmail && emailsLower.has(sEmail)) ||
+        (sId && staffIds.has(sId))
+      ) {
+        absorbStaffRecord(s);
+      }
+    }
+    for (const s of rawStaff as Array<Record<string, any>>) {
+      const sFullName = normalizeText(
+        [s.firstName, s.lastName].filter(Boolean).join(" ").trim() || s.name
+      );
+      const sName = normalizeText(s.name);
+      if ((sFullName && normalizedNames.has(sFullName)) || (sName && normalizedNames.has(sName))) {
+        absorbStaffRecord(s);
       }
     }
 
     const identity: AgentIdentity = {
-      uid: userId,
-      emailLower,
+      uids,
+      emailsLower,
       displayName: resolvedDisplayName,
       normalizedNames,
       staffIds,
+      staffCodes,
     };
 
     // 3. Filter CRM records strictly to authenticated agent + enabled verticals
     const allTenantLeads = (rawLeads as unknown as Lead[]).filter((rec) => {
-      if (!rec || String(rec.status || "") === "Sterse") return false;
+      if (!rec || String(rec.status || "") === "Sterse" || rec.deletedAt) return false;
       const tx = getRecordTransactionSection(rec);
       if (tx === "Inchiriere" && !canRent) return false;
       if (tx === "Vanzare" && !canSale) return false;
