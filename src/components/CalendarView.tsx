@@ -10,8 +10,6 @@ import {
   MapPin,
   MessageSquare,
   Compass,
-  CalendarDays,
-  CalendarRange,
 } from "lucide-react";
 import {
   format,
@@ -36,8 +34,8 @@ import { activityService, Activity, ActivityType, ActivityStatus } from "../serv
 import { Lead } from "../services/leadsService";
 import { Contact } from "../services/contactsService";
 import type { StaffMember } from "../services/staffService";
-import { AtmInlineSearchInput } from "../ui/atoms/common/atm_inline-search-input";
 import { AtmPrimaryActionButton } from "../ui/atoms/common/atm_primary-action-button";
+import { AtmCalendarViewModeSelect } from "../ui/atoms/common/atm_calendar-view-mode-select";
 import { MolPageHeaderBar } from "../ui/molecules/common/mol_page-header-bar";
 import { MolPageSubmenuBar } from "../ui/molecules/common/mol_page-submenu-bar";
 import { MolSubmenuTabs } from "../ui/molecules/common/mol_submenu-tabs";
@@ -54,7 +52,6 @@ import { normalizeRoText } from "../utils/olxFilterUtils";
 import { auth } from "../lib/firebase";
 import { useTenantContext } from "../core/tenancy/ctx_tenant";
 import { resolveSyncedCurrentUserProfile } from "../utils/userProfileSync";
-import { CalendarAgentDropdown } from "./CalendarAgentDropdown";
 
 function getCurrentHalfHourSlot(): string {
   const now = new Date();
@@ -73,6 +70,9 @@ interface CalendarViewProps {
   leads?: Lead[];
   contacts?: Contact[];
   staffMembers?: StaffMember[];
+  activeViewMode?: CalendarViewMode;
+  onViewModeChange?: (mode: CalendarViewMode) => void;
+  calendarResetSignal?: number;
   onAddActivityClick?: (defaultDate?: string, defaultHour?: string) => void;
 }
 
@@ -80,17 +80,39 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   leads = [],
   contacts = [],
   staffMembers = [],
+  activeViewMode,
+  onViewModeChange,
+  calendarResetSignal,
   onAddActivityClick,
 }) => {
   const { tenant, membership, tenantContext } = useTenantContext();
-  const [viewMode, setViewMode] = useState<CalendarViewMode>("month");
+  const [internalViewMode, setInternalViewMode] = useState<CalendarViewMode>(
+    activeViewMode || "month"
+  );
+  const viewMode = activeViewMode ?? internalViewMode;
+  const setViewMode = (nextMode: CalendarViewMode) => {
+    setInternalViewMode(nextMode);
+    onViewModeChange?.(nextMode);
+  };
   const [currentDate, setCurrentDate] = useState<Date>(new Date());
+  const prevResetSignalRef = useRef<number | undefined>(calendarResetSignal);
+
+  useEffect(() => {
+    if (
+      calendarResetSignal !== undefined &&
+      calendarResetSignal !== prevResetSignalRef.current
+    ) {
+      prevResetSignalRef.current = calendarResetSignal;
+      setCurrentDate(new Date());
+    }
+  }, [calendarResetSignal]);
+
   const [viewings, setViewings] = useState<Viewing[]>([]);
   const [activities, setActivities] = useState<Activity[]>([]);
   const [isLoadingEvents, setIsLoadingEvents] = useState<boolean>(false);
   const [refreshTick, setRefreshTick] = useState<number>(0);
-  const [search, setSearch] = useState("");
   const [filters, setFilters] = useState<CalendarFilters>({ ...DEFAULT_CALENDAR_FILTERS });
+  const [activeStatusTab, setActiveStatusTab] = useState<ActivityStatus>("Programată");
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [selectedViewing, setSelectedViewing] = useState<Viewing | null>(null);
   const [isViewingDetailsOpen, setIsViewingDetailsOpen] = useState(false);
@@ -320,27 +342,44 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
 
   // Unified calendar entries: all viewings + any standalone activities not mirrored as viewings
   const allCalendarItems = useMemo<Viewing[]>(() => {
-    const merged: Viewing[] = [...viewings];
+    const merged: Viewing[] = [];
     const seenIds = new Set<string>();
     const seenActivityIds = new Set<string>();
 
     for (const v of viewings) {
-      if (v.id) {
-        seenIds.add(v.id);
-        if (v.id.startsWith("view_")) {
-          seenIds.add(v.id.slice(5));
-        }
+      const rawId = v.id ? String(v.id).trim() : "";
+      const canonicalId = rawId.startsWith("view_") ? rawId.slice(5) : rawId;
+      const actCode = v.activityId ? String(v.activityId).trim() : "";
+      if (
+        (rawId && seenIds.has(rawId)) ||
+        (canonicalId && seenIds.has(canonicalId)) ||
+        (actCode && seenActivityIds.has(actCode))
+      ) {
+        continue;
       }
-      if (v.activityId) seenActivityIds.add(v.activityId);
+      if (rawId) seenIds.add(rawId);
+      if (canonicalId) {
+        seenIds.add(canonicalId);
+        seenIds.add(`view_${canonicalId}`);
+      }
+      if (actCode) seenActivityIds.add(actCode);
+      merged.push(v);
     }
 
     for (const act of activities) {
+      const rawId = act.id ? String(act.id).trim() : "";
+      const actCode = act.activityId ? String(act.activityId).trim() : "";
       const alreadyPresent =
-        (act.id && (seenIds.has(act.id) || seenIds.has(`view_${act.id}`))) ||
-        (act.activityId && seenActivityIds.has(act.activityId));
+        (rawId && (seenIds.has(rawId) || seenIds.has(`view_${rawId}`))) ||
+        (actCode && seenActivityIds.has(actCode));
       if (!alreadyPresent) {
+        if (rawId) {
+          seenIds.add(rawId);
+          seenIds.add(`view_${rawId}`);
+        }
+        if (actCode) seenActivityIds.add(actCode);
         merged.push({
-          id: act.id ? `view_${act.id}` : undefined,
+          id: rawId ? `view_${rawId}` : undefined,
           activityId: act.activityId,
           propertyId: act.propertyId || "",
           contactId: act.clientId || act.activityId || "",
@@ -357,18 +396,6 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
 
     return merged;
   }, [viewings, activities]);
-
-  // Extra agent/staff names present on activities & viewings for StaffTagsPicker
-  const extraStaffNames = useMemo(() => {
-    const names = new Set<string>();
-    for (const v of allCalendarItems) {
-      if (v.agentName?.trim()) names.add(v.agentName.trim());
-    }
-    for (const a of activities) {
-      if (a.staffName?.trim()) names.add(a.staffName.trim());
-    }
-    return Array.from(names).sort((a, b) => a.localeCompare(b, "ro"));
-  }, [allCalendarItems, activities]);
 
   // Helper to resolve lead / property / contact / activity metadata in O(1)
   const getViewingMeta = (viewing: Viewing) => {
@@ -403,17 +430,37 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
     };
   };
 
-  const activeFilterCount = useMemo(() => countActiveCalendarFilters(filters), [filters]);
-  const activeFilterTags = useMemo(() => buildCalendarActiveFilterTags(filters), [filters]);
+  const hasCustomAgentSelection = Boolean(
+    activeAgentKey && defaultAgentKey && activeAgentKey !== defaultAgentKey
+  );
+  const activeFilterCount = useMemo(
+    () => countActiveCalendarFilters(filters) + (hasCustomAgentSelection ? 1 : 0),
+    [filters, hasCustomAgentSelection]
+  );
+  const activeFilterTags = useMemo(() => {
+    const baseTags = buildCalendarActiveFilterTags(filters);
+    if (!hasCustomAgentSelection) return baseTags;
+    const agentLabel =
+      activeAgentKey === "all"
+        ? "Toți agenții"
+        : selectableAgents.find((a) => a.key === activeAgentKey)?.name || activeAgentKey;
+    return [
+      {
+        id: "calendarAgent",
+        label: `Agent: ${agentLabel}`,
+        remove: (prev: CalendarFilters) => prev,
+      },
+      ...baseTags,
+    ];
+  }, [filters, hasCustomAgentSelection, activeAgentKey, selectableAgents]);
 
-  const filteredViewings = useMemo(() => {
-    const q = normalizeRoText(search);
+  const baseFilteredViewings = useMemo(() => {
+    const q = normalizeRoText(filters.searchText);
     const clientNameQuery = normalizeRoText(filters.clientName);
     const clientPhoneDigits = filters.clientPhone.replace(/\D/g, "");
     const clientPhoneRaw = filters.clientPhone.trim().toLowerCase();
     const propertyQuery = normalizeRoText(filters.propertyId).replace(/^#/, "");
     const notesQuery = normalizeRoText(filters.notes);
-    const normalizedStaffFilter = filters.staffNames.map((n) => normalizeRoText(n));
 
     const selectedAgentRecord = selectableAgents.find((a) => a.key === activeAgentKey);
     const activeAgentNorm =
@@ -493,15 +540,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
         if (!propHay.includes(propertyQuery)) return false;
       }
 
-      // 5. Agent / Responsabil
-      if (normalizedStaffFilter.length > 0) {
-        const agentNorm = normalizeRoText(meta.staffName);
-        if (!agentNorm || !normalizedStaffFilter.some((f) => agentNorm.includes(f) || f.includes(agentNorm))) {
-          return false;
-        }
-      }
-
-      // 6. Data (interval)
+      // Data (interval)
       if (filters.dateFrom && (v.date || "") < filters.dateFrom) return false;
       if (filters.dateTo && (v.date || "") > filters.dateTo) return false;
 
@@ -514,23 +553,38 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
         if (!normalizeRoText(meta.notes).includes(notesQuery)) return false;
       }
 
-      // 9. Status
-      if (filters.statuses.length > 0) {
-        if (!filters.statuses.includes(meta.activityStatus)) return false;
-      }
-
       return true;
     });
-  }, [allCalendarItems, search, filters, leadsByKey, contactsByFullName, activitiesByKey, activeAgentKey, selectableAgents]);
+  }, [allCalendarItems, filters, leadsByKey, contactsByFullName, activitiesByKey, activeAgentKey, selectableAgents]);
 
-  const viewModeTabs = useMemo(
-    () => [
-      { id: "month" as CalendarViewMode, label: "Lună", icon: <CalendarDays size={13} /> },
-      { id: "week" as CalendarViewMode, label: "Săptămână", icon: <CalendarRange size={13} /> },
-      { id: "day" as CalendarViewMode, label: "Zi", icon: <Clock size={13} /> },
-    ],
-    []
-  );
+  const filteredViewings = useMemo(() => {
+    return baseFilteredViewings.filter((v) => {
+      const meta = getViewingMeta(v);
+      if (filters.statuses.length > 0) {
+        return filters.statuses.includes(meta.activityStatus);
+      }
+      return meta.activityStatus === activeStatusTab;
+    });
+  }, [baseFilteredViewings, filters.statuses, activeStatusTab, leadsByKey, contactsByFullName, activitiesByKey]);
+
+  const statusTabs = useMemo(() => {
+    const counts: Record<ActivityStatus, number> = {
+      Programată: 0,
+      Realizată: 0,
+      Anulată: 0,
+    };
+    for (const v of baseFilteredViewings) {
+      const status = getViewingMeta(v).activityStatus;
+      if (status in counts) {
+        counts[status] += 1;
+      }
+    }
+    return [
+      { id: "Programată" as ActivityStatus, label: "Programată", count: counts["Programată"] },
+      { id: "Realizată" as ActivityStatus, label: "Realizată", count: counts["Realizată"] },
+      { id: "Anulată" as ActivityStatus, label: "Anulată", count: counts["Anulată"] },
+    ];
+  }, [baseFilteredViewings, leadsByKey, contactsByFullName, activitiesByKey]);
 
   // Render Month View
   const renderMonthView = () => {
@@ -830,15 +884,6 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   }`}
             </p>
           </div>
-
-          <button
-            type="button"
-            onClick={() => onAddActivityClick?.(format(currentDate, "yyyy-MM-dd"), currentIntervalSlot)}
-            className="h-8 px-3 rounded-md bg-[#051D35] hover:bg-[#0a2b4a] text-white text-xs font-semibold flex items-center gap-2 shadow-xs transition-colors cursor-pointer"
-          >
-            <Plus size={14} className="text-[#BE9662]" />
-            <span>Adaugă la această dată</span>
-          </button>
         </div>
 
         {/* Half-hourly Timeline (Full 24h) */}
@@ -994,20 +1039,6 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
         totalCount={filteredViewings.length}
         rightSlot={
           <div className="flex items-center gap-2.5">
-            <AtmInlineSearchInput
-              value={search}
-              onChange={setSearch}
-              placeholder="Caută după client, ID (#P...), zonă, agent..."
-              clearable
-              clearTitle="Șterge căutarea"
-            />
-            <MolFilterTriggerButton
-              size="md"
-              isOpen={isFilterOpen}
-              activeCount={activeFilterCount}
-              title="Filtrare activități"
-              onClick={() => setIsFilterOpen((prev) => !prev)}
-            />
             <AtmPrimaryActionButton
               label="Adaugă Activitate"
               onClick={() => onAddActivityClick?.(format(currentDate, "yyyy-MM-dd"))}
@@ -1018,26 +1049,30 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
 
       {/* Sub-header Filter Tabs & Date Navigation */}
       <MolPageSubmenuBar surface="transparent">
-        {/* Left: View mode tabs */}
-        <MolSubmenuTabs<CalendarViewMode>
-          tabs={viewModeTabs}
-          activeId={viewMode}
-          onSelect={setViewMode}
+        {/* Left: Activity status tabs */}
+        <MolSubmenuTabs<ActivityStatus>
+          tabs={statusTabs}
+          activeId={activeStatusTab}
+          onSelect={(nextStatus) => {
+            setActiveStatusTab(nextStatus);
+            if (filters.statuses.length > 0) {
+              setFilters((prev) => ({ ...prev, statuses: [] }));
+            }
+          }}
           className="flex items-center gap-2 shrink-0"
         />
 
-        {/* Center/Right: Agent Selector + Active Filter Tags + Period Navigation */}
+        {/* Center/Right: Active Filter Tags + Period Navigation + Main Filter Button (rightmost) */}
         <div className="flex items-center justify-end gap-2 flex-1 min-w-0">
-          <CalendarAgentDropdown
-            agents={selectableAgents}
-            value={activeAgentKey}
-            onChange={setSelectedAgentKey}
-            isLoading={isLoadingEvents}
-          />
-
           <ActiveFilterTagsBar
             tags={activeFilterTags}
-            onRemoveTag={(tag) => setFilters((prev) => tag.remove(prev))}
+            onRemoveTag={(tag) => {
+              if (tag.id === "calendarAgent") {
+                setSelectedAgentKey("");
+                return;
+              }
+              setFilters((prev) => tag.remove(prev));
+            }}
             onOpenDrawer={() => setIsFilterOpen(true)}
           />
 
@@ -1073,6 +1108,16 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                 <ChevronRight size={14} />
               </button>
             </div>
+
+            <MolFilterTriggerButton
+              size="sm"
+              isOpen={isFilterOpen}
+              activeCount={activeFilterCount}
+              title="Filtrare activități"
+              onClick={() => setIsFilterOpen((prev) => !prev)}
+            />
+
+            <AtmCalendarViewModeSelect value={viewMode} onChange={setViewMode} size="sm" />
           </div>
         </div>
       </MolPageSubmenuBar>
@@ -1083,9 +1128,15 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
         onClose={() => setIsFilterOpen(false)}
         filters={filters}
         onChange={setFilters}
-        onReset={() => setFilters({ ...DEFAULT_CALENDAR_FILTERS })}
-        staffMembers={staffMembers}
-        extraStaffNames={extraStaffNames}
+        onReset={() => {
+          setFilters({ ...DEFAULT_CALENDAR_FILTERS });
+          setSelectedAgentKey("");
+        }}
+        agents={selectableAgents}
+        selectedAgentKey={activeAgentKey}
+        defaultAgentKey={defaultAgentKey}
+        onAgentChange={setSelectedAgentKey}
+        isLoadingAgents={isLoadingEvents}
       />
 
       {/* Main Calendar Canvas */}

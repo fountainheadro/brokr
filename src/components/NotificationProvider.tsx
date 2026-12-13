@@ -18,8 +18,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import toast from 'react-hot-toast';
-import { onMessage } from 'firebase/messaging';
-import { getFCM, auth } from '../lib/firebase';
+import { getFCM, auth, isCrossOriginIframeContext } from '../lib/firebase';
 import { nativeNotificationService, NotificationPreferences } from '../services/nativeNotificationService';
 import { notificationsService, Notification } from '../services/notificationsService';
 import { activityService, type Activity } from '../services/activityService';
@@ -449,8 +448,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
 
   // Safe service worker registration and FCM initialization
   useEffect(() => {
-    if (!('serviceWorker' in navigator)) {
-      console.warn('[PWA Notification] Service Workers are not supported by the client browser.');
+    if (!('serviceWorker' in navigator) || isCrossOriginIframeContext()) {
       return;
     }
 
@@ -498,6 +496,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
 
         const messaging = await getFCM();
         if (messaging) {
+          const { onMessage } = await import('firebase/messaging');
           if (unsubOnMessageRef.current) {
             unsubOnMessageRef.current();
             unsubOnMessageRef.current = null;

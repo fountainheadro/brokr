@@ -1014,6 +1014,24 @@
         "updatedAt": { "type": "string", "format": "date-time", "maxLength": 64 }
       },
       "required": ["userId", "tenantId", "readNewsIds", "updatedAt"]
+    },
+    "AcademyGuide": {
+      "title": "Agency Academy Guide",
+      "description": "Structured multi-chapter agency onboarding and operational guide authored by agency admins with hierarchical parent-child chapters and sanitized rich-text HTML",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "tenantId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 220 },
+        "summary": { "type": "string", "maxLength": 600 },
+        "status": { "type": "string", "enum": ["draft", "published"] },
+        "chapters": { "type": "array" },
+        "authorUid": { "type": "string", "maxLength": 128 },
+        "authorName": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": ["id", "tenantId", "title", "summary", "status", "chapters", "authorUid", "authorName", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -1136,6 +1154,10 @@
     "tenants/{tenantId}/agency_news_reads/{userId}": {
       "schema": { "$ref": "AgencyNewsReadReceipt" },
       "description": "Per-user read confirmation ledger for agency internal news inside a tenant"
+    },
+    "tenants/{tenantId}/academy_guides/{guideId}": {
+      "schema": { "$ref": "AcademyGuide" },
+      "description": "Agency-isolated Academy guides with hierarchical chapters readable by active members and managed by agency admins"
     },
     "tenants/{tenantId}/notifications/{notificationId}": {
       "schema": { "$ref": "Notification" },

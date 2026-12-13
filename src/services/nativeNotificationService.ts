@@ -1,5 +1,4 @@
-import { getToken } from 'firebase/messaging';
-import { auth, getFCM } from '../lib/firebase';
+import { auth, getFCM, isCrossOriginIframeContext } from '../lib/firebase';
 import { crmApiClient } from '../core/crm/svc_crm-client';
 
 // Notification Categories supported by the application
@@ -77,7 +76,7 @@ export const nativeNotificationService = {
   async ensureMessagingServiceWorker(
     existingRegistration?: ServiceWorkerRegistration | null
   ): Promise<ServiceWorkerRegistration | null> {
-    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) {
+    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator) || isCrossOriginIframeContext()) {
       return null;
     }
 
@@ -157,6 +156,7 @@ export const nativeNotificationService = {
       }
 
       const vapidKey = (import.meta as any).env?.VITE_FIREBASE_VAPID_KEY || undefined;
+      const { getToken } = await import('firebase/messaging');
 
       const token = await getToken(messaging, {
         vapidKey,

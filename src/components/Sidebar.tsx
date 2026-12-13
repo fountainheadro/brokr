@@ -3,14 +3,20 @@ import { useNavigate, useLocation } from "react-router-dom";
 import {
   Building2,
   Calendar,
+  CalendarDays,
   ChevronDown,
   ClipboardList,
+  Columns3,
   FileSignature,
   GitCompareArrows,
+  GraduationCap,
   Inbox,
   KeyRound,
   LayoutDashboard,
+  NotepadTextDashed,
   PanelLeftClose,
+  Rows4,
+  Signature,
   Tag,
   Users,
 } from "lucide-react";
@@ -29,6 +35,7 @@ import { VersionFooterBadge } from "./VersionFooterBadge";
 import { useTenantContext } from "../core/tenancy/ctx_tenant";
 import { canAccessCrmSection } from "../core/tenancy/svc_rbac";
 import type { WorkspaceCounts } from "../utils/homeWorkspaceUtils";
+import type { SidebarUnseenIndicators } from "../hooks/useSidebarUnseenIndicators";
 
 export type NavSubItem =
   | "Dashboard"
@@ -42,20 +49,24 @@ export type NavSubItem =
   | "Contacte"
   | "Clienți"
   | "Personal"
-  | "Contracte";
+  | "Contracte"
+  | "Academie";
 export type NavTransactionType = "Închiriere" | "Vânzare";
 export type CrmEntityNavItem = "Lead-uri" | "Cereri" | "Proprietati";
 export type ContractSubTab = "Toate" | "Modele" | "Documente generate";
 export type MatchingStatusTab = "Noi" | "Propuse" | "Vizionare" | "Respinse";
+export type CalendarNavViewMode = "day" | "week" | "month";
 
 interface SidebarProps {
   activeType?: NavTransactionType | "Toate";
   activeTransactionSection?: TransactionSection;
   activeMatchingSection?: TransactionSection;
+  activeCalendarViewMode?: CalendarNavViewMode;
   activeSubItem?: NavSubItem;
   activeContractSubTab?: ContractSubTab;
   onSelectSection?: (tx: TransactionSection, subItem: CrmEntityNavItem) => void;
   onSelectMatching?: (tx: TransactionSection) => void;
+  onSelectCalendarView?: (mode: CalendarNavViewMode) => void;
   onSelectItem?: (subItem: NavSubItem) => void;
   onSelectContractSubTab?: (subTab: ContractSubTab) => void;
   onSelectNav?: (type: any, subItem: NavSubItem) => void;
@@ -63,8 +74,13 @@ interface SidebarProps {
   contacts?: Contact[];
   personal?: StaffMember[];
   workspaceCounts?: WorkspaceCounts;
+  matchingRentCount?: number;
+  matchingSaleCount?: number;
+  calendarCounts?: { day: number; week: number; month: number };
   contractTemplatesCount?: number;
   generatedContractsCount?: number;
+  academyCount?: number;
+  unseenIndicators?: SidebarUnseenIndicators;
   isCollapsed?: boolean;
   onToggleCollapse?: () => void;
 }
@@ -72,18 +88,25 @@ interface SidebarProps {
 export const Sidebar: React.FC<SidebarProps> = ({
   activeTransactionSection = "Inchiriere",
   activeMatchingSection = "Inchiriere",
+  activeCalendarViewMode = "month",
   activeSubItem,
   activeContractSubTab = "Toate",
   onSelectSection,
   onSelectMatching,
+  onSelectCalendarView,
   onSelectItem,
   onSelectContractSubTab,
   onSelectNav,
   leads = [],
   contacts = [],
   workspaceCounts,
+  matchingRentCount = 0,
+  matchingSaleCount = 0,
+  calendarCounts = { day: 0, week: 0, month: 0 },
   contractTemplatesCount = 0,
   generatedContractsCount = 0,
+  academyCount = 0,
+  unseenIndicators,
   isCollapsed: controlledCollapsed,
   onToggleCollapse: controlledToggle,
 }) => {
@@ -106,6 +129,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const canSeeCalendar = canAccessCrmSection(currentRole, "Calendar") && hasModule("mod_calendar");
   const canSeeContracte = canAccessCrmSection(currentRole, "Contracte") && hasModule("mod_documents");
   const canSeeContacte = canAccessCrmSection(currentRole, "Contacte");
+  const canSeeAcademie = canAccessCrmSection(currentRole, "Academie");
 
   const defaultEntitySubItem: CrmEntityNavItem = canSeeLeads
     ? "Lead-uri"
@@ -122,11 +146,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
     inchirieri: boolean;
     vanzari: boolean;
     matching: boolean;
+    calendar: boolean;
     contracte: boolean;
   }>({
     inchirieri: false,
     vanzari: false,
     matching: false,
+    calendar: false,
     contracte: false,
   });
 
@@ -189,6 +215,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
       onSelectMatching(tx);
     } else {
       handleItemClick("Matching");
+    }
+  };
+
+  const handleCalendarViewClick = (mode: CalendarNavViewMode) => {
+    if (location.pathname !== "/") {
+      navigate("/");
+    }
+    if (onSelectCalendarView) {
+      onSelectCalendarView(mode);
+    } else {
+      handleItemClick("Calendar");
     }
   };
 
@@ -264,32 +301,71 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const isVanzariActive =
     normalizedActiveEntity !== null && activeTransactionSection === "Vanzare";
   const isMatchingActive = activeSubItem === "Matching" && location.pathname !== "/calendar";
+  const isCalendarActive = activeSubItem === "Calendar" || location.pathname === "/calendar";
   const isContacteActive =
     (activeSubItem === "Contacte" || activeSubItem === "Clienți") &&
     location.pathname !== "/calendar";
   const isContracteActive = activeSubItem === "Contracte" && location.pathname !== "/calendar";
   const isContracteParentSelected = isContracteActive && activeContractSubTab === "Toate";
+  const isAcademieActive = activeSubItem === "Academie" && location.pathname !== "/calendar";
+
+  const calendarSubItems: Array<{
+    mode: CalendarNavViewMode;
+    label: string;
+    count: number;
+    icon: React.ReactNode;
+  }> = [
+    {
+      mode: "day",
+      label: "Azi",
+      count: calendarCounts.day,
+      icon: <Rows4 size={14} />,
+    },
+    {
+      mode: "week",
+      label: "Săptămână",
+      count: calendarCounts.week,
+      icon: <Columns3 size={14} />,
+    },
+    {
+      mode: "month",
+      label: "Lună",
+      count: calendarCounts.month,
+      icon: <CalendarDays size={14} />,
+    },
+  ];
+  const calendarParentCount = Math.max(
+    calendarCounts.month,
+    calendarCounts.week,
+    calendarCounts.day
+  );
 
   const allMatchingSubItems: Array<{
     tx: TransactionSection;
     label: string;
+    count: number;
     icon: React.ReactNode;
     visible: boolean;
   }> = [
     {
       tx: "Inchiriere",
       label: "Închirieri",
+      count: matchingRentCount,
       icon: <KeyRound size={14} />,
       visible: canSeeMatchingRentals,
     },
     {
       tx: "Vanzare",
       label: "Vânzări",
+      count: matchingSaleCount,
       icon: <Tag size={14} />,
       visible: canSeeMatchingSales,
     },
   ];
   const matchingSubItems = allMatchingSubItems.filter((item) => item.visible);
+  const matchingTotal =
+    (canSeeMatchingRentals ? matchingRentCount : 0) +
+    (canSeeMatchingSales ? matchingSaleCount : 0);
 
   const buildEntitySubItems = (
     tx: TransactionSection
@@ -326,9 +402,24 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const inchirieriSubItems = buildEntitySubItems("Inchiriere").filter((s) => s.visible);
   const vanzariSubItems = buildEntitySubItems("Vanzare").filter((s) => s.visible);
 
-  const contractSubItems: Array<{ key: ContractSubTab; label: string; count: number }> = [
-    { key: "Modele", label: "Șabloane", count: contractTemplatesCount },
-    { key: "Documente generate", label: "Generate", count: generatedContractsCount },
+  const contractSubItems: Array<{
+    key: ContractSubTab;
+    label: string;
+    count: number;
+    icon: React.ReactNode;
+  }> = [
+    {
+      key: "Modele",
+      label: "Șabloane",
+      count: contractTemplatesCount,
+      icon: <NotepadTextDashed size={14} />,
+    },
+    {
+      key: "Documente generate",
+      label: "Generate",
+      count: generatedContractsCount,
+      icon: <Signature size={14} />,
+    },
   ];
 
   const renderTransactionGroup = (config: {
@@ -371,17 +462,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </span>
               <span className="text-[13px] font-sans font-medium truncate">{config.label}</span>
             </div>
-            {config.total > 0 && (
-              <span
-                className={`text-[11px] font-sans tabular-nums px-2 py-1 rounded font-normal shrink-0 ${
-                  config.isGroupActive
-                    ? "bg-white border border-gray-200 text-[#051D35]"
-                    : "bg-gray-100 text-gray-600"
-                }`}
-              >
-                {config.total}
-              </span>
-            )}
           </button>
           <button
             type="button"
@@ -565,6 +645,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       </span>
                       <span className="text-[13px] font-sans font-medium truncate">Matching</span>
                     </div>
+                    {unseenIndicators?.matchingAny && (
+                      <span
+                        className="inline-flex items-center justify-center px-2 py-1 shrink-0"
+                        title="Potriviri noi nevăzute"
+                      >
+                        <span className="w-2.5 h-2.5 rounded-full bg-[#BE9662] animate-pulse" />
+                      </span>
+                    )}
                   </button>
                   <button
                     type="button"
@@ -592,6 +680,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <div className="bg-gray-50/40 border-t border-gray-100/80">
                     {matchingSubItems.map((sub) => {
                       const isSubActive = isMatchingActive && activeMatchingSection === sub.tx;
+                      const hasSubUnseen =
+                        sub.tx === "Vanzare"
+                          ? Boolean(unseenIndicators?.matchingSale)
+                          : Boolean(unseenIndicators?.matchingRent);
                       return (
                         <button
                           key={`matching-${sub.tx}`}
@@ -609,6 +701,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
                             </span>
                             <span className="text-[12px] truncate">{sub.label}</span>
                           </span>
+                          <span className="inline-flex items-center gap-1.5 shrink-0">
+                            {hasSubUnseen && (
+                              <span
+                                className="w-2 h-2 rounded-full bg-[#BE9662] animate-pulse shrink-0"
+                                title="Potriviri noi nevăzute"
+                              />
+                            )}
+                            <span
+                              className={`text-[11px] tabular-nums px-1.5 py-0.5 rounded shrink-0 ${
+                                isSubActive
+                                  ? "bg-[#051D35]/10 text-[#051D35] font-semibold"
+                                  : "text-gray-400"
+                              }`}
+                            >
+                              {sub.count}
+                            </span>
+                          </span>
                         </button>
                       );
                     })}
@@ -617,29 +726,91 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </div>
             )}
 
-            {/* Calendar */}
+            {/* Calendar (Azi, Săptămână, Lună) */}
             {canSeeCalendar && (
-              <button
-                type="button"
-                onClick={() => handleItemClick("Calendar")}
-                className={`w-full h-12 pl-5 pr-[40px] rounded-none flex items-center justify-between transition-colors cursor-pointer select-none text-left font-sans focus:outline-none ${
-                  activeSubItem === "Calendar" || location.pathname === "/calendar"
-                    ? "bg-gray-100 text-gray-900 font-semibold border-l-4 border-l-[#BE9662]"
-                    : "text-gray-700 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent"
-                }`}
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <Calendar
-                    size={18}
-                    className={
-                      activeSubItem === "Calendar" || location.pathname === "/calendar"
-                        ? "text-[#BE9662]"
-                        : "text-gray-500"
+              <div>
+                <div
+                  className={`w-full h-12 rounded-none flex items-center transition-colors select-none font-sans ${
+                    isCalendarActive
+                      ? "bg-gray-100/70 text-[#051D35] font-semibold border-l-4 border-l-transparent"
+                      : "text-gray-700 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent"
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (collapsedGroups.calendar) {
+                        setCollapsedGroups((prev) => ({ ...prev, calendar: false }));
+                      }
+                      handleCalendarViewClick(activeCalendarViewMode);
+                    }}
+                    className="flex-1 h-full pl-5 pr-1 flex items-center justify-between gap-2 min-w-0 cursor-pointer text-left focus:outline-none"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className={isCalendarActive ? "text-[#BE9662]" : "text-gray-500"}>
+                        <Calendar size={18} />
+                      </span>
+                      <span className="text-[13px] font-sans font-medium truncate">Calendar</span>
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setCollapsedGroups((prev) => ({
+                        ...prev,
+                        calendar: !prev.calendar,
+                      }))
                     }
-                  />
-                  <span className="text-[13px] font-sans font-medium truncate">Calendar</span>
+                    className="w-6 h-6 mr-3 flex items-center justify-center rounded text-gray-400 hover:text-gray-700 hover:bg-gray-200/70 transition-colors cursor-pointer shrink-0 focus:outline-none"
+                    title={collapsedGroups.calendar ? "Extinde Calendar" : "Restrânge Calendar"}
+                    aria-label={collapsedGroups.calendar ? "Extinde Calendar" : "Restrânge Calendar"}
+                    aria-expanded={!collapsedGroups.calendar}
+                  >
+                    <ChevronDown
+                      size={14}
+                      className={`transition-transform duration-150 ${
+                        collapsedGroups.calendar ? "-rotate-90" : ""
+                      }`}
+                    />
+                  </button>
                 </div>
-              </button>
+
+                {!collapsedGroups.calendar && (
+                  <div className="bg-gray-50/40 border-t border-gray-100/80">
+                    {calendarSubItems.map((sub) => {
+                      const isSubActive = isCalendarActive && activeCalendarViewMode === sub.mode;
+                      return (
+                        <button
+                          key={`calendar-${sub.mode}`}
+                          type="button"
+                          onClick={() => handleCalendarViewClick(sub.mode)}
+                          className={`w-full h-9 pl-10 pr-[40px] flex items-center justify-between transition-colors cursor-pointer select-none text-left font-sans focus:outline-none ${
+                            isSubActive
+                              ? "bg-white text-[#051D35] font-semibold border-l-4 border-l-[#BE9662]"
+                              : "text-gray-600 hover:bg-gray-100/70 hover:text-[#051D35] border-l-4 border-l-transparent font-normal"
+                          }`}
+                        >
+                          <span className="flex items-center gap-2 min-w-0">
+                            <span className={isSubActive ? "text-[#BE9662]" : "text-gray-400"}>
+                              {sub.icon}
+                            </span>
+                            <span className="text-[12px] truncate">{sub.label}</span>
+                          </span>
+                          <span
+                            className={`text-[11px] tabular-nums px-1.5 py-0.5 rounded shrink-0 ${
+                              isSubActive
+                                ? "bg-[#051D35]/10 text-[#051D35] font-semibold"
+                                : "text-gray-400"
+                            }`}
+                          >
+                            {sub.count}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             )}
 
             {/* Documente (selectable = Toate, collapsible group) + sub-items (Modele, Documente generate) */}
@@ -664,15 +835,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       />
                       <span className="text-[13px] font-sans font-medium truncate">Documente</span>
                     </div>
-                    {contractTemplatesCount + generatedContractsCount > 0 && (
+                    {unseenIndicators?.documentsAny && (
                       <span
-                        className={`text-[11px] font-sans tabular-nums px-2 py-1 rounded font-normal shrink-0 ${
-                          isContracteParentSelected
-                            ? "bg-white border border-gray-200 text-[#051D35]"
-                            : "bg-gray-100 text-gray-600"
-                        }`}
+                        className="inline-flex items-center justify-center px-2 py-1 shrink-0"
+                        title="Activitate nouă în Documente"
                       >
-                        {generatedContractsCount}
+                        <span className="w-2.5 h-2.5 rounded-full bg-[#BE9662] animate-pulse" />
                       </span>
                     )}
                   </button>
@@ -701,26 +869,47 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <div className="bg-gray-50/40 border-t border-gray-100/80">
                     {contractSubItems.map((sub) => {
                       const isSubActive = isContracteActive && activeContractSubTab === sub.key;
+                      const hasSubUnseen =
+                        sub.key === "Modele"
+                          ? Boolean(unseenIndicators?.documentsTemplates)
+                          : Boolean(unseenIndicators?.documentsGenerated);
                       return (
                         <button
                           key={sub.key}
                           type="button"
                           onClick={() => handleContractSubTabClick(sub.key)}
-                          className={`w-full h-9 pl-11 pr-[40px] flex items-center justify-between transition-colors cursor-pointer select-none text-left font-sans focus:outline-none ${
+                          className={`w-full h-9 pl-10 pr-[40px] flex items-center justify-between transition-colors cursor-pointer select-none text-left font-sans focus:outline-none ${
                             isSubActive
                               ? "bg-white text-[#051D35] font-semibold border-l-4 border-l-[#BE9662]"
                               : "text-gray-600 hover:bg-gray-100/70 hover:text-[#051D35] border-l-4 border-l-transparent font-normal"
                           }`}
                         >
-                          <span className="text-[12px] truncate">{sub.label}</span>
-                          <span
-                            className={`text-[11px] tabular-nums px-1.5 py-0.5 rounded shrink-0 ${
-                              isSubActive
-                                ? "bg-[#051D35]/10 text-[#051D35] font-semibold"
-                                : "text-gray-400"
-                            }`}
-                          >
-                            {sub.count}
+                          <span className="flex items-center gap-2 min-w-0">
+                            <span className={isSubActive ? "text-[#BE9662]" : "text-gray-400"}>
+                              {sub.icon}
+                            </span>
+                            <span className="text-[12px] truncate">{sub.label}</span>
+                          </span>
+                          <span className="inline-flex items-center gap-1.5 shrink-0">
+                            {hasSubUnseen && (
+                              <span
+                                className="w-2 h-2 rounded-full bg-[#BE9662] animate-pulse shrink-0"
+                                title={
+                                  sub.key === "Modele"
+                                    ? "Șabloane noi nevăzute"
+                                    : "Documente sau semnături noi nevăzute"
+                                }
+                              />
+                            )}
+                            <span
+                              className={`text-[11px] tabular-nums px-1.5 py-0.5 rounded shrink-0 ${
+                                isSubActive
+                                  ? "bg-[#051D35]/10 text-[#051D35] font-semibold"
+                                  : "text-gray-400"
+                              }`}
+                            >
+                              {sub.count}
+                            </span>
                           </span>
                         </button>
                       );
@@ -757,6 +946,38 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     }`}
                   >
                     {counts.clienti}
+                  </span>
+                )}
+              </button>
+            )}
+
+            {/* Academie (last item in main menu) */}
+            {canSeeAcademie && (
+              <button
+                type="button"
+                onClick={() => handleItemClick("Academie")}
+                className={`w-full h-12 pl-5 pr-[40px] rounded-none flex items-center justify-between transition-colors cursor-pointer select-none text-left font-sans focus:outline-none ${
+                  isAcademieActive
+                    ? "bg-gray-100 text-gray-900 font-semibold border-l-4 border-l-[#BE9662]"
+                    : "text-gray-700 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent"
+                }`}
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <GraduationCap
+                    size={18}
+                    className={isAcademieActive ? "text-[#BE9662]" : "text-gray-500"}
+                  />
+                  <span className="text-[13px] font-sans font-medium truncate">Academie</span>
+                </div>
+                {academyCount > 0 && (
+                  <span
+                    className={`text-[11px] font-sans tabular-nums px-2 py-1 rounded font-normal shrink-0 ${
+                      isAcademieActive
+                        ? "bg-white border border-gray-200 text-[#051D35]"
+                        : "bg-gray-100 text-gray-600"
+                    }`}
+                  >
+                    {academyCount}
                   </span>
                 )}
               </button>
@@ -818,26 +1039,29 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     : defaultMatchingTx;
                   handleMatchingClick(targetTx);
                 }}
-                className={`w-full h-12 border-b border-gray-100 pr-[4px] flex items-center justify-center transition-colors cursor-pointer select-none ${
+                className={`relative w-full h-12 border-b border-gray-100 pr-[4px] flex items-center justify-center transition-colors cursor-pointer select-none ${
                   isMatchingActive
                     ? "bg-gray-100 text-[#051D35] border-l-4 border-l-[#BE9662]"
                     : "text-gray-500 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent"
                 }`}
-                title="Matching"
+                title={`Matching (${matchingTotal})`}
               >
                 <GitCompareArrows size={18} />
+                {unseenIndicators?.matchingAny && (
+                  <span className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-[#BE9662] animate-pulse" />
+                )}
               </button>
             )}
             {canSeeCalendar && (
               <button
                 type="button"
-                onClick={() => handleItemClick("Calendar")}
+                onClick={() => handleCalendarViewClick(activeCalendarViewMode)}
                 className={`w-full h-12 border-b border-gray-100 pr-[4px] flex items-center justify-center transition-colors cursor-pointer select-none ${
-                  activeSubItem === "Calendar" || location.pathname === "/calendar"
+                  isCalendarActive
                     ? "bg-gray-100 text-[#051D35] border-l-4 border-l-[#BE9662]"
                     : "text-gray-500 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent"
                 }`}
-                title="Calendar"
+                title={`Calendar (${calendarParentCount})`}
               >
                 <Calendar size={18} />
               </button>
@@ -846,7 +1070,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <button
                 type="button"
                 onClick={() => handleContractSubTabClick("Toate")}
-                className={`w-full h-12 border-b border-gray-100 pr-[4px] flex items-center justify-center transition-colors cursor-pointer select-none ${
+                className={`relative w-full h-12 border-b border-gray-100 pr-[4px] flex items-center justify-center transition-colors cursor-pointer select-none ${
                   isContracteActive
                     ? "bg-gray-100 text-[#051D35] border-l-4 border-l-[#BE9662]"
                     : "text-gray-500 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent"
@@ -854,6 +1078,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 title={`Documente (${contractTemplatesCount} șabloane / ${generatedContractsCount} generate)`}
               >
                 <FileSignature size={18} />
+                {unseenIndicators?.documentsAny && (
+                  <span className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-[#BE9662] animate-pulse" />
+                )}
               </button>
             )}
             {canSeeContacte && (
@@ -868,6 +1095,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 title={`Contacte (${counts.clienti})`}
               >
                 <Users size={18} />
+              </button>
+            )}
+            {canSeeAcademie && (
+              <button
+                type="button"
+                onClick={() => handleItemClick("Academie")}
+                className={`w-full h-12 border-b border-gray-100 pr-[4px] flex items-center justify-center transition-colors cursor-pointer select-none ${
+                  isAcademieActive
+                    ? "bg-gray-100 text-[#051D35] border-l-4 border-l-[#BE9662]"
+                    : "text-gray-500 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent"
+                }`}
+                title={`Academie (${academyCount})`}
+              >
+                <GraduationCap size={18} />
               </button>
             )}
           </div>

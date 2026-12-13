@@ -32,10 +32,27 @@ function getSafePathname(): string {
   }
 }
 
-function shouldIgnoreNoise(message: string, stack?: string): boolean {
+function shouldIgnoreNoise(name: string, message: string, stack?: string): boolean {
+  const nameLower = String(name || "").trim().toLowerCase();
   const lower = message.toLowerCase();
   const stackLower = String(stack || "").toLowerCase();
   if (!lower.trim()) return true;
+  if (
+    nameLower === "aborterror" ||
+    lower === "aborterror" ||
+    lower.includes("the user aborted a request") ||
+    lower.includes("signal is aborted") ||
+    lower.includes("aborted without reason")
+  ) {
+    return true;
+  }
+  if (
+    lower.includes("messaging/unsupported-browser") ||
+    lower.includes("messaging/indexed-db-unsupported") ||
+    lower.includes("this browser doesn't support the api's required to use the firebase sdk")
+  ) {
+    return true;
+  }
   if (lower.includes("resizeobserver loop")) return true;
   if (lower === "script error.") return true;
   if (
@@ -52,10 +69,10 @@ export function reportClientError(payload: Partial<ClientErrorPayload>): void {
   if (typeof window === "undefined") return;
   if (sessionReportCount >= MAX_REPORTS_PER_SESSION) return;
 
-  const message = String(payload.message || "").trim().slice(0, 320);
-  if (shouldIgnoreNoise(message, payload.stack)) return;
-
   const name = String(payload.name || "Error").trim().slice(0, 80);
+  const message = String(payload.message || "").trim().slice(0, 320);
+  if (shouldIgnoreNoise(name, message, payload.stack)) return;
+
   const route = payload.route ? String(payload.route).split("?")[0].slice(0, 160) : getSafePathname();
   const kind = payload.kind || "error";
   const dedupeKey = `${kind}|${name}|${route}|${message.slice(0, 120)}`;

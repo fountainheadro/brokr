@@ -15,10 +15,22 @@ import {
   type Notification as AppNotification,
 } from "../services/notificationsService";
 import { automationSettingsService } from "../services/automationSettingsService";
+import { activityService, type Activity } from "../services/activityService";
+import { viewingsService, type Viewing } from "../services/viewingsService";
+import {
+  matchingWorkspaceService,
+  type MatchingSidebarCounts,
+} from "../services/matchingWorkspaceService";
+import { academyService } from "../services/academyService";
 import {
   clientDataHub,
   type WorkspaceSectionCountsSnapshot,
 } from "../core/crm/svc_client-data-hub";
+import {
+  computeCalendarPeriodCounts,
+  getCalendarPeriodRanges,
+  type CalendarPeriodCounts,
+} from "../utils/calendarPeriodCounts";
 import {
   type AgencyMemberSummary,
   buildLeadAgentFilterOptions,
@@ -45,6 +57,8 @@ export interface UseHomeWorkspaceDataParams {
   needsContactsSubscription: boolean;
   needsContractTemplatesSubscription: boolean;
   needsGeneratedContractsSubscription: boolean;
+  needsMatchingCounts?: boolean;
+  needsCalendarCounts?: boolean;
 }
 
 export function useHomeWorkspaceData(params: UseHomeWorkspaceDataParams) {
@@ -59,6 +73,8 @@ export function useHomeWorkspaceData(params: UseHomeWorkspaceDataParams) {
     needsContactsSubscription,
     needsContractTemplatesSubscription,
     needsGeneratedContractsSubscription,
+    needsMatchingCounts = false,
+    needsCalendarCounts = false,
   } = params;
 
   const tenantResetKey = `${user?.uid || ""}:${tenantContext?.tenantId || ""}`;
@@ -146,6 +162,18 @@ export function useHomeWorkspaceData(params: UseHomeWorkspaceDataParams) {
   const [remoteSearchLeads, setRemoteSearchLeads] = useState<Lead[]>([]);
   const [remoteSectionCounts, setRemoteSectionCounts] =
     useState<WorkspaceSectionCountsSnapshot | null>(null);
+  const [matchingCounts, setMatchingCounts] = useState<MatchingSidebarCounts>({
+    rent: 0,
+    sale: 0,
+    total: 0,
+    rentNewMatchKeys: [],
+    saleNewMatchKeys: [],
+  });
+  const [calendarWindowEvents, setCalendarWindowEvents] = useState<{
+    viewings: Viewing[];
+    activities: Activity[];
+  }>({ viewings: [], activities: [] });
+  const [academyCount, setAcademyCount] = useState(0);
   const homeSearchSeqRef = useRef(0);
 
   // Lightweight server-side section counts so Sidebar badges & headers stay accurate
@@ -186,6 +214,166 @@ export function useHomeWorkspaceData(params: UseHomeWorkspaceDataParams) {
       unsubscribeInvalidation();
     };
   }, [user, tenantContext?.tenantId, sectionScopeKey]);
+
+  // Live Matching item counts for Sidebar badges (Închirieri, Vânzări & total)
+  useEffect(() => {
+    const activeTenantId = tenantContext?.tenantId;
+    if (!user || !activeTenantId || !needsMatchingCounts) {
+      setMatchingCounts({
+        rent: 0,
+        sale: 0,
+        total: 0,
+        rentNewMatchKeys: [],
+        saleNewMatchKeys: [],
+      });
+      return;
+    }
+
+    let cancelled = false;
+    let refreshTimer: ReturnType<typeof setTimeout> | null = null;
+    const controller = new AbortController();
+
+    const refreshMatchingCounts = (force = false) => {
+      void matchingWorkspaceService
+        .fetchCounts({
+          tenantId: activeTenantId,
+          force,
+          signal: controller.signal,
+        })
+        .then((nextCounts) => {
+          if (!cancelled) {
+            setMatchingCounts(nextCounts);
+          }
+        })
+        .catch(() => {});
+    };
+
+    refreshMatchingCounts(false);
+
+    const unsubscribeLive = matchingWorkspaceService.subscribeCounts((updatedTenantId, next) => {
+      if (!cancelled && updatedTenantId === activeTenantId) {
+        setMatchingCounts(next);
+      }
+    });
+
+    const unsubscribeInvalidation = clientDataHub.subscribeCountsInvalidation(() => {
+      matchingWorkspaceService.invalidateCounts();
+      if (refreshTimer) clearTimeout(refreshTimer);
+      refreshTimer = setTimeout(() => {
+        refreshTimer = null;
+        refreshMatchingCounts(true);
+      }, 350);
+    });
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+      if (refreshTimer) clearTimeout(refreshTimer);
+      unsubscribeLive();
+      unsubscribeInvalidation();
+    };
+  }, [user, tenantContext?.tenantId, needsMatchingCounts]);
+
+  // Bounded Calendar period activities/viewings fetch for Sidebar badges (Azi, Săptămână, Lună)
+  useEffect(() => {
+    const activeTenantId = tenantContext?.tenantId;
+    if (!user || !activeTenantId || !needsCalendarCounts) {
+      setCalendarWindowEvents({ viewings: [], activities: [] });
+      return;
+    }
+
+    let cancelled = false;
+    let refreshTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const loadCalendarCountsWindow = () => {
+      const ranges = getCalendarPeriodRanges(new Date());
+      void Promise.all([
+        viewingsService.fetchViewingsInDateRange(ranges.fetchStart, ranges.fetchEnd, {
+          limit: 150,
+          tenantId: activeTenantId,
+        }),
+        activityService.fetchActivitiesInDateRange(ranges.fetchStart, ranges.fetchEnd, {
+          limit: 150,
+          tenantId: activeTenantId,
+        }),
+      ])
+        .then(([windowViewings, windowActivities]) => {
+          if (!cancelled) {
+            setCalendarWindowEvents({
+              viewings: windowViewings,
+              activities: windowActivities,
+            });
+          }
+        })
+        .catch(() => {});
+    };
+
+    const scheduleRefresh = () => {
+      if (refreshTimer) clearTimeout(refreshTimer);
+      refreshTimer = setTimeout(() => {
+        refreshTimer = null;
+        loadCalendarCountsWindow();
+      }, 250);
+    };
+
+    loadCalendarCountsWindow();
+
+    const onCollectionUpdate = (ev: Event) => {
+      const col = (ev as CustomEvent<{ collection?: string }>).detail?.collection;
+      if (col === "viewings" || col === "activities") {
+        scheduleRefresh();
+      }
+    };
+    const onActivitiesChanged = () => {
+      scheduleRefresh();
+    };
+
+    window.addEventListener("brokr:crm-collection-updated", onCollectionUpdate);
+    window.addEventListener("brokr:activities-changed", onActivitiesChanged);
+
+    return () => {
+      cancelled = true;
+      if (refreshTimer) clearTimeout(refreshTimer);
+      window.removeEventListener("brokr:crm-collection-updated", onCollectionUpdate);
+      window.removeEventListener("brokr:activities-changed", onActivitiesChanged);
+    };
+  }, [user, tenantContext?.tenantId, needsCalendarCounts]);
+
+  // Published Academy guides count for Sidebar badge
+  useEffect(() => {
+    const activeTenantId = tenantContext?.tenantId;
+    if (!user || !activeTenantId) {
+      setAcademyCount(0);
+      return;
+    }
+
+    let cancelled = false;
+    const controller = new AbortController();
+
+    const refreshAcademyCount = () => {
+      void academyService
+        .listGuides({
+          tenantId: activeTenantId,
+          includeDrafts: false,
+          signal: controller.signal,
+        })
+        .then((guides) => {
+          if (!cancelled) {
+            setAcademyCount(guides.length);
+          }
+        })
+        .catch(() => {});
+    };
+
+    refreshAcademyCount();
+    const unsub = academyService.subscribeUpdates(refreshAcademyCount);
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+      unsub();
+    };
+  }, [user, tenantContext?.tenantId]);
 
   // Lightweight bounded staff directory & recent notifications
   useEffect(() => {
@@ -370,6 +558,32 @@ export function useHomeWorkspaceData(params: UseHomeWorkspaceDataParams) {
     activeTxFilter,
   ]);
 
+  const calendarCounts = useMemo<CalendarPeriodCounts>(() => {
+    if (!needsCalendarCounts) {
+      return { day: 0, week: 0, month: 0 };
+    }
+    return computeCalendarPeriodCounts({
+      viewings: calendarWindowEvents.viewings,
+      activities: calendarWindowEvents.activities,
+      staffMembers: personal,
+      currentUserProfile: {
+        uid: syncedCurrentUserProfile.uid || user?.uid,
+        email: syncedCurrentUserProfile.email || user?.email,
+        fullName: syncedCurrentUserProfile.fullName,
+      },
+    });
+  }, [
+    needsCalendarCounts,
+    calendarWindowEvents.viewings,
+    calendarWindowEvents.activities,
+    personal,
+    syncedCurrentUserProfile.uid,
+    syncedCurrentUserProfile.email,
+    syncedCurrentUserProfile.fullName,
+    user?.uid,
+    user?.email,
+  ]);
+
   return {
     leads: leadsCollection.items,
     setLeads: leadsCollection.setItems,
@@ -401,5 +615,8 @@ export function useHomeWorkspaceData(params: UseHomeWorkspaceDataParams) {
     leadAgentOptions,
     extraAgentNames,
     counts,
+    matchingCounts,
+    calendarCounts,
+    academyCount,
   };
 }

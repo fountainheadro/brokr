@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
   FileSignature,
+  NotepadTextDashed,
   Eye,
   Printer,
   Download,
@@ -16,6 +17,7 @@ import toast from "react-hot-toast";
 import { MolPageHeaderBar } from "../../ui/molecules/common/mol_page-header-bar";
 import { MolEmptyState } from "../../ui/molecules/common/mol_empty-state";
 import { AtmViewModeSelect, type ListViewMode } from "../../ui/atoms/common/atm_view-mode-select";
+import { RESPONSIVE_CARD_GRID_COLS } from "../../utils/responsiveCardGrid";
 import {
   AtmSortableTh,
   compareTableValues,
@@ -365,7 +367,7 @@ export const ContractTemplatesView: React.FC<ContractTemplatesViewProps> = ({
     <div className="flex-1 flex flex-col h-full bg-gray-50 overflow-hidden">
       {/* Top Page Header */}
       <MolPageHeaderBar
-        icon={<FileSignature size={16} className="text-[#BE9662] shrink-0" />}
+        icon={<NotepadTextDashed size={16} className="text-[#BE9662] shrink-0" />}
         title="Documente — Șabloane"
         titleClassName="text-gray-900"
         totalCount={templates.length}
@@ -395,7 +397,7 @@ export const ContractTemplatesView: React.FC<ContractTemplatesViewProps> = ({
       >
         {filteredTemplates.length === 0 ? (
           <MolEmptyState
-            icon={<FileSignature size={20} />}
+            icon={<NotepadTextDashed size={20} />}
             title={templates.length === 0 ? "Niciun șablon momentan" : "Niciun șablon găsit"}
             description={
               templates.length === 0
@@ -530,7 +532,7 @@ export const ContractTemplatesView: React.FC<ContractTemplatesViewProps> = ({
             </table>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          <div className={`${RESPONSIVE_CARD_GRID_COLS} gap-4`}>
             {filteredTemplates.map((tpl) => {
               const uniqueSignersCount = getRequiredSignerSlotsFromTemplate(
                 tpl.blocks || [],

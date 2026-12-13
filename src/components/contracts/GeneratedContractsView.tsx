@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
-  FileCheck2,
+  Signature,
   FileSignature,
   Copy,
   Check,
@@ -274,7 +274,7 @@ export const GeneratedContractsTable: React.FC<GeneratedContractsTableProps> = (
   if (contracts.length === 0) {
     return (
       <MolEmptyState
-        icon={<FileCheck2 size={20} />}
+        icon={<Signature size={20} />}
         title={emptyTitle}
         description={emptyDescription}
         compact={emptyCompact}
@@ -676,7 +676,7 @@ export const GeneratedContractsView: React.FC<GeneratedContractsViewProps> = ({
     <div className="flex-1 flex flex-col h-full bg-gray-50 overflow-hidden">
       {/* Top Header Bar matching ContactsView */}
       <MolPageHeaderBar
-        icon={<FileCheck2 size={16} className="text-[#BE9662] shrink-0" />}
+        icon={<Signature size={16} className="text-[#BE9662] shrink-0" />}
         title="Generate"
         titleClassName="text-gray-900"
         totalCount={contracts.length}

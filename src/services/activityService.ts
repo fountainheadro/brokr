@@ -142,9 +142,9 @@ export const activityService = {
   fetchActivitiesInDateRange: async (
     startDate: string,
     endDate: string,
-    options?: { limit?: number }
+    options?: { limit?: number; tenantId?: string }
   ): Promise<Activity[]> => {
-    const tenantId = getActiveCrmTenantId();
+    const tenantId = (options?.tenantId || getActiveCrmTenantId() || '').trim();
     if (!tenantId || !auth.currentUser) return [];
     const safeLimit = Math.min(150, Math.max(1, options?.limit ?? 100));
     try {

@@ -17,6 +17,7 @@ import { useTenantContext } from "../../core/tenancy/ctx_tenant";
 import { UserRole } from "../../core/tenancy/typ_tenant-context";
 import { useAuth } from "../../core/auth/ctx_auth";
 import { VirtualizedStack } from "../../components/VirtualizedList";
+import { RESPONSIVE_CARD_GRID_COLS } from "../../utils/responsiveCardGrid";
 
 interface AgencyTestingTarget {
   id: string;
@@ -161,7 +162,7 @@ export const PgPlatformAgencyTesting: React.FC = () => {
               <span>Agenții Testate Recent (Acces Rapid)</span>
             </h3>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className={`${RESPONSIVE_CARD_GRID_COLS} gap-4`}>
               {recentTargetObjects.map((agency) => (
                 <div
                   key={`recent-${agency.id}`}

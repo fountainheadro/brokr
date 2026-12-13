@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
   FileSignature,
-  FileCheck2,
+  NotepadTextDashed,
+  Signature,
   Eye,
   Printer,
   Download,
@@ -16,6 +17,7 @@ import {
 import toast from "react-hot-toast";
 import { MolPageHeaderBar } from "../../ui/molecules/common/mol_page-header-bar";
 import { MolEmptyState } from "../../ui/molecules/common/mol_empty-state";
+import { RESPONSIVE_CARD_GRID_COLS } from "../../utils/responsiveCardGrid";
 import { ContractPdfPreview } from "./ContractPdfPreview";
 import { GeneratedContractsTable } from "./GeneratedContractsView";
 import { useLiveContractStatusSync } from "./useLiveContractStatusSync";
@@ -202,7 +204,7 @@ export const DocumentsOverviewView: React.FC<DocumentsOverviewViewProps> = ({
         <section className="space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <FileSignature size={14} className="text-[#BE9662]" />
+              <NotepadTextDashed size={14} className="text-[#BE9662]" />
               <h2 className="font-title text-[13px] font-semibold text-[#051D35]">Șabloane</h2>
               <span className="px-1.5 py-0.5 rounded bg-gray-200/80 text-gray-700 text-[10px] font-semibold tabular-nums">
                 {templates.length}
@@ -223,13 +225,13 @@ export const DocumentsOverviewView: React.FC<DocumentsOverviewViewProps> = ({
 
           {visibleTemplates.length === 0 ? (
             <MolEmptyState
-              icon={<FileSignature size={20} />}
+              icon={<NotepadTextDashed size={20} />}
               title="Niciun șablon momentan"
               description="Șabloanele de contract configurate de administratorul agenției vor apărea aici."
               compact
             />
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            <div className={`${RESPONSIVE_CARD_GRID_COLS} gap-4`}>
               {visibleTemplates.map((tpl) => {
                 const uniqueSignersCount = getRequiredSignerSlotsFromTemplate(
                   tpl.blocks || [],
@@ -347,7 +349,7 @@ export const DocumentsOverviewView: React.FC<DocumentsOverviewViewProps> = ({
         <section className="space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <FileCheck2 size={14} className="text-[#BE9662]" />
+              <Signature size={14} className="text-[#BE9662]" />
               <h2 className="font-title text-[13px] font-semibold text-[#051D35]">
                 Generate
               </h2>

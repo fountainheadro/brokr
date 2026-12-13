@@ -29,6 +29,7 @@ import {
   hasModuleAccess,
 } from "../../core/subscription/cfg_modules";
 import { CmpAgencyAdminLayout } from "../../ui/agency/cmp_agency-admin-layout";
+import { RESPONSIVE_CARD_GRID_COLS } from "../../utils/responsiveCardGrid";
 import {
   CheckoutSubmissionPayload,
   OrgSubscriptionConfiguratorDrawer,
@@ -462,7 +463,7 @@ export const PgAgencyAdminSubscription: React.FC = () => {
                   Cote și Utilizare Resurse
                 </h3>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className={`${RESPONSIVE_CARD_GRID_COLS} gap-4`}>
                   {[
                     {
                       label: "Conturi Brokeri / Agenți",
@@ -606,7 +607,7 @@ export const PgAgencyAdminSubscription: React.FC = () => {
                     </span>
                   </div>
 
-                  <div className="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+                  <div className={`p-5 ${RESPONSIVE_CARD_GRID_COLS} gap-3 text-xs`}>
                     {displayCatalogModules.map((mod) => {
                       const isActive = hasModuleAccess(entitlements.effectiveModules, mod.id);
                       return (

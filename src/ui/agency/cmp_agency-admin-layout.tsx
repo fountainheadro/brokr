@@ -8,6 +8,7 @@ import {
   CreditCard,
   Workflow,
   FileSignature,
+  GraduationCap,
   ArrowLeft,
   ShieldCheck,
   X,
@@ -123,6 +124,13 @@ export const CmpAgencyAdminLayout: React.FC<AgencyAdminLayoutProps> = ({
       onClick: () => navigate("/agency/admin/contracte-electronice"),
       icon: <FileSignature size={17} />,
       active: location.pathname === "/agency/admin/contracte-electronice",
+    },
+    {
+      id: "academie",
+      label: "Academie",
+      onClick: () => navigate("/agency/admin/academie"),
+      icon: <GraduationCap size={17} />,
+      active: location.pathname === "/agency/admin/academie",
     },
   ];
 

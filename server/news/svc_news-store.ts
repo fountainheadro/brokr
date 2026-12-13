@@ -379,7 +379,7 @@ export class NewsStoreService {
       updatedAt: new Date().toISOString(),
     };
     const cacheCol = this.agencyNewsReadsCacheKey(tenantId);
-    if (process.env.NODE_ENV !== "test" && PersistentStoreService.isRemoteFirestoreConfigured()) {
+    if (process.env.NODE_ENV !== "test") {
       await PersistentStoreService.remoteSetAtPath(
         `tenants/${tenantId}/agency_news_reads/${userId}`,
         payload
@@ -399,6 +399,7 @@ export class NewsStoreService {
     let items: AgencyNewsItem[] = [];
 
     if (process.env.NODE_ENV !== "test" && PersistentStoreService.isRemoteFirestoreConfigured()) {
+      let loadedFromRemote = false;
       try {
         const entries = await PersistentStoreService.remoteListEntriesAtPath<Record<string, any>>(
           `tenants/${tenantId}/agency_news`,
@@ -411,7 +412,30 @@ export class NewsStoreService {
           PersistentStoreService.setCacheOnly(cacheCol, normalized.id, normalized);
           return normalized;
         });
+        loadedFromRemote = true;
       } catch {
+        // Retry via Firestore StructuredQuery (:runQuery) before falling back to cache
+        try {
+          const queried = await PersistentStoreService.remoteRunQueryAtPath<Record<string, any>>(
+            `tenants/${tenantId}`,
+            {
+              from: [{ collectionId: "agency_news" }],
+              limit: 50,
+            },
+            { silentOnStatuses: [403, 404] }
+          );
+          items = queried.map((e) => {
+            const normalized = normalizeAgencyNewsDoc(e.docId, tenantId, e.data);
+            PersistentStoreService.setCacheOnly(cacheCol, normalized.id, normalized);
+            return normalized;
+          });
+          loadedFromRemote = true;
+        } catch {
+          loadedFromRemote = false;
+        }
+      }
+
+      if (!loadedFromRemote) {
         items = Object.entries(
           PersistentStoreService.getAll<Record<string, any>>(cacheCol)
         ).map(([id, data]) => normalizeAgencyNewsDoc(id, tenantId, data));
@@ -458,7 +482,7 @@ export class NewsStoreService {
       updatedAt: now,
     };
 
-    if (process.env.NODE_ENV !== "test" && PersistentStoreService.isRemoteFirestoreConfigured()) {
+    if (process.env.NODE_ENV !== "test") {
       await PersistentStoreService.remoteSetAtPath(
         `tenants/${input.tenantId}/agency_news/${id}`,
         doc
@@ -503,7 +527,7 @@ export class NewsStoreService {
       updatedAt: new Date().toISOString(),
     };
 
-    if (process.env.NODE_ENV !== "test" && PersistentStoreService.isRemoteFirestoreConfigured()) {
+    if (process.env.NODE_ENV !== "test") {
       await PersistentStoreService.remoteSetAtPath(
         `tenants/${tenantId}/agency_news/${newsId}`,
         updated
@@ -515,7 +539,7 @@ export class NewsStoreService {
 
   public static async deleteAgencyNews(tenantId: string, newsId: string): Promise<boolean> {
     if (!SAFE_ID_REGEX.test(newsId)) return false;
-    if (process.env.NODE_ENV !== "test" && PersistentStoreService.isRemoteFirestoreConfigured()) {
+    if (process.env.NODE_ENV !== "test") {
       await PersistentStoreService.remoteDeleteAtPath(
         `tenants/${tenantId}/agency_news/${newsId}`
       );

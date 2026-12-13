@@ -6,6 +6,7 @@ import type {
   CrmEntityNavItem,
   ContractSubTab,
   MatchingStatusTab,
+  CalendarNavViewMode,
 } from "../components/Sidebar";
 import {
   leadsService,
@@ -105,6 +106,9 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
   const [activeMatchingSection, setActiveMatchingSection] =
     useState<TransactionSection>("Inchiriere");
   const [activeMatchingTab, setActiveMatchingTab] = useState<MatchingStatusTab>("Noi");
+  const [activeCalendarViewMode, setActiveCalendarViewMode] =
+    useState<CalendarNavViewMode>("month");
+  const [calendarResetSignal, setCalendarResetSignal] = useState<number>(0);
   const [activeLeadStatusTab, setActiveLeadStatusTab] = useState<LeadPipelineStatus>("Nou");
   const [activeCerereStatusTab, setActiveCerereStatusTab] = useState<CererePipelineStatus>("Nou");
   const [activePropertyStageTab, setActivePropertyStageTab] =
@@ -344,6 +348,24 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
     [tenantRole, effectiveModules, clearDetailViewForNavigation]
   );
 
+  const handleSelectCalendarView = useCallback(
+    (mode: CalendarNavViewMode) => {
+      if (!canAccessCrmSection(tenantRole, "Calendar")) {
+        toast.error("Rolul dumneavoastră nu are acces la secțiunea Calendar.");
+        return;
+      }
+      if (!hasModuleAccess(effectiveModules, "mod_calendar")) {
+        toast.error(`Modulul „${getModuleDisplayName("mod_calendar")}” nu este activat în abonament.`);
+        return;
+      }
+      clearDetailViewForNavigation();
+      setActiveCalendarViewMode(mode);
+      setCalendarResetSignal((prev) => prev + 1);
+      setActiveSidebarItem("Calendar");
+    },
+    [tenantRole, effectiveModules, clearDetailViewForNavigation]
+  );
+
   const handleLeadClick = useCallback(
     (lead: Lead) => {
       const recordTx = getRecordTransactionSection(lead);
@@ -532,11 +554,17 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
   // Sync sidebar navigation requests passed via react-router location.state
   useEffect(() => {
     if (location.state && (location.state as any).sidebarNav) {
-      const { transactionSection, matchingSection, subItem, contractSubTab } = (
+      const { transactionSection, matchingSection, calendarViewMode, subItem, contractSubTab } = (
         location.state as any
       ).sidebarNav;
       if (matchingSection === "Inchiriere" || matchingSection === "Vanzare") {
         handleSelectMatching(matchingSection);
+      } else if (
+        calendarViewMode === "day" ||
+        calendarViewMode === "week" ||
+        calendarViewMode === "month"
+      ) {
+        handleSelectCalendarView(calendarViewMode);
       } else if (
         transactionSection &&
         (subItem === "Lead-uri" || subItem === "Cereri" || subItem === "Proprietati")
@@ -552,6 +580,7 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
   }, [
     location.state,
     handleSelectMatching,
+    handleSelectCalendarView,
     handleSelectSection,
     handleSelectContractSubTab,
     handleSelectSidebarItem,
@@ -622,6 +651,9 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
     setActiveMatchingSection,
     activeMatchingTab,
     setActiveMatchingTab,
+    activeCalendarViewMode,
+    setActiveCalendarViewMode,
+    calendarResetSignal,
     activeLeadStatusTab,
     setActiveLeadStatusTab,
     activeCerereStatusTab,
@@ -654,6 +686,7 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
     restoreSnapshot,
     handleSelectSection,
     handleSelectMatching,
+    handleSelectCalendarView,
     handleSelectSidebarItem,
     handleSelectContractSubTab,
     handleLeadClick,

@@ -4,6 +4,7 @@ import toast from "react-hot-toast";
 import { CmpPlatformLayout } from "../../ui/platform/cmp_platform-layout";
 import { useAuth } from "../../core/auth/ctx_auth";
 import { PRIMARY_SELLABLE_MODULE_IDS } from "../../core/subscription/cfg_modules";
+import { RESPONSIVE_CARD_GRID_COLS } from "../../utils/responsiveCardGrid";
 
 interface ModuleRow {
   id: string;
@@ -155,7 +156,7 @@ export const PgPlatformModules: React.FC = () => {
           ) : error ? (
             <div className="p-4 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl">{error}</div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className={`${RESPONSIVE_CARD_GRID_COLS} gap-4`}>
               {primaryModules.map((m) => {
                 const currentPrice = m.addonPriceMonthly ?? 0;
                 const draftVal = priceDrafts[m.id] ?? String(currentPrice);
@@ -299,7 +300,7 @@ export const PgPlatformModules: React.FC = () => {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className={`${RESPONSIVE_CARD_GRID_COLS} gap-4`}>
             {addons.map((a) => (
               <div
                 key={a.id}

@@ -342,6 +342,9 @@ export const Calendar: React.FC = () => {
         onSelectMatching={(matchingSection) => {
           navigate('/', { state: { sidebarNav: { matchingSection } } });
         }}
+        onSelectCalendarView={(calendarViewMode) => {
+          navigate('/', { state: { sidebarNav: { calendarViewMode } } });
+        }}
         onSelectItem={(subItem) => {
           navigate('/', { state: { sidebarNav: { subItem } } });
         }}

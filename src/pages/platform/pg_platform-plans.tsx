@@ -18,6 +18,7 @@ import toast from "react-hot-toast";
 import { CmpPlatformLayout } from "../../ui/platform/cmp_platform-layout";
 import { OrgDrawerBase } from "../../ui/organisms/common/org_drawer-base";
 import { MolSubmenuTabs, type SubmenuTabItem } from "../../ui/molecules/common/mol_submenu-tabs";
+import { RESPONSIVE_CARD_GRID_COLS } from "../../utils/responsiveCardGrid";
 import {
   SubscriptionPlanRecord,
   ModuleId,
@@ -210,7 +211,7 @@ export const PgPlatformPlans: React.FC = () => {
             Nu s-au găsit planuri tarifare conform filtrului selectat.
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className={`${RESPONSIVE_CARD_GRID_COLS} gap-4`}>
             {plans.map((plan) => (
               <div
                 key={plan.id}

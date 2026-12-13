@@ -8,7 +8,7 @@ import {
   clearIndexedDbPersistence,
   type Firestore,
 } from 'firebase/firestore';
-import { getMessaging, isSupported as isMessagingSupported } from 'firebase/messaging';
+import type { Messaging } from 'firebase/messaging';
 import firebaseConfig from '../../firebase-applet-config.json';
 
 export type FirestoreCacheMode = 'indexeddb-multi-tab' | 'memory-fallback' | 'server';
@@ -65,19 +65,56 @@ export async function clearLocalFirestorePersistenceOnSignOut(): Promise<boolean
 
 export const auth = getAuth(app);
 
-// Safe async Messaging getter to deal with sandbox iFrame missing APIs
-export const getFCM = async () => {
+export function isCrossOriginIframeContext(): boolean {
+  if (typeof window === 'undefined') return false;
   try {
-    const supported = await isMessagingSupported();
-    if (!supported) {
-      console.warn('[Firebase] Fire Cloud Messaging is NOT supported in this browser context (e.g. sandboxed iframe).');
+    if (window.self === window.top) return false;
+    // Accessing top.location.href throws SecurityError across origins
+    void window.top?.location?.href;
+    return false;
+  } catch {
+    return true;
+  }
+}
+
+function hasRequiredPushApis(): boolean {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
+  if (!window.isSecureContext) return false;
+  if (navigator.cookieEnabled === false) return false;
+  if (
+    !('Notification' in window) ||
+    !('serviceWorker' in navigator) ||
+    !('PushManager' in window) ||
+    !('indexedDB' in window)
+  ) {
+    return false;
+  }
+  return true;
+}
+
+let fcmInstancePromise: Promise<Messaging | null> | null = null;
+
+// Memoized, lazy Messaging getter that avoids detached unsupported-browser rejections in sandboxed iframes
+export const getFCM = (): Promise<Messaging | null> => {
+  if (fcmInstancePromise) return fcmInstancePromise;
+
+  fcmInstancePromise = (async (): Promise<Messaging | null> => {
+    try {
+      if (isCrossOriginIframeContext() || !hasRequiredPushApis()) {
+        return null;
+      }
+      const { isSupported, getMessaging } = await import('firebase/messaging');
+      const supported = await isSupported().catch(() => false);
+      if (!supported) {
+        return null;
+      }
+      return getMessaging(app);
+    } catch {
       return null;
     }
-    return getMessaging(app);
-  } catch (err) {
-    console.error('[Firebase] Failed to check for messaging support:', err);
-    return null;
-  }
+  })();
+
+  return fcmInstancePromise;
 };
 
 export enum OperationType {

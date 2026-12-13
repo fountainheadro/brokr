@@ -38,7 +38,8 @@ export type CrmSectionKey =
   | "Calendar"
   | "Contracte"
   | "Contacte"
-  | "Personal";
+  | "Personal"
+  | "Academie";
 
 export type AgencyAdminPageKey =
   | "overview"
@@ -47,7 +48,8 @@ export type AgencyAdminPageKey =
   | "members"
   | "subscription"
   | "automatizare"
-  | "contracte-electronice";
+  | "contracte-electronice"
+  | "academie";
 
 const AGENCY_ADMIN_RESTRICTED_FOR_MANAGER_AND_BACK_OFFICE = new Set<AgencyAdminPageKey>([
   "subscription",
@@ -55,7 +57,12 @@ const AGENCY_ADMIN_RESTRICTED_FOR_MANAGER_AND_BACK_OFFICE = new Set<AgencyAdminP
   "piata-imobiliara",
 ]);
 
-const CALL_CENTER_ALLOWED_CRM_SECTIONS = new Set<CrmSectionKey>(["Dashboard", "Lead-uri", "Contacte"]);
+const CALL_CENTER_ALLOWED_CRM_SECTIONS = new Set<CrmSectionKey>([
+  "Dashboard",
+  "Lead-uri",
+  "Contacte",
+  "Academie",
+]);
 
 /**
  * Normalizes any persisted or legacy role string (including previous roles like
@@ -155,6 +162,7 @@ export function resolveAgencyAdminPageFromPath(pathname: string): AgencyAdminPag
   if (path === "/agency/admin/subscription") return "subscription";
   if (path === "/agency/admin/automatizare") return "automatizare";
   if (path === "/agency/admin/contracte-electronice") return "contracte-electronice";
+  if (path === "/agency/admin/academie") return "academie";
   if (path.startsWith("/agency/admin/")) return "overview";
   return null;
 }
@@ -180,6 +188,7 @@ export function normalizeCrmSectionKey(section: string): CrmSectionKey {
   if (section === "Matching") return "Matching";
   if (section === "Calendar") return "Calendar";
   if (section === "Personal") return "Personal";
+  if (section === "Academie") return "Academie";
   return "Lead-uri";
 }
 

@@ -249,7 +249,7 @@ export class PersistentStoreService {
     const isUserScoped403 = rawErr.statusCode === 403 && this.isUsingUserScopedToken();
     const appErr = isUserScoped403
       ? new AppError({
-          message: `Firestore: acces refuzat de regulile de securitate la ${operation} (HTTP 403 Permission Denied).`,
+          message: `Firestore: acces refuzat de regulile de securitate la ${operation} (${targetPath}) (HTTP 403 Permission Denied).`,
           code: "FORBIDDEN",
           statusCode: 403,
         })

@@ -45,13 +45,16 @@ export const OrgWorkspaceDashboardSection: React.FC<OrgWorkspaceDashboardSection
 
           try {
             const data = await dashboardService.fetchAgentDashboard({ tenantId, signal });
+            if (signal?.aborted) return;
             setPayload(data);
           } catch (err: any) {
-            if (err?.name === "AbortError") return;
+            if (err?.name === "AbortError" || signal?.aborted) return;
             setError(err?.message || "Nu s-au putut încărca datele pentru Dashboard.");
           } finally {
-            setIsLoading(false);
-            setIsRefreshing(false);
+            if (!signal?.aborted) {
+              setIsLoading(false);
+              setIsRefreshing(false);
+            }
           }
         },
         [tenantId]

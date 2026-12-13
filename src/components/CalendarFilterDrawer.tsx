@@ -4,6 +4,7 @@ import {
   X,
   RotateCcw,
   SlidersHorizontal,
+  Search,
   User,
   Phone,
   Building2,
@@ -11,16 +12,15 @@ import {
   FileText,
 } from "lucide-react";
 import { ACTIVITY_TYPES, type ActivityStatus, type ActivityType } from "../services/activityService";
-import type { StaffMember } from "../services/staffService";
-import { StaffTagsPicker } from "./EntityTagPickers";
 import type { BaseFilterTag } from "./ActiveFilterTagsBar";
+import { CalendarAgentDropdown, type CalendarAgentOption } from "./CalendarAgentDropdown";
 
 export interface CalendarFilters {
+  searchText: string;
   types: ActivityType[];
   clientName: string;
   clientPhone: string;
   propertyId: string;
-  staffNames: string[];
   dateFrom: string;
   dateTo: string;
   hourFrom: string;
@@ -30,11 +30,11 @@ export interface CalendarFilters {
 }
 
 export const DEFAULT_CALENDAR_FILTERS: CalendarFilters = {
+  searchText: "",
   types: [],
   clientName: "",
   clientPhone: "",
   propertyId: "",
-  staffNames: [],
   dateFrom: "",
   dateTo: "",
   hourFrom: "",
@@ -58,11 +58,11 @@ export interface CalendarActiveFilterTag extends BaseFilterTag {
 
 export function countActiveCalendarFilters(f: CalendarFilters): number {
   let count = 0;
+  if (f.searchText.trim()) count += 1;
   if (f.types.length > 0) count += f.types.length;
   if (f.clientName.trim()) count += 1;
   if (f.clientPhone.trim()) count += 1;
   if (f.propertyId.trim()) count += 1;
-  if (f.staffNames.length > 0) count += f.staffNames.length;
   if (f.dateFrom || f.dateTo) count += 1;
   if (f.hourFrom || f.hourTo) count += 1;
   if (f.notes.trim()) count += 1;
@@ -72,6 +72,14 @@ export function countActiveCalendarFilters(f: CalendarFilters): number {
 
 export function buildCalendarActiveFilterTags(f: CalendarFilters): CalendarActiveFilterTag[] {
   const tags: CalendarActiveFilterTag[] = [];
+
+  if (f.searchText.trim()) {
+    tags.push({
+      id: "searchText",
+      label: `Căutare: ${f.searchText.trim()}`,
+      remove: (prev) => ({ ...prev, searchText: "" }),
+    });
+  }
 
   for (const t of f.types) {
     tags.push({
@@ -102,14 +110,6 @@ export function buildCalendarActiveFilterTags(f: CalendarFilters): CalendarActiv
       id: "propertyId",
       label: `Proprietate: ${f.propertyId.trim()}`,
       remove: (prev) => ({ ...prev, propertyId: "" }),
-    });
-  }
-
-  for (const name of f.staffNames) {
-    tags.push({
-      id: `staff:${name}`,
-      label: `Agent: ${name}`,
-      remove: (prev) => ({ ...prev, staffNames: prev.staffNames.filter((x) => x !== name) }),
     });
   }
 
@@ -166,8 +166,11 @@ interface CalendarFilterDrawerProps {
   filters: CalendarFilters;
   onChange: (next: CalendarFilters) => void;
   onReset: () => void;
-  staffMembers?: StaffMember[];
-  extraStaffNames?: string[];
+  agents?: CalendarAgentOption[];
+  selectedAgentKey?: string;
+  defaultAgentKey?: string;
+  onAgentChange?: (nextKey: string) => void;
+  isLoadingAgents?: boolean;
 }
 
 function cloneCalendarFilters(f: CalendarFilters): CalendarFilters {
@@ -175,7 +178,6 @@ function cloneCalendarFilters(f: CalendarFilters): CalendarFilters {
     ...DEFAULT_CALENDAR_FILTERS,
     ...f,
     types: [...(f.types || [])],
-    staffNames: [...(f.staffNames || [])],
     statuses: [...(f.statuses || [])],
   };
 }
@@ -186,19 +188,27 @@ export const CalendarFilterDrawer: React.FC<CalendarFilterDrawerProps> = ({
   filters,
   onChange,
   onReset: _onReset,
-  staffMembers = [],
-  extraStaffNames = [],
+  agents = [],
+  selectedAgentKey = "all",
+  defaultAgentKey = "all",
+  onAgentChange,
+  isLoadingAgents = false,
 }) => {
   const [draftFilters, setDraftFilters] = useState<CalendarFilters>(() =>
     cloneCalendarFilters(filters)
   );
-  const activeCount = countActiveCalendarFilters(draftFilters);
+  const [draftAgentKey, setDraftAgentKey] = useState<string>(selectedAgentKey);
+  const hasCustomAgent = Boolean(
+    onAgentChange && draftAgentKey && defaultAgentKey && draftAgentKey !== defaultAgentKey
+  );
+  const activeCount = countActiveCalendarFilters(draftFilters) + (hasCustomAgent ? 1 : 0);
 
   useEffect(() => {
     if (isOpen) {
       setDraftFilters(cloneCalendarFilters(filters));
+      setDraftAgentKey(selectedAgentKey);
     }
-  }, [isOpen, filters]);
+  }, [isOpen, filters, selectedAgentKey]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -231,10 +241,16 @@ export const CalendarFilterDrawer: React.FC<CalendarFilterDrawerProps> = ({
 
   const handleResetDraft = () => {
     setDraftFilters(cloneCalendarFilters(DEFAULT_CALENDAR_FILTERS));
+    if (onAgentChange) {
+      setDraftAgentKey(defaultAgentKey);
+    }
   };
 
   const handleApplyFilters = () => {
     onChange(cloneCalendarFilters(draftFilters));
+    if (onAgentChange) {
+      onAgentChange(draftAgentKey);
+    }
     onClose();
   };
 
@@ -286,7 +302,62 @@ export const CalendarFilterDrawer: React.FC<CalendarFilterDrawerProps> = ({
 
             {/* Scrollable Body */}
             <div className="flex-1 overflow-y-auto p-5 space-y-4 custom-scrollbar">
-              {/* 1. Tip Activitate */}
+              {/* 1. Text de căutat (matches Leads filter drawer) */}
+              <div className="space-y-1.5">
+                <label className="block text-[12px] leading-4 font-semibold text-[#051D35]">
+                  Text de căutat
+                </label>
+                <div className="relative">
+                  <Search
+                    size={13}
+                    className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+                  />
+                  <input
+                    type="text"
+                    value={draftFilters.searchText}
+                    onChange={(e) =>
+                      setDraftFilters((prev) => ({ ...prev, searchText: e.target.value }))
+                    }
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        handleApplyFilters();
+                      }
+                    }}
+                    placeholder="Caută după client, ID (#P...), zonă, agent..."
+                    className="w-full h-8 pl-8 pr-7 text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-[#051D35] transition-colors"
+                  />
+                  {draftFilters.searchText && (
+                    <button
+                      type="button"
+                      onClick={() => setDraftFilters((prev) => ({ ...prev, searchText: "" }))}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
+                      title="Șterge căutarea"
+                    >
+                      <X size={12} />
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* 2. Agent (moved from calendar toolbar) */}
+              {onAgentChange && (
+                <div className="space-y-1.5">
+                  <label className="block text-[12px] leading-4 font-semibold text-[#051D35]">
+                    Agent
+                  </label>
+                  <CalendarAgentDropdown
+                    agents={agents}
+                    value={draftAgentKey}
+                    onChange={setDraftAgentKey}
+                    isLoading={isLoadingAgents}
+                    size="md"
+                    fullWidth
+                  />
+                </div>
+              )}
+
+              {/* 3. Tip Activitate */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[12px] font-semibold text-[#051D35]">Tip Activitate</span>
@@ -413,18 +484,7 @@ export const CalendarFilterDrawer: React.FC<CalendarFilterDrawerProps> = ({
                 </div>
               </div>
 
-              {/* 5. Agent / Responsabil */}
-              <StaffTagsPicker
-                label="Agent / Responsabil"
-                staffMembers={staffMembers}
-                extraNames={extraStaffNames}
-                selectedNames={draftFilters.staffNames}
-                onChange={(nextNames) =>
-                  setDraftFilters((prev) => ({ ...prev, staffNames: nextNames }))
-                }
-              />
-
-              {/* 6. Data (interval) */}
+              {/* Data (interval) */}
               <div className="space-y-1.5">
                 <span className="block text-[12px] font-semibold text-[#051D35]">Data</span>
                 <div className="grid grid-cols-1 gap-2">

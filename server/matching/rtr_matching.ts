@@ -1,8 +1,9 @@
 import { Router, Request, Response, NextFunction } from "express";
 import { requireTenantContext } from "../middleware/mw_tenant-context";
-import { requireModule } from "../middleware/mw_entitlement";
+import { checkTenantModuleAccessAsync, requireModule } from "../middleware/mw_entitlement";
 import { createErrorResponse, createSuccessResponse } from "../../src/core/api/api_response";
 import { AppError } from "../../src/core/errors/app_error";
+import { hasModuleAccess } from "../../src/core/subscription/cfg_modules";
 import { isValidMatchingScope } from "../../src/core/matching/cfg_matching-catalog";
 import { MatchingConfigRepository } from "../../src/core/matching/repo_matching-config";
 import { isValidMatchingWorkflowStatus } from "../../src/core/matching/repo_matching-decisions";
@@ -79,6 +80,55 @@ matchingRouter.get(
     }
   }
 );
+
+/**
+ * GET /api/tenant/matching/counts
+ * Returns eligible Matching item counts per enabled vertical ("rent" / "sale")
+ * for main navigation badges, respecting tenant subscription modules.
+ */
+matchingRouter.get("/counts", async (req: Request, res: Response) => {
+  try {
+    const tenantId = req.tenantContext!.tenantId;
+    const accessCheck = await checkTenantModuleAccessAsync(tenantId, "mod_matching", "all");
+    const canRent = hasModuleAccess(accessCheck.effectiveModules, "mod_rentals");
+    const canSale = hasModuleAccess(accessCheck.effectiveModules, "mod_sales");
+
+    const [rentSummary, saleSummary] = await Promise.all([
+      canRent
+        ? MatchingWorkspaceService.getWorkspacePayloadAsync(tenantId, "rent")
+            .then((payload) => ({
+              count: payload.matches.length,
+              newKeys: payload.matches
+                .filter((m) => m.workflowStatus === "Noi")
+                .map((m) => m.matchKey),
+            }))
+            .catch(() => ({ count: 0, newKeys: [] as string[] }))
+        : Promise.resolve({ count: 0, newKeys: [] as string[] }),
+      canSale
+        ? MatchingWorkspaceService.getWorkspacePayloadAsync(tenantId, "sale")
+            .then((payload) => ({
+              count: payload.matches.length,
+              newKeys: payload.matches
+                .filter((m) => m.workflowStatus === "Noi")
+                .map((m) => m.matchKey),
+            }))
+            .catch(() => ({ count: 0, newKeys: [] as string[] }))
+        : Promise.resolve({ count: 0, newKeys: [] as string[] }),
+    ]);
+
+    res.json(
+      createSuccessResponse({
+        rent: rentSummary.count,
+        sale: saleSummary.count,
+        total: rentSummary.count + saleSummary.count,
+        rentNewMatchKeys: rentSummary.newKeys,
+        saleNewMatchKeys: saleSummary.newKeys,
+      })
+    );
+  } catch (err: unknown) {
+    handleRouteError(res, err, "Eroare la calculul numărului de potriviri Matching.");
+  }
+});
 
 /**
  * GET /api/tenant/matching/workspace/:scope

@@ -43,6 +43,10 @@ import {
   type InterestedPropertySummary,
 } from "../utils/leadPresentationUtils";
 import { resolvePropertyRecordForNavigation } from "../hooks/useSelectableProperties";
+import {
+  RESPONSIVE_CARD_GRID_COLS,
+  getResponsiveCardColumnCount,
+} from "../utils/responsiveCardGrid";
 
 interface LeadListProps {
   groupedLeads: { [key: string]: Lead[] };
@@ -82,10 +86,7 @@ type LeadTableSortKey =
   | "interested";
 
 function getGridColumnCount(): number {
-  if (typeof window === "undefined") return 3;
-  if (window.innerWidth >= 1024) return 3;
-  if (window.innerWidth >= 768) return 2;
-  return 1;
+  return getResponsiveCardColumnCount();
 }
 
 /**
@@ -832,7 +833,7 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
           }
 
           return (
-            <div ref={rowRef} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div ref={rowRef} className={`${RESPONSIVE_CARD_GRID_COLS} gap-4`}>
               {row.leads.map((lead, idx) => {
                 const matchedContacts = resolveMatchedContacts(lead);
                 return (

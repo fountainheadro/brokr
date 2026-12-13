@@ -11,11 +11,12 @@ import type { Viewing } from "../services/viewingsService";
 import type { ContractTemplate, GeneratedContract } from "../types/contracts";
 import { useAuth } from "../core/auth/ctx_auth";
 import { useTenantContext } from "../core/tenancy/ctx_tenant";
-import { canManageAgencyMembersRole } from "../core/tenancy/svc_rbac";
+import { canAccessCrmSection, canManageAgencyMembersRole } from "../core/tenancy/svc_rbac";
 import { pageSlideTransition } from "../utils/homeWorkspaceUtils";
 import { useHomeNavigation, useHomeLeadRouteSync } from "../hooks/useHomeNavigation";
 import { useHomeWorkspaceData } from "../hooks/useHomeWorkspaceData";
 import { useHomeLeadMutations } from "../hooks/useHomeLeadMutations";
+import { useSidebarUnseenIndicators } from "../hooks/useSidebarUnseenIndicators";
 import { OrgWorkspaceEntityList } from "../ui/organisms/workspace/org_workspace-entity-list";
 import { OrgWorkspaceMatchingSection } from "../ui/organisms/workspace/org_workspace-matching-section";
 import { OrgWorkspaceDetailLayer } from "../ui/organisms/workspace/org_workspace-detail-layer";
@@ -44,6 +45,11 @@ const StaffView = lazyWithRetry(() =>
 );
 const CalendarView = lazyWithRetry(() =>
   import("../components/CalendarView").then((m) => ({ default: m.CalendarView }))
+);
+const OrgWorkspaceAcademySection = lazyWithRetry(() =>
+  import("../ui/organisms/workspace/org_workspace-academy-section").then((m) => ({
+    default: m.OrgWorkspaceAcademySection,
+  }))
 );
 
 export const Home: React.FC = () => {
@@ -101,11 +107,25 @@ export const Home: React.FC = () => {
   );
 
   const hasDocumentsModule = hasModule("mod_documents");
-  const needsContractTemplatesSubscription = Boolean(
-    user && hasDocumentsModule && (nav.activeSidebarItem === "Contracte" || Boolean(activeUseTemplate))
+  const canSeeDocuments = Boolean(
+    user && hasDocumentsModule && canAccessCrmSection(tenantContext?.role, "Contracte")
   );
-  const needsGeneratedContractsSubscription = Boolean(
-    user && hasDocumentsModule && nav.activeSidebarItem === "Contracte"
+  const needsContractTemplatesSubscription = Boolean(
+    canSeeDocuments || Boolean(user && hasDocumentsModule && activeUseTemplate)
+  );
+  const needsGeneratedContractsSubscription = canSeeDocuments;
+  const needsMatchingCounts = Boolean(
+    user &&
+      tenantContext?.tenantId &&
+      canAccessCrmSection(tenantContext?.role, "Matching") &&
+      hasModule("mod_matching") &&
+      (hasModule("mod_rentals") || hasModule("mod_sales"))
+  );
+  const needsCalendarCounts = Boolean(
+    user &&
+      tenantContext?.tenantId &&
+      canAccessCrmSection(tenantContext?.role, "Calendar") &&
+      hasModule("mod_calendar")
   );
 
   const data = useHomeWorkspaceData({
@@ -119,6 +139,19 @@ export const Home: React.FC = () => {
     needsContactsSubscription,
     needsContractTemplatesSubscription,
     needsGeneratedContractsSubscription,
+    needsMatchingCounts,
+    needsCalendarCounts,
+  });
+
+  const sidebarUnseenIndicators = useSidebarUnseenIndicators({
+    uid: user?.uid,
+    tenantId: tenant?.id || tenantContext?.tenantId,
+    activeSidebarItem: nav.activeSidebarItem,
+    activeMatchingSection: nav.activeMatchingSection,
+    activeContractSubTab: nav.activeContractSubTab,
+    matchingCounts: data.matchingCounts,
+    contractTemplates: data.contractTemplates,
+    generatedContracts: data.generatedContracts,
   });
 
   useHomeLeadRouteSync({
@@ -382,18 +415,25 @@ export const Home: React.FC = () => {
       <Sidebar
         activeTransactionSection={nav.activeTransactionSection}
         activeMatchingSection={nav.activeMatchingSection}
+        activeCalendarViewMode={nav.activeCalendarViewMode}
         activeSubItem={nav.activeSidebarItem}
         activeContractSubTab={nav.activeContractSubTab}
         onSelectSection={nav.handleSelectSection}
         onSelectMatching={nav.handleSelectMatching}
+        onSelectCalendarView={nav.handleSelectCalendarView}
         onSelectItem={nav.handleSelectSidebarItem}
         onSelectContractSubTab={nav.handleSelectContractSubTab}
         leads={data.leads}
         contacts={data.contacts}
         personal={data.personal}
         workspaceCounts={data.counts}
+        matchingRentCount={data.matchingCounts.rent}
+        matchingSaleCount={data.matchingCounts.sale}
+        calendarCounts={data.calendarCounts}
         contractTemplatesCount={data.contractTemplates.length}
         generatedContractsCount={data.generatedContracts.length}
+        academyCount={data.academyCount}
+        unseenIndicators={sidebarUnseenIndicators}
       />
 
       <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden relative">
@@ -488,6 +528,9 @@ export const Home: React.FC = () => {
                   leads={data.leads}
                   contacts={data.contacts}
                   staffMembers={data.personal}
+                  activeViewMode={nav.activeCalendarViewMode}
+                  onViewModeChange={nav.setActiveCalendarViewMode}
+                  calendarResetSignal={nav.calendarResetSignal}
                   onAddActivityClick={handleCalendarAddActivity}
                 />
               </Suspense>
@@ -507,6 +550,13 @@ export const Home: React.FC = () => {
                   onLoadMoreGeneratedContracts={data.handleLoadMoreGeneratedContracts}
                   onSelectContractSubTab={nav.setActiveContractSubTab}
                   onUseTemplate={handleUseTemplate}
+                />
+              </Suspense>
+            ) : nav.activeSidebarItem === "Academie" ? (
+              <Suspense fallback={null}>
+                <OrgWorkspaceAcademySection
+                  tenantId={tenant?.id || tenantContext?.tenantId}
+                  staffMembers={data.personal}
                 />
               </Suspense>
             ) : (

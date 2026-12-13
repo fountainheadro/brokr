@@ -52,6 +52,7 @@ const PgAgencyAdminMemberEdit = lazyWithRetry(() => import("./pages/agency/pg_ag
 const PgAgencyAdminSubscription = lazyWithRetry(() => import("./pages/agency/pg_agency-admin-subscription").then((m) => ({ default: m.PgAgencyAdminSubscription })));
 const PgAgencyAdminAutomation = lazyWithRetry(() => import("./pages/agency/pg_agency-admin-automation").then((m) => ({ default: m.PgAgencyAdminAutomation })));
 const PgAgencyAdminContracts = lazyWithRetry(() => import("./pages/agency/pg_agency-admin-contracts").then((m) => ({ default: m.PgAgencyAdminContracts })));
+const PgAgencyAdminAcademy = lazyWithRetry(() => import("./pages/agency/pg_agency-admin-academy").then((m) => ({ default: m.PgAgencyAdminAcademy })));
 const PublicContractSignPage = lazyWithRetry(() => import("./pages/PublicContractSignPage").then((m) => ({ default: m.PublicContractSignPage })));
 
 interface RouteErrorBoundaryState {
@@ -265,6 +266,7 @@ const AppShellRouter: React.FC = () => {
                   <Route path="/agency/admin/subscription" element={<PgAgencyAdminSubscription />} />
                   <Route path="/agency/admin/automatizare" element={<PgAgencyAdminAutomation />} />
                   <Route path="/agency/admin/contracte-electronice" element={<PgAgencyAdminContracts />} />
+                  <Route path="/agency/admin/academie" element={<PgAgencyAdminAcademy />} />
                 </Routes>
               </Suspense>
             </RouteErrorBoundary>

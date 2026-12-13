@@ -14,11 +14,11 @@ interface CalendarAgentDropdownProps {
   onChange: (nextKey: string) => void;
   isLoading?: boolean;
   size?: "sm" | "md";
+  fullWidth?: boolean;
 }
 
 /**
- * Custom agent selector matching the Lead-uri submenu toolbar controls next to Filtre
- * (`MolFilterTriggerButton` + `AtmViewModeSelect` + `MolDropdownMenu`), avoiding the
+ * Custom agent selector matching the CRM filter controls, avoiding the
  * global `select { height: 36px }` rule overflow.
  */
 export const CalendarAgentDropdown: React.FC<CalendarAgentDropdownProps> = ({
@@ -27,6 +27,7 @@ export const CalendarAgentDropdown: React.FC<CalendarAgentDropdownProps> = ({
   onChange,
   isLoading = false,
   size = "sm",
+  fullWidth = false,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -57,16 +58,16 @@ export const CalendarAgentDropdown: React.FC<CalendarAgentDropdownProps> = ({
   const heightClass = size === "md" ? "h-8" : "h-7";
 
   return (
-    <div ref={containerRef} className="relative inline-block shrink-0">
+    <div ref={containerRef} className={`relative ${fullWidth ? "block w-full" : "inline-block shrink-0"}`}>
       <button
         type="button"
         aria-label="Selectează agent pentru calendar"
         aria-haspopup="listbox"
         aria-expanded={isOpen}
         onClick={() => setIsOpen((prev) => !prev)}
-        className={`${heightClass} px-2.5 flex items-center justify-between gap-1.5 rounded-md border text-xs transition-colors cursor-pointer shrink-0 focus:outline-none ${
+        className={`${fullWidth ? "w-full" : "shrink-0"} ${heightClass} px-2.5 flex items-center justify-between gap-1.5 rounded-md border text-xs transition-colors cursor-pointer focus:outline-none ${
           isOpen
-            ? "bg-white text-[#051D35] border-gray-300 shadow-2xs"
+            ? "bg-white text-[#051D35] border-[#051D35] shadow-2xs"
             : "bg-gray-50 text-gray-600 border-gray-200 hover:text-[#051D35] hover:bg-gray-100"
         }`}
       >
@@ -76,7 +77,9 @@ export const CalendarAgentDropdown: React.FC<CalendarAgentDropdownProps> = ({
           ) : (
             <UserCheck size={13} className="text-[#BE9662] shrink-0" />
           )}
-          <span className="font-medium truncate max-w-[150px] text-[#051D35]">{activeLabel}</span>
+          <span className={`font-medium truncate ${fullWidth ? "" : "max-w-[150px]"} text-[#051D35]`}>
+            {activeLabel}
+          </span>
           {isLoading && (
             <span className="w-1.5 h-1.5 rounded-full bg-[#BE9662] animate-pulse shrink-0" />
           )}
@@ -93,7 +96,9 @@ export const CalendarAgentDropdown: React.FC<CalendarAgentDropdownProps> = ({
         <div
           role="listbox"
           aria-label="Listă agenți calendar"
-          className="absolute right-0 mt-1.5 min-w-[200px] max-w-[260px] max-h-64 overflow-y-auto custom-scrollbar bg-white border border-gray-200 rounded-md py-1 shadow-lg z-[1000] focus:outline-none"
+          className={`absolute ${
+            fullWidth ? "left-0 right-0 w-full" : "right-0 min-w-[200px] max-w-[260px]"
+          } mt-1.5 max-h-64 overflow-y-auto custom-scrollbar bg-white border border-gray-200 rounded-md py-1 shadow-lg z-[1000] focus:outline-none`}
         >
           {agents.map((agent) => {
             const isSelected = value === agent.key;

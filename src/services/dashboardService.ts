@@ -1,6 +1,16 @@
 import { auth } from "../lib/firebase";
 import { getActiveCrmTenantId } from "../core/crm/svc_crm-client";
 import { apiFetchJson } from "../lib/apiAuth";
+import {
+  createAgencyNewsInClientFirestore,
+  deleteAgencyNewsInClientFirestore,
+  hydrateAgentDashboardFromClientFirestore,
+  isDashboardCrmDataEmpty,
+  markAgencyNewsReadInClientFirestore,
+  readAgencyNewsFromClientFirestore,
+  readPublishedPlatformNewsFromClientFirestore,
+  updateAgencyNewsInClientFirestore,
+} from "./dashboardClientHydration";
 import type {
   AgencyNewsCategory,
   AgencyNewsItem,
@@ -47,19 +57,96 @@ export const dashboardService = {
     tenantId?: string;
     signal?: AbortSignal;
   } = {}): Promise<AgentDashboardPayload> {
-    const res = await apiFetchJson<ApiEnvelope<AgentDashboardPayload>>(
-      "/api/tenant/dashboard/agent",
-      {
-        method: "GET",
-        headers: buildTenantHeaders(options.tenantId),
-        signal: options.signal,
+    const resolvedTenantId = (options.tenantId || getActiveCrmTenantId() || "").trim();
+    let serverPayload: AgentDashboardPayload | null = null;
+    let serverError: unknown = null;
+
+    try {
+      const res = await apiFetchJson<ApiEnvelope<AgentDashboardPayload>>(
+        "/api/tenant/dashboard/agent",
+        {
+          method: "GET",
+          headers: buildTenantHeaders(resolvedTenantId),
+          signal: options.signal,
+        }
+      );
+      serverPayload = unwrapEnvelope(res, "Nu am putut încărca datele pentru Dashboard.");
+    } catch (err: any) {
+      if (err?.name === "AbortError" || options.signal?.aborted) {
+        throw err;
       }
-    );
-    return unwrapEnvelope(res, "Nu am putut încărca datele pentru Dashboard.");
+      serverError = err;
+    }
+
+    if (options.signal?.aborted) {
+      const abortErr = new Error("Aborted");
+      abortErr.name = "AbortError";
+      throw abortErr;
+    }
+
+    if ((!serverPayload || isDashboardCrmDataEmpty(serverPayload)) && resolvedTenantId) {
+      const hydrated = await hydrateAgentDashboardFromClientFirestore({
+        tenantId: resolvedTenantId,
+        basePayload: serverPayload,
+      }).catch(() => null);
+
+      if (options.signal?.aborted) {
+        const abortErr = new Error("Aborted");
+        abortErr.name = "AbortError";
+        throw abortErr;
+      }
+
+      if (
+        hydrated &&
+        (!serverPayload ||
+          !isDashboardCrmDataEmpty(hydrated) ||
+          hydrated.agencyNews.length > 0 ||
+          hydrated.platformNews.length > 0)
+      ) {
+        return hydrated;
+      }
+    }
+
+    if (serverPayload && resolvedTenantId) {
+      const needsAgencyNews = serverPayload.agencyNews.length === 0;
+      const needsPlatformNews = serverPayload.platformNews.length === 0;
+      if (needsAgencyNews || needsPlatformNews) {
+        const [clientAgencyNews, clientPlatformNews] = await Promise.all([
+          needsAgencyNews
+            ? readAgencyNewsFromClientFirestore(resolvedTenantId, 20).catch(() => [])
+            : Promise.resolve(serverPayload.agencyNews),
+          needsPlatformNews
+            ? readPublishedPlatformNewsFromClientFirestore(3).catch(() => [])
+            : Promise.resolve(serverPayload.platformNews),
+        ]);
+
+        if (options.signal?.aborted) {
+          const abortErr = new Error("Aborted");
+          abortErr.name = "AbortError";
+          throw abortErr;
+        }
+
+        return {
+          ...serverPayload,
+          agencyNews:
+            serverPayload.agencyNews.length > 0 ? serverPayload.agencyNews : clientAgencyNews,
+          platformNews:
+            serverPayload.platformNews.length > 0 ? serverPayload.platformNews : clientPlatformNews,
+        };
+      }
+      return serverPayload;
+    }
+
+    if (serverPayload) {
+      return serverPayload;
+    }
+    throw serverError instanceof Error
+      ? serverError
+      : new Error("Nu am putut încărca datele pentru Dashboard.");
   },
 
   // -------------------------------------------------------------------------
-  // Agency News (Tenant-scoped)
+  // Agency News (Tenant-scoped, with authenticated Client Firestore fallback)
   // -------------------------------------------------------------------------
   async createAgencyNews(
     input: {
@@ -70,12 +157,20 @@ export const dashboardService = {
     },
     tenantId?: string
   ): Promise<AgencyNewsItem> {
-    const res = await apiFetchJson<ApiEnvelope<AgencyNewsItem>>("/api/tenant/agency-news", {
-      method: "POST",
-      headers: buildTenantHeaders(tenantId),
-      body: input,
-    });
-    return unwrapEnvelope(res, "Nu am putut publica știrea agenției.");
+    const resolvedTenantId = (tenantId || getActiveCrmTenantId() || "").trim();
+    try {
+      const res = await apiFetchJson<ApiEnvelope<AgencyNewsItem>>("/api/tenant/agency-news", {
+        method: "POST",
+        headers: buildTenantHeaders(resolvedTenantId),
+        body: input,
+      });
+      return unwrapEnvelope(res, "Nu am putut publica știrea agenției.");
+    } catch (serverErr) {
+      if (resolvedTenantId && auth.currentUser) {
+        return createAgencyNewsInClientFirestore(resolvedTenantId, input);
+      }
+      throw serverErr;
+    }
   },
 
   async updateAgencyNews(
@@ -88,37 +183,63 @@ export const dashboardService = {
     }>,
     tenantId?: string
   ): Promise<AgencyNewsItem> {
-    const res = await apiFetchJson<ApiEnvelope<AgencyNewsItem>>(
-      `/api/tenant/agency-news/${encodeURIComponent(newsId)}`,
-      {
-        method: "PATCH",
-        headers: buildTenantHeaders(tenantId),
-        body: input,
+    const resolvedTenantId = (tenantId || getActiveCrmTenantId() || "").trim();
+    try {
+      const res = await apiFetchJson<ApiEnvelope<AgencyNewsItem>>(
+        `/api/tenant/agency-news/${encodeURIComponent(newsId)}`,
+        {
+          method: "PATCH",
+          headers: buildTenantHeaders(resolvedTenantId),
+          body: input,
+        }
+      );
+      return unwrapEnvelope(res, "Nu am putut actualiza știrea agenției.");
+    } catch (serverErr) {
+      if (resolvedTenantId && auth.currentUser) {
+        return updateAgencyNewsInClientFirestore(resolvedTenantId, newsId, input);
       }
-    );
-    return unwrapEnvelope(res, "Nu am putut actualiza știrea agenției.");
+      throw serverErr;
+    }
   },
 
   async deleteAgencyNews(newsId: string, tenantId?: string): Promise<void> {
-    const res = await apiFetchJson<ApiEnvelope<{ deleted: boolean }>>(
-      `/api/tenant/agency-news/${encodeURIComponent(newsId)}`,
-      {
-        method: "DELETE",
-        headers: buildTenantHeaders(tenantId),
+    const resolvedTenantId = (tenantId || getActiveCrmTenantId() || "").trim();
+    try {
+      const res = await apiFetchJson<ApiEnvelope<{ deleted: boolean }>>(
+        `/api/tenant/agency-news/${encodeURIComponent(newsId)}`,
+        {
+          method: "DELETE",
+          headers: buildTenantHeaders(resolvedTenantId),
+        }
+      );
+      unwrapEnvelope(res, "Nu am putut șterge știrea agenției.");
+    } catch (serverErr) {
+      if (resolvedTenantId && auth.currentUser) {
+        await deleteAgencyNewsInClientFirestore(resolvedTenantId, newsId);
+        return;
       }
-    );
-    unwrapEnvelope(res, "Nu am putut șterge știrea agenției.");
+      throw serverErr;
+    }
   },
 
   async markAgencyNewsRead(newsId: string, tenantId?: string): Promise<void> {
-    const res = await apiFetchJson<ApiEnvelope<{ isRead: boolean }>>(
-      `/api/tenant/agency-news/${encodeURIComponent(newsId)}/read`,
-      {
-        method: "POST",
-        headers: buildTenantHeaders(tenantId),
+    const resolvedTenantId = (tenantId || getActiveCrmTenantId() || "").trim();
+    try {
+      const res = await apiFetchJson<ApiEnvelope<{ isRead: boolean }>>(
+        `/api/tenant/agency-news/${encodeURIComponent(newsId)}/read`,
+        {
+          method: "POST",
+          headers: buildTenantHeaders(resolvedTenantId),
+        }
+      );
+      unwrapEnvelope(res, "Nu am putut confirma citirea anunțului.");
+    } catch (serverErr) {
+      if (resolvedTenantId && auth.currentUser) {
+        await markAgencyNewsReadInClientFirestore(resolvedTenantId, newsId);
+        return;
       }
-    );
-    unwrapEnvelope(res, "Nu am putut confirma citirea anunțului.");
+      throw serverErr;
+    }
   },
 
   // -------------------------------------------------------------------------

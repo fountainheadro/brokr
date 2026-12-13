@@ -48,6 +48,7 @@ import { contractsAuthRouter, contractsPublicRouter } from "./server/contracts/r
 import { onboardingRouter } from "./server/onboarding/rtr_onboarding";
 import { dashboardRouter } from "./server/dashboard/rtr_dashboard";
 import { agencyNewsRouter, publicNewsRouter } from "./server/news/rtr_news";
+import { academyRouter } from "./server/academy/rtr_academy";
 
 // Extracted Domain Route Handlers (Wave 1 Modularization)
 import {
@@ -334,6 +335,7 @@ async function startServer() {
   app.use("/api/tenant/matching", matchingRouter);
   app.use("/api/tenant/dashboard", dashboardRouter);
   app.use("/api/tenant/agency-news", agencyNewsRouter);
+  app.use("/api/tenant/academy", academyRouter);
   app.use("/api/news", publicNewsRouter);
   app.use("/api/crm", crmRouter);
   app.use("/api/contracts", contractsAuthRouter);
