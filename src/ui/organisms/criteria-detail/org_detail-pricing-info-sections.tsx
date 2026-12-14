@@ -9,6 +9,7 @@ import { SectionActionButtons } from "../../molecules/common/mol_detail-section-
 import { InlineDetailField } from "../../../components/InlineDetailField";
 import { CHIRIAS_DORIT_DURATA_OPTIONS } from "../../../components/DomainExtraSections";
 import { AutoResizeTextarea } from "../../../components/AutoResizeTextarea";
+import type { PortalFieldIssuesMap } from "../../../core/portals/cfg_portal-field-targets";
 
 export interface DetailPretConditiiSectionProps {
   activeState: PropertyCriteriaFormState;
@@ -21,6 +22,7 @@ export interface DetailPretConditiiSectionProps {
   cardShellClass: string;
   cardHeaderClass: string;
   iconBoxClass: string;
+  fieldIssues?: PortalFieldIssuesMap;
   onStartEdit: (section: CriteriaSectionKey) => void;
   onCancelEdit: () => void;
   onSaveSection: (section: CriteriaSectionKey) => void;
@@ -42,6 +44,7 @@ export const DetailPretConditiiSection: React.FC<DetailPretConditiiSectionProps>
     cardShellClass,
     cardHeaderClass,
     iconBoxClass,
+    fieldIssues,
     onStartEdit,
     onCancelEdit,
     onSaveSection,
@@ -69,6 +72,8 @@ export const DetailPretConditiiSection: React.FC<DetailPretConditiiSectionProps>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <InlineDetailField
             label={isLeadOrCerere ? "Preț maxim" : "Preț"}
+            fieldId="prop-field-price"
+            validationIssues={fieldIssues?.price}
             type="text"
             isEditing={isEditing}
             value={activeState.pret || "-"}

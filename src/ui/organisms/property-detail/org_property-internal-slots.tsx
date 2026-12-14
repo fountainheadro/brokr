@@ -6,6 +6,8 @@ import { AutoResizeTextarea } from "../../../components/AutoResizeTextarea";
 import { copyTextToClipboard } from "../../../utils/clipboardUtils";
 import { AttributeRow } from "../../molecules/common/mol_attribute-row";
 import { SectionEditButton } from "../../molecules/common/mol_detail-section-controls";
+import type { PortalFieldIssuesMap } from "../../../core/portals/cfg_portal-field-targets";
+import { AtmFieldValidationMessage } from "../../atoms/common/atm_field-validation-message";
 
 export interface OrgPropertyPretConditiiCardProps {
   isRent: boolean;
@@ -15,6 +17,7 @@ export interface OrgPropertyPretConditiiCardProps {
   isDirty: boolean;
   values: Record<string, string>;
   draftValues?: Record<string, string>;
+  fieldIssues?: PortalFieldIssuesMap;
   onStartEdit: () => void;
   onCancel: () => void;
   onSave: () => void;
@@ -30,6 +33,7 @@ export const OrgPropertyPretConditiiCard: React.FC<OrgPropertyPretConditiiCardPr
     isDirty,
     values,
     draftValues,
+    fieldIssues,
     onStartEdit,
     onCancel,
     onSave,
@@ -39,7 +43,8 @@ export const OrgPropertyPretConditiiCard: React.FC<OrgPropertyPretConditiiCardPr
       label: string,
       fallbackVal: string,
       isLast: boolean = false,
-      options?: string[]
+      options?: string[],
+      extra?: { fieldId?: string; validationIssues?: PortalFieldIssuesMap[keyof PortalFieldIssuesMap] }
     ) => {
       const originalVal = values?.[label] ?? fallbackVal;
       const currentVal = isEditing ? (draftValues?.[label] ?? originalVal) : originalVal;
@@ -62,6 +67,8 @@ export const OrgPropertyPretConditiiCard: React.FC<OrgPropertyPretConditiiCardPr
           onEditChange={(newVal) => onFieldChange(label, newVal)}
           isLast={isLast}
           options={options}
+          fieldId={extra?.fieldId}
+          validationIssues={extra?.validationIssues}
         />
       );
     };
@@ -92,7 +99,10 @@ export const OrgPropertyPretConditiiCard: React.FC<OrgPropertyPretConditiiCardPr
         <div className="p-5 grid grid-cols-1 md:grid-cols-2 gap-4 font-sans">
           {isRent ? (
             <>
-              {renderRow("Preț", formattedPrice)}
+              {renderRow("Preț", formattedPrice, false, undefined, {
+                fieldId: "prop-field-price",
+                validationIssues: fieldIssues?.price,
+              })}
               {renderRow("Disponibilitate", "Imediată")}
               {renderRow("Avans", "1 luna")}
               {renderRow("Garanție", "1 luna")}
@@ -103,7 +113,10 @@ export const OrgPropertyPretConditiiCard: React.FC<OrgPropertyPretConditiiCardPr
             </>
           ) : (
             <>
-              {renderRow("Preț", formattedPrice)}
+              {renderRow("Preț", formattedPrice, false, undefined, {
+                fieldId: "prop-field-price",
+                validationIssues: fieldIssues?.price,
+              })}
               {renderRow("TVA", "Scutit de TVA / conform legislației în vigoare")}
               {renderRow("Situație juridică", "Fara probleme")}
               {renderRow("Disponibilitate", "Imediată")}
@@ -125,6 +138,7 @@ export interface OrgPropertyIntroducereCardProps {
   summaryValue: string;
   draftTitle?: string;
   draftSummary?: string;
+  fieldIssues?: PortalFieldIssuesMap;
   onStartEdit: () => void;
   onCancel: () => void;
   onSave: () => void;
@@ -140,6 +154,7 @@ export const OrgPropertyIntroducereCard: React.FC<OrgPropertyIntroducereCardProp
     summaryValue,
     draftTitle,
     draftSummary,
+    fieldIssues,
     onStartEdit,
     onCancel,
     onSave,
@@ -151,6 +166,12 @@ export const OrgPropertyIntroducereCard: React.FC<OrgPropertyIntroducereCardProp
     const introTextareaRef = useRef<HTMLTextAreaElement>(null);
 
     const resolvedTitle = titleValue || displayTitle;
+    const titleIssues = fieldIssues?.title;
+    const descIssues = fieldIssues?.description;
+    const titleHasError = Boolean(titleIssues?.some((i) => i.severity === "error"));
+    const titleHasWarn = !titleHasError && Boolean(titleIssues && titleIssues.length > 0);
+    const descHasError = Boolean(descIssues?.some((i) => i.severity === "error"));
+    const descHasWarn = !descHasError && Boolean(descIssues && descIssues.length > 0);
 
     return (
       <div
@@ -174,7 +195,10 @@ export const OrgPropertyIntroducereCard: React.FC<OrgPropertyIntroducereCardProp
         </div>
 
         <div className="p-5 space-y-4 font-sans">
-          <div className="group/row relative flex flex-col min-w-0 font-sans">
+          <div
+            id="prop-field-title"
+            className="group/row relative flex flex-col min-w-0 font-sans scroll-mt-28 rounded-lg transition-shadow"
+          >
             <label
               onClick={() => {
                 if (isEditing) introTitleInputRef.current?.focus();
@@ -202,8 +226,14 @@ export const OrgPropertyIntroducereCard: React.FC<OrgPropertyIntroducereCardProp
                 placeholder="Titlul proprietății afișat pe pagina publică..."
                 className={`!px-2 transition-colors ${
                   titleFocused
-                    ? "!bg-amber-50/35 !border-[#BE9662] text-[#051D35]"
-                    : "bg-gray-50/90 hover:bg-gray-100/70 border-gray-200 text-gray-900"
+                    ? titleHasError
+                      ? "!bg-red-50/40 !border-red-500 text-[#051D35]"
+                      : "!bg-amber-50/35 !border-[#BE9662] text-[#051D35]"
+                    : titleHasError
+                      ? "bg-red-50/30 hover:bg-red-50/50 border-red-300 text-gray-900"
+                      : titleHasWarn
+                        ? "bg-amber-50/30 hover:bg-amber-50/50 border-amber-300 text-gray-900"
+                        : "bg-gray-50/90 hover:bg-gray-100/70 border-gray-200 text-gray-900"
                 }`}
               />
             ) : (
@@ -225,9 +255,13 @@ export const OrgPropertyIntroducereCard: React.FC<OrgPropertyIntroducereCardProp
                 )}
               </div>
             )}
+            <AtmFieldValidationMessage issues={titleIssues} className="px-2" />
           </div>
 
-          <div className="group/row relative flex flex-col min-w-0 font-sans">
+          <div
+            id="prop-field-description"
+            className="group/row relative flex flex-col min-w-0 font-sans scroll-mt-28 rounded-lg transition-shadow"
+          >
             <label
               onClick={() => {
                 if (isEditing) introTextareaRef.current?.focus();
@@ -249,8 +283,14 @@ export const OrgPropertyIntroducereCard: React.FC<OrgPropertyIntroducereCardProp
                 placeholder="Descrierea proprietății afișată pe pagina publică..."
                 className={`!px-2 transition-colors ${
                   introFocused
-                    ? "!bg-amber-50/35 !border-[#BE9662] text-[#051D35]"
-                    : "bg-gray-50/90 hover:bg-gray-100/70 border-gray-200 text-gray-900"
+                    ? descHasError
+                      ? "!bg-red-50/40 !border-red-500 text-[#051D35]"
+                      : "!bg-amber-50/35 !border-[#BE9662] text-[#051D35]"
+                    : descHasError
+                      ? "bg-red-50/30 hover:bg-red-50/50 border-red-300 text-gray-900"
+                      : descHasWarn
+                        ? "bg-amber-50/30 hover:bg-amber-50/50 border-amber-300 text-gray-900"
+                        : "bg-gray-50/90 hover:bg-gray-100/70 border-gray-200 text-gray-900"
                 }`}
               />
             ) : (
@@ -276,6 +316,7 @@ export const OrgPropertyIntroducereCard: React.FC<OrgPropertyIntroducereCardProp
                 )}
               </div>
             )}
+            <AtmFieldValidationMessage issues={descIssues} className="px-2" />
           </div>
         </div>
       </div>

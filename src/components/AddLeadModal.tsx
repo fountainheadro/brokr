@@ -553,6 +553,44 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                 : "Cererea proprietar a fost salvată cu succes!"
               : "Proprietatea a fost adăugată în Disponibile!"
         );
+
+        if (
+          targetEntityKind === "property" &&
+          created?.id &&
+          Array.isArray(effectiveFormState.selectedPublishingPortals) &&
+          effectiveFormState.selectedPublishingPortals.length > 0
+        ) {
+          const authHeaders = await getApiAuthHeaders({ "Content-Type": "application/json" });
+          const results = await Promise.allSettled(
+            effectiveFormState.selectedPublishingPortals.map(async (providerId) => {
+              const opts = effectiveFormState.publishingPortalOptions?.[providerId];
+              const res = await fetch(
+                `/api/portals/properties/${encodeURIComponent(created.id)}/publish`,
+                {
+                  method: "POST",
+                  headers: authHeaders,
+                  body: JSON.stringify({ providerId, ...(opts ? { options: opts } : {}) }),
+                }
+              );
+              const json = await res.json().catch(() => null);
+              return { providerId, ok: res.ok && json?.data?.accepted, message: json?.data?.publication?.lastError || json?.error?.message };
+            })
+          );
+          const publishedCount = results.filter(
+            (r) => r.status === "fulfilled" && r.value.ok
+          ).length;
+          const failedCount = results.length - publishedCount;
+          if (publishedCount > 0) {
+            toast.success(
+              `Publicare trimisă către ${publishedCount} ${publishedCount === 1 ? "platformă" : "platforme"}.`
+            );
+          }
+          if (failedCount > 0) {
+            toast.error(
+              `${failedCount} ${failedCount === 1 ? "platformă necesită" : "platforme necesită"} verificări suplimentare în secțiunea Publicare a proprietății.`
+            );
+          }
+        }
       } else {
         const activeRole: "Chirias" | "Cumparator" =
           effectiveLeadRole === "Cumparator" ? "Cumparator" : "Chirias";

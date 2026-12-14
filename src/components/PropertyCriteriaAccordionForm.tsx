@@ -219,12 +219,35 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
       <CriteriaNotesMediaSections
         notes={state.notes}
         manualPhotos={state.manualPhotos}
+        selectedPublishingPortals={state.selectedPublishingPortals}
+        publishingPortalOptions={state.publishingPortalOptions}
         disabled={disabled}
         isPropertyInternal={isPropertyInternal}
         isSectionOpen={handlers.isSectionOpen}
         toggleSection={handlers.toggleSection}
         onChangeNotes={handlers.handleChangeNotes}
         onChangePhotos={handlers.handleChangePhotos}
+        onTogglePublishingPortal={(providerId, selected) => {
+          onChange((prev) => {
+            const current = prev.selectedPublishingPortals || [];
+            const next = selected
+              ? Array.from(new Set([...current, providerId]))
+              : current.filter((id) => id !== providerId);
+            return { ...prev, selectedPublishingPortals: next };
+          });
+        }}
+        onChangePublishingPortalOption={(providerId, optionKey, value) => {
+          onChange((prev) => ({
+            ...prev,
+            publishingPortalOptions: {
+              ...(prev.publishingPortalOptions || {}),
+              [providerId]: {
+                ...((prev.publishingPortalOptions || {})[providerId] || {}),
+                [optionKey]: value,
+              },
+            },
+          }));
+        }}
       />
     </div>
   );

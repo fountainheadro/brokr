@@ -4,6 +4,7 @@ import type { PropertyCriteriaFormState } from "../../../core/crm/cfg_property-c
 import { AccordionSection } from "../../molecules/common/mol_criteria-form-controls";
 import { CHIRIAS_DORIT_DURATA_OPTIONS } from "../../../components/DomainExtraSections";
 import { AutoResizeTextarea } from "../../../components/AutoResizeTextarea";
+import { OrgPropertyPublishingSection } from "../portals/org_property-publishing-section";
 
 export interface CriteriaPricingIntroSectionsProps {
   state: PropertyCriteriaFormState;
@@ -240,24 +241,32 @@ export const CriteriaPricingIntroSections: React.FC<CriteriaPricingIntroSections
 export interface CriteriaNotesMediaSectionsProps {
   notes: string;
   manualPhotos: string[];
+  selectedPublishingPortals?: string[];
+  publishingPortalOptions?: Record<string, Record<string, boolean>>;
   disabled: boolean;
   isPropertyInternal: boolean;
   isSectionOpen: (key: string) => boolean;
   toggleSection: (key: string) => void;
   onChangeNotes: (next: string) => void;
   onChangePhotos: (updater: (prev: string[]) => string[]) => void;
+  onTogglePublishingPortal?: (providerId: string, selected: boolean) => void;
+  onChangePublishingPortalOption?: (providerId: string, optionKey: string, value: boolean) => void;
 }
 
 export const CriteriaNotesMediaSections: React.FC<CriteriaNotesMediaSectionsProps> = React.memo(
   ({
     notes,
     manualPhotos,
+    selectedPublishingPortals = [],
+    publishingPortalOptions = {},
     disabled,
     isPropertyInternal,
     isSectionOpen,
     toggleSection,
     onChangeNotes,
     onChangePhotos,
+    onTogglePublishingPortal,
+    onChangePublishingPortalOption,
   }) => {
     const [photoUrlDraft, setPhotoUrlDraft] = useState("");
     const mediaFileInputRef = useRef<HTMLInputElement | null>(null);
@@ -311,6 +320,30 @@ export const CriteriaNotesMediaSections: React.FC<CriteriaNotesMediaSectionsProp
             />
           </div>
         </AccordionSection>
+
+        {isPropertyInternal && (
+          <AccordionSection
+            title={
+              selectedPublishingPortals.length > 0
+                ? `Publicare (${selectedPublishingPortals.length} selectate)`
+                : "Publicare"
+            }
+            isOpen={isSectionOpen("publicare")}
+            onToggle={() => toggleSection("publicare")}
+          >
+            <OrgPropertyPublishingSection
+              mode="draft"
+              selectedPortals={selectedPublishingPortals}
+              portalOptions={publishingPortalOptions}
+              onTogglePortal={(providerId, selected) =>
+                onTogglePublishingPortal?.(providerId, selected)
+              }
+              onChangePortalOption={(providerId, optionKey, value) =>
+                onChangePublishingPortalOption?.(providerId, optionKey, value)
+              }
+            />
+          </AccordionSection>
+        )}
 
         {isPropertyInternal && (
           <AccordionSection

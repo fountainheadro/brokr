@@ -3,6 +3,8 @@ import { Check, ChevronDown, Copy } from "lucide-react";
 import toast from "react-hot-toast";
 import { copyTextToClipboard } from "../../../utils/clipboardUtils";
 import { AutoResizeTextarea } from "../../../components/AutoResizeTextarea";
+import type { PortalValidationIssue } from "../../../core/portals/typ_portal-provider";
+import { AtmFieldValidationMessage } from "../../atoms/common/atm_field-validation-message";
 
 export interface AttributeRowProps {
   label: string;
@@ -15,6 +17,8 @@ export interface AttributeRowProps {
   multiline?: boolean;
   options?: string[];
   isPublicShared?: boolean;
+  fieldId?: string;
+  validationIssues?: PortalValidationIssue[];
 }
 
 export const AttributeRow: React.FC<AttributeRowProps> = React.memo(
@@ -28,6 +32,8 @@ export const AttributeRow: React.FC<AttributeRowProps> = React.memo(
     multiline = false,
     options,
     isPublicShared = false,
+    fieldId,
+    validationIssues,
   }) => {
     const [copied, setCopied] = useState(false);
     const [isFocused, setIsFocused] = useState(false);
@@ -87,12 +93,23 @@ export const AttributeRow: React.FC<AttributeRowProps> = React.memo(
     };
 
     const activeFocus = isEditing && isFocused;
+    const hasErrorIssue = Boolean(validationIssues?.some((i) => i.severity === "error"));
+    const hasWarningIssue = !hasErrorIssue && Boolean(validationIssues && validationIssues.length > 0);
     const focusBoxClasses = activeFocus
-      ? "!bg-amber-50/35 !border-[#BE9662] text-[#051D35]"
-      : "bg-gray-50/90 hover:bg-gray-100/70 border-gray-200 text-gray-900";
+      ? hasErrorIssue
+        ? "!bg-red-50/40 !border-red-500 text-[#051D35]"
+        : "!bg-amber-50/35 !border-[#BE9662] text-[#051D35]"
+      : hasErrorIssue
+        ? "bg-red-50/30 hover:bg-red-50/50 border-red-300 text-gray-900"
+        : hasWarningIssue
+          ? "bg-amber-50/30 hover:bg-amber-50/50 border-amber-300 text-gray-900"
+          : "bg-gray-50/90 hover:bg-gray-100/70 border-gray-200 text-gray-900";
 
     return (
-      <div className="group/row relative flex flex-col min-w-0 font-sans">
+      <div
+        id={fieldId}
+        className="group/row relative flex flex-col min-w-0 font-sans scroll-mt-28 rounded-lg transition-shadow"
+      >
         <label
           onClick={() => {
             if (!isEditing) return;
@@ -189,6 +206,7 @@ export const AttributeRow: React.FC<AttributeRowProps> = React.memo(
             )}
           </div>
         )}
+        <AtmFieldValidationMessage issues={validationIssues} className="px-2" />
       </div>
     );
   }

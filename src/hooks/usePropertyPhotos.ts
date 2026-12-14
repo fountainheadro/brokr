@@ -15,6 +15,7 @@ export interface UsePropertyPhotosParams {
   isPublicShared: boolean;
   tenantId?: string;
   onUpdateLead?: (updatedData: Partial<Lead>) => void;
+  onPhotosSaved?: () => void;
 }
 
 export function usePropertyPhotos({
@@ -23,6 +24,7 @@ export function usePropertyPhotos({
   isPublicShared,
   tenantId,
   onUpdateLead,
+  onPhotosSaved,
 }: UsePropertyPhotosParams) {
   const [imagesList, setImagesList] = useState<string[]>(allImages);
   const [isEditingPhotos, setIsEditingPhotos] = useState<boolean>(false);
@@ -242,6 +244,7 @@ export function usePropertyPhotos({
       setImagesList(finalStoredPhotos.map((u) => getCleanDisplayImageUrl(u) || u));
       setIsEditingPhotos(false);
       setIsPhotosDirty(false);
+      onPhotosSaved?.();
       toast.success("Fotografiile au fost salvate cu succes!");
     } catch (err: any) {
       console.error("Failed to save photos:", err);
@@ -249,7 +252,7 @@ export function usePropertyPhotos({
     } finally {
       setIsSavingPhotos(false);
     }
-  }, [imagesList, isSavingPhotos, lead, onUpdateLead, tenantId]);
+  }, [imagesList, isSavingPhotos, lead, onPhotosSaved, onUpdateLead, tenantId]);
 
   const handleCancelPhotos = useCallback(() => {
     setImagesList(allImages);

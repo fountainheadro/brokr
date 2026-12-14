@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { ExternalLink, Globe, PauseCircle, RefreshCw, Send, Trash2 } from "lucide-react";
-import { getApiAuthHeaders } from "../../../lib/apiAuth";
+import { getApiAuthHeaders, safeParseJsonResponse } from "../../../lib/apiAuth";
 import type {
   PortalProviderDescriptor,
   PortalPublicationRecord,
@@ -52,7 +52,7 @@ export const OrgPortalPublishingPanel: React.FC<OrgPortalPublishingPanelProps> =
         `/api/portals/properties/${encodeURIComponent(propertyId)}/publications`,
         { headers }
       );
-      const json = await res.json();
+      const json = await safeParseJsonResponse<any>(res, "Nu s-au putut încărca portalurile.");
       if (!res.ok || !json?.success) {
         throw new Error(json?.error?.message || "Nu s-au putut încărca portalurile.");
       }
@@ -90,7 +90,7 @@ export const OrgPortalPublishingPanel: React.FC<OrgPortalPublishingPanelProps> =
           body: JSON.stringify({ providerId }),
         }
       );
-      const json = await res.json();
+      const json = await safeParseJsonResponse<any>(res, "Acțiunea pe portal a eșuat.");
       if (!res.ok && res.status !== 422) {
         throw new Error(json?.error?.message || "Acțiunea pe portal a eșuat.");
       }

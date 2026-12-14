@@ -4,9 +4,24 @@ import { createErrorResponse, createSuccessResponse } from "../../src/core/api/a
 import { AppError } from "../../src/core/errors/app_error";
 import { PortalCredentialsService } from "../../src/core/portals/svc_portal-credentials";
 import { PortalPublishingOrchestrator } from "../../src/core/portals/svc_portal-orchestrator";
-import type { PortalCredentialsPayload } from "../../src/core/portals/typ_portal-provider";
+import { PlatformPortalAvailabilityService } from "../../src/core/portals/svc_platform-portals";
+import { TransactionalOutboxService } from "../../src/core/jobs/svc_transactional-outbox";
+import { logger } from "../../src/core/logger/logger";
+import type {
+  PortalConnectionMetadata,
+  PortalCredentialsPayload,
+} from "../../src/core/portals/typ_portal-provider";
 
 const PORTAL_ADMIN_ROLES = new Set(["administrator", "agency_owner", "agency_admin", "platform_admin"]);
+const SECRET_CREDENTIAL_KEYS = new Set([
+  "apiKey",
+  "clientSecret",
+  "password",
+  "secret",
+  "token",
+  "accessToken",
+  "refreshToken",
+]);
 
 function isPortalAdmin(req: Request): boolean {
   const role = String(req.tenantContext?.role || "").toLowerCase();
@@ -29,7 +44,10 @@ function sanitizeCredentialsInput(raw: unknown): PortalCredentialsPayload | unde
   for (const [k, v] of entries) {
     if (!/^[a-zA-Z0-9_.\-]{1,64}$/.test(k)) continue;
     if (typeof v === "string") {
-      out[k] = v.slice(0, 2048);
+      const trimmed = v.trim();
+      if (trimmed.length > 0) {
+        out[k] = trimmed.slice(0, 2048);
+      }
     } else if (typeof v === "number" && Number.isFinite(v)) {
       out[k] = v;
     } else if (typeof v === "boolean") {
@@ -37,6 +55,31 @@ function sanitizeCredentialsInput(raw: unknown): PortalCredentialsPayload | unde
     }
   }
   return Object.keys(out).length > 0 ? out : undefined;
+}
+
+function sanitizePortalOptionsInput(raw: unknown): Record<string, string | number | boolean> | undefined {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const out: Record<string, string | number | boolean> = {};
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>).slice(0, 20)) {
+    if (!/^[a-zA-Z0-9_.\-]{1,64}$/.test(k)) continue;
+    if (typeof v === "boolean") out[k] = v;
+    else if (typeof v === "number" && Number.isFinite(v)) out[k] = v;
+    else if (typeof v === "string") out[k] = v.slice(0, 256);
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
+async function drainOutboxIfLive(eventId?: string): Promise<void> {
+  if (process.env.NODE_ENV === "test") return;
+  try {
+    if (eventId) {
+      await TransactionalOutboxService.processEventById(eventId);
+    } else {
+      await TransactionalOutboxService.processDueEvents({ limit: 3, maxPerTenant: 3 });
+    }
+  } catch {
+    // Outbox handles retries and updates publication status internally
+  }
 }
 
 /**
@@ -57,15 +100,56 @@ portalsRouter.get("/providers", async (req, res) => {
     const tenantId = req.tenantContext!.tenantId;
     const settings = await PortalPublishingOrchestrator.getTenantPortalSettings(tenantId);
     const enabledSet = new Set(settings.enabledProviders);
-    const providers = PortalPublishingOrchestrator.listProviders().map((p) => ({
-      ...p,
-      enabledForTenant: enabledSet.has(p.providerId),
-    }));
+    const platformAvailability =
+      process.env.NODE_ENV !== "test"
+        ? await PlatformPortalAvailabilityService.getAvailabilityAsync()
+        : null;
+    const platformEnabledSet = platformAvailability
+      ? new Set(platformAvailability.enabledPlatforms)
+      : null;
+
+    const descriptors = PortalPublishingOrchestrator.listProviders().filter((p) => {
+      if (p.integrationMode === "mock") return true;
+      if (!platformEnabledSet) return true;
+      return platformEnabledSet.has(p.providerId);
+    });
+    const hydratedConnections = await PortalCredentialsService.listConnections(tenantId).catch(
+      () => [] as PortalConnectionMetadata[]
+    );
+    const connByProviderId = new Map<string, PortalConnectionMetadata>(
+      hydratedConnections.map((c) => [c.providerId, c])
+    );
+    const connections = await Promise.all(
+      descriptors.map(
+        (p) =>
+          connByProviderId.get(p.providerId) ||
+          PortalCredentialsService.getConnection(tenantId, p.providerId).catch(() => null)
+      )
+    );
+    const providers = descriptors.map((p, idx) => {
+      const conn = connections[idx];
+      return {
+        ...p,
+        enabledByPlatform:
+          p.integrationMode === "mock" || !platformEnabledSet
+            ? true
+            : platformEnabledSet.has(p.providerId),
+        enabledForTenant: enabledSet.has(p.providerId),
+        hasCredentials: Boolean(conn?.hasCredentials),
+        connectionStatus: conn?.status || "disconnected",
+        accountLabel: conn?.accountLabel || null,
+        lastTestedAt: conn?.lastTestedAt || null,
+        lastSyncedAt: conn?.lastSyncedAt || null,
+        lastError: conn?.lastError || null,
+        settings: conn?.settings || {},
+      };
+    });
     res.setHeader("Cache-Control", "no-store");
     res.json(
       createSuccessResponse({
-        uiEnabled: process.env.ENABLE_PORTAL_PUBLISHING_UI === "true",
+        uiEnabled: process.env.ENABLE_PORTAL_PUBLISHING_UI !== "false",
         enabledProviders: settings.enabledProviders,
+        platformEnabledProviders: platformAvailability?.enabledPlatforms ?? null,
         providers,
       })
     );
@@ -118,6 +202,47 @@ portalsRouter.put("/settings", async (req, res) => {
       .map((item) => String(item || "").trim())
       .filter(Boolean);
 
+    if (process.env.NODE_ENV !== "test") {
+      const currentSettings = await PortalPublishingOrchestrator.getTenantPortalSettings(tenantId);
+      const currentEnabledSet = new Set(currentSettings.enabledProviders);
+      for (const providerId of enabledProviders) {
+        if (currentEnabledSet.has(providerId)) continue;
+        const provider = PortalPublishingOrchestrator.listProviders().find(
+          (p) => p.providerId === providerId
+        );
+        if (!provider || provider.integrationMode === "mock") continue;
+
+        const globallyEnabled =
+          await PlatformPortalAvailabilityService.isPlatformEnabledGlobally(provider.providerId);
+        if (!globallyEnabled) {
+          res
+            .status(403)
+            .json(
+              createErrorResponse(
+                "MODULE_DISABLED",
+                `Platforma ${provider.displayName} nu este activată de administratorul platformei.`
+              )
+            );
+          return;
+        }
+
+        if (provider.capabilities.requiresCredentials) {
+          const conn = await PortalCredentialsService.getConnection(tenantId, provider.providerId);
+          if (!conn?.hasCredentials) {
+            res
+              .status(400)
+              .json(
+                createErrorResponse(
+                  "CONFIGURATION_ERROR",
+                  `Introduceți și salvați mai întâi datele de conectare pentru ${provider.displayName} înainte de a activa platforma.`
+                )
+              );
+            return;
+          }
+        }
+      }
+    }
+
     const settings = await PortalPublishingOrchestrator.updateTenantPortalSettings({
       tenantId,
       enabledProviders,
@@ -134,6 +259,13 @@ portalsRouter.put("/settings", async (req, res) => {
 portalsRouter.get("/connections", async (req, res) => {
   try {
     const tenantId = req.tenantContext!.tenantId;
+    if (process.env.NODE_ENV !== "test") {
+      await Promise.all(
+        PortalPublishingOrchestrator.listProviders().map((p) =>
+          PortalCredentialsService.getConnection(tenantId, p.providerId).catch(() => null)
+        )
+      );
+    }
     const connections = await PortalCredentialsService.listConnections(tenantId);
     res.setHeader("Cache-Control", "no-store");
     res.json(createSuccessResponse({ connections }));
@@ -159,17 +291,61 @@ portalsRouter.put("/connections/:providerId", async (req, res) => {
     const tenantId = req.tenantContext!.tenantId;
     const providerId = String(req.params.providerId || "").trim();
     const provider = PortalPublishingOrchestrator.getProvider(providerId);
-    const credentials = sanitizeCredentialsInput(req.body?.credentials);
+    const existingConnection = await PortalCredentialsService.getConnection(
+      tenantId,
+      provider.providerId
+    ).catch(() => null);
+    const incomingCredentials = sanitizeCredentialsInput(req.body?.credentials);
+    const existingCredentials = await PortalCredentialsService.loadDecryptedCredentials(
+      tenantId,
+      provider.providerId
+    ).catch((err) => {
+      logger.warn("Eroare la citirea credențialelor existente la actualizarea conexiunii portalului", {
+        module: "portals-router",
+        tenantId,
+        providerId: provider.providerId,
+        reason: err instanceof Error ? err.message : String(err),
+      });
+      return null;
+    });
+    const credentials =
+      incomingCredentials || existingCredentials
+        ? { ...(existingCredentials || {}), ...(incomingCredentials || {}) }
+        : undefined;
+    const explicitSettings = sanitizePortalOptionsInput(req.body?.settings) || {};
+    const nonSecretSettings: Record<string, string | number | boolean> = {
+      ...(existingConnection?.settings || {}),
+      ...explicitSettings,
+    };
+    if (credentials) {
+      for (const [key, val] of Object.entries(credentials)) {
+        if (val === undefined) continue;
+        if (SECRET_CREDENTIAL_KEYS.has(key)) {
+          nonSecretSettings[`__has_${key}`] = Boolean(String(val).trim());
+        } else if (
+          typeof val === "string" ||
+          typeof val === "number" ||
+          typeof val === "boolean"
+        ) {
+          nonSecretSettings[key] = val;
+        }
+      }
+    }
+    const derivedLabel =
+      typeof credentials?.accountEmail === "string" && credentials.accountEmail.trim()
+        ? credentials.accountEmail.trim()
+        : existingConnection?.accountLabel || provider.displayName;
     const accountLabel =
       typeof req.body?.accountLabel === "string" && req.body.accountLabel.trim()
         ? req.body.accountLabel.trim()
-        : provider.displayName;
+        : derivedLabel;
 
     const connection = await PortalCredentialsService.saveConnection({
       tenantId,
       providerId: provider.providerId,
       accountLabel,
       credentials,
+      settings: nonSecretSettings,
       updatedBy: req.authUser?.email || req.authUser?.uid || "agency_admin",
     });
 
@@ -198,9 +374,22 @@ portalsRouter.post("/connections/:providerId/test", async (req, res) => {
     const providerId = String(req.params.providerId || "").trim();
     const provider = PortalPublishingOrchestrator.getProvider(providerId);
     const overrideCredentials = sanitizeCredentialsInput(req.body?.credentials);
+    const savedCredentials = await PortalCredentialsService.loadDecryptedCredentials(
+      tenantId,
+      provider.providerId
+    ).catch((err) => {
+      logger.warn("Eroare la decriptarea credențialelor salvate în timpul testării conexiunii", {
+        module: "portals-router",
+        tenantId,
+        providerId: provider.providerId,
+        reason: err instanceof Error ? err.message : String(err),
+      });
+      return null;
+    });
     const credentials =
-      overrideCredentials ||
-      (await PortalCredentialsService.loadDecryptedCredentials(tenantId, provider.providerId));
+      savedCredentials || overrideCredentials
+        ? { ...(savedCredentials || {}), ...(overrideCredentials || {}) }
+        : null;
 
     if (!credentials || Object.keys(credentials).length === 0) {
       res
@@ -249,6 +438,14 @@ portalsRouter.delete("/connections/:providerId", async (req, res) => {
     const tenantId = req.tenantContext!.tenantId;
     const providerId = String(req.params.providerId || "").trim();
     const deleted = await PortalCredentialsService.deleteConnection(tenantId, providerId);
+    const currentSettings = await PortalPublishingOrchestrator.getTenantPortalSettings(tenantId);
+    if (currentSettings.enabledProviders.includes(providerId)) {
+      await PortalPublishingOrchestrator.updateTenantPortalSettings({
+        tenantId,
+        enabledProviders: currentSettings.enabledProviders.filter((id) => id !== providerId),
+        updatedBy: req.authUser?.email || req.authUser?.uid || "agency_admin",
+      });
+    }
     res.setHeader("Cache-Control", "no-store");
     res.json(createSuccessResponse({ deleted }));
   } catch (err) {
@@ -267,12 +464,41 @@ portalsRouter.get("/properties/:propertyId/publications", async (req, res) => {
       propertyId
     );
     const existingProviderIds = new Set(publications.map((pub) => pub.providerId));
-    const providers = PortalPublishingOrchestrator.listProviders()
-      .filter((p) => enabledSet.has(p.providerId) || existingProviderIds.has(p.providerId))
-      .map((p) => ({
+    const platformAvailability =
+      process.env.NODE_ENV !== "test"
+        ? await PlatformPortalAvailabilityService.getAvailabilityAsync()
+        : null;
+    const platformEnabledSet = platformAvailability
+      ? new Set(platformAvailability.enabledPlatforms)
+      : null;
+
+    const allRegistered = PortalPublishingOrchestrator.listProviders().filter((p) => {
+      if (p.integrationMode === "mock") return true;
+      if (!platformEnabledSet) return true;
+      return platformEnabledSet.has(p.providerId);
+    });
+    const connections = await Promise.all(
+      allRegistered.map((p) =>
+        PortalCredentialsService.getConnection(tenantId, p.providerId).catch(() => null)
+      )
+    );
+    const allProviders = allRegistered.map((p, idx) => {
+      const conn = connections[idx];
+      return {
         ...p,
+        enabledByPlatform:
+          p.integrationMode === "mock" || !platformEnabledSet
+            ? true
+            : platformEnabledSet.has(p.providerId),
         enabledForTenant: enabledSet.has(p.providerId),
-      }));
+        hasCredentials: Boolean(conn?.hasCredentials),
+        connectionStatus: conn?.status || "disconnected",
+        accountLabel: conn?.accountLabel || null,
+      };
+    });
+    const providers = allProviders.filter(
+      (p) => enabledSet.has(p.providerId) || existingProviderIds.has(p.providerId)
+    );
     const validations: Record<string, unknown> = {};
     for (const p of providers) {
       const check = await PortalPublishingOrchestrator.validateProperty({
@@ -289,6 +515,7 @@ portalsRouter.get("/properties/:propertyId/publications", async (req, res) => {
         publications,
         validations,
         providers,
+        allProviders,
         enabledProviders: settings.enabledProviders,
       })
     );
@@ -320,16 +547,48 @@ portalsRouter.post("/properties/:propertyId/publish", async (req, res) => {
     const tenantId = req.tenantContext!.tenantId;
     const propertyId = String(req.params.propertyId || "").trim();
     const providerId = String(req.body?.providerId || "mock_portal").trim();
+    const portalOptions = sanitizePortalOptionsInput(req.body?.options);
+
+    const globallyEnabled =
+      await PlatformPortalAvailabilityService.isPlatformEnabledGlobally(providerId);
+    if (!globallyEnabled) {
+      res
+        .status(403)
+        .json(
+          createErrorResponse(
+            "MODULE_DISABLED",
+            "Această platformă de publicare nu este activată global la nivel de platformă."
+          )
+        );
+      return;
+    }
 
     const result = await PortalPublishingOrchestrator.requestPublishOrUpdate({
       tenantId,
       propertyId,
       providerId,
       requestedBy: req.authUser?.email || req.authUser?.uid || "agent",
+      ...(portalOptions ? { portalOptions } : {}),
     });
 
+    let finalPublication = result.publication;
+    if (result.accepted) {
+      await drainOutboxIfLive(result.outboxEventId);
+      const refreshed = await PortalPublishingOrchestrator.getPublication(
+        tenantId,
+        propertyId,
+        providerId
+      );
+      if (refreshed) finalPublication = refreshed;
+    }
+
     res.setHeader("Cache-Control", "no-store");
-    res.status(result.accepted ? 202 : 422).json(createSuccessResponse(result));
+    res.status(result.accepted ? 202 : 422).json(
+      createSuccessResponse({
+        ...result,
+        publication: finalPublication,
+      })
+    );
   } catch (err) {
     handlePortalRouteError(res, err, "Eroare la inițierea publicării pe portal.");
   }
@@ -348,8 +607,20 @@ portalsRouter.post("/properties/:propertyId/pause", async (req, res) => {
       requestedBy: req.authUser?.email || req.authUser?.uid || "agent",
     });
 
+    await drainOutboxIfLive(result.outboxEventId);
+    const refreshed = await PortalPublishingOrchestrator.getPublication(
+      tenantId,
+      propertyId,
+      providerId
+    );
+
     res.setHeader("Cache-Control", "no-store");
-    res.status(202).json(createSuccessResponse(result));
+    res.status(202).json(
+      createSuccessResponse({
+        ...result,
+        publication: refreshed || result.publication,
+      })
+    );
   } catch (err) {
     handlePortalRouteError(res, err, "Eroare la punerea pe pauză a anunțului.");
   }
@@ -368,8 +639,20 @@ portalsRouter.post("/properties/:propertyId/withdraw", async (req, res) => {
       requestedBy: req.authUser?.email || req.authUser?.uid || "agent",
     });
 
+    await drainOutboxIfLive(result.outboxEventId);
+    const refreshed = await PortalPublishingOrchestrator.getPublication(
+      tenantId,
+      propertyId,
+      providerId
+    );
+
     res.setHeader("Cache-Control", "no-store");
-    res.status(202).json(createSuccessResponse(result));
+    res.status(202).json(
+      createSuccessResponse({
+        ...result,
+        publication: refreshed || result.publication,
+      })
+    );
   } catch (err) {
     handlePortalRouteError(res, err, "Eroare la retragerea anunțului de pe portal.");
   }

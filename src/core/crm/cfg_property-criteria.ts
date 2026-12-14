@@ -361,6 +361,8 @@ export interface PropertyCriteriaFormState {
   acteSarciniIpoteci: string;
   acteObservatii: string;
   manualPhotos: string[];
+  selectedPublishingPortals: string[];
+  publishingPortalOptions: Record<string, Record<string, boolean>>;
 }
 
 export function createInitialPropertyCriteriaState(): PropertyCriteriaFormState {
@@ -497,5 +499,7 @@ export function createInitialPropertyCriteriaState(): PropertyCriteriaFormState 
     acteSarciniIpoteci: "",
     acteObservatii: "",
     manualPhotos: [],
+    selectedPublishingPortals: [],
+    publishingPortalOptions: {},
   };
 }

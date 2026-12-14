@@ -93,7 +93,7 @@ export const Header: React.FC<HeaderProps> = React.memo(
     return (
       <>
         <header className="shrink-0 bg-white border-b border-gray-200 shadow-none relative z-40 h-14">
-          <div className="h-full flex justify-between items-stretch">
+          <div className="h-full flex justify-between items-center">
             <OrgHeaderGlobalSearch
               searchQuery={searchQuery}
               onSearchChange={onSearchChange}
@@ -105,15 +105,17 @@ export const Header: React.FC<HeaderProps> = React.memo(
               onSelectActivity={onSelectActivity}
             />
 
-            <div className="flex items-stretch h-full shrink-0">
+            <div className="flex items-center h-full shrink-0">
               <button
                 type="button"
                 onClick={onNotificationsClick}
-                className="h-full w-14 aspect-square flex items-center justify-center border-l border-gray-200 hover:bg-gray-50 text-gray-600 hover:text-[#051D35] transition-colors relative cursor-pointer select-none shrink-0 focus:outline-none"
+                className="h-full w-14 flex items-center justify-center border-l border-gray-200 hover:bg-gray-50 text-gray-600 hover:text-[#051D35] transition-colors relative cursor-pointer select-none shrink-0 focus:outline-none"
                 title="Alerte și Notificări"
               >
-                <div className="w-2 h-2 bg-[#BE9662] rounded-full absolute top-3.5 right-3.5 border border-white" />
-                <Bell size={16} className="shrink-0 block" />
+                <span className="relative inline-flex items-center justify-center">
+                  <Bell size={16} className="shrink-0 block" />
+                  <span className="w-2 h-2 bg-[#BE9662] rounded-full absolute top-0 right-0 border border-white" />
+                </span>
               </button>
 
               <button
@@ -123,28 +125,28 @@ export const Header: React.FC<HeaderProps> = React.memo(
                 title="Deschide meniul de profil"
                 aria-label={`${userName} - ${userRole}`}
               >
-                <div className="h-full w-14 aspect-square bg-[#051D35]/5 flex items-center justify-center overflow-hidden shrink-0">
+                <div className="h-full w-14 bg-[#051D35]/5 flex items-center justify-center overflow-hidden shrink-0">
                   {userPhoto ? (
-                    <img src={userPhoto} alt={userName} className="w-full h-full object-cover" />
+                    <img src={userPhoto} alt={userName} className="w-full h-full object-cover block" />
                   ) : (
-                    <span className="text-sm font-semibold text-[#051D35]">
+                    <span className="text-[14px] font-semibold leading-none text-[#051D35]">
                       {userName.charAt(0).toUpperCase()}
                     </span>
                   )}
                 </div>
 
-                <div className="hidden sm:flex flex-col justify-center min-w-0 flex-1 pl-3 pr-2">
+                <div className="hidden sm:flex flex-col justify-center gap-0.5 min-w-0 flex-1 pl-3 pr-2">
                   <span className="text-[13px] font-semibold tracking-tight text-gray-900 group-hover:text-[#051D35] leading-tight truncate">
                     {userName}
                   </span>
-                  <span className="text-[10px] text-gray-500 font-normal leading-tight truncate mt-0.5">
+                  <span className="text-[10px] text-gray-500 font-normal leading-tight truncate">
                     {userRole}
                   </span>
                 </div>
 
                 <ChevronDown
                   size={14}
-                  className={`hidden sm:block shrink-0 text-gray-500 group-hover:text-gray-900 transition-transform duration-200 ${
+                  className={`hidden sm:block shrink-0 self-center text-gray-500 group-hover:text-gray-900 transition-transform duration-200 ${
                     isProfileDrawerOpen ? "rotate-180 text-[#051D35]" : ""
                   }`}
                 />

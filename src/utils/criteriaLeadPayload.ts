@@ -443,5 +443,9 @@ export function buildLeadPayloadFromCriteria(params: {
       },
       presentationSections,
     } as any,
+    ...(state.publishingPortalOptions &&
+    Object.keys(state.publishingPortalOptions).length > 0
+      ? { portalExtensions: state.publishingPortalOptions }
+      : {}),
   };
 }

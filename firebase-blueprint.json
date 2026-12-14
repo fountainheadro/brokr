@@ -1187,6 +1187,18 @@
       "schema": { "$ref": "PortalPublication" },
       "description": "Phase 7 per-property external portal publication lifecycle tracking (backend-written only)"
     },
+    "tenants/{tenantId}/portal_agency_configs/{providerId}": {
+      "schema": { "$ref": "PortalConnection" },
+      "description": "Durable tenant external portal connection metadata written by Agency Admin under user-scoped Firebase auth (zero secrets)"
+    },
+    "tenants/{tenantId}/portal_agency_vault/{providerId}": {
+      "schema": { "$ref": "PortalSecret" },
+      "description": "Durable AES-256-GCM envelope-encrypted portal credentials persisted under user-scoped Firebase auth (server-only KEK; unenumerable; never returned to clients)"
+    },
+    "tenants/{tenantId}/portal_agency_publications/{publicationId}": {
+      "schema": { "$ref": "PortalPublication" },
+      "description": "Durable per-property external portal publication lifecycle tracking persisted under user-scoped Firebase auth"
+    },
     "worker_leases/{lockKey}": {
       "schema": { "$ref": "WorkerLease" },
       "description": "Phase 6 distributed Firestore worker leases with monotonic fencing tokens"

@@ -1,0 +1,274 @@
+import React, { useEffect, useMemo, useState } from "react";
+import { Globe, Loader2, RefreshCw, Settings2 } from "lucide-react";
+import { Link } from "react-router-dom";
+import { listAllCatalogPortals } from "../../../core/portals/cfg_portal-catalog";
+import type { PortalValidationIssue } from "../../../core/portals/typ_portal-provider";
+import {
+  useAgencyPortalIntegrations,
+  usePropertyPortalPublishing,
+  type PropertyPortalProviderState,
+} from "../../../hooks/usePortalIntegrations";
+import { MolPropertyPortalRow } from "../../molecules/portals/mol_property-portal-row";
+
+export interface OrgPropertyPublishingSectionDraftProps {
+  mode: "draft";
+  selectedPortals: string[];
+  portalOptions: Record<string, Record<string, boolean>>;
+  onTogglePortal: (providerId: string, selected: boolean) => void;
+  onChangePortalOption: (providerId: string, optionKey: string, value: boolean) => void;
+}
+
+export interface OrgPropertyPublishingSectionLiveProps {
+  mode: "live";
+  propertyId: string;
+  refreshKey?: number;
+  onFixIssue?: (issue: PortalValidationIssue) => void;
+  onValidationIssuesChange?: (issues: PortalValidationIssue[]) => void;
+}
+
+export type OrgPropertyPublishingSectionProps =
+  | OrgPropertyPublishingSectionDraftProps
+  | OrgPropertyPublishingSectionLiveProps;
+
+const DraftPublishingContent: React.FC<OrgPropertyPublishingSectionDraftProps> = React.memo(
+  ({ selectedPortals, portalOptions, onTogglePortal, onChangePortalOption }) => {
+    const { loading, error, providers } = useAgencyPortalIntegrations();
+    const catalog = useMemo(() => listAllCatalogPortals(), []);
+    const stateById = useMemo(() => {
+      const map = new Map<string, PropertyPortalProviderState>();
+      for (const p of providers) map.set(p.providerId, p);
+      return map;
+    }, [providers]);
+
+    const visiblePortals = useMemo(
+      () =>
+        catalog.filter((entry) => {
+          if (entry.status !== "active") return false;
+          const st = stateById.get(entry.providerId);
+          return Boolean(st?.enabledForTenant && st?.hasCredentials);
+        }),
+      [catalog, stateById]
+    );
+
+    if (loading && providers.length === 0) {
+      return (
+        <div className="flex items-center gap-2 py-4 text-xs text-gray-500">
+          <Loader2 size={14} className="animate-spin text-[#051D35]" />
+          <span>Se verifică platformele active ale agenției...</span>
+        </div>
+      );
+    }
+
+    return (
+      <div className="space-y-3">
+        {error && (
+          <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+            {error}
+          </div>
+        )}
+
+        {visiblePortals.length === 0 ? (
+          <div className="rounded-lg border border-dashed border-gray-200 bg-gray-50/70 px-3.5 py-4 flex flex-wrap items-center justify-between gap-2 text-xs text-gray-500">
+            <span>Nicio platformă de publicare activă pentru agenție.</span>
+            <Link
+              to="/agency/admin/publicare"
+              className="inline-flex items-center gap-1 text-[11px] font-medium text-[#051D35] hover:underline"
+            >
+              <Settings2 size={12} />
+              <span>Configurează în Administrare</span>
+            </Link>
+          </div>
+        ) : (
+          <div className="space-y-2.5">
+            {visiblePortals.map((entry) => (
+              <MolPropertyPortalRow
+                key={entry.providerId}
+                mode="draft"
+                entry={entry}
+                providerState={stateById.get(entry.providerId)}
+                selectedInDraft={selectedPortals.includes(entry.providerId)}
+                portalOptions={portalOptions[entry.providerId]}
+                onToggleDraft={onTogglePortal}
+                onChangeOption={onChangePortalOption}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+);
+DraftPublishingContent.displayName = "DraftPublishingContent";
+
+const LivePublishingContent: React.FC<OrgPropertyPublishingSectionLiveProps> = React.memo(
+  ({ propertyId, refreshKey, onFixIssue, onValidationIssuesChange }) => {
+    const {
+      loading,
+      busyProviderId,
+      error,
+      providers,
+      publications,
+      validations,
+      reload,
+      runAction,
+    } = usePropertyPortalPublishing(propertyId, refreshKey);
+    const [optionOverrides, setOptionOverrides] = useState<
+      Record<string, Record<string, boolean>>
+    >({});
+
+    const catalog = useMemo(() => listAllCatalogPortals(), []);
+    const stateById = useMemo(() => {
+      const map = new Map<string, PropertyPortalProviderState>();
+      for (const p of providers) map.set(p.providerId, p);
+      return map;
+    }, [providers]);
+
+    const visiblePortals = useMemo(
+      () =>
+        catalog.filter((entry) => {
+          if (entry.status !== "active") return false;
+          const st = stateById.get(entry.providerId);
+          return Boolean(st?.enabledForTenant && st?.hasCredentials);
+        }),
+      [catalog, stateById]
+    );
+
+    const activeValidationIssues = useMemo(() => {
+      const collected: PortalValidationIssue[] = [];
+      for (const entry of visiblePortals) {
+        const val = validations[entry.providerId];
+        const pub = publications.find((p) => p.providerId === entry.providerId);
+        const list = val ? val.issues : pub?.validationErrors || [];
+        for (const item of list) collected.push(item);
+      }
+      return collected;
+    }, [visiblePortals, validations, publications]);
+
+    useEffect(() => {
+      onValidationIssuesChange?.(activeValidationIssues);
+    }, [activeValidationIssues, onValidationIssuesChange]);
+
+    const publishedCount = useMemo(
+      () =>
+        publications.filter(
+          (p) =>
+            p.status === "published" &&
+            visiblePortals.some((entry) => entry.providerId === p.providerId)
+        ).length,
+      [publications, visiblePortals]
+    );
+
+    const handleOptionChange = (providerId: string, optionKey: string, value: boolean) => {
+      setOptionOverrides((prev) => ({
+        ...prev,
+        [providerId]: {
+          ...(prev[providerId] || {}),
+          [optionKey]: value,
+        },
+      }));
+    };
+
+    return (
+      <section
+        id="sec-publicare"
+        className="bg-white rounded-xl border border-gray-200 overflow-hidden font-sans scroll-mt-24"
+      >
+        <div className="px-5 py-3.5 bg-gray-50/80 border-b border-gray-200 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-lg bg-[#051D35]/5 text-[#051D35] flex items-center justify-center">
+              <Globe size={16} />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h3 className="font-title text-[13px] font-semibold text-[#051D35]">
+                  Publicare
+                </h3>
+                {publishedCount > 0 && (
+                  <span className="inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-800">
+                    {publishedCount} {publishedCount === 1 ? "activă" : "active"}
+                  </span>
+                )}
+              </div>
+              <p className="text-[11px] text-gray-500">
+                Publicare și sincronizare pe portaluri imobiliare partenere
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Link
+              to="/agency/admin/publicare"
+              className="h-8 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-xs text-gray-700 inline-flex items-center gap-1.5"
+            >
+              <Settings2 size={13} />
+              <span>Setări platforme</span>
+            </Link>
+            <button
+              type="button"
+              onClick={() => void reload()}
+              disabled={loading}
+              className="h-8 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-xs text-gray-700 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            >
+              <RefreshCw size={13} className={loading ? "animate-spin" : ""} />
+              <span>Reîmprospătează</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="p-5 space-y-3">
+          {error && (
+            <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+              {error}
+            </div>
+          )}
+
+          {loading && providers.length === 0 ? (
+            <div className="flex items-center justify-center gap-2 py-6 text-xs text-gray-500">
+              <Loader2 size={15} className="animate-spin text-[#051D35]" />
+              <span>Se încarcă platformele de publicare...</span>
+            </div>
+          ) : visiblePortals.length === 0 ? (
+            <div className="rounded-lg border border-dashed border-gray-200 bg-gray-50/70 px-4 py-5 flex flex-wrap items-center justify-between gap-2 text-xs text-gray-500">
+              <span>Nicio platformă de publicare activă pentru agenție.</span>
+              <Link
+                to="/agency/admin/publicare"
+                className="inline-flex items-center gap-1 text-[11px] font-medium text-[#051D35] hover:underline"
+              >
+                <Settings2 size={12} />
+                <span>Configurează platforme în Administrare</span>
+              </Link>
+            </div>
+          ) : (
+            visiblePortals.map((entry) => (
+              <MolPropertyPortalRow
+                key={entry.providerId}
+                mode="live"
+                entry={entry}
+                providerState={stateById.get(entry.providerId)}
+                publication={publications.find((p) => p.providerId === entry.providerId) || null}
+                validation={validations[entry.providerId]}
+                portalOptions={optionOverrides[entry.providerId]}
+                busy={busyProviderId === entry.providerId}
+                onChangeOption={handleOptionChange}
+                onRunAction={(providerId, action, opts) => void runAction(providerId, action, opts)}
+                onFixIssue={onFixIssue}
+              />
+            ))
+          )}
+        </div>
+      </section>
+    );
+  }
+);
+LivePublishingContent.displayName = "LivePublishingContent";
+
+export const OrgPropertyPublishingSection: React.FC<OrgPropertyPublishingSectionProps> = React.memo(
+  (props) => {
+    if (props.mode === "draft") {
+      return <DraftPublishingContent {...props} />;
+    }
+    return <LivePublishingContent {...props} />;
+  }
+);
+
+OrgPropertyPublishingSection.displayName = "OrgPropertyPublishingSection";

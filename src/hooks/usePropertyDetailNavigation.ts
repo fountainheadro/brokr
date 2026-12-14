@@ -8,6 +8,7 @@ import {
   Compass,
   FileCheck2,
   FileText,
+  Globe,
   Home,
   User,
   UserCheck,
@@ -104,6 +105,7 @@ export function usePropertyDetailNavigation({
       { id: "sec-imprejurimi", label: internalSectionTitles.imprejurimiTitle, icon: Compass },
       { id: "sec-transport", label: internalSectionTitles.transportTitle, icon: Bus },
       { id: "sec-alte-informatii", label: "Alte informații", icon: FileText },
+      { id: "sec-publicare", label: "Publicare", icon: Globe },
       { id: "sec-imagini", label: "Galerie media", icon: Camera },
     ];
   }, [

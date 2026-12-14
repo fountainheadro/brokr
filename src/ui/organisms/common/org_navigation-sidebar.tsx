@@ -68,7 +68,7 @@ export const OrgNavigationSidebar: React.FC<OrgNavigationSidebarProps> = ({
         isCollapsed ? "w-12 min-w-12 overflow-x-hidden" : "w-[230px]"
       } ${className}`}
     >
-      {/* Top Header Box (Matches main CRM Sidebar & Top Header: exact h-14 / 56px) */}
+      {/* Top Header Box (Matches main CRM Sidebar & Top Header: exact h-14) */}
       <div
         className={`h-14 shrink-0 border-b border-gray-200 bg-white flex items-center ${
           isCollapsed ? "justify-center px-0" : "justify-between px-4"
@@ -78,7 +78,7 @@ export const OrgNavigationSidebar: React.FC<OrgNavigationSidebarProps> = ({
           <>
             <div
               onClick={onBrandClick}
-              className={`flex items-center gap-2 min-w-0 select-none ${
+              className={`h-full flex items-center gap-2 min-w-0 select-none ${
                 onBrandClick ? "cursor-pointer" : ""
               }`}
               title={agencyName}
@@ -87,12 +87,12 @@ export const OrgNavigationSidebar: React.FC<OrgNavigationSidebarProps> = ({
                 <img
                   src={agencyLogo}
                   alt={agencyName}
-                  className="w-6 h-6 object-contain rounded shrink-0"
+                  className="w-6 h-6 object-contain rounded shrink-0 block"
                   referrerPolicy="no-referrer"
                 />
               ) : null}
               {isDefaultBrokr ? (
-                <span className="font-title text-[22px] font-extrabold tracking-tight text-[#051D35] leading-none flex items-center">
+                <span className="font-title text-[22px] font-extrabold tracking-tight text-[#051D35] leading-none inline-flex items-baseline">
                   brokr<span className="text-[#BE9662]">.</span>
                 </span>
               ) : (
@@ -106,23 +106,23 @@ export const OrgNavigationSidebar: React.FC<OrgNavigationSidebarProps> = ({
             <button
               type="button"
               onClick={handleToggleCollapse}
-              className="p-2 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-md transition-colors cursor-pointer focus:outline-none shrink-0"
+              className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-md transition-colors cursor-pointer focus:outline-none shrink-0"
               title="Restrânge meniul"
               aria-label="Restrânge meniul"
             >
-              <PanelLeftClose size={15} />
+              <PanelLeftClose size={16} className="shrink-0 block" />
             </button>
           </>
         ) : (
-          <div className="w-full flex items-center justify-center">
+          <div className="w-full h-full flex items-center justify-center">
             <button
               type="button"
               onClick={handleToggleCollapse}
-              className="w-9 h-9 rounded-md flex items-center justify-center bg-white hover:bg-gray-100 transition-all cursor-pointer focus:outline-none"
+              className="w-8 h-8 rounded-md flex items-center justify-center bg-white hover:bg-gray-100 transition-all cursor-pointer focus:outline-none"
               title={`Extinde meniul (${agencyName})`}
               aria-label="Extinde meniul"
             >
-              <span className="font-title text-[20px] font-extrabold tracking-tight text-[#051D35] leading-none">
+              <span className="font-title text-[20px] font-extrabold tracking-tight text-[#051D35] leading-none inline-flex items-baseline">
                 b<span className="text-[#BE9662]">.</span>
               </span>
             </button>

@@ -383,6 +383,8 @@ export function buildLeadUpdatePatch(params: {
             .filter(Boolean),
           propusePropertyIds: state.propuseProperties.map((p) => p.code || p.id).filter(Boolean),
         }),
+    city: state.propertyCity,
+    propertyCity: state.propertyCity,
     zone: zoneStr,
     zona: realZoneStr,
     zoneList: [...state.zoneList],

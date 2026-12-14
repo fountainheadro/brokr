@@ -27,6 +27,7 @@ import {
   ClipboardCheck,
   GitCompareArrows,
   Newspaper,
+  Send,
 } from "lucide-react";
 import { TplPlatformDashboard } from "../templates/platform/tpl_platform-dashboard";
 import { NavGroup } from "../organisms/common/org_navigation-sidebar";
@@ -217,6 +218,13 @@ export const CmpPlatformLayout: React.FC<PlatformLayoutProps> = ({
           onClick: () => navigate("/platform/modules"),
           icon: <Boxes size={17} />,
           active: location.pathname === "/platform/modules",
+        },
+        {
+          id: "publicare",
+          label: "Publicare",
+          onClick: () => navigate("/platform/publicare"),
+          icon: <Send size={17} />,
+          active: location.pathname === "/platform/publicare",
         },
         {
           id: "users",

@@ -3,6 +3,8 @@ import { Check, ChevronDown, Copy } from "lucide-react";
 import toast from "react-hot-toast";
 import { copyTextToClipboard } from "../utils/clipboardUtils";
 import { AutoResizeTextarea } from "./AutoResizeTextarea";
+import type { PortalValidationIssue } from "../core/portals/typ_portal-provider";
+import { AtmFieldValidationMessage } from "../ui/atoms/common/atm_field-validation-message";
 
 export interface InlineDetailFieldProps {
   label: string;
@@ -25,6 +27,8 @@ export interface InlineDetailFieldProps {
   copyValue?: string;
   valueClassName?: string;
   className?: string;
+  fieldId?: string;
+  validationIssues?: PortalValidationIssue[];
 }
 
 export const InlineDetailField: React.FC<InlineDetailFieldProps> = ({
@@ -48,6 +52,8 @@ export const InlineDetailField: React.FC<InlineDetailFieldProps> = ({
   copyValue,
   valueClassName = "text-gray-900 font-normal",
   className = "",
+  fieldId,
+  validationIssues,
 }) => {
   const [isFocused, setIsFocused] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -128,12 +134,24 @@ export const InlineDetailField: React.FC<InlineDetailFieldProps> = ({
     (typeof value === "string" && value.trim() === "") ||
     (typeof value === "string" && value.trim() === "-");
 
+  const hasErrorIssue = Boolean(validationIssues?.some((i) => i.severity === "error"));
+  const hasWarningIssue = !hasErrorIssue && Boolean(validationIssues && validationIssues.length > 0);
+
   const focusBoxClasses = activeFocus
-    ? "!bg-amber-50/35 !border-[#BE9662] text-[#051D35]"
-    : "bg-gray-50/90 hover:bg-gray-100/70 border-gray-200 text-gray-900";
+    ? hasErrorIssue
+      ? "!bg-red-50/40 !border-red-500 text-[#051D35]"
+      : "!bg-amber-50/35 !border-[#BE9662] text-[#051D35]"
+    : hasErrorIssue
+      ? "bg-red-50/30 hover:bg-red-50/50 border-red-300 text-gray-900"
+      : hasWarningIssue
+        ? "bg-amber-50/30 hover:bg-amber-50/50 border-amber-300 text-gray-900"
+        : "bg-gray-50/90 hover:bg-gray-100/70 border-gray-200 text-gray-900";
 
   return (
-    <div className={`group/field flex flex-col min-w-0 font-sans ${className}`}>
+    <div
+      id={fieldId}
+      className={`group/field flex flex-col min-w-0 font-sans scroll-mt-28 rounded-lg transition-shadow ${className}`}
+    >
       {/* Classic Label Above */}
       <label
         onClick={() => {
@@ -262,6 +280,7 @@ export const InlineDetailField: React.FC<InlineDetailFieldProps> = ({
           )}
         </div>
       )}
+      <AtmFieldValidationMessage issues={validationIssues} />
     </div>
   );
 };

@@ -579,6 +579,8 @@ export interface Lead {
   numarLocuriParcare?: string;
   sursaIncalzire?: string;
   modIncalzire?: string;
+  city?: string;
+  propertyCity?: string;
   zoneList?: string[];
   zona?: string;
   sector?: string;

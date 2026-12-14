@@ -72,6 +72,7 @@ export interface UseCriteriaDetailStateParams {
   properties: Lead[];
   allLeads?: Lead[];
   onUpdateLead: (updatedData: Partial<Lead>) => void;
+  onSectionSaved?: (section: CriteriaSectionKey) => void;
   onBuildingTypeDisplayChange?: (buildingType: BuildingCategoryType) => void;
   onSectionCompletionChange?: (completion: Record<string, number>) => void;
 }
@@ -87,6 +88,7 @@ export function useCriteriaDetailState({
   properties,
   allLeads,
   onUpdateLead,
+  onSectionSaved,
   onBuildingTypeDisplayChange,
   onSectionCompletionChange,
 }: UseCriteriaDetailStateParams) {
@@ -518,6 +520,7 @@ export function useCriteriaDetailState({
           { tenantId: (persisted as any)?.tenantId || tenant?.id, force: true }
         );
         setEditingSection(null);
+        onSectionSaved?.(section);
         toast.success("Modificările au fost salvate!");
       } catch (err) {
         console.error("[CriteriaDetailSections] Failed to save section:", err);
@@ -526,7 +529,7 @@ export function useCriteriaDetailState({
         setSavingSection(null);
       }
     },
-    [lead, draft, isOwnerVariant, isVanzari, contacts, mode, isPropertyMode, tenant?.id, onUpdateLead]
+    [lead, draft, isOwnerVariant, isVanzari, contacts, mode, isPropertyMode, tenant?.id, onUpdateLead, onSectionSaved]
   );
 
   const resolvedLeadClient = useMemo(

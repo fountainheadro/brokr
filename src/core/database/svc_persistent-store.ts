@@ -106,6 +106,9 @@ export class PersistentStoreService {
     if (configured) {
       return path.resolve(configured);
     }
+    if (!this.isTestMode()) {
+      return path.join(os.tmpdir(), "brokr-dev-store.json");
+    }
     if (!this.testDefaultPath) {
       this.testDefaultPath = path.join(os.tmpdir(), `brokr-test-store-${process.pid}.json`);
     }

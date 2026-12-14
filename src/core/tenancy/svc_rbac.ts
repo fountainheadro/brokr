@@ -44,6 +44,7 @@ export type CrmSectionKey =
 export type AgencyAdminPageKey =
   | "overview"
   | "piata-imobiliara"
+  | "publicare"
   | "settings"
   | "members"
   | "subscription"
@@ -55,6 +56,7 @@ const AGENCY_ADMIN_RESTRICTED_FOR_MANAGER_AND_BACK_OFFICE = new Set<AgencyAdminP
   "subscription",
   "settings",
   "piata-imobiliara",
+  "publicare",
 ]);
 
 const CALL_CENTER_ALLOWED_CRM_SECTIONS = new Set<CrmSectionKey>([
@@ -157,6 +159,7 @@ export function resolveAgencyAdminPageFromPath(pathname: string): AgencyAdminPag
   const path = String(pathname || "").toLowerCase().replace(/\/+$/, "");
   if (path === "/agency/admin") return "overview";
   if (path === "/agency/admin/piata-imobiliara") return "piata-imobiliara";
+  if (path === "/agency/admin/publicare") return "publicare";
   if (path === "/agency/admin/settings") return "settings";
   if (path === "/agency/admin/members" || path.startsWith("/agency/admin/members/")) return "members";
   if (path === "/agency/admin/subscription") return "subscription";

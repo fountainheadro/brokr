@@ -1,6 +1,10 @@
 import crypto from "crypto";
+import fs from "fs";
+import os from "os";
+import path from "path";
 import { PersistentStoreService } from "../database/svc_persistent-store";
 import { AppError, ForbiddenError } from "../errors/app_error";
+import { logger } from "../logger/logger";
 import type {
   EncryptedPortalSecretEnvelope,
   PortalConnectionMetadata,
@@ -10,6 +14,8 @@ import type {
 
 export const COL_PORTAL_CONNECTIONS = "portal_connections";
 export const COL_PORTAL_SECRETS = "portal_secrets";
+export const COL_PORTAL_AGENCY_CONFIGS = "portal_agency_configs";
+export const COL_PORTAL_AGENCY_VAULT = "portal_agency_vault";
 
 const SAFE_SEGMENT_RE = /^[a-zA-Z0-9_.\-]{1,128}$/;
 
@@ -40,18 +46,79 @@ function secretStoreKey(tenantId: string): string {
 /**
  * Phase 7 Multi-Tenant Portal Credentials Vault & Connection Registry.
  *
- * Security design:
+ * Security & Durability design:
  * - Uses AES-256-GCM envelope encryption: each save generates a fresh 32-byte random DEK
  *   that encrypts the credentials JSON, then wraps the DEK using the master KEK from
- *   `process.env.PORTAL_CREDENTIALS_MASTER_KEY` (stored in Google Cloud Secret Manager).
+ *   `process.env.PORTAL_CREDENTIALS_MASTER_KEY` (required in production; durable server-only
+ *   KEK in non-production preview so saved credentials always survive container restarts).
  * - Both encryption layers bind AAD = `${tenantId}:${providerId}:v1`, so ciphertext
  *   copied across tenants or providers fails cryptographic authentication immediately.
- * - Encrypted envelopes reside strictly in backend-only `/tenants/{tid}/portal_secrets/{providerId}`
- *   (`firestore.rules: allow read, write: if false;`), never returned to browsers or logged.
- * - Connection metadata (`/tenants/{tid}/portal_connections/{providerId}`) stores zero secrets.
+ * - Persists durably in Cloud Firestore in BOTH Admin/ADC mode (`portal_connections` /
+ *   `portal_secrets`) and Starter Tier user-scoped auth mode (`portal_agency_configs` /
+ *   `portal_agency_vault`), hydrating instantly on cold starts while NEVER returning
+ *   secrets or ciphertext envelopes in any API response.
  */
 export class PortalCredentialsService {
   private static ephemeralDevKek: Buffer | null = null;
+  private static hydratedConnectionTenants = new Map<string, number>();
+
+  private static deriveRuntimeFallbackKek(): Buffer | null {
+    const runtimeSecret = String(
+      process.env.STORAGE_SIGNING_SECRET || process.env.GEMINI_API_KEY || ""
+    ).trim();
+    if (!runtimeSecret) return null;
+    const salt = String(
+      process.env.APPLET_ID ||
+        process.env.FIREBASE_PROJECT_ID ||
+        PersistentStoreService.getFirebaseTarget().databaseId ||
+        "brokr-preview-vault"
+    ).trim();
+    return Buffer.from(
+      crypto.hkdfSync(
+        "sha256",
+        Buffer.from(runtimeSecret, "utf8"),
+        Buffer.from(salt, "utf8"),
+        Buffer.from("brokr-portal-credentials-kek-v1", "utf8"),
+        32
+      )
+    );
+  }
+
+  private static getDurableDevKekPath(): string {
+    return path.join(process.cwd(), ".data", "portal-vault.kek");
+  }
+
+  private static getLegacyTmpKekPath(): string {
+    return path.join(os.tmpdir(), "brokr-dev-portal.kek");
+  }
+
+  private static readHexKekFile(filePath: string): Buffer | null {
+    try {
+      if (!fs.existsSync(filePath)) return null;
+      const rawHex = fs.readFileSync(filePath, "utf8").trim();
+      if (/^[0-9a-fA-F]{64}$/.test(rawHex)) {
+        return Buffer.from(rawHex, "hex");
+      }
+    } catch {
+      // Ignore unreadable key file
+    }
+    return null;
+  }
+
+  private static writeHexKekFile(filePath: string, key: Buffer): void {
+    try {
+      const dir = path.dirname(filePath);
+      if (!fs.existsSync(dir)) {
+        fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+      }
+      fs.writeFileSync(filePath, key.toString("hex"), {
+        encoding: "utf8",
+        mode: 0o600,
+      });
+    } catch {
+      // Non-fatal fallback if filesystem is read-only
+    }
+  }
 
   private static resolveMasterKek(): { key: Buffer; version: number } {
     const rawEnv = String(process.env.PORTAL_CREDENTIALS_MASTER_KEY || "").trim();
@@ -86,11 +153,50 @@ export class PortalCredentialsService {
       });
     }
 
-    // Ephemeral in-memory KEK exclusively for local dev & automated tests (never written to disk)
+    // Ephemeral in-memory KEK for automated tests; durable workspace + runtime-derived KEK for dev/preview
     if (!this.ephemeralDevKek) {
-      this.ephemeralDevKek = crypto.randomBytes(32);
+      if (process.env.NODE_ENV === "test") {
+        this.ephemeralDevKek = crypto.randomBytes(32);
+      } else {
+        const durablePath = this.getDurableDevKekPath();
+        const legacyTmpPath = this.getLegacyTmpKekPath();
+
+        this.ephemeralDevKek =
+          this.readHexKekFile(durablePath) ||
+          this.readHexKekFile(legacyTmpPath) ||
+          this.deriveRuntimeFallbackKek() ||
+          crypto.randomBytes(32);
+
+        // Persist in gitignored workspace `.data/portal-vault.kek` so KEK survives /tmp wipes & restarts
+        if (!this.readHexKekFile(durablePath)) {
+          this.writeHexKekFile(durablePath, this.ephemeralDevKek);
+        }
+      }
     }
     return { key: this.ephemeralDevKek, version };
+  }
+
+  private static resolveDecryptCandidateKeks(): Buffer[] {
+    const primary = this.resolveMasterKek().key;
+    const candidates: Buffer[] = [primary];
+
+    if (
+      process.env.NODE_ENV !== "production" &&
+      process.env.NODE_ENV !== "test" &&
+      !String(process.env.PORTAL_CREDENTIALS_MASTER_KEY || "").trim()
+    ) {
+      const extras = [
+        this.deriveRuntimeFallbackKek(),
+        this.readHexKekFile(this.getLegacyTmpKekPath()),
+      ];
+      for (const extra of extras) {
+        if (extra && !candidates.some((k) => k.equals(extra))) {
+          candidates.push(extra);
+        }
+      }
+    }
+
+    return candidates;
   }
 
   public static encryptCredentials(params: {
@@ -157,54 +263,94 @@ export class PortalCredentialsService {
       );
     }
 
-    const { key: masterKek } = this.resolveMasterKek();
+    const candidateKeks = this.resolveDecryptCandidateKeks();
     const aad = buildAad(safeTenant, safeProvider);
 
-    try {
-      // 1. Unwrap DEK using Master KEK + AAD
-      const dekDecipher = crypto.createDecipheriv(
-        "aes-256-gcm",
-        masterKek,
-        Buffer.from(params.envelope.wrappedDekIvBase64, "base64")
-      );
-      dekDecipher.setAAD(aad);
-      dekDecipher.setAuthTag(Buffer.from(params.envelope.wrappedDekTagBase64, "base64"));
-      const dek = Buffer.concat([
-        dekDecipher.update(Buffer.from(params.envelope.wrappedDekBase64, "base64")),
-        dekDecipher.final(),
-      ]);
+    for (const masterKek of candidateKeks) {
+      try {
+        // 1. Unwrap DEK using Master KEK + AAD
+        const dekDecipher = crypto.createDecipheriv(
+          "aes-256-gcm",
+          masterKek,
+          Buffer.from(params.envelope.wrappedDekIvBase64, "base64")
+        );
+        dekDecipher.setAAD(aad);
+        dekDecipher.setAuthTag(Buffer.from(params.envelope.wrappedDekTagBase64, "base64"));
+        const dek = Buffer.concat([
+          dekDecipher.update(Buffer.from(params.envelope.wrappedDekBase64, "base64")),
+          dekDecipher.final(),
+        ]);
 
-      // 2. Decrypt payload using unwrapped DEK + AAD
-      const dataDecipher = crypto.createDecipheriv(
-        "aes-256-gcm",
-        dek,
-        Buffer.from(params.envelope.ivBase64, "base64")
-      );
-      dataDecipher.setAAD(aad);
-      dataDecipher.setAuthTag(Buffer.from(params.envelope.authTagBase64, "base64"));
-      const plaintext = Buffer.concat([
-        dataDecipher.update(Buffer.from(params.envelope.ciphertextBase64, "base64")),
-        dataDecipher.final(),
-      ]);
+        // 2. Decrypt payload using unwrapped DEK + AAD
+        const dataDecipher = crypto.createDecipheriv(
+          "aes-256-gcm",
+          dek,
+          Buffer.from(params.envelope.ivBase64, "base64")
+        );
+        dataDecipher.setAAD(aad);
+        dataDecipher.setAuthTag(Buffer.from(params.envelope.authTagBase64, "base64"));
+        const plaintext = Buffer.concat([
+          dataDecipher.update(Buffer.from(params.envelope.ciphertextBase64, "base64")),
+          dataDecipher.final(),
+        ]);
 
-      const parsed = JSON.parse(plaintext.toString("utf8"));
-      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-        return {};
+        const parsed = JSON.parse(plaintext.toString("utf8"));
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+          return {};
+        }
+        return parsed as PortalCredentialsPayload;
+      } catch {
+        // Try next candidate KEK if available
       }
-      return parsed as PortalCredentialsPayload;
-    } catch {
-      throw new ForbiddenError(
-        "Decriptarea credențialelor portalului a eșuat (cheie invalidă sau date modificate)."
-      );
     }
+
+    throw new ForbiddenError(
+      "Decriptarea credențialelor portalului a eșuat (cheie invalidă sau date modificate)."
+    );
   }
 
   private static shouldSyncRemoteFirestore(): boolean {
     return (
       process.env.NODE_ENV !== "test" &&
-      PersistentStoreService.isRemoteFirestoreConfigured() &&
-      !PersistentStoreService.isUsingUserScopedToken()
+      PersistentStoreService.isRemoteFirestoreConfigured()
     );
+  }
+
+  private static getRemoteConnectionCollection(): string {
+    return PersistentStoreService.isUsingUserScopedToken()
+      ? COL_PORTAL_AGENCY_CONFIGS
+      : COL_PORTAL_CONNECTIONS;
+  }
+
+  private static getRemoteSecretCollection(): string {
+    return PersistentStoreService.isUsingUserScopedToken()
+      ? COL_PORTAL_AGENCY_VAULT
+      : COL_PORTAL_SECRETS;
+  }
+
+  private static resolveRemoteConnectionPath(tenantId: string, providerId: string): string {
+    return `tenants/${tenantId}/${this.getRemoteConnectionCollection()}/${providerId}`;
+  }
+
+  private static resolveRemoteSecretPath(tenantId: string, providerId: string): string {
+    return `tenants/${tenantId}/${this.getRemoteSecretCollection()}/${providerId}`;
+  }
+
+  private static writeLocalCache<T>(collectionKey: string, docId: string, value: T): void {
+    if (process.env.NODE_ENV === "test") {
+      PersistentStoreService.set(collectionKey, docId, value);
+    } else {
+      PersistentStoreService.setCacheOnly(collectionKey, docId, value);
+    }
+  }
+
+  private static deleteLocalCache(collectionKey: string, docId: string): boolean {
+    if (process.env.NODE_ENV === "test") {
+      return PersistentStoreService.delete(collectionKey, docId);
+    }
+    const existed = PersistentStoreService.get(collectionKey, docId) !== null;
+    PersistentStoreService.deleteCacheOnly(collectionKey, docId);
+    return existed;
   }
 
   public static async saveConnection(params: {
@@ -225,22 +371,27 @@ export class PortalCredentialsService {
     let hasCredentials = existing?.hasCredentials || false;
 
     if (params.credentials && Object.keys(params.credentials).length > 0) {
+      const existingEnvelope = await this.loadRawEnvelope(safeTenant, safeProvider);
       const envelope = this.encryptCredentials({
         tenantId: safeTenant,
         providerId: safeProvider,
         credentials: params.credentials,
         updatedBy: params.updatedBy,
       });
+      if (existingEnvelope?.createdAt) {
+        envelope.createdAt = existingEnvelope.createdAt;
+      }
       keyVersion = envelope.keyVersion;
       hasCredentials = true;
 
-      PersistentStoreService.set(secretStoreKey(safeTenant), safeProvider, envelope);
       if (this.shouldSyncRemoteFirestore()) {
+        // Authoritative Cloud Firestore write MUST succeed before updating cache or confirming save
         await PersistentStoreService.remoteSetAtPath(
-          `tenants/${safeTenant}/${COL_PORTAL_SECRETS}/${safeProvider}`,
+          this.resolveRemoteSecretPath(safeTenant, safeProvider),
           envelope
-        ).catch(() => {});
+        );
       }
+      this.writeLocalCache(secretStoreKey(safeTenant), safeProvider, envelope);
     }
 
     const metadata: PortalConnectionMetadata = {
@@ -260,13 +411,13 @@ export class PortalCredentialsService {
       updatedAt: now,
     };
 
-    PersistentStoreService.set(connectionStoreKey(safeTenant), safeProvider, metadata);
     if (this.shouldSyncRemoteFirestore()) {
       await PersistentStoreService.remoteSetAtPath(
-        `tenants/${safeTenant}/${COL_PORTAL_CONNECTIONS}/${safeProvider}`,
+        this.resolveRemoteConnectionPath(safeTenant, safeProvider),
         metadata
-      ).catch(() => {});
+      );
     }
+    this.writeLocalCache(connectionStoreKey(safeTenant), safeProvider, metadata);
 
     return metadata;
   }
@@ -295,13 +446,20 @@ export class PortalCredentialsService {
       updatedAt: new Date().toISOString(),
     };
 
-    PersistentStoreService.set(connectionStoreKey(safeTenant), safeProvider, updated);
     if (this.shouldSyncRemoteFirestore()) {
       await PersistentStoreService.remoteSetAtPath(
-        `tenants/${safeTenant}/${COL_PORTAL_CONNECTIONS}/${safeProvider}`,
+        this.resolveRemoteConnectionPath(safeTenant, safeProvider),
         updated
-      ).catch(() => {});
+      ).catch((err) => {
+        logger.warn("Nu s-a putut actualiza statusul conexiunii portalului în Firestore", {
+          module: "portal-credentials",
+          tenantId: safeTenant,
+          providerId: safeProvider,
+          reason: err instanceof Error ? err.message : String(err),
+        });
+      });
     }
+    this.writeLocalCache(connectionStoreKey(safeTenant), safeProvider, updated);
     return updated;
   }
 
@@ -319,11 +477,24 @@ export class PortalCredentialsService {
     if (local) return local;
 
     if (this.shouldSyncRemoteFirestore()) {
-      const remote = await PersistentStoreService.remoteGetAtPath<PortalConnectionMetadata>(
-        `tenants/${safeTenant}/${COL_PORTAL_CONNECTIONS}/${safeProvider}`
+      const primaryPath = this.resolveRemoteConnectionPath(safeTenant, safeProvider);
+      let remote = await PersistentStoreService.remoteGetAtPath<PortalConnectionMetadata>(
+        primaryPath,
+        { silentOnStatuses: [403, 404] }
       ).catch(() => null);
+
+      if (!remote) {
+        const fallbackCol = PersistentStoreService.isUsingUserScopedToken()
+          ? COL_PORTAL_CONNECTIONS
+          : COL_PORTAL_AGENCY_CONFIGS;
+        remote = await PersistentStoreService.remoteGetAtPath<PortalConnectionMetadata>(
+          `tenants/${safeTenant}/${fallbackCol}/${safeProvider}`,
+          { silentOnStatuses: [403, 404] }
+        ).catch(() => null);
+      }
+
       if (remote) {
-        PersistentStoreService.set(connectionStoreKey(safeTenant), safeProvider, remote);
+        this.writeLocalCache(connectionStoreKey(safeTenant), safeProvider, remote);
         return remote;
       }
     }
@@ -332,10 +503,78 @@ export class PortalCredentialsService {
 
   public static async listConnections(tenantId: string): Promise<PortalConnectionMetadata[]> {
     const safeTenant = assertSafeSegment(tenantId, "tenantId");
+
+    if (this.shouldSyncRemoteFirestore()) {
+      const lastHydrated = this.hydratedConnectionTenants.get(safeTenant) || 0;
+      if (Date.now() - lastHydrated > 30_000) {
+        const primaryCol = this.getRemoteConnectionCollection();
+        const fallbackCol = PersistentStoreService.isUsingUserScopedToken()
+          ? COL_PORTAL_CONNECTIONS
+          : COL_PORTAL_AGENCY_CONFIGS;
+        const [primaryEntries, fallbackEntries] = await Promise.all([
+          PersistentStoreService.remoteListEntriesAtPath<PortalConnectionMetadata>(
+            `tenants/${safeTenant}/${primaryCol}`,
+            100,
+            2,
+            { silentOnStatuses: [403, 404] }
+          ).catch(() => []),
+          PersistentStoreService.remoteListEntriesAtPath<PortalConnectionMetadata>(
+            `tenants/${safeTenant}/${fallbackCol}`,
+            100,
+            2,
+            { silentOnStatuses: [403, 404] }
+          ).catch(() => []),
+        ]);
+        // Load fallback first so primary takes precedence
+        for (const { docId, data } of fallbackEntries) {
+          if (docId && data) {
+            this.writeLocalCache(connectionStoreKey(safeTenant), docId, data);
+          }
+        }
+        for (const { docId, data } of primaryEntries) {
+          if (docId && data) {
+            this.writeLocalCache(connectionStoreKey(safeTenant), docId, data);
+          }
+        }
+        this.hydratedConnectionTenants.set(safeTenant, Date.now());
+      }
+    }
+
     const localMap = PersistentStoreService.getAll<PortalConnectionMetadata>(
       connectionStoreKey(safeTenant)
     );
     return Object.values(localMap).sort((a, b) => a.providerId.localeCompare(b.providerId));
+  }
+
+  private static async loadRawEnvelope(
+    safeTenant: string,
+    safeProvider: string
+  ): Promise<EncryptedPortalSecretEnvelope | null> {
+    let envelope = PersistentStoreService.get<EncryptedPortalSecretEnvelope>(
+      secretStoreKey(safeTenant),
+      safeProvider
+    );
+
+    if (!envelope && this.shouldSyncRemoteFirestore()) {
+      envelope = await PersistentStoreService.remoteGetAtPath<EncryptedPortalSecretEnvelope>(
+        this.resolveRemoteSecretPath(safeTenant, safeProvider),
+        { silentOnStatuses: [403, 404] }
+      ).catch(() => null);
+
+      // In Admin/ADC mode, also read envelopes originally created under Starter Tier user-scoped auth
+      if (!envelope && !PersistentStoreService.isUsingUserScopedToken()) {
+        envelope = await PersistentStoreService.remoteGetAtPath<EncryptedPortalSecretEnvelope>(
+          `tenants/${safeTenant}/${COL_PORTAL_AGENCY_VAULT}/${safeProvider}`,
+          { silentOnStatuses: [403, 404] }
+        ).catch(() => null);
+      }
+
+      if (envelope) {
+        this.writeLocalCache(secretStoreKey(safeTenant), safeProvider, envelope);
+      }
+    }
+
+    return envelope;
   }
 
   public static async loadDecryptedCredentials(
@@ -345,21 +584,9 @@ export class PortalCredentialsService {
     const safeTenant = assertSafeSegment(tenantId, "tenantId");
     const safeProvider = assertSafeSegment(providerId, "providerId");
 
-    let envelope = PersistentStoreService.get<EncryptedPortalSecretEnvelope>(
-      secretStoreKey(safeTenant),
-      safeProvider
-    );
-
-    if (!envelope && this.shouldSyncRemoteFirestore()) {
-      envelope = await PersistentStoreService.remoteGetAtPath<EncryptedPortalSecretEnvelope>(
-        `tenants/${safeTenant}/${COL_PORTAL_SECRETS}/${safeProvider}`
-      ).catch(() => null);
-      if (envelope) {
-        PersistentStoreService.set(secretStoreKey(safeTenant), safeProvider, envelope);
-      }
-    }
-
+    const envelope = await this.loadRawEnvelope(safeTenant, safeProvider);
     if (!envelope) return null;
+
     return this.decryptCredentials({
       tenantId: safeTenant,
       providerId: safeProvider,
@@ -373,32 +600,37 @@ export class PortalCredentialsService {
   ): Promise<EncryptedPortalSecretEnvelope | null> {
     const safeTenant = assertSafeSegment(tenantId, "tenantId");
     const safeProvider = assertSafeSegment(providerId, "providerId");
-    return PersistentStoreService.get<EncryptedPortalSecretEnvelope>(
-      secretStoreKey(safeTenant),
-      safeProvider
-    );
+    return this.loadRawEnvelope(safeTenant, safeProvider);
   }
 
   public static async deleteConnection(tenantId: string, providerId: string): Promise<boolean> {
     const safeTenant = assertSafeSegment(tenantId, "tenantId");
     const safeProvider = assertSafeSegment(providerId, "providerId");
 
-    const deletedConn = PersistentStoreService.delete(connectionStoreKey(safeTenant), safeProvider);
-    PersistentStoreService.delete(secretStoreKey(safeTenant), safeProvider);
-
     if (this.shouldSyncRemoteFirestore()) {
       await PersistentStoreService.remoteDeleteAtPath(
-        `tenants/${safeTenant}/${COL_PORTAL_CONNECTIONS}/${safeProvider}`
-      ).catch(() => {});
+        this.resolveRemoteConnectionPath(safeTenant, safeProvider)
+      );
       await PersistentStoreService.remoteDeleteAtPath(
-        `tenants/${safeTenant}/${COL_PORTAL_SECRETS}/${safeProvider}`
-      ).catch(() => {});
+        this.resolveRemoteSecretPath(safeTenant, safeProvider)
+      );
+      if (!PersistentStoreService.isUsingUserScopedToken()) {
+        await PersistentStoreService.remoteDeleteAtPath(
+          `tenants/${safeTenant}/${COL_PORTAL_AGENCY_CONFIGS}/${safeProvider}`
+        ).catch(() => {});
+        await PersistentStoreService.remoteDeleteAtPath(
+          `tenants/${safeTenant}/${COL_PORTAL_AGENCY_VAULT}/${safeProvider}`
+        ).catch(() => {});
+      }
     }
 
-    return deletedConn;
+    const deletedConn = this.deleteLocalCache(connectionStoreKey(safeTenant), safeProvider);
+    this.deleteLocalCache(secretStoreKey(safeTenant), safeProvider);
+    return deletedConn || this.shouldSyncRemoteFirestore();
   }
 
   public static clearForTests(tenantIds?: string[]): void {
+    this.hydratedConnectionTenants.clear();
     if (tenantIds && tenantIds.length > 0) {
       for (const tid of tenantIds) {
         PersistentStoreService.clearCollection(connectionStoreKey(tid));

@@ -57,6 +57,7 @@ import {
 import { ProductionObservabilityService } from "../monitoring/svc_production-observability";
 import { platformBillingRouter } from "./rtr_platform-billing";
 import { platformMatchingRouter } from "./rtr_platform-matching";
+import { platformPortalsRouter } from "./rtr_platform-portals";
 import { platformNewsAdminRouter } from "../news/rtr_news";
 
 export const platformRouter = Router();
@@ -87,6 +88,7 @@ platformRouter.use(async (_req, _res, next) => {
 
 platformRouter.use("/", platformBillingRouter);
 platformRouter.use("/matching", platformMatchingRouter);
+platformRouter.use("/portals", platformPortalsRouter);
 platformRouter.use("/news", platformNewsAdminRouter);
 
 /**

@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { useNavigate, useLocation, Link } from "react-router-dom";
 import {
   Store,
+  Globe,
   Gauge,
   Settings,
   Users,
@@ -87,6 +88,13 @@ export const CmpAgencyAdminLayout: React.FC<AgencyAdminLayoutProps> = ({
       onClick: () => navigate("/agency/admin/piata-imobiliara"),
       icon: <Store size={17} />,
       active: location.pathname === "/agency/admin/piata-imobiliara",
+    },
+    {
+      id: "publicare",
+      label: "Publicare",
+      onClick: () => navigate("/agency/admin/publicare"),
+      icon: <Globe size={17} />,
+      active: location.pathname === "/agency/admin/publicare",
     },
     {
       id: "settings",

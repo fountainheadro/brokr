@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo } from "react";
 import type { Lead } from "../services/leadsService";
 import type { Contact } from "../services/contactsService";
 import type { StaffMember } from "../services/staffService";
@@ -24,6 +24,7 @@ import {
 import { DetailImobilSection } from "../ui/organisms/criteria-detail/org_detail-imobil-section";
 import { DetailLocationSections } from "../ui/organisms/criteria-detail/org_detail-location-sections";
 import type { SelectedGeneratedContractItem } from "../ui/molecules/common/mol_generated-contracts-picker";
+import type { PortalFieldIssuesMap } from "../core/portals/cfg_portal-field-targets";
 
 export {
   derivePropertyCriteriaStateFromLead,
@@ -41,7 +42,10 @@ export interface CriteriaDetailSectionsProps {
   showAdditionalSections?: boolean;
   pretConditiiSlot?: React.ReactNode;
   introducereSlot?: React.ReactNode;
+  fieldIssues?: PortalFieldIssuesMap;
+  externalEditRequest?: { section: CriteriaSectionKey; nonce: number } | null;
   onUpdateLead: (updatedData: Partial<Lead>) => void;
+  onSectionSaved?: (section: CriteriaSectionKey) => void;
   onBuildingTypeDisplayChange?: (buildingType: BuildingCategoryType) => void;
   onSectionCompletionChange?: (completion: Record<string, number>) => void;
   descriptionLayout?: DescriptionPatternConfig | null;
@@ -73,7 +77,10 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
   isClientLeadLayout = false,
   pretConditiiSlot,
   introducereSlot,
+  fieldIssues,
+  externalEditRequest,
   onUpdateLead,
+  onSectionSaved,
   onBuildingTypeDisplayChange,
   onSectionCompletionChange,
   contacts = [],
@@ -96,9 +103,15 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
     properties,
     allLeads,
     onUpdateLead,
+    onSectionSaved,
     onBuildingTypeDisplayChange,
     onSectionCompletionChange,
   });
+
+  useEffect(() => {
+    if (!externalEditRequest) return;
+    ctx.startEdit(externalEditRequest.section);
+  }, [externalEditRequest?.nonce]);
 
   const titles = useMemo(
     () =>
@@ -189,6 +202,7 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
           cardShellClass={CARD_SHELL_CLASS}
           cardHeaderClass={CARD_HEADER_CLASS}
           iconBoxClass={ICON_BOX_CLASS}
+          fieldIssues={fieldIssues}
           onStartEdit={ctx.startEdit}
           onCancelEdit={ctx.cancelEdit}
           onSaveSection={handleSave}
@@ -212,6 +226,7 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
         cardHeaderClass={CARD_HEADER_CLASS}
         iconBoxClass={ICON_BOX_CLASS}
         labelStyle={LABEL_STYLE}
+        fieldIssues={fieldIssues}
         onStartEdit={ctx.startEdit}
         onCancelEdit={ctx.cancelEdit}
         onSaveSection={handleSave}

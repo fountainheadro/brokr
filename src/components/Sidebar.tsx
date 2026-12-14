@@ -526,7 +526,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         isCollapsed ? "w-12 min-w-12 overflow-x-hidden" : "w-[230px]"
       }`}
     >
-      {/* Top Header Box (Height matches the main top header: exact h-14 / 56px) */}
+      {/* Top Header Box (Height matches the main top header: exact h-14) */}
       <div
         className={`h-14 shrink-0 border-b border-gray-200 bg-white flex items-center ${
           isCollapsed ? "justify-center px-0" : "justify-between px-4"
@@ -536,10 +536,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <>
             <div
               onClick={() => navigate("/")}
-              className="flex items-center cursor-pointer select-none group"
+              className="h-full flex items-center cursor-pointer select-none group"
               title="Acasă - brokr"
             >
-              <span className="font-title text-[22px] font-extrabold tracking-tight text-[#051D35] leading-none flex items-center">
+              <span className="font-title text-[22px] font-extrabold tracking-tight text-[#051D35] leading-none inline-flex items-baseline">
                 brokr<span className="text-[#BE9662]">.</span>
               </span>
             </div>
@@ -547,21 +547,21 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button
               type="button"
               onClick={handleToggleCollapse}
-              className="p-2 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-md transition-colors cursor-pointer focus:outline-none"
+              className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-md transition-colors cursor-pointer focus:outline-none shrink-0"
               title="Restrânge meniul"
             >
-              <PanelLeftClose size={15} />
+              <PanelLeftClose size={16} className="shrink-0 block" />
             </button>
           </>
         ) : (
-          <div className="w-full flex items-center justify-center">
+          <div className="w-full h-full flex items-center justify-center">
             <button
               type="button"
               onClick={handleToggleCollapse}
-              className="w-9 h-9 rounded-md flex items-center justify-center bg-white hover:bg-gray-100 transition-all cursor-pointer focus:outline-none"
+              className="w-8 h-8 rounded-md flex items-center justify-center bg-white hover:bg-gray-100 transition-all cursor-pointer focus:outline-none"
               title="Extinde meniul (brokr)"
             >
-              <span className="font-title text-[20px] font-extrabold tracking-tight text-[#051D35] leading-none">
+              <span className="font-title text-[20px] font-extrabold tracking-tight text-[#051D35] leading-none inline-flex items-baseline">
                 b<span className="text-[#BE9662]">.</span>
               </span>
             </button>
@@ -937,17 +937,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   />
                   <span className="text-[13px] font-sans font-medium truncate">Contacte</span>
                 </div>
-                {counts.clienti > 0 && (
-                  <span
-                    className={`text-[11px] font-sans tabular-nums px-2 py-1 rounded font-normal shrink-0 ${
-                      isContacteActive
-                        ? "bg-white border border-gray-200 text-[#051D35]"
-                        : "bg-gray-100 text-gray-600"
-                    }`}
-                  >
-                    {counts.clienti}
-                  </span>
-                )}
               </button>
             )}
 
@@ -969,17 +958,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   />
                   <span className="text-[13px] font-sans font-medium truncate">Academie</span>
                 </div>
-                {academyCount > 0 && (
-                  <span
-                    className={`text-[11px] font-sans tabular-nums px-2 py-1 rounded font-normal shrink-0 ${
-                      isAcademieActive
-                        ? "bg-white border border-gray-200 text-[#051D35]"
-                        : "bg-gray-100 text-gray-600"
-                    }`}
-                  >
-                    {academyCount}
-                  </span>
-                )}
               </button>
             )}
           </>

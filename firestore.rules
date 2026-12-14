@@ -587,6 +587,171 @@ service cloud.firestore {
         allow get, list: if isValidId(tenantId) && (isPlatformAdmin() || isActiveTenantMember(tenantId));
         allow write: if false;
       }
+
+      // Durable Agency Portal Connection Metadata (user-scoped Starter Tier persistence; zero secrets)
+      match /portal_agency_configs/{providerId} {
+        function isValidPortalAgencyConfig(data, docId) {
+          return data.keys().hasAll([
+              'id', 'tenantId', 'providerId', 'accountLabel', 'status',
+              'hasCredentials', 'createdAt', 'updatedAt'
+            ]) &&
+            data.keys().hasOnly([
+              'id', 'tenantId', 'providerId', 'accountLabel', 'status',
+              'hasCredentials', 'credentialKeyVersion', 'lastTestedAt',
+              'lastSyncedAt', 'lastError', 'settings', 'updatedBy',
+              'createdAt', 'updatedAt'
+            ]) &&
+            data.id == docId &&
+            data.providerId == docId &&
+            data.id.matches('^[a-zA-Z0-9_.\\-]+$') &&
+            data.tenantId == tenantId &&
+            data.accountLabel is string && data.accountLabel.size() >= 1 && data.accountLabel.size() <= 200 &&
+            data.status in ['disconnected', 'connected', 'expired', 'error'] &&
+            data.hasCredentials is bool &&
+            (!('credentialKeyVersion' in data) || (data.credentialKeyVersion is number && data.credentialKeyVersion >= 1 && data.credentialKeyVersion <= 1000)) &&
+            (!('lastTestedAt' in data) || data.lastTestedAt == null || (data.lastTestedAt is string && data.lastTestedAt.size() <= 64)) &&
+            (!('lastSyncedAt' in data) || data.lastSyncedAt == null || (data.lastSyncedAt is string && data.lastSyncedAt.size() <= 64)) &&
+            (!('lastError' in data) || data.lastError == null || (data.lastError is string && data.lastError.size() <= 1000)) &&
+            (!('settings' in data) || (data.settings is map && data.settings.size() <= 40)) &&
+            (!('updatedBy' in data) || data.updatedBy == null || (data.updatedBy is string && data.updatedBy.size() <= 200)) &&
+            data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 64 &&
+            data.updatedAt is string && data.updatedAt.size() >= 10 && data.updatedAt.size() <= 64;
+        }
+
+        allow get: if isValidId(tenantId) && isValidId(providerId) && (
+          isPlatformAdmin() || isActiveTenantMember(tenantId)
+        );
+        allow list: if isValidId(tenantId) && (
+          isPlatformAdmin() || isActiveTenantMember(tenantId)
+        );
+        allow create: if isValidId(tenantId) && isValidId(providerId) &&
+          hasMatchingTenantId(tenantId) &&
+          isValidPortalAgencyConfig(request.resource.data, providerId) &&
+          (isPlatformAdmin() || isTenantAdmin(tenantId));
+        allow update: if isValidId(tenantId) && isValidId(providerId) &&
+          preservesTenantId(tenantId) &&
+          isValidPortalAgencyConfig(request.resource.data, providerId) &&
+          request.resource.data.createdAt == resource.data.createdAt && (
+            isPlatformAdmin() ||
+            isTenantAdmin(tenantId) || (
+              isActiveTenantMember(tenantId) &&
+              request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                'status', 'lastSyncedAt', 'lastError', 'updatedAt'
+              ])
+            )
+          );
+        allow delete: if isValidId(tenantId) && isValidId(providerId) && (
+          isPlatformAdmin() || isTenantAdmin(tenantId)
+        );
+      }
+
+      // Durable AES-256-GCM Encrypted Portal Credentials Vault (server-only KEK; zero plaintext; unenumerable)
+      match /portal_agency_vault/{providerId} {
+        function isValidPortalAgencyVault(data, docId) {
+          return data.keys().hasAll([
+              'id', 'tenantId', 'providerId', 'algorithm', 'keyVersion', 'aadVersion',
+              'wrappedDekBase64', 'wrappedDekIvBase64', 'wrappedDekTagBase64',
+              'ciphertextBase64', 'ivBase64', 'authTagBase64', 'createdAt', 'updatedAt'
+            ]) &&
+            data.keys().hasOnly([
+              'id', 'tenantId', 'providerId', 'algorithm', 'keyVersion', 'aadVersion',
+              'wrappedDekBase64', 'wrappedDekIvBase64', 'wrappedDekTagBase64',
+              'ciphertextBase64', 'ivBase64', 'authTagBase64', 'updatedBy',
+              'createdAt', 'updatedAt'
+            ]) &&
+            data.id == docId &&
+            data.providerId == docId &&
+            data.id.matches('^[a-zA-Z0-9_.\\-]+$') &&
+            data.tenantId == tenantId &&
+            data.algorithm == 'aes-256-gcm' &&
+            data.aadVersion == 'v1' &&
+            data.keyVersion is number && data.keyVersion >= 1 && data.keyVersion <= 1000 &&
+            data.wrappedDekBase64 is string && data.wrappedDekBase64.size() >= 16 && data.wrappedDekBase64.size() <= 1024 &&
+            data.wrappedDekIvBase64 is string && data.wrappedDekIvBase64.size() >= 8 && data.wrappedDekIvBase64.size() <= 256 &&
+            data.wrappedDekTagBase64 is string && data.wrappedDekTagBase64.size() >= 8 && data.wrappedDekTagBase64.size() <= 256 &&
+            data.ciphertextBase64 is string && data.ciphertextBase64.size() >= 4 && data.ciphertextBase64.size() <= 16384 &&
+            data.ivBase64 is string && data.ivBase64.size() >= 8 && data.ivBase64.size() <= 256 &&
+            data.authTagBase64 is string && data.authTagBase64.size() >= 8 && data.authTagBase64.size() <= 256 &&
+            (!('updatedBy' in data) || data.updatedBy == null || (data.updatedBy is string && data.updatedBy.size() <= 200)) &&
+            data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 64 &&
+            data.updatedAt is string && data.updatedAt.size() >= 10 && data.updatedAt.size() <= 64;
+        }
+
+        allow get: if isValidId(tenantId) && isValidId(providerId) && (
+          isPlatformAdmin() || isActiveTenantMember(tenantId)
+        );
+        allow list: if false;
+        allow create: if isValidId(tenantId) && isValidId(providerId) &&
+          hasMatchingTenantId(tenantId) &&
+          isValidPortalAgencyVault(request.resource.data, providerId) &&
+          (isPlatformAdmin() || isTenantAdmin(tenantId));
+        allow update: if isValidId(tenantId) && isValidId(providerId) &&
+          preservesTenantId(tenantId) &&
+          isValidPortalAgencyVault(request.resource.data, providerId) &&
+          request.resource.data.createdAt == resource.data.createdAt &&
+          (isPlatformAdmin() || isTenantAdmin(tenantId));
+        allow delete: if isValidId(tenantId) && isValidId(providerId) && (
+          isPlatformAdmin() || isTenantAdmin(tenantId)
+        );
+      }
+
+      // Durable Agency Per-Property Portal Publications (user-scoped Starter Tier persistence)
+      match /portal_agency_publications/{publicationId} {
+        function isValidPortalAgencyPublication(data, docId) {
+          return data.keys().hasAll([
+              'id', 'tenantId', 'propertyId', 'providerId', 'status',
+              'submittedVersion', 'createdAt', 'updatedAt'
+            ]) &&
+            data.keys().hasOnly([
+              'id', 'tenantId', 'propertyId', 'providerId', 'externalListingId',
+              'externalUrl', 'status', 'submittedVersion', 'syncedVersion',
+              'validationErrors', 'lastSyncedAt', 'lastAttemptAt', 'lastError',
+              'lastErrorCode', 'retryCount', 'providerMeta', 'createdAt', 'updatedAt'
+            ]) &&
+            data.id == docId &&
+            data.id.matches('^[a-zA-Z0-9_.\\-]+$') &&
+            data.tenantId == tenantId &&
+            data.propertyId is string && data.propertyId.size() >= 1 && data.propertyId.size() <= 128 &&
+            data.providerId is string && data.providerId.size() >= 1 && data.providerId.size() <= 64 &&
+            data.status in [
+              'not_published', 'pending', 'publishing', 'published',
+              'update_pending', 'paused', 'withdrawal_pending',
+              'withdrawn', 'rejected', 'sync_error'
+            ] &&
+            data.submittedVersion is number && data.submittedVersion >= 0 &&
+            (!('syncedVersion' in data) || (data.syncedVersion is number && data.syncedVersion >= 0)) &&
+            (!('retryCount' in data) || (data.retryCount is number && data.retryCount >= 0 && data.retryCount <= 1000)) &&
+            (!('externalListingId' in data) || data.externalListingId == null || (data.externalListingId is string && data.externalListingId.size() <= 200)) &&
+            (!('externalUrl' in data) || data.externalUrl == null || (data.externalUrl is string && data.externalUrl.size() <= 1024)) &&
+            (!('lastSyncedAt' in data) || data.lastSyncedAt == null || (data.lastSyncedAt is string && data.lastSyncedAt.size() <= 64)) &&
+            (!('lastAttemptAt' in data) || data.lastAttemptAt == null || (data.lastAttemptAt is string && data.lastAttemptAt.size() <= 64)) &&
+            (!('lastError' in data) || data.lastError == null || (data.lastError is string && data.lastError.size() <= 1000)) &&
+            (!('lastErrorCode' in data) || data.lastErrorCode == null || (data.lastErrorCode is string && data.lastErrorCode.size() <= 100)) &&
+            (!('validationErrors' in data) || (data.validationErrors is list && data.validationErrors.size() <= 50)) &&
+            (!('providerMeta' in data) || (data.providerMeta is map && data.providerMeta.size() <= 50)) &&
+            data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 64 &&
+            data.updatedAt is string && data.updatedAt.size() >= 10 && data.updatedAt.size() <= 64;
+        }
+
+        allow get: if isValidId(tenantId) && isValidId(publicationId) && (
+          isPlatformAdmin() || isActiveTenantMember(tenantId)
+        );
+        allow list: if isValidId(tenantId) && (
+          isPlatformAdmin() || isActiveTenantMember(tenantId)
+        );
+        allow create: if isValidId(tenantId) && isValidId(publicationId) &&
+          hasMatchingTenantId(tenantId) &&
+          isValidPortalAgencyPublication(request.resource.data, publicationId) &&
+          (isPlatformAdmin() || isActiveTenantMember(tenantId));
+        allow update: if isValidId(tenantId) && isValidId(publicationId) &&
+          preservesTenantId(tenantId) &&
+          isValidPortalAgencyPublication(request.resource.data, publicationId) &&
+          request.resource.data.createdAt == resource.data.createdAt &&
+          (isPlatformAdmin() || isActiveTenantMember(tenantId));
+        allow delete: if isValidId(tenantId) && isValidId(publicationId) && (
+          isPlatformAdmin() || isTenantAdmin(tenantId)
+        );
+      }
     }
 
     // --- Platform Global Auto-Crawl, Shared Leads & Public Shares ---

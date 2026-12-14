@@ -24,7 +24,14 @@ import {
 import { OrgPropertyPhotoGallery } from "../ui/organisms/property-detail/org_property-photo-gallery";
 import { OrgPropertyPhotoLightbox } from "../ui/organisms/property-detail/org_property-photo-lightbox";
 import { OrgPropertyPublicSections } from "../ui/organisms/property-detail/org_property-public-sections";
+import { OrgPropertyPublishingSection } from "../ui/organisms/portals/org_property-publishing-section";
 import type { SelectedGeneratedContractItem } from "../ui/molecules/common/mol_generated-contracts-picker";
+import type { PortalValidationIssue } from "../core/portals/typ_portal-provider";
+import {
+  groupPortalIssuesByField,
+  resolvePortalFieldTarget,
+} from "../core/portals/cfg_portal-field-targets";
+import type { CriteriaSectionKey } from "./CriteriaDetailSections";
 
 export interface PropertyDetailViewProps {
   lead: Lead;
@@ -118,12 +125,34 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
     }
   }, [displayTitle]);
 
+  const [portalIssues, setPortalIssues] = useState<PortalValidationIssue[]>([]);
+  const [validationRefreshKey, setValidationRefreshKey] = useState<number>(0);
+  const [criteriaEditRequest, setCriteriaEditRequest] = useState<{
+    section: CriteriaSectionKey;
+    nonce: number;
+  } | null>(null);
+
+  const portalFieldIssues = useMemo(
+    () => groupPortalIssuesByField(portalIssues),
+    [portalIssues]
+  );
+
+  const triggerValidationRefresh = useCallback(() => {
+    setValidationRefreshKey((prev) => prev + 1);
+  }, []);
+
+  useEffect(() => {
+    setPortalIssues([]);
+    setCriteriaEditRequest(null);
+  }, [lead?.id]);
+
   const photos = usePropertyPhotos({
     lead,
     allImages,
     isPublicShared,
     tenantId: tenant?.id,
     onUpdateLead,
+    onPhotosSaved: triggerValidationRefresh,
   });
 
   const sections = usePropertyPresentationSections({
@@ -134,7 +163,50 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
     imagesCount: photos.imagesList.length,
     tenantId: tenant?.id,
     onUpdateLead,
+    onSectionSaved: triggerValidationRefresh,
   });
+
+  const handleFixPortalIssue = useCallback(
+    (issue: PortalValidationIssue) => {
+      const target = resolvePortalFieldTarget(issue.field);
+      if (!target) return;
+
+      if (target.editorKind === "presentation") {
+        sections.handleStartEditSection(target.editorSection);
+      } else if (target.editorKind === "criteria") {
+        setCriteriaEditRequest({
+          section: target.editorSection as CriteriaSectionKey,
+          nonce: Date.now(),
+        });
+      } else if (target.editorKind === "photos") {
+        photos.setIsEditingPhotos(true);
+      }
+
+      window.setTimeout(() => {
+        const el =
+          document.getElementById(target.domId) || document.getElementById(target.sectionId);
+        if (!el) return;
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+
+        const ringClasses =
+          issue.severity === "error"
+            ? ["ring-2", "ring-red-400/80", "ring-offset-2"]
+            : ["ring-2", "ring-amber-400/80", "ring-offset-2"];
+        el.classList.add(...ringClasses);
+        window.setTimeout(() => el.classList.remove(...ringClasses), 1800);
+
+        const focusable = el.querySelector<HTMLElement>(
+          "input:not([disabled]):not([type='hidden']), select:not([disabled]), textarea:not([disabled]), button:not([disabled])"
+        );
+        if (focusable) {
+          window.setTimeout(() => {
+            focusable.focus({ preventScroll: true });
+          }, 120);
+        }
+      }, 60);
+    },
+    [photos, sections]
+  );
 
   const nav = usePropertyDetailNavigation({
     lead,
@@ -227,7 +299,10 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
                 role={isRent ? "Chirias" : "Cumparator"}
                 mode="property"
                 detailVariant="propertyInternal"
+                fieldIssues={portalFieldIssues}
+                externalEditRequest={criteriaEditRequest}
                 onUpdateLead={onUpdateLead || handleNoopUpdate}
+                onSectionSaved={triggerValidationRefresh}
                 onBuildingTypeDisplayChange={setInternalBuildingType}
                 onSectionCompletionChange={sections.setCriteriaCompletion}
                 descriptionLayout={sections.activeDescriptionPattern}
@@ -248,6 +323,7 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
                     isDirty={sections.isSectionDirty("pret_conditii")}
                     values={sections.sectionData.pret_conditii || {}}
                     draftValues={sections.draftSectionData.pret_conditii}
+                    fieldIssues={portalFieldIssues}
                     onStartEdit={() => sections.handleStartEditSection("pret_conditii")}
                     onCancel={() => sections.handleCancelEditSection("pret_conditii")}
                     onSave={() => void sections.handleSaveSection("pret_conditii")}
@@ -263,12 +339,21 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
                     summaryValue={sections.sectionData.introducere?.summary || ""}
                     draftTitle={sections.draftSectionData.introducere?.titlu}
                     draftSummary={sections.draftSectionData.introducere?.summary}
+                    fieldIssues={portalFieldIssues}
                     onStartEdit={() => sections.handleStartEditSection("introducere")}
                     onCancel={() => sections.handleCancelEditSection("introducere")}
                     onSave={() => void sections.handleSaveSection("introducere")}
                     onFieldChange={handleIntroFieldChange}
                   />
                 }
+              />
+
+              <OrgPropertyPublishingSection
+                mode="live"
+                propertyId={lead.id}
+                refreshKey={validationRefreshKey}
+                onFixIssue={handleFixPortalIssue}
+                onValidationIssuesChange={setPortalIssues}
               />
 
               <OrgPropertyPhotoGallery
@@ -298,6 +383,7 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
                 onReorderPhoto={photos.handleReorderPhoto}
                 onRegenerateImages={() => void photos.handleRegenerateImages()}
                 onEnhanceImages={() => void photos.handleEnhanceImages()}
+                validationIssues={portalFieldIssues.pictures}
               />
 
               <div className="h-[16vh] min-h-[120px] pointer-events-none" aria-hidden="true" />

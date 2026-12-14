@@ -21,6 +21,8 @@ import { MultiSelectDropdown } from "../../molecules/common/mol_criteria-form-co
 import { SectionActionButtons } from "../../molecules/common/mol_detail-section-controls";
 import { InlineDetailField } from "../../../components/InlineDetailField";
 import { DetailImobilLocationSpecs } from "./org_detail-imobil-location-specs";
+import type { PortalFieldIssuesMap } from "../../../core/portals/cfg_portal-field-targets";
+import { AtmFieldValidationMessage } from "../../atoms/common/atm_field-validation-message";
 
 export interface DetailImobilSectionProps {
   activeState: PropertyCriteriaFormState;
@@ -36,6 +38,7 @@ export interface DetailImobilSectionProps {
   cardHeaderClass: string;
   iconBoxClass: string;
   labelStyle: string;
+  fieldIssues?: PortalFieldIssuesMap;
   onStartEdit: (section: CriteriaSectionKey) => void;
   onCancelEdit: () => void;
   onSaveSection: (section: CriteriaSectionKey) => void;
@@ -62,6 +65,7 @@ export const DetailImobilSection: React.FC<DetailImobilSectionProps> = React.mem
     cardHeaderClass,
     iconBoxClass,
     labelStyle,
+    fieldIssues,
     onStartEdit,
     onCancelEdit,
     onSaveSection,
@@ -134,22 +138,27 @@ export const DetailImobilSection: React.FC<DetailImobilSectionProps> = React.mem
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {isEditing ? (
-              <MultiSelectDropdown
-                label="Camere"
-                options={NUMAR_CAMERE_OPTIONS}
-                selected={draft.selectedRooms}
-                onChange={(next) => setField("selectedRooms", next)}
-                placeholder="Selectează..."
-                disabled={isSaving}
-                isOpen={openMultiDropdown === "rooms"}
-                onToggleOpen={() =>
-                  setOpenMultiDropdown((prev) => (prev === "rooms" ? null : "rooms"))
-                }
-                onClose={() => setOpenMultiDropdown((prev) => (prev === "rooms" ? null : prev))}
-              />
+              <div id="prop-field-roomsCount" className="scroll-mt-28 rounded-lg transition-shadow">
+                <MultiSelectDropdown
+                  label="Camere"
+                  options={NUMAR_CAMERE_OPTIONS}
+                  selected={draft.selectedRooms}
+                  onChange={(next) => setField("selectedRooms", next)}
+                  placeholder="Selectează..."
+                  disabled={isSaving}
+                  isOpen={openMultiDropdown === "rooms"}
+                  onToggleOpen={() =>
+                    setOpenMultiDropdown((prev) => (prev === "rooms" ? null : "rooms"))
+                  }
+                  onClose={() => setOpenMultiDropdown((prev) => (prev === "rooms" ? null : prev))}
+                />
+                <AtmFieldValidationMessage issues={fieldIssues?.roomsCount} />
+              </div>
             ) : (
               <InlineDetailField
                 label="Camere"
+                fieldId="prop-field-roomsCount"
+                validationIssues={fieldIssues?.roomsCount}
                 isEditing={false}
                 value={activeState.selectedRooms.join(", ") || "-"}
               />
@@ -180,22 +189,27 @@ export const DetailImobilSection: React.FC<DetailImobilSectionProps> = React.mem
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {isEditing ? (
-              <MultiSelectDropdown
-                label="Etaj"
-                options={ETAJ_OPTIONS}
-                selected={draft.selectedFloors}
-                onChange={(next) => setField("selectedFloors", next)}
-                placeholder="Selectează..."
-                disabled={isSaving}
-                isOpen={openMultiDropdown === "floors"}
-                onToggleOpen={() =>
-                  setOpenMultiDropdown((prev) => (prev === "floors" ? null : "floors"))
-                }
-                onClose={() => setOpenMultiDropdown((prev) => (prev === "floors" ? null : prev))}
-              />
+              <div id="prop-field-floorNumber" className="scroll-mt-28 rounded-lg transition-shadow">
+                <MultiSelectDropdown
+                  label="Etaj"
+                  options={ETAJ_OPTIONS}
+                  selected={draft.selectedFloors}
+                  onChange={(next) => setField("selectedFloors", next)}
+                  placeholder="Selectează..."
+                  disabled={isSaving}
+                  isOpen={openMultiDropdown === "floors"}
+                  onToggleOpen={() =>
+                    setOpenMultiDropdown((prev) => (prev === "floors" ? null : "floors"))
+                  }
+                  onClose={() => setOpenMultiDropdown((prev) => (prev === "floors" ? null : prev))}
+                />
+                <AtmFieldValidationMessage issues={fieldIssues?.floorNumber} />
+              </div>
             ) : (
               <InlineDetailField
                 label="Etaj"
+                fieldId="prop-field-floorNumber"
+                validationIssues={fieldIssues?.floorNumber}
                 isEditing={false}
                 value={activeState.selectedFloors.join(", ") || "-"}
               />
@@ -263,6 +277,7 @@ export const DetailImobilSection: React.FC<DetailImobilSectionProps> = React.mem
             detectedCity={detectedCity}
             cityProfile={cityProfile}
             labelStyle={labelStyle}
+            fieldIssues={fieldIssues}
             setField={setField}
             onPropertyCityChange={onPropertyCityChange}
             onZonesChange={onZonesChange}

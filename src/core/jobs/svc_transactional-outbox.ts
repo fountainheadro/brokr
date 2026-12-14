@@ -194,6 +194,23 @@ export class TransactionalOutboxService {
     };
   }
 
+  private static isUserScopedOutboxMode(): boolean {
+    return process.env.NODE_ENV !== "test" && PersistentStoreService.isUsingUserScopedToken();
+  }
+
+  private static async enqueueInMemoryDeduplicated(
+    event: OutboxEvent
+  ): Promise<{ created: boolean; event: OutboxEvent }> {
+    return PersistentStoreService.withKeyMutex(`${COL_OUTBOX_EVENTS}::${event.id}`, async () => {
+      const existing = PersistentStoreService.get<OutboxEvent>(COL_OUTBOX_EVENTS, event.id);
+      if (existing) {
+        return { created: false, event: existing };
+      }
+      PersistentStoreService.setCacheOnly(COL_OUTBOX_EVENTS, event.id, event);
+      return { created: true, event };
+    });
+  }
+
   /**
    * Idempotently enqueues an outbox event. Duplicate `idempotencyKey` submissions return
    * `{ created: false, event }` without resetting or duplicating an existing event.
@@ -207,11 +224,24 @@ export class TransactionalOutboxService {
     availableAtMs?: number;
   }): Promise<{ created: boolean; event: OutboxEvent }> {
     const event = this.createEventRecord(params);
-    const created = await PersistentStoreService.createIfAbsentAsync(
-      COL_OUTBOX_EVENTS,
-      event.id,
-      event
-    );
+    if (this.isUserScopedOutboxMode()) {
+      return this.enqueueInMemoryDeduplicated(event);
+    }
+
+    let created = false;
+    try {
+      created = await PersistentStoreService.createIfAbsentAsync(
+        COL_OUTBOX_EVENTS,
+        event.id,
+        event
+      );
+    } catch (err: any) {
+      const status = Number(err?.statusCode || err?.response?.status || 0);
+      if (process.env.NODE_ENV !== "test" && status === 403) {
+        return this.enqueueInMemoryDeduplicated(event);
+      }
+      throw err;
+    }
     if (!created) {
       const existing = PersistentStoreService.get<OutboxEvent>(COL_OUTBOX_EVENTS, event.id) || event;
       return { created: false, event: existing };
@@ -220,6 +250,10 @@ export class TransactionalOutboxService {
   }
 
   private static async persistEvent(event: OutboxEvent): Promise<void> {
+    if (this.isUserScopedOutboxMode()) {
+      PersistentStoreService.setCacheOnly(COL_OUTBOX_EVENTS, event.id, event);
+      return;
+    }
     PersistentStoreService.set(COL_OUTBOX_EVENTS, event.id, event);
     if (
       process.env.NODE_ENV !== "test" &&
@@ -228,6 +262,79 @@ export class TransactionalOutboxService {
       await PersistentStoreService.remoteSet(COL_OUTBOX_EVENTS, event.id, event).catch(() => {
         // Non-fatal in preview environments without server ADC
       });
+    }
+  }
+
+  /**
+   * Executes a single specific due outbox event by ID without draining unrelated queued events.
+   * Keeps synchronous live user actions (such as Publish/Pause/Withdraw) fast and bounded.
+   */
+  public static async processEventById(
+    eventId: string,
+    options?: { nowMs?: number; baseBackoffMs?: number }
+  ): Promise<OutboxEvent | null> {
+    const evt = PersistentStoreService.get<OutboxEvent>(COL_OUTBOX_EVENTS, eventId);
+    if (!evt || (evt.status !== "pending" && evt.status !== "retryable")) {
+      return evt;
+    }
+    const handler = this.handlers.get(evt.eventType);
+    if (!handler) {
+      return evt;
+    }
+
+    const nowMs = options?.nowMs ?? Date.now();
+    const baseBackoffMs = options?.baseBackoffMs ?? getDefaultBaseBackoffMs();
+    const processingEvent: OutboxEvent = {
+      ...evt,
+      status: "processing",
+      attempts: evt.attempts + 1,
+      updatedAt: new Date(nowMs).toISOString(),
+    };
+    await this.persistEvent(processingEvent);
+
+    try {
+      await handler(processingEvent);
+      const doneEvent: OutboxEvent = {
+        ...processingEvent,
+        status: "completed",
+        lastError: null,
+        lastErrorKind: null,
+        completedAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      };
+      await this.persistEvent(doneEvent);
+      return doneEvent;
+    } catch (err: unknown) {
+      const classified = classifyJobError(err);
+      const exhausted = processingEvent.attempts >= processingEvent.maxAttempts;
+      const nextStatus: OutboxEventStatus =
+        classified.kind === "permanent" || exhausted ? "dead_letter" : "retryable";
+      const backoffMs =
+        nextStatus === "retryable"
+          ? baseBackoffMs * Math.pow(2, Math.max(0, processingEvent.attempts - 1))
+          : 0;
+      const nextAttemptMs = nowMs + backoffMs;
+
+      const failedEvent: OutboxEvent = {
+        ...processingEvent,
+        status: nextStatus,
+        lastError: classified.message.slice(0, 500),
+        lastErrorKind: classified.kind,
+        nextAttemptAt: new Date(nextAttemptMs).toISOString(),
+        nextAttemptAtMs: nextAttemptMs,
+        updatedAt: new Date().toISOString(),
+      };
+      await this.persistEvent(failedEvent);
+      if (nextStatus === "dead_letter") {
+        logger.error(`Outbox event moved to dead_letter: ${evt.id}`, undefined, {
+          module: "transactional-outbox",
+          tenantId: evt.tenantId,
+          action: evt.eventType,
+          attempts: processingEvent.attempts,
+          errorKind: classified.kind,
+        });
+      }
+      return failedEvent;
     }
   }
 
@@ -449,6 +556,10 @@ export class TransactionalOutboxService {
       summary: {},
       errorMessage: null,
     };
+    if (this.isUserScopedOutboxMode()) {
+      PersistentStoreService.setCacheOnly(COL_JOB_RUNS, run.id, run);
+      return run;
+    }
     PersistentStoreService.set(COL_JOB_RUNS, run.id, run);
     if (
       process.env.NODE_ENV !== "test" &&
@@ -480,6 +591,10 @@ export class TransactionalOutboxService {
       summary: outcome.summary || {},
       errorMessage: outcome.errorMessage ? String(outcome.errorMessage).slice(0, 500) : null,
     };
+    if (this.isUserScopedOutboxMode()) {
+      PersistentStoreService.setCacheOnly(COL_JOB_RUNS, updated.id, updated);
+      return updated;
+    }
     PersistentStoreService.set(COL_JOB_RUNS, updated.id, updated);
     if (
       process.env.NODE_ENV !== "test" &&

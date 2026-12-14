@@ -391,11 +391,19 @@ export function validateForStoria(
   }
 
   const loc = mapStoriaLocation(canonical);
-  if (!loc.city || !loc.county) {
+  if (!loc.city) {
     issues.push({
       field: "geo.city",
-      code: "STORIA_MISSING_LOCATION",
-      message: "Lipsesc județul și localitatea (ex: București / Cluj-Napoca) pentru Storia.ro.",
+      code: "STORIA_MISSING_CITY",
+      message: "Orașul proprietății este obligatoriu pentru Storia.ro.",
+      severity: "error",
+    });
+  }
+  if (!loc.county) {
+    issues.push({
+      field: "geo.county",
+      code: "STORIA_MISSING_COUNTY",
+      message: "Județul proprietății este obligatoriu pentru Storia.ro.",
       severity: "error",
     });
   }

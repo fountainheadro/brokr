@@ -12,6 +12,8 @@ import {
 } from "../../molecules/common/mol_detail-section-controls";
 import { InlineDetailField } from "../../../components/InlineDetailField";
 import { TagMultiSelect } from "../../../components/TagMultiSelect";
+import type { PortalFieldIssuesMap } from "../../../core/portals/cfg_portal-field-targets";
+import { AtmFieldValidationMessage } from "../../atoms/common/atm_field-validation-message";
 
 const formatMpView = (val: string) => (val.trim() ? `${val.trim()} mp` : "-");
 
@@ -24,6 +26,7 @@ export interface DetailImobilLocationSpecsProps {
   detectedCity: string | null;
   cityProfile: CityGeoProfile | null;
   labelStyle: string;
+  fieldIssues?: PortalFieldIssuesMap;
   setField: <K extends keyof PropertyCriteriaFormState>(
     key: K,
     value: PropertyCriteriaFormState[K]
@@ -42,6 +45,7 @@ export const DetailImobilLocationSpecs: React.FC<DetailImobilLocationSpecsProps>
     detectedCity,
     cityProfile,
     labelStyle,
+    fieldIssues,
     setField,
     onPropertyCityChange,
     onZonesChange,
@@ -173,6 +177,8 @@ export const DetailImobilLocationSpecs: React.FC<DetailImobilLocationSpecsProps>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <InlineDetailField
             label="Oraș"
+            fieldId="prop-field-city"
+            validationIssues={fieldIssues?.city}
             isEditing={isEditing}
             value={activeState.propertyCity || "-"}
             editValue={draft.propertyCity}
@@ -266,25 +272,30 @@ export const DetailImobilLocationSpecs: React.FC<DetailImobilLocationSpecsProps>
           />
         </div>
 
-        {isEditing ? (
-          <TagMultiSelect
-            label="Zonă"
-            options={cityProfile?.zones || ZONA_OPTIONS}
-            selected={draft.zoneList}
-            onChange={(next) => onZonesChange(next, true)}
-            placeholder="Caută zonă..."
-            disabled={isSaving}
-            allowCustom
-          />
-        ) : (
-          <ReadOnlyTagsField label="Zonă" items={activeState.zoneList} />
-        )}
+        <div id="prop-field-zone" className="scroll-mt-28 rounded-lg transition-shadow">
+          {isEditing ? (
+            <TagMultiSelect
+              label="Zonă"
+              options={cityProfile?.zones || ZONA_OPTIONS}
+              selected={draft.zoneList}
+              onChange={(next) => onZonesChange(next, true)}
+              placeholder="Caută zonă..."
+              disabled={isSaving}
+              allowCustom
+            />
+          ) : (
+            <ReadOnlyTagsField label="Zonă" items={activeState.zoneList} />
+          )}
+          <AtmFieldValidationMessage issues={fieldIssues?.zone} />
+        </div>
 
         <SectionDashedDivider />
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <InlineDetailField
             label="Anul construcției"
+            fieldId="prop-field-constructionYear"
+            validationIssues={fieldIssues?.constructionYear}
             type="text"
             isEditing={isEditing}
             value={activeState.anulConstructiei || "-"}
@@ -306,6 +317,8 @@ export const DetailImobilLocationSpecs: React.FC<DetailImobilLocationSpecsProps>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <InlineDetailField
             label="Suprafață utilă (mp)"
+            fieldId="prop-field-usefulAreaSqm"
+            validationIssues={fieldIssues?.usefulAreaSqm}
             type="text"
             isEditing={isEditing}
             value={formatMpView(activeState.suprafataUtila)}

@@ -106,3 +106,40 @@ export async function apiFetchJson<T = unknown>(
   return parsed as T;
 }
 
+/**
+ * Safely parses a Fetch `Response` body as JSON without throwing raw `Unexpected token '<'`
+ * errors when a reverse proxy / gateway returns an HTML error page (e.g. 502/503/504).
+ */
+export async function safeParseJsonResponse<T = any>(
+  res: Response,
+  fallbackMessage = "Serverul a returnat un răspuns invalid. Vă rugăm să încercați din nou."
+): Promise<T> {
+  const rawText = await res.text();
+  if (!rawText || !rawText.trim()) {
+    if (!res.ok) {
+      throw new ApiRequestError(`${fallbackMessage} (HTTP ${res.status})`, res.status);
+    }
+    return {} as T;
+  }
+  try {
+    return JSON.parse(rawText) as T;
+  } catch {
+    const isHtml = /^<(?:!doctype|html|head|body)\b/i.test(rawText.trim());
+    if (res.status === 502 || res.status === 503 || res.status === 504) {
+      throw new ApiRequestError(
+        `Serverul este temporar indisponibil sau cererea a expirat (HTTP ${res.status}). Reîncercați în câteva secunde.`,
+        res.status,
+        { rawText: rawText.slice(0, 200) }
+      );
+    }
+    throw new ApiRequestError(
+      isHtml
+        ? `${fallbackMessage} Serverul a returnat o pagină HTML în loc de JSON (HTTP ${res.status}).`
+        : `${fallbackMessage} (HTTP ${res.status})`,
+      res.status,
+      { rawText: rawText.slice(0, 200) }
+    );
+  }
+}
+
+

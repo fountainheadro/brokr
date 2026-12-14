@@ -1,0 +1,213 @@
+/**
+ * Declarative External Portal Catalog & Credential Schema Registry.
+ *
+ * Designed for scaling cleanly to dozens of real-estate portals (Publi24/Romimo,
+ * Storia.ro, Imobiliare.ro, OLX.ro, Anuntul.ro, etc.). Adding a new portal only
+ * requires registering its `ExternalPortalProvider` adapter and adding one entry
+ * here — Agency Admin, Add Property, and Property Detail UIs render automatically.
+ */
+
+export type PortalCredentialFieldType = "text" | "email" | "password" | "tel" | "select";
+
+export interface PortalCredentialFieldSchema {
+  key: string;
+  label: string;
+  type: PortalCredentialFieldType;
+  required?: boolean;
+  placeholder?: string;
+  helperText?: string;
+  secret?: boolean;
+  options?: Array<{ value: string; label: string }>;
+}
+
+export interface PortalPublishOptionSchema {
+  key: string;
+  label: string;
+  description: string;
+  defaultValue: boolean;
+}
+
+export interface PortalCatalogEntry {
+  providerId: string;
+  displayName: string;
+  shortCode: string;
+  accentBgClass: string;
+  accentTextClass: string;
+  accentBorderClass: string;
+  websiteUrl: string;
+  tagline: string;
+  description: string;
+  partnerNetworkNote?: string;
+  status: "active" | "coming_soon";
+  credentialFields: PortalCredentialFieldSchema[];
+  publishOptions?: PortalPublishOptionSchema[];
+}
+
+export const PORTAL_CATALOG: readonly PortalCatalogEntry[] = [
+  {
+    providerId: "publi24_romimo",
+    displayName: "Publi24.ro & Romimo.ro",
+    shortCode: "P24",
+    accentBgClass: "bg-amber-50",
+    accentTextClass: "text-amber-800",
+    accentBorderClass: "border-amber-200",
+    websiteUrl: "https://www.publi24.ro",
+    tagline: "Publicare simultană pe Publi24.ro și Romimo.ro (Import API V2)",
+    description:
+      "Publică, actualizează, pune pe pauză, repostează și retrage anunțuri automat prin Import API V2. Anunțurile publicate pe Romimo/Publi24 se sincronizează pe ambele platforme.",
+    partnerNetworkNote: "Publicarea sincronizează automat anunțul atât pe Publi24.ro, cât și pe Romimo.ro.",
+    status: "active",
+    credentialFields: [
+      {
+        key: "apiKey",
+        label: "API Key (Import API V2)",
+        type: "password",
+        required: true,
+        secret: true,
+        placeholder: "Introduceți cheia API primită de la Publi24 / Romimo",
+        helperText: "Cheia API unică din email-ul de integrare Romimo / Publi24.",
+      },
+      {
+        key: "accountEmail",
+        label: "Adresa de email cont Romimo / Publi24",
+        type: "email",
+        required: true,
+        placeholder: "ex. agentie@domeniu.ro",
+        helperText: "Adresa contului cu pachet activ pe platforma Romimo / Publi24.",
+      },
+      {
+        key: "defaultContactName",
+        label: "Nume contact implicit (opțional)",
+        type: "text",
+        required: false,
+        placeholder: "ex. Echipa Agenției",
+        helperText: "Folosit ca fallback doar dacă proprietatea nu are un agent asignat.",
+      },
+      {
+        key: "defaultContactPhone",
+        label: "Telefon contact implicit (opțional)",
+        type: "tel",
+        required: false,
+        placeholder: "ex. 07xx xxx xxx",
+        helperText: "Folosit ca fallback dacă agentul asignat nu are telefon configurat.",
+      },
+    ],
+    publishOptions: [
+      {
+        key: "promoted",
+        label: "Promovare anunț",
+        description: "Promovează anunțul dacă pachetul activ dispune de promovări disponibile.",
+        defaultValue: false,
+      },
+      {
+        key: "allowWhatsApp",
+        label: "Afișează buton WhatsApp",
+        description: "Afișează butonul «Contactează pe WhatsApp» lângă numărul de telefon.",
+        defaultValue: true,
+      },
+    ],
+  },
+  {
+    providerId: "storia_ro",
+    displayName: "Storia.ro",
+    shortCode: "STO",
+    accentBgClass: "bg-indigo-50",
+    accentTextClass: "text-indigo-800",
+    accentBorderClass: "border-indigo-200",
+    websiteUrl: "https://www.storia.ro",
+    tagline: "Storia.ro Real Estate Partner API",
+    description:
+      "Integrare directă prin Partner API Storia.ro pentru publicare, actualizare, pauză și sincronizare status.",
+    status: "active",
+    credentialFields: [
+      {
+        key: "clientId",
+        label: "Client ID (OAuth2)",
+        type: "text",
+        required: false,
+        placeholder: "Client ID Storia Partner API",
+      },
+      {
+        key: "clientSecret",
+        label: "Client Secret (OAuth2)",
+        type: "password",
+        required: false,
+        secret: true,
+        placeholder: "Client Secret Storia Partner API",
+      },
+      {
+        key: "apiKey",
+        label: "Partner API Key (alternativă OAuth2)",
+        type: "password",
+        required: false,
+        secret: true,
+        placeholder: "Bearer API Key Storia (dacă nu folosiți OAuth2)",
+      },
+      {
+        key: "environment",
+        label: "Mediu API",
+        type: "select",
+        required: false,
+        options: [
+          { value: "production", label: "Producție (api.storia.ro)" },
+          { value: "sandbox", label: "Sandbox (api.sandbox.storia.ro)" },
+        ],
+      },
+    ],
+  },
+  {
+    providerId: "imobiliare_ro",
+    displayName: "Imobiliare.ro",
+    shortCode: "IMO",
+    accentBgClass: "bg-emerald-50",
+    accentTextClass: "text-emerald-800",
+    accentBorderClass: "border-emerald-200",
+    websiteUrl: "https://www.imobiliare.ro",
+    tagline: "Imobiliare.ro XML / Partner Sync",
+    description: "Integrare planificată pentru sincronizarea ofertelor cu Imobiliare.ro.",
+    status: "coming_soon",
+    credentialFields: [],
+  },
+  {
+    providerId: "olx_ro",
+    displayName: "OLX.ro",
+    shortCode: "OLX",
+    accentBgClass: "bg-teal-50",
+    accentTextClass: "text-teal-800",
+    accentBorderClass: "border-teal-200",
+    websiteUrl: "https://www.olx.ro",
+    tagline: "OLX.ro Partner API",
+    description: "Integrare planificată pentru publicarea directă pe OLX Imobiliare.",
+    status: "coming_soon",
+    credentialFields: [],
+  },
+  {
+    providerId: "anuntul_ro",
+    displayName: "Anuntul.ro",
+    shortCode: "ANU",
+    accentBgClass: "bg-rose-50",
+    accentTextClass: "text-rose-800",
+    accentBorderClass: "border-rose-200",
+    websiteUrl: "https://www.anuntul.ro",
+    tagline: "Anunțul Telefonic API / Feed",
+    description: "Integrare planificată pentru publicarea anunțurilor imobiliare pe Anuntul.ro.",
+    status: "coming_soon",
+    credentialFields: [],
+  },
+] as const;
+
+const CATALOG_MAP = new Map<string, PortalCatalogEntry>(
+  PORTAL_CATALOG.map((entry) => [entry.providerId, entry])
+);
+
+export function getPortalCatalogEntry(providerId: string): PortalCatalogEntry | undefined {
+  return CATALOG_MAP.get(providerId);
+}
+
+export function listActiveCatalogPortals(): PortalCatalogEntry[] {
+  return PORTAL_CATALOG.filter((entry) => entry.status === "active");
+}
+
+export function listAllCatalogPortals(): PortalCatalogEntry[] {
+  return [...PORTAL_CATALOG];
+}

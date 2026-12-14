@@ -11,6 +11,8 @@ import { getThumbnailImageUrl } from "../../../utils/imageUtils";
 import { ProtectedPublicImage } from "../../../components/ProtectedPublicImage";
 import { SectionEditButton } from "../../molecules/common/mol_detail-section-controls";
 import { OrgPropertyPhotoActions } from "./org_property-photo-actions";
+import type { PortalValidationIssue } from "../../../core/portals/typ_portal-provider";
+import { AtmFieldValidationMessage } from "../../atoms/common/atm_field-validation-message";
 
 export interface OrgPropertyPhotoGalleryPublicProps {
   mode: "public";
@@ -51,6 +53,7 @@ export interface OrgPropertyPhotoGalleryInternalProps {
   onReorderPhoto: (fromIdx: number, toIdx: number) => void;
   onRegenerateImages: () => void;
   onEnhanceImages: () => void;
+  validationIssues?: PortalValidationIssue[];
 }
 
 export type OrgPropertyPhotoGalleryProps =
@@ -225,15 +228,19 @@ export const OrgPropertyPhotoGallery: React.FC<OrgPropertyPhotoGalleryProps> = R
     onReorderPhoto,
     onRegenerateImages,
     onEnhanceImages,
+    validationIssues,
   } = props;
 
   const safeIndex = images.length > 0 ? Math.min(carouselIndex, images.length - 1) : 0;
+  const hasPhotoError = Boolean(validationIssues?.some((i) => i.severity === "error"));
 
   return (
     <>
       <div
         id="sec-imagini"
-        className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-2xs font-sans scroll-mt-[104px]"
+        className={`bg-white rounded-xl border ${
+          hasPhotoError ? "border-red-300" : "border-gray-200"
+        } overflow-hidden shadow-2xs font-sans scroll-mt-[104px] transition-shadow`}
       >
         <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center justify-between select-none">
           <div className="flex items-center gap-3">
@@ -256,6 +263,11 @@ export const OrgPropertyPhotoGallery: React.FC<OrgPropertyPhotoGalleryProps> = R
             disabled={isSavingPhotos}
           />
         </div>
+        {validationIssues && validationIssues.length > 0 && (
+          <div className="px-5 pt-3">
+            <AtmFieldValidationMessage issues={validationIssues} />
+          </div>
+        )}
 
         <div
           className="relative p-5 space-y-3 font-sans select-none"

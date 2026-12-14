@@ -4,7 +4,6 @@ import {
   X,
   RotateCcw,
   SlidersHorizontal,
-  Search,
   BookOpen,
   AlignLeft,
   FileText,
@@ -16,7 +15,6 @@ import type { BaseFilterTag } from "./ActiveFilterTagsBar";
 export type AcademyPagesBucket = "" | "single" | "medium" | "large";
 
 export interface AcademyFilters {
-  searchText: string;
   title: string;
   description: string;
   content: string;
@@ -27,7 +25,6 @@ export interface AcademyFilters {
 }
 
 export const DEFAULT_ACADEMY_FILTERS: AcademyFilters = {
-  searchText: "",
   title: "",
   description: "",
   content: "",
@@ -56,7 +53,6 @@ export interface AcademyActiveFilterTag extends BaseFilterTag {
 
 export function countActiveAcademyFilters(f: AcademyFilters): number {
   let count = 0;
-  if (f.searchText.trim()) count += 1;
   if (f.title.trim()) count += 1;
   if (f.description.trim()) count += 1;
   if (f.content.trim()) count += 1;
@@ -68,14 +64,6 @@ export function countActiveAcademyFilters(f: AcademyFilters): number {
 
 export function buildAcademyActiveFilterTags(f: AcademyFilters): AcademyActiveFilterTag[] {
   const tags: AcademyActiveFilterTag[] = [];
-
-  if (f.searchText.trim()) {
-    tags.push({
-      id: "searchText",
-      label: `Căutare: ${f.searchText.trim()}`,
-      remove: (prev) => ({ ...prev, searchText: "" }),
-    });
-  }
 
   if (f.title.trim()) {
     tags.push({
@@ -247,40 +235,7 @@ export const AcademyFilterDrawer: React.FC<AcademyFilterDrawerProps> = ({
 
             {/* Scrollable Body */}
             <div className="flex-1 overflow-y-auto p-5 space-y-4 custom-scrollbar">
-              {/* 1. Text de căutat (1st element, matching Leads / Contacte / Calendar drawers) */}
-              <div className="space-y-1.5">
-                <label className="block text-[12px] leading-4 font-semibold text-[#051D35]">
-                  Text de căutat
-                </label>
-                <div className="relative">
-                  <Search
-                    size={13}
-                    className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
-                  />
-                  <input
-                    type="text"
-                    value={draftFilters.searchText}
-                    onChange={(e) =>
-                      setDraftFilters((prev) => ({ ...prev, searchText: e.target.value }))
-                    }
-                    onKeyDown={handleEnterApply}
-                    placeholder="Caută după titlu, descriere, conținut, autor..."
-                    className="w-full h-8 pl-8 pr-7 text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-[#051D35] transition-colors"
-                  />
-                  {draftFilters.searchText && (
-                    <button
-                      type="button"
-                      onClick={() => setDraftFilters((prev) => ({ ...prev, searchText: "" }))}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
-                      title="Șterge căutarea"
-                    >
-                      <X size={12} />
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {/* 2. Titlu material */}
+              {/* 1. Titlu material */}
               <div className="space-y-1.5">
                 <label className="block text-[12px] font-semibold text-[#051D35]">
                   Titlu material

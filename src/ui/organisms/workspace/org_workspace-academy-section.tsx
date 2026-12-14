@@ -150,7 +150,6 @@ export const OrgWorkspaceAcademySection: React.FC<OrgWorkspaceAcademySectionProp
   const activeFilterTags = useMemo(() => buildAcademyActiveFilterTags(filters), [filters]);
 
   const filteredAndSortedGuides = useMemo(() => {
-    const searchQuery = normalizeRoText(filters.searchText);
     const titleQuery = normalizeRoText(filters.title);
     const descQuery = normalizeRoText(filters.description);
     const contentQuery = normalizeRoText(filters.content);
@@ -160,19 +159,13 @@ export const OrgWorkspaceAcademySection: React.FC<OrgWorkspaceAcademySectionProp
       const titleNorm = normalizeRoText(g.title || "");
       const summaryNorm = normalizeRoText(g.summary || "");
       const authorNorm = normalizeRoText(g.authorName || "");
-      const chaptersTextNorm =
-        searchQuery || contentQuery
-          ? normalizeRoText(
-              g.chapters
-                .map((ch) => `${ch.title || ""} ${stripHtmlToPlainText(ch.contentHtml)}`)
-                .join(" ")
-            )
-          : "";
-
-      if (searchQuery) {
-        const hay = `${titleNorm} ${summaryNorm} ${authorNorm} ${chaptersTextNorm}`;
-        if (!hay.includes(searchQuery)) return false;
-      }
+      const chaptersTextNorm = contentQuery
+        ? normalizeRoText(
+            g.chapters
+              .map((ch) => `${ch.title || ""} ${stripHtmlToPlainText(ch.contentHtml)}`)
+              .join(" ")
+          )
+        : "";
 
       if (titleQuery && !titleNorm.includes(titleQuery)) return false;
 

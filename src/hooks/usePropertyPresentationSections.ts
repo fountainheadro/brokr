@@ -32,6 +32,7 @@ export interface UsePropertyPresentationSectionsParams {
   imagesCount: number;
   tenantId?: string;
   onUpdateLead?: (updatedData: Partial<Lead>) => void;
+  onSectionSaved?: (sectionId: string) => void;
 }
 
 export function usePropertyPresentationSections({
@@ -42,6 +43,7 @@ export function usePropertyPresentationSections({
   imagesCount,
   tenantId,
   onUpdateLead,
+  onSectionSaved,
 }: UsePropertyPresentationSectionsParams) {
   const [agencyDescriptionRule, setAgencyDescriptionRule] = useState<DescriptionAutomationRule>(() =>
     normalizeDescriptionAutomationRule(
@@ -241,13 +243,14 @@ export function usePropertyPresentationSections({
           { tenantId: (persisted as any)?.tenantId || tenantId, force: true }
         );
 
+        onSectionSaved?.(sectionId);
         toast.success("Modificările au fost salvate cu succes!");
       } catch (e) {
         console.error("Failed to save inline changes:", e);
         toast.error("Eroare la salvarea modificărilor.");
       }
     },
-    [draftSectionData, isRent, lead, onUpdateLead, sectionData, tenantId]
+    [draftSectionData, isRent, lead, onSectionSaved, onUpdateLead, sectionData, tenantId]
   );
 
   return {

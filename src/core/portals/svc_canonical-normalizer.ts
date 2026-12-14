@@ -116,36 +116,143 @@ function parseTotalFloors(rawTotal: unknown, rawFloor?: unknown): number | null 
   return null;
 }
 
+const ROMANIAN_CITY_TO_COUNTY: Record<string, string> = {
+  bucuresti: "București",
+  "cluj-napoca": "Cluj",
+  cluj: "Cluj",
+  timisoara: "Timiș",
+  iasi: "Iași",
+  brasov: "Brașov",
+  constanta: "Constanța",
+  craiova: "Dolj",
+  galati: "Galați",
+  oradea: "Bihor",
+  ploiesti: "Prahova",
+  sibiu: "Sibiu",
+  arad: "Arad",
+  pitesti: "Argeș",
+  bacau: "Bacău",
+  "targu mures": "Mureș",
+  "baia mare": "Maramureș",
+  buzau: "Buzău",
+  botosani: "Botoșani",
+  "satu mare": "Satu Mare",
+  "ramnicu valcea": "Vâlcea",
+  suceava: "Suceava",
+  "piatra neamt": "Neamț",
+  "drobeta-turnu severin": "Mehedinți",
+  "targu jiu": "Gorj",
+  focsani: "Vrancea",
+  bistrita: "Bistrița-Năsăud",
+  resita: "Caraș-Severin",
+  tulcea: "Tulcea",
+  "alba iulia": "Alba",
+  slatina: "Olt",
+  calarasi: "Călărași",
+  giurgiu: "Giurgiu",
+  deva: "Hunedoara",
+  zalau: "Sălaj",
+  "sfantu gheorghe": "Covasna",
+  vaslui: "Vaslui",
+  slobozia: "Ialomița",
+  alexandria: "Teleorman",
+  "miercurea ciuc": "Harghita",
+  braila: "Brăila",
+  targoviste: "Dâmbovița",
+  otopeni: "Ilfov",
+  voluntari: "Ilfov",
+  "popesti-leordeni": "Ilfov",
+  chiajna: "Ilfov",
+  bragadiru: "Ilfov",
+  pantelimon: "Ilfov",
+  corbeanca: "Ilfov",
+  mogosoaia: "Ilfov",
+  buftea: "Ilfov",
+  ilfov: "Ilfov",
+};
+
+function inferCountyFromCity(city: string): string {
+  const norm = normalizeDiacritics(city);
+  if (!norm) return "";
+  if (ROMANIAN_CITY_TO_COUNTY[norm]) return ROMANIAN_CITY_TO_COUNTY[norm];
+  if (norm.includes("bucurest") || norm.includes("sector ")) return "București";
+  for (const [cityKey, countyName] of Object.entries(ROMANIAN_CITY_TO_COUNTY)) {
+    if (norm === cityKey || norm.includes(cityKey)) {
+      return countyName;
+    }
+  }
+  return city;
+}
+
 function parseGeoLocation(lead: Record<string, any>): CanonicalGeoLocation {
   const crm = lead?.extractedData?.crmData || {};
+  const criterii = lead?.criteriiFormular || {};
+  const presConfig = lead?.extractedData?.presentationSections?.configuratie || {};
+  const detLoc = crm?.detaliiGenerale?.localizare || {};
   const loc = crm?.localizare || crm?.locatie || {};
+
+  const detLocZone = Array.isArray(detLoc?.zona) ? detLoc.zona[0] : detLoc?.zona;
   const zoneRaw = String(
     lead?.zone ||
+      lead?.zona ||
       (Array.isArray(lead?.zoneList) ? lead.zoneList[0] : "") ||
+      (Array.isArray(criterii?.zoneList) ? criterii.zoneList[0] : "") ||
+      criterii?.zona ||
+      detLocZone ||
       loc?.zona ||
+      presConfig?.["Zonă"] ||
       ""
   ).trim();
-  const cityRaw = String(lead?.city || loc?.oras || "").trim();
-  const countyRaw = String(loc?.judet || "").trim();
+
+  const cityRaw = String(
+    lead?.city ||
+      lead?.propertyCity ||
+      criterii?.propertyCity ||
+      detLoc?.oras ||
+      loc?.oras ||
+      presConfig?.["Oraș"] ||
+      ""
+  ).trim();
+
+  const countyRaw = String(
+    lead?.county ||
+      criterii?.judet ||
+      detLoc?.judet ||
+      loc?.judet ||
+      ""
+  ).trim();
 
   let city = cityRaw;
   let county = countyRaw;
-  let sector: string | undefined = loc?.sector ? String(loc.sector).trim() : undefined;
+  let sector: string | undefined =
+    String(
+      lead?.sector ||
+        criterii?.sector ||
+        detLoc?.sector ||
+        loc?.sector ||
+        presConfig?.["Sector"] ||
+        ""
+    ).trim() || undefined;
 
   const sectorMatch = `${zoneRaw} ${cityRaw}`.match(/sector\s*(\d)/i);
   if (sectorMatch && !sector) {
     sector = `Sector ${sectorMatch[1]}`;
   }
 
-  if (!city && (sector || normalizeDiacritics(countyRaw).includes("bucuresti") || normalizeDiacritics(zoneRaw).includes("bucuresti"))) {
+  if (
+    !city &&
+    (sector ||
+      normalizeDiacritics(countyRaw).includes("bucuresti") ||
+      normalizeDiacritics(zoneRaw).includes("bucuresti"))
+  ) {
     city = "București";
   }
-  if (!county && normalizeDiacritics(city) === "bucuresti") {
-    county = "București";
+  if (!county && city) {
+    county = inferCountyFromCity(city);
   }
 
-  const latRaw = Number(loc?.lat ?? lead?.lat);
-  const lngRaw = Number(loc?.lng ?? lead?.lng);
+  const latRaw = Number(detLoc?.lat ?? loc?.lat ?? lead?.lat);
+  const lngRaw = Number(detLoc?.lng ?? loc?.lng ?? lead?.lng);
 
   return {
     county: county || city || "",
@@ -216,26 +323,35 @@ function buildOrderedMedia(lead: Record<string, any>): CanonicalOrderedMedia[] {
 export function normalizeLeadToCanonicalSpecs(lead: Record<string, any>): CanonicalPropertySpecs {
   const crm = lead?.extractedData?.crmData || {};
   const general = crm?.general || {};
+  const detGen = crm?.detaliiGenerale || {};
   const carac = crm?.caracteristici || {};
+  const caracDet = carac?.detalii || {};
   const suprafete = carac?.suprafete || {};
   const alteDetalii = carac?.alteDetalii || {};
   const pretBlock = crm?.pret || {};
   const criterii = lead?.criteriiFormular || {};
+  const pres = lead?.extractedData?.presentationSections || {};
+  const presPret = pres?.pret_conditii || {};
+  const presIntro = pres?.introducere || {};
+  const presConfig = pres?.configuratie || {};
 
   const priceSource =
-    lead?.price ??
-    pretBlock?.pret ??
-    criterii?.maxBudget ??
-    criterii?.minBudget ??
+    lead?.price ||
+    presPret?.["Preț"] ||
+    criterii?.pret ||
+    pretBlock?.pret ||
+    criterii?.maxBudget ||
+    criterii?.minBudget ||
     "";
   const priceNumeric = parseFirstPositiveNumber(priceSource);
   const currencyCode = parseCurrencyCode(priceSource, pretBlock?.moneda);
 
   const roomsSource =
-    lead?.rooms ??
-    (Array.isArray(lead?.selectedRooms) ? lead.selectedRooms[0] : undefined) ??
-    (Array.isArray(criterii?.selectedRooms) ? criterii.selectedRooms[0] : undefined) ??
-    carac?.camere ??
+    lead?.rooms ||
+    (Array.isArray(lead?.selectedRooms) ? lead.selectedRooms[0] : "") ||
+    (Array.isArray(criterii?.selectedRooms) ? criterii.selectedRooms[0] : "") ||
+    caracDet?.camere ||
+    carac?.camere ||
     general?.camere;
   const roomsNorm = normalizeDiacritics(String(roomsSource || ""));
   const roomsCount =
@@ -244,9 +360,10 @@ export function normalizeLeadToCanonicalSpecs(lead: Record<string, any>): Canoni
       : parseIntegerInRange(roomsSource, 1, 50);
 
   const bathroomsSource =
-    lead?.baths ??
-    (Array.isArray(lead?.selectedBaths) ? lead.selectedBaths[0] : undefined) ??
-    (Array.isArray(criterii?.selectedBaths) ? criterii.selectedBaths[0] : undefined) ??
+    lead?.baths ||
+    (Array.isArray(lead?.selectedBaths) ? lead.selectedBaths[0] : "") ||
+    (Array.isArray(criterii?.selectedBaths) ? criterii.selectedBaths[0] : "") ||
+    caracDet?.bai ||
     carac?.bai;
   const bathroomsCount = parseIntegerInRange(bathroomsSource, 1, 20);
 
@@ -259,47 +376,67 @@ export function normalizeLeadToCanonicalSpecs(lead: Record<string, any>): Canoni
         : null;
 
   const usefulAreaSqm = parseFirstPositiveNumber(
-    lead?.usefulArea ??
-      lead?.suprafataUtilaMin ??
-      criterii?.suprafataUtilaMin ??
-      suprafete?.utila ??
-      suprafete?.suprafataUtila
+    lead?.usefulArea ||
+      lead?.suprafataUtila ||
+      criterii?.suprafataUtila ||
+      suprafete?.utila ||
+      suprafete?.suprafataUtila ||
+      presConfig?.["Suprafață utilă"] ||
+      lead?.suprafataUtilaMin ||
+      criterii?.suprafataUtilaMin
   );
   const builtAreaSqm = parseFirstPositiveNumber(
-    lead?.suprafataConstruitaMin ??
-      criterii?.suprafataConstruitaMin ??
-      suprafete?.construita ??
-      suprafete?.suprafataConstruita
+    lead?.suprafataConstruita ||
+      criterii?.suprafataConstruita ||
+      suprafete?.construita ||
+      suprafete?.suprafataConstruita ||
+      presConfig?.["Suprafață construită"] ||
+      lead?.suprafataConstruitaMin ||
+      criterii?.suprafataConstruitaMin
   );
   const landAreaSqm = parseFirstPositiveNumber(
-    lead?.suprafataTerenMin ??
-      criterii?.suprafataTerenMin ??
-      suprafete?.teren ??
-      suprafete?.suprafataTeren
+    lead?.suprafataTeren ||
+      criterii?.suprafataTeren ||
+      suprafete?.teren ||
+      suprafete?.suprafataTeren ||
+      lead?.suprafataTerenMin ||
+      criterii?.suprafataTerenMin
   );
 
   const floorSource =
-    lead?.floor ??
-    (Array.isArray(lead?.selectedFloors) ? lead.selectedFloors[0] : undefined) ??
-    (Array.isArray(criterii?.selectedFloors) ? criterii.selectedFloors[0] : undefined) ??
-    carac?.etaj;
+    lead?.floor ||
+    (Array.isArray(lead?.selectedFloors) ? lead.selectedFloors[0] : "") ||
+    (Array.isArray(criterii?.selectedFloors) ? criterii.selectedFloors[0] : "") ||
+    lead?.adresaEtaj ||
+    criterii?.adresaEtaj ||
+    caracDet?.etaj ||
+    carac?.etaj ||
+    presConfig?.["Etaj"];
   const floorNumber = parseFloorNumber(floorSource);
   const totalFloors = parseTotalFloors(
-    lead?.totalFloors ?? criterii?.totalFloors ?? alteDetalii?.nrEtaje,
+    lead?.totalFloors ||
+      criterii?.totalFloors ||
+      caracDet?.totalEtaje ||
+      alteDetalii?.nrEtaje ||
+      presConfig?.["Etaje bloc"],
     floorSource
   );
 
   const constructionYear = parseIntegerInRange(
-    lead?.constructionYear ??
-      lead?.anConstructieMin ??
-      criterii?.anConstructieMin ??
-      alteDetalii?.anConstructie,
+    lead?.constructionYear ||
+      lead?.anulConstructiei ||
+      criterii?.anulConstructiei ||
+      caracDet?.anConstructie ||
+      alteDetalii?.anConstructie ||
+      presConfig?.["Anul construcției"] ||
+      lead?.anConstructieMin ||
+      criterii?.anConstructieMin,
     1850,
     2040
   );
 
   const category = parseCategory(
-    lead?.categoria || general?.categorie,
+    lead?.categoria || detGen?.categoria || general?.categorie,
     lead?.buildingType || criterii?.buildingType,
     roomsCount
   );
@@ -313,21 +450,25 @@ export function normalizeLeadToCanonicalSpecs(lead: Record<string, any>): Canoni
         : null;
 
   const transactionType = parseTransactionType(
-    lead?.transactionType || general?.tranzactie
+    lead?.transactionType || detGen?.tranzactie || general?.tranzactie
   );
 
   const title = String(
-    lead?.title ||
+    presIntro?.titlu ||
+      lead?.title ||
       crm?.descriere?.titlu ||
+      criterii?.propertyTitle ||
       lead?.extractedData?.originalTitle ||
       ""
   ).trim();
 
   const description = String(
-    crm?.descriere?.continut ||
+    presIntro?.summary ||
+      crm?.descriere?.continut ||
       lead?.extractedData?.markdownMarketing ||
       lead?.extractedData?.description ||
       lead?.extractedData?.summary ||
+      criterii?.requirements ||
       lead?.requirements ||
       lead?.notes ||
       ""
@@ -356,10 +497,21 @@ export function normalizeLeadToCanonicalSpecs(lead: Record<string, any>): Canoni
     floorNumber,
     totalFloors,
     constructionYear,
-    partitioning: String(lead?.compartimentare || criterii?.compartimentare || carac?.compartimentare || "").trim() || undefined,
-    furnishing: String(lead?.mobilare || criterii?.mobilare || crm?.dotari?.mobilat || "").trim() || undefined,
-    parking: String(lead?.parcare || lead?.tipParcare || criterii?.tipParcare || "").trim() || undefined,
-    heating: String(lead?.sursaIncalzire || criterii?.sistemIncalzire || "").trim() || undefined,
+    partitioning:
+      String(
+        lead?.compartimentare ||
+          criterii?.compartimentare ||
+          caracDet?.compartimentare ||
+          carac?.compartimentare ||
+          ""
+      ).trim() || undefined,
+    furnishing:
+      String(lead?.mobilare || criterii?.mobilare || crm?.dotari?.mobilat || "").trim() ||
+      undefined,
+    parking:
+      String(lead?.parcare || lead?.tipParcare || criterii?.tipParcare || "").trim() || undefined,
+    heating:
+      String(lead?.sursaIncalzire || criterii?.sistemIncalzire || "").trim() || undefined,
     energyClass: String(crm?.performantaEnergetica?.clasaEnergetica || "").trim() || undefined,
     geo: parseGeoLocation(lead),
     orderedMedia: buildOrderedMedia(lead),

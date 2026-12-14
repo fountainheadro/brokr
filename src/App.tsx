@@ -42,10 +42,12 @@ const PgPlatformMigration = lazyWithRetry(() => import("./pages/platform/pg_plat
 const PgPlatformAutomation = lazyWithRetry(() => import("./pages/platform/pg_platform-automation").then((m) => ({ default: m.PgPlatformAutomation })));
 const PgPlatformMatching = lazyWithRetry(() => import("./pages/platform/pg_platform-matching").then((m) => ({ default: m.PgPlatformMatching })));
 const PgPlatformAutoCrawl = lazyWithRetry(() => import("./pages/platform/pg_platform-auto-crawl").then((m) => ({ default: m.PgPlatformAutoCrawl })));
+const PgPlatformPublishing = lazyWithRetry(() => import("./pages/platform/pg_platform-publishing").then((m) => ({ default: m.PgPlatformPublishing })));
 const PgPlatformNews = lazyWithRetry(() => import("./pages/platform/pg_platform-news").then((m) => ({ default: m.PgPlatformNews })));
 const PgPlatformNewsArticle = lazyWithRetry(() => import("./pages/pg_platform-news-article").then((m) => ({ default: m.PgPlatformNewsArticle })));
 const PgAgencyAdminBoundary = lazyWithRetry(() => import("./pages/platform/pg_agency-admin-boundary").then((m) => ({ default: m.PgAgencyAdminBoundary })));
 const PgAgencyAdminPropertyMarket = lazyWithRetry(() => import("./pages/agency/pg_agency-admin-property-market").then((m) => ({ default: m.PgAgencyAdminPropertyMarket })));
+const PgAgencyAdminPublishing = lazyWithRetry(() => import("./pages/agency/pg_agency-admin-publishing").then((m) => ({ default: m.PgAgencyAdminPublishing })));
 const PgAgencyAdminSettings = lazyWithRetry(() => import("./pages/agency/pg_agency-admin-settings").then((m) => ({ default: m.PgAgencyAdminSettings })));
 const PgAgencyAdminMembers = lazyWithRetry(() => import("./pages/agency/pg_agency-admin-members").then((m) => ({ default: m.PgAgencyAdminMembers })));
 const PgAgencyAdminMemberEdit = lazyWithRetry(() => import("./pages/agency/pg_agency-admin-member-edit").then((m) => ({ default: m.PgAgencyAdminMemberEdit })));
@@ -255,11 +257,13 @@ const AppShellRouter: React.FC = () => {
                   <Route path="/platform/automatizare" element={<PgPlatformAutomation />} />
                   <Route path="/platform/matching" element={<PgPlatformMatching />} />
                   <Route path="/platform/auto-crawl" element={<PgPlatformAutoCrawl />} />
+                  <Route path="/platform/publicare" element={<PgPlatformPublishing />} />
                   <Route path="/platform/news" element={<PgPlatformNews />} />
 
                   {/* Agency Administration Boundaries */}
                   <Route path="/agency/admin" element={<PgAgencyAdminBoundary />} />
                   <Route path="/agency/admin/piata-imobiliara" element={<PgAgencyAdminPropertyMarket />} />
+                  <Route path="/agency/admin/publicare" element={<PgAgencyAdminPublishing />} />
                   <Route path="/agency/admin/settings" element={<PgAgencyAdminSettings />} />
                   <Route path="/agency/admin/members" element={<PgAgencyAdminMembers />} />
                   <Route path="/agency/admin/members/:memberId" element={<PgAgencyAdminMemberEdit />} />
