@@ -196,70 +196,78 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
     e.preventDefault();
 
     if (effectiveLeadRole === "Proprietar" && propertyInputMode === "url") {
-      if (!url.trim()) return;
+      const trimmedUrl = url.trim();
+      const trimmedHtml = pastedHtml.trim();
+      if (!trimmedUrl && !trimmedHtml) return;
 
       setLoading(true);
       setPolicyRefusal(null);
-      setStatus("Verificare în baza agenției și pool-ul global...");
+      setStatus(
+        trimmedUrl
+          ? "Verificare în baza agenției și pool-ul global..."
+          : "Procesare sursă pagină..."
+      );
       try {
-        const resolvedTenantId = tenantId || getActiveCrmTenantId() || undefined;
-        const poolCheck = await agencyMarketService.resolveAgentUrlImport({
-          url: url.trim(),
-          tenantId: resolvedTenantId,
-          actor: {
-            name: currentUser?.displayName || currentUser?.email?.split("@")[0] || "Agent",
-            email: currentUser?.email || "",
-            uid: currentUser?.uid || "",
-          },
-        });
-
-        if (poolCheck.outcome === "existing_agency") {
-          const refCode = poolCheck.lead.propertyId ? ` (#${poolCheck.lead.propertyId})` : "";
-          setUrl("");
-          setPastedHtml("");
-          setWasBlocked(false);
-          setShowHtmlFallback(false);
-          setPolicyRefusal(null);
-          onClose();
-          toast.success(
-            `Anunțul există deja în baza agenției${refCode}. Te redirecționăm către fișa existentă.`
-          );
-          onSelectExistingLead?.(poolCheck.lead);
-          return;
-        }
-
-        if (poolCheck.outcome === "imported_from_global") {
-          setUrl("");
-          setPastedHtml("");
-          setWasBlocked(false);
-          setShowHtmlFallback(false);
-          setPolicyRefusal(null);
-          onClose();
-          toast.success(
-            `Importat instant din pool-ul global (#${poolCheck.propertyId}) fără re-crawl!`
-          );
-          onSelectExistingLead?.(poolCheck.lead);
-          return;
-        }
-
-        if (poolCheck.outcome === "refused_by_policy") {
-          setPolicyRefusal({
-            message: poolCheck.message,
-            reasons: poolCheck.reasons,
-            title: poolCheck.sharedLead.title,
-            zone: poolCheck.sharedLead.zone,
-            price: poolCheck.sharedLead.price,
+        if (trimmedUrl) {
+          const resolvedTenantId = tenantId || getActiveCrmTenantId() || undefined;
+          const poolCheck = await agencyMarketService.resolveAgentUrlImport({
+            url: trimmedUrl,
+            tenantId: resolvedTenantId,
+            actor: {
+              name: currentUser?.displayName || currentUser?.email?.split("@")[0] || "Agent",
+              email: currentUser?.email || "",
+              uid: currentUser?.uid || "",
+            },
           });
-          toast.error(
-            "Import refuzat: anunțul nu respectă parametrii de filtrare setați de administratorul agenției."
-          );
-          return;
+
+          if (poolCheck.outcome === "existing_agency") {
+            const refCode = poolCheck.lead.propertyId ? ` (#${poolCheck.lead.propertyId})` : "";
+            setUrl("");
+            setPastedHtml("");
+            setWasBlocked(false);
+            setShowHtmlFallback(false);
+            setPolicyRefusal(null);
+            onClose();
+            toast.success(
+              `Anunțul există deja în baza agenției${refCode}. Te redirecționăm către fișa existentă.`
+            );
+            onSelectExistingLead?.(poolCheck.lead);
+            return;
+          }
+
+          if (poolCheck.outcome === "imported_from_global") {
+            setUrl("");
+            setPastedHtml("");
+            setWasBlocked(false);
+            setShowHtmlFallback(false);
+            setPolicyRefusal(null);
+            onClose();
+            toast.success(
+              `Importat instant din pool-ul global (#${poolCheck.propertyId}) fără re-crawl!`
+            );
+            onSelectExistingLead?.(poolCheck.lead);
+            return;
+          }
+
+          if (poolCheck.outcome === "refused_by_policy") {
+            setPolicyRefusal({
+              message: poolCheck.message,
+              reasons: poolCheck.reasons,
+              title: poolCheck.sharedLead.title,
+              zone: poolCheck.sharedLead.zone,
+              price: poolCheck.sharedLead.price,
+            });
+            toast.error(
+              "Import refuzat: anunțul nu respectă parametrii de filtrare setați de administratorul agenției."
+            );
+            return;
+          }
         }
 
-        setStatus(pastedHtml.trim() ? "Procesare pagină capturată..." : "Accesare URL...");
+        setStatus(trimmedHtml ? "Procesare pagină capturată..." : "Accesare URL...");
         await importPropertyFromCrawl({
-          url: url.trim(),
-          html: pastedHtml.trim() || undefined,
+          url: trimmedUrl,
+          html: trimmedHtml || undefined,
           targetEntityKind,
           defaultTransactionType: defaultPropertyTx,
           onStatus: setStatus,
@@ -790,7 +798,10 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                         <>
                           <div>
                             <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                              Link Anunț Imobiliar *
+                              Link Anunț Imobiliar{" "}
+                              <span className="font-normal text-gray-400">
+                                (sau lipește sursa paginii mai jos)
+                              </span>
                             </label>
                             <div className="relative">
                               <Globe
@@ -800,7 +811,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                               <input
                                 ref={inputRef}
                                 type="url"
-                                required
+                                required={!pastedHtml.trim()}
                                 placeholder="https://www.storia.ro/... sau olx.ro, imobiliare.ro"
                                 value={url}
                                 onChange={(e) => {
@@ -1007,7 +1018,8 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                     loading ||
                     (effectiveLeadRole === "Proprietar" &&
                       propertyInputMode === "url" &&
-                      !url.trim())
+                      !url.trim() &&
+                      !pastedHtml.trim())
                   }
                   className="h-8 px-4 text-[12px] font-semibold bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md transition-colors flex items-center gap-2 disabled:opacity-50 cursor-pointer shadow-xs"
                 >

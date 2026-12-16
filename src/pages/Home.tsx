@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback, Suspense } from "react
 import { useNavigate } from "react-router-dom";
 import { motion } from "motion/react";
 import { Loader2, ShieldAlert } from "lucide-react";
+import { toast } from "react-hot-toast";
 import { lazyWithRetry } from "../utils/lazyWithRetry";
 import { Header } from "../components/Header";
 import { Sidebar, type CrmEntityNavItem } from "../components/Sidebar";
@@ -229,6 +230,20 @@ export const Home: React.FC = () => {
   const handleHeaderSelectActivity = useCallback(
     () => nav.handleSelectSidebarItem("Calendar"),
     [nav.handleSelectSidebarItem]
+  );
+
+  const handleRestoreDeletedProperty = useCallback(
+    async (lead: Lead) => {
+      if (!lead?.id) return;
+      await mutations.updateStatus(lead.id, "Disponibile");
+      nav.setActivePropertyStageTab("Disponibile");
+      toast.success(
+        lead.propertyId
+          ? `Proprietatea #${lead.propertyId} a fost restaurată în Disponibile.`
+          : "Proprietatea a fost restaurată în Disponibile."
+      );
+    },
+    [mutations.updateStatus, nav.setActivePropertyStageTab]
   );
 
   const handleContactPropertySelect = useCallback(
@@ -588,6 +603,7 @@ export const Home: React.FC = () => {
                 onContactClick={nav.handleContactClick}
                 onAgentClick={nav.handleStaffClick}
                 onQuickViewClick={handleQuickViewClick}
+                onRestoreProperty={handleRestoreDeletedProperty}
               />
             )}
           </motion.div>

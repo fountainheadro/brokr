@@ -267,7 +267,7 @@ let sharedBrowserInstance: any | null = null;
 let activePageCount = 0;
 let idleCloseTimer: ReturnType<typeof setTimeout> | null = null;
 const MAX_CONCURRENT_PAGES = 3;
-const BROWSER_IDLE_TIMEOUT_MS = 60_000;
+const BROWSER_IDLE_TIMEOUT_MS = 25_000;
 const pageWaitQueue: Array<() => void> = [];
 
 function clearIdleCloseTimer() {
@@ -766,6 +766,8 @@ export async function revealOlxPhoneByClick(
   }
 
   const effectiveTimeoutMs = Math.max(4000, Math.min(25_000, options?.timeoutMs ?? 15_000));
+  const overallDeadlineMs = Date.now() + effectiveTimeoutMs;
+  const browserBudgetMs = Math.max(3000, effectiveTimeoutMs - 2500);
 
   // Primary strategy: Real headless browser click on the visible `button[data-cy="ad-contact-phone"]`,
   // bounded by the Phase 6 global browser concurrency + per-tenant fairness cap.
@@ -773,24 +775,27 @@ export async function revealOlxPhoneByClick(
     {
       tenantId: options?.tenantId || "platform",
       operation: "olx_phone_reveal",
-      queueTimeoutMs: Math.min(15_000, effectiveTimeoutMs),
-      timeoutMs: effectiveTimeoutMs + 3000,
+      queueTimeoutMs: Math.min(6000, browserBudgetMs),
+      timeoutMs: browserBudgetMs + 1500,
     },
     async () => {
       await acquirePageSlot();
       let page: any = null;
       let hardTimer: ReturnType<typeof setTimeout> | null = null;
       try {
+        const remainingForPage = Math.max(1500, overallDeadlineMs - Date.now() - 2000);
+        if (remainingForPage < 2000) return null;
         const browser = await getSharedBrowser();
         if (browser) {
           page = await browser.newPage();
+          const pageBudgetMs = Math.max(1500, Math.min(browserBudgetMs, overallDeadlineMs - Date.now() - 1500));
           const clickedPhone = await Promise.race([
             clickAndCopyOlxPhoneFromPage(page, parsedUrl.toString(), {
-              timeoutMs: effectiveTimeoutMs,
+              timeoutMs: pageBudgetMs,
               expectedOfferId: olxAdId,
             }),
             new Promise<null>((resolve) => {
-              hardTimer = setTimeout(() => resolve(null), effectiveTimeoutMs);
+              hardTimer = setTimeout(() => resolve(null), pageBudgetMs);
               if (typeof hardTimer.unref === "function") hardTimer.unref();
             }),
           ]);
@@ -824,6 +829,23 @@ export async function revealOlxPhoneByClick(
     return browserResult;
   }
 
-  // Secondary strategy: Session-cookie page fetch + offer-ID phone API replay
-  return revealOlxPhoneViaSessionFallback(parsedUrl.toString(), olxAdId);
+  // Secondary strategy: Session-cookie page fetch + offer-ID phone API replay (strictly bounded by remaining budget)
+  const remainingFallbackMs = overallDeadlineMs - Date.now();
+  if (remainingFallbackMs < 1500) {
+    return null;
+  }
+  let fallbackTimer: ReturnType<typeof setTimeout> | null = null;
+  try {
+    return await Promise.race([
+      revealOlxPhoneViaSessionFallback(parsedUrl.toString(), olxAdId),
+      new Promise<null>((resolve) => {
+        fallbackTimer = setTimeout(() => resolve(null), remainingFallbackMs);
+        if (typeof fallbackTimer.unref === "function") fallbackTimer.unref();
+      }),
+    ]);
+  } finally {
+    if (fallbackTimer) {
+      clearTimeout(fallbackTimer);
+    }
+  }
 }

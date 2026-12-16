@@ -1,6 +1,7 @@
 import { auth } from "../lib/firebase";
 import { crmApiClient, emitCrmCollectionUpdated } from "../core/crm/svc_crm-client";
 import { entityIdService } from "./entityIdService";
+import { printPdfBytesReliably } from "../utils/pdfPrintHelper";
 import type {
   ContractBlock,
   ContractCreatorAudit,
@@ -31,61 +32,78 @@ async function buildAuthHeaders(): Promise<Record<string, string>> {
   return headers;
 }
 
-export function base64ToPdfBlob(pdfBase64: string): Blob {
-  const binary = atob(pdfBase64);
+function cleanPdfBase64(pdfBase64: string): string {
+  const cleaned = String(pdfBase64 || "")
+    .replace(/^data:[^;]+;base64,/i, "")
+    .replace(/\s+/g, "");
+  if (!cleaned) {
+    throw new Error("Documentul PDF este gol.");
+  }
+  return cleaned;
+}
+
+function sanitizePdfFileName(fileName: string): string {
+  const raw = String(fileName || "document.pdf")
+    .trim()
+    .replace(/[<>:"/\\|?*\u0000-\u001F]+/g, "_")
+    .replace(/\s+/g, " ")
+    .replace(/^\.+/, "")
+    .slice(0, 140);
+  const base = raw || "document";
+  return base.toLowerCase().endsWith(".pdf") ? base : `${base}.pdf`;
+}
+
+export function base64ToPdfBytes(pdfBase64: string): Uint8Array {
+  const cleaned = cleanPdfBase64(pdfBase64);
+  const binary = atob(cleaned);
+  if (!binary.length) {
+    throw new Error("Documentul PDF este gol.");
+  }
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) {
     bytes[i] = binary.charCodeAt(i);
   }
+  return bytes;
+}
+
+export function base64ToPdfBlob(pdfBase64: string): Blob {
+  const bytes = base64ToPdfBytes(pdfBase64);
   return new Blob([bytes], { type: "application/pdf" });
 }
 
 export function downloadPdfFromBase64(pdfBase64: string, fileName: string): void {
   const blob = base64ToPdfBlob(pdfBase64);
+  const safeName = sanitizePdfFileName(fileName);
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = fileName.endsWith(".pdf") ? fileName : `${fileName}.pdf`;
+  a.download = safeName;
+  a.rel = "noopener";
+  a.style.display = "none";
   document.body.appendChild(a);
   a.click();
-  document.body.removeChild(a);
-  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  setTimeout(() => {
+    try {
+      document.body.removeChild(a);
+    } catch {
+      // Already removed
+    }
+  }, 150);
+  setTimeout(() => URL.revokeObjectURL(url), 15_000);
 }
 
-export function printPdfFromBase64(pdfBase64: string): void {
-  const blob = base64ToPdfBlob(pdfBase64);
-  const url = URL.createObjectURL(blob);
-  const iframe = document.createElement("iframe");
-  iframe.style.position = "fixed";
-  iframe.style.right = "0";
-  iframe.style.bottom = "0";
-  iframe.style.width = "0";
-  iframe.style.height = "0";
-  iframe.style.border = "0";
-  iframe.src = url;
-  document.body.appendChild(iframe);
-
-  const cleanup = () => {
-    setTimeout(() => {
-      try {
-        document.body.removeChild(iframe);
-      } catch {
-        // Already removed
-      }
-      URL.revokeObjectURL(url);
-    }, 60_000);
-  };
-
-  iframe.onload = () => {
-    try {
-      iframe.contentWindow?.focus();
-      iframe.contentWindow?.print();
-    } catch {
-      // Fallback: trigger download if embedded print is restricted
-      downloadPdfFromBase64(pdfBase64, "contract.pdf");
-    }
-    cleanup();
-  };
+/**
+ * Reliably prints a PDF from base64 across Chrome, Safari, Firefox, and sandboxed preview iframes.
+ * Uses direct main-window `@media print` first (avoiding hidden child iframe blocking) and
+ * automatically falls back to an unsandboxed print tab / print preview dialog when the host frame
+ * suppresses `window.print()`.
+ */
+export async function printPdfFromBase64(
+  pdfBase64: string,
+  documentTitle = "Document"
+): Promise<void> {
+  const bytes = base64ToPdfBytes(pdfBase64);
+  await printPdfBytesReliably(bytes, documentTitle);
 }
 
 export function getPublicSigningUrl(token: string): string {
@@ -192,6 +210,11 @@ export const contractsService = {
 
   async listTemplates(): Promise<ContractTemplate[]> {
     return crmApiClient.list<ContractTemplate>("contract_templates", { limit: 50 });
+  },
+
+  async getTemplateById(id: string): Promise<ContractTemplate | null> {
+    if (!id) return null;
+    return crmApiClient.getById<ContractTemplate>("contract_templates", id);
   },
 
   async createTemplate(

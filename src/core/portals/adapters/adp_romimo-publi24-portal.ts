@@ -3,10 +3,12 @@ import { logger } from "../../logger/logger";
 import {
   mapCanonicalToRomimoPayload,
   normKey,
+  ROMIMO_LIMITS,
   stripDiacritics,
   validateForRomimoPubli24,
   type RomimoLocationResolved,
 } from "../mappers/map_romimo-publi24-taxonomy";
+import { PortalMediaResolverService } from "../svc_portal-media-resolver";
 import {
   PortalProviderError,
   type CanonicalPropertySpecs,
@@ -491,15 +493,75 @@ export class RomimoPubli24PortalProvider implements ExternalPortalProvider {
     active: boolean
   ): Promise<PortalPublishResult> {
     const { apiKey, accountEmail } = this.extractCredentials(ctx.credentials);
-    const [resolvedLocation] = await Promise.all([
+    const [resolvedLocation, , mediaResult] = await Promise.all([
       this.resolveLocationAgainstNomenclature(ctx.canonical),
       this.getBearerToken(apiKey, accountEmail),
+      PortalMediaResolverService.resolvePublicPictures({
+        tenantId: ctx.tenantId,
+        propertyId: ctx.propertyId,
+        canonical: ctx.canonical,
+        rawProperty: ctx.rawProperty,
+        publicBaseUrl: ctx.publicBaseUrl,
+        maxImages: ROMIMO_LIMITS.MAX_PICTURES,
+      }),
     ]);
+
+    if (active && mediaResult.totalCandidates > 0 && mediaResult.pictures.length === 0) {
+      const msg =
+        mediaResult.warningMessage ||
+        "Fotografiile proprietății nu pot fi descărcate public de Publi24 / Romimo.";
+      logger.warn("Romimo/Publi24 publish blocked: 0 publicly reachable pictures", {
+        module: "romimo-publi24-portal",
+        tenantId: ctx.tenantId,
+        propertyId: ctx.propertyId,
+        totalCandidates: mediaResult.totalCandidates,
+        skippedUnreachableCount: mediaResult.skippedUnreachableCount,
+      });
+      throw new PortalProviderError({
+        message: msg,
+        statusCode: 422,
+        code: "ROMIMO_IMAGES_UNREACHABLE",
+        retryable: false,
+        validationIssues: [
+          {
+            field: "pictures",
+            code: "PICTURES_UNREACHABLE",
+            message: msg,
+            severity: "error",
+          },
+        ],
+      });
+    }
+
     const dto = mapCanonicalToRomimoPayload({
       canonical: ctx.canonical,
       rawProperty: ctx.rawProperty,
       credentials: ctx.credentials,
-      options: { active, resolvedLocation },
+      options: {
+        active,
+        resolvedLocation,
+        resolvedPictures: mediaResult.pictures,
+        publicBaseUrl: ctx.publicBaseUrl,
+      },
+    });
+
+    const firstPicHost = (() => {
+      try {
+        return dto.pictures[0]?.url ? new URL(dto.pictures[0].url).host : null;
+      } catch {
+        return null;
+      }
+    })();
+
+    logger.info("Sending article to Romimo / Publi24 API V2", {
+      module: "romimo-publi24-portal",
+      tenantId: ctx.tenantId,
+      propertyId: ctx.propertyId,
+      active,
+      picturesSentCount: dto.pictures.length,
+      picturesSkippedCount: mediaResult.skippedUnreachableCount,
+      hostedVia: mediaResult.hostedVia.join(",") || "none",
+      firstPictureHost: firstPicHost,
     });
 
     const res = await this.requestAuthenticated({
@@ -539,6 +601,18 @@ export class RomimoPubli24PortalProvider implements ExternalPortalProvider {
           ? bodyObj.articleUrl
           : null;
 
+    const warnings =
+      mediaResult.warningMessage && mediaResult.skippedUnreachableCount > 0
+        ? [
+            {
+              field: "pictures",
+              code: "PICTURES_PARTIALLY_SKIPPED",
+              message: mediaResult.warningMessage,
+              severity: "warning" as const,
+            },
+          ]
+        : undefined;
+
     return {
       externalListingId: dto.ad.externalid,
       externalUrl,
@@ -550,8 +624,12 @@ export class RomimoPubli24PortalProvider implements ExternalPortalProvider {
         countyName: dto.location.countyName,
         cityName: dto.location.cityName,
         ...(dto.location.areaName ? { areaName: dto.location.areaName } : {}),
+        picturesSentCount: dto.pictures.length,
+        picturesSkippedCount: mediaResult.skippedUnreachableCount,
+        picturesHostedVia: mediaResult.hostedVia,
         syncedPlatforms: ["publi24.ro", "romimo.ro"],
       },
+      ...(warnings ? { warnings } : {}),
     };
   }
 

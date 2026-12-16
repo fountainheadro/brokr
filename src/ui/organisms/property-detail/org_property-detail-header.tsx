@@ -20,6 +20,7 @@ export interface OrgPropertyDetailHeaderProps {
   onNativeShare: () => void;
   onPrint: () => void;
   onDelete?: () => void;
+  isAlreadyDeleted?: boolean;
   onAddActivity?: () => void;
   publicShareUrl: string;
   sourceUrl?: string;
@@ -36,11 +37,18 @@ export const OrgPropertyDetailHeader: React.FC<OrgPropertyDetailHeaderProps> = R
     onNativeShare,
     onPrint,
     onDelete,
+    isAlreadyDeleted = false,
     onAddActivity,
     publicShareUrl,
     sourceUrl,
     submenuLeftContent,
   }) => {
+    const [confirmingPermanentDelete, setConfirmingPermanentDelete] = React.useState(false);
+
+    React.useEffect(() => {
+      setConfirmingPermanentDelete(false);
+    }, [isAlreadyDeleted]);
+
     if (isPublicShared) {
       return (
         <header className="fixed top-0 left-0 right-0 w-full z-40 bg-white select-none shadow-none">
@@ -162,19 +170,48 @@ export const OrgPropertyDetailHeader: React.FC<OrgPropertyDetailHeaderProps> = R
             {submenuLeftContent}
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            {onDelete && (
-              <button
-                type="button"
-                onClick={onDelete}
-                className="h-7 w-7 flex items-center justify-center rounded-md border border-gray-200 bg-white hover:bg-red-50 hover:border-red-200 text-gray-500 hover:text-red-600 transition-colors shrink-0 cursor-pointer shadow-2xs group"
-                title="Mută în Șterse"
-              >
-                <Trash2
-                  size={14}
-                  className="text-gray-500 group-hover:text-red-600 transition-colors"
-                />
-              </button>
-            )}
+            {onDelete &&
+              (isAlreadyDeleted && confirmingPermanentDelete ? (
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setConfirmingPermanentDelete(false);
+                      onDelete();
+                    }}
+                    className="h-7 px-2.5 rounded-md bg-red-600 hover:bg-red-700 text-white text-[11px] font-semibold transition-colors cursor-pointer shadow-2xs"
+                    title="Confirmă ștergerea definitivă"
+                  >
+                    Șterge definitiv
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmingPermanentDelete(false)}
+                    className="h-7 px-2 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 text-[11px] font-medium transition-colors cursor-pointer"
+                  >
+                    Anulează
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (isAlreadyDeleted) {
+                      setConfirmingPermanentDelete(true);
+                    } else {
+                      onDelete();
+                    }
+                  }}
+                  className="h-7 w-7 flex items-center justify-center rounded-md border border-gray-200 bg-white hover:bg-red-50 hover:border-red-200 text-gray-500 hover:text-red-600 transition-colors shrink-0 cursor-pointer shadow-2xs group"
+                  title={isAlreadyDeleted ? "Șterge definitiv proprietatea" : "Mută în Șterse"}
+                  aria-label={isAlreadyDeleted ? "Șterge definitiv proprietatea" : "Mută în Șterse"}
+                >
+                  <Trash2
+                    size={14}
+                    className="text-gray-500 group-hover:text-red-600 transition-colors"
+                  />
+                </button>
+              ))}
 
             <button
               type="button"

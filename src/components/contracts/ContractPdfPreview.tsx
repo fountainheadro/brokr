@@ -30,6 +30,12 @@ export interface ContractPdfPreviewProps {
   showOverlayMarkers?: boolean;
   /** Restrict max width of pages */
   maxPageWidthClass?: string;
+  /** Fit each page to 100% of available container height (used by TemplatePreviewDrawer) */
+  fitPageHeight?: boolean;
+  /** Measured inner dimensions of the scroll container when fitPageHeight is enabled */
+  availableSize?: { width: number; height: number } | null;
+  /** Callback reporting rendered PDF page count and widest page aspect ratio (width / height) */
+  onPagesMetadata?: (meta: { pageCount: number; maxAspectRatio: number }) => void;
 }
 
 interface RenderedPageImage {
@@ -76,6 +82,9 @@ export const ContractPdfPreview: React.FC<ContractPdfPreviewProps> = ({
   highlightSignerIndex = null,
   showOverlayMarkers = false,
   maxPageWidthClass = "max-w-[760px]",
+  fitPageHeight = false,
+  availableSize = null,
+  onPagesMetadata,
 }) => {
   const [pages, setPages] = useState<RenderedPageImage[]>([]);
   const [rendering, setRendering] = useState(false);
@@ -83,6 +92,8 @@ export const ContractPdfPreview: React.FC<ContractPdfPreviewProps> = ({
   const dragRef = useRef<DragAction | null>(null);
   const fieldsRef = useRef<ContractSignatureField[]>(signatureFields);
   fieldsRef.current = signatureFields;
+  const onPagesMetadataRef = useRef(onPagesMetadata);
+  onPagesMetadataRef.current = onPagesMetadata;
 
   useEffect(() => {
     let cancelled = false;
@@ -109,7 +120,7 @@ export const ContractPdfPreview: React.FC<ContractPdfPreviewProps> = ({
         for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
           if (cancelled) return;
           const page = await pdf.getPage(pageNum);
-          const scale = 1.65;
+          const scale = fitPageHeight ? 2 : 1.65;
           const viewport = page.getViewport({ scale });
           const canvas = document.createElement("canvas");
           canvas.width = Math.floor(viewport.width);
@@ -128,6 +139,15 @@ export const ContractPdfPreview: React.FC<ContractPdfPreviewProps> = ({
 
         if (!cancelled) {
           setPages(rendered);
+          if (rendered.length > 0) {
+            const maxAspectRatio = Math.max(
+              ...rendered.map((p) => (p.height > 0 ? p.width / p.height : 595.28 / 841.89))
+            );
+            onPagesMetadataRef.current?.({
+              pageCount: rendered.length,
+              maxAspectRatio,
+            });
+          }
         }
       } catch (err: any) {
         if (!cancelled) {
@@ -145,7 +165,7 @@ export const ContractPdfPreview: React.FC<ContractPdfPreviewProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [pdfBase64]);
+  }, [pdfBase64, fitPageHeight]);
 
   // Global mouse/touch drag & resize handlers for signature boxes
   useEffect(() => {
@@ -230,16 +250,26 @@ export const ContractPdfPreview: React.FC<ContractPdfPreviewProps> = ({
 
   if (loading || rendering) {
     return (
-      <div className="flex flex-col items-center justify-center py-16 text-gray-500 gap-2.5">
+      <div
+        className={`flex flex-col items-center justify-center text-gray-500 gap-2.5 ${
+          fitPageHeight ? "h-full min-h-[240px] px-4" : "py-16"
+        }`}
+      >
         <Loader2 size={24} className="animate-spin text-[#BE9662]" />
-        <span className="text-xs font-medium">Se randează paginile documentului PDF...</span>
+        <span className="text-xs font-medium text-center">
+          Se randează paginile documentului PDF...
+        </span>
       </div>
     );
   }
 
   if (renderError) {
     return (
-      <div className="flex flex-col items-center justify-center py-14 text-center px-4">
+      <div
+        className={`flex flex-col items-center justify-center text-center px-4 ${
+          fitPageHeight ? "h-full min-h-[240px]" : "py-14"
+        }`}
+      >
         <div className="w-10 h-10 rounded-full bg-red-50 text-red-500 flex items-center justify-center mb-2">
           <FileWarning size={18} />
         </div>
@@ -250,36 +280,65 @@ export const ContractPdfPreview: React.FC<ContractPdfPreviewProps> = ({
 
   if (pages.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center py-16 text-center px-4 text-gray-400">
+      <div
+        className={`flex flex-col items-center justify-center text-center px-4 text-gray-400 ${
+          fitPageHeight ? "h-full min-h-[240px]" : "py-16"
+        }`}
+      >
         <p className="text-xs">Nu există pagini disponibile pentru previzualizare.</p>
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col items-center gap-5 w-full select-none">
+    <div
+      className={`flex flex-col items-center w-full select-none ${
+        fitPageHeight ? "gap-3" : "gap-5"
+      }`}
+    >
       {pages.map((page) => {
         const pageFields = signatureFields.filter((f) => f.pageNumber === page.pageNumber);
 
+        let fittedStyle: React.CSSProperties;
+        if (fitPageHeight && availableSize && availableSize.height > 0 && availableSize.width > 0) {
+          const scale = Math.min(
+            availableSize.height / page.height,
+            availableSize.width / page.width
+          );
+          fittedStyle = {
+            width: `${Math.floor(page.width * scale)}px`,
+            height: `${Math.floor(page.height * scale)}px`,
+          };
+        } else {
+          fittedStyle = { aspectRatio: `${page.width} / ${page.height}` };
+        }
+
         return (
-          <div key={page.pageNumber} className={`w-full ${maxPageWidthClass}`}>
-            <div className="flex items-center justify-between mb-1.5 px-1">
-              <span className="text-[11px] font-medium text-gray-500">
-                Pagina {page.pageNumber} din {pages.length}
-              </span>
-              {editable && (
-                <span className="text-[11px] text-[#8B6B3F]">
-                  Click oriunde pe pagină pentru a plasa caseta pentru Semnatar {activeSignerSlot}
+          <div
+            key={page.pageNumber}
+            className={fitPageHeight ? "shrink-0 flex justify-center w-full" : `w-full ${maxPageWidthClass}`}
+          >
+            {!fitPageHeight && (
+              <div className="flex items-center justify-between mb-1.5 px-1">
+                <span className="text-[11px] font-medium text-gray-500">
+                  Pagina {page.pageNumber} din {pages.length}
                 </span>
-              )}
-            </div>
+                {editable && (
+                  <span className="text-[11px] text-[#8B6B3F]">
+                    Click oriunde pe pagină pentru a plasa caseta pentru Semnatar {activeSignerSlot}
+                  </span>
+                )}
+              </div>
+            )}
 
             <div
               onClick={(e) => handlePageClick(e, page.pageNumber)}
-              className={`relative w-full bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden ${
-                editable ? "cursor-crosshair" : ""
-              }`}
-              style={{ aspectRatio: `${page.width} / ${page.height}` }}
+              className={`relative bg-white overflow-hidden ${
+                fitPageHeight
+                  ? "shrink-0 shadow-xs ring-1 ring-inset ring-gray-200/80"
+                  : "w-full rounded-lg border border-gray-200 shadow-sm"
+              } ${editable ? "cursor-crosshair" : ""}`}
+              style={fittedStyle}
             >
               <img
                 src={page.dataUrl}
@@ -287,6 +346,12 @@ export const ContractPdfPreview: React.FC<ContractPdfPreviewProps> = ({
                 draggable={false}
                 className="w-full h-full object-contain block pointer-events-none"
               />
+
+              {fitPageHeight && pages.length > 1 && (
+                <span className="pointer-events-none absolute bottom-2 right-2 px-2 py-0.5 rounded bg-[#051D35]/75 text-white text-[10px] font-medium tabular-nums backdrop-blur-xs">
+                  {page.pageNumber} / {pages.length}
+                </span>
+              )}
 
               {(editable || showOverlayMarkers || highlightSignerIndex !== null) &&
                 pageFields.map((field) => {

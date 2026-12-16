@@ -281,6 +281,7 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
         onNativeShare={() => void nav.handleNativeShare()}
         onPrint={nav.handlePrint}
         onDelete={onDelete}
+        isAlreadyDeleted={lead?.status === "Sterse"}
         onAddActivity={onAddActivity}
         publicShareUrl={nav.publicShareUrl}
         sourceUrl={lead?.url}

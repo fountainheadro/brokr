@@ -5,7 +5,7 @@ import { auth } from "../lib/firebase";
 import { getApiAuthHeaders } from "../lib/apiAuth";
 
 export interface ImportPropertyParams {
-  url: string;
+  url?: string;
   html?: string;
   targetEntityKind?: "property" | "lead" | "cerere";
   defaultTransactionType?: "Închiriere" | "Vânzare";
@@ -62,36 +62,75 @@ function compactOversizedHtmlForCrawl(rawHtml: string): string {
   return compacted;
 }
 
+function sanitizePastedImportUrl(rawUrl?: string): string {
+  let cleaned = (rawUrl || "").trim();
+  if (!cleaned) return "";
+  const whitespaceIdx = cleaned.search(/\s/);
+  if (whitespaceIdx > 0) {
+    cleaned = cleaned.slice(0, whitespaceIdx).trim();
+  }
+  try {
+    const withScheme =
+      cleaned.startsWith("http://") || cleaned.startsWith("https://")
+        ? cleaned
+        : `https://${cleaned}`;
+    const parsed = new URL(withScheme);
+    if (
+      /(?:^|\.)olx\.ro$/i.test(parsed.hostname) &&
+      /\/d\/oferta\/.+-ID[A-Za-z0-9]+\.html$/i.test(parsed.pathname)
+    ) {
+      return `${parsed.origin}${parsed.pathname}`;
+    }
+  } catch {
+    // Keep original trimmed URL for server validation
+  }
+  return cleaned;
+}
+
 export async function importPropertyFromCrawl({
-  url,
+  url = "",
   html,
   targetEntityKind = "property",
   defaultTransactionType = "Vânzare",
   onStatus,
 }: ImportPropertyParams): Promise<ImportPropertyResult> {
-  const trimmedUrl = url.trim();
+  const trimmedUrl = sanitizePastedImportUrl(url);
   const rawTrimmedHtml = typeof html === "string" ? html.trim() : "";
   const trimmedHtml = rawTrimmedHtml ? compactOversizedHtmlForCrawl(rawTrimmedHtml) : "";
 
+  if (!trimmedUrl && !trimmedHtml) {
+    throw new Error("Introduceți un link sau lipiți codul sursă HTML al paginii.");
+  }
+
   onStatus?.(trimmedHtml ? "Procesare pagină capturată..." : "Accesare URL...");
 
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 90000);
+  const isTransientGatewayStatus = (status: number) =>
+    status === 502 || status === 503 || status === 504;
 
-  let crawlRes: Response;
-  try {
-    const authHeaders = await getApiAuthHeaders({ "Content-Type": "application/json" });
-    crawlRes = await fetch("/api/crawl", {
-      method: "POST",
-      headers: authHeaders,
-      body: JSON.stringify({
-        url: trimmedUrl,
-        ...(trimmedHtml ? { html: trimmedHtml } : {}),
-      }),
-      signal: controller.signal,
-    });
-  } finally {
-    clearTimeout(timeoutId);
+  const executeCrawlRequest = async (): Promise<Response> => {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 90000);
+    try {
+      const authHeaders = await getApiAuthHeaders({ "Content-Type": "application/json" });
+      return await fetch("/api/crawl", {
+        method: "POST",
+        headers: authHeaders,
+        body: JSON.stringify({
+          url: trimmedUrl,
+          ...(trimmedHtml ? { html: trimmedHtml } : {}),
+        }),
+        signal: controller.signal,
+      });
+    } finally {
+      clearTimeout(timeoutId);
+    }
+  };
+
+  let crawlRes = await executeCrawlRequest();
+  if (!crawlRes.ok && isTransientGatewayStatus(crawlRes.status)) {
+    onStatus?.("Server ocupat temporar — reîncercare automată...");
+    await new Promise((r) => setTimeout(r, 1500));
+    crawlRes = await executeCrawlRequest();
   }
 
   if (!crawlRes.ok) {
@@ -103,7 +142,9 @@ export async function importPropertyFromCrawl({
     const parsedMsg =
       parsed?.error?.message ||
       (typeof parsed?.error === "string" ? parsed.error : "") ||
-      `Crawl failed with status ${crawlRes.status}`;
+      (isTransientGatewayStatus(crawlRes.status)
+        ? `Serverul a răspuns cu eroare temporară (${crawlRes.status}). Vă rugăm să reîncercați importul.`
+        : `Crawl failed with status ${crawlRes.status}`);
     if (
       parsed?.code === "UPSTREAM_ACCESS_BLOCKED" ||
       parsed?.upstreamStatus === 403 ||
@@ -257,6 +298,11 @@ export async function importPropertyFromCrawl({
             .filter(Boolean)
             .join(", "),
         originalDescription: originalDescription,
+        ...(crawlData.originalImageSources &&
+        typeof crawlData.originalImageSources === "object" &&
+        Object.keys(crawlData.originalImageSources).length > 0
+          ? { originalImageSources: crawlData.originalImageSources }
+          : {}),
         ...(crawlData.publishedAt || crawlData.publishedAtLabel || crawlData.sellerType
           ? {
               olxMeta: {
@@ -270,9 +316,13 @@ export async function importPropertyFromCrawl({
       }
     : null;
 
+  const resolvedSourceUrl =
+    trimmedUrl ||
+    (typeof crawlData.sourceUrl === "string" ? crawlData.sourceUrl.trim() : "");
+
   const processed = await applyLeadTitleAndDescriptionRules({
     lead: {
-      url: trimmedUrl,
+      url: resolvedSourceUrl,
       title: finalTitle,
       zone: zone || "Nespecificat",
       price: resolvedPrice,
@@ -294,7 +344,7 @@ export async function importPropertyFromCrawl({
     entityKind: targetEntityKind,
     origin: "agency_url_import",
     isDetached: true,
-    url: trimmedUrl,
+    url: resolvedSourceUrl,
     title: resolvedTitle,
     description: processed.formattedDescription || originalDescription,
     zone: zone || "Nespecificat",

@@ -6,6 +6,7 @@ import {
   ExternalLink,
   Eye,
   Inbox,
+  Link2,
   MapPin,
   Phone,
   Share2,
@@ -15,7 +16,8 @@ import {
   X,
 } from "lucide-react";
 import toast from "react-hot-toast";
-import { Lead } from "../services/leadsService";
+import { Lead, leadsService } from "../services/leadsService";
+import { needsCanonicalHydration } from "../core/crm/svc_lead-projection";
 import { Contact } from "../services/contactsService";
 import type { StaffMember } from "../services/staffService";
 import { LeadCard, WhatsAppBusinessIcon, type LeadCardContext } from "./LeadCard";
@@ -28,7 +30,7 @@ import {
 } from "../ui/atoms/common/atm_sortable-th";
 import type { ListViewMode } from "../ui/atoms/common/atm_view-mode-select";
 import { MolEmptyState } from "../ui/molecules/common/mol_empty-state";
-import { getPublicShareUrl } from "../utils/shareUtils";
+import { getInternalEntityUrl, getPublicShareUrl } from "../utils/shareUtils";
 import { publishPublicShareSnapshot } from "../services/publicShareService";
 import { useTenantContext } from "../core/tenancy/ctx_tenant";
 import { getActiveCrmTenantId } from "../core/crm/svc_crm-client";
@@ -274,9 +276,17 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
     async (e: React.MouseEvent, lead: Lead) => {
       e.stopPropagation();
       if (!lead.propertyId && !lead.id) return;
-      void publishPublicShareSnapshot(lead, {
-        tenantId: (lead as { tenantId?: string })?.tenantId || tenant?.id || getActiveCrmTenantId(),
-      });
+      const targetTenantId =
+        (lead as { tenantId?: string })?.tenantId || tenant?.id || getActiveCrmTenantId();
+      if (needsCanonicalHydration(lead) && lead.id) {
+        void leadsService.getLead(lead.id).then((canonical) => {
+          if (canonical) {
+            void publishPublicShareSnapshot(canonical, { tenantId: targetTenantId, force: true });
+          }
+        });
+      } else {
+        void publishPublicShareSnapshot(lead, { tenantId: targetTenantId, force: true });
+      }
       const shareUrl = getPublicShareUrl(lead, {
         agencySubdomain: tenant?.subdomain,
         rootDomain: platformRootDomain,
@@ -285,6 +295,24 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
       toast.success(copied ? "Linkul public a fost copiat!" : `Link: ${shareUrl}`);
     },
     [tenant?.id, tenant?.subdomain, platformRootDomain]
+  );
+
+  const handleCopyInternalLink = useCallback(
+    async (e: React.MouseEvent, lead: Lead) => {
+      e.stopPropagation();
+      if (!lead.id && !lead.propertyId) return;
+      const internalUrl = getInternalEntityUrl(lead, cardContext, {
+        agencySubdomain: tenant?.subdomain,
+        rootDomain: platformRootDomain,
+      });
+      const copied = await copyTextToClipboard(internalUrl);
+      toast.success(
+        copied
+          ? "Linkul intern a fost copiat! (doar echipa agenției)"
+          : `Link intern: ${internalUrl}`
+      );
+    },
+    [cardContext, tenant?.subdomain, platformRootDomain]
   );
 
   const virtualRows = useMemo<LeadVirtualRow[]>(() => {
@@ -723,35 +751,56 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
 
                         <button
                           type="button"
-                          onClick={(e) => handleShareLead(e, lead)}
-                          className="p-2 text-gray-400 hover:text-[#051D35] hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
-                          title="Distribuie"
-                          aria-label="Distribuie"
+                          onClick={(e) => handleCopyInternalLink(e, lead)}
+                          disabled={!lead.id && !lead.propertyId}
+                          className="p-2 text-gray-400 hover:text-[#051D35] hover:bg-gray-100 disabled:text-gray-300 disabled:cursor-not-allowed rounded-md transition-colors cursor-pointer"
+                          title={
+                            cardContext === "cerere"
+                              ? "Copiază link intern către această cerere (doar echipa agenției)"
+                              : cardContext === "lead"
+                                ? "Copiază link intern către acest lead (doar echipa agenției)"
+                                : "Copiază link intern către această proprietate (doar echipa agenției)"
+                          }
+                          aria-label="Copiază link intern"
                         >
-                          <Share2 size={13} />
+                          <Link2 size={13} />
                         </button>
 
-                        {meta.externalAdUrl ? (
-                          <a
-                            href={meta.externalAdUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="p-2 text-gray-400 hover:text-[#051D35] hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
-                            title="Deschide anunțul original pe platforma externă"
-                            aria-label="Deschide anunțul original pe platforma externă"
-                          >
-                            <ExternalLink size={13} />
-                          </a>
-                        ) : (
-                          <button
-                            type="button"
-                            disabled
-                            className="p-2 text-gray-300 cursor-not-allowed rounded-md"
-                            title="Fără link sursă extern"
-                            aria-label="Fără link sursă extern"
-                          >
-                            <ExternalLink size={13} />
-                          </button>
+                        {!isLeadOrCerereTable && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={(e) => handleShareLead(e, lead)}
+                              className="p-2 text-gray-400 hover:text-[#051D35] hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
+                              title="Distribuie link public extern"
+                              aria-label="Distribuie link public extern"
+                            >
+                              <Share2 size={13} />
+                            </button>
+
+                            {meta.externalAdUrl ? (
+                              <a
+                                href={meta.externalAdUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="p-2 text-gray-400 hover:text-[#051D35] hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
+                                title="Deschide anunțul original pe platforma externă"
+                                aria-label="Deschide anunțul original pe platforma externă"
+                              >
+                                <ExternalLink size={13} />
+                              </a>
+                            ) : (
+                              <button
+                                type="button"
+                                disabled
+                                className="p-2 text-gray-300 cursor-not-allowed rounded-md"
+                                title="Fără link sursă extern"
+                                aria-label="Fără link sursă extern"
+                              >
+                                <ExternalLink size={13} />
+                              </button>
+                            )}
+                          </>
                         )}
 
                         <button

@@ -5,6 +5,7 @@ import { CloudStorageService } from "../../src/core/storage/svc_cloud-storage";
 import { StorageMetadataRepository } from "../../src/core/storage/repo_storage-metadata";
 import { createErrorResponse, createSuccessResponse } from "../../src/core/api/api_response";
 import {
+  createThumbnail,
   parseThumbnailWidth,
   shouldServeWebp,
 } from "../utils/img_thumbnail";
@@ -22,6 +23,10 @@ export const storageRouter = Router();
  * GET /api/storage/media/:tenantId/:entityType/:entityId/:fileName
  * Serves strictly PUBLIC property listing images across instances.
  * Private documents under /documents or visibility !== "public_listing" are ALWAYS rejected (403).
+ *
+ * Also supports `.jpg` / `.jpeg` extension aliases for stored `.webp` / `.png` property images
+ * and `?format=jpeg` transcoding so external real-estate portals (Publi24, Romimo, Storia, etc.)
+ * always receive standard `image/jpeg` payloads with explicit `Content-Length`.
  */
 storageRouter.get(
   [
@@ -43,31 +48,72 @@ storageRouter.get(
         return;
       }
 
-      const objectKey = CloudStorageService.buildTenantObjectKey({
+      let resolvedObjectKey = CloudStorageService.buildTenantObjectKey({
         tenantId,
         entityType: "properties",
         entityId,
         fileName,
       });
 
-      const { buffer, metadata } = await CloudStorageService.downloadObject({
-        objectKey,
-        allowPublicListing: true,
-      });
+      let forceJpegAlias = false;
+      let downloaded: Awaited<ReturnType<typeof CloudStorageService.downloadObject>>;
+      try {
+        downloaded = await CloudStorageService.downloadObject({
+          objectKey: resolvedObjectKey,
+          allowPublicListing: true,
+        });
+      } catch (primaryErr: any) {
+        if ((primaryErr?.statusCode === 404 || primaryErr?.code === "NOT_FOUND") && /\.(?:jpe?g)$/i.test(fileName)) {
+          const baseName = fileName.replace(/\.(?:jpe?g)$/i, "");
+          let fallbackFound: Awaited<ReturnType<typeof CloudStorageService.downloadObject>> | null = null;
+          for (const altExt of [".webp", ".png", ".jpeg", ".jpg"]) {
+            const altFileName = `${baseName}${altExt}`;
+            if (altFileName.toLowerCase() === fileName.toLowerCase()) continue;
+            const altKey = CloudStorageService.buildTenantObjectKey({
+              tenantId,
+              entityType: "properties",
+              entityId,
+              fileName: altFileName,
+            });
+            try {
+              fallbackFound = await CloudStorageService.downloadObject({
+                objectKey: altKey,
+                allowPublicListing: true,
+              });
+              resolvedObjectKey = altKey;
+              forceJpegAlias = true;
+              break;
+            } catch {
+              // Try next extension
+            }
+          }
+          if (!fallbackFound) throw primaryErr;
+          downloaded = fallbackFound;
+        } else {
+          throw primaryErr;
+        }
+      }
 
+      const { buffer, metadata } = downloaded;
+      const requestedFmt = String(req.query.format || "").toLowerCase();
+      const forceJpeg = forceJpegAlias || requestedFmt === "jpeg" || requestedFmt === "jpg";
       const targetWidth = parseThumbnailWidth(req.query.w);
-      if (targetWidth && metadata.mimeType.startsWith("image/") && !metadata.mimeType.includes("svg")) {
-        const preferWebp = shouldServeWebp(req.headers.accept, req.query.format);
+      const isRasterImage = metadata.mimeType.startsWith("image/") && !metadata.mimeType.includes("svg");
+
+      if (targetWidth && isRasterImage) {
+        const preferWebp = forceJpeg ? false : shouldServeWebp(req.headers.accept, req.query.format);
         const variant = await MediaPipelineService.getOrCreatePropertyVariant({
-          objectKey,
+          objectKey: resolvedObjectKey,
           metadata,
           originalBuffer: buffer,
           targetWidth,
           preferWebp,
         });
         res.setHeader("Content-Type", variant.mimeType);
+        res.setHeader("Content-Length", String(variant.buffer.length));
         res.setHeader("X-Content-Type-Options", "nosniff");
         res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+        res.setHeader("Access-Control-Allow-Origin", "*");
         res.setHeader("Vary", "Accept");
         res.setHeader("Cache-Control", variant.cacheControl);
         res.setHeader("X-Media-Variant-Cache", variant.fromStorage ? "HIT" : "MISS");
@@ -76,10 +122,36 @@ storageRouter.get(
         return;
       }
 
+      if (forceJpeg && isRasterImage && metadata.mimeType !== "image/jpeg") {
+        const transcoded = await createThumbnail({
+          buffer,
+          mimeType: metadata.mimeType,
+          targetWidth: 1600,
+          forceJpeg: true,
+          quality: 88,
+          cacheKey: `${resolvedObjectKey}::portal_full_jpg`,
+        });
+        const isImmutableOriginal = CloudStorageService.isContentHashedFileName(metadata.fileName);
+        res.setHeader("Content-Type", transcoded.mimeType);
+        res.setHeader("Content-Length", String(transcoded.data.length));
+        res.setHeader("X-Content-Type-Options", "nosniff");
+        res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+        res.setHeader("Access-Control-Allow-Origin", "*");
+        res.setHeader(
+          "Cache-Control",
+          isImmutableOriginal ? CACHE_CONTROL_PUBLIC_IMMUTABLE : "public, max-age=86400"
+        );
+        DailyQuotaTracker.recordMediaEgress(transcoded.data.length);
+        res.send(transcoded.data);
+        return;
+      }
+
       const isImmutableOriginal = CloudStorageService.isContentHashedFileName(metadata.fileName);
       res.setHeader("Content-Type", metadata.mimeType);
+      res.setHeader("Content-Length", String(buffer.length));
       res.setHeader("X-Content-Type-Options", "nosniff");
       res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+      res.setHeader("Access-Control-Allow-Origin", "*");
       res.setHeader(
         "Cache-Control",
         isImmutableOriginal ? CACHE_CONTROL_PUBLIC_IMMUTABLE : "public, max-age=86400"

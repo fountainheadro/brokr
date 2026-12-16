@@ -14,8 +14,8 @@ export interface MolStatusRadioGroupProps<T extends string = string> {
   ariaLabel: string;
   /** Available status options */
   options: ReadonlyArray<StatusRadioOption<T>>;
-  /** Currently selected status value */
-  value: T;
+  /** Currently selected status value (null when entity is in a non-listed state such as Sterse) */
+  value: T | null;
   /** Called only when the user selects a different status */
   onChange: (nextValue: T, option: StatusRadioOption<T>) => void;
   /** Optional container classes (defaults to horizontal scrollable row) */

@@ -13,7 +13,7 @@ import {
   type Lead,
   type LeadPipelineStatus,
   type CererePipelineStatus,
-  type PropertyStage,
+  type PropertyStageTab,
   type TransactionSection,
   getRecordTransactionSection,
   isClientLeadRecord,
@@ -87,7 +87,7 @@ export interface WorkspaceNavigationSnapshot {
   activeSidebarItem: NavSubItem;
   activeLeadStatusTab: LeadPipelineStatus;
   activeCerereStatusTab: CererePipelineStatus;
-  activePropertyStageTab: PropertyStage;
+  activePropertyStageTab: PropertyStageTab;
   activeContractSubTab: ContractSubTab;
   selectedLead: Lead | null;
   selectedContact: Contact | null;
@@ -112,7 +112,7 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
   const [activeLeadStatusTab, setActiveLeadStatusTab] = useState<LeadPipelineStatus>("Nou");
   const [activeCerereStatusTab, setActiveCerereStatusTab] = useState<CererePipelineStatus>("Nou");
   const [activePropertyStageTab, setActivePropertyStageTab] =
-    useState<PropertyStage>("Disponibile");
+    useState<PropertyStageTab>("Disponibile");
   const [activeContractSubTab, setActiveContractSubTab] = useState<ContractSubTab>("Toate");
   const [activeSidebarItem, setActiveSidebarItem] = useState<NavSubItem>("Dashboard");
 

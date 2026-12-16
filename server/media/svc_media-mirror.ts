@@ -21,11 +21,13 @@ export interface MirrorExternalImagesOptions {
   maxImages?: number;
   concurrency?: number;
   timeoutMs?: number;
+  totalBudgetMs?: number;
 }
 
 export interface MirrorExternalImagesResult {
   images: string[];
   urlMap: Record<string, string>;
+  reverseExternalUrlMap: Record<string, string>;
   mirroredCount: number;
   reusedStorageCount: number;
   fallbackCount: number;
@@ -109,6 +111,8 @@ export async function mirrorExternalImagesToStorage(
   const maxImages = Math.max(1, Math.min(options.maxImages ?? 40, 100));
   const concurrency = Math.max(1, Math.min(options.concurrency ?? 4, 6));
   const timeoutMs = Math.max(2000, Math.min(options.timeoutMs ?? 8000, 15000));
+  const totalBudgetMs = Math.max(3000, Math.min(options.totalBudgetMs ?? 25_000, 60_000));
+  const deadlineMs = Date.now() + totalBudgetMs;
   const uniqueUrls = Array.from(
     new Set(
       (options.urls || [])
@@ -125,6 +129,7 @@ export async function mirrorExternalImagesToStorage(
 
   const results = new Array<string>(uniqueUrls.length);
   const urlMap: Record<string, string> = {};
+  const reverseExternalUrlMap: Record<string, string> = {};
   let mirroredCount = 0;
   let reusedStorageCount = 0;
   let fallbackCount = 0;
@@ -133,6 +138,7 @@ export async function mirrorExternalImagesToStorage(
     return {
       images: [],
       urlMap,
+      reverseExternalUrlMap,
       mirroredCount,
       reusedStorageCount,
       fallbackCount,
@@ -162,6 +168,17 @@ export async function mirrorExternalImagesToStorage(
         continue;
       }
 
+      const remainingBudgetMs = deadlineMs - Date.now();
+      if (remainingBudgetMs <= 1200) {
+        const fallback = toSafeProxyFallback(origUrl);
+        results[idx] = fallback;
+        urlMap[origUrl] = fallback;
+        urlMap[externalUrl] = fallback;
+        reverseExternalUrlMap[fallback] = externalUrl;
+        fallbackCount++;
+        continue;
+      }
+
       try {
         await validateSafeExternalUrl(externalUrl);
         const validationErr = getCleanImageValidationError(externalUrl);
@@ -169,12 +186,13 @@ export async function mirrorExternalImagesToStorage(
           throw new Error(validationErr);
         }
 
+        const perPhotoTimeoutMs = Math.max(1500, Math.min(timeoutMs, remainingBudgetMs - 500));
         const fetched = await fetchAndCleanExternalImage(externalUrl, {
           skipClean: false,
           aggressive: isAggressiveWatermarkSource(externalUrl),
           enhance: false,
-          maxAttempts: 2,
-          timeoutMs,
+          maxAttempts: perPhotoTimeoutMs >= 4500 ? 2 : 1,
+          timeoutMs: perPhotoTimeoutMs,
           tenantId: options.tenantId,
         });
 
@@ -197,6 +215,7 @@ export async function mirrorExternalImagesToStorage(
         urlMap[origUrl] = stored.url;
         urlMap[externalUrl] = stored.url;
         urlMap[toSafeProxyFallback(externalUrl)] = stored.url;
+        reverseExternalUrlMap[stored.url] = externalUrl;
         mirroredCount++;
       } catch (err: any) {
         logger.warn(`Media mirror fallback for scraped photo #${idx + 1}: ${err?.message || err}`, {
@@ -218,6 +237,7 @@ export async function mirrorExternalImagesToStorage(
   return {
     images: results,
     urlMap,
+    reverseExternalUrlMap,
     mirroredCount,
     reusedStorageCount,
     fallbackCount,

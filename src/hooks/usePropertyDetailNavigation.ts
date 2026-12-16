@@ -17,6 +17,7 @@ import toast from "react-hot-toast";
 import type { Lead } from "../services/leadsService";
 import { publishPublicShareSnapshot } from "../services/publicShareService";
 import { copyTextToClipboard } from "../utils/clipboardUtils";
+import { printCurrentDocumentPage } from "../utils/pdfPrintHelper";
 import { getPublicShareUrl } from "../utils/shareUtils";
 
 export interface PropertyNavSection {
@@ -328,8 +329,8 @@ export function usePropertyDetailNavigation({
   }, [displayTitle, formattedPrice, isPublicShared, lead, publicShareUrl, tenantId]);
 
   const handlePrint = useCallback(() => {
-    window.print();
-  }, []);
+    void printCurrentDocumentPage(displayTitle);
+  }, [displayTitle]);
 
   return {
     visiblePublicNavSections,

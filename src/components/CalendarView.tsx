@@ -586,6 +586,131 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
     ];
   }, [baseFilteredViewings, leadsByKey, contactsByFullName, activitiesByKey]);
 
+  // Shared mobile (<768px) vertical day-row layout: Heading (left) -> Activities Box (middle) -> + Icon-only Button (right)
+  const renderMobileDayRows = (rowDays: Date[]) => (
+    <div className="min-[768px]:hidden flex-1 min-h-0 overflow-y-auto divide-y divide-gray-200 bg-white custom-scrollbar">
+      {rowDays.map((day) => {
+        const dayViewings = filteredViewings
+          .filter((v) => {
+            try {
+              return isSameDay(parseISO(v.date), day);
+            } catch {
+              return false;
+            }
+          })
+          .sort((a, b) => (a.hour || "").localeCompare(b.hour || ""));
+
+        const isToday = isSameDay(day, new Date());
+
+        return (
+          <div
+            key={day.toISOString()}
+            className={`flex items-stretch gap-2.5 p-2.5 transition-colors ${
+              isToday ? "bg-[#FDF9F3]" : "bg-white"
+            }`}
+          >
+            {/* Leftmost: Day Heading */}
+            <button
+              type="button"
+              onClick={() => {
+                setCurrentDate(day);
+                setViewMode("day");
+              }}
+              className={`w-13 shrink-0 flex flex-col items-center justify-center py-1.5 px-1 rounded-lg border transition-colors cursor-pointer ${
+                isToday
+                  ? "bg-[#BE9662]/[0.12] border-[#BE9662]/40"
+                  : "bg-gray-50/90 border-gray-200/80 hover:bg-gray-100"
+              }`}
+              title={`Deschide ziua ${format(day, "d MMMM yyyy", { locale: ro })}`}
+            >
+              <span className="text-[10px] font-semibold text-gray-500 uppercase tracking-wider leading-none">
+                {format(day, "EEE", { locale: ro })}
+              </span>
+              <span
+                className={`text-xs font-normal tabular-nums inline-flex items-center justify-center w-6 h-6 rounded-md mt-1 ${
+                  isToday ? "bg-[#051D35] text-white shadow-xs" : "text-gray-900"
+                }`}
+              >
+                {format(day, "d")}
+              </span>
+            </button>
+
+            {/* Middle: Activities Box */}
+            <div className="flex-1 min-w-0 flex flex-col justify-center gap-1.5">
+              {dayViewings.length > 0 ? (
+                dayViewings.map((viewing, idx) => {
+                  const { address, propertyId, contact, activityType } = getViewingMeta(viewing);
+                  return (
+                    <div
+                      key={viewing.id || idx}
+                      onClick={() => handleActivityClick(viewing)}
+                      className="p-2 rounded-lg bg-white border border-gray-200 hover:border-[#051D35]/30 hover:shadow-xs transition-all cursor-pointer text-left group"
+                    >
+                      <div className="flex items-center justify-between gap-1.5 mb-0.5">
+                        <span className="text-[10px] font-sans tabular-nums font-normal text-[#BE9662] flex items-center gap-1 shrink-0">
+                          <Clock size={10} />
+                          {viewing.hour}
+                        </span>
+                        <div className="flex items-center gap-1 min-w-0">
+                          {viewing.activityId && (
+                            <span className="inline-flex items-center gap-1 text-[9px] font-sans tabular-nums font-normal px-1 rounded bg-[#BE9662]/10 text-[#051D35] border border-[#BE9662]/25">
+                              <CalendarIcon size={9} className="text-[#BE9662] shrink-0" />
+                              <span>{viewing.activityId.replace(/^#+/, "")}</span>
+                            </span>
+                          )}
+                          {propertyId && (
+                            <span className="inline-flex items-center gap-1 text-[9px] font-sans tabular-nums font-normal px-1 rounded bg-[#051D35]/5 text-[#051D35] border border-[#051D35]/15">
+                              <Building2 size={9} className="text-gray-400 shrink-0" />
+                              <span>{propertyId.replace(/^#+/, "")}</span>
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      <h4 className="font-title text-[11px] font-semibold text-gray-900 leading-tight group-hover:text-[#051D35] truncate">
+                        {viewing.contactName || "Activitate"}
+                      </h4>
+
+                      {address && (
+                        <p className="text-[10px] font-normal text-gray-500 truncate mt-0.5">
+                          {address}
+                        </p>
+                      )}
+
+                      <div className="mt-1.5 pt-1.5 border-t border-gray-100 flex items-center justify-between text-[9px] text-gray-400">
+                        <span className="font-semibold text-gray-600">{activityType}</span>
+                        {contact?.phone && (
+                          <span className="text-emerald-700 font-sans">WhatsApp</span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })
+              ) : (
+                <div className="min-h-[46px] px-2.5 py-2 rounded-lg border border-gray-100 bg-gray-50/60 flex items-center text-[11px] text-gray-400">
+                  Fără activități
+                </div>
+              )}
+            </div>
+
+            {/* Rightmost: + Add Icon-Only Button */}
+            <div className="shrink-0 flex items-center">
+              <button
+                type="button"
+                onClick={() => onAddActivityClick?.(format(day, "yyyy-MM-dd"))}
+                className="w-8 h-8 rounded-md border border-dashed border-gray-300 bg-white hover:border-[#BE9662] hover:bg-[#BE9662]/10 text-gray-500 hover:text-[#051D35] flex items-center justify-center transition-colors cursor-pointer"
+                aria-label={`Adaugă activitate pe ${format(day, "d MMMM yyyy", { locale: ro })}`}
+                title="Adaugă activitate"
+              >
+                <Plus size={15} />
+              </button>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+
   // Render Month View
   const renderMonthView = () => {
     const monthStart = startOfMonth(currentDate);
@@ -593,103 +718,110 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
     const startDate = startOfWeek(monthStart, { weekStartsOn: 1 });
     const endDate = endOfWeek(monthEnd, { weekStartsOn: 1 });
     const days = eachDayOfInterval({ start: startDate, end: endDate });
+    const monthOnlyDays = eachDayOfInterval({ start: monthStart, end: monthEnd });
     const rowCount = Math.max(1, Math.ceil(days.length / 7));
 
     const weekHeaders = ["Luni", "Marți", "Miercuri", "Joi", "Vineri", "Sâmbătă", "Duminică"];
 
     return (
       <div className="flex flex-col h-full min-h-0 bg-white overflow-hidden">
-        {/* Days of week header */}
-        <div className="grid grid-cols-7 gap-px border-b border-gray-200 bg-gray-100 shrink-0">
-          {weekHeaders.map((dayName, idx) => (
-            <div
-              key={idx}
-              className="py-2.5 bg-gray-50/95 text-center text-[11px] font-semibold text-gray-500 uppercase tracking-wider"
-            >
-              <span className="hidden sm:inline">{dayName}</span>
-              <span className="sm:hidden">{dayName.slice(0, 2)}</span>
-            </div>
-          ))}
-        </div>
+        {/* Mobile (<768px): All current month's days stacked top-to-bottom */}
+        {renderMobileDayRows(monthOnlyDays)}
 
-        {/* Days grid - every row shares equal height of container */}
-        <div
-          className="flex-1 min-h-0 grid grid-cols-7 gap-px bg-gray-100 overflow-hidden"
-          style={{ gridTemplateRows: `repeat(${rowCount}, minmax(0, 1fr))` }}
-        >
-          {days.map((day) => {
-            const dayViewings = filteredViewings
-              .filter((v) => {
-                try {
-                  return isSameDay(parseISO(v.date), day);
-                } catch {
-                  return false;
-                }
-              })
-              .sort((a, b) => (a.hour || "").localeCompare(b.hour || ""));
-            const isCurrentMonth = isSameMonth(day, monthStart);
-            const isToday = isSameDay(day, new Date());
-
-            return (
+        {/* Desktop (>=768px): 7-column calendar grid */}
+        <div className="hidden min-[768px]:flex flex-col flex-1 min-h-0 overflow-hidden">
+          {/* Days of week header */}
+          <div className="grid grid-cols-7 gap-px border-b border-gray-200 bg-gray-100 shrink-0">
+            {weekHeaders.map((dayName, idx) => (
               <div
-                key={day.toISOString()}
-                onClick={() => {
-                  setCurrentDate(day);
-                  setViewMode("day");
-                }}
-                className={`h-full min-h-0 min-w-0 p-2 flex flex-col overflow-hidden transition-colors cursor-pointer group ${
-                  isToday
-                    ? "bg-[#FDF9F3] ring-1 ring-inset ring-[#BE9662]/40 hover:bg-[#FAF3E8]"
-                    : !isCurrentMonth
-                    ? "bg-gray-50/95 text-gray-300 hover:bg-gray-100/70"
-                    : "bg-white hover:bg-gray-50/80"
-                }`}
+                key={idx}
+                className="py-2.5 bg-gray-50/95 text-center text-[11px] font-semibold text-gray-500 uppercase tracking-wider"
               >
-                {/* Day Number Header */}
-                <div className="flex items-center justify-between mb-1 shrink-0">
-                  <span
-                    className={`text-xs font-normal w-6 h-6 rounded-md flex items-center justify-center transition-all tabular-nums ${
-                      isToday
-                        ? "bg-[#051D35] text-white shadow-xs"
-                        : isCurrentMonth
-                        ? "text-gray-900 group-hover:text-[#051D35]"
-                        : "text-gray-300"
-                    }`}
-                  >
-                    {format(day, "d")}
-                  </span>
-
-                  {dayViewings.length > 0 && (
-                    <span className="text-[10px] font-sans tabular-nums font-normal px-1.5 py-0.5 rounded bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30 leading-none">
-                      {dayViewings.length}
-                    </span>
-                  )}
-                </div>
-
-                {/* Day Viewings List */}
-                <div className="flex-1 min-h-0 space-y-1 overflow-y-auto no-scrollbar">
-                  {dayViewings.map((viewing, vIdx) => {
-                    const { address } = getViewingMeta(viewing);
-                    return (
-                      <div
-                        key={viewing.id || vIdx}
-                        onClick={(e) => handleActivityClick(viewing, e)}
-                        className="px-1.5 py-1 rounded bg-gray-50 hover:bg-[#051D35]/5 border border-gray-200 hover:border-[#051D35]/30 text-left transition-colors cursor-pointer truncate"
-                        title={`${viewing.hour} - ${viewing.contactName} ${address ? `(${address})` : ""}`}
-                      >
-                        <div className="flex items-center gap-1.5 text-[11px] font-normal text-gray-800 leading-tight truncate">
-                          <span className="text-[#BE9662] font-sans tabular-nums text-[10px] shrink-0">
-                            {viewing.hour}
-                          </span>
-                          <span className="truncate">{viewing.contactName || "Activitate"}</span>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
+                <span className="hidden sm:inline">{dayName}</span>
+                <span className="sm:hidden">{dayName.slice(0, 2)}</span>
               </div>
-            );
-          })}
+            ))}
+          </div>
+
+          {/* Days grid - every row shares equal height of container */}
+          <div
+            className="flex-1 min-h-0 grid grid-cols-7 gap-px bg-gray-100 overflow-hidden"
+            style={{ gridTemplateRows: `repeat(${rowCount}, minmax(0, 1fr))` }}
+          >
+            {days.map((day) => {
+              const dayViewings = filteredViewings
+                .filter((v) => {
+                  try {
+                    return isSameDay(parseISO(v.date), day);
+                  } catch {
+                    return false;
+                  }
+                })
+                .sort((a, b) => (a.hour || "").localeCompare(b.hour || ""));
+              const isCurrentMonth = isSameMonth(day, monthStart);
+              const isToday = isSameDay(day, new Date());
+
+              return (
+                <div
+                  key={day.toISOString()}
+                  onClick={() => {
+                    setCurrentDate(day);
+                    setViewMode("day");
+                  }}
+                  className={`h-full min-h-0 min-w-0 p-2 flex flex-col overflow-hidden transition-colors cursor-pointer group ${
+                    isToday
+                      ? "bg-[#FDF9F3] ring-1 ring-inset ring-[#BE9662]/40 hover:bg-[#FAF3E8]"
+                      : !isCurrentMonth
+                      ? "bg-gray-50/95 text-gray-300 hover:bg-gray-100/70"
+                      : "bg-white hover:bg-gray-50/80"
+                  }`}
+                >
+                  {/* Day Number Header */}
+                  <div className="flex items-center justify-between mb-1 shrink-0">
+                    <span
+                      className={`text-xs font-normal w-6 h-6 rounded-md flex items-center justify-center transition-all tabular-nums ${
+                        isToday
+                          ? "bg-[#051D35] text-white shadow-xs"
+                          : isCurrentMonth
+                          ? "text-gray-900 group-hover:text-[#051D35]"
+                          : "text-gray-300"
+                      }`}
+                    >
+                      {format(day, "d")}
+                    </span>
+
+                    {dayViewings.length > 0 && (
+                      <span className="text-[10px] font-sans tabular-nums font-normal px-1.5 py-0.5 rounded bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30 leading-none">
+                        {dayViewings.length}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Day Viewings List */}
+                  <div className="flex-1 min-h-0 space-y-1 overflow-y-auto no-scrollbar">
+                    {dayViewings.map((viewing, vIdx) => {
+                      const { address } = getViewingMeta(viewing);
+                      return (
+                        <div
+                          key={viewing.id || vIdx}
+                          onClick={(e) => handleActivityClick(viewing, e)}
+                          className="px-1.5 py-1 rounded bg-gray-50 hover:bg-[#051D35]/5 border border-gray-200 hover:border-[#051D35]/30 text-left transition-colors cursor-pointer truncate"
+                          title={`${viewing.hour} - ${viewing.contactName} ${address ? `(${address})` : ""}`}
+                        >
+                          <div className="flex items-center gap-1.5 text-[11px] font-normal text-gray-800 leading-tight truncate">
+                            <span className="text-[#BE9662] font-sans tabular-nums text-[10px] shrink-0">
+                              {viewing.hour}
+                            </span>
+                            <span className="truncate">{viewing.contactName || "Activitate"}</span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
       </div>
     );
@@ -702,132 +834,138 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
     const weekDays = eachDayOfInterval({ start: weekStart, end: weekEnd });
 
     return (
-      <div className="flex flex-col h-full bg-white overflow-hidden">
-        {/* Days Header */}
-        <div className="grid grid-cols-7 border-b border-gray-200 bg-gray-50/80 shrink-0">
-          {weekDays.map((day) => {
-            const isToday = isSameDay(day, new Date());
-            return (
-              <div
-                key={day.toISOString()}
-                onClick={() => {
-                  setCurrentDate(day);
-                  setViewMode("day");
-                }}
-                className={`py-2.5 px-2 text-center border-r border-gray-100 last:border-r-0 cursor-pointer hover:bg-gray-100/70 transition-colors ${
-                  isToday ? "bg-[#BE9662]/[0.08]" : ""
-                }`}
-              >
-                <div className="text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
-                  {format(day, "EEE", { locale: ro })}
-                </div>
+      <div className="flex flex-col h-full min-h-0 bg-white overflow-hidden">
+        {/* Mobile (<768px): Monday to Sunday stacked top-to-bottom */}
+        {renderMobileDayRows(weekDays)}
+
+        {/* Desktop (>=768px): 7-column week view */}
+        <div className="hidden min-[768px]:flex flex-col flex-1 min-h-0 overflow-hidden">
+          {/* Days Header */}
+          <div className="grid grid-cols-7 border-b border-gray-200 bg-gray-50/80 shrink-0">
+            {weekDays.map((day) => {
+              const isToday = isSameDay(day, new Date());
+              return (
                 <div
-                  className={`text-xs font-normal tabular-nums inline-flex items-center justify-center w-6 h-6 rounded-md mt-1 ${
-                    isToday ? "bg-[#051D35] text-white shadow-xs" : "text-gray-900"
+                  key={day.toISOString()}
+                  onClick={() => {
+                    setCurrentDate(day);
+                    setViewMode("day");
+                  }}
+                  className={`py-2.5 px-2 text-center border-r border-gray-100 last:border-r-0 cursor-pointer hover:bg-gray-100/70 transition-colors ${
+                    isToday ? "bg-[#BE9662]/[0.08]" : ""
                   }`}
                 >
-                  {format(day, "d")}
+                  <div className="text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
+                    {format(day, "EEE", { locale: ro })}
+                  </div>
+                  <div
+                    className={`text-xs font-normal tabular-nums inline-flex items-center justify-center w-6 h-6 rounded-md mt-1 ${
+                      isToday ? "bg-[#051D35] text-white shadow-xs" : "text-gray-900"
+                    }`}
+                  >
+                    {format(day, "d")}
+                  </div>
                 </div>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
 
-        {/* Week Day Columns */}
-        <div className="flex-1 grid grid-cols-7 divide-x divide-gray-100 overflow-y-auto custom-scrollbar">
-          {weekDays.map((day) => {
-            const dayViewings = filteredViewings
-              .filter((v) => {
-                try {
-                  return isSameDay(parseISO(v.date), day);
-                } catch {
-                  return false;
-                }
-              })
-              .sort((a, b) => (a.hour || "").localeCompare(b.hour || ""));
+          {/* Week Day Columns */}
+          <div className="flex-1 grid grid-cols-7 divide-x divide-gray-100 overflow-y-auto custom-scrollbar">
+            {weekDays.map((day) => {
+              const dayViewings = filteredViewings
+                .filter((v) => {
+                  try {
+                    return isSameDay(parseISO(v.date), day);
+                  } catch {
+                    return false;
+                  }
+                })
+                .sort((a, b) => (a.hour || "").localeCompare(b.hour || ""));
 
-            const isToday = isSameDay(day, new Date());
+              const isToday = isSameDay(day, new Date());
 
-            return (
-              <div
-                key={day.toISOString()}
-                className={`p-2.5 flex flex-col gap-2 min-h-full ${
-                  isToday ? "bg-[#BE9662]/[0.02]" : "bg-white"
-                }`}
-              >
-                {dayViewings.length > 0 ? (
-                  <>
-                    {dayViewings.map((viewing, idx) => {
-                      const { address, propertyId, contact } = getViewingMeta(viewing);
-                      return (
-                        <div
-                          key={viewing.id || idx}
-                          onClick={() => handleActivityClick(viewing)}
-                          className="p-2.5 rounded-lg bg-white border border-gray-200 hover:border-[#051D35]/30 hover:shadow-xs transition-all cursor-pointer text-left group"
-                        >
-                          <div className="flex items-center justify-between gap-1 mb-1">
-                            <span className="text-[10px] font-sans tabular-nums font-normal text-[#BE9662] flex items-center gap-1">
-                              <Clock size={10} />
-                              {viewing.hour}
-                            </span>
-                            <div className="flex items-center gap-1">
-                              {viewing.activityId && (
-                                <span className="inline-flex items-center gap-1 text-[9px] font-sans tabular-nums font-normal px-1 rounded bg-[#BE9662]/10 text-[#051D35] border border-[#BE9662]/25">
-                                  <CalendarIcon size={9} className="text-[#BE9662] shrink-0" />
-                                  <span>{viewing.activityId.replace(/^#+/, "")}</span>
-                                </span>
-                              )}
-                              {propertyId && (
-                                <span className="inline-flex items-center gap-1 text-[9px] font-sans tabular-nums font-normal px-1 rounded bg-[#051D35]/5 text-[#051D35] border border-[#051D35]/15">
-                                  <Building2 size={9} className="text-gray-400 shrink-0" />
-                                  <span>{propertyId.replace(/^#+/, "")}</span>
-                                </span>
+              return (
+                <div
+                  key={day.toISOString()}
+                  className={`p-2.5 flex flex-col gap-2 min-h-full ${
+                    isToday ? "bg-[#BE9662]/[0.02]" : "bg-white"
+                  }`}
+                >
+                  {dayViewings.length > 0 ? (
+                    <>
+                      {dayViewings.map((viewing, idx) => {
+                        const { address, propertyId, contact } = getViewingMeta(viewing);
+                        return (
+                          <div
+                            key={viewing.id || idx}
+                            onClick={() => handleActivityClick(viewing)}
+                            className="p-2.5 rounded-lg bg-white border border-gray-200 hover:border-[#051D35]/30 hover:shadow-xs transition-all cursor-pointer text-left group"
+                          >
+                            <div className="flex items-center justify-between gap-1 mb-1">
+                              <span className="text-[10px] font-sans tabular-nums font-normal text-[#BE9662] flex items-center gap-1">
+                                <Clock size={10} />
+                                {viewing.hour}
+                              </span>
+                              <div className="flex items-center gap-1">
+                                {viewing.activityId && (
+                                  <span className="inline-flex items-center gap-1 text-[9px] font-sans tabular-nums font-normal px-1 rounded bg-[#BE9662]/10 text-[#051D35] border border-[#BE9662]/25">
+                                    <CalendarIcon size={9} className="text-[#BE9662] shrink-0" />
+                                    <span>{viewing.activityId.replace(/^#+/, "")}</span>
+                                  </span>
+                                )}
+                                {propertyId && (
+                                  <span className="inline-flex items-center gap-1 text-[9px] font-sans tabular-nums font-normal px-1 rounded bg-[#051D35]/5 text-[#051D35] border border-[#051D35]/15">
+                                    <Building2 size={9} className="text-gray-400 shrink-0" />
+                                    <span>{propertyId.replace(/^#+/, "")}</span>
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+
+                            <h4 className="font-title text-[11px] font-semibold text-gray-900 leading-tight group-hover:text-[#051D35] truncate">
+                              {viewing.contactName}
+                            </h4>
+
+                            {address && (
+                              <p className="text-[10px] font-normal text-gray-500 truncate mt-1">
+                                {address}
+                              </p>
+                            )}
+
+                            <div className="mt-2 pt-2 border-t border-gray-100 flex items-center justify-between text-[9px] text-gray-400">
+                              <span className="font-semibold text-gray-600">{getViewingMeta(viewing).activityType}</span>
+                              {contact?.phone && (
+                                <span className="text-emerald-700 font-sans">WhatsApp</span>
                               )}
                             </div>
                           </div>
-
-                          <h4 className="font-title text-[11px] font-semibold text-gray-900 leading-tight group-hover:text-[#051D35] truncate">
-                            {viewing.contactName}
-                          </h4>
-
-                          {address && (
-                            <p className="text-[10px] font-normal text-gray-500 truncate mt-1">
-                              {address}
-                            </p>
-                          )}
-
-                          <div className="mt-2 pt-2 border-t border-gray-100 flex items-center justify-between text-[9px] text-gray-400">
-                            <span className="font-semibold text-gray-600">{getViewingMeta(viewing).activityType}</span>
-                            {contact?.phone && (
-                              <span className="text-emerald-700 font-sans">WhatsApp</span>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-                    <button
-                      type="button"
+                        );
+                      })}
+                      <button
+                        type="button"
+                        onClick={() => onAddActivityClick?.(format(day, "yyyy-MM-dd"))}
+                        className="mt-1 py-1.5 px-2 rounded border border-dashed border-gray-200 hover:border-[#BE9662] hover:bg-[#BE9662]/5 text-[10px] text-gray-400 hover:text-gray-700 font-semibold flex items-center justify-center gap-1 transition-colors cursor-pointer"
+                      >
+                        <Plus size={11} />
+                        <span>Adaugă</span>
+                      </button>
+                    </>
+                  ) : (
+                    <div
                       onClick={() => onAddActivityClick?.(format(day, "yyyy-MM-dd"))}
-                      className="mt-1 py-1.5 px-2 rounded border border-dashed border-gray-200 hover:border-[#BE9662] hover:bg-[#BE9662]/5 text-[10px] text-gray-400 hover:text-gray-700 font-semibold flex items-center justify-center gap-1 transition-colors cursor-pointer"
+                      className="flex-1 flex flex-col items-center justify-center p-3 rounded border border-dashed border-gray-200 hover:border-[#BE9662] hover:bg-[#BE9662]/5 transition-colors cursor-pointer text-center group"
                     >
-                      <Plus size={11} />
-                      <span>Adaugă</span>
-                    </button>
-                  </>
-                ) : (
-                  <div
-                    onClick={() => onAddActivityClick?.(format(day, "yyyy-MM-dd"))}
-                    className="flex-1 flex flex-col items-center justify-center p-3 rounded border border-dashed border-gray-200 hover:border-[#BE9662] hover:bg-[#BE9662]/5 transition-colors cursor-pointer text-center group"
-                  >
-                    <Plus size={14} className="text-gray-300 group-hover:text-[#BE9662] mb-1" />
-                    <span className="text-[10px] text-gray-400 group-hover:text-gray-700 font-semibold">
-                      Adaugă
-                    </span>
-                  </div>
-                )}
-              </div>
-            );
-          })}
+                      <Plus size={14} className="text-gray-300 group-hover:text-[#BE9662] mb-1" />
+                      <span className="text-[10px] text-gray-400 group-hover:text-gray-700 font-semibold">
+                        Adaugă
+                      </span>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </div>
       </div>
     );
@@ -1140,7 +1278,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
       />
 
       {/* Main Calendar Canvas */}
-      <div className="flex-1 overflow-hidden p-6 min-h-0 flex flex-col">
+      <div className="flex-1 overflow-hidden p-3 min-[768px]:p-6 min-h-0 flex flex-col">
         <div className="flex-1 bg-white rounded-xl border border-gray-200 shadow-xs overflow-hidden flex flex-col min-h-0">
           {viewMode === "month" && renderMonthView()}
           {viewMode === "week" && renderWeekView()}

@@ -414,6 +414,8 @@ export class PortalPublishingOrchestrator {
     providerId: string;
     requestedBy?: string;
     portalOptions?: Record<string, unknown>;
+    publicBaseUrl?: string;
+    manualTrigger?: boolean;
   }): Promise<{
     accepted: boolean;
     publication: PortalPublicationRecord;
@@ -527,9 +529,16 @@ export class PortalPublishingOrchestrator {
       existing?.status === "sync_error" ||
       existing?.status === "rejected" ||
       existing?.status === "withdrawn";
-    const retrySig = isRetryAfterFailure
-      ? `:retry_${existing?.retryCount || 0}_${Date.now()}`
-      : "";
+    const isStalePendingOrPublishing =
+      (existing?.status === "pending" ||
+        existing?.status === "update_pending" ||
+        existing?.status === "publishing") &&
+      Date.now() - (Date.parse(String(existing?.updatedAt || 0)) || 0) > 15_000;
+    const retrySig = params.manualTrigger
+      ? `:manual_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`
+      : isRetryAfterFailure || isStalePendingOrPublishing
+        ? `:retry_${existing?.retryCount || 0}_${Date.now()}`
+        : "";
     const idempotencyKey = `${eventType}:${safeTenant}:${safeProp}:${provider.providerId}:v${canonical.docVersion}:${existing?.status || "new"}${optionsSig}${retrySig}`;
     const { event } = await TransactionalOutboxService.enqueue({
       eventType,
@@ -542,6 +551,7 @@ export class PortalPublishingOrchestrator {
         providerId: provider.providerId,
         submittedVersion: canonical.docVersion,
         requestedBy: params.requestedBy || "agent",
+        ...(params.publicBaseUrl ? { publicBaseUrl: params.publicBaseUrl } : {}),
         ...(params.portalOptions ? { portalOptions: params.portalOptions } : {}),
       },
     });
@@ -559,6 +569,7 @@ export class PortalPublishingOrchestrator {
     propertyId: string;
     providerId: string;
     requestedBy?: string;
+    publicBaseUrl?: string;
   }): Promise<{ publication: PortalPublicationRecord; outboxEventId: string }> {
     const safeTenant = assertSafeId(params.tenantId, "tenantId");
     const safeProp = assertSafeId(params.propertyId, "propertyId");
@@ -595,6 +606,7 @@ export class PortalPublishingOrchestrator {
         propertyId: safeProp,
         providerId: provider.providerId,
         requestedBy: params.requestedBy || "agent",
+        ...(params.publicBaseUrl ? { publicBaseUrl: params.publicBaseUrl } : {}),
       },
     });
 
@@ -698,6 +710,41 @@ export class PortalPublishingOrchestrator {
     return this.savePublication(nextRecord);
   }
 
+  public static async markPublicationSyncError(params: {
+    tenantId: string;
+    propertyId: string;
+    providerId: string;
+    message: string;
+    errorCode?: string;
+  }): Promise<PortalPublicationRecord> {
+    const safeTenant = assertSafeId(params.tenantId, "tenantId");
+    const safeProp = assertSafeId(params.propertyId, "propertyId");
+    const safeProv = assertSafeId(params.providerId, "providerId");
+    const existing = await this.getPublication(safeTenant, safeProp, safeProv);
+    const now = new Date().toISOString();
+    const pubId = buildPublicationDocId(safeProp, safeProv);
+    return this.savePublication({
+      id: pubId,
+      tenantId: safeTenant,
+      propertyId: safeProp,
+      providerId: safeProv,
+      externalListingId: existing?.externalListingId ?? null,
+      externalUrl: existing?.externalUrl ?? null,
+      status: "sync_error",
+      submittedVersion: existing?.submittedVersion ?? 1,
+      syncedVersion: existing?.syncedVersion ?? 0,
+      validationErrors: existing?.validationErrors ?? [],
+      lastSyncedAt: existing?.lastSyncedAt ?? null,
+      lastAttemptAt: now,
+      lastError: String(params.message || "Eroare la sincronizarea cu portalul.").slice(0, 500),
+      lastErrorCode: params.errorCode || "OUTBOX_EXECUTION_FAILED",
+      retryCount: (existing?.retryCount || 0) + 1,
+      providerMeta: existing?.providerMeta ?? {},
+      createdAt: existing?.createdAt || now,
+      updatedAt: now,
+    });
+  }
+
   /**
    * Executes a queued portal outbox event (`portal_publish`, `portal_update`, `portal_withdraw`).
    * Maps transient provider failures (429/503/timeout) to `RetryableJobError` and permanent
@@ -710,7 +757,35 @@ export class PortalPublishingOrchestrator {
     const action = String(event.payload?.action || event.eventType);
 
     const provider = this.getProvider(providerId);
-    const loadedProperty = await this.loadTenantProperty(tenantId, propertyId);
+    const pubId = buildPublicationDocId(propertyId, provider.providerId);
+    const now = new Date().toISOString();
+
+    let loadedProperty: Record<string, any>;
+    let existing: PortalPublicationRecord | null = null;
+    let credentials: Record<string, any> = {};
+    try {
+      loadedProperty = await this.loadTenantProperty(tenantId, propertyId);
+      existing = await this.getPublication(tenantId, propertyId, provider.providerId);
+      credentials =
+        (await PortalCredentialsService.loadDecryptedCredentials(tenantId, provider.providerId)) || {};
+    } catch (prepErr: unknown) {
+      const msg =
+        prepErr instanceof Error
+          ? prepErr.message
+          : "Nu s-au putut încărca datele proprietății sau credențialele portalului.";
+      await this.markPublicationSyncError({
+        tenantId,
+        propertyId,
+        providerId: provider.providerId,
+        message: msg,
+        errorCode: "PRE_PUBLISH_LOAD_ERROR",
+      }).catch(() => {});
+      throw new PermanentJobError(msg, {
+        expectedRejection: true,
+        code: "PRE_PUBLISH_LOAD_ERROR",
+      });
+    }
+
     const eventPortalOptions =
       event.payload?.portalOptions &&
       typeof event.payload.portalOptions === "object" &&
@@ -730,12 +805,6 @@ export class PortalPublishingOrchestrator {
         }
       : loadedProperty;
     const canonical = normalizeLeadToCanonicalSpecs(rawProperty);
-    const existing = await this.getPublication(tenantId, propertyId, provider.providerId);
-    const pubId = buildPublicationDocId(propertyId, provider.providerId);
-    const now = new Date().toISOString();
-
-    const credentials =
-      (await PortalCredentialsService.loadDecryptedCredentials(tenantId, provider.providerId)) || {};
 
     if (provider.capabilities.requiresCredentials && Object.keys(credentials).length === 0) {
       await this.savePublication({
@@ -758,7 +827,10 @@ export class PortalPublishingOrchestrator {
         createdAt: existing?.createdAt || now,
         updatedAt: now,
       });
-      throw new PermanentJobError("Lipsesc credențialele criptate ale portalului.");
+      throw new PermanentJobError("Lipsesc credențialele criptate ale portalului.", {
+        expectedRejection: true,
+        code: "MISSING_CREDENTIALS",
+      });
     }
 
     // Transition to `publishing` before outbound provider invocation
@@ -793,6 +865,9 @@ export class PortalPublishingOrchestrator {
       credentials,
       existingPublication: existing,
       idempotencyKey: event.idempotencyKey,
+      ...(typeof event.payload?.publicBaseUrl === "string" && event.payload.publicBaseUrl.trim()
+        ? { publicBaseUrl: event.payload.publicBaseUrl.trim() }
+        : {}),
     };
 
     try {
@@ -822,7 +897,7 @@ export class PortalPublishingOrchestrator {
         status: nextStatus,
         submittedVersion: canonical.docVersion,
         syncedVersion,
-        validationErrors: [],
+        validationErrors: result.warnings && result.warnings.length > 0 ? result.warnings : [],
         lastSyncedAt: doneAt,
         lastAttemptAt: doneAt,
         lastError: null,
@@ -887,7 +962,10 @@ export class PortalPublishingOrchestrator {
         if (err.retryable) {
           throw new RetryableJobError(err.message);
         }
-        throw new PermanentJobError(err.message);
+        throw new PermanentJobError(err.message, {
+          expectedRejection: true,
+          code: err.code,
+        });
       }
 
       const msg = err instanceof Error ? err.message : String(err || "Eroare sincronizare portal");

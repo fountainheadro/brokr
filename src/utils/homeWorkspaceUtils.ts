@@ -5,11 +5,12 @@ import {
   type CererePipelineStatus,
   LEAD_PIPELINE_STATUSES,
   CERERE_PIPELINE_STATUSES,
-  type PropertyStage,
+  type PropertyStageTab,
   type TransactionSection,
   getLeadRole,
   getRecordTransactionSection,
   isPropertyRecord,
+  isDeletedPropertyRecord,
   isClientLeadRecord,
   isCerereRecord,
   getPropertyStage,
@@ -32,7 +33,7 @@ import {
 
 export const INITIAL_WORKSPACE_PAGE_SIZE = 9;
 
-export const PROPERTY_STAGE_TABS: Array<{ id: PropertyStage; label: string }> = [
+export const PROPERTY_STAGE_TABS: Array<{ id: PropertyStageTab; label: string }> = [
   { id: "Disponibile", label: "Disponibile" },
   { id: "Prospectare", label: "Prospectare" },
   { id: "Portofoliu", label: "Portofoliu" },
@@ -40,6 +41,7 @@ export const PROPERTY_STAGE_TABS: Array<{ id: PropertyStage; label: string }> = 
   { id: "Convertite", label: "Convertite" },
   { id: "Pierdute", label: "Pierdute" },
   { id: "Arhivate", label: "Arhivate" },
+  { id: "Sterse", label: "Șterse" },
 ];
 
 export const pageSlideTransition: Transition = {
@@ -288,14 +290,16 @@ export function computeCerereStatusTabItems(params: {
 
 export function computePropertyStageTabItems(params: {
   leads: Lead[];
+  deletedProperties?: Lead[];
   agentSelection: string[];
   leadAgentOptions: LeadAgentOption[];
   activeTransactionSection: TransactionSection;
-  activePropertyStageTab: PropertyStage;
+  activePropertyStageTab: PropertyStageTab;
   lastVisitedTimes: Record<string, number>;
-}): WorkspaceTabItem<PropertyStage>[] {
+}): WorkspaceTabItem<PropertyStageTab>[] {
   const {
     leads,
+    deletedProperties = [],
     agentSelection,
     leadAgentOptions,
     activeTransactionSection,
@@ -326,6 +330,13 @@ export function computePropertyStageTabItems(params: {
     }
   }
 
+  for (const deletedLead of deletedProperties) {
+    if (!isDeletedPropertyRecord(deletedLead)) continue;
+    if (!matchesMultiLeadAgentFilter(deletedLead, agentSelection, leadAgentOptions)) continue;
+    if (getRecordTransactionSection(deletedLead) !== activeTransactionSection) continue;
+    countsByStage.Sterse = (countsByStage.Sterse || 0) + 1;
+  }
+
   return PROPERTY_STAGE_TABS.map((tab) => ({
     id: tab.id,
     label: tab.label,
@@ -336,12 +347,13 @@ export function computePropertyStageTabItems(params: {
 
 export function groupAndSortWorkspaceLeads(params: {
   leads: Lead[];
+  deletedProperties?: Lead[];
   remoteSearchLeads: Lead[];
   section: PropertyFilterSection;
   activeTransactionSection: TransactionSection;
   activeLeadStatusTab: LeadPipelineStatus;
   activeCerereStatusTab: CererePipelineStatus;
-  activePropertyStageTab: PropertyStage;
+  activePropertyStageTab: PropertyStageTab;
   sortOption: SortOption;
   searchQuery: string;
   activeFilters: OlxLeadFilters;
@@ -349,6 +361,7 @@ export function groupAndSortWorkspaceLeads(params: {
 }): Record<string, Lead[]> {
   const {
     leads,
+    deletedProperties = [],
     remoteSearchLeads,
     section,
     activeTransactionSection,
@@ -361,9 +374,13 @@ export function groupAndSortWorkspaceLeads(params: {
     leadAgentOptions,
   } = params;
 
+  const isDeletedPropertiesView =
+    section === "Proprietati" && activePropertyStageTab === "Sterse";
+
   const isSearching = searchQuery.trim().length >= 2;
-  const searchPool =
-    isSearching && remoteSearchLeads.length > 0
+  const searchPool = isDeletedPropertiesView
+    ? deletedProperties
+    : isSearching && remoteSearchLeads.length > 0
       ? mergePaginatedItems(leads, remoteSearchLeads)
       : leads;
 
@@ -377,6 +394,9 @@ export function groupAndSortWorkspaceLeads(params: {
       if (section === "Cereri") {
         if (!isCerereRecord(lead) || getLeadRole(lead) === "Proprietar") return false;
         return getCererePipelineStatus(lead) === activeCerereStatusTab;
+      }
+      if (isDeletedPropertiesView) {
+        return isDeletedPropertyRecord(lead);
       }
       if (!isPropertyRecord(lead)) return false;
       return getPropertyStage(lead) === activePropertyStageTab;
@@ -394,13 +414,21 @@ export function groupAndSortWorkspaceLeads(params: {
 
   const sorted = [...filtered].sort((a, b) => {
     if (sortOption === "newest") {
-      const timeA = a.updatedAt?.toMillis?.() || 0;
-      const timeB = b.updatedAt?.toMillis?.() || 0;
+      const timeA = isDeletedPropertiesView
+        ? getTimestampMs(a.deletedAt) || getTimestampMs(a.updatedAt) || getTimestampMs(a.createdAt)
+        : a.updatedAt?.toMillis?.() || getTimestampMs(a.updatedAt);
+      const timeB = isDeletedPropertiesView
+        ? getTimestampMs(b.deletedAt) || getTimestampMs(b.updatedAt) || getTimestampMs(b.createdAt)
+        : b.updatedAt?.toMillis?.() || getTimestampMs(b.updatedAt);
       return timeB - timeA;
     }
     if (sortOption === "oldest") {
-      const timeA = a.updatedAt?.toMillis?.() || 0;
-      const timeB = b.updatedAt?.toMillis?.() || 0;
+      const timeA = isDeletedPropertiesView
+        ? getTimestampMs(a.deletedAt) || getTimestampMs(a.updatedAt) || getTimestampMs(a.createdAt)
+        : a.updatedAt?.toMillis?.() || getTimestampMs(a.updatedAt);
+      const timeB = isDeletedPropertiesView
+        ? getTimestampMs(b.deletedAt) || getTimestampMs(b.updatedAt) || getTimestampMs(b.createdAt)
+        : b.updatedAt?.toMillis?.() || getTimestampMs(b.updatedAt);
       return timeA - timeB;
     }
     if (sortOption === "expensive") {
@@ -416,7 +444,7 @@ export function groupAndSortWorkspaceLeads(params: {
   sorted.forEach((lead) => {
     const groupKey =
       sortOption === "newest" || sortOption === "oldest"
-        ? formatDateGroup(lead.updatedAt)
+        ? formatDateGroup(isDeletedPropertiesView ? lead.deletedAt || lead.updatedAt : lead.updatedAt)
         : getPriceRange(parsePrice(lead.price));
 
     if (!groups[groupKey]) {

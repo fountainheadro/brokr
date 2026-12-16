@@ -97,25 +97,71 @@ const setCachedCrawlResult = (cacheKey: string, payload: Record<string, any>): v
  * image high-res promotion & deduplication, and watermark pre-cleaning.
  */
 export async function handleCrawl(req: Request, res: Response, _next: NextFunction) {
+  const crawlStartedAt = Date.now();
+  const CRAWL_TOTAL_BUDGET_MS = 34_000;
   const rawUrl = req.body?.url;
-  const hasManualHtml = typeof req.body?.html === "string" && req.body.html.trim().length > 0;
+  const rawHtml = typeof req.body?.html === "string" ? req.body.html.trim() : "";
+  const hasManualHtml = rawHtml.length > 0;
   let url = (typeof rawUrl === "string" ? rawUrl : "").trim();
-  if (!url) {
-    return res.status(400).json({ error: "URL is required" });
+  if (!url && !hasManualHtml) {
+    return res.status(400).json({ error: "Introduceți un URL sau lipiți codul sursă HTML al paginii." });
   }
-  if (!url.startsWith("http://") && !url.startsWith("https://")) {
-    url = "https://" + url;
+  if (!url && rawHtml.length <= 50) {
+    return res.status(400).json({
+      error: "Codul sursă HTML lipit este prea scurt sau incomplet. Copiați întreaga sursă a paginii (Ctrl+U → Ctrl+A → Ctrl+C).",
+    });
   }
 
-  try {
-    await validateSafeExternalUrl(url);
-  } catch (ssrfErr: any) {
-    return res.status(400).json({ error: ssrfErr?.message || "URL invalid sau blocat de politica SSRF." });
+  // If only HTML source was provided, try to extract a canonical/og:url safely for site detection & link preservation
+  if (!url && hasManualHtml) {
+    try {
+      const canonicalMatch =
+        rawHtml.match(/<link[^>]+rel=["']canonical["'][^>]+href=["'](https?:\/\/[^"']+)["']/i) ||
+        rawHtml.match(/<link[^>]+href=["'](https?:\/\/[^"']+)["'][^>]+rel=["']canonical["']/i) ||
+        rawHtml.match(/<meta[^>]+property=["']og:url["'][^>]+content=["'](https?:\/\/[^"']+)["']/i) ||
+        rawHtml.match(/<meta[^>]+content=["'](https?:\/\/[^"']+)["'][^>]+property=["']og:url["']/i);
+      const extractedCandidate = canonicalMatch?.[1]?.trim() || "";
+      if (extractedCandidate) {
+        await validateSafeExternalUrl(extractedCandidate);
+        url = extractedCandidate;
+      }
+    } catch {
+      url = "";
+    }
+  }
+
+  if (url) {
+    // If user accidentally pasted notes after the URL separated by whitespace, keep only the URL token
+    const whitespaceIdx = url.search(/\s/);
+    if (whitespaceIdx > 0) {
+      url = url.slice(0, whitespaceIdx).trim();
+    }
+    if (!url.startsWith("http://") && !url.startsWith("https://")) {
+      url = "https://" + url;
+    }
+    // Canonicalize OLX listing URLs by stripping tracking/pasted query strings (?search_reason=...)
+    try {
+      const parsedIncoming = new URL(url);
+      if (
+        /(?:^|\.)olx\.ro$/i.test(parsedIncoming.hostname) &&
+        /\/d\/oferta\/.+-ID[A-Za-z0-9]+\.html$/i.test(parsedIncoming.pathname)
+      ) {
+        url = `${parsedIncoming.origin}${parsedIncoming.pathname}`;
+      }
+    } catch {
+      // Let validateSafeExternalUrl reject invalid URLs cleanly
+    }
+
+    try {
+      await validateSafeExternalUrl(url);
+    } catch (ssrfErr: any) {
+      return res.status(400).json({ error: ssrfErr?.message || "URL invalid sau blocat de politica SSRF." });
+    }
   }
 
   const crawlTenantId = req.tenantContext!.tenantId;
-  const crawlCacheKey = `${crawlTenantId}::${buildCrawlCacheKey(url)}`;
-  if (!hasManualHtml) {
+  const crawlCacheKey = url ? `${crawlTenantId}::${buildCrawlCacheKey(url)}` : "";
+  if (!hasManualHtml && crawlCacheKey) {
     const cachedPayload = getCachedCrawlResult(crawlCacheKey);
     if (cachedPayload) {
       return res.json({ ...cachedPayload, cached: true });
@@ -129,7 +175,7 @@ export async function handleCrawl(req: Request, res: Response, _next: NextFuncti
   }
 
   // Fast path for CRM share links (/share/:id or /p/:id) backed by our persistent store
-  try {
+  if (url) try {
     const parsedShareUrl = new URL(url);
     const sharePathMatch = parsedShareUrl.pathname.match(/^\/(?:share|p)\/([A-Za-z0-9_-]+)\/?$/i);
     if (sharePathMatch?.[1]) {
@@ -644,7 +690,7 @@ export async function handleCrawl(req: Request, res: Response, _next: NextFuncti
 
                 let candidates = [dataSrc, src, href];
                 if (srcset) {
-                  const parsedSrcset = parseSrcsetCandidates(srcset, url);
+                  const parsedSrcset = parseSrcsetCandidates(srcset, url || "https://example.invalid");
                   if (parsedSrcset.length > 0) {
                     candidates = [parsedSrcset[0].url, ...candidates];
                   }
@@ -772,12 +818,20 @@ export async function handleCrawl(req: Request, res: Response, _next: NextFuncti
             const dedupedImages = deduplicateImages(rawCandidates)
               .filter((u) => typeof u === "string" && !u.trim().toLowerCase().startsWith("data:"))
               .slice(0, 100);
-            const uniqueImages = await preCleanCrawlImages(dedupedImages, {
+            // Overlap image watermark pre-cleaning with seller/phone extraction (OLX headless click)
+            // and cap total sync budget so /api/crawl stays safely below the reverse-proxy gateway timeout.
+            const remainingBeforePreCleanMs = Math.max(4000, CRAWL_TOTAL_BUDGET_MS - (Date.now() - crawlStartedAt) - 12_000);
+            const preCleanSyncBudgetMs = Math.min(isStoriaPage || isImobiliarePage ? 16_000 : 12_000, remainingBeforePreCleanMs);
+            const preCleanPromise = preCleanCrawlImages(dedupedImages, {
               aggressive: isStoriaPage || isOlxPage || isImobiliarePage,
-              syncBudgetMs: isStoriaPage || isImobiliarePage ? 45000 : 35000,
+              syncBudgetMs: preCleanSyncBudgetMs,
               tenantId: req.tenantContext!.tenantId,
+            }).catch((preCleanErr: any) => {
+              logger.warn(`preCleanCrawlImages fallback: ${preCleanErr?.message || preCleanErr}`, {
+                module: "crawler",
+              });
+              return dedupedImages;
             });
-            console.log(`Found ${dedupedImages.length} unique images (${uniqueImages.length} pre-checked & cleaned) for ${url}`);
 
             // Extract seller name
             let sellerName = String(
@@ -823,8 +877,8 @@ export async function handleCrawl(req: Request, res: Response, _next: NextFuncti
             }
 
             // Extract Phone Number (Storia/OLX structured, revealed DOM, API, and OLX click-to-reveal)
-            const isOLX = url.toLowerCase().includes("olx.ro");
-            const isOLXOrStoria = isOLX || url.toLowerCase().includes("storia.ro");
+            const isOLX = isOlxPage || url.toLowerCase().includes("olx.ro");
+            const isOLXOrStoria = isOLX || isStoriaPage || url.toLowerCase().includes("storia.ro");
             const initialStructuredPhone = String(
               nextAdData?.contact?.phone ||
               nextAdData?.owner?.phones?.[0] ||
@@ -838,8 +892,8 @@ export async function handleCrawl(req: Request, res: Response, _next: NextFuncti
               "";
             const numericId: any = nextAdData?.id || olxAd?.id || null;
 
-            if (isOLXOrStoria && numericId && !sellerPhone) {
-              const baseOrigin = url.includes("storia.ro") ? "https://www.storia.ro" : "https://www.olx.ro";
+            if (isOLXOrStoria && numericId && !sellerPhone && url) {
+              const baseOrigin = (isStoriaPage || url.includes("storia.ro")) ? "https://www.storia.ro" : "https://www.olx.ro";
               const phoneEndpoints = [
                 `${baseOrigin}/api/v1/offers/${numericId}/phones/`,
                 `${baseOrigin}/api/v1/offers/${numericId}/limited-phones/`,
@@ -877,19 +931,25 @@ export async function handleCrawl(req: Request, res: Response, _next: NextFuncti
               }
             }
 
-            // OLX click-to-reveal phone fallback
-            if (isOLX && !extractValidRoPhone(sellerPhone)) {
-              const scrapeTenantId =
-                (req as any)?.tenantContext?.tenantId ||
-                (typeof req.headers?.["x-tenant-id"] === "string" ? req.headers["x-tenant-id"] : undefined);
-              const revealedByClick = await revealOlxPhoneByClick(url, numericId, {
-                timeoutMs: 20000,
-                tenantId: scrapeTenantId,
-              });
-              if (revealedByClick) {
-                sellerPhone = revealedByClick;
+            // OLX click-to-reveal phone fallback (bounded by remaining crawl budget so gateway never returns 502)
+            if (isOLX && url && !extractValidRoPhone(sellerPhone)) {
+              const remainingPhoneBudgetMs = CRAWL_TOTAL_BUDGET_MS - (Date.now() - crawlStartedAt) - 10_000;
+              if (remainingPhoneBudgetMs >= 4500) {
+                const scrapeTenantId =
+                  (req as any)?.tenantContext?.tenantId ||
+                  (typeof req.headers?.["x-tenant-id"] === "string" ? req.headers["x-tenant-id"] : undefined);
+                const revealedByClick = await revealOlxPhoneByClick(url, numericId, {
+                  timeoutMs: Math.min(12_000, remainingPhoneBudgetMs),
+                  tenantId: scrapeTenantId,
+                });
+                if (revealedByClick) {
+                  sellerPhone = revealedByClick;
+                }
               }
             }
+
+            const uniqueImages = await preCleanPromise;
+            console.log(`Found ${dedupedImages.length} unique images (${uniqueImages.length} pre-checked & cleaned) for ${url}`);
 
             const text = convert(html, {
               wordwrap: 130,
@@ -1667,7 +1727,9 @@ export async function handleCrawl(req: Request, res: Response, _next: NextFuncti
                 ? `/api/proxy-image?url=${encodeURIComponent(u)}`
                 : u
             );
-            if (req.body?.skipMediaMirror !== true && uniqueImages.length > 0) {
+            let originalImageSources: Record<string, string> = {};
+            const remainingMirrorBudgetMs = CRAWL_TOTAL_BUDGET_MS - (Date.now() - crawlStartedAt);
+            if (req.body?.skipMediaMirror !== true && uniqueImages.length > 0 && remainingMirrorBudgetMs >= 3500) {
               try {
                 const mirrored = await mirrorExternalImagesToStorage({
                   urls: uniqueImages,
@@ -1679,10 +1741,12 @@ export async function handleCrawl(req: Request, res: Response, _next: NextFuncti
                     req.authUser?.uid || req.tenantContext?.userId || "system:crawl-mirror",
                   maxImages: 40,
                   concurrency: 4,
-                  timeoutMs: 8000,
+                  timeoutMs: 6500,
+                  totalBudgetMs: Math.min(14_000, remainingMirrorBudgetMs),
                 });
                 if (mirrored.images.length > 0) {
                   finalImages = mirrored.images;
+                  originalImageSources = mirrored.reverseExternalUrlMap || {};
                   remapCrmDataImages(crmData, mirrored.urlMap);
                 }
               } catch (mirrorErr: any) {
@@ -1694,6 +1758,7 @@ export async function handleCrawl(req: Request, res: Response, _next: NextFuncti
             }
 
             const crawlResponsePayload = {
+              sourceUrl: url || "",
               title: originalTitle,
               originalTitle: originalTitle,
               price: finalPrice,
@@ -1719,12 +1784,15 @@ export async function handleCrawl(req: Request, res: Response, _next: NextFuncti
               },
               images: finalImages,
               coverImage: finalImages.length > 0 ? finalImages[0] : null,
+              originalImageSources,
               crmData: crmData,
               presentationSections: presentationSections,
               automationSource: automationSource,
               text: text.substring(0, 8000),
             };
-            setCachedCrawlResult(crawlCacheKey, crawlResponsePayload);
+            if (crawlCacheKey) {
+              setCachedCrawlResult(crawlCacheKey, crawlResponsePayload);
+            }
             res.json(crawlResponsePayload);
             return; // Success!
           } catch (error: any) {

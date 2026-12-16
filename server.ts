@@ -71,6 +71,7 @@ import { handleCrawl, handleCrawlBasic } from "./server/scraping/hdl_crawl-singl
 import { handleCrawlOlxLeads } from "./server/scraping/hdl_crawl-olx-leads";
 import { handleCrawlStoriaLeads } from "./server/scraping/hdl_crawl-storia-leads";
 import { handleCrawlPubli24Leads } from "./server/scraping/hdl_crawl-publi24-leads";
+import { closeOlxPhoneBrowser } from "./server/utils/utl_olx-phone-extractor";
 
 // ESM/CJS compatibility for paths
 const getDirname = () => {
@@ -184,9 +185,10 @@ async function startServer() {
     return { path: path.join(process.cwd(), "index.html"), isDist: false };
   }
 
-  // Initialize Vite dev server asynchronously so port 3000 binds immediately without waiting on Vite/esbuild bootstrap
+  // Initialize Vite dev server asynchronously AFTER port 3000 binds so startup probes never wait on Vite/esbuild bootstrap
   let vite: any = null;
   let viteInitPromise: Promise<any> | null = null;
+  let httpServerRef: any = null;
   const ensureVite = (): Promise<any> => {
     if (isProduction) return Promise.resolve(null);
     if (vite) return Promise.resolve(vite);
@@ -197,7 +199,22 @@ async function startServer() {
           createViteServer({
             server: {
               middlewareMode: true,
-              ...(hmrDisabled ? { hmr: false, ws: false } : {}),
+              ...(hmrDisabled
+                ? { hmr: false, ws: false }
+                : httpServerRef
+                  ? { hmr: { server: httpServerRef } }
+                  : { hmr: false }),
+              watch: {
+                ignored: [
+                  "**/dist/**",
+                  "**/tests/**",
+                  "**/server/**",
+                  "**/docs/**",
+                  "**/scripts/**",
+                  "**/.aistudio/**",
+                  "**/node_modules/**",
+                ],
+              },
             },
             appType: "spa",
           })
@@ -213,12 +230,6 @@ async function startServer() {
     }
     return viteInitPromise;
   };
-
-  if (!isProduction) {
-    void ensureVite().catch((err) => {
-      console.error("[Server] Early Vite dev middleware initialization failed:", err);
-    });
-  }
 
   // Operational observability & latency telemetry
   app.use(mwObservability);
@@ -630,14 +641,18 @@ async function startServer() {
 
   // Bind port immediately so dev server & Cloud Run readiness probes never time out
   const server = app.listen(PORT, "0.0.0.0", () => {
+    httpServerRef = server;
     lifecycle.markReady();
     console.log(`Server running on http://localhost:${PORT}`);
     if (!isProduction) {
-      void ensureVite().catch((err) => {
-        console.error("[Server] Vite dev middleware initialization failed:", err);
+      setImmediate(() => {
+        void ensureVite().catch((err) => {
+          console.error("[Server] Vite dev middleware initialization failed:", err);
+        });
       });
     }
   });
+  httpServerRef = server;
 
   server.keepAliveTimeout = 65_000;
   server.headersTimeout = 66_000;
@@ -710,6 +725,12 @@ async function startServer() {
           if (typeof stopBackgroundNotifications === "function") {
             stopBackgroundNotifications();
           }
+        },
+      },
+      {
+        name: "olx-puppeteer-browser",
+        run: async () => {
+          await closeOlxPhoneBrowser();
         },
       },
       ...(!isProduction

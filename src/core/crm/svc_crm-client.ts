@@ -170,6 +170,7 @@ export const crmApiClient = {
     collectionName: string,
     queryOpts?: {
       propertyId?: string;
+      status?: string;
       onlyMine?: boolean;
       entityKind?: "lead" | "property" | "cerere";
       transactionType?: "Închiriere" | "Vânzare";
@@ -188,6 +189,7 @@ export const crmApiClient = {
 
     const params = new URLSearchParams();
     if (queryOpts?.propertyId) params.set("propertyId", queryOpts.propertyId);
+    if (queryOpts?.status) params.set("status", queryOpts.status);
     if (queryOpts?.onlyMine) params.set("onlyMine", "true");
     if (queryOpts?.entityKind) params.set("entityKind", queryOpts.entityKind);
     if (queryOpts?.transactionType) params.set("transactionType", queryOpts.transactionType);

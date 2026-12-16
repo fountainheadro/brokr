@@ -121,7 +121,7 @@ export const GeneratedContractsTable: React.FC<GeneratedContractsTableProps> = (
   onGoToTemplates,
   emptyCompact = false,
   emptyTitle = "Niciun document generat momentan",
-  emptyDescription = "Alege un șablon din secțiunea Șabloane și apasă „Folosește contract” pentru a genera primul document.",
+  emptyDescription = "Alege un șablon din secțiunea Șabloane și apasă „Folosește” pentru a genera primul document.",
 }) => {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [busyKey, setBusyKey] = useState<string | null>(null);
@@ -221,38 +221,51 @@ export const GeneratedContractsTable: React.FC<GeneratedContractsTableProps> = (
     const key = `${mode}-${contract.id || contract.contractCode}`;
     setBusyKey(key);
     try {
-      const hasSigned = (contract.signers || []).some((s) => s.status === "signed");
-      const fallbackCreatorAudit: ContractCreatorAudit = contract.creatorAudit || {
-        creatorUid: contract.agentId,
-        creatorName: contract.agentName || contract.createdBy,
-        creatorPhone: contract.agentPhone,
-        agencyName: contract.agencyName || agencyName,
-        templateCode: contract.templateCode,
-        templateName: contract.templateName,
-        createdAt: contract.createdAt ? formatRoDateTime(contract.createdAt) : undefined,
+      const fullContract =
+        Array.isArray(contract.renderedBlocks) && contract.renderedBlocks.length > 0
+          ? contract
+          : contract.id
+          ? (await contractsService.getGeneratedContractById(contract.id)) || contract
+          : contract;
+
+      const hasSigned = (fullContract.signers || []).some((s) => s.status === "signed");
+      const fallbackCreatorAudit: ContractCreatorAudit = fullContract.creatorAudit || {
+        creatorUid: fullContract.agentId,
+        creatorName: fullContract.agentName || fullContract.createdBy,
+        creatorPhone: fullContract.agentPhone,
+        agencyName: fullContract.agencyName || agencyName,
+        templateCode: fullContract.templateCode,
+        templateName: fullContract.templateName,
+        createdAt: fullContract.createdAt ? formatRoDateTime(fullContract.createdAt) : undefined,
         createdAtUtc:
-          typeof contract.createdAt === "string" ? contract.createdAt : undefined,
+          typeof fullContract.createdAt === "string" ? fullContract.createdAt : undefined,
       };
       const res = await contractsService.renderPdf({
-        title: contract.templateName,
-        documentType: contract.documentType,
-        documentCode: contract.contractCode,
-        agencyName: contract.agencyName || agencyName,
-        blocks: contract.renderedBlocks || [],
-        signatureFields: contract.signatureFields || [],
+        title: fullContract.templateName,
+        documentType: fullContract.documentType,
+        documentCode: fullContract.contractCode,
+        agencyName: fullContract.agencyName || agencyName,
+        blocks: fullContract.renderedBlocks || [],
+        signatureFields: fullContract.signatureFields || [],
         showSignaturePlaceholders: !hasSigned,
-        signers: contract.signers || [],
-        includeAuditAnnex: hasSigned || Boolean(contract.creatorAudit),
-        documentHash: contract.documentHash,
-        shortHash: contract.shortHash,
+        signers: fullContract.signers || [],
+        includeAuditAnnex: hasSigned || Boolean(fullContract.creatorAudit),
+        documentHash: fullContract.documentHash,
+        shortHash: fullContract.shortHash,
         creatorAudit: fallbackCreatorAudit,
       });
 
       if (mode === "download") {
-        downloadPdfFromBase64(res.pdfBase64, `${contract.contractCode}_${contract.templateName}.pdf`);
+        downloadPdfFromBase64(
+          res.pdfBase64,
+          `${fullContract.contractCode}_${fullContract.templateName}.pdf`
+        );
         toast.success("PDF-ul contractului a fost descărcat!");
       } else {
-        printPdfFromBase64(res.pdfBase64);
+        await printPdfFromBase64(
+          res.pdfBase64,
+          `${fullContract.contractCode}_${fullContract.templateName}`
+        );
       }
     } catch (err: any) {
       toast.error(err?.message || "Eroare la generarea PDF-ului.");
@@ -718,7 +731,7 @@ export const GeneratedContractsView: React.FC<GeneratedContractsViewProps> = ({
             Toate: {
               title: "Niciun document generat momentan",
               description:
-                "Alege un șablon din secțiunea Șabloane și apasă „Folosește contract” pentru a genera primul document.",
+                "Alege un șablon din secțiunea Șabloane și apasă „Folosește” pentru a genera primul document.",
             },
             Draft: {
               title: "Niciun document în draft",

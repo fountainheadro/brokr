@@ -71,6 +71,8 @@ export interface RomimoPublishOptions {
   negotiable?: boolean;
   validityDays?: number;
   resolvedLocation?: RomimoLocationResolved;
+  resolvedPictures?: RomimoPictureDto[];
+  publicBaseUrl?: string;
 }
 
 export const ROMIMO_LIMITS = {
@@ -606,13 +608,71 @@ export function resolveRomimoContact(
 }
 
 /**
+ * Unwraps `/api/proxy-image?url=...` wrappers (relative or absolute) into their
+ * underlying public external URL. Returns the cleaned URL string.
+ */
+export function unwrapPortalImageUrl(rawUrl: string): string {
+  let url = String(rawUrl || "").trim().replace(/&amp;/gi, "&");
+  if (!url) return "";
+
+  for (let depth = 0; depth < 3; depth++) {
+    if (url.startsWith("/api/proxy-image") || url.includes("/api/proxy-image?")) {
+      try {
+        const parsed = new URL(url, "https://placeholder.local");
+        const inner = parsed.searchParams.get("url");
+        if (inner && inner.trim()) {
+          url = inner.trim().replace(/&amp;/gi, "&");
+          continue;
+        }
+      } catch {
+        break;
+      }
+    }
+    break;
+  }
+
+  if (url.startsWith("//")) {
+    url = `https:${url}`;
+  }
+  return url;
+}
+
+/**
+ * Rewrites BROKR `/api/storage/media/...` paths to strip display `?w=` query params
+ * and request `.jpg` JPEG delivery (Romimo / Publi24 expects standard JPEG URLs).
+ */
+export function normalizeStorageMediaUrlForPortal(url: string): string {
+  if (!url.includes("/api/storage/media/")) return url;
+  try {
+    const isAbsolute = /^https?:\/\//i.test(url);
+    const parsed = new URL(url, "https://placeholder.local");
+    parsed.searchParams.delete("w");
+    parsed.searchParams.delete("format");
+    if (/\.webp$/i.test(parsed.pathname)) {
+      parsed.pathname = parsed.pathname.replace(/\.webp$/i, ".jpg");
+    }
+    const qs = parsed.searchParams.toString();
+    const pathWithQs = qs ? `${parsed.pathname}?${qs}` : parsed.pathname;
+    return isAbsolute ? `${parsed.origin}${pathWithQs}` : pathWithQs;
+  } catch {
+    return url;
+  }
+}
+
+/**
  * Extracts up to 20 publicly downloadable HTTPS picture URLs ordered with cover first.
  */
 export function buildRomimoPictures(
   canonical: CanonicalPropertySpecs,
   publicBaseUrl?: string
 ): RomimoPictureDto[] {
-  const origin = String(publicBaseUrl || process.env.APP_URL || "")
+  const origin = String(
+    publicBaseUrl ||
+      process.env.PUBLIC_MEDIA_BASE_URL ||
+      process.env.PLATFORM_PUBLIC_URL ||
+      process.env.APP_URL ||
+      ""
+  )
     .trim()
     .replace(/\/+$/, "");
 
@@ -621,15 +681,19 @@ export function buildRomimoPictures(
     return a.sortOrder - b.sortOrder;
   });
 
+  const seen = new Set<string>();
   const pictures: RomimoPictureDto[] = [];
   for (const item of ordered) {
     if (pictures.length >= ROMIMO_LIMITS.MAX_PICTURES) break;
-    let url = String(item.url || "").trim();
+    let url = unwrapPortalImageUrl(item.url);
     if (!url || url.startsWith("data:") || url.startsWith("blob:")) continue;
+    url = normalizeStorageMediaUrlForPortal(url);
     if (url.startsWith("/") && origin) {
       url = `${origin}${url}`;
     }
     if (!/^https?:\/\//i.test(url)) continue;
+    if (seen.has(url)) continue;
+    seen.add(url);
     pictures.push({ url, rank: pictures.length + 1 });
   }
   return pictures;
@@ -842,6 +906,6 @@ export function mapCanonicalToRomimoPayload(params: {
     contact,
     location,
     properties: buildRomimoPropertiesArray(canonical, rawProperty),
-    pictures: buildRomimoPictures(canonical),
+    pictures: options.resolvedPictures ?? buildRomimoPictures(canonical, options.publicBaseUrl),
   };
 }

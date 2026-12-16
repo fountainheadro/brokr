@@ -14,7 +14,8 @@ import {
   Check,
   X,
 } from "lucide-react";
-import { Lead, getRecordTransactionSection } from "../services/leadsService";
+import { Lead, getRecordTransactionSection, leadsService } from "../services/leadsService";
+import { needsCanonicalHydration } from "../core/crm/svc_lead-projection";
 import { Contact } from "../services/contactsService";
 import type { StaffMember } from "../services/staffService";
 import toast from "react-hot-toast";
@@ -152,9 +153,17 @@ export const LeadCard: React.FC<LeadCardProps> = React.memo(({
     async (e: React.MouseEvent) => {
       e.stopPropagation();
       if (!lead.propertyId && !lead.id) return;
-      void publishPublicShareSnapshot(lead, {
-        tenantId: (lead as { tenantId?: string })?.tenantId || tenant?.id || getActiveCrmTenantId(),
-      });
+      const targetTenantId =
+        (lead as { tenantId?: string })?.tenantId || tenant?.id || getActiveCrmTenantId();
+      if (needsCanonicalHydration(lead) && lead.id) {
+        void leadsService.getLead(lead.id).then((canonical) => {
+          if (canonical) {
+            void publishPublicShareSnapshot(canonical, { tenantId: targetTenantId, force: true });
+          }
+        });
+      } else {
+        void publishPublicShareSnapshot(lead, { tenantId: targetTenantId, force: true });
+      }
       const shareUrl = getPublicShareUrl(lead, {
         agencySubdomain: tenant?.subdomain,
         rootDomain: platformRootDomain,

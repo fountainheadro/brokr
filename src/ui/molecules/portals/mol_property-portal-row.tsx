@@ -57,11 +57,21 @@ export const MolPropertyPortalRow: React.FC<MolPropertyPortalRowProps> = React.m
     const isEnabled = Boolean(providerState?.enabledForTenant);
     const hasCredentials = Boolean(providerState?.hasCredentials);
     const isReadyForAgency = !isComingSoon && isEnabled && hasCredentials;
-    const isStaleRejected = publication?.status === "rejected" && Boolean(validation?.valid);
+    const isStaleRejected =
+      publication?.status === "rejected" &&
+      publication?.lastErrorCode === "PREFLIGHT_VALIDATION_FAILED" &&
+      Boolean(validation?.valid);
     const status = isStaleRejected
       ? "ready"
       : publication?.status || (validation?.valid ? "ready" : "not_published");
-    const issues = validation ? validation.issues : publication?.validationErrors || [];
+    const serverPublishWarnings = (publication?.validationErrors || []).filter(
+      (i) => i.code === "PICTURES_PARTIALLY_SKIPPED" || i.code === "PICTURES_UNREACHABLE"
+    );
+    const baseIssues = validation ? validation.issues : publication?.validationErrors || [];
+    const issues = [
+      ...baseIssues,
+      ...serverPublishWarnings.filter((sw) => !baseIssues.some((bi) => bi.code === sw.code)),
+    ];
 
     const effectiveOptions = React.useMemo(() => {
       const out: Record<string, boolean> = {};
@@ -121,6 +131,9 @@ export const MolPropertyPortalRow: React.FC<MolPropertyPortalRowProps> = React.m
               {mode === "live" && publication?.externalListingId && (
                 <p className="text-[10px] text-gray-500 mt-0.5">
                   ID extern: <span className="font-mono">{publication.externalListingId}</span>
+                  {typeof publication.providerMeta?.picturesSentCount === "number"
+                    ? ` · ${publication.providerMeta.picturesSentCount} poze`
+                    : ""}
                   {publication.lastSyncedAt
                     ? ` · Sincronizat ${new Date(publication.lastSyncedAt).toLocaleString("ro-RO")}`
                     : ""}

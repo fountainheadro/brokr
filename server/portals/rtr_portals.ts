@@ -7,6 +7,7 @@ import { PortalPublishingOrchestrator } from "../../src/core/portals/svc_portal-
 import { PlatformPortalAvailabilityService } from "../../src/core/portals/svc_platform-portals";
 import { TransactionalOutboxService } from "../../src/core/jobs/svc_transactional-outbox";
 import { logger } from "../../src/core/logger/logger";
+import { getPortalCatalogEntry } from "../../src/core/portals/cfg_portal-catalog";
 import type {
   PortalConnectionMetadata,
   PortalCredentialsPayload,
@@ -23,9 +24,81 @@ const SECRET_CREDENTIAL_KEYS = new Set([
   "refreshToken",
 ]);
 
+function getProviderSecretSchema(providerId: string): {
+  requiredSecretKeys: string[];
+  allSecretKeys: string[];
+} {
+  const entry = getPortalCatalogEntry(providerId);
+  if (!entry) {
+    return { requiredSecretKeys: [], allSecretKeys: Array.from(SECRET_CREDENTIAL_KEYS) };
+  }
+  const allSecretKeys = entry.credentialFields.filter((f) => f.secret).map((f) => f.key);
+  const requiredSecretKeys = entry.credentialFields
+    .filter((f) => f.secret && f.required)
+    .map((f) => f.key);
+  return { requiredSecretKeys, allSecretKeys };
+}
+
+function buildNonSecretSettings(params: {
+  existingSettings?: Record<string, string | number | boolean>;
+  explicitSettings?: Record<string, string | number | boolean>;
+  credentials?: PortalCredentialsPayload;
+}): Record<string, string | number | boolean> {
+  const out: Record<string, string | number | boolean> = {
+    ...(params.existingSettings || {}),
+    ...(params.explicitSettings || {}),
+  };
+  if (params.credentials) {
+    // Recompute __has_<secretKey> flags strictly from the actual merged credentials
+    for (const secretKey of SECRET_CREDENTIAL_KEYS) {
+      if (`__has_${secretKey}` in out) {
+        out[`__has_${secretKey}`] = false;
+      }
+    }
+    for (const [key, val] of Object.entries(params.credentials)) {
+      if (val === undefined) continue;
+      if (SECRET_CREDENTIAL_KEYS.has(key)) {
+        out[`__has_${key}`] = Boolean(String(val).trim());
+      } else if (
+        typeof val === "string" ||
+        typeof val === "number" ||
+        typeof val === "boolean"
+      ) {
+        out[key] = val;
+      }
+    }
+  }
+  return out;
+}
+
 function isPortalAdmin(req: Request): boolean {
   const role = String(req.tenantContext?.role || "").toLowerCase();
   return PORTAL_ADMIN_ROLES.has(role);
+}
+
+function resolveRequestPublicBaseUrl(req: Request): string {
+  const configured = String(
+    process.env.PUBLIC_MEDIA_BASE_URL ||
+      process.env.PLATFORM_PUBLIC_URL ||
+      process.env.PUBLIC_APP_URL ||
+      ""
+  )
+    .trim()
+    .replace(/\/+$/, "");
+  if (configured) return configured;
+
+  const forwardedProto = req.headers["x-forwarded-proto"];
+  const proto =
+    typeof forwardedProto === "string"
+      ? forwardedProto.split(",")[0].trim()
+      : req.secure
+        ? "https"
+        : req.protocol || "https";
+  const rawHost = req.headers["x-forwarded-host"] || req.get("host") || "";
+  const cleanHost = (Array.isArray(rawHost) ? rawHost[0] : rawHost).trim();
+  if (!cleanHost) return "";
+  const isLocal = cleanHost.includes("localhost") || cleanHost.includes("127.0.0.1");
+  return `${isLocal ? proto : "https"}://${cleanHost}`;
 }
 
 function handlePortalRouteError(res: Response, err: unknown, fallbackMessage: string): void {
@@ -69,16 +142,29 @@ function sanitizePortalOptionsInput(raw: unknown): Record<string, string | numbe
   return Object.keys(out).length > 0 ? out : undefined;
 }
 
-async function drainOutboxIfLive(eventId?: string): Promise<void> {
-  if (process.env.NODE_ENV === "test") return;
+async function drainOutboxIfLive(eventId?: string): Promise<{
+  eventError?: string | null;
+  threwMessage?: string | null;
+}> {
+  if (process.env.NODE_ENV === "test") return {};
   try {
-    if (eventId) {
-      await TransactionalOutboxService.processEventById(eventId);
-    } else {
-      await TransactionalOutboxService.processDueEvents({ limit: 3, maxPerTenant: 3 });
+    if (!PortalPublishingOrchestrator.areOutboxHandlersRegistered()) {
+      PortalPublishingOrchestrator.registerOutboxHandlers();
     }
-  } catch {
-    // Outbox handles retries and updates publication status internally
+    if (eventId) {
+      const processed = await TransactionalOutboxService.processEventById(eventId);
+      return { eventError: processed?.lastError || null };
+    }
+    await TransactionalOutboxService.processDueEvents({ limit: 3, maxPerTenant: 3 });
+    return {};
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err || "Eroare executare coadă publicare");
+    logger.warn("drainOutboxIfLive encountered an unexpected error", {
+      module: "portals-router",
+      eventId: eventId || "batch",
+      reason: msg,
+    });
+    return { threwMessage: msg };
   }
 }
 
@@ -126,24 +212,51 @@ portalsRouter.get("/providers", async (req, res) => {
           PortalCredentialsService.getConnection(tenantId, p.providerId).catch(() => null)
       )
     );
-    const providers = descriptors.map((p, idx) => {
-      const conn = connections[idx];
-      return {
-        ...p,
-        enabledByPlatform:
-          p.integrationMode === "mock" || !platformEnabledSet
-            ? true
-            : platformEnabledSet.has(p.providerId),
-        enabledForTenant: enabledSet.has(p.providerId),
-        hasCredentials: Boolean(conn?.hasCredentials),
-        connectionStatus: conn?.status || "disconnected",
-        accountLabel: conn?.accountLabel || null,
-        lastTestedAt: conn?.lastTestedAt || null,
-        lastSyncedAt: conn?.lastSyncedAt || null,
-        lastError: conn?.lastError || null,
-        settings: conn?.settings || {},
-      };
-    });
+    const providers = await Promise.all(
+      descriptors.map(async (p, idx) => {
+        const conn = connections[idx];
+        let hasCredentials = Boolean(conn?.hasCredentials);
+        let connectionStatus = conn?.status || "disconnected";
+        let lastError = conn?.lastError || null;
+        const settings: Record<string, string | number | boolean> = { ...(conn?.settings || {}) };
+
+        if (hasCredentials && p.capabilities.requiresCredentials && process.env.NODE_ENV !== "test") {
+          const { requiredSecretKeys, allSecretKeys } = getProviderSecretSchema(p.providerId);
+          const check = await PortalCredentialsService.verifyStoredCredentials({
+            tenantId,
+            providerId: p.providerId,
+            requiredSecretKeys,
+            secretKeys: allSecretKeys,
+          });
+          for (const key of allSecretKeys) {
+            settings[`__has_${key}`] = check.presentSecretKeys.includes(key);
+          }
+          if (!check.usable) {
+            hasCredentials = false;
+            connectionStatus = "error";
+            lastError =
+              check.errorReason ||
+              "Cheia API nu este disponibilă în seiful criptat. Reintroduceți și salvați datele contului.";
+          }
+        }
+
+        return {
+          ...p,
+          enabledByPlatform:
+            p.integrationMode === "mock" || !platformEnabledSet
+              ? true
+              : platformEnabledSet.has(p.providerId),
+          enabledForTenant: enabledSet.has(p.providerId),
+          hasCredentials,
+          connectionStatus,
+          accountLabel: conn?.accountLabel || null,
+          lastTestedAt: conn?.lastTestedAt || null,
+          lastSyncedAt: conn?.lastSyncedAt || null,
+          lastError,
+          settings,
+        };
+      })
+    );
     res.setHeader("Cache-Control", "no-store");
     res.json(
       createSuccessResponse({
@@ -296,10 +409,12 @@ portalsRouter.put("/connections/:providerId", async (req, res) => {
       provider.providerId
     ).catch(() => null);
     const incomingCredentials = sanitizeCredentialsInput(req.body?.credentials);
+    let existingDecryptFailed = false;
     const existingCredentials = await PortalCredentialsService.loadDecryptedCredentials(
       tenantId,
       provider.providerId
     ).catch((err) => {
+      existingDecryptFailed = true;
       logger.warn("Eroare la citirea credențialelor existente la actualizarea conexiunii portalului", {
         module: "portals-router",
         tenantId,
@@ -308,29 +423,52 @@ portalsRouter.put("/connections/:providerId", async (req, res) => {
       });
       return null;
     });
+
+    const { requiredSecretKeys } = getProviderSecretSchema(provider.providerId);
+    const hasIncomingRequiredSecrets =
+      requiredSecretKeys.length === 0 ||
+      requiredSecretKeys.every((k) => Boolean(String(incomingCredentials?.[k] ?? "").trim()));
+
+    if (existingConnection?.hasCredentials && existingDecryptFailed && !hasIncomingRequiredSecrets) {
+      res
+        .status(409)
+        .json(
+          createErrorResponse(
+            "CONFIGURATION_ERROR",
+            "Cheia API salvată anterior nu a putut fi citită din seif. Introduceți cheia API din nou și apăsați Salvează pentru a o securiza permanent."
+          )
+        );
+      return;
+    }
+
     const credentials =
       incomingCredentials || existingCredentials
         ? { ...(existingCredentials || {}), ...(incomingCredentials || {}) }
         : undefined;
-    const explicitSettings = sanitizePortalOptionsInput(req.body?.settings) || {};
-    const nonSecretSettings: Record<string, string | number | boolean> = {
-      ...(existingConnection?.settings || {}),
-      ...explicitSettings,
-    };
-    if (credentials) {
-      for (const [key, val] of Object.entries(credentials)) {
-        if (val === undefined) continue;
-        if (SECRET_CREDENTIAL_KEYS.has(key)) {
-          nonSecretSettings[`__has_${key}`] = Boolean(String(val).trim());
-        } else if (
-          typeof val === "string" ||
-          typeof val === "number" ||
-          typeof val === "boolean"
-        ) {
-          nonSecretSettings[key] = val;
-        }
-      }
+
+    if (
+      process.env.NODE_ENV !== "test" &&
+      provider.capabilities.requiresCredentials &&
+      requiredSecretKeys.length > 0 &&
+      !requiredSecretKeys.every((k) => Boolean(String(credentials?.[k] ?? "").trim()))
+    ) {
+      res
+        .status(400)
+        .json(
+          createErrorResponse(
+            "VALIDATION_ERROR",
+            "Cheia API este obligatorie. Introduceți cheia API înainte de a salva conexiunea."
+          )
+        );
+      return;
     }
+
+    const explicitSettings = sanitizePortalOptionsInput(req.body?.settings) || {};
+    const nonSecretSettings = buildNonSecretSettings({
+      existingSettings: existingConnection?.settings,
+      explicitSettings,
+      credentials,
+    });
     const derivedLabel =
       typeof credentials?.accountEmail === "string" && credentials.accountEmail.trim()
         ? credentials.accountEmail.trim()
@@ -373,6 +511,10 @@ portalsRouter.post("/connections/:providerId/test", async (req, res) => {
     const tenantId = req.tenantContext!.tenantId;
     const providerId = String(req.params.providerId || "").trim();
     const provider = PortalPublishingOrchestrator.getProvider(providerId);
+    const existingConnection = await PortalCredentialsService.getConnection(
+      tenantId,
+      provider.providerId
+    ).catch(() => null);
     const overrideCredentials = sanitizeCredentialsInput(req.body?.credentials);
     const savedCredentials = await PortalCredentialsService.loadDecryptedCredentials(
       tenantId,
@@ -405,17 +547,56 @@ portalsRouter.post("/connections/:providerId/test", async (req, res) => {
 
     const testResult = await provider.testCredentials(credentials);
     const testedAt = new Date().toISOString();
-    await PortalCredentialsService.updateConnectionStatus({
-      tenantId,
-      providerId: provider.providerId,
-      status: testResult.ok ? "connected" : "error",
-      lastTestedAt: testedAt,
-      lastError: testResult.ok ? null : testResult.message || "Test conexiune eșuat.",
-      ...(testResult.accountLabel ? { accountLabel: testResult.accountLabel } : {}),
-    });
+    let autoSaved = false;
+
+    // If the admin pasted new credentials and the test succeeded, persist them immediately so a
+    // verified API key is never lost if they leave the page without clicking "Salvează" again.
+    if (testResult.ok && overrideCredentials && Object.keys(overrideCredentials).length > 0) {
+      const nonSecretSettings = buildNonSecretSettings({
+        existingSettings: existingConnection?.settings,
+        credentials,
+      });
+      const accountLabel =
+        testResult.accountLabel ||
+        (typeof credentials.accountEmail === "string" && credentials.accountEmail.trim()) ||
+        existingConnection?.accountLabel ||
+        provider.displayName;
+      await PortalCredentialsService.saveConnection({
+        tenantId,
+        providerId: provider.providerId,
+        accountLabel,
+        credentials,
+        status: "connected",
+        lastTestedAt: testedAt,
+        settings: nonSecretSettings,
+        updatedBy: req.authUser?.email || req.authUser?.uid || "agency_admin",
+      });
+      autoSaved = true;
+    } else {
+      await PortalCredentialsService.updateConnectionStatus({
+        tenantId,
+        providerId: provider.providerId,
+        status: testResult.ok ? "connected" : "error",
+        lastTestedAt: testedAt,
+        lastError: testResult.ok ? null : testResult.message || "Test conexiune eșuat.",
+        ...(testResult.accountLabel ? { accountLabel: testResult.accountLabel } : {}),
+      });
+    }
+
+    const finalMessage =
+      autoSaved && testResult.message
+        ? `${testResult.message} Datele de conectare au fost salvate automat.`
+        : testResult.message;
 
     res.setHeader("Cache-Control", "no-store");
-    res.json(createSuccessResponse({ ...testResult, testedAt }));
+    res.json(
+      createSuccessResponse({
+        ...testResult,
+        ...(finalMessage ? { message: finalMessage } : {}),
+        saved: autoSaved,
+        testedAt,
+      })
+    );
   } catch (err) {
     handlePortalRouteError(res, err, "Eroare la testarea conexiunii portalului.");
   }
@@ -568,22 +749,44 @@ portalsRouter.post("/properties/:propertyId/publish", async (req, res) => {
       propertyId,
       providerId,
       requestedBy: req.authUser?.email || req.authUser?.uid || "agent",
+      publicBaseUrl: resolveRequestPublicBaseUrl(req),
+      manualTrigger: true,
       ...(portalOptions ? { portalOptions } : {}),
     });
 
     let finalPublication = result.publication;
     if (result.accepted) {
-      await drainOutboxIfLive(result.outboxEventId);
+      const drainOutcome = await drainOutboxIfLive(result.outboxEventId);
       const refreshed = await PortalPublishingOrchestrator.getPublication(
         tenantId,
         propertyId,
         providerId
       );
       if (refreshed) finalPublication = refreshed;
+
+      if (
+        process.env.NODE_ENV !== "test" &&
+        (finalPublication.status === "pending" ||
+          finalPublication.status === "update_pending" ||
+          finalPublication.status === "publishing")
+      ) {
+        const fallbackErr =
+          drainOutcome.threwMessage ||
+          drainOutcome.eventError ||
+          "Sincronizarea către portal nu a putut fi finalizată imediat. Vă rugăm să reîncercați.";
+        finalPublication = await PortalPublishingOrchestrator.markPublicationSyncError({
+          tenantId,
+          propertyId,
+          providerId,
+          message: fallbackErr,
+          errorCode: "OUTBOX_NOT_COMPLETED",
+        }).catch(() => finalPublication);
+      }
     }
 
+    const httpStatus = !result.accepted || finalPublication.status === "rejected" ? 422 : 202;
     res.setHeader("Cache-Control", "no-store");
-    res.status(result.accepted ? 202 : 422).json(
+    res.status(httpStatus).json(
       createSuccessResponse({
         ...result,
         publication: finalPublication,
@@ -605,6 +808,7 @@ portalsRouter.post("/properties/:propertyId/pause", async (req, res) => {
       propertyId,
       providerId,
       requestedBy: req.authUser?.email || req.authUser?.uid || "agent",
+      publicBaseUrl: resolveRequestPublicBaseUrl(req),
     });
 
     await drainOutboxIfLive(result.outboxEventId);

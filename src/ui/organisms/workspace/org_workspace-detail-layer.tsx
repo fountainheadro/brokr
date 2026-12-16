@@ -1,6 +1,6 @@
 import React, { Suspense, useMemo, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { Building2, Check, ClipboardList, Inbox, Share2, X } from "lucide-react";
+import { Building2, Check, ClipboardList, Inbox, RotateCcw, Share2, X } from "lucide-react";
 import { toast } from "react-hot-toast";
 import { lazyWithRetry } from "../../../utils/lazyWithRetry";
 import {
@@ -163,12 +163,24 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
     const handleDeleteCurrentProperty = useCallback(async () => {
       if (!selectedLead?.id) return;
       if (selectedLead.status === "Sterse") {
-        document.getElementById("delete-section")?.scrollIntoView({ behavior: "smooth" });
+        try {
+          await onDeleteRecordById(selectedLead.id);
+          toast.success("Proprietatea a fost ștearsă definitiv.");
+          onCloseLeadDetails();
+        } catch {
+          toast.error("Eroare la ștergerea definitivă a proprietății.");
+        }
       } else {
         await onUpdateStatus(selectedLead.id, "Sterse");
         toast.success("Proprietate mutată în Șterse");
       }
-    }, [selectedLead?.id, selectedLead?.status, onUpdateStatus]);
+    }, [
+      selectedLead?.id,
+      selectedLead?.status,
+      onDeleteRecordById,
+      onCloseLeadDetails,
+      onUpdateStatus,
+    ]);
 
     const handleContactSelectLead = useCallback(
       (lead: Lead) => {
@@ -394,22 +406,49 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
                     allProperties={allPropertyRecords}
                     allLeads={leads}
                     submenuLeftContent={
-                      <MolStatusRadioGroup
-                        ariaLabel="Status proprietate"
-                        className="flex items-center gap-5 shrink-0"
-                        value={getPropertyStage(selectedLead)}
-                        options={PROPRIETATI_STATUSES.map((stage) => ({
-                          value: stage,
-                          label: stage,
-                          title: `Setează statusul proprietății la ${stage}`,
-                        }))}
-                        onChange={(nextStage) => {
-                          if (selectedLead.id) {
-                            void onUpdateStatus(selectedLead.id, nextStage);
-                            toast.success(`Etapa proprietății a fost actualizată în ${nextStage}`);
+                      <div className="flex items-center gap-4 shrink-0">
+                        {selectedLead.status === "Sterse" && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (selectedLead.id) {
+                                void onUpdateStatus(selectedLead.id, "Disponibile");
+                                toast.success("Proprietatea a fost restaurată în Disponibile");
+                              }
+                            }}
+                            className="h-8 px-3 rounded-lg bg-[#051D35] hover:bg-[#0B2D4F] text-white text-[12px] font-semibold inline-flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer"
+                            title="Restaurează proprietatea din Șterse în Disponibile"
+                          >
+                            <RotateCcw size={13} />
+                            <span>Restaurează în Disponibile</span>
+                          </button>
+                        )}
+                        <MolStatusRadioGroup
+                          ariaLabel="Status proprietate"
+                          className="flex items-center gap-5 shrink-0"
+                          value={
+                            selectedLead.status === "Sterse"
+                              ? null
+                              : getPropertyStage(selectedLead)
                           }
-                        }}
-                      />
+                          options={PROPRIETATI_STATUSES.map((stage) => ({
+                            value: stage,
+                            label: stage,
+                            title: `Setează statusul proprietății la ${stage}`,
+                          }))}
+                          onChange={(nextStage) => {
+                            if (selectedLead.id) {
+                              const wasDeleted = selectedLead.status === "Sterse";
+                              void onUpdateStatus(selectedLead.id, nextStage);
+                              toast.success(
+                                wasDeleted
+                                  ? `Proprietatea a fost restaurată în ${nextStage}`
+                                  : `Etapa proprietății a fost actualizată în ${nextStage}`
+                              );
+                            }
+                          }}
+                        />
+                      </div>
                     }
                     onUpdateLead={handleUpdateSelectedLead}
                     onOpenEditForm={handleOpenEditForm}

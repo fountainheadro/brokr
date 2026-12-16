@@ -22,7 +22,7 @@ export interface MolPortalConfigCardProps {
   onTestConnection: (
     providerId: string,
     overrideCredentials?: Record<string, string>
-  ) => Promise<{ ok: boolean; message?: string }>;
+  ) => Promise<{ ok: boolean; message?: string; saved?: boolean }>;
   onToggleEnabled: (providerId: string, nextEnabled: boolean) => Promise<boolean>;
   onDisconnect: (providerId: string) => Promise<boolean>;
 }
@@ -204,9 +204,12 @@ export const MolPortalConfigCard: React.FC<MolPortalConfigCardProps> = React.mem
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
               {entry.credentialFields.map((field) => {
+                const hasExplicitSecretFlag =
+                  state?.settings && `__has_${field.key}` in state.settings;
                 const isSecretSaved =
                   Boolean(field.secret) &&
-                  (Boolean(state?.settings?.[`__has_${field.key}`]) || hasCredentials);
+                  hasCredentials &&
+                  (hasExplicitSecretFlag ? Boolean(state?.settings?.[`__has_${field.key}`]) : true);
                 return (
                   <div key={field.key} className="space-y-1">
                     <div className="flex items-center justify-between gap-2">
@@ -267,7 +270,18 @@ export const MolPortalConfigCard: React.FC<MolPortalConfigCardProps> = React.mem
                 <button
                   type="button"
                   disabled={busy || (!hasCredentials && !canSubmitCredentials)}
-                  onClick={() => void onTestConnection(entry.providerId, formValues)}
+                  onClick={async () => {
+                    const res = await onTestConnection(entry.providerId, formValues);
+                    if (res.ok && res.saved) {
+                      setFormValues((prev) => {
+                        const next = { ...prev };
+                        for (const f of entry.credentialFields) {
+                          if (f.secret) next[f.key] = "";
+                        }
+                        return next;
+                      });
+                    }
+                  }}
                   className="h-8 px-3 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-xs font-medium text-[#051D35] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
                   <PlugZap size={13} />

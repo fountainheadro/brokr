@@ -1,14 +1,15 @@
 import React, { useState, useMemo, useCallback, useEffect } from "react";
-import { Inbox, ClipboardList, Building2 } from "lucide-react";
+import { Inbox, ClipboardList, Building2, Trash2 } from "lucide-react";
 import type { NavSubItem } from "../../../components/Sidebar";
 import { LeadList } from "../../../components/LeadList";
 import { OlxLeadDrawer } from "../../../components/OlxLeadDrawer";
 import { ActiveFilterTagsBar } from "../../../components/ActiveFilterTagsBar";
 import {
+  leadsService,
   type Lead,
   type LeadPipelineStatus,
   type CererePipelineStatus,
-  type PropertyStage,
+  type PropertyStageTab,
   type TransactionSection,
   getLeadRole,
   getRecordTransactionSection,
@@ -41,6 +42,7 @@ import { MolPageHeaderBar } from "../../molecules/common/mol_page-header-bar";
 import { MolPageSubmenuBar } from "../../molecules/common/mol_page-submenu-bar";
 import { MolSubmenuTabs } from "../../molecules/common/mol_submenu-tabs";
 import { MolFilterTriggerButton } from "../../molecules/common/mol_filter-trigger-button";
+import { MolDeletedPropertiesBar } from "../../molecules/workspace/mol_deleted-properties-bar";
 
 export interface OrgWorkspaceEntityListProps {
   activeTransactionSection: TransactionSection;
@@ -49,8 +51,8 @@ export interface OrgWorkspaceEntityListProps {
   onSelectLeadStatusTab: (status: LeadPipelineStatus) => void;
   activeCerereStatusTab: CererePipelineStatus;
   onSelectCerereStatusTab: (status: CererePipelineStatus) => void;
-  activePropertyStageTab: PropertyStage;
-  onSelectPropertyStageTab: (stage: PropertyStage) => void;
+  activePropertyStageTab: PropertyStageTab;
+  onSelectPropertyStageTab: (stage: PropertyStageTab) => void;
   hasActiveDetailView: boolean;
   leads: Lead[];
   remoteSearchLeads: Lead[];
@@ -70,6 +72,7 @@ export interface OrgWorkspaceEntityListProps {
   onContactClick: (contact: Contact) => void;
   onAgentClick?: (agent: StaffMember) => void;
   onQuickViewClick: (lead: Lead) => void;
+  onRestoreProperty?: (lead: Lead) => Promise<void>;
 }
 
 /**
@@ -106,9 +109,13 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
     onContactClick,
     onAgentClick,
     onQuickViewClick,
+    onRestoreProperty,
   }) => {
     const [isOlxFilterOpen, setIsOlxFilterOpen] = useState(false);
     const [sortOption, setSortOption] = useState<SortOption>("newest");
+    const [deletedProperties, setDeletedProperties] = useState<Lead[]>([]);
+    const [isLoadingDeletedProperties, setIsLoadingDeletedProperties] = useState(false);
+    const [isRestoringDeleted, setIsRestoringDeleted] = useState(false);
     const [sectionViewModes, setSectionViewModes] = useState<
       Record<PropertyFilterSection, ListViewMode>
     >({
@@ -135,6 +142,47 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
         : activeSidebarItem === "Cereri"
           ? "Cereri"
           : "Proprietati";
+
+    // Load soft-deleted properties for the active Proprietăți section (for Șterse tab count + restore view)
+    useEffect(() => {
+      if (currentFilterSection !== "Proprietati") {
+        setDeletedProperties([]);
+        return;
+      }
+
+      let cancelled = false;
+      const loadDeleted = async () => {
+        setIsLoadingDeletedProperties(true);
+        try {
+          const items = await leadsService.fetchDeletedProperties(activeTransactionSection);
+          if (!cancelled) {
+            setDeletedProperties(items);
+          }
+        } catch {
+          if (!cancelled) {
+            setDeletedProperties([]);
+          }
+        } finally {
+          if (!cancelled) {
+            setIsLoadingDeletedProperties(false);
+          }
+        }
+      };
+
+      void loadDeleted();
+
+      const handleCollectionUpdated = (ev: Event) => {
+        const col = (ev as CustomEvent<{ collection?: string }>).detail?.collection;
+        if (!col || col === "leads" || col === "leads_summary") {
+          void loadDeleted();
+        }
+      };
+      window.addEventListener("brokr:crm-collection-updated", handleCollectionUpdated);
+      return () => {
+        cancelled = true;
+        window.removeEventListener("brokr:crm-collection-updated", handleCollectionUpdated);
+      };
+    }, [currentFilterSection, activeTransactionSection]);
 
     const activeViewMode = sectionViewModes[currentFilterSection];
     const setActiveViewMode = useCallback(
@@ -294,7 +342,7 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
           description: "Nu există nicio proprietate care să corespundă filtrelor sau căutării active.",
         };
       }
-      const propMeta: Record<PropertyStage, { title: string; description: string }> = {
+      const propMeta: Record<PropertyStageTab, { title: string; description: string }> = {
         Disponibile: {
           title: "Nicio proprietate disponibilă",
           description: `Proprietățile disponibile ${txContext} vor apărea în această secțiune.`,
@@ -323,8 +371,15 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
           title: "Nicio proprietate arhivată",
           description: `Proprietățile ${txContext} arhivate de agenție vor apărea în această secțiune.`,
         },
+        Sterse: {
+          title: "Nicio proprietate ștearsă",
+          description: `Proprietățile ${txContext} mutate în Șterse vor apărea aici și pot fi restaurate oricând în Disponibile.`,
+        },
       };
-      return { icon: <Building2 size={20} />, ...propMeta[activePropertyStageTab] };
+      return {
+        icon: activePropertyStageTab === "Sterse" ? <Trash2 size={20} /> : <Building2 size={20} />,
+        ...propMeta[activePropertyStageTab],
+      };
     }, [
       activeSidebarItem,
       activeTransactionSection,
@@ -379,6 +434,7 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
       () =>
         computePropertyStageTabItems({
           leads,
+          deletedProperties,
           agentSelection: sectionFilters.Proprietati.agents,
           leadAgentOptions,
           activeTransactionSection,
@@ -387,6 +443,7 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
         }),
       [
         leads,
+        deletedProperties,
         sectionFilters,
         leadAgentOptions,
         activeTransactionSection,
@@ -399,6 +456,7 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
       () =>
         groupAndSortWorkspaceLeads({
           leads,
+          deletedProperties,
           remoteSearchLeads,
           section: currentFilterSection,
           activeTransactionSection,
@@ -412,6 +470,7 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
         }),
       [
         leads,
+        deletedProperties,
         remoteSearchLeads,
         currentFilterSection,
         activeTransactionSection,
@@ -423,6 +482,28 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
         activeFilters,
         leadAgentOptions,
       ]
+    );
+
+    const isDeletedPropertiesTab =
+      currentFilterSection === "Proprietati" && activePropertyStageTab === "Sterse";
+
+    const latestDeletedProperty = useMemo(
+      () => (deletedProperties.length > 0 ? deletedProperties[0] : null),
+      [deletedProperties]
+    );
+
+    const handleRestoreLatestDeleted = useCallback(
+      async (lead: Lead) => {
+        if (!lead?.id || !onRestoreProperty || isRestoringDeleted) return;
+        setIsRestoringDeleted(true);
+        try {
+          await onRestoreProperty(lead);
+          setDeletedProperties((prev) => prev.filter((item) => item.id !== lead.id));
+        } finally {
+          setIsRestoringDeleted(false);
+        }
+      },
+      [onRestoreProperty, isRestoringDeleted]
     );
 
     const handleToggleFilter = useCallback(() => {
@@ -491,7 +572,7 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
               tabs={cerereStatusTabItems}
             />
           ) : (
-            <MolSubmenuTabs<PropertyStage>
+            <MolSubmenuTabs<PropertyStageTab>
               activeId={activePropertyStageTab}
               onSelect={onSelectPropertyStageTab}
               tabs={propertyStageTabItems}
@@ -533,47 +614,59 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
           transactionSection={activeTransactionSection}
         />
 
-        <div className="flex-1 overflow-hidden relative">
-          <LeadList
-            groupedLeads={groupedLeads}
-            contacts={contacts}
-            staffMembers={personal}
-            cardContext={
-              activeSidebarItem === "Lead-uri"
-                ? "lead"
-                : activeSidebarItem === "Cereri"
-                  ? "cerere"
-                  : "property"
-            }
-            onLeadClick={onLeadClick}
-            onContactClick={onContactClick}
-            onAgentClick={onAgentClick}
-            onQuickViewClick={onQuickViewClick}
-            quickViewLabel={
-              activeSidebarItem === "Lead-uri" || activeSidebarItem === "Cereri"
-                ? "Vezi rapid"
-                : "Detalii"
-            }
-            compactTypography={
-              activeSidebarItem === "Lead-uri" || activeSidebarItem === "Cereri"
-            }
-            viewMode={activeViewMode}
-            emptyIcon={emptyStateMeta.icon}
-            emptyTitle={emptyStateMeta.title}
-            emptyDescription={emptyStateMeta.description}
-            footer={
-              leads.length > 0 || hasMoreLeads ? (
-                <AtmLoadMoreButton
-                  hasMore={hasMoreLeads}
-                  isLoading={isLoadingMoreLeads}
-                  disabled={!activeLeadsCursor}
-                  showWhenDisabled
-                  inline
-                  onLoadMore={handleLoadMoreClick}
-                />
-              ) : undefined
-            }
-          />
+        <div className="flex-1 overflow-hidden relative flex flex-col">
+          {isDeletedPropertiesTab && (
+            <MolDeletedPropertiesBar
+              latestDeleted={latestDeletedProperty}
+              totalCount={deletedProperties.length}
+              isLoading={isLoadingDeletedProperties}
+              isRestoring={isRestoringDeleted}
+              onRestoreLatest={handleRestoreLatestDeleted}
+              onInspectLatest={onLeadClick}
+            />
+          )}
+          <div className="flex-1 overflow-hidden relative">
+            <LeadList
+              groupedLeads={groupedLeads}
+              contacts={contacts}
+              staffMembers={personal}
+              cardContext={
+                activeSidebarItem === "Lead-uri"
+                  ? "lead"
+                  : activeSidebarItem === "Cereri"
+                    ? "cerere"
+                    : "property"
+              }
+              onLeadClick={onLeadClick}
+              onContactClick={onContactClick}
+              onAgentClick={onAgentClick}
+              onQuickViewClick={onQuickViewClick}
+              quickViewLabel={
+                activeSidebarItem === "Lead-uri" || activeSidebarItem === "Cereri"
+                  ? "Vezi rapid"
+                  : "Detalii"
+              }
+              compactTypography={
+                activeSidebarItem === "Lead-uri" || activeSidebarItem === "Cereri"
+              }
+              viewMode={activeViewMode}
+              emptyIcon={emptyStateMeta.icon}
+              emptyTitle={emptyStateMeta.title}
+              emptyDescription={emptyStateMeta.description}
+              footer={
+                !isDeletedPropertiesTab && (leads.length > 0 || hasMoreLeads) ? (
+                  <AtmLoadMoreButton
+                    hasMore={hasMoreLeads}
+                    isLoading={isLoadingMoreLeads}
+                    disabled={!activeLeadsCursor}
+                    showWhenDisabled
+                    inline
+                    onLoadMore={handleLoadMoreClick}
+                  />
+                ) : undefined
+              }
+            />
+          </div>
         </div>
       </>
     );

@@ -123,26 +123,28 @@ export const OrgDashboardActivityRow: React.FC<OrgDashboardActivityRowProps> = R
 
     return (
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 items-stretch">
-        {/* 2.1 Atenție necesară (First & Visual Priority) */}
-        <section className="bg-white border-2 border-[#BE9662]/60 rounded-lg flex flex-col shadow-xs overflow-hidden min-h-[340px]">
-          <div className="px-4 py-3 bg-[#051D35] text-white flex items-center justify-between gap-2">
+        {/* 2.1 Atenție necesară */}
+        <section className="bg-white border border-gray-200 rounded-lg flex flex-col shadow-2xs overflow-hidden min-h-[340px]">
+          <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <AlertTriangle size={16} className="text-[#BE9662] shrink-0" />
-              <h3 className="font-title text-[14px] font-bold truncate">Atenție necesară</h3>
+              <h3 className="font-title text-[14px] font-bold text-[#051D35] truncate">
+                Atenție necesară
+              </h3>
             </div>
-            <span className="text-[11px] font-semibold tabular-nums px-2 py-0.5 rounded bg-white/15 text-white shrink-0">
+            <span className="text-[11px] font-semibold text-gray-500 tabular-nums shrink-0">
               {attentionItems.length}
             </span>
           </div>
 
-          <div className="flex-1 divide-y divide-gray-100 overflow-y-auto max-h-[360px]">
+          <div className="flex-1 divide-y divide-gray-100 overflow-y-auto max-h-[320px]">
             {attentionItems.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center text-center p-6">
-                <CheckCircle2 size={28} className="text-emerald-500 mb-2" />
-                <p className="text-[13px] font-semibold text-[#051D35]">
+                <CheckCircle2 size={24} className="text-emerald-500 mb-2" />
+                <p className="text-[13px] font-medium text-gray-700">
                   Nicio situație urgentă momentan
                 </p>
-                <p className="text-[12px] text-gray-500 mt-1 max-w-[260px]">
+                <p className="text-[12px] text-gray-400 mt-1 max-w-[260px]">
                   Toate lead-urile, cererile, proprietățile și activitățile tale sunt la zi.
                 </p>
               </div>
@@ -154,7 +156,7 @@ export const OrgDashboardActivityRow: React.FC<OrgDashboardActivityRowProps> = R
                     key={item.id}
                     type="button"
                     onClick={() => handleAttentionClick(item)}
-                    className="w-full text-left px-4 py-3 hover:bg-[#BE9662]/[0.06] transition-colors cursor-pointer group flex items-start justify-between gap-3"
+                    className="w-full text-left px-4 py-2.5 hover:bg-gray-50 transition-colors cursor-pointer group flex items-start justify-between gap-3"
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5 flex-wrap mb-1">
@@ -179,7 +181,7 @@ export const OrgDashboardActivityRow: React.FC<OrgDashboardActivityRowProps> = R
                       <p className="text-[13px] font-semibold text-[#051D35] group-hover:text-[#BE9662] transition-colors truncate">
                         {item.title}
                       </p>
-                      <p className="text-[12px] text-gray-700 mt-0.5 leading-snug">
+                      <p className="text-[11px] text-gray-500 mt-0.5 leading-snug">
                         {item.reason}
                       </p>
                       {item.subtitle && (
@@ -189,9 +191,10 @@ export const OrgDashboardActivityRow: React.FC<OrgDashboardActivityRowProps> = R
                       )}
                     </div>
 
-                    <span className="shrink-0 self-center inline-flex items-center gap-1 text-[11px] font-semibold text-[#051D35] group-hover:text-[#BE9662] transition-colors">
-                      <ArrowRight size={14} />
-                    </span>
+                    <ArrowRight
+                      size={14}
+                      className="shrink-0 self-center text-gray-400 group-hover:text-[#BE9662] transition-colors"
+                    />
                   </button>
                 );
               })

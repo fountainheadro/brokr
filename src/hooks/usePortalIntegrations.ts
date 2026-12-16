@@ -100,7 +100,7 @@ export function useAgencyPortalIntegrations() {
     async (
       providerId: string,
       overrideCredentials?: Record<string, string>
-    ): Promise<{ ok: boolean; message?: string }> => {
+    ): Promise<{ ok: boolean; message?: string; saved?: boolean }> => {
       setBusyProviderId(providerId);
       try {
         const headers = await getApiAuthHeaders({ "Content-Type": "application/json" });
@@ -122,15 +122,16 @@ export function useAgencyPortalIntegrations() {
           throw new Error(json?.error?.message || "Testul de conexiune a eșuat.");
         }
         const ok = Boolean(json.data?.ok);
+        const saved = Boolean(json.data?.saved);
         const message = String(json.data?.message || (ok ? "Conexiune validată." : "Conexiune eșuată."));
         if (ok) toast.success(message);
         else toast.error(message);
         await load();
-        return { ok, message };
+        return { ok, message, saved };
       } catch (err: any) {
         const msg = err?.message || "Nu s-a putut testa conexiunea.";
         toast.error(msg);
-        return { ok: false, message: msg };
+        return { ok: false, message: msg, saved: false };
       } finally {
         setBusyProviderId(null);
       }
@@ -215,42 +216,54 @@ export function useAgencyPortalIntegrations() {
 export function usePropertyPortalPublishing(propertyId?: string, refreshKey?: number) {
   const [loading, setLoading] = useState(false);
   const [busyProviderId, setBusyProviderId] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [providers, setProviders] = useState<PropertyPortalProviderState[]>([]);
   const [publications, setPublications] = useState<PortalPublicationRecord[]>([]);
   const [validations, setValidations] = useState<Record<string, PortalValidationResult>>({});
 
-  const load = useCallback(async () => {
-    if (!propertyId) return;
-    setLoading(true);
-    setError(null);
-    try {
-      const headers = await getApiAuthHeaders();
-      const res = await fetch(
-        `/api/portals/properties/${encodeURIComponent(propertyId)}/publications`,
-        { headers }
-      );
-      const json = await safeParseJsonResponse<any>(
-        res,
-        "Nu s-au putut încărca statusurile de publicare."
-      );
-      if (!res.ok || !json?.success) {
-        throw new Error(json?.error?.message || "Nu s-au putut încărca statusurile de publicare.");
+  const load = useCallback(
+    async (opts?: { clearActionError?: boolean }) => {
+      if (!propertyId) return;
+      setLoading(true);
+      setLoadError(null);
+      if (opts?.clearActionError) {
+        setActionError(null);
       }
-      const all = (json.data?.allProviders || json.data?.providers || []) as PropertyPortalProviderState[];
-      setProviders(all.filter((p) => p.integrationMode !== "mock"));
-      setPublications(Array.isArray(json.data?.publications) ? json.data.publications : []);
-      setValidations(json.data?.validations || {});
-    } catch (err: any) {
-      setError(err?.message || "Eroare la încărcarea statusului portalurilor.");
-    } finally {
-      setLoading(false);
-    }
-  }, [propertyId]);
+      try {
+        const headers = await getApiAuthHeaders();
+        const res = await fetch(
+          `/api/portals/properties/${encodeURIComponent(propertyId)}/publications`,
+          { headers }
+        );
+        const json = await safeParseJsonResponse<any>(
+          res,
+          "Nu s-au putut încărca statusurile de publicare."
+        );
+        if (!res.ok || !json?.success) {
+          throw new Error(json?.error?.message || "Nu s-au putut încărca statusurile de publicare.");
+        }
+        const all = (json.data?.allProviders || json.data?.providers || []) as PropertyPortalProviderState[];
+        setProviders(all.filter((p) => p.integrationMode !== "mock"));
+        setPublications(Array.isArray(json.data?.publications) ? json.data.publications : []);
+        setValidations(json.data?.validations || {});
+      } catch (err: any) {
+        setLoadError(err?.message || "Eroare la încărcarea statusului portalurilor.");
+      } finally {
+        setLoading(false);
+      }
+    },
+    [propertyId]
+  );
 
   useEffect(() => {
     void load();
   }, [load, refreshKey]);
+
+  const clearError = useCallback(() => {
+    setActionError(null);
+    setLoadError(null);
+  }, []);
 
   const runAction = useCallback(
     async (
@@ -260,7 +273,7 @@ export function usePropertyPortalPublishing(propertyId?: string, refreshKey?: nu
     ) => {
       if (!propertyId) return;
       setBusyProviderId(providerId);
-      setError(null);
+      setActionError(null);
       try {
         const headers = await getApiAuthHeaders({ "Content-Type": "application/json" });
         const res = await fetch(
@@ -277,9 +290,13 @@ export function usePropertyPortalPublishing(propertyId?: string, refreshKey?: nu
         }
         const pub = json?.data?.publication as PortalPublicationRecord | undefined;
         if (res.status === 422 || pub?.status === "rejected") {
-          toast.error(pub?.lastError || "Verificați câmpurile obligatorii înainte de publicare.");
+          const msg = pub?.lastError || "Verificați câmpurile obligatorii înainte de publicare.";
+          setActionError(msg);
+          toast.error(msg, { duration: 8000 });
         } else if (pub?.status === "sync_error") {
-          toast.error(pub?.lastError || "Eroare la sincronizarea cu portalul.");
+          const msg = pub?.lastError || "Eroare la sincronizarea cu portalul.";
+          setActionError(msg);
+          toast.error(msg, { duration: 8000 });
         } else if (action === "publish") {
           toast.success(
             pub?.status === "published"
@@ -296,8 +313,9 @@ export function usePropertyPortalPublishing(propertyId?: string, refreshKey?: nu
         await load();
       } catch (err: any) {
         const msg = err?.message || "Nu s-a putut executa acțiunea pe portal.";
-        setError(msg);
-        toast.error(msg);
+        setActionError(msg);
+        toast.error(msg, { duration: 8000 });
+        await load();
       } finally {
         setBusyProviderId(null);
       }
@@ -308,11 +326,12 @@ export function usePropertyPortalPublishing(propertyId?: string, refreshKey?: nu
   return {
     loading,
     busyProviderId,
-    error,
+    error: actionError || loadError,
+    clearError,
     providers,
     publications,
     validations,
-    reload: load,
+    reload: () => load({ clearActionError: true }),
     runAction,
   };
 }

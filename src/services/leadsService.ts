@@ -11,6 +11,7 @@ import { auth, db } from '../lib/firebase';
 import { ExtractionResult } from './geminiService';
 import { entityIdService } from './entityIdService';
 import { crmApiClient, getActiveCrmTenantId, hydrateEntityTimestamps } from '../core/crm/svc_crm-client';
+import { summaryToLeadRecord } from '../core/crm/svc_lead-projection';
 import {
   toCanonicalLeadStatus,
   toDisplayLeadStatus,
@@ -91,6 +92,7 @@ export type PropertyStage =
   | 'Convertite'
   | 'Pierdute'
   | 'Arhivate';
+export type PropertyStageTab = PropertyStage | 'Sterse';
 export type TransactionSection = 'Inchiriere' | 'Vanzare';
 export type PropertyCategory = 'Inchiriere' | 'Vanzare';
 export type LeadCategory = 'Proprietari' | 'Inchiriere' | 'Cumparare';
@@ -275,6 +277,32 @@ export const isClientLeadRecord = (l?: Partial<Lead> | null): boolean => {
   if (l.status === 'Sterse' || l.isSharedLead) return false;
   if (isCerereRecord(l)) return false;
   return !isPropertyRecord(l);
+};
+
+/**
+ * Matches soft-deleted property records (`status === 'Sterse'` or `deletedAt != null`)
+ * while excluding client leads, cereri, and global shared pool items.
+ */
+export const isDeletedPropertyRecord = (l?: Partial<Lead> | null): boolean => {
+  if (!l || l.isSharedLead) return false;
+  const rawStatus = String(l.status || '');
+  const isDeleted = rawStatus === 'Sterse' || rawStatus === 'deleted' || Boolean(l.deletedAt);
+  if (!isDeleted) return false;
+  if (l.entityKind === 'cerere' || l.entityKind === 'lead') return false;
+
+  const code = String(l.propertyId || '').trim().toUpperCase();
+  if (isAgencyCerereId(code) || isAgencyLeadId(code)) return false;
+  if (isAgencyPropertyId(code) || l.entityKind === 'property') return true;
+
+  const explicitType = String(l.leadType || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+  if (explicitType.includes('chirias') || explicitType.includes('cumparator')) {
+    return false;
+  }
+
+  return getLeadRole(l) === 'Proprietar';
 };
 
 export const getPropertyStage = (l?: Partial<Lead> | null): PropertyStage => {
@@ -935,7 +963,11 @@ export const leadsService = {
   },
 
   updateLeadStatus: async (leadId: string, newStatus: LeadStatus) => {
-    const persisted = await updateOrForkSharedLead(leadId, { status: newStatus });
+    const patch: Partial<Lead> =
+      newStatus === 'Sterse'
+        ? { status: newStatus, deletedAt: new Date().toISOString() }
+        : { status: newStatus, deletedAt: null };
+    const persisted = await updateOrForkSharedLead(leadId, patch);
     await syncLeadPublicShareAfterSave(persisted);
     return persisted;
   },
@@ -1016,6 +1048,91 @@ export const leadsService = {
         status: mapStatus(data.status || ''),
       })),
     };
+  },
+
+  fetchDeletedProperties: async (
+    transactionSection?: TransactionSection
+  ): Promise<Lead[]> => {
+    const tenantId = getActiveCrmTenantId();
+    const collectedById = new Map<string, Lead>();
+
+    const ingestRecord = (raw: Record<string, any>, isSummaryDoc: boolean) => {
+      if (!raw) return;
+      const base = isSummaryDoc
+        ? (summaryToLeadRecord(raw as any) as Lead)
+        : (raw as Lead);
+      const hydrated = hydrateEntityTimestamps(base) as Lead;
+      const mapped: Lead = {
+        ...hydrated,
+        status: mapStatus(hydrated.status || 'Sterse'),
+      };
+      if (!isDeletedPropertyRecord(mapped)) return;
+      if (transactionSection && getRecordTransactionSection(mapped) !== transactionSection) {
+        return;
+      }
+      const key = String(mapped.id || mapped.propertyId || '').trim();
+      if (!key) return;
+      if (!collectedById.has(key)) {
+        collectedById.set(key, mapped);
+      }
+    };
+
+    try {
+      if (tenantId && auth.currentUser) {
+        const summaryRef = collection(db, 'tenants', tenantId, 'leads_summary');
+        const summarySnap = await getDocs(
+          query(summaryRef, where('status', '==', 'Sterse'), limit(150))
+        );
+        summarySnap.docs.forEach((docSnap) => {
+          ingestRecord({ id: docSnap.id, ...docSnap.data() }, true);
+        });
+
+        // Also check canonical `leads` when summary projection is empty or has legacy `deleted` status
+        if (collectedById.size === 0) {
+          const canonicalRef = collection(db, 'tenants', tenantId, LEADS_COLLECTION);
+          const [roSnap, enSnap] = await Promise.all([
+            getDocs(query(canonicalRef, where('status', '==', 'Sterse'), limit(100))).catch(
+              () => null
+            ),
+            getDocs(query(canonicalRef, where('status', '==', 'deleted'), limit(100))).catch(
+              () => null
+            ),
+          ]);
+          roSnap?.docs.forEach((docSnap) => {
+            ingestRecord({ id: docSnap.id, ...docSnap.data() }, false);
+          });
+          enSnap?.docs.forEach((docSnap) => {
+            ingestRecord({ id: docSnap.id, ...docSnap.data() }, false);
+          });
+        }
+      }
+    } catch (directErr) {
+      console.warn('[leadsService] Direct Firestore fetchDeletedProperties failed, using API:', directErr);
+    }
+
+    if (collectedById.size === 0) {
+      try {
+        const apiSummaries = await crmApiClient.list<Record<string, any>>('leads_summary', {
+          status: 'Sterse',
+          limit: 200,
+        });
+        apiSummaries.forEach((item) => ingestRecord(item, true));
+      } catch (apiErr) {
+        console.warn('[leadsService] API fetchDeletedProperties fallback failed:', apiErr);
+      }
+    }
+
+    const getDeletedSortMs = (item: Lead): number => {
+      if (item.deletedAt) {
+        const parsed = Date.parse(String(item.deletedAt));
+        if (!Number.isNaN(parsed)) return parsed;
+      }
+      return getLeadTimeMs(item);
+    };
+
+    return Array.from(collectedById.values()).sort(
+      (a, b) => getDeletedSortMs(b) - getDeletedSortMs(a)
+    );
   },
 
   searchLeads: async (

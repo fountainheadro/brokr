@@ -153,7 +153,7 @@ export const OrgHeaderSearchDropdown: React.FC<OrgHeaderSearchDropdownProps> = R
       matchedDocuments.length;
 
     return (
-      <div className="absolute left-0 right-0 top-full mt-0 bg-white border border-gray-200 border-t-0 shadow-2xl z-50 max-h-[480px] overflow-y-auto divide-y divide-gray-100">
+      <div className="absolute left-0 right-0 top-full mt-0 w-full bg-white border-b border-x-0 md:border md:border-t-0 border-gray-200 shadow-2xl z-50 max-h-[calc(100dvh-3.5rem)] md:max-h-[480px] overflow-y-auto divide-y divide-gray-100">
         {matchingRecentSearches.length > 0 && (
           <MolSearchResultSection
             headerClassName="bg-gray-50/90 text-gray-500 border-gray-100"

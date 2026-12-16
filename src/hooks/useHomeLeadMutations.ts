@@ -11,7 +11,7 @@ import {
   getLeadPipelineStatus,
   buildCererePayloadFromLead,
 } from "../services/leadsService";
-import { isSummaryLeadRecord } from "../core/crm/svc_lead-projection";
+import { isSummaryLeadRecord, needsCanonicalHydration } from "../core/crm/svc_lead-projection";
 import { automationSettingsService } from "../services/automationSettingsService";
 import { publishPublicShareSnapshot } from "../services/publicShareService";
 import { getPublicShareUrl } from "../utils/shareUtils";
@@ -57,9 +57,17 @@ export function useHomeLeadMutations(params: UseHomeLeadMutationsParams) {
   const handleCopyShareLink = useCallback(
     async (leadOrId: Lead | string) => {
       if (typeof leadOrId !== "string") {
-        void publishPublicShareSnapshot(leadOrId, {
-          tenantId: (leadOrId as any)?.tenantId || tenant?.id || getActiveCrmTenantId(),
-        });
+        const targetTenantId =
+          (leadOrId as any)?.tenantId || tenant?.id || getActiveCrmTenantId();
+        if (needsCanonicalHydration(leadOrId) && leadOrId.id) {
+          void leadsService.getLead(leadOrId.id).then((canonical) => {
+            if (canonical) {
+              void publishPublicShareSnapshot(canonical, { tenantId: targetTenantId, force: true });
+            }
+          });
+        } else {
+          void publishPublicShareSnapshot(leadOrId, { tenantId: targetTenantId, force: true });
+        }
       }
       const targetId =
         typeof leadOrId === "string" ? leadOrId : leadOrId.id || leadOrId.propertyId || "";
@@ -222,16 +230,49 @@ export function useHomeLeadMutations(params: UseHomeLeadMutationsParams) {
           prevPipelineStatus !== "Convertit";
 
         lastOptimisticUpdateRef.current = { id: leadId, time: Date.now() };
+        const nextDeletedAt = newStatus === "Sterse" ? new Date().toISOString() : null;
 
-        setSelectedLead((prev) => (prev && prev.id === leadId ? { ...prev, status: newStatus } : prev));
-        setLeads((prev) => prev.map((l) => (l.id === leadId ? { ...l, status: newStatus } : l)));
-        await leadsService.updateLeadStatus(leadId, newStatus);
+        setSelectedLead((prev) =>
+          prev && prev.id === leadId
+            ? { ...prev, status: newStatus, deletedAt: nextDeletedAt }
+            : prev
+        );
+        if (newStatus === "Sterse") {
+          setLeads((prev) => prev.filter((l) => l.id !== leadId));
+        } else {
+          setLeads((prev) =>
+            prev.map((l) =>
+              l.id === leadId ? { ...l, status: newStatus, deletedAt: null } : l
+            )
+          );
+        }
+        const persisted = await leadsService.updateLeadStatus(leadId, newStatus);
 
-        if (prevRecord && isPropertyRecord({ ...prevRecord, status: newStatus })) {
+        if (newStatus !== "Sterse") {
+          const restoredRecord: Lead | null = persisted
+            ? { ...persisted, status: newStatus, deletedAt: null }
+            : prevRecord
+              ? { ...prevRecord, status: newStatus, deletedAt: null }
+              : null;
+          if (restoredRecord?.id) {
+            setLiveLeads((prev) => {
+              const exists = prev.some((item) => item.id === restoredRecord.id);
+              if (exists) {
+                return prev.map((item) =>
+                  item.id === restoredRecord.id ? { ...item, ...restoredRecord } : item
+                );
+              }
+              return [restoredRecord, ...prev];
+            });
+          }
+        }
+
+        const effectiveRecord = persisted || prevRecord;
+        if (effectiveRecord && isPropertyRecord({ ...effectiveRecord, status: newStatus })) {
           void publishPublicShareSnapshot(
-            { ...prevRecord, status: newStatus, isSummary: false },
+            { ...effectiveRecord, status: newStatus, deletedAt: null, isSummary: false },
             {
-              tenantId: (prevRecord as any)?.tenantId || tenant?.id || getActiveCrmTenantId(),
+              tenantId: (effectiveRecord as any)?.tenantId || tenant?.id || getActiveCrmTenantId(),
               force: true,
             }
           );

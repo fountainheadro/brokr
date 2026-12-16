@@ -69,9 +69,13 @@ export class RetryableJobError extends Error {
 
 export class PermanentJobError extends Error {
   public readonly retryable = false;
-  constructor(message: string) {
+  public readonly expectedRejection: boolean;
+  public readonly code?: string;
+  constructor(message: string, options?: { expectedRejection?: boolean; code?: string }) {
     super(message);
     this.name = "PermanentJobError";
+    this.expectedRejection = Boolean(options?.expectedRejection);
+    this.code = options?.code;
   }
 }
 
@@ -92,9 +96,19 @@ function buildDeterministicEventId(idempotencyKey: string): string {
   return `evt_${digest}`;
 }
 
-export function classifyJobError(err: unknown): { kind: "retryable" | "permanent"; message: string } {
+export function classifyJobError(err: unknown): {
+  kind: "retryable" | "permanent";
+  message: string;
+  expectedRejection?: boolean;
+  code?: string;
+} {
   if (err instanceof PermanentJobError) {
-    return { kind: "permanent", message: err.message };
+    return {
+      kind: "permanent",
+      message: err.message,
+      expectedRejection: err.expectedRejection,
+      code: err.code,
+    };
   }
   if (err instanceof RetryableJobError) {
     return { kind: "retryable", message: err.message };
@@ -326,13 +340,27 @@ export class TransactionalOutboxService {
       };
       await this.persistEvent(failedEvent);
       if (nextStatus === "dead_letter") {
-        logger.error(`Outbox event moved to dead_letter: ${evt.id}`, undefined, {
+        const reasonSnippet = classified.message.replace(/\s+/g, " ").trim().slice(0, 180);
+        const logCtx = {
           module: "transactional-outbox",
           tenantId: evt.tenantId,
           action: evt.eventType,
           attempts: processingEvent.attempts,
           errorKind: classified.kind,
-        });
+          ...(classified.code ? { errorCode: classified.code } : {}),
+        };
+        if (classified.expectedRejection) {
+          logger.warn(
+            `Outbox event rejected (${evt.eventType}, ${evt.id}): ${reasonSnippet}`,
+            logCtx
+          );
+        } else {
+          logger.error(
+            `Outbox event moved to dead_letter: ${evt.id} (${evt.eventType}) — ${reasonSnippet}`,
+            undefined,
+            logCtx
+          );
+        }
       }
       return failedEvent;
     }
@@ -437,13 +465,27 @@ export class TransactionalOutboxService {
 
         if (nextStatus === "dead_letter") {
           deadLettered++;
-          logger.error(`Outbox event moved to dead_letter: ${evt.id}`, undefined, {
+          const reasonSnippet = classified.message.replace(/\s+/g, " ").trim().slice(0, 180);
+          const logCtx = {
             module: "transactional-outbox",
             tenantId: evt.tenantId,
             action: evt.eventType,
             attempts: processingEvent.attempts,
             errorKind: classified.kind,
-          });
+            ...(classified.code ? { errorCode: classified.code } : {}),
+          };
+          if (classified.expectedRejection) {
+            logger.warn(
+              `Outbox event rejected (${evt.eventType}, ${evt.id}): ${reasonSnippet}`,
+              logCtx
+            );
+          } else {
+            logger.error(
+              `Outbox event moved to dead_letter: ${evt.id} (${evt.eventType}) — ${reasonSnippet}`,
+              undefined,
+              logCtx
+            );
+          }
         } else {
           retryable++;
         }

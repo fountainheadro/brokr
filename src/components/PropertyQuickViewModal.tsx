@@ -14,7 +14,9 @@ import {
   Check, 
   Copy, 
   ExternalLink,
-  Globe
+  Globe,
+  Link2,
+  ArrowUpRight,
 } from "lucide-react";
 import { toast } from "react-hot-toast";
 import { contactsService, Contact, isOwnerContactType } from "../services/contactsService";
@@ -23,10 +25,12 @@ import {
   getLeadRole,
   getRecordStatusDisplayLabel,
   getRecordTransactionSection,
+  isCerereRecord,
+  isClientLeadRecord,
   leadsService,
 } from "../services/leadsService";
 import { needsCanonicalHydration } from "../core/crm/svc_lead-projection";
-import { getPublicShareUrl } from "../utils/shareUtils";
+import { getInternalEntityUrl, getPublicShareUrl } from "../utils/shareUtils";
 import { publishPublicShareSnapshot } from "../services/publicShareService";
 import { useTenantContext } from "../core/tenancy/ctx_tenant";
 import { getThumbnailImageUrl } from "../utils/imageUtils";
@@ -47,6 +51,7 @@ interface PropertyQuickViewModalProps {
   contacts: Contact[];
   onContactClick: (contact: Contact) => void;
   onAddContactClick: () => void;
+  onOpenDetails?: (lead: Lead) => void;
 }
 
 export const PropertyQuickViewModal: React.FC<PropertyQuickViewModalProps> = ({ 
@@ -55,7 +60,8 @@ export const PropertyQuickViewModal: React.FC<PropertyQuickViewModalProps> = ({
   lead, 
   contacts,
   onContactClick,
-  onAddContactClick
+  onAddContactClick,
+  onOpenDetails,
 }) => {
   const { tenant, platformRootDomain } = useTenantContext();
   const [copiedShare, setCopiedShare] = useState(false);
@@ -75,19 +81,47 @@ export const PropertyQuickViewModal: React.FC<PropertyQuickViewModalProps> = ({
   const role = getLeadRole(lead);
   const transactionSection = getRecordTransactionSection(lead);
   const isRentTx = transactionSection === "Inchiriere";
+  const isClientLead = isClientLeadRecord(lead);
+  const isCerere = isCerereRecord(lead);
+  const isLeadOrCerere = isClientLead || isCerere;
   const ownerDisplayLabel = isRentTx ? "Locator" : "Proprietar";
   const renterBuyerContacts = contacts.filter(c => c.type === "Renter" || c.type === "Buyer");
   const ownerContacts = contacts.filter((c) => isOwnerContactType(c.type));
 
   const publicShareUrl =
-    lead.propertyId || lead.id
+    !isLeadOrCerere && (lead.propertyId || lead.id)
       ? getPublicShareUrl(lead, {
           agencySubdomain: tenant?.subdomain,
           rootDomain: platformRootDomain,
         })
       : "";
 
+  const internalShareUrl =
+    lead.propertyId || lead.id
+      ? getInternalEntityUrl(lead, isCerere ? "cerere" : isClientLead ? "lead" : "property", {
+          agencySubdomain: tenant?.subdomain,
+          rootDomain: platformRootDomain,
+        })
+      : "";
+
   const handleShare = async () => {
+    if (isLeadOrCerere) {
+      if (!internalShareUrl) return;
+      const copiedOk = await copyTextToClipboard(internalShareUrl);
+      if (copiedOk) {
+        setCopiedShare(true);
+        if (shareTimerRef.current !== null) window.clearTimeout(shareTimerRef.current);
+        shareTimerRef.current = window.setTimeout(() => {
+          setCopiedShare(false);
+          shareTimerRef.current = null;
+        }, 2000);
+        toast.success("Linkul intern a fost copiat! (doar echipa agenției)");
+      } else {
+        toast.success("Link intern: " + internalShareUrl);
+      }
+      return;
+    }
+
     if (!publicShareUrl) return;
     if (needsCanonicalHydration(lead) && lead.id) {
       void leadsService.getLead(lead.id).then((canonical) => {
@@ -192,19 +226,27 @@ export const PropertyQuickViewModal: React.FC<PropertyQuickViewModalProps> = ({
             </div>
 
             <div className="flex items-center gap-2 shrink-0 ml-3">
-              {/* Share Button */}
+              {/* Share / Internal Link Button */}
               <button
                 type="button"
                 onClick={handleShare}
                 className="h-8 px-3 rounded-md border border-gray-200 bg-white hover:bg-amber-50/50 hover:border-[#BE9662]/40 text-gray-700 hover:text-[#051D35] text-xs font-semibold flex items-center gap-2 transition-all shadow-2xs cursor-pointer"
                 title={
-                  isRentTx
-                    ? "Copiază link public de prezentare (fără date locator)"
-                    : "Copiază link public de prezentare (fără date proprietar)"
+                  isLeadOrCerere
+                    ? "Copiază link intern (doar pentru echipa agenției)"
+                    : isRentTx
+                      ? "Copiază link public de prezentare (fără date locator)"
+                      : "Copiază link public de prezentare (fără date proprietar)"
                 }
               >
-                {copiedShare ? <Check size={13} className="text-emerald-600" /> : <Share2 size={13} className="text-[#BE9662]" />}
-                <span>{copiedShare ? "Copiat!" : "Distribuie"}</span>
+                {copiedShare ? (
+                  <Check size={13} className="text-emerald-600" />
+                ) : isLeadOrCerere ? (
+                  <Link2 size={13} className="text-[#BE9662]" />
+                ) : (
+                  <Share2 size={13} className="text-[#BE9662]" />
+                )}
+                <span>{copiedShare ? "Copiat!" : isLeadOrCerere ? "Link intern" : "Distribuie"}</span>
               </button>
 
               {publicShareUrl && (
@@ -443,14 +485,15 @@ export const PropertyQuickViewModal: React.FC<PropertyQuickViewModalProps> = ({
                               type="button"
                               onClick={async (e) => {
                                 e.stopPropagation();
+                                if (!contact.id) return;
                                 try {
-                                  await contactsService.deleteContact(contact.id!);
+                                  await contactsService.deleteContact(contact.id);
                                   toast.success('Contact șters');
                                 } catch {
                                   toast.error('Eroare la ștergere');
                                 }
                               }}
-                              className="p-1 text-gray-400 hover:text-red-600 rounded transition-colors"
+                              className="p-1 text-gray-400 hover:text-red-600 rounded transition-colors cursor-pointer"
                               title="Șterge contact"
                             >
                               <Trash2 size={12} />
@@ -486,6 +529,19 @@ export const PropertyQuickViewModal: React.FC<PropertyQuickViewModalProps> = ({
               >
                 Închide
               </button>
+              {onOpenDetails && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onOpenDetails(lead);
+                    onClose();
+                  }}
+                  className="h-8 px-3 rounded-md bg-[#051D35] hover:bg-[#0a2b4a] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+                >
+                  <span>Deschide detalii</span>
+                  <ArrowUpRight size={13} className="text-[#BE9662]" />
+                </button>
+              )}
             </div>
           </div>
         </motion.div>

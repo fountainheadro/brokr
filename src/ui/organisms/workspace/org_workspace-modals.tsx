@@ -178,10 +178,42 @@ export const OrgWorkspaceModals: React.FC<OrgWorkspaceModalsProps> = React.memo(
       [contacts, selectedLead?.id]
     );
 
-    const quickViewContacts = useMemo(
-      () => contacts.filter((c) => c.propertyId === selectedQuickViewLead?.id),
-      [contacts, selectedQuickViewLead?.id]
-    );
+    const quickViewContacts = useMemo(() => {
+      if (!selectedQuickViewLead) return [];
+      const refIds = new Set<string>();
+      const rawLead = selectedQuickViewLead as unknown as Record<string, unknown>;
+      if (typeof rawLead.contactId === "string" && rawLead.contactId.trim()) {
+        refIds.add(rawLead.contactId.trim().toUpperCase());
+      }
+      if (Array.isArray(rawLead.contactIds)) {
+        for (const id of rawLead.contactIds) {
+          if (typeof id === "string" && id.trim()) refIds.add(id.trim().toUpperCase());
+        }
+      }
+      if (Array.isArray(selectedQuickViewLead.criteriiFormular?.selectedContacts)) {
+        for (const sc of selectedQuickViewLead.criteriiFormular!.selectedContacts) {
+          if (sc?.id) refIds.add(sc.id.trim().toUpperCase());
+          if (sc?.code) refIds.add(sc.code.trim().replace(/^#/, "").toUpperCase());
+        }
+      }
+      return contacts.filter((c) => {
+        if (c.propertyId && selectedQuickViewLead.id && c.propertyId === selectedQuickViewLead.id) {
+          return true;
+        }
+        if (
+          c.propertyId &&
+          selectedQuickViewLead.propertyId &&
+          c.propertyId === selectedQuickViewLead.propertyId
+        ) {
+          return true;
+        }
+        if (c.id && refIds.has(c.id.trim().toUpperCase())) return true;
+        if (c.contactId && refIds.has(c.contactId.trim().replace(/^#/, "").toUpperCase())) {
+          return true;
+        }
+        return false;
+      });
+    }, [contacts, selectedQuickViewLead]);
 
     const handleSelectNotification = useCallback(
       (notification: AppNotification) => {
@@ -347,7 +379,7 @@ export const OrgWorkspaceModals: React.FC<OrgWorkspaceModalsProps> = React.memo(
           <AddContactModal
             isOpen={isContactModalOpen}
             onClose={onCloseContactModal}
-            defaultPropertyId={selectedLead?.id}
+            defaultPropertyId={selectedLead?.id || selectedQuickViewLead?.id}
             staffMembers={personal}
             defaultResponsible={syncedCurrentUserProfile.fullName || user?.email || ""}
           />
@@ -437,6 +469,7 @@ export const OrgWorkspaceModals: React.FC<OrgWorkspaceModalsProps> = React.memo(
             contacts={quickViewContacts}
             onContactClick={onSelectContact}
             onAddContactClick={onOpenAddContactFromQuickView}
+            onOpenDetails={onNavigateToLead}
           />
         )}
       </Suspense>

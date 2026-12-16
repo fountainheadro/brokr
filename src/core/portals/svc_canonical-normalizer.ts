@@ -264,21 +264,67 @@ function parseGeoLocation(lead: Record<string, any>): CanonicalGeoLocation {
   };
 }
 
+function normalizeMediaCandidateUrl(rawUrl: unknown): string {
+  let url = typeof rawUrl === "string" ? rawUrl.trim().replace(/&amp;/gi, "&") : "";
+  if (!url) return "";
+  if (url.startsWith("//")) url = `https:${url}`;
+  return url;
+}
+
+function mediaDedupKey(rawUrl: string): string {
+  let url = rawUrl;
+  if (url.startsWith("/api/proxy-image") || url.includes("/api/proxy-image?")) {
+    try {
+      const parsed = new URL(url, "https://placeholder.local");
+      const inner = parsed.searchParams.get("url");
+      if (inner) url = inner.trim().replace(/&amp;/gi, "&");
+    } catch {
+      // Keep original URL as key
+    }
+  }
+  if (url.startsWith("/api/storage/") || url.startsWith("/uploads/")) {
+    const qIdx = url.indexOf("?");
+    if (qIdx !== -1) url = url.slice(0, qIdx);
+  }
+  return url;
+}
+
+function extractUrlFromMediaItem(item: unknown): { url: string; category?: string } {
+  if (typeof item === "string") {
+    return { url: normalizeMediaCandidateUrl(item) };
+  }
+  if (item && typeof item === "object") {
+    const obj = item as Record<string, unknown>;
+    const candidate = normalizeMediaCandidateUrl(obj.original || obj.url || obj.src);
+    const category =
+      typeof obj.category === "string"
+        ? obj.category
+        : typeof obj.categorie === "string"
+          ? obj.categorie
+          : undefined;
+    return { url: candidate, category };
+  }
+  return { url: "" };
+}
+
 function buildOrderedMedia(lead: Record<string, any>): CanonicalOrderedMedia[] {
   const seen = new Set<string>();
   const result: CanonicalOrderedMedia[] = [];
-  const coverUrl = typeof lead?.coverImage === "string" ? lead.coverImage.trim() : "";
+  const coverUrl = normalizeMediaCandidateUrl(lead?.coverImage);
+  const coverKey = coverUrl ? mediaDedupKey(coverUrl) : "";
 
   const pushUrl = (rawUrl: unknown, category: string) => {
-    const url = typeof rawUrl === "string" ? rawUrl.trim() : "";
-    if (!url || seen.has(url)) return;
+    const url = normalizeMediaCandidateUrl(rawUrl);
+    if (!url) return;
     if (!/^https?:\/\/|^\//i.test(url)) return;
-    seen.add(url);
-    const mediaId = `med_${crypto.createHash("sha256").update(url).digest("hex").slice(0, 16)}`;
+    const dedupKey = mediaDedupKey(url);
+    if (seen.has(dedupKey)) return;
+    seen.add(dedupKey);
+    const mediaId = `med_${crypto.createHash("sha256").update(dedupKey).digest("hex").slice(0, 16)}`;
     result.push({
       mediaId,
       url,
-      isCover: coverUrl ? url === coverUrl : result.length === 0,
+      isCover: coverKey ? dedupKey === coverKey : result.length === 0,
       category: category || "Alte Spații",
       sortOrder: result.length,
     });
@@ -291,21 +337,47 @@ function buildOrderedMedia(lead: Record<string, any>): CanonicalOrderedMedia[] {
   const crmImages = lead?.extractedData?.crmData?.imagini;
   if (Array.isArray(crmImages)) {
     for (const img of crmImages) {
-      if (typeof img === "string") {
-        pushUrl(img, "Alte Spații");
-      } else if (img && typeof img === "object") {
-        pushUrl(img.url || img.src, String(img.category || img.categorie || "Alte Spații"));
+      const { url, category } = extractUrlFromMediaItem(img);
+      pushUrl(url, category || "Alte Spații");
+    }
+  } else if (crmImages && typeof crmImages === "object") {
+    const categoryLabels: Record<string, string> = {
+      living: "Living",
+      camera: "Dormitor",
+      bucatarie: "Bucătărie",
+      baie: "Baie",
+      alteSpatii: "Alte Spații",
+    };
+    const orderedKeys = [
+      "living",
+      "camera",
+      "bucatarie",
+      "baie",
+      "alteSpatii",
+      ...Object.keys(crmImages).filter((k) => !(k in categoryLabels)),
+    ];
+    for (const key of orderedKeys) {
+      const items = (crmImages as Record<string, unknown>)[key];
+      if (!Array.isArray(items)) continue;
+      const fallbackCat = categoryLabels[key] || "Alte Spații";
+      for (const img of items) {
+        const { url, category } = extractUrlFromMediaItem(img);
+        pushUrl(url, category || fallbackCat);
       }
     }
   }
 
   if (Array.isArray(lead?.images)) {
     for (const img of lead.images) {
-      if (typeof img === "string") {
-        pushUrl(img, "Alte Spații");
-      } else if (img && typeof img === "object") {
-        pushUrl(img.url || img.src, String(img.category || "Alte Spații"));
-      }
+      const { url, category } = extractUrlFromMediaItem(img);
+      pushUrl(url, category || "Alte Spații");
+    }
+  }
+
+  if (Array.isArray(lead?.extractedData?.images)) {
+    for (const img of lead.extractedData.images) {
+      const { url, category } = extractUrlFromMediaItem(img);
+      pushUrl(url, category || "Alte Spații");
     }
   }
 

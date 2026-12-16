@@ -1,0 +1,93 @@
+import React, { useEffect } from "react";
+import { FileSignature, X } from "lucide-react";
+import { ContractResponsivePreview } from "./ContractResponsivePreview";
+import type { ContractTemplate } from "../../types/contracts";
+
+export interface TemplatePreviewDrawerProps {
+  template: ContractTemplate;
+  loading: boolean;
+  onClose: () => void;
+  onUseContract: (template: ContractTemplate) => void;
+}
+
+/**
+ * Standard fixed-width preview drawer for Documente > Șabloane.
+ * Renders the contract fluidly adapted to the drawer width using card-matched typography
+ * (11px body text & pagination, 12px titles), wrapping lines and stacking signature spots
+ * automatically when they do not fit side by side, with no document header.
+ */
+export const TemplatePreviewDrawer: React.FC<TemplatePreviewDrawerProps> = ({
+  template,
+  loading,
+  onClose,
+  onUseContract,
+}) => {
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [onClose]);
+
+  return (
+    <div className="fixed inset-0 z-[300] flex justify-end bg-black/30 backdrop-blur-xs">
+      <div className="absolute inset-0" onClick={onClose} />
+
+      <div className="relative z-10 w-[30%] min-w-[320px] max-w-[30%] bg-white h-full shadow-2xl border-l border-gray-200 flex flex-col overflow-hidden">
+        {/* Header */}
+        <div className="h-12 px-4 border-b border-gray-100 flex items-center justify-between gap-2 shrink-0 bg-white">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="w-7 h-7 rounded-md bg-[#051D35]/5 border border-[#051D35]/15 flex items-center justify-center text-[#051D35] shrink-0">
+              <FileSignature size={14} />
+            </span>
+            <h3 className="text-[13px] font-semibold text-[#051D35] truncate" title={template.name}>
+              {template.name}
+            </h3>
+            <span className="inline-flex items-center gap-1 text-[11px] font-normal px-2 py-0.5 rounded bg-[#051D35]/10 text-[#051D35] tabular-nums shrink-0">
+              <FileSignature size={11} className="text-[#051D35]/60 shrink-0" />
+              <span>{template.templateCode.replace(/^#+/, "")}</span>
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-2 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-md transition-colors cursor-pointer shrink-0"
+            title="Închide meniul"
+            aria-label="Închide meniul"
+          >
+            <X size={16} />
+          </button>
+        </div>
+
+        {/* Fluid width-adaptive paginated contract preview */}
+        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-4 bg-gray-100/70 custom-scrollbar">
+          <ContractResponsivePreview template={template} loading={loading} />
+        </div>
+
+        {/* Footer */}
+        <div className="px-4 py-3 border-t border-gray-200 bg-gray-50/80 shrink-0 flex items-center justify-end gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="h-8 px-3 text-[12px] font-normal text-gray-600 hover:text-[#051D35] bg-white border border-gray-200 hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
+          >
+            Închide
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onUseContract(template);
+            }}
+            className="h-8 px-4 text-[12px] font-semibold bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md transition-colors flex items-center gap-2 cursor-pointer shadow-xs"
+          >
+            <FileSignature size={14} className="text-[#BE9662]" />
+            <span>Folosește</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};

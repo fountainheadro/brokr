@@ -201,6 +201,7 @@ export interface PortalOperationContext {
   credentials: PortalCredentialsPayload;
   existingPublication?: PortalPublicationRecord | null;
   idempotencyKey: string;
+  publicBaseUrl?: string;
 }
 
 export interface PortalPublishResult {
@@ -208,6 +209,7 @@ export interface PortalPublishResult {
   externalUrl?: string | null;
   status: "published" | "paused" | "withdrawn" | "pending";
   providerMeta?: Record<string, unknown>;
+  warnings?: PortalValidationIssue[];
 }
 
 export interface PortalStatusResult {

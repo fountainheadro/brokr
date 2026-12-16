@@ -106,6 +106,7 @@ export const GeneratedContractDetailView: React.FC<GeneratedContractDetailViewPr
   const [pdfBase64, setPdfBase64] = useState<string | null>(null);
   const [pdfPageCount, setPdfPageCount] = useState<number>(0);
   const [isRenderingPdf, setIsRenderingPdf] = useState<boolean>(false);
+  const [isPrintingPdf, setIsPrintingPdf] = useState<boolean>(false);
   const [pdfError, setPdfError] = useState<string | null>(null);
   const [copiedSignerKey, setCopiedSignerKey] = useState<string | null>(null);
 
@@ -233,13 +234,24 @@ export const GeneratedContractDetailView: React.FC<GeneratedContractDetailViewPr
 
   const handleDownloadPdf = () => {
     if (!pdfBase64) return;
-    downloadPdfFromBase64(pdfBase64, `${displayCode || "contract"}_${displayTitle}.pdf`);
-    toast.success("PDF-ul contractului a fost descărcat!");
+    try {
+      downloadPdfFromBase64(pdfBase64, `${displayCode || "contract"}_${displayTitle}.pdf`);
+      toast.success("PDF-ul contractului a fost descărcat!");
+    } catch (err: any) {
+      toast.error(err?.message || "Eroare la descărcarea PDF-ului.");
+    }
   };
 
-  const handlePrintPdf = () => {
-    if (!pdfBase64) return;
-    printPdfFromBase64(pdfBase64);
+  const handlePrintPdf = async () => {
+    if (!pdfBase64 || isPrintingPdf) return;
+    setIsPrintingPdf(true);
+    try {
+      await printPdfFromBase64(pdfBase64, `${displayCode || "contract"}_${displayTitle}`);
+    } catch (err: any) {
+      toast.error(err?.message || "Eroare la pregătirea imprimării PDF.");
+    } finally {
+      setIsPrintingPdf(false);
+    }
   };
 
   const handleCopySignerLink = async (signer: ContractSigner) => {
@@ -302,13 +314,13 @@ export const GeneratedContractDetailView: React.FC<GeneratedContractDetailViewPr
 
             <button
               type="button"
-              onClick={handlePrintPdf}
-              disabled={!pdfBase64 || isRenderingPdf}
+              onClick={() => void handlePrintPdf()}
+              disabled={!pdfBase64 || isRenderingPdf || isPrintingPdf}
               className="h-7 w-7 rounded-md border border-gray-200 bg-white hover:bg-gray-50 hover:border-gray-300 text-gray-600 hover:text-[#051D35] inline-flex items-center justify-center transition-colors shadow-2xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               title="Printează PDF"
               aria-label="Printează PDF"
             >
-              <Printer size={13} />
+              {isPrintingPdf ? <Loader2 size={13} className="animate-spin" /> : <Printer size={13} />}
             </button>
           </div>
         }

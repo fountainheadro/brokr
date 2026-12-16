@@ -57,13 +57,13 @@ export const MolSearchResultRow: React.FC<MolSearchResultRowProps> = React.memo(
       onClick={onClick}
       className={`w-full px-4 py-2 flex items-center justify-between transition-colors cursor-pointer text-left select-none ${rowHoverClassName}`}
     >
-      <div className="flex items-center gap-3 min-w-0 pr-3">
+      <div className="flex-1 flex items-center gap-3 min-w-0 pr-3">
         <div
           className={`w-7 h-7 rounded-md border flex items-center justify-center shrink-0 ${iconBoxClassName}`}
         >
           {icon}
         </div>
-        <div className="min-w-0">
+        <div className="flex-1 min-w-0">
           <div className="text-xs font-semibold text-gray-900 truncate flex items-center gap-2">
             <span className="truncate">{title}</span>
             {codeBadge && (
