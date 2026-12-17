@@ -4,6 +4,7 @@ import toast from "react-hot-toast";
 import { useAuth } from "../../core/auth/ctx_auth";
 import type { MatchingScope } from "../../core/matching/typ_matching";
 import { matchingConfigService } from "../../services/matchingConfigService";
+import { isAbortError } from "../../lib/apiAuth";
 import { useMatchingBuilderState } from "../../hooks/useMatchingBuilderState";
 import { useMatchingBuilderDnd } from "../../hooks/useMatchingBuilderDnd";
 import { CmpPlatformLayout } from "../../ui/platform/cmp_platform-layout";
@@ -71,7 +72,7 @@ export const PgPlatformMatching: React.FC = () => {
         if (!active) return;
         hydrateAllScopeConfigs(bundles);
       } catch (err: unknown) {
-        if (!active || controller.signal.aborted) return;
+        if (!active || controller.signal.aborted || isAbortError(err)) return;
         const message =
           err instanceof Error
             ? err.message

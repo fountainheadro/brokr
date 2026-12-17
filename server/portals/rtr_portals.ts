@@ -120,6 +120,9 @@ function sanitizeCredentialsInput(raw: unknown): PortalCredentialsPayload | unde
       const trimmed = v.trim();
       if (trimmed.length > 0) {
         out[k] = trimmed.slice(0, 2048);
+      } else if (!SECRET_CREDENTIAL_KEYS.has(k)) {
+        // Allow admins to explicitly clear optional non-secret fields (e.g. defaultContactName)
+        out[k] = "";
       }
     } else if (typeof v === "number" && Number.isFinite(v)) {
       out[k] = v;

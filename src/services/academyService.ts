@@ -9,7 +9,7 @@ import {
   where,
 } from "firebase/firestore";
 import { auth, db } from "../lib/firebase";
-import { apiFetchJson, ApiRequestError } from "../lib/apiAuth";
+import { apiFetchJson, ApiRequestError, isAbortError } from "../lib/apiAuth";
 import {
   MAX_ACADEMY_CHAPTERS,
   MAX_ACADEMY_CHAPTER_HTML_LEN,
@@ -126,6 +126,10 @@ export const academyService = {
     includeDrafts?: boolean;
     signal?: AbortSignal;
   }): Promise<AcademyGuide[]> {
+    if (options?.signal?.aborted) {
+      return [];
+    }
+
     const includeDrafts = Boolean(options?.includeDrafts);
     const querySuffix = includeDrafts ? "?includeDrafts=true" : "";
     let serverGuides: AcademyGuide[] | null = null;
@@ -141,8 +145,14 @@ export const academyService = {
       if (json?.success && Array.isArray(json.data)) {
         serverGuides = json.data;
       }
-    } catch (err: any) {
-      if (err?.name === "AbortError") throw err;
+    } catch (err: unknown) {
+      if (options?.signal?.aborted || isAbortError(err)) {
+        return [];
+      }
+    }
+
+    if (options?.signal?.aborted) {
+      return [];
     }
 
     if (serverGuides && serverGuides.length > 0) {
@@ -151,6 +161,9 @@ export const academyService = {
 
     if (options?.tenantId) {
       const clientGuides = await readGuidesFromClientFirestore(options.tenantId, includeDrafts);
+      if (options?.signal?.aborted) {
+        return [];
+      }
       if (clientGuides.length > 0) {
         return clientGuides;
       }

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { RefreshCw, AlertCircle } from "lucide-react";
 import type { AgencyNewsItem, AgentDashboardPayload } from "../../../core/news/typ_news";
 import { dashboardService } from "../../../services/dashboardService";
+import { isAbortError } from "../../../lib/apiAuth";
 import type { CrmEntityNavItem } from "../../../components/Sidebar";
 import type { TransactionSection } from "../../../services/leadsService";
 import { OrgDashboardPlatformNewsRow } from "../dashboard/org_dashboard-platform-news-row";
@@ -48,7 +49,7 @@ export const OrgWorkspaceDashboardSection: React.FC<OrgWorkspaceDashboardSection
             if (signal?.aborted) return;
             setPayload(data);
           } catch (err: any) {
-            if (err?.name === "AbortError" || signal?.aborted) return;
+            if (isAbortError(err) || signal?.aborted) return;
             setError(err?.message || "Nu s-au putut încărca datele pentru Dashboard.");
           } finally {
             if (!signal?.aborted) {

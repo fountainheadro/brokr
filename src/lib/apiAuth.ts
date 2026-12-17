@@ -57,6 +57,51 @@ export interface ApiJsonRequestOptions {
 }
 
 /**
+ * Returns true if the given error represents a cancelled/aborted async operation
+ * (DOMException AbortError, Error with name === "AbortError", or standard fetch abort messages).
+ */
+export function isAbortError(err: unknown): boolean {
+  if (!err) return false;
+  if (typeof err === "object") {
+    const rec = err as { name?: unknown; message?: unknown; code?: unknown };
+    if (typeof rec.name === "string" && rec.name.trim().toLowerCase() === "aborterror") {
+      return true;
+    }
+    if (rec.code === 20) {
+      // Legacy DOMException.ABORT_ERR === 20
+      return true;
+    }
+    if (typeof rec.message === "string") {
+      const msg = rec.message.toLowerCase();
+      if (
+        msg === "aborterror" ||
+        msg.includes("the user aborted a request") ||
+        msg.includes("signal is aborted") ||
+        msg.includes("aborted without reason")
+      ) {
+        return true;
+      }
+    }
+  } else if (typeof err === "string") {
+    const msg = err.toLowerCase();
+    if (
+      msg === "aborterror" ||
+      msg.includes("the user aborted a request") ||
+      msg.includes("signal is aborted")
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function createAbortError(message = "Aborted"): Error {
+  const err = new Error(message);
+  err.name = "AbortError";
+  return err;
+}
+
+/**
  * Executes an authenticated JSON request with Firebase Bearer auth, safe JSON decoding
  * (won't throw SyntaxError on HTML 502/504 responses), and `AbortSignal` support.
  */
@@ -66,18 +111,30 @@ export async function apiFetchJson<T = unknown>(
 ): Promise<T> {
   const { method = "GET", body, headers: extraHeaders = {}, signal } = options;
 
+  if (signal?.aborted) {
+    throw createAbortError();
+  }
+
   const baseHeaders: Record<string, string> = { ...extraHeaders };
   if (body !== undefined && !baseHeaders["Content-Type"]) {
     baseHeaders["Content-Type"] = "application/json";
   }
 
   const headers = await getApiAuthHeaders(baseHeaders);
+  if (signal?.aborted) {
+    throw createAbortError();
+  }
+
   const res = await fetch(url, {
     method,
     headers,
     signal,
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
+
+  if (signal?.aborted) {
+    throw createAbortError();
+  }
 
   const rawText = await res.text();
   let parsed: unknown = null;

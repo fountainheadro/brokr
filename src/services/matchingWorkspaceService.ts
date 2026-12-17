@@ -6,7 +6,7 @@ import type {
   MatchingWorkflowStatus,
   MatchingWorkspacePayload,
 } from "../core/matching/typ_matching";
-import { ApiRequestError, apiFetchJson } from "../lib/apiAuth";
+import { ApiRequestError, apiFetchJson, isAbortError } from "../lib/apiAuth";
 import { auth } from "../lib/firebase";
 import {
   fetchMatchingCountsFromClientFirestore,
@@ -164,16 +164,30 @@ export const matchingWorkspaceService = {
       return countsCache.counts;
     }
 
+    if (options.signal?.aborted) {
+      return (
+        (countsCache && countsCache.tenantId === tenantId ? countsCache.counts : null) || {
+          rent: 0,
+          sale: 0,
+          total: 0,
+          rentNewMatchKeys: [],
+          saleNewMatchKeys: [],
+        }
+      );
+    }
+
     if (!options.force && inFlightCounts && inFlightCounts.tenantId === tenantId) {
       return inFlightCounts.promise;
     }
 
+    // Intentionally do NOT pass a single caller's AbortSignal to the shared in-flight request:
+    // under React StrictMode or concurrent consumers, unmounting one subscriber must not abort
+    // the shared counts request for active subscribers.
     const requestPromise = apiFetchJson<ApiEnvelope<RawMatchingCountsResponse>>(
       "/api/tenant/matching/counts",
       {
         method: "GET",
         headers: buildTenantHeaders(tenantId),
-        signal: options.signal,
       }
     )
       .then(async (res) => {
@@ -244,6 +258,9 @@ export const matchingWorkspaceService = {
           : "Nu am putut încărca potrivirile pentru Vânzări."
       );
     } catch (err) {
+      if (isAbortError(err) || options.signal?.aborted) {
+        throw err;
+      }
       if (isUserScopedFirestoreRest403(err) && tenantId && auth.currentUser) {
         payload = await fetchMatchingWorkspaceFromClientFirestore(tenantId, scope);
       } else {
@@ -251,7 +268,9 @@ export const matchingWorkspaceService = {
       }
     }
 
-    syncCountsFromWorkspacePayload(tenantId, scope, payload);
+    if (!options.signal?.aborted) {
+      syncCountsFromWorkspacePayload(tenantId, scope, payload);
+    }
     return payload;
   },
 
@@ -272,6 +291,9 @@ export const matchingWorkspaceService = {
       );
       return unwrapEnvelope(res, "Nu am putut încărca diagnosticul de evaluare.");
     } catch (err) {
+      if (isAbortError(err) || options.signal?.aborted) {
+        throw err;
+      }
       if (isUserScopedFirestoreRest403(err) && tenantId && auth.currentUser) {
         return fetchMatchingDiagnosticsFromClientFirestore(tenantId, scope, cerereId);
       }

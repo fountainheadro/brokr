@@ -138,11 +138,31 @@ export function initClientErrorTracking(): void {
 
   window.addEventListener("unhandledrejection", (event: PromiseRejectionEvent) => {
     const reason = event.reason;
-    const err = reason instanceof Error ? reason : null;
+    const reasonObj = reason && typeof reason === "object" ? (reason as { name?: unknown; message?: unknown; stack?: unknown; code?: unknown }) : null;
+    const name = typeof reasonObj?.name === "string" ? reasonObj.name : "UnhandledRejection";
+    const message =
+      typeof reasonObj?.message === "string"
+        ? reasonObj.message
+        : typeof reason === "string"
+          ? reason
+          : "Unhandled promise rejection";
+    const stack = typeof reasonObj?.stack === "string" ? reasonObj.stack : undefined;
+
+    if (
+      name.toLowerCase() === "aborterror" ||
+      reasonObj?.code === 20 ||
+      shouldIgnoreNoise(name, message, stack)
+    ) {
+      if (name.toLowerCase() === "aborterror" || reasonObj?.code === 20) {
+        event.preventDefault();
+      }
+      return;
+    }
+
     reportClientError({
-      name: err?.name || "UnhandledRejection",
-      message: err?.message || (typeof reason === "string" ? reason : "Unhandled promise rejection"),
-      stack: err?.stack,
+      name,
+      message,
+      stack,
       route: getSafePathname(),
       kind: "unhandledrejection",
     });

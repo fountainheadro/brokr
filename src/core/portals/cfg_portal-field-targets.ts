@@ -11,6 +11,9 @@ export type PortalFieldKey =
   | "roomsCount"
   | "floorNumber"
   | "constructionYear"
+  | "partitioning"
+  | "heating"
+  | "contactPhone"
   | "pictures";
 
 export interface PortalFieldTarget {
@@ -103,6 +106,30 @@ const TARGETS: Record<PortalFieldKey, PortalFieldTarget> = {
     editorKind: "criteria",
     editorSection: "imobil",
   },
+  partitioning: {
+    fieldKey: "partitioning",
+    label: "Compartimentare",
+    domId: "sec-imobil",
+    sectionId: "sec-imobil",
+    editorKind: "criteria",
+    editorSection: "imobil",
+  },
+  heating: {
+    fieldKey: "heating",
+    label: "Sistem încălzire",
+    domId: "sec-imobil",
+    sectionId: "sec-imobil",
+    editorKind: "criteria",
+    editorSection: "imobil",
+  },
+  contactPhone: {
+    fieldKey: "contactPhone",
+    label: "Agent / Telefon contact",
+    domId: "sec-agent",
+    sectionId: "sec-agent",
+    editorKind: "criteria",
+    editorSection: "agent",
+  },
   pictures: {
     fieldKey: "pictures",
     label: "Galerie media",
@@ -139,13 +166,26 @@ const RAW_FIELD_ALIASES: Record<string, PortalFieldKey> = {
   usefulareasqm: "usefulAreaSqm",
   landareasqm: "usefulAreaSqm",
   livingspace: "usefulAreaSqm",
+  propertyspace: "usefulAreaSqm",
   roomscount: "roomsCount",
   rooms: "roomsCount",
+  roomno: "roomsCount",
   floornumber: "floorNumber",
   floor: "floorNumber",
   storey: "floorNumber",
   constructionyear: "constructionYear",
   yearofbuilding: "constructionYear",
+  partitioning: "partitioning",
+  compartimentare: "partitioning",
+  resfeatures: "partitioning",
+  heating: "heating",
+  heatingsystem: "heating",
+  contactphone: "contactPhone",
+  contactemail: "contactPhone",
+  contactname: "contactPhone",
+  "contact.contactphone": "contactPhone",
+  "contact.contactemail": "contactPhone",
+  "contact.contactname": "contactPhone",
   pictures: "pictures",
   orderedmedia: "pictures",
   photos: "pictures",
@@ -164,6 +204,13 @@ export function resolvePortalFieldKey(rawField?: string | null): PortalFieldKey 
   if (norm.includes("room")) return "roomsCount";
   if (norm.includes("floor") || norm.includes("storey")) return "floorNumber";
   if (norm.includes("year") || norm.includes("build")) return "constructionYear";
+  if (norm.includes("partition") || norm.includes("compart") || norm.includes("resfeatures")) {
+    return "partitioning";
+  }
+  if (norm.includes("heat") || norm.includes("incalz")) return "heating";
+  if (norm.includes("contact") || norm.includes("phone") || norm.includes("agent")) {
+    return "contactPhone";
+  }
   if (norm.includes("pic") || norm.includes("photo") || norm.includes("media") || norm.includes("image")) {
     return "pictures";
   }

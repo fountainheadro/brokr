@@ -158,6 +158,13 @@ export function derivePropertyAddressDetails(lead: Lead): PropertyAddressDetails
   };
 }
 
+export function extractDigitsOnlyPrice(raw: unknown): string {
+  const str = String(raw ?? "").trim();
+  if (!str || str === "-" || str.toUpperCase() === "N/A" || str === "null") return "";
+  const withoutZeroCents = str.replace(/[.,]00(?=\s*(?:€|eur|euro|ron|lei|\/|$))/gi, "");
+  return withoutZeroCents.replace(/\D+/g, "");
+}
+
 export function derivePropertyPriceParts(lead: Lead, isRent: boolean): PropertyPriceParts {
   const crmData = lead?.extractedData?.crmData;
   const normalizeCandidate = (val: unknown): string => {

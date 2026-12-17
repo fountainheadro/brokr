@@ -9,6 +9,7 @@ import {
   User,
 } from "lucide-react";
 import { academyService } from "../../../services/academyService";
+import { isAbortError } from "../../../lib/apiAuth";
 import type { StaffMember } from "../../../services/staffService";
 import type { AcademyGuide } from "../../../core/academy/typ_academy";
 import { stripHtmlToPlainText } from "../../../core/academy/utl_academy-tree";
@@ -120,6 +121,7 @@ export const OrgWorkspaceAcademySection: React.FC<OrgWorkspaceAcademySectionProp
       setGuides(list);
       setSelectedGuide((prev) => (prev ? list.find((g) => g.id === prev.id) || null : null));
     } catch (err) {
+      if (isAbortError(err)) return;
       console.error("[OrgWorkspaceAcademySection] Failed to load guides:", err);
     } finally {
       setIsLoading(false);

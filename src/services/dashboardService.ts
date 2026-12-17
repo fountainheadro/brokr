@@ -1,6 +1,6 @@
 import { auth } from "../lib/firebase";
 import { getActiveCrmTenantId } from "../core/crm/svc_crm-client";
-import { apiFetchJson } from "../lib/apiAuth";
+import { apiFetchJson, createAbortError, isAbortError } from "../lib/apiAuth";
 import {
   createAgencyNewsInClientFirestore,
   deleteAgencyNewsInClientFirestore,
@@ -71,17 +71,15 @@ export const dashboardService = {
         }
       );
       serverPayload = unwrapEnvelope(res, "Nu am putut încărca datele pentru Dashboard.");
-    } catch (err: any) {
-      if (err?.name === "AbortError" || options.signal?.aborted) {
-        throw err;
+    } catch (err: unknown) {
+      if (isAbortError(err) || options.signal?.aborted) {
+        throw isAbortError(err) ? err : createAbortError();
       }
       serverError = err;
     }
 
     if (options.signal?.aborted) {
-      const abortErr = new Error("Aborted");
-      abortErr.name = "AbortError";
-      throw abortErr;
+      throw createAbortError();
     }
 
     if ((!serverPayload || isDashboardCrmDataEmpty(serverPayload)) && resolvedTenantId) {
@@ -91,9 +89,7 @@ export const dashboardService = {
       }).catch(() => null);
 
       if (options.signal?.aborted) {
-        const abortErr = new Error("Aborted");
-        abortErr.name = "AbortError";
-        throw abortErr;
+        throw createAbortError();
       }
 
       if (
@@ -121,9 +117,7 @@ export const dashboardService = {
         ]);
 
         if (options.signal?.aborted) {
-          const abortErr = new Error("Aborted");
-          abortErr.name = "AbortError";
-          throw abortErr;
+          throw createAbortError();
         }
 
         return {

@@ -12,7 +12,7 @@ import { AtmPlatformBadge, PlatformTenantStatus } from "../../ui/atoms/platform/
 import { OrgDrawerBase } from "../../ui/organisms/common/org_drawer-base";
 import { MolSubmenuTabs, type SubmenuTabItem } from "../../ui/molecules/common/mol_submenu-tabs";
 import { useAuth } from "../../core/auth/ctx_auth";
-import { apiFetchJson } from "../../lib/apiAuth";
+import { apiFetchJson, isAbortError } from "../../lib/apiAuth";
 import { VirtualizedTbody } from "../../components/VirtualizedList";
 
 type AgencyStatusFilter = "all" | "active" | "trial" | "suspended";
@@ -53,7 +53,7 @@ export const PgPlatformAgencies: React.FC = () => {
           setAgencies(json.data);
         }
       } catch (err: unknown) {
-        if (signal?.aborted || (err instanceof DOMException && err.name === "AbortError")) return;
+        if (signal?.aborted || isAbortError(err)) return;
         console.error("Error loading agencies:", err);
       } finally {
         if (!signal?.aborted) {

@@ -9,8 +9,12 @@ import {
 } from "../jobs/svc_transactional-outbox";
 import { logger } from "../logger/logger";
 import { MockPortalProvider } from "./adapters/adp_mock-portal";
-import { RomimoPubli24PortalProvider } from "./adapters/adp_romimo-publi24-portal";
+import {
+  resolveTenantAgentContact,
+  RomimoPubli24PortalProvider,
+} from "./adapters/adp_romimo-publi24-portal";
 import { StoriaPortalProvider } from "./adapters/adp_storia-portal";
+import { resolveRomimoContact } from "./mappers/map_romimo-publi24-taxonomy";
 import { normalizeLeadToCanonicalSpecs } from "./svc_canonical-normalizer";
 import { PortalCredentialsService } from "./svc_portal-credentials";
 import {
@@ -380,6 +384,76 @@ export class PortalPublishingOrchestrator {
     return doc;
   }
 
+  private static async enrichProviderValidation(params: {
+    tenantId: string;
+    providerId: string;
+    rawProperty: Record<string, any>;
+    baseValidation: PortalValidationResult;
+  }): Promise<PortalValidationResult> {
+    if (params.providerId !== "publi24_romimo") {
+      return params.baseValidation;
+    }
+
+    const conn = await PortalCredentialsService.getConnection(
+      params.tenantId,
+      params.providerId
+    ).catch(() => null);
+    const settingsAsCreds: Record<string, string | undefined> = {
+      accountEmail:
+        typeof conn?.settings?.accountEmail === "string"
+          ? conn.settings.accountEmail
+          : undefined,
+      defaultContactName:
+        typeof conn?.settings?.defaultContactName === "string"
+          ? conn.settings.defaultContactName
+          : undefined,
+      defaultContactPhone:
+        typeof conn?.settings?.defaultContactPhone === "string"
+          ? conn.settings.defaultContactPhone
+          : undefined,
+    };
+
+    let contact = resolveRomimoContact(params.rawProperty, settingsAsCreds);
+    if (!contact.contactPhone) {
+      const staffContact = await resolveTenantAgentContact(
+        params.tenantId,
+        params.rawProperty,
+        settingsAsCreds
+      );
+      contact = resolveRomimoContact(params.rawProperty, settingsAsCreds, staffContact);
+    }
+
+    // Fallback check against encrypted credentials if defaultContactPhone was stored only in secret envelope
+    if (!contact.contactPhone && conn?.hasCredentials) {
+      const decrypted = await PortalCredentialsService.loadDecryptedCredentials(
+        params.tenantId,
+        params.providerId
+      ).catch(() => null);
+      if (decrypted) {
+        contact = resolveRomimoContact(params.rawProperty, decrypted);
+      }
+    }
+
+    if (contact.contactPhone) {
+      return params.baseValidation;
+    }
+
+    const issues = [
+      ...params.baseValidation.issues,
+      {
+        field: "contactPhone",
+        code: "CONTACT_PHONE_REQUIRED",
+        message:
+          "Lipsește numărul de telefon de contact pentru Publi24 / Romimo. Adăugați telefonul agentului asociat sau configurați «Telefon contact implicit» în Administrare → Publicare → Publi24.",
+        severity: "error" as const,
+      },
+    ];
+    return {
+      valid: !issues.some((i) => i.severity === "error"),
+      issues,
+    };
+  }
+
   /**
    * Pure pre-flight validation against a target provider returning Romanian field-level issues
    * without blocking BROKR CRM saves.
@@ -398,7 +472,13 @@ export class PortalPublishingOrchestrator {
     const provider = this.getProvider(params.providerId);
     const rawProperty = await this.loadTenantProperty(safeTenant, safeProp);
     const canonical = normalizeLeadToCanonicalSpecs(rawProperty);
-    const validation = provider.validate(canonical, rawProperty);
+    const baseValidation = provider.validate(canonical, rawProperty);
+    const validation = await this.enrichProviderValidation({
+      tenantId: safeTenant,
+      providerId: provider.providerId,
+      rawProperty,
+      baseValidation,
+    });
     const publication = await this.getPublication(safeTenant, safeProp, provider.providerId);
     return { canonical, validation, publication };
   }
@@ -449,7 +529,13 @@ export class PortalPublishingOrchestrator {
       ? { ...loadedProperty, portalExtensions: mergedPortalExtensions }
       : loadedProperty;
     const canonical = normalizeLeadToCanonicalSpecs(rawProperty);
-    const validation = provider.validate(canonical, rawProperty);
+    const baseValidation = provider.validate(canonical, rawProperty);
+    const validation = await this.enrichProviderValidation({
+      tenantId: safeTenant,
+      providerId: provider.providerId,
+      rawProperty,
+      baseValidation,
+    });
     const existing = await this.getPublication(safeTenant, safeProp, provider.providerId);
     const now = new Date().toISOString();
     const pubId = buildPublicationDocId(safeProp, provider.providerId);

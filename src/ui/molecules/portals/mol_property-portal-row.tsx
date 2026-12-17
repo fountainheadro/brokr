@@ -64,13 +64,18 @@ export const MolPropertyPortalRow: React.FC<MolPropertyPortalRowProps> = React.m
     const status = isStaleRejected
       ? "ready"
       : publication?.status || (validation?.valid ? "ready" : "not_published");
-    const serverPublishWarnings = (publication?.validationErrors || []).filter(
-      (i) => i.code === "PICTURES_PARTIALLY_SKIPPED" || i.code === "PICTURES_UNREACHABLE"
-    );
+    const serverPublishIssues = (publication?.validationErrors || []).filter((i) => {
+      if (i.code === "PICTURES_PARTIALLY_SKIPPED" || i.code === "PICTURES_UNREACHABLE") {
+        return true;
+      }
+      return publication?.status === "rejected" && !isStaleRejected;
+    });
     const baseIssues = validation ? validation.issues : publication?.validationErrors || [];
     const issues = [
       ...baseIssues,
-      ...serverPublishWarnings.filter((sw) => !baseIssues.some((bi) => bi.code === sw.code)),
+      ...serverPublishIssues.filter(
+        (sw) => !baseIssues.some((bi) => bi.code === sw.code && bi.message === sw.message)
+      ),
     ];
 
     const effectiveOptions = React.useMemo(() => {

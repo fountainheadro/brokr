@@ -1,9 +1,4 @@
-import {
-  clampApproximateRadius,
-  normalizeLocationPublishMode,
-  resolvePublishableLocation,
-  type LocationPublishMode,
-} from "../../utils/locationPrivacyUtils";
+import { clampApproximateRadius } from "../../utils/locationPrivacyUtils";
 import type {
   MatchingWorkspaceCerereSummary,
   MatchingWorkspacePropertySummary,
@@ -359,10 +354,39 @@ export function formatDistanceShort(meters: number | null | undefined): string {
   return `${(meters / 1000).toFixed(1)} km`;
 }
 
+export function hasExactPropertyStreetAddress(
+  property: Pick<MatchingWorkspacePropertySummary, "strada" | "numar" | "bloc">
+): boolean {
+  const street = String(property.strada || "").trim();
+  const num = String(property.numar || "").trim();
+  const bloc = String(property.bloc || "").trim();
+  return Boolean(street && (num || bloc));
+}
+
+export function buildExactPropertyAddressQuery(
+  property: Pick<
+    MatchingWorkspacePropertySummary,
+    "strada" | "numar" | "bloc" | "zone" | "zoneList" | "city"
+  >
+): string | null {
+  if (!hasExactPropertyStreetAddress(property)) return null;
+  const streetLine = [
+    String(property.strada || "").trim(),
+    String(property.numar || "").trim(),
+    property.bloc ? `Bloc ${String(property.bloc).trim()}` : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const zone =
+    (Array.isArray(property.zoneList) && property.zoneList[0]) || property.zone || "";
+  const city = property.city || "București";
+  return [streetLine, zone, city, "România"].filter(Boolean).join(", ");
+}
+
 export function resolvePropertyMapPosition(
-  property: MatchingWorkspacePropertySummary
+  property: MatchingWorkspacePropertySummary,
+  geocodedExactCoords?: GeoPoint | null
 ): ResolvedPropertyMapPosition | null {
-  const mode: LocationPublishMode = normalizeLocationPublishMode(property.locationPublishMode);
   const primaryZone =
     (Array.isArray(property.zoneList) && property.zoneList[0]) ||
     property.zone ||
@@ -385,7 +409,9 @@ export function resolvePropertyMapPosition(
     property.approxLatitude !== 0 &&
     property.approxLongitude !== 0;
 
-  if (mode === "exact" && hasExact) {
+  // 1. Internal CRM & Matching ALWAYS reflect the exact location set in Details > Location
+  //    (external `locationPublishMode` applies strictly to public shares / portals, never hiding the pin internally).
+  if (hasExact) {
     return {
       lat: property.latitude as number,
       lng: property.longitude as number,
@@ -394,28 +420,34 @@ export function resolvePropertyMapPosition(
     };
   }
 
-  if (mode === "approximate" && (hasApprox || hasExact)) {
-    const resolved = resolvePublishableLocation({
-      lat: hasExact ? property.latitude : null,
-      lng: hasExact ? property.longitude : null,
-      approxLat: hasApprox ? property.approxLatitude : null,
-      approxLng: hasApprox ? property.approxLongitude : null,
-      approxRadius: property.approxRadius ?? null,
-      mode: "approximate",
-      seed: property.id || property.code,
-    });
-    if (typeof resolved.lat === "number" && typeof resolved.lng === "number") {
-      return {
-        lat: resolved.lat,
-        lng: resolved.lng,
-        precision: "approximate",
-        radiusMeters: clampApproximateRadius(resolved.approximateRadiusMeters),
-        zoneLabel: primaryZone,
-      };
-    }
+  // 2. If exact street + number/bloc was entered without saved GPS coordinates, use the geocoded exact point
+  if (
+    geocodedExactCoords &&
+    Number.isFinite(geocodedExactCoords.lat) &&
+    Number.isFinite(geocodedExactCoords.lng) &&
+    geocodedExactCoords.lat !== 0 &&
+    geocodedExactCoords.lng !== 0
+  ) {
+    return {
+      lat: geocodedExactCoords.lat,
+      lng: geocodedExactCoords.lng,
+      precision: "exact",
+      zoneLabel: primaryZone,
+    };
   }
 
-  // If mode is "none" or GPS coordinates are missing, fall back gracefully to zone/city centroid
+  // 3. If only an approximate area center was saved (no exact street/number/pin), render as approximate/zone-estimated
+  if (hasApprox) {
+    return {
+      lat: property.approxLatitude as number,
+      lng: property.approxLongitude as number,
+      precision: "approximate",
+      radiusMeters: clampApproximateRadius(property.approxRadius ?? null),
+      zoneLabel: primaryZone,
+    };
+  }
+
+  // 4. No exact coordinates or street+number -> fall back to zone/city centroid with deterministic jitter
   const candidateZones =
     Array.isArray(property.zoneList) && property.zoneList.length > 0
       ? property.zoneList
@@ -483,6 +515,56 @@ export function resolveCerereTargetHalos(cerere: MatchingWorkspaceCerereSummary)
   }
 
   return halos;
+}
+
+export function resolveCerereMapPosition(
+  cerere: MatchingWorkspaceCerereSummary,
+  fallbackPoints?: readonly GeoPoint[]
+): { lat: number; lng: number; zoneLabel: string } {
+  const halos = resolveCerereTargetHalos(cerere);
+  if (halos.length > 0) {
+    const primary = halos[0];
+    const jittered = applyDeterministicJitter(
+      { lat: primary.lat, lng: primary.lng },
+      `cerere:${cerere.id || cerere.code || primary.label}`,
+      35,
+      140
+    );
+    return {
+      lat: jittered.lat,
+      lng: jittered.lng,
+      zoneLabel: primary.label,
+    };
+  }
+
+  if (fallbackPoints && fallbackPoints.length > 0) {
+    const avgLat = fallbackPoints.reduce((acc, pt) => acc + pt.lat, 0) / fallbackPoints.length;
+    const avgLng = fallbackPoints.reduce((acc, pt) => acc + pt.lng, 0) / fallbackPoints.length;
+    const jittered = applyDeterministicJitter(
+      { lat: avgLat, lng: avgLng },
+      `cerere:${cerere.id || cerere.code || "avg"}`,
+      35,
+      120
+    );
+    return {
+      lat: jittered.lat,
+      lng: jittered.lng,
+      zoneLabel: cerere.zone || cerere.city || "Zonă",
+    };
+  }
+
+  const cityBase = lookupGeoCentroid(undefined, cerere.city) || DEFAULT_ROMANIA_CENTER;
+  const jittered = applyDeterministicJitter(
+    cityBase,
+    `cerere:${cerere.id || cerere.code || "default"}`,
+    50,
+    180
+  );
+  return {
+    lat: jittered.lat,
+    lng: jittered.lng,
+    zoneLabel: cerere.zone || cerere.city || "București",
+  };
 }
 
 export function computeDistanceToCerereTargetsMeters(

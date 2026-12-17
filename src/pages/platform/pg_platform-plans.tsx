@@ -31,7 +31,7 @@ import {
   getModuleDisplayName,
 } from "../../core/subscription/cfg_modules";
 import { useAuth } from "../../core/auth/ctx_auth";
-import { apiFetchJson } from "../../lib/apiAuth";
+import { apiFetchJson, isAbortError } from "../../lib/apiAuth";
 
 type PlanFilter = "all" | "active" | "inactive";
 
@@ -73,7 +73,7 @@ export const PgPlatformPlans: React.FC = () => {
           setError(json.error?.message || "Eroare la încărcarea planurilor tarifare.");
         }
       } catch (err: unknown) {
-        if (signal?.aborted || (err instanceof DOMException && err.name === "AbortError")) return;
+        if (signal?.aborted || isAbortError(err)) return;
         setError(err instanceof Error ? err.message : "Eroare la conectarea cu serverul.");
       } finally {
         if (!signal?.aborted) {

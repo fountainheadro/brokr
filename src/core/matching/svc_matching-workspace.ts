@@ -188,6 +188,8 @@ export class MatchingWorkspaceService {
         filledAttributesCount,
         eligibleCount: batch.eligibleResults.length,
         eliminatedCount: batch.eliminatedResults.length,
+        scope,
+        matchingSequence: cereriSummaries.length + 1,
       });
       cereriSummaries.push(cerereSummary);
 
@@ -316,6 +318,7 @@ export class MatchingWorkspaceService {
       filledAttributesCount: countFilledSnapshotAttributes(cerereSnapshot),
       eligibleCount: batch.eligibleResults.length,
       eliminatedCount: batch.eliminatedResults.length,
+      scope,
     });
 
     return {

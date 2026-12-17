@@ -100,8 +100,8 @@ const createCustomPinIcon = (L: typeof LeafletNS) =>
     className: "brokr-osm-pin-wrapper",
     html: `<div style="position:relative;width:30px;height:38px;display:flex;align-items:center;justify-content:center;cursor:grab;">
       <svg width="30" height="38" viewBox="0 0 30 38" fill="none" xmlns="http://www.w3.org/2000/svg" style="filter:drop-shadow(0 3px 5px rgba(5,29,53,0.35));">
-        <path d="M15 1C7.268 1 1 7.268 1 15C1 24.5 15 37 15 37C15 37 29 24.5 29 15C29 7.268 22.732 1 15 1Z" fill="#051D35" stroke="#FFFFFF" stroke-width="2"/>
-        <circle cx="15" cy="14.5" r="5.5" fill="#BE9662" stroke="#FFFFFF" stroke-width="1.5"/>
+        <path d="M15 1C7.268 1 1 7.268 1 15C1 24.5 15 37 15 37C15 37 29 24.5 29 15C29 7.268 22.732 1 15 1Z" fill="var(--color-primary, #051D35)" stroke="#FFFFFF" stroke-width="2"/>
+        <circle cx="15" cy="14.5" r="5" fill="#FFFFFF"/>
       </svg>
     </div>`,
     iconSize: [30, 38],

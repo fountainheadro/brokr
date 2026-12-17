@@ -12,6 +12,7 @@ import {
   derivePropertyAddressDetails,
   derivePropertyCharacteristics,
   derivePropertyPriceParts,
+  extractDigitsOnlyPrice,
 } from "../utils/propertyPresentationDerivation";
 import {
   buildInitialPresentationSections,
@@ -162,10 +163,16 @@ export function usePropertyPresentationSections({
   const handleStartEditSection = useCallback(
     (sectionId: string) => {
       setEditingSection(sectionId);
-      setDraftSectionData((prev) => ({
-        ...prev,
-        [sectionId]: { ...(sectionData[sectionId] || {}) },
-      }));
+      setDraftSectionData((prev) => {
+        const base = { ...(sectionData[sectionId] || {}) };
+        if (sectionId === "pret_conditii" && base["Preț"] !== undefined) {
+          base["Preț"] = extractDigitsOnlyPrice(base["Preț"]);
+        }
+        return {
+          ...prev,
+          [sectionId]: base,
+        };
+      });
     },
     [sectionData]
   );
@@ -181,11 +188,15 @@ export function usePropertyPresentationSections({
 
   const handleFieldChange = useCallback(
     (sectionId: string, label: string, value: string) => {
+      const sanitizedValue =
+        sectionId === "pret_conditii" && label === "Preț"
+          ? value.replace(/\D+/g, "")
+          : value;
       setDraftSectionData((prev) => ({
         ...prev,
         [sectionId]: {
           ...(prev[sectionId] || sectionData[sectionId] || {}),
-          [label]: value,
+          [label]: sanitizedValue,
         },
       }));
     },
@@ -198,9 +209,12 @@ export function usePropertyPresentationSections({
       const currentDraft = draftSectionData[sectionId];
       if (!currentDraft) return false;
       const original = sectionData[sectionId] || {};
-      return Object.keys(currentDraft).some(
-        (k) => (currentDraft[k] ?? "") !== (original[k] ?? "")
-      );
+      return Object.keys(currentDraft).some((k) => {
+        if (sectionId === "pret_conditii" && k === "Preț") {
+          return extractDigitsOnlyPrice(currentDraft[k]) !== extractDigitsOnlyPrice(original[k]);
+        }
+        return (currentDraft[k] ?? "") !== (original[k] ?? "");
+      });
     },
     [draftSectionData, editingSection, sectionData]
   );

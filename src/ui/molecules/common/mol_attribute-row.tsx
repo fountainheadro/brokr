@@ -19,6 +19,7 @@ export interface AttributeRowProps {
   isPublicShared?: boolean;
   fieldId?: string;
   validationIssues?: PortalValidationIssue[];
+  numericOnly?: boolean;
 }
 
 export const AttributeRow: React.FC<AttributeRowProps> = React.memo(
@@ -34,6 +35,7 @@ export const AttributeRow: React.FC<AttributeRowProps> = React.memo(
     isPublicShared = false,
     fieldId,
     validationIssues,
+    numericOnly = false,
   }) => {
     const [copied, setCopied] = useState(false);
     const [isFocused, setIsFocused] = useState(false);
@@ -53,7 +55,7 @@ export const AttributeRow: React.FC<AttributeRowProps> = React.memo(
 
     const rawEdit = editValue ?? (typeof value === "string" ? value : "");
     const displayStr = typeof value === "string" ? value : "";
-    const useMultiline = multiline || rawEdit.length > 52 || displayStr.length > 52;
+    const useMultiline = !numericOnly && (multiline || rawEdit.length > 52 || displayStr.length > 52);
 
     let matchedValue = rawEdit;
     if (options && options.length > 0) {
@@ -166,12 +168,30 @@ export const AttributeRow: React.FC<AttributeRowProps> = React.memo(
             <input
               ref={inputRef}
               type="text"
+              inputMode={numericOnly ? "numeric" : undefined}
+              pattern={numericOnly ? "[0-9]*" : undefined}
               value={editValue ?? (typeof value === "string" ? value : "")}
-              onChange={(e) => onEditChange?.(e.target.value)}
+              onChange={(e) => {
+                const next = numericOnly ? e.target.value.replace(/\D+/g, "") : e.target.value;
+                onEditChange?.(next);
+              }}
               onFocus={() => setIsFocused(true)}
               onBlur={() => setIsFocused(false)}
               onKeyDown={(e) => {
-                if (e.key === "Enter") (e.target as HTMLElement).blur();
+                if (e.key === "Enter") {
+                  (e.target as HTMLElement).blur();
+                  return;
+                }
+                if (
+                  numericOnly &&
+                  !e.ctrlKey &&
+                  !e.metaKey &&
+                  !e.altKey &&
+                  e.key.length === 1 &&
+                  !/^\d$/.test(e.key)
+                ) {
+                  e.preventDefault();
+                }
               }}
               className={`w-full !h-9 !px-2 !py-0 rounded-md border text-[12px] leading-5 font-sans font-normal outline-none shadow-none transition-colors ${focusBoxClasses}`}
             />

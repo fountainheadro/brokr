@@ -5,6 +5,7 @@ import type {
   MatchingScope,
 } from "../../../core/matching/typ_matching";
 import { matchingWorkspaceService } from "../../../services/matchingWorkspaceService";
+import { isAbortError } from "../../../lib/apiAuth";
 import { OrgModalBase } from "../common/org_modal-base";
 import { formatMatchingDisplayValue } from "./org_matching-evaluation-modal";
 
@@ -52,7 +53,7 @@ export const OrgMatchingDiagnosticsModal: React.FC<OrgMatchingDiagnosticsModalPr
         }
       })
       .catch((err) => {
-        if (controller.signal.aborted) return;
+        if (controller.signal.aborted || isAbortError(err)) return;
         setError(err instanceof Error ? err.message : "Nu am putut încărca diagnosticul.");
       })
       .finally(() => {

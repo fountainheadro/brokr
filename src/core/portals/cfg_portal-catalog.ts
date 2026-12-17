@@ -81,7 +81,8 @@ export const PORTAL_CATALOG: readonly PortalCatalogEntry[] = [
         type: "text",
         required: false,
         placeholder: "ex. Echipa Agenției",
-        helperText: "Folosit ca fallback doar dacă proprietatea nu are un agent asignat.",
+        helperText:
+          "Dacă este completat, va fi folosit implicit pentru toate anunțurile publicate; dacă rămâne gol, se va folosi numele agentului asociat.",
       },
       {
         key: "defaultContactPhone",

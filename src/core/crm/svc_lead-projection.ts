@@ -102,6 +102,15 @@ export interface LeadSummary {
   createdAt: string;
   updatedAt: string;
   lastMovedAt: string;
+  lat?: number;
+  lng?: number;
+  approxLat?: number;
+  approxLng?: number;
+  approxRadius?: number;
+  locationPublishMode?: "none" | "approximate" | "exact";
+  strada?: string;
+  numar?: string;
+  bloc?: string;
   deletedAt: string | null;
   docVersion: number;
   searchTokens: string[];
@@ -984,6 +993,71 @@ export function projectLeadToSummary(
   const sourceLeadId = clampString(canonical?.sourceLeadId, 128, "");
   const convertedCerereId = clampString(canonical?.convertedCerereId, 128, "");
 
+  // Compact internal CRM location fields (so Properties Map View reflects Details > Location immediately)
+  const localizareCrm = canonical?.extractedData?.crmData?.detaliiGenerale?.localizare;
+  const parseSummaryCoord = (raw: unknown): number | undefined => {
+    if (raw === null || raw === undefined || raw === "") return undefined;
+    const n = Number(String(raw).trim().replace(",", "."));
+    return Number.isFinite(n) && n !== 0 ? Number(n.toFixed(6)) : undefined;
+  };
+  const summaryLat =
+    parseSummaryCoord(cf?.latitude) ??
+    parseSummaryCoord(canonical?.latitude) ??
+    parseSummaryCoord(canonical?.lat) ??
+    parseSummaryCoord(localizareCrm?.lat) ??
+    parseSummaryCoord(localizareCrm?.latitude);
+  const summaryLng =
+    parseSummaryCoord(cf?.longitude) ??
+    parseSummaryCoord(canonical?.longitude) ??
+    parseSummaryCoord(canonical?.lng) ??
+    parseSummaryCoord(localizareCrm?.lng) ??
+    parseSummaryCoord(localizareCrm?.longitude);
+  const summaryApproxLat =
+    parseSummaryCoord(cf?.approxLatitude) ??
+    parseSummaryCoord(canonical?.approxLat) ??
+    parseSummaryCoord(canonical?.approxLatitude) ??
+    parseSummaryCoord(localizareCrm?.approxLat);
+  const summaryApproxLng =
+    parseSummaryCoord(cf?.approxLongitude) ??
+    parseSummaryCoord(canonical?.approxLng) ??
+    parseSummaryCoord(canonical?.approxLongitude) ??
+    parseSummaryCoord(localizareCrm?.approxLng);
+  const rawSummaryRadius = Number(
+    cf?.approxRadius ?? canonical?.approxRadius ?? localizareCrm?.approxRadius ?? NaN
+  );
+  const summaryApproxRadius =
+    Number.isFinite(rawSummaryRadius) && rawSummaryRadius > 0
+      ? Math.round(rawSummaryRadius)
+      : undefined;
+  const rawLocPubMode = String(
+    cf?.locationPublishMode ??
+      canonical?.locationPublishMode ??
+      localizareCrm?.publicareLocalizare ??
+      localizareCrm?.locationPublishMode ??
+      ""
+  )
+    .trim()
+    .toLowerCase();
+  const summaryLocationPublishMode: "none" | "approximate" | "exact" | undefined =
+    rawLocPubMode === "exact" || rawLocPubMode === "approximate" || rawLocPubMode === "none"
+      ? rawLocPubMode
+      : undefined;
+  const summaryStrada = clampString(
+    cf?.strada ?? canonical?.strada ?? localizareCrm?.strada,
+    80,
+    ""
+  );
+  const summaryNumar = clampString(
+    cf?.numar ?? canonical?.numar ?? localizareCrm?.numar,
+    24,
+    ""
+  );
+  const summaryBloc = clampString(
+    cf?.bloc ?? canonical?.bloc ?? localizareCrm?.bloc,
+    24,
+    ""
+  );
+
   const summary: LeadSummary = {
     id,
     ...(tenantId && !isSharedLead ? { tenantId } : {}),
@@ -1035,6 +1109,17 @@ export function projectLeadToSummary(
     createdAt,
     updatedAt,
     lastMovedAt,
+    ...(summaryLat !== undefined && summaryLng !== undefined
+      ? { lat: summaryLat, lng: summaryLng }
+      : {}),
+    ...(summaryApproxLat !== undefined && summaryApproxLng !== undefined
+      ? { approxLat: summaryApproxLat, approxLng: summaryApproxLng }
+      : {}),
+    ...(summaryApproxRadius !== undefined ? { approxRadius: summaryApproxRadius } : {}),
+    ...(summaryLocationPublishMode ? { locationPublishMode: summaryLocationPublishMode } : {}),
+    ...(summaryStrada ? { strada: summaryStrada } : {}),
+    ...(summaryNumar ? { numar: summaryNumar } : {}),
+    ...(summaryBloc ? { bloc: summaryBloc } : {}),
     deletedAt,
     docVersion,
     searchTokens,

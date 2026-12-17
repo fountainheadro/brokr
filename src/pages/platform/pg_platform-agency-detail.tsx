@@ -16,7 +16,7 @@ import { OrgDrawerBase } from "../../ui/organisms/common/org_drawer-base";
 import { MolPageSubmenuBar } from "../../ui/molecules/common/mol_page-submenu-bar";
 import { MolSubmenuTabs, type SubmenuTabItem } from "../../ui/molecules/common/mol_submenu-tabs";
 import { useAuth } from "../../core/auth/ctx_auth";
-import { apiFetchJson } from "../../lib/apiAuth";
+import { apiFetchJson, isAbortError } from "../../lib/apiAuth";
 import { VirtualizedStack, VirtualizedTbody } from "../../components/VirtualizedList";
 
 type AgencyDetailTab = "general" | "members" | "notes";
@@ -47,7 +47,7 @@ export const PgPlatformAgencyDetail: React.FC = () => {
         if (signal?.aborted) return;
         if (json.success) setAgencyData(json.data);
       } catch (err: unknown) {
-        if (signal?.aborted || (err instanceof DOMException && err.name === "AbortError")) return;
+        if (signal?.aborted || isAbortError(err)) return;
         console.error("Failed to load agency details:", err);
       } finally {
         if (!signal?.aborted) {

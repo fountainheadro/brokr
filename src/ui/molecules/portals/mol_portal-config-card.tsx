@@ -81,7 +81,7 @@ export const MolPortalConfigCard: React.FC<MolPortalConfigCardProps> = React.mem
               : f.key === "accountEmail" && state?.accountLabel?.includes("@")
                 ? state.accountLabel
                 : "";
-          if (savedVal && next[f.key] !== savedVal) {
+          if (next[f.key] !== savedVal) {
             next[f.key] = savedVal;
             changed = true;
           }
@@ -113,10 +113,17 @@ export const MolPortalConfigCard: React.FC<MolPortalConfigCardProps> = React.mem
 
     const handleSave = async (e: React.FormEvent) => {
       e.preventDefault();
+      const secretKeys = new Set(
+        entry.credentialFields.filter((f) => f.secret).map((f) => f.key)
+      );
       const cleaned: Record<string, string> = {};
       for (const [k, v] of Object.entries(formValues)) {
         const trimmed = v.trim();
-        if (trimmed) cleaned[k] = trimmed;
+        if (secretKeys.has(k)) {
+          if (trimmed) cleaned[k] = trimmed;
+        } else {
+          cleaned[k] = trimmed;
+        }
       }
       const ok = await onSaveCredentials(entry.providerId, cleaned);
       if (ok) {

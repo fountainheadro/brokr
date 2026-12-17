@@ -1,12 +1,17 @@
 import { createHash } from "node:crypto";
+import { CrmTenantStoreService } from "../../crm/svc_crm-tenant-store";
 import { logger } from "../../logger/logger";
 import {
   mapCanonicalToRomimoPayload,
   normKey,
+  resolveRomimoCategoryId,
+  resolveRomimoContact,
   ROMIMO_LIMITS,
   stripDiacritics,
   validateForRomimoPubli24,
   type RomimoLocationResolved,
+  type RomimoPropertySpec,
+  type RomimoResolvedContact,
 } from "../mappers/map_romimo-publi24-taxonomy";
 import { PortalMediaResolverService } from "../svc_portal-media-resolver";
 import {
@@ -19,6 +24,7 @@ import {
   type PortalPublicationStatus,
   type PortalPublishResult,
   type PortalStatusResult,
+  type PortalValidationIssue,
   type PortalValidationResult,
 } from "../typ_portal-provider";
 
@@ -36,6 +42,11 @@ interface CachedJwtToken {
 
 interface CachedResourceList {
   items: string[];
+  expiresAtMs: number;
+}
+
+interface CachedPropertySpecs {
+  specs: RomimoPropertySpec[];
   expiresAtMs: number;
 }
 
@@ -82,7 +93,87 @@ export function assertSafeRomimoBaseUrl(rawUrl: string): string {
   return trimmed;
 }
 
-function extractErrorMessage(body: unknown, fallback: string): string {
+function mapRomimoApiErrorKey(rawKey: string): { field: string; label: string } {
+  const k = String(rawKey || "").trim();
+  const n = k.toLowerCase();
+  if (n.includes("contactphone")) return { field: "contactPhone", label: "Telefon contact" };
+  if (n.includes("contactemail")) return { field: "contactPhone", label: "Email contact" };
+  if (n.includes("contactname")) return { field: "contactPhone", label: "Nume contact" };
+  if (n.includes("user.email")) return { field: "contactPhone", label: "Email cont Publi24" };
+  if (n.includes("ad.title") || n === "title") return { field: "title", label: "Titlu" };
+  if (n.includes("ad.text") || n === "text") return { field: "description", label: "Descriere" };
+  if (n.includes("ad.price") || n === "price") return { field: "price", label: "Preț" };
+  if (n.includes("ad.currency") || n === "currency") return { field: "price", label: "Monedă" };
+  if (n.includes("countyname")) return { field: "city", label: "Județ" };
+  if (n.includes("cityname")) return { field: "city", label: "Localitate / Sector" };
+  if (n.includes("areaname")) return { field: "zone", label: "Zonă" };
+  if (n.includes("latitude") || n.includes("longitude")) {
+    return { field: "locationPublishMode", label: "Coordonate hartă" };
+  }
+  if (n.includes("picture") || n.includes("image")) return { field: "pictures", label: "Fotografii" };
+  if (n.includes("livingspace")) return { field: "usefulAreaSqm", label: "Suprafață utilă" };
+  if (n.includes("propertyspace")) return { field: "landAreaSqm", label: "Suprafață teren" };
+  if (n.includes("roomno")) return { field: "roomsCount", label: "Număr camere" };
+  if (n.includes("storey")) return { field: "floorNumber", label: "Etaj" };
+  if (n.includes("resfeatures")) return { field: "partitioning", label: "Compartimentare" };
+  if (n.includes("yearofbuilding")) return { field: "constructionYear", label: "Anul construcției" };
+  if (n.includes("heating")) return { field: "heating", label: "Încălzire" };
+  if (n.includes("propert")) return { field: "usefulAreaSqm", label: "Caracteristici imobil" };
+  return { field: k || "portal", label: k || "Publi24" };
+}
+
+export function extractRomimoValidationIssues(body: unknown): PortalValidationIssue[] {
+  if (!body || typeof body !== "object") return [];
+  const obj = body as Record<string, unknown>;
+  const issues: PortalValidationIssue[] = [];
+  const seen = new Set<string>();
+
+  const pushIssue = (rawKey: string, rawMsg: string) => {
+    const cleanMsg = String(rawMsg || "").trim();
+    if (!cleanMsg) return;
+    const mapped = mapRomimoApiErrorKey(rawKey);
+    const fullMessage =
+      mapped.label && !cleanMsg.toLowerCase().startsWith(mapped.label.toLowerCase())
+        ? `${mapped.label}: ${cleanMsg}`
+        : cleanMsg;
+    const dedupe = `${mapped.field}:${fullMessage}`;
+    if (seen.has(dedupe)) return;
+    seen.add(dedupe);
+    issues.push({
+      field: mapped.field,
+      code: "ROMIMO_REMOTE_VALIDATION",
+      message: fullMessage.slice(0, 300),
+      severity: "error",
+    });
+  };
+
+  if (Array.isArray(obj.errors)) {
+    for (const item of obj.errors) {
+      if (typeof item === "string") {
+        pushIssue("", item);
+      } else if (item && typeof item === "object") {
+        const rec = item as Record<string, unknown>;
+        const k = String(rec.field || rec.propertyName || rec.key || "").trim();
+        const m = String(rec.message || rec.errorMessage || rec.detail || rec.description || "").trim();
+        pushIssue(k, m);
+      }
+    }
+  } else if (obj.errors && typeof obj.errors === "object") {
+    for (const [key, val] of Object.entries(obj.errors as Record<string, unknown>)) {
+      if (Array.isArray(val)) {
+        for (const msg of val) {
+          pushIssue(key, String(msg || ""));
+        }
+      } else if (val !== null && val !== undefined) {
+        pushIssue(key, String(val));
+      }
+    }
+  }
+
+  return issues;
+}
+
+export function extractErrorMessage(body: unknown, fallback: string): string {
   if (!body) return fallback;
   if (typeof body === "string") {
     const trimmed = body.trim();
@@ -90,20 +181,112 @@ function extractErrorMessage(body: unknown, fallback: string): string {
     if (/^<(?:!doctype|html|head|body)\b/i.test(trimmed) || /<html[\s>]/i.test(trimmed)) {
       return fallback;
     }
-    return trimmed.slice(0, 400);
+    return trimmed.slice(0, 480);
   }
   if (typeof body === "object") {
     const obj = body as Record<string, unknown>;
-    const detail = String(obj.detail || obj.title || obj.message || obj.error || "").trim();
-    if (detail) return detail.slice(0, 400);
-    if (obj.errors && typeof obj.errors === "object") {
-      const flat = Object.entries(obj.errors as Record<string, unknown>)
-        .map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(", ") : String(v)}`)
-        .join("; ");
-      if (flat) return flat.slice(0, 400);
+
+    // Prefer detailed field-level validation errors over ASP.NET Core's generic title
+    // ("One or more validation errors occurred.") so users see the exact failing fields.
+    const validationIssues = extractRomimoValidationIssues(obj);
+    if (validationIssues.length > 0) {
+      const joined = validationIssues.map((i) => i.message).join(" · ");
+      return `Publi24 / Romimo a respins câmpuri: ${joined}`.slice(0, 480);
     }
+
+    const detail = String(obj.detail || obj.message || obj.error || obj.title || "").trim();
+    if (detail) return detail.slice(0, 480);
   }
   return fallback;
+}
+
+export async function resolveTenantAgentContact(
+  tenantId: string,
+  rawProperty: Record<string, any> | undefined,
+  credentials: PortalCredentialsPayload
+): Promise<RomimoResolvedContact | undefined> {
+  const initial = resolveRomimoContact(rawProperty, credentials);
+  if (initial.contactPhone && initial.contactEmail) {
+    return {
+      name: initial.contactName,
+      email: initial.contactEmail,
+      phone: initial.contactPhone,
+    };
+  }
+
+  const criterii = rawProperty?.criteriiFormular || {};
+  const selectedAgent = criterii?.selectedAgent || {};
+  const agentIdCandidates = new Set(
+    [
+      criterii?.agentId,
+      criterii?.agentUid,
+      selectedAgent?.id,
+      rawProperty?.agentId,
+      rawProperty?.agentUid,
+    ]
+      .map((v) => String(v || "").trim())
+      .filter(Boolean)
+  );
+  const agentCodeCandidates = new Set(
+    [criterii?.agentCode, selectedAgent?.code, rawProperty?.agentCode]
+      .map((v) => normKey(String(v || "")))
+      .filter(Boolean)
+  );
+  const agentEmailCandidates = new Set(
+    [criterii?.agentEmail, selectedAgent?.email, rawProperty?.agentEmail]
+      .map((v) => String(v || "").trim().toLowerCase())
+      .filter(Boolean)
+  );
+  const agentNameCandidates = new Set(
+    [criterii?.agentName, selectedAgent?.name, rawProperty?.agentName, rawProperty?.agent]
+      .map((v) => normKey(String(v || "")))
+      .filter(Boolean)
+  );
+
+  if (
+    agentIdCandidates.size === 0 &&
+    agentCodeCandidates.size === 0 &&
+    agentEmailCandidates.size === 0 &&
+    agentNameCandidates.size === 0
+  ) {
+    return undefined;
+  }
+
+  try {
+    const staffList = await CrmTenantStoreService.list(tenantId, "personal");
+    const matched = staffList.find((member) => {
+      const id = String(member?.id || "").trim();
+      const uid = String(member?.uid || "").trim();
+      const code = normKey(String(member?.code || member?.agentCode || ""));
+      const email = String(member?.email || "").trim().toLowerCase();
+      const fullName = normKey(
+        String(member?.name || `${member?.firstName || ""} ${member?.lastName || ""}`)
+      );
+      if (id && agentIdCandidates.has(id)) return true;
+      if (uid && agentIdCandidates.has(uid)) return true;
+      if (code && agentCodeCandidates.has(code)) return true;
+      if (email && agentEmailCandidates.has(email)) return true;
+      if (fullName && agentNameCandidates.has(fullName)) return true;
+      return false;
+    });
+
+    if (!matched) return undefined;
+    const matchedName = String(
+      matched.name || `${matched.firstName || ""} ${matched.lastName || ""}`
+    ).trim();
+    const matchedEmail = String(matched.email || "").trim();
+    const matchedPhone = String(
+      matched.phone || matched.telefon || matched.mobile || ""
+    ).trim();
+
+    return {
+      ...(matchedName ? { name: matchedName } : {}),
+      ...(matchedEmail ? { email: matchedEmail } : {}),
+      ...(matchedPhone ? { phone: matchedPhone } : {}),
+    };
+  } catch {
+    return undefined;
+  }
 }
 
 function extractBucharestSectorQuery(canonical: CanonicalPropertySpecs): string | null {
@@ -170,6 +353,7 @@ export class RomimoPubli24PortalProvider implements ExternalPortalProvider {
   private baseUrlOverrideForTests: string | null = null;
   private tokenCache = new Map<string, CachedJwtToken>();
   private resourceCache = new Map<string, CachedResourceList>();
+  private propertySpecsCache = new Map<number, CachedPropertySpecs>();
 
   constructor(options?: { requestTimeoutMs?: number; baseUrlOverrideForTests?: string }) {
     this.requestTimeoutMs = options?.requestTimeoutMs ?? 20_000;
@@ -183,6 +367,7 @@ export class RomimoPubli24PortalProvider implements ExternalPortalProvider {
   public clearRuntimeCachesForTests(): void {
     this.tokenCache.clear();
     this.resourceCache.clear();
+    this.propertySpecsCache.clear();
   }
 
   private getBaseUrl(): string {
@@ -385,6 +570,57 @@ export class RomimoPubli24PortalProvider implements ExternalPortalProvider {
     }
   }
 
+  private async fetchCachedCategoryPropertySpecs(
+    categoryId: number
+  ): Promise<RomimoPropertySpec[]> {
+    const hit = this.propertySpecsCache.get(categoryId);
+    if (hit && hit.expiresAtMs > Date.now()) {
+      return hit.specs;
+    }
+    try {
+      const res = await this.fetchJsonOrText(
+        `${this.getBaseUrl()}/api/Resources/Properties?CategoryId=${encodeURIComponent(String(categoryId))}`,
+        {
+          method: "GET",
+          headers: {
+            "x-api-version": API_VERSION_HEADER,
+            Accept: "application/json",
+          },
+        },
+        Math.min(this.requestTimeoutMs, 4_000)
+      );
+      if (!res.ok || !Array.isArray(res.body)) return [];
+      const specs: RomimoPropertySpec[] = [];
+      for (const entry of res.body) {
+        if (!entry || typeof entry !== "object") continue;
+        const obj = entry as Record<string, unknown>;
+        const key = String(obj.key || "").trim();
+        if (!key) continue;
+        specs.push({
+          key,
+          description: typeof obj.description === "string" ? obj.description : undefined,
+          multipleValuesAllowed: Boolean(obj.multipleValuesAllowed),
+          valueType: typeof obj.valueType === "string" ? obj.valueType : undefined,
+          isRequired: Boolean(obj.isRequired),
+          predefinedValues: Array.isArray(obj.predefinedValues)
+            ? obj.predefinedValues.map((v) => String(v || "").trim()).filter(Boolean)
+            : null,
+          multipleValuesSeparator:
+            typeof obj.multipleValuesSeparator === "string" ? obj.multipleValuesSeparator : null,
+        });
+      }
+      if (specs.length > 0) {
+        this.propertySpecsCache.set(categoryId, {
+          specs,
+          expiresAtMs: Date.now() + RESOURCE_CACHE_TTL_MS,
+        });
+      }
+      return specs;
+    } catch {
+      return [];
+    }
+  }
+
   private async resolveLocationAgainstNomenclature(
     canonical: CanonicalPropertySpecs
   ): Promise<RomimoLocationResolved> {
@@ -401,7 +637,7 @@ export class RomimoPubli24PortalProvider implements ExternalPortalProvider {
       `/api/Resources/City?County=${encodeURIComponent(matchedCounty)}`
     );
     const sectorQuery = isBucharest ? extractBucharestSectorQuery(canonical) : null;
-    const matchedCity =
+    let matchedCity =
       (sectorQuery ? findBestNomenclatureMatch(cities, sectorQuery) : null) ||
       findBestNomenclatureMatch(cities, rawCity) ||
       (isBucharest && cities.length > 0 ? cities[0] : null) ||
@@ -409,11 +645,33 @@ export class RomimoPubli24PortalProvider implements ExternalPortalProvider {
 
     let matchedArea: string | undefined;
     if (rawArea) {
-      const areas = await this.fetchCachedResourceStrings(
-        `areas:${normKey(matchedCounty)}:${normKey(matchedCity)}`,
-        `/api/Resources/Area?County=${encodeURIComponent(matchedCounty)}&City=${encodeURIComponent(matchedCity)}`
-      );
-      matchedArea = findBestNomenclatureMatch(areas, rawArea) || undefined;
+      if (isBucharest && !sectorQuery && cities.length > 1) {
+        // When București sector is not explicitly specified, search the zone across all 6 sectors
+        // so e.g. "Timpuri Noi" or "Drumul Taberei" resolves to its exact official sector + area.
+        const sectorAreaResults = await Promise.all(
+          cities.map(async (sectorCity) => {
+            const areas = await this.fetchCachedResourceStrings(
+              `areas:${normKey(matchedCounty)}:${normKey(sectorCity)}`,
+              `/api/Resources/Area?County=${encodeURIComponent(matchedCounty)}&City=${encodeURIComponent(sectorCity)}`
+            );
+            const hit = findBestNomenclatureMatch(areas, rawArea);
+            return hit ? { sectorCity, areaName: hit } : null;
+          })
+        );
+        const exactHit =
+          sectorAreaResults.find((r) => r && normKey(r.areaName) === normKey(rawArea)) ||
+          sectorAreaResults.find(Boolean);
+        if (exactHit) {
+          matchedCity = exactHit.sectorCity;
+          matchedArea = exactHit.areaName;
+        }
+      } else {
+        const areas = await this.fetchCachedResourceStrings(
+          `areas:${normKey(matchedCounty)}:${normKey(matchedCity)}`,
+          `/api/Resources/Area?County=${encodeURIComponent(matchedCounty)}&City=${encodeURIComponent(matchedCity)}`
+        );
+        matchedArea = findBestNomenclatureMatch(areas, rawArea) || undefined;
+      }
     }
 
     return {
@@ -493,18 +751,23 @@ export class RomimoPubli24PortalProvider implements ExternalPortalProvider {
     active: boolean
   ): Promise<PortalPublishResult> {
     const { apiKey, accountEmail } = this.extractCredentials(ctx.credentials);
-    const [resolvedLocation, , mediaResult] = await Promise.all([
-      this.resolveLocationAgainstNomenclature(ctx.canonical),
-      this.getBearerToken(apiKey, accountEmail),
-      PortalMediaResolverService.resolvePublicPictures({
-        tenantId: ctx.tenantId,
-        propertyId: ctx.propertyId,
-        canonical: ctx.canonical,
-        rawProperty: ctx.rawProperty,
-        publicBaseUrl: ctx.publicBaseUrl,
-        maxImages: ROMIMO_LIMITS.MAX_PICTURES,
-      }),
-    ]);
+    const categoryId = resolveRomimoCategoryId(ctx.canonical, ctx.rawProperty);
+
+    const [resolvedLocation, , allowedPropertySpecs, resolvedContact, mediaResult] =
+      await Promise.all([
+        this.resolveLocationAgainstNomenclature(ctx.canonical),
+        this.getBearerToken(apiKey, accountEmail),
+        this.fetchCachedCategoryPropertySpecs(categoryId),
+        resolveTenantAgentContact(ctx.tenantId, ctx.rawProperty, ctx.credentials),
+        PortalMediaResolverService.resolvePublicPictures({
+          tenantId: ctx.tenantId,
+          propertyId: ctx.propertyId,
+          canonical: ctx.canonical,
+          rawProperty: ctx.rawProperty,
+          publicBaseUrl: ctx.publicBaseUrl,
+          maxImages: ROMIMO_LIMITS.MAX_PICTURES,
+        }),
+      ]);
 
     if (active && mediaResult.totalCandidates > 0 && mediaResult.pictures.length === 0) {
       const msg =
@@ -540,10 +803,50 @@ export class RomimoPubli24PortalProvider implements ExternalPortalProvider {
       options: {
         active,
         resolvedLocation,
+        resolvedContact,
+        allowedPropertySpecs,
         resolvedPictures: mediaResult.pictures,
         publicBaseUrl: ctx.publicBaseUrl,
       },
     });
+
+    if (!dto.contact.contactPhone) {
+      const msg =
+        "Lipsește numărul de telefon de contact pentru Publi24 / Romimo. Adăugați telefonul agentului asociat sau configurați «Telefon contact implicit» în Administrare → Publicare → Publi24.";
+      throw new PortalProviderError({
+        message: msg,
+        statusCode: 422,
+        code: "ROMIMO_MISSING_CONTACT_PHONE",
+        retryable: false,
+        validationIssues: [
+          {
+            field: "contactPhone",
+            code: "CONTACT_PHONE_REQUIRED",
+            message: msg,
+            severity: "error",
+          },
+        ],
+      });
+    }
+
+    if (!dto.contact.contactEmail || !dto.user.email) {
+      const msg =
+        "Adresa de email a contului sau a persoanei de contact pentru Publi24 / Romimo este invalidă.";
+      throw new PortalProviderError({
+        message: msg,
+        statusCode: 422,
+        code: "ROMIMO_INVALID_EMAIL",
+        retryable: false,
+        validationIssues: [
+          {
+            field: "contactPhone",
+            code: "CONTACT_EMAIL_INVALID",
+            message: msg,
+            severity: "error",
+          },
+        ],
+      });
+    }
 
     const firstPicHost = (() => {
       try {
@@ -557,6 +860,7 @@ export class RomimoPubli24PortalProvider implements ExternalPortalProvider {
       module: "romimo-publi24-portal",
       tenantId: ctx.tenantId,
       propertyId: ctx.propertyId,
+      category: dto.ad.category,
       active,
       picturesSentCount: dto.pictures.length,
       picturesSkippedCount: mediaResult.skippedUnreachableCount,
@@ -573,6 +877,7 @@ export class RomimoPubli24PortalProvider implements ExternalPortalProvider {
     });
 
     if (!res.ok) {
+      const validationIssues = extractRomimoValidationIssues(res.body);
       const msg = extractErrorMessage(
         res.body,
         `Publicarea pe Publi24 / Romimo a eșuat (HTTP ${res.status}).`
@@ -582,6 +887,12 @@ export class RomimoPubli24PortalProvider implements ExternalPortalProvider {
         tenantId: ctx.tenantId,
         propertyId: ctx.propertyId,
         status: res.status,
+        category: dto.ad.category,
+        countyName: dto.location.countyName,
+        cityName: dto.location.cityName,
+        areaName: dto.location.areaName || null,
+        propertyKeys: dto.properties.map((p) => p.key).join(","),
+        errorDetail: msg,
       });
       throw new PortalProviderError({
         message: msg,
@@ -589,6 +900,7 @@ export class RomimoPubli24PortalProvider implements ExternalPortalProvider {
         code: `ROMIMO_HTTP_${res.status}`,
         retryable: res.status === 429 || res.status >= 500,
         isAuthError: res.status === 401 || res.status === 402 || res.status === 403,
+        validationIssues,
       });
     }
 

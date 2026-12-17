@@ -485,9 +485,12 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
                   }
                   leads={leads}
                   contacts={contacts}
+                  staffMembers={personal}
                   onBack={onCloseContactDetails}
                   onContactUpdated={onContactUpdated}
                   onSelectLead={handleContactSelectLead}
+                  onContactClick={onSelectContact}
+                  onAgentClick={onSelectStaff}
                 />
               </Suspense>
             </motion.div>

@@ -15,7 +15,7 @@ import { CmpPlatformLayout } from "../../ui/platform/cmp_platform-layout";
 import { OrgDrawerBase } from "../../ui/organisms/common/org_drawer-base";
 import { MolSubmenuTabs, type SubmenuTabItem } from "../../ui/molecules/common/mol_submenu-tabs";
 import { useAuth } from "../../core/auth/ctx_auth";
-import { apiFetchJson } from "../../lib/apiAuth";
+import { apiFetchJson, isAbortError } from "../../lib/apiAuth";
 import { VirtualizedTbody } from "../../components/VirtualizedList";
 import type { ModuleId, SubscriptionPlanRecord } from "../../core/subscription/typ_subscription";
 import {
@@ -126,7 +126,7 @@ export const PgPlatformSubscriptions: React.FC = () => {
           setAvailablePlans(plansJson.data);
         }
       } catch (err: unknown) {
-        if (signal?.aborted || (err instanceof DOMException && err.name === "AbortError")) return;
+        if (signal?.aborted || isAbortError(err)) return;
         setError(err instanceof Error ? err.message : "Eroare la conectare.");
       } finally {
         if (!signal?.aborted) {

@@ -1,9 +1,9 @@
 import React from "react";
 import {
-  ExternalLink,
-  Globe,
   Plus,
+  Presentation,
   Printer,
+  RadioTower,
   Share2,
   Trash2,
 } from "lucide-react";
@@ -245,7 +245,7 @@ export const OrgPropertyDetailHeader: React.FC<OrgPropertyDetailHeaderProps> = R
                 className="h-7 w-7 flex items-center justify-center rounded-md border border-gray-200 bg-white hover:bg-gray-50 hover:border-gray-300 text-gray-600 hover:text-[#051D35] transition-colors shrink-0 cursor-pointer shadow-2xs group"
                 title="Deschide pagina publică a leadului"
               >
-                <Globe
+                <Presentation
                   size={14}
                   className="text-gray-500 group-hover:text-[#051D35] transition-colors"
                 />
@@ -260,7 +260,7 @@ export const OrgPropertyDetailHeader: React.FC<OrgPropertyDetailHeaderProps> = R
                 className="h-7 w-7 flex items-center justify-center rounded-md border border-gray-200 bg-white hover:bg-gray-50 hover:border-gray-300 text-gray-600 hover:text-[#051D35] transition-colors shrink-0 cursor-pointer shadow-2xs group"
                 title="Deschide anunțul sursă extern"
               >
-                <ExternalLink
+                <RadioTower
                   size={14}
                   className="text-gray-500 group-hover:text-[#051D35] transition-colors"
                 />
@@ -272,7 +272,7 @@ export const OrgPropertyDetailHeader: React.FC<OrgPropertyDetailHeaderProps> = R
                 className="h-7 w-7 flex items-center justify-center rounded-md border border-gray-200 bg-gray-50 text-gray-300 cursor-not-allowed shrink-0"
                 title="Fără link sursă extern"
               >
-                <ExternalLink size={14} className="text-gray-300" />
+                <RadioTower size={14} className="text-gray-300" />
               </button>
             )}
 

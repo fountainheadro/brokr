@@ -84,6 +84,7 @@ export interface WorkspaceNavigationSnapshot {
   activeTransactionSection: TransactionSection;
   activeMatchingSection: TransactionSection;
   activeMatchingTab: MatchingStatusTab;
+  activeMatchingDetailsCerereId: string | null;
   activeSidebarItem: NavSubItem;
   activeLeadStatusTab: LeadPipelineStatus;
   activeCerereStatusTab: CererePipelineStatus;
@@ -106,6 +107,9 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
   const [activeMatchingSection, setActiveMatchingSection] =
     useState<TransactionSection>("Inchiriere");
   const [activeMatchingTab, setActiveMatchingTab] = useState<MatchingStatusTab>("Noi");
+  const [activeMatchingDetailsCerereId, setActiveMatchingDetailsCerereId] = useState<string | null>(
+    null
+  );
   const [activeCalendarViewMode, setActiveCalendarViewMode] =
     useState<CalendarNavViewMode>("month");
   const [calendarResetSignal, setCalendarResetSignal] = useState<number>(0);
@@ -149,6 +153,8 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
   activeMatchingSectionRef.current = activeMatchingSection;
   const activeMatchingTabRef = useRef(activeMatchingTab);
   activeMatchingTabRef.current = activeMatchingTab;
+  const activeMatchingDetailsCerereIdRef = useRef(activeMatchingDetailsCerereId);
+  activeMatchingDetailsCerereIdRef.current = activeMatchingDetailsCerereId;
   const activeSidebarItemRef = useRef(activeSidebarItem);
   activeSidebarItemRef.current = activeSidebarItem;
   const activeLeadStatusTabRef = useRef(activeLeadStatusTab);
@@ -173,6 +179,7 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
       activeTransactionSection: activeTransactionSectionRef.current,
       activeMatchingSection: activeMatchingSectionRef.current,
       activeMatchingTab: activeMatchingTabRef.current,
+      activeMatchingDetailsCerereId: activeMatchingDetailsCerereIdRef.current,
       activeSidebarItem: activeSidebarItemRef.current,
       activeLeadStatusTab: activeLeadStatusTabRef.current,
       activeCerereStatusTab: activeCerereStatusTabRef.current,
@@ -201,6 +208,7 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
       setActiveTransactionSection(snapshot.activeTransactionSection);
       setActiveMatchingSection(snapshot.activeMatchingSection);
       setActiveMatchingTab(snapshot.activeMatchingTab);
+      setActiveMatchingDetailsCerereId(snapshot.activeMatchingDetailsCerereId ?? null);
       setActiveSidebarItem(snapshot.activeSidebarItem);
       setActiveLeadStatusTab(snapshot.activeLeadStatusTab);
       setActiveCerereStatusTab(snapshot.activeCerereStatusTab);
@@ -226,6 +234,9 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
 
   const clearDetailViewForNavigation = useCallback(() => {
     navigationStackRef.current = [];
+    if (activeMatchingDetailsCerereIdRef.current) {
+      setActiveMatchingDetailsCerereId(null);
+    }
     if (selectedLeadRef.current || locationPathnameRef.current !== "/") {
       if (locationPathnameRef.current !== "/") {
         pendingTargetPathRef.current = "/";
@@ -651,6 +662,8 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
     setActiveMatchingSection,
     activeMatchingTab,
     setActiveMatchingTab,
+    activeMatchingDetailsCerereId,
+    setActiveMatchingDetailsCerereId,
     activeCalendarViewMode,
     setActiveCalendarViewMode,
     calendarResetSignal,

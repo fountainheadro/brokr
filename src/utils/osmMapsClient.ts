@@ -126,17 +126,23 @@ export async function searchOsmAddresses(
   signal?: AbortSignal
 ): Promise<OsmGeocodeResult[]> {
   const trimmed = query.trim();
-  if (trimmed.length < 2) return [];
-  const headers = await buildMapsAuthHeaders();
-  const params = new URLSearchParams({ q: trimmed });
-  if (cityHint && cityHint.trim()) {
-    params.set("city", cityHint.trim());
+  if (trimmed.length < 2 || signal?.aborted) return [];
+  try {
+    const headers = await buildMapsAuthHeaders();
+    if (signal?.aborted) return [];
+    const params = new URLSearchParams({ q: trimmed });
+    if (cityHint && cityHint.trim()) {
+      params.set("city", cityHint.trim());
+    }
+    const res = await fetch(`/api/maps/search?${params.toString()}`, { headers, signal });
+    if (signal?.aborted || !res.ok) return [];
+    const payload = await res.json();
+    const list = payload?.data?.results;
+    return Array.isArray(list) ? list : [];
+  } catch (err: any) {
+    if (signal?.aborted || err?.name === "AbortError") return [];
+    throw err;
   }
-  const res = await fetch(`/api/maps/search?${params.toString()}`, { headers, signal });
-  if (!res.ok) return [];
-  const payload = await res.json();
-  const list = payload?.data?.results;
-  return Array.isArray(list) ? list : [];
 }
 
 export async function geocodeOsmAddress(
@@ -144,31 +150,37 @@ export async function geocodeOsmAddress(
   signal?: AbortSignal
 ): Promise<OsmResolvedLocation | null> {
   const trimmed = address.trim();
-  if (!trimmed) return null;
-  const headers = await buildMapsAuthHeaders();
-  const res = await fetch(`/api/maps/geocode?address=${encodeURIComponent(trimmed)}`, {
-    headers,
-    signal,
-  });
-  if (!res.ok) return null;
-  const payload = await res.json();
-  const data = payload?.data;
-  const loc = data?.location;
-  if (!data?.found || !loc || typeof loc.lat !== "number" || typeof loc.lng !== "number") {
-    return null;
+  if (!trimmed || signal?.aborted) return null;
+  try {
+    const headers = await buildMapsAuthHeaders();
+    if (signal?.aborted) return null;
+    const res = await fetch(`/api/maps/geocode?address=${encodeURIComponent(trimmed)}`, {
+      headers,
+      signal,
+    });
+    if (signal?.aborted || !res.ok) return null;
+    const payload = await res.json();
+    const data = payload?.data;
+    const loc = data?.location;
+    if (!data?.found || !loc || typeof loc.lat !== "number" || typeof loc.lng !== "number") {
+      return null;
+    }
+    return normalizeOsmAddressToCrm({
+      lat: loc.lat,
+      lng: loc.lng,
+      city: data.city,
+      sector: data.sector,
+      strada: data.strada,
+      numar: data.numar,
+      bloc: data.bloc,
+      scara: data.scara,
+      zona: data.zona,
+      formattedAddress: data.formattedAddress,
+    });
+  } catch (err: any) {
+    if (signal?.aborted || err?.name === "AbortError") return null;
+    throw err;
   }
-  return normalizeOsmAddressToCrm({
-    lat: loc.lat,
-    lng: loc.lng,
-    city: data.city,
-    sector: data.sector,
-    strada: data.strada,
-    numar: data.numar,
-    bloc: data.bloc,
-    scara: data.scara,
-    zona: data.zona,
-    formattedAddress: data.formattedAddress,
-  });
 }
 
 export async function reverseGeocodeOsmCoords(
@@ -176,34 +188,40 @@ export async function reverseGeocodeOsmCoords(
   lng: number,
   signal?: AbortSignal
 ): Promise<OsmResolvedLocation | null> {
-  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
-  const headers = await buildMapsAuthHeaders();
-  const res = await fetch(
-    `/api/maps/reverse-geocode?lat=${encodeURIComponent(lat.toFixed(6))}&lng=${encodeURIComponent(lng.toFixed(6))}`,
-    { headers, signal }
-  );
-  if (!res.ok) return null;
-  const payload = await res.json();
-  const data = payload?.data;
-  const normalized = normalizeOsmAddressToCrm({
-    lat,
-    lng,
-    city: data?.city,
-    sector: data?.sector,
-    strada: data?.strada,
-    numar: data?.numar,
-    bloc: data?.bloc,
-    scara: data?.scara,
-    zona: data?.zona,
-    formattedAddress: data?.formattedAddress,
-  });
-  return {
-    ...normalized,
-    strada: normalized.strada ?? "",
-    numar: normalized.numar ?? "",
-    bloc: normalized.bloc ?? "",
-    scara: normalized.scara ?? "",
-  };
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || signal?.aborted) return null;
+  try {
+    const headers = await buildMapsAuthHeaders();
+    if (signal?.aborted) return null;
+    const res = await fetch(
+      `/api/maps/reverse-geocode?lat=${encodeURIComponent(lat.toFixed(6))}&lng=${encodeURIComponent(lng.toFixed(6))}`,
+      { headers, signal }
+    );
+    if (signal?.aborted || !res.ok) return null;
+    const payload = await res.json();
+    const data = payload?.data;
+    const normalized = normalizeOsmAddressToCrm({
+      lat,
+      lng,
+      city: data?.city,
+      sector: data?.sector,
+      strada: data?.strada,
+      numar: data?.numar,
+      bloc: data?.bloc,
+      scara: data?.scara,
+      zona: data?.zona,
+      formattedAddress: data?.formattedAddress,
+    });
+    return {
+      ...normalized,
+      strada: normalized.strada ?? "",
+      numar: normalized.numar ?? "",
+      bloc: normalized.bloc ?? "",
+      scara: normalized.scara ?? "",
+    };
+  } catch (err: any) {
+    if (signal?.aborted || err?.name === "AbortError") return null;
+    throw err;
+  }
 }
 
 export function buildOsmExternalMapUrl(params: {

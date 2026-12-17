@@ -27,8 +27,18 @@
 
       window.addEventListener('unhandledrejection', function(event) {
         var reason = event.reason;
+        var name = (reason && reason.name) ? String(reason.name) : '';
         var message = (reason && (reason.message || reason.stack || String(reason))) || '';
+        var lower = message.toLowerCase();
+        var isBenignAbort =
+          name === 'AbortError' ||
+          (reason && reason.code === 20) ||
+          lower === 'aborterror' ||
+          lower.includes('the user aborted a request') ||
+          lower.includes('signal is aborted') ||
+          lower.includes('aborted without reason');
         if (
+          isBenignAbort ||
           message.includes('MetaMask') || 
           message.includes('chrome-extension://') || 
           message.includes('nkbihfbeogaeaoehlefnkodbefgpgknn')

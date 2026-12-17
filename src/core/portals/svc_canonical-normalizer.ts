@@ -602,19 +602,45 @@ export function normalizeLeadToCanonicalSpecs(lead: Record<string, any>): Canoni
     partitioning:
       String(
         lead?.compartimentare ||
+          lead?.partitioning ||
           criterii?.compartimentare ||
           caracDet?.compartimentare ||
+          alteDetalii?.compartimentare ||
           carac?.compartimentare ||
+          presConfig?.["Compartimentare"] ||
           ""
       ).trim() || undefined,
     furnishing:
-      String(lead?.mobilare || criterii?.mobilare || crm?.dotari?.mobilat || "").trim() ||
-      undefined,
+      String(
+        lead?.mobilare ||
+          criterii?.mobilare ||
+          crm?.dotari?.mobilat ||
+          presConfig?.["Mobilare"] ||
+          ""
+      ).trim() || undefined,
     parking:
       String(lead?.parcare || lead?.tipParcare || criterii?.tipParcare || "").trim() || undefined,
     heating:
-      String(lead?.sursaIncalzire || criterii?.sistemIncalzire || "").trim() || undefined,
-    energyClass: String(crm?.performantaEnergetica?.clasaEnergetica || "").trim() || undefined,
+      (
+        [
+          lead?.sursaIncalzire,
+          criterii?.sursaIncalzire,
+          criterii?.sistemIncalzire,
+          crm?.utilitati?.sistemIncalzire,
+          presConfig?.["Sistem încălzire"],
+          presConfig?.["Sursă încălzire"],
+        ]
+          .flatMap((v) => (Array.isArray(v) ? v : [v]))
+          .map((v) => String(v || "").trim())
+          .filter(Boolean)
+          .join(", ") || undefined
+      ),
+    energyClass:
+      String(
+        crm?.performantaEnergetica?.clasaEnergetica ||
+          criterii?.acteCertificatEnergetic ||
+          ""
+      ).trim() || undefined,
     geo: parseGeoLocation(lead),
     orderedMedia: buildOrderedMedia(lead),
     normalizedAt: new Date().toISOString(),

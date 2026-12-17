@@ -14,6 +14,7 @@ import {
 import { CmpAgencyAdminLayout } from "../../ui/agency/cmp_agency-admin-layout";
 import { useTenantContext } from "../../core/tenancy/ctx_tenant";
 import { academyService } from "../../services/academyService";
+import { isAbortError } from "../../lib/apiAuth";
 import {
   MAX_ACADEMY_CHAPTERS,
   MAX_ACADEMY_DEPTH,
@@ -89,6 +90,7 @@ export const PgAgencyAdminAcademy: React.FC = () => {
       });
       setGuides(list);
     } catch (err) {
+      if (isAbortError(err)) return;
       console.error("[PgAgencyAdminAcademy] Failed to load guides:", err);
       toast.error("Nu s-au putut încărca ghidurile Academiei.");
     } finally {

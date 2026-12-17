@@ -80,7 +80,9 @@ export type CrmEntityType =
   | "tour"
   | "viewing"
   | "contract_template"
-  | "generated_contract";
+  | "generated_contract"
+  | "matching_rent"
+  | "matching_sale";
 
 const PREFIX_MAP: Record<string, string> = {
   lead_rent: "RL",
@@ -91,6 +93,8 @@ const PREFIX_MAP: Record<string, string> = {
   cerere_sale: "SR",
   property_rent: "RP",
   property_sale: "SP",
+  matching_rent: "RM",
+  matching_sale: "SM",
   lead: "RL",
   daily_lead: "SP",
   request: "R",

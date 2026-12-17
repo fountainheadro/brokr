@@ -8,6 +8,7 @@ import { AttributeRow } from "../../molecules/common/mol_attribute-row";
 import { SectionEditButton } from "../../molecules/common/mol_detail-section-controls";
 import type { PortalFieldIssuesMap } from "../../../core/portals/cfg_portal-field-targets";
 import { AtmFieldValidationMessage } from "../../atoms/common/atm_field-validation-message";
+import { extractDigitsOnlyPrice } from "../../../utils/propertyPresentationDerivation";
 
 export interface OrgPropertyPretConditiiCardProps {
   isRent: boolean;
@@ -44,7 +45,11 @@ export const OrgPropertyPretConditiiCard: React.FC<OrgPropertyPretConditiiCardPr
       fallbackVal: string,
       isLast: boolean = false,
       options?: string[],
-      extra?: { fieldId?: string; validationIssues?: PortalFieldIssuesMap[keyof PortalFieldIssuesMap] }
+      extra?: {
+        fieldId?: string;
+        validationIssues?: PortalFieldIssuesMap[keyof PortalFieldIssuesMap];
+        numericOnly?: boolean;
+      }
     ) => {
       const originalVal = values?.[label] ?? fallbackVal;
       const currentVal = isEditing ? (draftValues?.[label] ?? originalVal) : originalVal;
@@ -55,6 +60,11 @@ export const OrgPropertyPretConditiiCard: React.FC<OrgPropertyPretConditiiCardPr
             ? ""
             : String(currentVal).trim();
       const isEmptyVal = valStr === "-" || valStr === "" || valStr === "N/A" || valStr === "null";
+      const resolvedEditValue = extra?.numericOnly
+        ? extractDigitsOnlyPrice(currentVal)
+        : !isEmptyVal && typeof currentVal === "string"
+          ? currentVal
+          : "";
 
       return (
         <AttributeRow
@@ -63,12 +73,13 @@ export const OrgPropertyPretConditiiCard: React.FC<OrgPropertyPretConditiiCardPr
           value={isEmptyVal ? <span className="text-gray-400">-</span> : currentVal}
           copyValue={!isEmptyVal && typeof currentVal === "string" ? currentVal : ""}
           isEditing={isEditing}
-          editValue={!isEmptyVal && typeof currentVal === "string" ? currentVal : ""}
+          editValue={resolvedEditValue}
           onEditChange={(newVal) => onFieldChange(label, newVal)}
           isLast={isLast}
           options={options}
           fieldId={extra?.fieldId}
           validationIssues={extra?.validationIssues}
+          numericOnly={extra?.numericOnly}
         />
       );
     };
@@ -102,6 +113,7 @@ export const OrgPropertyPretConditiiCard: React.FC<OrgPropertyPretConditiiCardPr
               {renderRow("Preț", formattedPrice, false, undefined, {
                 fieldId: "prop-field-price",
                 validationIssues: fieldIssues?.price,
+                numericOnly: true,
               })}
               {renderRow("Disponibilitate", "Imediată")}
               {renderRow("Avans", "1 luna")}
@@ -116,6 +128,7 @@ export const OrgPropertyPretConditiiCard: React.FC<OrgPropertyPretConditiiCardPr
               {renderRow("Preț", formattedPrice, false, undefined, {
                 fieldId: "prop-field-price",
                 validationIssues: fieldIssues?.price,
+                numericOnly: true,
               })}
               {renderRow("TVA", "Scutit de TVA / conform legislației în vigoare")}
               {renderRow("Situație juridică", "Fara probleme")}

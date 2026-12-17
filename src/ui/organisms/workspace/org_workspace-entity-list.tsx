@@ -1,5 +1,5 @@
-import React, { useState, useMemo, useCallback, useEffect } from "react";
-import { Inbox, ClipboardList, Building2, Trash2 } from "lucide-react";
+import React, { Suspense, useState, useMemo, useCallback, useEffect } from "react";
+import { Inbox, ClipboardList, Building2, Trash2, LayoutGrid, Table2, Map as MapIcon } from "lucide-react";
 import type { NavSubItem } from "../../../components/Sidebar";
 import { LeadList } from "../../../components/LeadList";
 import { OlxLeadDrawer } from "../../../components/OlxLeadDrawer";
@@ -42,7 +42,16 @@ import { MolPageHeaderBar } from "../../molecules/common/mol_page-header-bar";
 import { MolPageSubmenuBar } from "../../molecules/common/mol_page-submenu-bar";
 import { MolSubmenuTabs } from "../../molecules/common/mol_submenu-tabs";
 import { MolFilterTriggerButton } from "../../molecules/common/mol_filter-trigger-button";
+import { MolEmptyState } from "../../molecules/common/mol_empty-state";
 import { MolDeletedPropertiesBar } from "../../molecules/workspace/mol_deleted-properties-bar";
+
+const LazyOrgPropertiesMapView = React.lazy(() =>
+  import("../properties/org_properties-map-view").then((m) => ({
+    default: m.OrgPropertiesMapView,
+  }))
+);
+
+type WorkspaceEntityViewMode = ListViewMode | "map";
 
 export interface OrgWorkspaceEntityListProps {
   activeTransactionSection: TransactionSection;
@@ -117,7 +126,7 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
     const [isLoadingDeletedProperties, setIsLoadingDeletedProperties] = useState(false);
     const [isRestoringDeleted, setIsRestoringDeleted] = useState(false);
     const [sectionViewModes, setSectionViewModes] = useState<
-      Record<PropertyFilterSection, ListViewMode>
+      Record<PropertyFilterSection, WorkspaceEntityViewMode>
     >({
       "Lead-uri": "cards",
       Cereri: "cards",
@@ -186,7 +195,7 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
 
     const activeViewMode = sectionViewModes[currentFilterSection];
     const setActiveViewMode = useCallback(
-      (mode: ListViewMode) => {
+      (mode: WorkspaceEntityViewMode) => {
         setSectionViewModes((prev) => ({
           ...prev,
           [currentFilterSection]: mode,
@@ -484,6 +493,14 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
       ]
     );
 
+    const filteredFlatLeads = useMemo(
+      () => Object.values(groupedLeads).flat(),
+      [groupedLeads]
+    );
+
+    const isPropertyMapMode =
+      currentFilterSection === "Proprietati" && activeViewMode === "map";
+
     const isDeletedPropertiesTab =
       currentFilterSection === "Proprietati" && activePropertyStageTab === "Sterse";
 
@@ -593,7 +610,61 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
               onClick={handleToggleFilter}
             />
 
-            <AtmViewModeSelect value={activeViewMode} onChange={setActiveViewMode} />
+            {currentFilterSection === "Proprietati" ? (
+              <div
+                className="inline-flex items-center h-7 p-0.5 rounded-md border border-gray-200 bg-gray-50 shrink-0"
+                role="group"
+                aria-label="Mod vizualizare proprietăți"
+              >
+                <button
+                  type="button"
+                  onClick={() => setActiveViewMode("cards")}
+                  title="Vizualizare Carduri"
+                  aria-label="Vizualizare Carduri"
+                  className={`h-6 w-6 inline-flex items-center justify-center rounded transition-colors cursor-pointer ${
+                    activeViewMode === "cards"
+                      ? "bg-[#051D35] text-white"
+                      : "text-gray-600 hover:text-[#051D35]"
+                  }`}
+                >
+                  <LayoutGrid size={13} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveViewMode("table")}
+                  title="Vizualizare Tabel"
+                  aria-label="Vizualizare Tabel"
+                  className={`h-6 w-6 inline-flex items-center justify-center rounded transition-colors cursor-pointer ${
+                    activeViewMode === "table"
+                      ? "bg-[#051D35] text-white"
+                      : "text-gray-600 hover:text-[#051D35]"
+                  }`}
+                >
+                  <Table2 size={13} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveViewMode("map")}
+                  title="Vizualizare Hartă"
+                  aria-label="Vizualizare Hartă"
+                  className={`h-6 w-6 inline-flex items-center justify-center rounded transition-colors cursor-pointer ${
+                    activeViewMode === "map"
+                      ? "bg-[#051D35] text-white"
+                      : "text-gray-600 hover:text-[#051D35]"
+                  }`}
+                >
+                  <MapIcon
+                    size={13}
+                    className={activeViewMode === "map" ? "text-[#BE9662]" : ""}
+                  />
+                </button>
+              </div>
+            ) : (
+              <AtmViewModeSelect
+                value={activeViewMode === "table" ? "table" : "cards"}
+                onChange={setActiveViewMode}
+              />
+            )}
           </div>
         </MolPageSubmenuBar>
 
@@ -626,46 +697,76 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
             />
           )}
           <div className="flex-1 overflow-hidden relative">
-            <LeadList
-              groupedLeads={groupedLeads}
-              contacts={contacts}
-              staffMembers={personal}
-              cardContext={
-                activeSidebarItem === "Lead-uri"
-                  ? "lead"
-                  : activeSidebarItem === "Cereri"
-                    ? "cerere"
-                    : "property"
-              }
-              onLeadClick={onLeadClick}
-              onContactClick={onContactClick}
-              onAgentClick={onAgentClick}
-              onQuickViewClick={onQuickViewClick}
-              quickViewLabel={
-                activeSidebarItem === "Lead-uri" || activeSidebarItem === "Cereri"
-                  ? "Vezi rapid"
-                  : "Detalii"
-              }
-              compactTypography={
-                activeSidebarItem === "Lead-uri" || activeSidebarItem === "Cereri"
-              }
-              viewMode={activeViewMode}
-              emptyIcon={emptyStateMeta.icon}
-              emptyTitle={emptyStateMeta.title}
-              emptyDescription={emptyStateMeta.description}
-              footer={
-                !isDeletedPropertiesTab && (leads.length > 0 || hasMoreLeads) ? (
-                  <AtmLoadMoreButton
-                    hasMore={hasMoreLeads}
-                    isLoading={isLoadingMoreLeads}
-                    disabled={!activeLeadsCursor}
-                    showWhenDisabled
-                    inline
+            {isPropertyMapMode ? (
+              filteredFlatLeads.length === 0 ? (
+                <div className="h-full flex items-center justify-center px-4">
+                  <MolEmptyState
+                    icon={emptyStateMeta.icon}
+                    title={emptyStateMeta.title}
+                    description={emptyStateMeta.description}
+                  />
+                </div>
+              ) : (
+                <Suspense
+                  fallback={
+                    <div className="h-full w-full p-4 sm:p-6">
+                      <div className="h-full min-h-[520px] rounded-xl bg-white border border-gray-200 animate-pulse" />
+                    </div>
+                  }
+                >
+                  <LazyOrgPropertiesMapView
+                    properties={filteredFlatLeads}
+                    onLeadClick={onLeadClick}
+                    onQuickViewClick={onQuickViewClick}
+                    hasMoreLeads={!isDeletedPropertiesTab && hasMoreLeads}
+                    isLoadingMoreLeads={isLoadingMoreLeads}
+                    canLoadMore={Boolean(activeLeadsCursor)}
                     onLoadMore={handleLoadMoreClick}
                   />
-                ) : undefined
-              }
-            />
+                </Suspense>
+              )
+            ) : (
+              <LeadList
+                groupedLeads={groupedLeads}
+                contacts={contacts}
+                staffMembers={personal}
+                cardContext={
+                  activeSidebarItem === "Lead-uri"
+                    ? "lead"
+                    : activeSidebarItem === "Cereri"
+                      ? "cerere"
+                      : "property"
+                }
+                onLeadClick={onLeadClick}
+                onContactClick={onContactClick}
+                onAgentClick={onAgentClick}
+                onQuickViewClick={onQuickViewClick}
+                quickViewLabel={
+                  activeSidebarItem === "Lead-uri" || activeSidebarItem === "Cereri"
+                    ? "Vezi rapid"
+                    : "Detalii"
+                }
+                compactTypography={
+                  activeSidebarItem === "Lead-uri" || activeSidebarItem === "Cereri"
+                }
+                viewMode={activeViewMode === "table" ? "table" : "cards"}
+                emptyIcon={emptyStateMeta.icon}
+                emptyTitle={emptyStateMeta.title}
+                emptyDescription={emptyStateMeta.description}
+                footer={
+                  !isDeletedPropertiesTab && (leads.length > 0 || hasMoreLeads) ? (
+                    <AtmLoadMoreButton
+                      hasMore={hasMoreLeads}
+                      isLoading={isLoadingMoreLeads}
+                      disabled={!activeLeadsCursor}
+                      showWhenDisabled
+                      inline
+                      onLoadMore={handleLoadMoreClick}
+                    />
+                  ) : undefined
+                }
+              />
+            )}
           </div>
         </div>
       </>

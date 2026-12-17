@@ -277,6 +277,8 @@ export function evaluateMatchingWorkspaceFromLeads(params: {
       filledAttributesCount,
       eligibleCount: batch.eligibleResults.length,
       eliminatedCount: batch.eliminatedResults.length,
+      scope,
+      matchingSequence: cereriSummaries.length + 1,
     });
     cereriSummaries.push(cerereSummary);
 
@@ -519,6 +521,7 @@ export async function fetchMatchingDiagnosticsFromClientFirestore(
     filledAttributesCount: countFilledSnapshotAttributes(cerereSnapshot),
     eligibleCount: batch.eligibleResults.length,
     eliminatedCount: batch.eliminatedResults.length,
+    scope,
   });
 
   return {

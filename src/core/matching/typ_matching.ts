@@ -255,14 +255,21 @@ export interface MatchingDecisionRecord {
 export interface MatchingWorkspaceCerereSummary {
   id: string;
   code: string;
+  /** Matching entity ID using RM<n> (rent) / SM<n> (sale) pattern. */
+  matchingCode?: string;
   title: string;
+  contactId?: string;
   clientName: string;
   clientPhone: string;
+  agentId?: string;
   agentName?: string;
   city?: string;
   zone: string;
   zoneList?: string[];
   price: string;
+  priceMin?: string;
+  priceMax?: string;
+  priceRange?: string;
   rooms: string;
   status: string;
   filledAttributesCount: number;
@@ -274,8 +281,10 @@ export interface MatchingWorkspacePropertySummary {
   id: string;
   code: string;
   title: string;
+  contactId?: string;
   ownerName?: string;
   ownerPhone?: string;
+  agentId?: string;
   agentName?: string;
   city?: string;
   zone: string;
@@ -286,6 +295,9 @@ export interface MatchingWorkspacePropertySummary {
   approxLongitude?: number | null;
   approxRadius?: number | null;
   locationPublishMode?: "none" | "approximate" | "exact";
+  strada?: string;
+  numar?: string;
+  bloc?: string;
   price: string;
   rooms: string;
   usefulArea: string;

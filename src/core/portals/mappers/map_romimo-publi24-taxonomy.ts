@@ -65,6 +65,22 @@ export interface RomimoLocationResolved {
   areaName?: string;
 }
 
+export interface RomimoPropertySpec {
+  key: string;
+  description?: string;
+  multipleValuesAllowed?: boolean;
+  valueType?: string;
+  isRequired?: boolean;
+  predefinedValues?: string[] | null;
+  multipleValuesSeparator?: string | null;
+}
+
+export interface RomimoResolvedContact {
+  name?: string;
+  email?: string;
+  phone?: string;
+}
+
 export interface RomimoPublishOptions {
   active?: boolean;
   promoted?: boolean;
@@ -72,6 +88,8 @@ export interface RomimoPublishOptions {
   negotiable?: boolean;
   validityDays?: number;
   resolvedLocation?: RomimoLocationResolved;
+  resolvedContact?: RomimoResolvedContact;
+  allowedPropertySpecs?: RomimoPropertySpec[];
   resolvedPictures?: RomimoPictureDto[];
   publicBaseUrl?: string;
 }
@@ -223,6 +241,53 @@ function mapRoomNoValue(rooms: number | null): string | null {
   return "6 camere sau mai multe";
 }
 
+function resolveRoomNoForCategory(
+  categoryId: number,
+  canonical: CanonicalPropertySpecs
+): string | null {
+  switch (categoryId) {
+    case 312:
+    case 318:
+    case 337:
+    case 343:
+      return "1 camera";
+    case 313:
+    case 338:
+      return "2 camere";
+    case 314:
+    case 339:
+      return "3 camere";
+    case 315:
+    case 340:
+      return "4 camere";
+    case 316:
+    case 341:
+      return "5 camere";
+    case 317:
+    case 342:
+      return "6 camere sau mai multe";
+    default:
+      return mapRoomNoValue(canonical.roomsCount);
+  }
+}
+
+function resolveRawFloorString(rawProperty?: Record<string, any>): string {
+  const criterii = rawProperty?.criteriiFormular || {};
+  const carac = rawProperty?.extractedData?.crmData?.caracteristici || {};
+  const presConfig = rawProperty?.extractedData?.presentationSections?.configuratie || {};
+  return String(
+    rawProperty?.floor ||
+      (Array.isArray(rawProperty?.selectedFloors) ? rawProperty.selectedFloors[0] : "") ||
+      (Array.isArray(criterii?.selectedFloors) ? criterii.selectedFloors[0] : "") ||
+      rawProperty?.adresaEtaj ||
+      criterii?.adresaEtaj ||
+      carac?.detalii?.etaj ||
+      carac?.etaj ||
+      presConfig?.["Etaj"] ||
+      ""
+  ).trim();
+}
+
 function mapStoreyValue(
   floorNumber: number | null,
   totalFloors: number | null,
@@ -241,6 +306,25 @@ function mapStoreyValue(
     return `Etaj ${clamped}`;
   }
   return null;
+}
+
+function resolveRawPartitioningString(
+  canonical: CanonicalPropertySpecs,
+  rawProperty?: Record<string, any>
+): string {
+  const criterii = rawProperty?.criteriiFormular || {};
+  const carac = rawProperty?.extractedData?.crmData?.caracteristici || {};
+  const presConfig = rawProperty?.extractedData?.presentationSections?.configuratie || {};
+  return String(
+    canonical.partitioning ||
+      rawProperty?.compartimentare ||
+      criterii?.compartimentare ||
+      carac?.detalii?.compartimentare ||
+      carac?.alteDetalii?.compartimentare ||
+      carac?.compartimentare ||
+      presConfig?.["Compartimentare"] ||
+      ""
+  ).trim();
 }
 
 function mapPartitioningValue(raw?: string): string | null {
@@ -364,12 +448,78 @@ const ROMIMO_APPLIANCES = [
 ] as const;
 const ROMIMO_SERVICES = ["Administrare", "Menaj", "Paza", "Supraveghere video"] as const;
 
+function matchPredefinedValue(raw: string, predefined: string[]): string | null {
+  const target = normKey(raw);
+  if (!target) return null;
+  for (const candidate of predefined) {
+    if (normKey(candidate) === target) return candidate;
+  }
+  return null;
+}
+
+/**
+ * Filters and normalizes `properties[]` against the live Romimo category schema
+ * (`/api/Resources/Properties?CategoryId=...`) so unsupported keys or invalid
+ * predefined values are never sent to `POST /api/Article`.
+ */
+export function filterRomimoPropertiesBySpecs(
+  props: RomimoPropertyKeyValue[],
+  specs?: RomimoPropertySpec[]
+): RomimoPropertyKeyValue[] {
+  if (!Array.isArray(specs) || specs.length === 0) return props;
+  const specMap = new Map<string, RomimoPropertySpec>();
+  for (const s of specs) {
+    if (s?.key) specMap.set(normKey(s.key), s);
+  }
+
+  const out: RomimoPropertyKeyValue[] = [];
+  for (const item of props) {
+    const spec = specMap.get(normKey(item.key));
+    if (!spec) continue;
+
+    let value = String(item.value || "").trim();
+    if (!value) continue;
+
+    const valueType = normKey(spec.valueType || "");
+    if (valueType === "integer") {
+      const n = Number(value.replace(",", "."));
+      if (!Number.isFinite(n)) continue;
+      value = String(Math.round(n));
+    } else if (valueType === "decimal") {
+      const n = Number(value.replace(",", "."));
+      if (!Number.isFinite(n)) continue;
+      value = String(Math.round(n * 100) / 100);
+    }
+
+    if (Array.isArray(spec.predefinedValues) && spec.predefinedValues.length > 0) {
+      if (spec.multipleValuesAllowed) {
+        const sep = spec.multipleValuesSeparator || ",";
+        const parts = value
+          .split(sep)
+          .map((p) => matchPredefinedValue(p, spec.predefinedValues!))
+          .filter((p): p is string => Boolean(p));
+        const unique = Array.from(new Set(parts));
+        if (unique.length === 0) continue;
+        value = unique.join(sep);
+      } else {
+        const matched = matchPredefinedValue(value, spec.predefinedValues);
+        if (!matched) continue;
+        value = matched;
+      }
+    }
+
+    out.push({ key: spec.key, value });
+  }
+  return out;
+}
+
 /**
  * Extracts Romimo `properties[]` array from BROKR's canonical + raw CRM/Add-Property fields.
  */
 export function buildRomimoPropertiesArray(
   canonical: CanonicalPropertySpecs,
-  rawProperty?: Record<string, any>
+  rawProperty?: Record<string, any>,
+  allowedPropertySpecs?: RomimoPropertySpec[]
 ): RomimoPropertyKeyValue[] {
   const props: RomimoPropertyKeyValue[] = [];
   const push = (key: string, value: string | number | null | undefined) => {
@@ -389,18 +539,22 @@ export function buildRomimoPropertiesArray(
   const dotari = crm?.dotari || {};
   const criterii = rawProperty?.criteriiFormular || {};
 
+  const categoryId = resolveRomimoCategoryId(canonical, rawProperty);
   const isResidential =
     canonical.category === "apartment" ||
     canonical.category === "studio" ||
     canonical.category === "house_villa";
   const isApartmentLike = canonical.category === "apartment" || canonical.category === "studio";
   const isLand = canonical.category === "land";
+  const supportsUsedSpace = !isLand && !isApartmentLike;
+  const supportsStage = !isLand && !isApartmentLike && categoryId !== 44;
+  const supportsFrontStreet = isLand || canonical.category === "house_villa";
 
   // 1. Core dimensions
   if (canonical.usefulAreaSqm && !isLand) {
     push("livingspace", Math.round(canonical.usefulAreaSqm * 100) / 100);
   }
-  if (canonical.builtAreaSqm && !isLand) {
+  if (canonical.builtAreaSqm && supportsUsedSpace) {
     push("usedspace", Math.round(canonical.builtAreaSqm * 100) / 100);
   }
   if (canonical.landAreaSqm && (isLand || canonical.category === "house_villa")) {
@@ -409,7 +563,7 @@ export function buildRomimoPropertiesArray(
 
   // 2. Rooms, Baths, Year, Floor, Partitioning
   if (isResidential || canonical.category === "office") {
-    push("roomno", mapRoomNoValue(canonical.roomsCount));
+    push("roomno", resolveRoomNoForCategory(categoryId, canonical));
   }
   if (canonical.bathroomsCount) {
     push("bathroomno", canonical.bathroomsCount);
@@ -418,22 +572,18 @@ export function buildRomimoPropertiesArray(
     push("yearofbuilding", canonical.constructionYear);
   }
   if (isApartmentLike) {
-    const rawFloorStr = String(
-      rawProperty?.floor ||
-        (Array.isArray(criterii?.selectedFloors) ? criterii.selectedFloors[0] : "") ||
-        carac?.etaj ||
-        ""
-    );
+    const rawFloorStr = resolveRawFloorString(rawProperty);
     push("storey", mapStoreyValue(canonical.floorNumber, canonical.totalFloors, rawFloorStr));
-    push("resfeatures", mapPartitioningValue(canonical.partitioning));
+    push("resfeatures", mapPartitioningValue(resolveRawPartitioningString(canonical, rawProperty)));
   }
   if (canonical.totalFloors && !isLand) {
     push("levelno", String(canonical.totalFloors));
   }
 
-  // 3. Heating (required for residential/commercial/office/industrial)
+  // 3. Heating
   const rawHeatingSources = [
     ...asArray(canonical.heating),
+    ...asArray(criterii?.sursaIncalzire),
     ...asArray(criterii?.sistemIncalzire),
     ...asArray(utilitati?.sistemIncalzire),
   ];
@@ -472,15 +622,19 @@ export function buildRomimoPropertiesArray(
     push("garageno", 1);
   }
 
-  const frontStradal = parseFirstNum(criterii?.frontStradal);
-  if (frontStradal && frontStradal > 0) push("frontstreet", Math.round(frontStradal));
+  if (supportsFrontStreet) {
+    const frontStradal = parseFirstNum(criterii?.frontStradal);
+    if (frontStradal && frontStradal > 0) push("frontstreet", Math.round(frontStradal));
+  }
 
   // 6. State, Stage, Comfort, Energy Class
   push("innerstate", mapInnerStateValue(criterii?.stareInterior || finisaje?.stareInterior));
-  const stageNorm = normKey(alteDetalii?.stadiuConstructie || "");
-  if (stageNorm.includes("finalizat")) push("stage", "Finalizat");
-  else if (stageNorm.includes("gri")) push("stage", "Gri");
-  else if (stageNorm.includes("rosu")) push("stage", "Rosu");
+  if (supportsStage) {
+    const stageNorm = normKey(alteDetalii?.stadiuConstructie || "");
+    if (stageNorm.includes("finalizat")) push("stage", "Finalizat");
+    else if (stageNorm.includes("gri")) push("stage", "Gri");
+    else if (stageNorm.includes("rosu")) push("stage", "Rosu");
+  }
 
   const energy = String(
     canonical.energyClass || criterii?.acteCertificatEnergetic || ""
@@ -572,37 +726,70 @@ export function buildRomimoPropertiesArray(
     push("neighborhoods", smartTrim(neighParts.join("; "), 250));
   }
 
-  return props;
+  return filterRomimoPropertiesBySpecs(props, allowedPropertySpecs);
+}
+
+const ROMIMO_EMAIL_RE = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/;
+
+export function normalizeRomimoEmail(raw: unknown, maxLen: number): string {
+  const lowered = String(raw || "").trim().toLowerCase().slice(0, maxLen);
+  return ROMIMO_EMAIL_RE.test(lowered) ? lowered : "";
 }
 
 /**
- * Resolves contact block from assigned agent on property with agency credentials fallback.
+ * Resolves contact block: if the agency configured a `defaultContactName`,
+ * always use it for every published ad; otherwise fall back to the assigned
+ * agent's name (including staff lookup).
  */
 export function resolveRomimoContact(
   rawProperty: Record<string, any> | undefined,
-  credentials: PortalCredentialsPayload
+  credentials: PortalCredentialsPayload,
+  resolvedContact?: RomimoResolvedContact
 ): RomimoSaveArticleDto["contact"] {
-  const agent = rawProperty?.criteriiFormular?.selectedAgent || {};
-  const accountEmail = String(credentials.accountEmail || "").trim();
-  const fallbackName = String(credentials.defaultContactName || "Echipa Agenției").trim();
+  const criterii = rawProperty?.criteriiFormular || {};
+  const agent = criterii?.selectedAgent || {};
+  const accountEmail = normalizeRomimoEmail(
+    credentials.accountEmail,
+    ROMIMO_LIMITS.CONTACT_EMAIL_MAX
+  );
+  const configuredDefaultName = String(credentials.defaultContactName || "").trim();
   const fallbackPhone = String(credentials.defaultContactPhone || "").trim();
 
+  const agentDisplayName = String(
+    resolvedContact?.name ||
+      agent?.name ||
+      criterii?.agentName ||
+      rawProperty?.agentName ||
+      rawProperty?.agent ||
+      ""
+  ).trim();
+  const rawName = configuredDefaultName || agentDisplayName || "Echipa Agenției";
   const contactName = smartTrim(
-    String(agent?.name || rawProperty?.agentName || fallbackName || "Agent Imobiliar"),
+    rawName || "Agent Imobiliar",
     ROMIMO_LIMITS.CONTACT_NAME_MAX
   );
-  const contactEmail = String(agent?.email || accountEmail || "")
-    .trim()
-    .slice(0, ROMIMO_LIMITS.CONTACT_EMAIL_MAX);
+
+  const candidateEmail =
+    normalizeRomimoEmail(resolvedContact?.email, ROMIMO_LIMITS.CONTACT_EMAIL_MAX) ||
+    normalizeRomimoEmail(agent?.email, ROMIMO_LIMITS.CONTACT_EMAIL_MAX) ||
+    normalizeRomimoEmail(criterii?.agentEmail, ROMIMO_LIMITS.CONTACT_EMAIL_MAX) ||
+    normalizeRomimoEmail(rawProperty?.agentEmail, ROMIMO_LIMITS.CONTACT_EMAIL_MAX) ||
+    accountEmail;
+
   const contactPhone = String(
-    agent?.phone || rawProperty?.agentPhone || fallbackPhone || ""
+    resolvedContact?.phone ||
+      agent?.phone ||
+      criterii?.agentPhone ||
+      rawProperty?.agentPhone ||
+      fallbackPhone ||
+      ""
   )
     .trim()
     .slice(0, ROMIMO_LIMITS.CONTACT_PHONE_MAX);
 
   return {
     contactName,
-    contactEmail,
+    contactEmail: candidateEmail,
     contactPhone,
     allowWhatsApp: true,
   };
@@ -769,6 +956,9 @@ export function validateForRomimoPubli24(
   }
 
   const isLand = canonical.category === "land";
+  const isApartmentLike = canonical.category === "apartment" || canonical.category === "studio";
+  const isHouse = canonical.category === "house_villa";
+
   if (!isLand && (!canonical.usefulAreaSqm || canonical.usefulAreaSqm <= 0)) {
     issues.push({
       field: "usefulAreaSqm",
@@ -777,23 +967,78 @@ export function validateForRomimoPubli24(
       severity: "error",
     });
   }
-  if (isLand && (!canonical.landAreaSqm || canonical.landAreaSqm <= 0)) {
+  if ((isLand || isHouse) && (!canonical.landAreaSqm || canonical.landAreaSqm <= 0)) {
     issues.push({
       field: "landAreaSqm",
       code: "LAND_SPACE_REQUIRED",
-      message: "Suprafața terenului (mp) este obligatorie pentru categoria Teren.",
+      message: isLand
+        ? "Suprafața terenului (mp) este obligatorie pentru categoria Teren."
+        : "Suprafața terenului (mp) este obligatorie pentru Case / Vile pe Publi24 / Romimo.",
       severity: "error",
     });
   }
 
-  const isApartmentLike = canonical.category === "apartment" || canonical.category === "studio";
-  if (isApartmentLike && canonical.floorNumber === null) {
+  if ((canonical.category === "apartment" || isHouse) && (!canonical.roomsCount || canonical.roomsCount < 1)) {
     issues.push({
-      field: "floorNumber",
-      code: "STOREY_RECOMMENDED",
-      message: "Etajul este recomandat/cerut pentru apartamente pe Publi24 / Romimo.",
-      severity: "warning",
+      field: "roomsCount",
+      code: "ROOMS_REQUIRED",
+      message: "Numărul de camere este obligatoriu pentru această categorie pe Publi24 / Romimo.",
+      severity: "error",
     });
+  }
+
+  if (!isLand && !canonical.constructionYear) {
+    issues.push({
+      field: "constructionYear",
+      code: "CONSTRUCTION_YEAR_REQUIRED",
+      message: "Anul construcției este obligatoriu pentru publicarea pe Publi24 / Romimo.",
+      severity: "error",
+    });
+  }
+
+  if (isApartmentLike) {
+    const rawFloorStr = resolveRawFloorString(rawProperty);
+    const resolvedStorey = mapStoreyValue(canonical.floorNumber, canonical.totalFloors, rawFloorStr);
+    if (!resolvedStorey) {
+      issues.push({
+        field: "floorNumber",
+        code: "STOREY_REQUIRED",
+        message: "Etajul este obligatoriu pentru apartamente și garsoniere pe Publi24 / Romimo.",
+        severity: "error",
+      });
+    }
+
+    const resolvedPartitioning = mapPartitioningValue(
+      resolveRawPartitioningString(canonical, rawProperty)
+    );
+    if (!resolvedPartitioning) {
+      issues.push({
+        field: "partitioning",
+        code: "PARTITIONING_REQUIRED",
+        message:
+          "Compartimentarea (ex: Decomandat, Semidecomandat, Nedecomandat) este obligatorie pentru apartamente pe Publi24 / Romimo.",
+        severity: "error",
+      });
+    }
+  }
+
+  if (isHouse) {
+    const criterii = rawProperty?.criteriiFormular || {};
+    const utilitati = rawProperty?.extractedData?.crmData?.utilitati || {};
+    const rawHeatingSources = [
+      ...asArray(canonical.heating),
+      ...asArray(criterii?.sursaIncalzire),
+      ...asArray(criterii?.sistemIncalzire),
+      ...asArray(utilitati?.sistemIncalzire),
+    ];
+    if (!mapHeatingRequiredValue(rawHeatingSources)) {
+      issues.push({
+        field: "heating",
+        code: "HEATING_REQUIRED",
+        message: "Sistemul de încălzire este obligatoriu pentru Case / Vile pe Publi24 / Romimo.",
+        severity: "error",
+      });
+    }
   }
 
   const pictures = buildRomimoPictures(canonical);
@@ -831,9 +1076,12 @@ export function mapCanonicalToRomimoPayload(params: {
   const { canonical, rawProperty, credentials, options = {} } = params;
   const ext = (rawProperty?.portalExtensions?.publi24_romimo || {}) as Record<string, unknown>;
 
-  const accountEmail = String(credentials.accountEmail || "")
-    .trim()
-    .slice(0, ROMIMO_LIMITS.USER_EMAIL_MAX);
+  const accountEmail =
+    normalizeRomimoEmail(credentials.accountEmail, ROMIMO_LIMITS.USER_EMAIL_MAX) ||
+    String(credentials.accountEmail || "")
+      .trim()
+      .toLowerCase()
+      .slice(0, ROMIMO_LIMITS.USER_EMAIL_MAX);
 
   const now = new Date();
   const validDays =
@@ -861,7 +1109,7 @@ export function mapCanonicalToRomimoPayload(params: {
         ? ext.negotiable
         : undefined;
 
-  const contact = resolveRomimoContact(rawProperty, credentials);
+  const contact = resolveRomimoContact(rawProperty, credentials, options.resolvedContact);
   contact.allowWhatsApp = allowWhatsApp;
 
   const countyFallback = stripDiacritics(canonical.geo.county || canonical.geo.city || "Bucuresti");
@@ -869,6 +1117,8 @@ export function mapCanonicalToRomimoPayload(params: {
   const areaFallback = stripDiacritics(canonical.geo.zone || canonical.geo.sector || "");
 
   const resolvedLoc = options.resolvedLocation;
+  const effectiveAreaName = resolvedLoc ? resolvedLoc.areaName : areaFallback || undefined;
+
   const publishableCoords = resolvePublishableLocation({
     lat: canonical.geo.lat,
     lng: canonical.geo.lng,
@@ -878,22 +1128,29 @@ export function mapCanonicalToRomimoPayload(params: {
     mode: canonical.geo.publishMode,
     seed: canonical.propertyId || rawProperty?.id,
   });
+  const hasValidCoords =
+    typeof publishableCoords.lat === "number" &&
+    Number.isFinite(publishableCoords.lat) &&
+    publishableCoords.lat >= -90 &&
+    publishableCoords.lat <= 90 &&
+    typeof publishableCoords.lng === "number" &&
+    Number.isFinite(publishableCoords.lng) &&
+    publishableCoords.lng >= -180 &&
+    publishableCoords.lng <= 180;
 
   const location: RomimoSaveArticleDto["location"] = {
     countyName: resolvedLoc?.countyName || countyFallback,
     cityName: resolvedLoc?.cityName || cityFallback,
-    ...(resolvedLoc?.areaName || areaFallback
-      ? { areaName: resolvedLoc?.areaName || areaFallback }
-      : {}),
-    ...(typeof publishableCoords.lat === "number" && Number.isFinite(publishableCoords.lat)
-      ? { latitude: publishableCoords.lat }
-      : {}),
-    ...(typeof publishableCoords.lng === "number" && Number.isFinite(publishableCoords.lng)
-      ? { longitude: publishableCoords.lng }
+    ...(effectiveAreaName ? { areaName: effectiveAreaName } : {}),
+    ...(hasValidCoords
+      ? { latitude: publishableCoords.lat, longitude: publishableCoords.lng }
       : {}),
   };
 
   const currency: "EUR" | "RON" = canonical.currencyCode === "RON" ? "RON" : "EUR";
+  const roundedPrice = Math.round(
+    Math.max(0, Math.min(ROMIMO_LIMITS.MAX_PRICE, canonical.priceNumeric || 0)) * 100
+  ) / 100;
 
   return {
     user: {
@@ -906,7 +1163,7 @@ export function mapCanonicalToRomimoPayload(params: {
         .trim()
         .slice(0, ROMIMO_LIMITS.EXTERNAL_ID_MAX),
       category: resolveRomimoCategoryId(canonical, rawProperty),
-      price: Math.max(0, Math.min(ROMIMO_LIMITS.MAX_PRICE, canonical.priceNumeric || 0)),
+      price: roundedPrice,
       ...(negotiable !== undefined ? { negotiable } : {}),
       currency,
       title: smartTrim(canonical.title, ROMIMO_LIMITS.TITLE_MAX),
@@ -916,7 +1173,11 @@ export function mapCanonicalToRomimoPayload(params: {
     },
     contact,
     location,
-    properties: buildRomimoPropertiesArray(canonical, rawProperty),
+    properties: buildRomimoPropertiesArray(
+      canonical,
+      rawProperty,
+      options.allowedPropertySpecs
+    ),
     pictures: options.resolvedPictures ?? buildRomimoPictures(canonical, options.publicBaseUrl),
   };
 }

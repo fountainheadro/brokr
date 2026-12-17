@@ -349,12 +349,154 @@ function parseOptionalCoord(raw: unknown): number | null {
   return null;
 }
 
+function formatBudgetAmountForMatching(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return "";
+  const cleanNumStr = trimmed
+    .replace(/[€\s]/g, "")
+    .replace(/eur/gi, "")
+    .replace(/,/g, ".");
+  const parsed = Number(cleanNumStr.replace(/\.(?=\d{3}(?:\D|$))/g, ""));
+  if (Number.isFinite(parsed) && parsed > 0 && /^[\d.,\s€eur]+$/i.test(trimmed)) {
+    return parsed >= 10000
+      ? Math.round(parsed).toLocaleString("ro-RO")
+      : String(Math.round(parsed));
+  }
+  return trimmed.replace(/\s*€\s*$/, "").trim();
+}
+
+export function buildCererePriceRangeDisplay(params: {
+  priceMin?: string | null;
+  priceMax?: string | null;
+  directPrice?: string | null;
+}): string {
+  const priceMin = cleanSingleText(params.priceMin);
+  const priceMax = cleanSingleText(params.priceMax);
+  const directPrice = cleanSingleText(params.directPrice);
+
+  if (priceMin && priceMax) {
+    const fMin = formatBudgetAmountForMatching(priceMin);
+    const fMax = formatBudgetAmountForMatching(priceMax);
+    return `${fMin} - ${fMax} €`;
+  }
+  if (priceMin && !priceMax) {
+    if (directPrice && directPrice !== priceMin && !/[-–]/.test(directPrice)) {
+      const fMin = formatBudgetAmountForMatching(priceMin);
+      const fMax = formatBudgetAmountForMatching(directPrice);
+      if (fMax && fMax !== fMin) {
+        return `${fMin} - ${fMax} €`;
+      }
+    }
+    const fMin = formatBudgetAmountForMatching(priceMin);
+    return `de la ${fMin} €`;
+  }
+  if (!priceMin && priceMax) {
+    const fMax = formatBudgetAmountForMatching(priceMax);
+    return `până la ${fMax} €`;
+  }
+  if (directPrice) {
+    if (/[-–]/.test(directPrice)) {
+      return /€|eur/i.test(directPrice)
+        ? directPrice.replace(/\s*\b(?:eur|euro)\b/gi, " €").replace(/\s{2,}/g, " ").trim()
+        : `${directPrice} €`;
+    }
+    if (/\d/.test(directPrice)) {
+      const fMax = formatBudgetAmountForMatching(directPrice);
+      return fMax ? `până la ${fMax} €` : directPrice;
+    }
+    return directPrice;
+  }
+  return "Preț la cerere";
+}
+
+/**
+ * Resolves the stable Matching entity ID for a Cerere group using:
+ * - `RM<n>` for rent (Închirieri)
+ * - `SM<n>` for sale (Vânzări)
+ */
+export function resolveMatchingGroupCode(
+  scope: MatchingScope,
+  cerereCode?: string | null,
+  fallbackSequence = 1
+): string {
+  const prefix = scope === "rent" ? "RM" : "SM";
+  const cleaned = String(cerereCode || "")
+    .trim()
+    .replace(/^#+/, "");
+
+  const prefixedMatch = cleaned.match(/^(?:RR|SR|RM|SM|R|C)0*(\d+)$/i);
+  if (prefixedMatch && prefixedMatch[1]) {
+    const num = parseInt(prefixedMatch[1], 10);
+    if (Number.isFinite(num) && num >= 1) {
+      return `${prefix}${num}`;
+    }
+  }
+
+  const trailingDigitsMatch = cleaned.match(/(\d+)$/);
+  if (trailingDigitsMatch && trailingDigitsMatch[1]) {
+    const num = parseInt(trailingDigitsMatch[1], 10);
+    if (Number.isFinite(num) && num >= 1) {
+      return `${prefix}${num}`;
+    }
+  }
+
+  const safeFallback =
+    Number.isFinite(fallbackSequence) && fallbackSequence >= 1
+      ? Math.floor(fallbackSequence)
+      : 1;
+  return `${prefix}${safeFallback}`;
+}
+
+function resolveLeadPrimaryContactId(lead: Lead): string {
+  const raw = lead as unknown as Record<string, any>;
+  const cf = (raw.criteriiFormular || {}) as Record<string, any>;
+  const firstSelected =
+    Array.isArray(cf.selectedContacts) && cf.selectedContacts.length > 0
+      ? cf.selectedContacts[0]
+      : null;
+  const firstCfId =
+    Array.isArray(cf.contactIds) && cf.contactIds.length > 0 ? cf.contactIds[0] : "";
+  const firstLeadId =
+    Array.isArray(raw.contactIds) && raw.contactIds.length > 0 ? raw.contactIds[0] : "";
+  return (
+    cleanSingleText(cf.contactId) ||
+    cleanSingleText(firstSelected?.id) ||
+    cleanSingleText(raw.contactId) ||
+    cleanSingleText(firstCfId) ||
+    cleanSingleText(firstLeadId) ||
+    ""
+  );
+}
+
+function resolveLeadAgentId(lead: Lead): string {
+  const raw = lead as unknown as Record<string, any>;
+  const cf = (raw.criteriiFormular || {}) as Record<string, any>;
+  return (
+    cleanSingleText(cf.agentId) ||
+    cleanSingleText(raw.agentId) ||
+    cleanSingleText(lead.agentUid) ||
+    ""
+  );
+}
+
 export function buildCerereSummary(
   lead: Lead,
-  stats: { filledAttributesCount: number; eligibleCount: number; eliminatedCount: number }
+  stats: {
+    filledAttributesCount: number;
+    eligibleCount: number;
+    eliminatedCount: number;
+    scope?: MatchingScope;
+    matchingSequence?: number;
+  }
 ): MatchingWorkspaceCerereSummary {
   const criteria = derivePropertyCriteriaStateFromLead(lead);
   const code = String(lead.propertyId || lead.id || "").trim();
+  const resolvedScope: MatchingScope = stats.scope || resolveLeadMatchingScope(lead);
+  const matchingCode = resolveMatchingGroupCode(
+    resolvedScope,
+    code,
+    stats.matchingSequence || 1
+  );
   const zoneList =
     criteria.zoneList.length > 0
       ? criteria.zoneList
@@ -366,27 +508,39 @@ export function buildCerereSummary(
         : [];
   const zone = zoneList.join(", ");
   const city = cleanSingleText(criteria.propertyCity) || cleanSingleText(lead.city) || "";
-  const price =
-    cleanSingleText(criteria.pret) ||
-    cleanSingleText(lead.maxBudget) ||
-    cleanSingleText(lead.price) ||
-    "";
+  const priceMin = cleanSingleText(criteria.minBudget) || cleanSingleText(lead.minBudget) || "";
+  const priceMax = cleanSingleText(criteria.maxBudget) || cleanSingleText(lead.maxBudget) || "";
+  const directPrice = cleanSingleText(criteria.pret) || cleanSingleText(lead.price) || "";
+  const price = directPrice || priceMax || priceMin || "";
+  const priceRange = buildCererePriceRangeDisplay({
+    priceMin,
+    priceMax,
+    directPrice,
+  });
   const rooms =
     criteria.selectedRooms.length > 0
       ? criteria.selectedRooms.join(", ")
       : cleanSingleText(lead.rooms) || "";
+  const contactId = resolveLeadPrimaryContactId(lead);
+  const agentId = resolveLeadAgentId(lead);
 
   return {
     id: String(lead.id || code),
     code,
+    matchingCode,
     title: cleanSingleText(lead.title) || `Cerere ${code}`,
+    ...(contactId ? { contactId } : {}),
     clientName: criteria.clientName || cleanSingleText(lead.ownerName) || "Client nespecificat",
     clientPhone: criteria.clientPhone || cleanSingleText(lead.ownerPhone) || "",
+    ...(agentId ? { agentId } : {}),
     agentName: resolveLeadAgentName(lead),
     city,
     zone,
     zoneList,
     price,
+    ...(priceMin ? { priceMin } : {}),
+    ...(priceMax ? { priceMax } : {}),
+    priceRange,
     rooms,
     status: String(lead.status || "Nou"),
     filledAttributesCount: stats.filledAttributesCount,
@@ -451,32 +605,64 @@ export function buildPropertySummary(lead: Lead): MatchingWorkspacePropertySumma
   const latitude =
     parseOptionalCoord(criteria.latitude) ??
     parseOptionalCoord((lead as any).latitude) ??
+    parseOptionalCoord((lead as any).lat) ??
+    parseOptionalCoord(crmLoc.lat) ??
     parseOptionalCoord(crmLoc.latitude);
   const longitude =
     parseOptionalCoord(criteria.longitude) ??
     parseOptionalCoord((lead as any).longitude) ??
+    parseOptionalCoord((lead as any).lng) ??
+    parseOptionalCoord(crmLoc.lng) ??
     parseOptionalCoord(crmLoc.longitude);
   const approxLatitude =
     parseOptionalCoord(criteria.approxLatitude) ??
-    parseOptionalCoord((lead as any).approxLatitude);
+    parseOptionalCoord((lead as any).approxLatitude) ??
+    parseOptionalCoord((lead as any).approxLat) ??
+    parseOptionalCoord(crmLoc.approxLat);
   const approxLongitude =
     parseOptionalCoord(criteria.approxLongitude) ??
-    parseOptionalCoord((lead as any).approxLongitude);
+    parseOptionalCoord((lead as any).approxLongitude) ??
+    parseOptionalCoord((lead as any).approxLng) ??
+    parseOptionalCoord(crmLoc.approxLng);
   const rawApproxRadius =
     parseOptionalCoord(criteria.approxRadius) ??
-    parseOptionalCoord((lead as any).approxRadius);
+    parseOptionalCoord((lead as any).approxRadius) ??
+    parseOptionalCoord(crmLoc.approxRadius);
   const approxRadius =
     rawApproxRadius !== null ? clampApproximateRadius(rawApproxRadius) : null;
   const locationPublishMode = normalizeLocationPublishMode(
-    criteria.locationPublishMode || (lead as any).locationPublishMode
+    criteria.locationPublishMode ||
+      (lead as any).locationPublishMode ||
+      crmLoc.publicareLocalizare ||
+      crmLoc.locationPublishMode
   );
+  const strada =
+    cleanSingleText(criteria.strada) ||
+    cleanSingleText((lead as any).strada) ||
+    cleanSingleText(crmLoc.strada) ||
+    "";
+  const numar =
+    cleanSingleText(criteria.numar) ||
+    cleanSingleText((lead as any).numar) ||
+    cleanSingleText(crmLoc.numar) ||
+    "";
+  const bloc =
+    cleanSingleText(criteria.bloc) ||
+    cleanSingleText((lead as any).bloc) ||
+    cleanSingleText(crmLoc.bloc) ||
+    "";
+
+  const contactId = resolveLeadPrimaryContactId(lead);
+  const agentId = resolveLeadAgentId(lead);
 
   return {
     id: String(lead.id || code),
     code,
     title: cleanSingleText(lead.title) || `Proprietate ${code}`,
+    ...(contactId ? { contactId } : {}),
     ownerName: criteria.clientName || cleanSingleText(lead.ownerName) || "",
     ownerPhone: criteria.clientPhone || cleanSingleText(lead.ownerPhone) || "",
+    ...(agentId ? { agentId } : {}),
     agentName: resolveLeadAgentName(lead),
     city,
     zone,
@@ -487,6 +673,9 @@ export function buildPropertySummary(lead: Lead): MatchingWorkspacePropertySumma
     approxLongitude,
     approxRadius,
     locationPublishMode,
+    ...(strada ? { strada } : {}),
+    ...(numar ? { numar } : {}),
+    ...(bloc ? { bloc } : {}),
     price,
     rooms,
     usefulArea,

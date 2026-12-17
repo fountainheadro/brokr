@@ -4,7 +4,7 @@
  * - Staff:               ST1, ST2, ..., ST18 (normalizes legacy S1 / ST00018 -> ST1 / ST18)
  * - Contacts:            CO1, CO2, ..., CO18 (normalizes legacy C1 / CO00018 -> CO1 / CO18)
  * - Generated Documents: DO1, DO2, ..., DO18 (normalizes legacy CTR1 / DO00018 -> DO1 / DO18)
- * - Other prefixed IDs:  RL1, RR1, RP1, SL1, SR1, SP1, CT1, D1, A1, ...
+ * - Other prefixed IDs:  RL1, RR1, RP1, RM1, SL1, SR1, SP1, SM1, CT1, D1, A1, ...
  */
 
 export const ENTITY_ID_PAD_LENGTH = 0;
@@ -20,6 +20,11 @@ function formatEntityNumber(num: number | string): string {
   const parsed = parseInt(digits, 10);
   if (!Number.isFinite(parsed) || parsed < 1) return "1";
   return String(Math.floor(parsed));
+}
+
+export function formatMatchingCode(scope: "rent" | "sale", num: number | string): string {
+  const prefix = scope === "rent" ? "RM" : "SM";
+  return `${prefix}${formatEntityNumber(num)}`;
 }
 
 export function formatStaffCode(num: number): string {

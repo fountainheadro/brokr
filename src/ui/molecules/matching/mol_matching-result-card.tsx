@@ -21,9 +21,23 @@ import {
   type MatchingWorkspaceMatchItem,
 } from "../../../core/matching/typ_matching";
 import {
+  formatMatchingScorePercent,
+  getMatchingScoreBand,
+} from "../../../core/matching/cfg_matching-score-colors";
+import {
   buildTelHref,
   buildWhatsAppBusinessHref,
 } from "../../../utils/leadPresentationUtils";
+import { AtmButton } from "../../atoms/common/atm_button";
+
+export interface MatchingContactClickPayload {
+  contactId?: string;
+  name?: string;
+  phone?: string;
+  recordId: string;
+  recordCode?: string;
+  role: "cerere" | "property";
+}
 
 export interface MolMatchingResultCardProps {
   match: MatchingWorkspaceMatchItem;
@@ -31,6 +45,8 @@ export interface MolMatchingResultCardProps {
   onChangeStatus: (match: MatchingWorkspaceMatchItem, nextStatus: MatchingWorkflowStatus) => void;
   onInspectEvaluation: (match: MatchingWorkspaceMatchItem) => void;
   onOpenRecord?: (recordId: string) => void;
+  onOpenContact?: (payload: MatchingContactClickPayload) => void;
+  onOpenAgent?: (agentName: string, fallbackRecordId?: string, agentId?: string) => void;
 }
 
 const WhatsAppMiniIcon: React.FC<{ size?: number }> = ({ size = 13 }) => (
@@ -52,23 +68,19 @@ const WhatsAppMiniIcon: React.FC<{ size?: number }> = ({ size = 13 }) => (
 );
 
 function formatScore(score: number | null): string {
-  if (score === null || Number.isNaN(score)) return "N/A";
-  const rounded = Math.round(score * 10) / 10;
-  return Number.isInteger(rounded) ? `${rounded}%` : `${rounded.toFixed(1)}%`;
+  return formatMatchingScorePercent(score);
 }
 
 function getScoreToneClass(score: number | null): string {
-  if (score === null) return "text-gray-400";
-  if (score >= 85) return "text-emerald-700";
-  if (score >= 65) return "text-[#051D35]";
-  return "text-amber-700";
+  return getMatchingScoreBand(score).textClass;
+}
+
+function getScoreBadgeClass(score: number | null): string {
+  return getMatchingScoreBand(score).badgeClass;
 }
 
 function getScoreBarClass(score: number | null): string {
-  if (score === null) return "bg-gray-300";
-  if (score >= 85) return "bg-emerald-600";
-  if (score >= 65) return "bg-[#051D35]";
-  return "bg-amber-500";
+  return getMatchingScoreBand(score).barClass;
 }
 
 function isSafeImageSrc(url: string): boolean {
@@ -181,7 +193,15 @@ function formatMatchedAttributeValue(
  * keeping the exact same 3-column layout across desktop and mobile while adapting to viewport width.
  */
 export const MolMatchingResultCard: React.FC<MolMatchingResultCardProps> = React.memo(
-  ({ match, isUpdating, onChangeStatus, onInspectEvaluation, onOpenRecord }) => {
+  ({
+    match,
+    isUpdating,
+    onChangeStatus,
+    onInspectEvaluation,
+    onOpenRecord,
+    onOpenContact,
+    onOpenAgent,
+  }) => {
     const [imageError, setImageError] = useState(false);
     const { property, cerere, evaluation, workflowStatus } = match;
 
@@ -232,8 +252,9 @@ export const MolMatchingResultCard: React.FC<MolMatchingResultCardProps> = React
       <article className="bg-white rounded-xl border border-gray-200 hover:border-[#BE9662]/50 hover:shadow-md hover:-translate-y-[1px] transition-all duration-150 overflow-hidden shadow-xs">
         {/* Top Meta Bar (same compact padding & badge grammar as Cereri/Property LeadCard) */}
         <div className={`${colGridClass} items-stretch bg-gray-50/70 border-b border-gray-100`}>
-          {/* Left Meta: Cerere ID + badge */}
-          <div className="px-2.5 sm:px-4 py-2 flex items-center justify-between gap-1.5 min-w-0">
+          {/* Left Meta: type badge on outer left, Cerere ID next to center spine (symmetric with Property) */}
+          <div className="px-2.5 sm:px-4 py-2 flex items-center justify-end sm:justify-between gap-1.5 min-w-0">
+            <span className="table-id-badge shrink-0 hidden sm:inline-flex">Cerere</span>
             <button
               type="button"
               onClick={() => onOpenRecord?.(cerere.id)}
@@ -244,7 +265,6 @@ export const MolMatchingResultCard: React.FC<MolMatchingResultCardProps> = React
               <ClipboardList size={11} className="text-gray-400 shrink-0" />
               <span className="truncate">{cerereCodeClean || "Cerere"}</span>
             </button>
-            <span className="table-id-badge shrink-0 hidden sm:inline-flex">Cerere</span>
           </div>
 
           {/* Middle Meta: Spine header */}
@@ -272,13 +292,13 @@ export const MolMatchingResultCard: React.FC<MolMatchingResultCardProps> = React
 
         {/* Identity Row: Cerere Details | General Percentage Spine | Property Details */}
         <div className={`${colGridClass} grid-rows-[auto_auto_auto] bg-white`}>
-          {/* Left Row 1: Cerere Title (shares row height with Property Title so Contact & Agent always align) */}
-          <div className="col-start-1 row-start-1 px-2.5 sm:px-4 pt-3 pb-1.5 min-w-0 flex items-start">
+          {/* Left Row 1: Cerere Title (right-aligned for symmetry with Property side) */}
+          <div className="col-start-1 row-start-1 px-2.5 sm:px-4 pt-3 pb-1.5 min-w-0 flex items-start justify-end">
             <button
               type="button"
               onClick={() => onOpenRecord?.(cerere.id)}
               disabled={!onOpenRecord}
-              className="block w-full font-title text-[12px] font-semibold text-gray-900 hover:text-[#051D35] transition-colors leading-snug text-left cursor-pointer disabled:cursor-default"
+              className="block w-full font-title text-[12px] font-semibold text-gray-900 hover:text-[#051D35] transition-colors leading-snug text-right cursor-pointer disabled:cursor-default"
               title={cerere.title}
             >
               <span className="line-clamp-2 overflow-hidden text-ellipsis break-words">
@@ -287,39 +307,61 @@ export const MolMatchingResultCard: React.FC<MolMatchingResultCardProps> = React
             </button>
           </div>
 
-          {/* Left Row 2: Contact name (always aligned horizontally with Property Owner) */}
-          <div className="col-start-1 row-start-2 px-2.5 sm:px-4 pb-1.5 min-w-0 flex items-center">
+          {/* Left Row 2: Contact name (right-aligned, text first + icon second, opens Contact details) */}
+          <div className="col-start-1 row-start-2 px-2.5 sm:px-4 pb-1.5 min-w-0 flex items-center justify-end">
             <button
               type="button"
-              onClick={() => onOpenRecord?.(cerere.id)}
-              disabled={!onOpenRecord}
+              onClick={() => {
+                if (onOpenContact && (cerereContactLabel || cerere.clientPhone || cerere.contactId)) {
+                  onOpenContact({
+                    contactId: cerere.contactId,
+                    name: cerereContactLabel || cerere.clientName,
+                    phone: cerere.clientPhone,
+                    recordId: cerere.id,
+                    recordCode: cerere.code,
+                    role: "cerere",
+                  });
+                } else {
+                  onOpenRecord?.(cerere.id);
+                }
+              }}
+              disabled={!onOpenContact && !onOpenRecord}
               title={cerereContactLabel ? `Contact: ${cerereContactLabel}` : "Contact"}
-              className="flex items-center gap-1.5 text-[11px] text-gray-700 hover:text-[#051D35] hover:underline font-normal min-w-0 max-w-full text-left cursor-pointer disabled:cursor-default leading-snug w-fit"
+              className="flex items-center justify-end gap-1.5 text-[11px] text-gray-700 hover:text-[#051D35] hover:underline font-normal min-w-0 max-w-full text-right cursor-pointer disabled:cursor-default leading-snug w-fit"
             >
-              <User size={11} className="text-[#BE9662] shrink-0" />
               <span className={`truncate ${cerereContactLabel ? "" : "text-gray-400"}`}>
                 {cerereContactLabel || "-"}
               </span>
+              <User size={11} className="text-[#BE9662] shrink-0" />
             </button>
           </div>
 
-          {/* Left Row 3: Agent name (always aligned horizontally with Property Agent) */}
-          <div className="col-start-1 row-start-3 px-2.5 sm:px-4 pb-3 min-w-0 flex items-center">
-            <div
-              className="flex items-center gap-1.5 text-[11px] text-gray-700 leading-snug min-w-0"
+          {/* Left Row 3: Agent name (right-aligned, text first + icon second, hoverable & clickable like Contact) */}
+          <div className="col-start-1 row-start-3 px-2.5 sm:px-4 pb-3 min-w-0 flex items-center justify-end">
+            <button
+              type="button"
+              onClick={() => {
+                if ((cerere.agentName || cerere.agentId) && onOpenAgent) {
+                  onOpenAgent(cerere.agentName || "", cerere.id, cerere.agentId);
+                } else {
+                  onOpenRecord?.(cerere.id);
+                }
+              }}
+              disabled={!onOpenRecord && !((cerere.agentName || cerere.agentId) && onOpenAgent)}
+              className="flex items-center justify-end gap-1.5 text-[11px] text-gray-700 hover:text-[#051D35] hover:underline font-normal min-w-0 max-w-full text-right cursor-pointer disabled:cursor-default leading-snug w-fit"
               title={cerere.agentName ? `Agent: ${cerere.agentName}` : "Agent"}
             >
-              <Briefcase size={11} className="text-[#BE9662] shrink-0" />
               <span className={`truncate ${cerere.agentName ? "" : "text-gray-400"}`}>
                 {cerere.agentName || "-"}
               </span>
-            </div>
+              <Briefcase size={11} className="text-[#BE9662] shrink-0" />
+            </button>
           </div>
 
           {/* Middle: General Matching Percentage Spine (spans all 3 identity rows) */}
-          <div className="col-start-2 row-start-1 row-span-3 px-1.5 sm:px-2.5 py-3 flex flex-col items-center justify-center gap-1 border-x border-gray-100 bg-gray-50/40 text-center min-w-0">
+          <div className="col-start-2 row-start-1 row-span-3 px-1.5 sm:px-2.5 py-3 flex flex-col items-center justify-center gap-1.5 border-x border-gray-100 bg-gray-50/40 text-center min-w-0">
             <span
-              className={`text-[12px] font-semibold tracking-tight tabular-nums leading-snug ${getScoreToneClass(
+              className={`inline-flex items-center px-2 py-0.5 rounded border text-[11.5px] font-semibold tracking-tight tabular-nums leading-snug ${getScoreBadgeClass(
                 evaluation.overallScore
               )}`}
             >
@@ -358,12 +400,28 @@ export const MolMatchingResultCard: React.FC<MolMatchingResultCardProps> = React
               </button>
             </div>
 
-            {/* Right Row 2: Owner / Contact name */}
+            {/* Right Row 2: Owner / Contact name (opens Contact details) */}
             <div className="col-start-1 row-start-2 pb-1.5 min-w-0 flex items-center">
               <button
                 type="button"
-                onClick={() => onOpenRecord?.(property.id)}
-                disabled={!onOpenRecord}
+                onClick={() => {
+                  if (
+                    onOpenContact &&
+                    (propertyOwnerLabel || property.ownerPhone || property.contactId)
+                  ) {
+                    onOpenContact({
+                      contactId: property.contactId,
+                      name: propertyOwnerLabel || property.ownerName,
+                      phone: property.ownerPhone,
+                      recordId: property.id,
+                      recordCode: property.code,
+                      role: "property",
+                    });
+                  } else {
+                    onOpenRecord?.(property.id);
+                  }
+                }}
+                disabled={!onOpenContact && !onOpenRecord}
                 title={propertyOwnerLabel ? `Proprietar: ${propertyOwnerLabel}` : "Proprietar"}
                 className="flex items-center gap-1.5 text-[11px] text-gray-700 hover:text-[#051D35] hover:underline font-normal min-w-0 max-w-full text-left cursor-pointer disabled:cursor-default leading-snug w-fit"
               >
@@ -374,17 +432,26 @@ export const MolMatchingResultCard: React.FC<MolMatchingResultCardProps> = React
               </button>
             </div>
 
-            {/* Right Row 3: Agent name */}
+            {/* Right Row 3: Agent name (hoverable & clickable like Owner / Contact) */}
             <div className="col-start-1 row-start-3 pb-3 min-w-0 flex items-center">
-              <div
-                className="flex items-center gap-1.5 text-[11px] text-gray-700 leading-snug min-w-0"
+              <button
+                type="button"
+                onClick={() => {
+                  if ((property.agentName || property.agentId) && onOpenAgent) {
+                    onOpenAgent(property.agentName || "", property.id, property.agentId);
+                  } else {
+                    onOpenRecord?.(property.id);
+                  }
+                }}
+                disabled={!onOpenRecord && !((property.agentName || property.agentId) && onOpenAgent)}
+                className="flex items-center gap-1.5 text-[11px] text-gray-700 hover:text-[#051D35] hover:underline font-normal min-w-0 max-w-full text-left cursor-pointer disabled:cursor-default leading-snug w-fit"
                 title={property.agentName ? `Agent: ${property.agentName}` : "Agent"}
               >
                 <Briefcase size={11} className="text-[#BE9662] shrink-0" />
                 <span className={`truncate ${property.agentName ? "" : "text-gray-400"}`}>
                   {property.agentName || "-"}
                 </span>
-              </div>
+              </button>
             </div>
 
             {/* Right Thumbnail (spans Title + Owner + Agent rows cleanly) */}
@@ -539,8 +606,83 @@ export const MolMatchingResultCard: React.FC<MolMatchingResultCardProps> = React
           )}
         </div>
 
-        {/* Separate Footer Bar (same 3-zone layout on mobile & desktop, Cereri card padding & 11px scale) */}
-        <div className="px-2.5 sm:px-4 py-2 bg-gray-50/70 border-t border-gray-100 grid grid-cols-[auto_minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1.5 sm:gap-2 text-[11px] select-none">
+        {/* Workflow Action Buttons inside card body (regular form button size) */}
+        <div className="px-2.5 sm:px-4 py-3 bg-white border-t border-gray-100 flex flex-wrap items-center justify-center gap-2 select-none">
+          <AtmButton
+            type="button"
+            variant="secondary"
+            size="md"
+            onClick={() => onInspectEvaluation(match)}
+            leftIcon={<Eye size={14} />}
+            title="Vezi detaliile complete ale evaluării pe runde și atribute"
+            aria-label="Detalii evaluare"
+          >
+            Detalii
+          </AtmButton>
+
+          {workflowStatus !== "Propuse" && (
+            <AtmButton
+              type="button"
+              variant="primary"
+              size="md"
+              disabled={isUpdating}
+              onClick={() => onChangeStatus(match, "Propuse")}
+              leftIcon={<Send size={13} />}
+              title="Marchează potrivirea ca Propuse"
+            >
+              Propune
+            </AtmButton>
+          )}
+
+          {workflowStatus !== "Vizionare" && (
+            <button
+              type="button"
+              disabled={isUpdating}
+              onClick={() => onChangeStatus(match, "Vizionare")}
+              className="h-8 px-3.5 rounded-md border border-emerald-200 bg-emerald-50/80 text-emerald-800 text-xs font-semibold hover:bg-emerald-100/80 disabled:opacity-50 disabled:cursor-not-allowed transition-colors inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer shadow-2xs focus:outline-none focus:ring-2 focus:ring-emerald-200"
+              title="Programează vizionare"
+              aria-label="Vizionare"
+            >
+              <CalendarCheck size={14} className="shrink-0" />
+              <span>Vizionare</span>
+            </button>
+          )}
+
+          {workflowStatus !== "Respinse" ? (
+            <button
+              type="button"
+              disabled={isUpdating}
+              onClick={() => onChangeStatus(match, "Respinse")}
+              className="h-8 px-3.5 rounded-md border border-gray-200 bg-white text-gray-600 text-xs font-semibold hover:text-rose-700 hover:border-rose-200 hover:bg-rose-50/80 disabled:opacity-50 disabled:cursor-not-allowed transition-colors inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer shadow-2xs focus:outline-none focus:ring-2 focus:ring-rose-200"
+              title="Mută la Respinse"
+              aria-label="Respinge"
+            >
+              <XCircle size={14} className="shrink-0" />
+              <span>Respinge</span>
+            </button>
+          ) : (
+            <AtmButton
+              type="button"
+              variant="secondary"
+              size="md"
+              disabled={isUpdating}
+              onClick={() => onChangeStatus(match, "Noi")}
+              leftIcon={<RotateCcw size={13} />}
+              title="Readuce potrivirea în tab-ul Noi"
+            >
+              La Noi
+            </AtmButton>
+          )}
+
+          {workflowStatus === "Propuse" && (
+            <span className="sr-only">
+              <CheckCircle2 size={12} /> Status curent: Propuse
+            </span>
+          )}
+        </div>
+
+        {/* Separate Footer Bar (Left Cerere Quick Actions & Right Property Quick Actions) */}
+        <div className="px-2.5 sm:px-4 py-2 bg-gray-50/70 border-t border-gray-100 flex items-center justify-between gap-2 text-[11px] select-none">
           {/* Left: Cerere Contact Quick Actions */}
           <div className="flex items-center gap-0.5 sm:gap-1">
             {cerereTelHref ? (
@@ -597,78 +739,6 @@ export const MolMatchingResultCard: React.FC<MolMatchingResultCardProps> = React
             >
               <ExternalLink size={13} />
             </button>
-          </div>
-
-          {/* Middle: Workflow Action Buttons (single row on mobile via icon-compact secondary actions) */}
-          <div className="flex items-center justify-center gap-1 sm:gap-1.5 flex-nowrap min-w-0">
-            <button
-              type="button"
-              onClick={() => onInspectEvaluation(match)}
-              className="h-6 w-6 sm:w-auto sm:px-2 rounded-md text-[11px] font-medium text-gray-600 hover:text-[#051D35] hover:bg-gray-200/60 transition-colors inline-flex items-center justify-center gap-1 shrink-0 cursor-pointer"
-              title="Vezi detaliile complete ale evaluării pe runde și atribute"
-              aria-label="Detalii evaluare"
-            >
-              <Eye size={12} />
-              <span className="hidden sm:inline">Detalii</span>
-            </button>
-
-            {workflowStatus !== "Propuse" && (
-              <button
-                type="button"
-                disabled={isUpdating}
-                onClick={() => onChangeStatus(match, "Propuse")}
-                className="h-6 px-2 rounded-md bg-[#051D35] text-white text-[11px] font-medium hover:bg-[#0b2a4a] disabled:opacity-50 transition-colors inline-flex items-center justify-center gap-1 shrink-0 cursor-pointer"
-                title="Marchează potrivirea ca Propuse"
-              >
-                <Send size={11} />
-                <span>Propune</span>
-              </button>
-            )}
-
-            {workflowStatus !== "Vizionare" && (
-              <button
-                type="button"
-                disabled={isUpdating}
-                onClick={() => onChangeStatus(match, "Vizionare")}
-                className="h-6 w-6 sm:w-auto sm:px-2 rounded-md border border-emerald-200 bg-emerald-50/80 text-emerald-800 text-[11px] font-medium hover:bg-emerald-100/80 disabled:opacity-50 transition-colors inline-flex items-center justify-center gap-1 shrink-0 cursor-pointer"
-                title="Programează vizionare"
-                aria-label="Vizionare"
-              >
-                <CalendarCheck size={11} />
-                <span className="hidden sm:inline">Vizionare</span>
-              </button>
-            )}
-
-            {workflowStatus !== "Respinse" ? (
-              <button
-                type="button"
-                disabled={isUpdating}
-                onClick={() => onChangeStatus(match, "Respinse")}
-                className="h-6 w-6 sm:w-auto sm:px-2 rounded-md text-gray-500 text-[11px] font-medium hover:text-rose-700 hover:bg-rose-50/80 disabled:opacity-50 transition-colors inline-flex items-center justify-center gap-1 shrink-0 cursor-pointer"
-                title="Mută la Respinse"
-                aria-label="Respinge"
-              >
-                <XCircle size={12} />
-                <span className="hidden sm:inline">Respinge</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                disabled={isUpdating}
-                onClick={() => onChangeStatus(match, "Noi")}
-                className="h-6 px-2 rounded-md border border-gray-200 bg-white text-[#051D35] text-[11px] font-medium hover:bg-gray-50 disabled:opacity-50 transition-colors inline-flex items-center justify-center gap-1 shrink-0 cursor-pointer"
-                title="Readuce potrivirea în tab-ul Noi"
-              >
-                <RotateCcw size={11} />
-                <span>La Noi</span>
-              </button>
-            )}
-
-            {workflowStatus === "Propuse" && (
-              <span className="sr-only">
-                <CheckCircle2 size={12} /> Status curent: Propuse
-              </span>
-            )}
           </div>
 
           {/* Right: Property Owner Quick Actions */}

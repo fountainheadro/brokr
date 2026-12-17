@@ -1,10 +1,9 @@
-import React, { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
   GitCompareArrows,
   LayoutGrid,
   Map as MapIcon,
-  Plus,
   RefreshCw,
   Search,
   ShieldAlert,
@@ -12,19 +11,29 @@ import {
 import toast from "react-hot-toast";
 import type { TransactionSection } from "../../../services/leadsService";
 import type { MatchingStatusTab } from "../../../components/Sidebar";
+import type { MatchingScoreBandId } from "../../../core/matching/cfg_matching-score-colors";
 import type {
   MatchingScope,
   MatchingWorkflowStatus,
   MatchingWorkspaceMatchItem,
   MatchingWorkspacePayload,
 } from "../../../core/matching/typ_matching";
+import { resolveMatchingGroupCode } from "../../../core/matching/svc_matching-extractor";
 import { matchingWorkspaceService } from "../../../services/matchingWorkspaceService";
 import { createMatchingTestPair } from "../../../services/matchingTestSeedService";
+import { isAbortError } from "../../../lib/apiAuth";
+import { RESPONSIVE_CARD_GRID_COLS } from "../../../utils/responsiveCardGrid";
 import { MolPageHeaderBar } from "../../molecules/common/mol_page-header-bar";
 import { MolPageSubmenuBar } from "../../molecules/common/mol_page-submenu-bar";
 import { MolSubmenuTabs, type SubmenuTabItem } from "../../molecules/common/mol_submenu-tabs";
 import { MolEmptyState } from "../../molecules/common/mol_empty-state";
-import { MolMatchingResultCard } from "../../molecules/matching/mol_matching-result-card";
+import {
+  MolMatchingCerereCard,
+  type ConsolidatedCerereMatchesGroup,
+} from "../../molecules/matching/mol_matching-cerere-card";
+import { MolMatchingTestPairSplitButton } from "../../molecules/matching/mol_matching-test-pair-split-button";
+import type { MatchingContactClickPayload } from "../../molecules/matching/mol_matching-result-card";
+import { OrgMatchingDetailsPage } from "../matching/org_matching-details-page";
 import { OrgMatchingEvaluationModal } from "../matching/org_matching-evaluation-modal";
 import { OrgMatchingDiagnosticsModal } from "../matching/org_matching-diagnostics-modal";
 
@@ -36,12 +45,19 @@ const LazyOrgMatchingRadarMap = React.lazy(() =>
 
 type MatchingViewMode = "cards" | "map";
 
+// In-memory cache per tenant+scope so returning via Back to Matching Details renders immediately without flicker
+const matchingWorkspacePayloadCache = new Map<string, MatchingWorkspacePayload>();
+
 export interface OrgWorkspaceMatchingSectionProps {
   activeTransactionSection: TransactionSection;
   activeTab: MatchingStatusTab;
   onSelectTab: (tab: MatchingStatusTab) => void;
   tenantId?: string;
+  detailsCerereId?: string | null;
+  onChangeDetailsCerereId?: (cerereId: string | null) => void;
   onSelectRecordById?: (recordId: string) => void;
+  onSelectContact?: (payload: MatchingContactClickPayload) => void;
+  onSelectAgentByName?: (agentName: string, fallbackRecordId?: string, agentId?: string) => void;
 }
 
 const MATCHING_TAB_META: Record<
@@ -92,18 +108,49 @@ function computeCountsByTab(
   return counts;
 }
 
+function compareMatchItemsByScoreDesc(
+  a: MatchingWorkspaceMatchItem,
+  b: MatchingWorkspaceMatchItem
+): number {
+  const scoreA = a.evaluation.overallScore ?? -1;
+  const scoreB = b.evaluation.overallScore ?? -1;
+  if (scoreB !== scoreA) return scoreB - scoreA;
+  if (b.evaluation.totalMatchedAttributes !== a.evaluation.totalMatchedAttributes) {
+    return b.evaluation.totalMatchedAttributes - a.evaluation.totalMatchedAttributes;
+  }
+  return (a.property.code || a.propertyId).localeCompare(b.property.code || b.propertyId);
+}
+
 /**
  * Live CRM Matching workspace (Închirieri / Vânzări) powered by the 4-round Matching Engine.
  * Strictly isolates "rent" (Închirieri) and "sale" (Vânzări) data, configs, and decisions.
+ * - Card view displays consolidated Cerere match cards in the classic CRM property card grid.
+ * - Clicking a card opens the dedicated Matching Details page listing every matched property
+ *   sorted descending by match score using the full 3-column comparison cards.
  */
 export const OrgWorkspaceMatchingSection: React.FC<OrgWorkspaceMatchingSectionProps> = React.memo(
-  ({ activeTransactionSection, activeTab, onSelectTab, tenantId, onSelectRecordById }) => {
+  ({
+    activeTransactionSection,
+    activeTab,
+    onSelectTab,
+    tenantId,
+    detailsCerereId: controlledDetailsCerereId,
+    onChangeDetailsCerereId,
+    onSelectRecordById,
+    onSelectContact,
+    onSelectAgentByName,
+  }) => {
     const isRent = activeTransactionSection === "Inchiriere";
     const scope: MatchingScope = isRent ? "rent" : "sale";
     const txLabel = isRent ? "Închirieri" : "Vânzări";
+    const payloadCacheKey = `${tenantId || "default"}:${scope}`;
 
-    const [payload, setPayload] = useState<MatchingWorkspacePayload | null>(null);
-    const [isLoading, setIsLoading] = useState(true);
+    const [payload, setPayload] = useState<MatchingWorkspacePayload | null>(
+      () => matchingWorkspacePayloadCache.get(payloadCacheKey) || null
+    );
+    const [isLoading, setIsLoading] = useState(
+      () => !matchingWorkspacePayloadCache.has(payloadCacheKey)
+    );
     const [error, setError] = useState<string | null>(null);
     const [reloadTick, setReloadTick] = useState(0);
 
@@ -112,37 +159,69 @@ export const OrgWorkspaceMatchingSection: React.FC<OrgWorkspaceMatchingSectionPr
     const [viewMode, setViewMode] = useState<MatchingViewMode>("cards");
     const [updatingMatchKey, setUpdatingMatchKey] = useState<string | null>(null);
     const [isCreatingTestPair, setIsCreatingTestPair] = useState(false);
+    const [internalDetailsCerereId, setInternalDetailsCerereId] = useState<string | null>(null);
     const [inspectedMatch, setInspectedMatch] = useState<MatchingWorkspaceMatchItem | null>(null);
     const [isDiagnosticsOpen, setIsDiagnosticsOpen] = useState(false);
 
-    // Reset scope-specific filters & modals cleanly whenever user switches Închirieri ↔ Vânzări
+    const isDetailsControlled = onChangeDetailsCerereId !== undefined;
+    const detailsCerereId = isDetailsControlled
+      ? (controlledDetailsCerereId ?? null)
+      : internalDetailsCerereId;
+    const setDetailsCerereId = useCallback(
+      (nextId: string | null) => {
+        if (onChangeDetailsCerereId) {
+          onChangeDetailsCerereId(nextId);
+        } else {
+          setInternalDetailsCerereId(nextId);
+        }
+      },
+      [onChangeDetailsCerereId]
+    );
+
+    const prevScopeRef = useRef<MatchingScope>(scope);
+
+    // Reset scope-specific filters, details page & modals ONLY when user actually switches Închirieri ↔ Vânzări
+    // (never on initial remount after returning via Back from Contact/Staff/Record details)
     useEffect(() => {
+      if (prevScopeRef.current === scope) return;
+      prevScopeRef.current = scope;
       setSelectedCerereId("all");
       setSearchQuery("");
+      setDetailsCerereId(null);
       setInspectedMatch(null);
       setIsDiagnosticsOpen(false);
-    }, [scope]);
+      setPayload(matchingWorkspacePayloadCache.get(payloadCacheKey) || null);
+    }, [scope, payloadCacheKey, setDetailsCerereId]);
 
     // Fetch live workspace matches for the active scope
     useEffect(() => {
       const controller = new AbortController();
-      setIsLoading(true);
+      const cached = matchingWorkspacePayloadCache.get(payloadCacheKey) || null;
+      if (cached) {
+        setPayload(cached);
+        setIsLoading(false);
+      } else {
+        setIsLoading(true);
+      }
       setError(null);
 
       matchingWorkspaceService
         .fetchWorkspace(scope, { tenantId, signal: controller.signal })
         .then((data) => {
           if (!controller.signal.aborted) {
+            matchingWorkspacePayloadCache.set(payloadCacheKey, data);
             setPayload(data);
           }
         })
         .catch((err) => {
-          if (controller.signal.aborted) return;
-          setError(
-            err instanceof Error
-              ? err.message
-              : "Nu am putut încărca potrivirile de Matching."
-          );
+          if (controller.signal.aborted || isAbortError(err)) return;
+          if (!cached) {
+            setError(
+              err instanceof Error
+                ? err.message
+                : "Nu am putut încărca potrivirile de Matching."
+            );
+          }
         })
         .finally(() => {
           if (!controller.signal.aborted) {
@@ -151,7 +230,7 @@ export const OrgWorkspaceMatchingSection: React.FC<OrgWorkspaceMatchingSectionPr
         });
 
       return () => controller.abort();
-    }, [scope, tenantId, reloadTick]);
+    }, [scope, tenantId, payloadCacheKey, reloadTick]);
 
     const scopeMatches = useMemo(() => {
       if (!payload || payload.scope !== scope) return [];
@@ -178,7 +257,10 @@ export const OrgWorkspaceMatchingSection: React.FC<OrgWorkspaceMatchingSectionPr
       return cerereFilteredMatches.filter((item) => {
         if (item.workflowStatus !== activeTab) return false;
         if (!normalizedSearch) return true;
+        const matchingCode =
+          item.cerere.matchingCode || resolveMatchingGroupCode(scope, item.cerere.code);
         const haystack = [
+          matchingCode,
           item.property.code,
           item.property.title,
           item.property.zone,
@@ -187,12 +269,44 @@ export const OrgWorkspaceMatchingSection: React.FC<OrgWorkspaceMatchingSectionPr
           item.cerere.title,
           item.cerere.clientName,
           item.cerere.zone,
+          item.cerere.priceRange || item.cerere.price,
         ]
           .join(" ")
           .toLowerCase();
         return haystack.includes(normalizedSearch);
       });
-    }, [cerereFilteredMatches, activeTab, searchQuery]);
+    }, [cerereFilteredMatches, activeTab, searchQuery, scope]);
+
+    // Consolidate multiple matched properties for the same Cerere into a single classic card
+    const consolidatedCerereGroups = useMemo<ConsolidatedCerereMatchesGroup[]>(() => {
+      const byCerere = new Map<string, MatchingWorkspaceMatchItem[]>();
+      for (const match of visibleMatches) {
+        const list = byCerere.get(match.cerereId);
+        if (list) list.push(match);
+        else byCerere.set(match.cerereId, [match]);
+      }
+
+      const groups: ConsolidatedCerereMatchesGroup[] = [];
+      let fallbackSeq = 1;
+      for (const [cerereId, items] of byCerere.entries()) {
+        const sorted = items.slice().sort(compareMatchItemsByScoreDesc);
+        if (sorted.length === 0) continue;
+        const cerere = sorted[0].cerere;
+        const matchingCode =
+          cerere.matchingCode || resolveMatchingGroupCode(scope, cerere.code, fallbackSeq);
+        fallbackSeq += 1;
+        groups.push({
+          cerereId,
+          matchingCode,
+          cerere,
+          matches: sorted,
+          topMatch: sorted[0],
+        });
+      }
+
+      groups.sort((a, b) => compareMatchItemsByScoreDesc(a.topMatch, b.topMatch));
+      return groups;
+    }, [visibleMatches, scope]);
 
     const visibleNearMisses = useMemo(() => {
       if (!payload || payload.scope !== scope || !Array.isArray(payload.nearMisses)) return [];
@@ -220,6 +334,20 @@ export const OrgWorkspaceMatchingSection: React.FC<OrgWorkspaceMatchingSectionPr
       () => scopeCereri.find((c) => c.id === selectedCerereId) || null,
       [scopeCereri, selectedCerereId]
     );
+
+    const detailsCerereSummary = useMemo(() => {
+      if (!detailsCerereId) return null;
+      return (
+        scopeCereri.find((c) => c.id === detailsCerereId) ||
+        scopeMatches.find((m) => m.cerereId === detailsCerereId)?.cerere ||
+        null
+      );
+    }, [detailsCerereId, scopeCereri, scopeMatches]);
+
+    const detailsCerereAllMatches = useMemo(() => {
+      if (!detailsCerereId) return [];
+      return scopeMatches.filter((m) => m.cerereId === detailsCerereId);
+    }, [detailsCerereId, scopeMatches]);
 
     const tabs = useMemo<SubmenuTabItem<MatchingStatusTab>[]>(
       () =>
@@ -270,29 +398,95 @@ export const OrgWorkspaceMatchingSection: React.FC<OrgWorkspaceMatchingSectionPr
       [scope, tenantId]
     );
 
-    const handleCreateTestPair = useCallback(async () => {
-      if (isCreatingTestPair) return;
-      setIsCreatingTestPair(true);
-      try {
-        const created = await createMatchingTestPair(scope, tenantId);
-        matchingWorkspaceService.invalidateCounts();
-        setSelectedCerereId("all");
-        setSearchQuery("");
-        onSelectTab("Noi");
-        setReloadTick((prev) => prev + 1);
-        toast.success(
-          `Pereche test creată: ${created.cerereCode} ↔ ${created.propertyCode} (6 obligatorii + 2 opționale).`
-        );
-      } catch (err) {
-        toast.error(
-          err instanceof Error
-            ? err.message
-            : "Nu am putut crea perechea de test pentru Matching."
-        );
-      } finally {
-        setIsCreatingTestPair(false);
-      }
-    }, [isCreatingTestPair, onSelectTab, scope, tenantId]);
+    const handleCreateTestPair = useCallback(
+      async (bandId: MatchingScoreBandId) => {
+        if (isCreatingTestPair) return;
+        setIsCreatingTestPair(true);
+        try {
+          const created = await createMatchingTestPair(scope, tenantId, bandId);
+          matchingWorkspaceService.invalidateCounts();
+          setSelectedCerereId("all");
+          setSearchQuery("");
+          setDetailsCerereId(null);
+          onSelectTab("Noi");
+          setReloadTick((prev) => prev + 1);
+          toast.success(
+            `Pereche test creată (${created.bandLabel}): ${created.cerereCode} cu ${created.propertyCode}.`
+          );
+        } catch (err) {
+          toast.error(
+            err instanceof Error
+              ? err.message
+              : "Nu am putut crea perechea de test pentru Matching."
+          );
+        } finally {
+          setIsCreatingTestPair(false);
+        }
+      },
+      [isCreatingTestPair, onSelectTab, scope, tenantId]
+    );
+
+    const handleOpenDetailsForGroup = useCallback(
+      (group: ConsolidatedCerereMatchesGroup) => {
+        setDetailsCerereId(group.cerereId);
+      },
+      [setDetailsCerereId]
+    );
+
+    const diagnosticsCerere = detailsCerereSummary || selectedCerereSummary;
+
+    // Prevent list flash while restoring Matching Details page on initial cold load
+    if (detailsCerereId && !detailsCerereSummary && isLoading) {
+      return (
+        <div className="flex flex-col h-full overflow-hidden p-4 sm:p-6 gap-4">
+          <div className="h-10 rounded-lg bg-white border border-gray-200 animate-pulse" />
+          <div className="h-64 rounded-xl bg-white border border-gray-200 animate-pulse" />
+        </div>
+      );
+    }
+
+    // Dedicated Matching Details Page when a consolidated Cerere card is opened
+    if (detailsCerereId && detailsCerereSummary) {
+      const detailsMatchingCode =
+        detailsCerereSummary.matchingCode ||
+        resolveMatchingGroupCode(scope, detailsCerereSummary.code);
+
+      return (
+        <>
+          <OrgMatchingDetailsPage
+            txLabel={txLabel}
+            scope={scope}
+            matchingCode={detailsMatchingCode}
+            cerere={detailsCerereSummary}
+            allCerereMatches={detailsCerereAllMatches}
+            activeTab={activeTab}
+            onSelectTab={onSelectTab}
+            updatingMatchKey={updatingMatchKey}
+            onBack={() => setDetailsCerereId(null)}
+            onChangeStatus={handleChangeStatus}
+            onInspectEvaluation={setInspectedMatch}
+            onOpenRecord={onSelectRecordById}
+            onOpenContact={onSelectContact}
+            onOpenAgent={onSelectAgentByName}
+          />
+
+          <OrgMatchingEvaluationModal
+            match={inspectedMatch}
+            onClose={() => setInspectedMatch(null)}
+          />
+
+          <OrgMatchingDiagnosticsModal
+            isOpen={isDiagnosticsOpen}
+            scope={scope}
+            cerereId={diagnosticsCerere?.id || null}
+            cerereLabel={diagnosticsCerere?.code}
+            tenantId={tenantId}
+            onClose={() => setIsDiagnosticsOpen(false)}
+            onOpenRecord={onSelectRecordById}
+          />
+        </>
+      );
+    }
 
     const activeMeta = MATCHING_TAB_META[activeTab];
     const totalEligibleCount = cerereFilteredMatches.length;
@@ -305,23 +499,19 @@ export const OrgWorkspaceMatchingSection: React.FC<OrgWorkspaceMatchingSectionPr
           totalCount={totalEligibleCount}
           countSuffix="eligibile"
           rightSlot={
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2.5">
               {payload && payload.scope === scope && (
                 <span className="hidden md:inline text-[11px] text-gray-500 tabular-nums">
                   {payload.cereri.length} cereri · {payload.propertiesCount} proprietăți · Config v
                   {payload.configVersion}
                 </span>
               )}
-              <button
-                type="button"
-                onClick={handleCreateTestPair}
-                disabled={isCreatingTestPair || isLoading}
-                className="h-7 px-2.5 rounded-lg border border-gray-200 bg-white text-[11.5px] font-medium text-[#051D35] hover:bg-gray-50 disabled:opacity-50 transition-colors inline-flex items-center gap-1.5 cursor-pointer"
-                title={`Adaugă o cerere și o proprietate de test (${txLabel}) cu toate atributele obligatorii + 2 opționale`}
-              >
-                <Plus size={12} className="text-[#BE9662]" />
-                <span>{isCreatingTestPair ? "Se creează..." : "Pereche test"}</span>
-              </button>
+              <MolMatchingTestPairSplitButton
+                txLabel={txLabel}
+                isCreating={isCreatingTestPair}
+                disabled={isLoading}
+                onCreateTestPair={handleCreateTestPair}
+              />
               <button
                 type="button"
                 onClick={() => setReloadTick((prev) => prev + 1)}
@@ -429,15 +619,17 @@ export const OrgWorkspaceMatchingSection: React.FC<OrgWorkspaceMatchingSectionPr
         {/* Main Content Area */}
         <div
           className={`flex-1 ${
-            viewMode === "map" ? "overflow-y-auto lg:overflow-hidden" : "overflow-y-auto"
-          } px-4 sm:px-6 py-4`}
+            viewMode === "map"
+              ? "overflow-y-auto lg:overflow-hidden px-4 sm:px-6 py-4"
+              : "overflow-y-auto p-4 custom-scrollbar"
+          }`}
         >
           {isLoading ? (
-            <div className="space-y-3 max-w-6xl mx-auto">
-              {[0, 1, 2].map((idx) => (
+            <div className={`${RESPONSIVE_CARD_GRID_COLS} gap-4`}>
+              {[0, 1, 2, 3].map((idx) => (
                 <div
                   key={idx}
-                  className="h-24 rounded-xl bg-white border border-gray-200 animate-pulse"
+                  className="h-52 rounded-xl bg-white border border-gray-200 animate-pulse"
                 />
               ))}
             </div>
@@ -471,6 +663,7 @@ export const OrgWorkspaceMatchingSection: React.FC<OrgWorkspaceMatchingSectionPr
               }
             >
               <LazyOrgMatchingRadarMap
+                scope={scope}
                 visibleMatches={visibleMatches}
                 nearMisses={visibleNearMisses}
                 allCereri={scopeCereri}
@@ -480,19 +673,19 @@ export const OrgWorkspaceMatchingSection: React.FC<OrgWorkspaceMatchingSectionPr
                 onChangeStatus={handleChangeStatus}
                 onInspectEvaluation={setInspectedMatch}
                 onOpenRecord={onSelectRecordById}
+                onOpenCerereDetails={setDetailsCerereId}
               />
             </Suspense>
           ) : (
-            <div className="space-y-3 max-w-6xl mx-auto pb-6">
-              {visibleMatches.map((match) => (
-                <MolMatchingResultCard
-                  key={match.matchKey}
-                  match={match}
-                  isUpdating={updatingMatchKey === match.matchKey}
-                  onChangeStatus={handleChangeStatus}
-                  onInspectEvaluation={setInspectedMatch}
-                  onOpenRecord={onSelectRecordById}
-                />
+            <div className={`${RESPONSIVE_CARD_GRID_COLS} gap-4 pb-6`}>
+              {consolidatedCerereGroups.map((group) => (
+                <div key={group.cerereId} className="h-full">
+                  <MolMatchingCerereCard
+                    group={group}
+                    onOpenDetails={handleOpenDetailsForGroup}
+                    onOpenRecord={onSelectRecordById}
+                  />
+                </div>
               ))}
             </div>
           )}
@@ -506,8 +699,8 @@ export const OrgWorkspaceMatchingSection: React.FC<OrgWorkspaceMatchingSectionPr
         <OrgMatchingDiagnosticsModal
           isOpen={isDiagnosticsOpen}
           scope={scope}
-          cerereId={selectedCerereSummary?.id || null}
-          cerereLabel={selectedCerereSummary?.code}
+          cerereId={diagnosticsCerere?.id || null}
+          cerereLabel={diagnosticsCerere?.code}
           tenantId={tenantId}
           onClose={() => setIsDiagnosticsOpen(false)}
           onOpenRecord={onSelectRecordById}

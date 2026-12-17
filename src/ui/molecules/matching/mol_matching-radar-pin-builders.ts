@@ -3,6 +3,7 @@ import {
   type BucharestMetroStation,
 } from "../../../core/matching/cfg_matching-metro";
 import { formatDistanceShort } from "../../../core/matching/cfg_matching-geo";
+import { getMatchingScoreBand } from "../../../core/matching/cfg_matching-score-colors";
 import type { MatchingZoneOpportunityItem } from "../../../core/matching/typ_matching";
 
 export function formatShortRadarScore(score: number | null): string {
@@ -11,10 +12,84 @@ export function formatShortRadarScore(score: number | null): string {
 }
 
 export function getRadarScoreColor(score: number | null): string {
-  if (score === null) return "#64748B";
-  if (score >= 85) return "#047857";
-  if (score >= 65) return "#051D35";
-  return "#B45309";
+  return getMatchingScoreBand(score).hex;
+}
+
+/**
+ * XSS-safe classic teardrop map pin colored by the canonical 10-band Matching score scale.
+ * - Strictly uses document.createElement + textContent (zero innerHTML).
+ * - Inner dot (and upright "?" for zone-estimated properties) is always white (#FFFFFF).
+ * - Selected state always renders in the primary color (default dark blue #051D35).
+ */
+export function buildMatchingTeardropPinElement(params: {
+  score: number | null;
+  titleText: string;
+  isSelected: boolean;
+  isHovered: boolean;
+  isDimmed?: boolean;
+  isZoneEstimated?: boolean;
+  kind: "cerere" | "property";
+}): HTMLElement {
+  const fillColor = params.isSelected
+    ? "var(--color-primary, #051D35)"
+    : getMatchingScoreBand(params.score).hex;
+
+  const wrapper = document.createElement("div");
+  wrapper.title = params.titleText;
+  wrapper.style.position = "relative";
+  wrapper.style.width = "26px";
+  wrapper.style.height = "34px";
+  wrapper.style.display = "flex";
+  wrapper.style.alignItems = "flex-start";
+  wrapper.style.justifyContent = "center";
+  wrapper.style.transform = params.isSelected
+    ? "translate(-50%, -100%) scale(1.22)"
+    : params.isHovered
+      ? "translate(-50%, -100%) scale(1.14)"
+      : "translate(-50%, -100%)";
+  wrapper.style.opacity = params.isDimmed ? "0.42" : "1";
+  wrapper.style.transition =
+    "transform 140ms cubic-bezier(0.16, 1, 0.3, 1), opacity 140ms ease";
+  wrapper.style.cursor = "pointer";
+  wrapper.style.userSelect = "none";
+
+  const head = document.createElement("div");
+  head.style.width = "24px";
+  head.style.height = "24px";
+  head.style.borderRadius = "50% 50% 50% 0";
+  head.style.transform = "rotate(-45deg)";
+  head.style.backgroundColor = fillColor;
+  head.style.border = "2px solid #FFFFFF";
+  head.style.boxShadow = params.isSelected
+    ? "0 0 0 3px rgba(5,29,53,0.28), 0 6px 14px rgba(5,29,53,0.42)"
+    : params.isHovered
+      ? "0 6px 14px rgba(5,29,53,0.42)"
+      : "0 2px 7px rgba(5,29,53,0.32)";
+  head.style.display = "flex";
+  head.style.alignItems = "center";
+  head.style.justifyContent = "center";
+
+  if (params.kind === "property" && params.isZoneEstimated) {
+    const questionEl = document.createElement("span");
+    questionEl.textContent = "?";
+    questionEl.style.transform = "rotate(45deg)";
+    questionEl.style.color = "#FFFFFF";
+    questionEl.style.fontSize = "12px";
+    questionEl.style.fontWeight = "800";
+    questionEl.style.lineHeight = "1";
+    questionEl.style.display = "block";
+    head.appendChild(questionEl);
+  } else {
+    const innerDot = document.createElement("div");
+    innerDot.style.width = "8px";
+    innerDot.style.height = "8px";
+    innerDot.style.borderRadius = "9999px";
+    innerDot.style.backgroundColor = "#FFFFFF";
+    head.appendChild(innerDot);
+  }
+
+  wrapper.appendChild(head);
+  return wrapper;
 }
 
 export function formatNearMissDeltaText(params: {
@@ -56,6 +131,7 @@ export function buildPropertyPinElement(params: {
   isSelected: boolean;
   isHovered: boolean;
   routeStopNumber: number | null;
+  isZoneEstimated?: boolean;
 }): HTMLElement {
   const wrapper = document.createElement("div");
   wrapper.style.display = "inline-flex";
@@ -68,6 +144,9 @@ export function buildPropertyPinElement(params: {
   wrapper.style.transition = "transform 150ms cubic-bezier(0.16, 1, 0.3, 1)";
   wrapper.style.cursor = "pointer";
   wrapper.style.userSelect = "none";
+  if (params.isZoneEstimated) {
+    wrapper.title = "Locație estimată după zonă (fără stradă și număr exact)";
+  }
 
   const bg = getRadarScoreColor(params.score);
   const pill = document.createElement("div");
@@ -103,6 +182,20 @@ export function buildPropertyPinElement(params: {
     stopBadge.style.fontSize = "9.5px";
     stopBadge.style.fontWeight = "700";
     pill.appendChild(stopBadge);
+  } else if (params.isZoneEstimated) {
+    const qMark = document.createElement("span");
+    qMark.textContent = "?";
+    qMark.style.display = "inline-flex";
+    qMark.style.alignItems = "center";
+    qMark.style.justifyContent = "center";
+    qMark.style.width = "15px";
+    qMark.style.height = "15px";
+    qMark.style.borderRadius = "9999px";
+    qMark.style.backgroundColor = "rgba(190,150,98,0.28)";
+    qMark.style.color = "#FDE68A";
+    qMark.style.fontSize = "10px";
+    qMark.style.fontWeight = "800";
+    pill.appendChild(qMark);
   }
 
   const scoreSpan = document.createElement("span");

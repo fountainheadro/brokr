@@ -22,13 +22,15 @@ export type EntityType =
   | 'tour'
   | 'viewing'
   | 'contract_template'
-  | 'generated_contract';
+  | 'generated_contract'
+  | 'matching_rent'
+  | 'matching_sale';
 
 export const entityIdService = {
   /**
    * Generates the next permanent sequential ID starting at 1 and incrementing +1 (no leading zeros):
-   * - Închirieri: Lead-uri `RL1`, Cereri `RR1`, Proprietăți `RP1`
-   * - Vânzări:    Lead-uri `SL1`, Cereri `SR1`, Proprietăți `SP1`
+   * - Închirieri: Lead-uri `RL1`, Cereri `RR1`, Proprietăți `RP1`, Matching `RM1`
+   * - Vânzări:    Lead-uri `SL1`, Cereri `SR1`, Proprietăți `SP1`, Matching `SM1`
    * - Contacte: `CO1`, `CO2`, ...
    * - Personal: `ST1`, `ST2`, ...
    * - Documente generate: `DO1`, `DO2`, ...

@@ -7,7 +7,13 @@ import { lazyWithRetry } from "../utils/lazyWithRetry";
 import { Header } from "../components/Header";
 import { Sidebar, type CrmEntityNavItem } from "../components/Sidebar";
 import { leadsService, type Lead, type TransactionSection } from "../services/leadsService";
-import type { Contact } from "../services/contactsService";
+import {
+  contactsService,
+  isOwnerContactType,
+  type Contact,
+  type ContactType,
+} from "../services/contactsService";
+import type { StaffMember } from "../services/staffService";
 import type { Viewing } from "../services/viewingsService";
 import type { ContractTemplate, GeneratedContract } from "../types/contracts";
 import { useAuth } from "../core/auth/ctx_auth";
@@ -273,6 +279,338 @@ export const Home: React.FC = () => {
     [data.leads, nav.handleLeadClick]
   );
 
+  const handleMatchingAgentSelect = useCallback(
+    (agentName: string, fallbackRecordId?: string, explicitAgentId?: string) => {
+      const normalizeLookup = (raw?: string) =>
+        String(raw || "")
+          .trim()
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "");
+
+      const linkedLead = fallbackRecordId
+        ? data.leads.find((l) => l.id === fallbackRecordId || l.propertyId === fallbackRecordId)
+        : undefined;
+      const rawLead = (linkedLead || {}) as Record<string, any>;
+      const cf = (rawLead.criteriiFormular || {}) as Record<string, any>;
+
+      const candidateIds = [
+        explicitAgentId,
+        cf.agentId,
+        rawLead.agentId,
+        linkedLead?.agentUid,
+      ]
+        .map((v) => String(v || "").trim().toLowerCase())
+        .filter(Boolean);
+      const candidateCode = normalizeLookup(
+        String(cf.agentCode || rawLead.agentCode || "").replace(/^#/, "")
+      );
+      const candidateEmail = normalizeLookup(cf.agentEmail || rawLead.agentEmail);
+      const normalized = normalizeLookup(agentName || cf.agentName || linkedLead?.agent);
+
+      const matched = data.personal.find((member) => {
+        const memberId = String(member.id || "").trim().toLowerCase();
+        const memberUserId = String(member.userId || "").trim().toLowerCase();
+        const staffId = normalizeLookup(member.staffId);
+        const personalId = normalizeLookup(member.personalId);
+        const fullName = normalizeLookup(`${member.firstName || ""} ${member.lastName || ""}`);
+        const reversed = normalizeLookup(`${member.lastName || ""} ${member.firstName || ""}`);
+        const memberName = normalizeLookup(member.name);
+        const email = normalizeLookup(member.email);
+
+        if (
+          candidateIds.length > 0 &&
+          candidateIds.some((id) => (memberId && memberId === id) || (memberUserId && memberUserId === id))
+        ) {
+          return true;
+        }
+        if (candidateCode && (staffId === candidateCode || personalId === candidateCode)) {
+          return true;
+        }
+        if (candidateEmail && email && email === candidateEmail) {
+          return true;
+        }
+        if (normalized) {
+          return (
+            (fullName && (fullName === normalized || normalized.includes(fullName))) ||
+            (reversed && reversed === normalized) ||
+            (memberName && (memberName === normalized || normalized.includes(memberName))) ||
+            (email && email === normalized) ||
+            (staffId && staffId === normalized) ||
+            (personalId && personalId === normalized)
+          );
+        }
+        return false;
+      });
+
+      if (matched) {
+        nav.handleStaffClick(matched);
+        return;
+      }
+
+      const displayName = String(agentName || cf.agentName || linkedLead?.agent || "").trim();
+      if (displayName) {
+        const nameParts = displayName.split(/\s+/).filter(Boolean);
+        const fallbackStaff: StaffMember = {
+          id: "",
+          name: displayName,
+          firstName: nameParts[0] || displayName,
+          lastName: nameParts.slice(1).join(" "),
+          role: "Agent Imobiliar",
+          status: "Activ",
+          phone: "",
+          email: String(cf.agentEmail || rawLead.agentEmail || "").trim(),
+        };
+        nav.handleStaffClick(fallbackStaff);
+      }
+    },
+    [data.leads, data.personal, nav.handleStaffClick]
+  );
+
+  const handleMatchingContactSelect = useCallback(
+    (payload: {
+      contactId?: string;
+      name?: string;
+      phone?: string;
+      recordId: string;
+      recordCode?: string;
+      role: "cerere" | "property";
+    }) => {
+      const normalizeText = (raw?: string) =>
+        String(raw || "")
+          .trim()
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "");
+
+      const normalizePhoneTail = (raw?: string) => {
+        const digits = String(raw || "").replace(/\D/g, "");
+        return digits.length >= 9 ? digits.slice(-9) : "";
+      };
+
+      const collectContactHintsFromLead = (lead?: Lead | null) => {
+        const ids = new Set<string>();
+        const codes = new Set<string>();
+        const phones = new Set<string>();
+        const names = new Set<string>();
+
+        if (payload.contactId) ids.add(String(payload.contactId).trim());
+        const pPhone = normalizePhoneTail(payload.phone);
+        if (pPhone) phones.add(pPhone);
+        const pName = normalizeText(payload.name);
+        if (pName && pName !== "proprietar" && pName !== "client nespecificat") {
+          names.add(pName);
+        }
+
+        if (lead) {
+          const raw = lead as unknown as Record<string, any>;
+          const cf = (raw.criteriiFormular || {}) as Record<string, any>;
+          const pushId = (v: unknown) => {
+            const s = String(v || "").trim();
+            if (s) ids.add(s);
+          };
+          pushId(cf.contactId);
+          pushId(raw.contactId);
+          if (Array.isArray(cf.contactIds)) cf.contactIds.forEach(pushId);
+          if (Array.isArray(raw.contactIds)) raw.contactIds.forEach(pushId);
+
+          if (Array.isArray(cf.selectedContacts)) {
+            for (const entry of cf.selectedContacts) {
+              if (!entry || typeof entry !== "object") continue;
+              pushId(entry.id);
+              const code = normalizeText(String(entry.code || "").replace(/^#/, ""));
+              if (code) codes.add(code);
+              const entryPhone = normalizePhoneTail(entry.phone);
+              if (entryPhone) phones.add(entryPhone);
+              const entryName = normalizeText(entry.name);
+              if (entryName && entryName !== "proprietar" && entryName !== "client nespecificat") {
+                names.add(entryName);
+              }
+            }
+          }
+
+          const leadOwnerPhone = normalizePhoneTail(cf.clientPhone || lead.ownerPhone);
+          if (leadOwnerPhone) phones.add(leadOwnerPhone);
+          const leadOwnerName = normalizeText(cf.clientName || lead.ownerName);
+          if (
+            leadOwnerName &&
+            leadOwnerName !== "proprietar" &&
+            leadOwnerName !== "client nespecificat"
+          ) {
+            names.add(leadOwnerName);
+          }
+        }
+
+        return { ids, codes, phones, names };
+      };
+
+      const findContactInList = (
+        list: Contact[],
+        hints: ReturnType<typeof collectContactHintsFromLead>
+      ): Contact | null => {
+        if (hints.ids.size > 0) {
+          const byId = list.find(
+            (c) =>
+              (c.id && hints.ids.has(c.id)) ||
+              (c.contactId && hints.ids.has(c.contactId))
+          );
+          if (byId) return byId;
+        }
+
+        if (hints.codes.size > 0) {
+          const byCode = list.find((c) => {
+            const cCode = normalizeText(String(c.contactId || "").replace(/^#/, ""));
+            return Boolean(cCode && hints.codes.has(cCode));
+          });
+          if (byCode) return byCode;
+        }
+
+        const linkedToRecord = list.filter(
+          (c) =>
+            c.propertyId &&
+            (c.propertyId === payload.recordId ||
+              (payload.recordCode && c.propertyId === payload.recordCode))
+        );
+        if (linkedToRecord.length > 0) {
+          const rolePreferred = linkedToRecord.find((c) =>
+            payload.role === "property"
+              ? isOwnerContactType(c.type)
+              : !isOwnerContactType(c.type)
+          );
+          return rolePreferred || linkedToRecord[0];
+        }
+
+        if (hints.phones.size > 0) {
+          const byPhone = list.find((c) => {
+            const candidatePhones = [
+              normalizePhoneTail(c.phone),
+              normalizePhoneTail(c.advancedContact?.telefon),
+              normalizePhoneTail(c.companyDetails?.telefonCompanie),
+              normalizePhoneTail(c.legalRepresentative?.telefon),
+            ];
+            return candidatePhones.some((p) => p && hints.phones.has(p));
+          });
+          if (byPhone) return byPhone;
+        }
+
+        if (hints.names.size > 0) {
+          const byName = list.find((c) => {
+            const full = normalizeText(`${c.firstName || ""} ${c.lastName || ""}`);
+            const rev = normalizeText(`${c.lastName || ""} ${c.firstName || ""}`);
+            const company = normalizeText(c.companyDetails?.denumireSocietate || c.company);
+            return (
+              (full && hints.names.has(full)) ||
+              (rev && hints.names.has(rev)) ||
+              (company && hints.names.has(company))
+            );
+          });
+          if (byName) return byName;
+        }
+
+        return null;
+      };
+
+      const buildFallbackContact = (lead?: Lead | null): Contact => {
+        const rawName = String(
+          payload.name ||
+            (lead as any)?.criteriiFormular?.clientName ||
+            lead?.ownerName ||
+            ""
+        ).trim();
+        const cleanName =
+          rawName &&
+          normalizeText(rawName) !== "client nespecificat" &&
+          normalizeText(rawName) !== "nespecificat"
+            ? rawName
+            : payload.role === "property"
+              ? "Proprietar"
+              : "Client";
+        const parts = cleanName.split(/\s+/).filter(Boolean);
+        const firstName = parts[0] || cleanName;
+        const lastName = parts.slice(1).join(" ");
+        const cleanPhone = String(
+          payload.phone ||
+            (lead as any)?.criteriiFormular?.clientPhone ||
+            lead?.ownerPhone ||
+            ""
+        ).trim();
+        const isSale = nav.activeMatchingSection === "Vanzare";
+        const fallbackType: ContactType =
+          payload.role === "property"
+            ? isSale
+              ? "Seller"
+              : "Landlord"
+            : isSale
+              ? "Buyer"
+              : "Renter";
+
+        return {
+          id: "",
+          firstName,
+          lastName,
+          phone: cleanPhone,
+          email: "",
+          type: fallbackType,
+          status: "Nou",
+          propertyId: payload.recordCode || payload.recordId,
+          createdAt: lead?.createdAt || "",
+          updatedAt: lead?.updatedAt || "",
+        };
+      };
+
+      const linkedLead = data.leads.find(
+        (l) =>
+          l.id === payload.recordId ||
+          (payload.recordCode && l.propertyId === payload.recordCode)
+      );
+      const initialHints = collectContactHintsFromLead(linkedLead);
+      const directMatch = findContactInList(data.contacts, initialHints);
+      if (directMatch) {
+        nav.handleContactClick(directMatch);
+        return;
+      }
+
+      // Async lookup if the Contact is not in the currently paginated slice
+      void (async () => {
+        let resolvedLead: Lead | null | undefined = linkedLead;
+        try {
+          let activeHints = initialHints;
+          if (payload.recordId) {
+            const fullLead = await leadsService.getLead(payload.recordId);
+            if (fullLead) {
+              resolvedLead = fullLead;
+              activeHints = collectContactHintsFromLead(fullLead);
+              const matchInLoaded = findContactInList(data.contacts, activeHints);
+              if (matchInLoaded) {
+                nav.handleContactClick(matchInLoaded);
+                return;
+              }
+            }
+          }
+
+          for (const candidateId of activeHints.ids) {
+            const fetched = await contactsService.getContact(candidateId);
+            if (fetched) {
+              nav.handleContactClick(fetched);
+              return;
+            }
+          }
+
+          const page = await contactsService.fetchContactsPage({ pageSize: 200 });
+          const matchedFromPage = findContactInList(page.items || [], activeHints);
+          if (matchedFromPage) {
+            nav.handleContactClick(matchedFromPage);
+            return;
+          }
+        } catch {
+          // Ignore transient lookup errors and fall back cleanly to Contact details
+        }
+        nav.handleContactClick(buildFallbackContact(resolvedLead));
+      })();
+    },
+    [data.contacts, data.leads, nav.activeMatchingSection, nav.handleContactClick]
+  );
+
   const handleDashboardViewAllEntity = useCallback(
     (entity: CrmEntityNavItem) => {
       const targetTx: TransactionSection = hasModule("mod_rentals")
@@ -517,7 +855,11 @@ export const Home: React.FC = () => {
                 activeTab={nav.activeMatchingTab}
                 onSelectTab={nav.setActiveMatchingTab}
                 tenantId={tenant?.id}
+                detailsCerereId={nav.activeMatchingDetailsCerereId}
+                onChangeDetailsCerereId={nav.setActiveMatchingDetailsCerereId}
                 onSelectRecordById={handleContactPropertySelect}
+                onSelectContact={handleMatchingContactSelect}
+                onSelectAgentByName={handleMatchingAgentSelect}
               />
             ) : nav.activeSidebarItem === "Clienți" || nav.activeSidebarItem === "Contacte" ? (
               <Suspense fallback={null}>

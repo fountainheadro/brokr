@@ -5,7 +5,7 @@ import toast from "react-hot-toast";
 import { CmpPlatformLayout } from "../../ui/platform/cmp_platform-layout";
 import { PlatformSettingsRecord } from "../../core/platform/typ_platform-admin";
 import { useAuth } from "../../core/auth/ctx_auth";
-import { apiFetchJson } from "../../lib/apiAuth";
+import { apiFetchJson, isAbortError } from "../../lib/apiAuth";
 
 export const PgPlatformSettings: React.FC = () => {
   const { user } = useAuth();
@@ -44,7 +44,7 @@ export const PgPlatformSettings: React.FC = () => {
         setDefaultTrialDurationDays(s.defaultTrialDurationDays);
         setMaintenanceMode(s.maintenanceMode);
       } catch (err: unknown) {
-        if (controller.signal.aborted || (err instanceof DOMException && err.name === "AbortError")) {
+        if (controller.signal.aborted || isAbortError(err)) {
           return;
         }
         console.error("Failed to load platform settings:", err);
