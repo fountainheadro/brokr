@@ -17,6 +17,7 @@ export type CriteriaSectionKey =
   | "propuse"
   | "alteInformatii"
   | "imobil"
+  | "localizare"
   | "imobilAvansat"
   | "bloc"
   | "imprejurimi"

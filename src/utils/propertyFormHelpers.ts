@@ -1,16 +1,5 @@
 import { auth } from "../lib/firebase";
 
-const BUILD_TIME_MAPS_API_KEY = (process.env.GOOGLE_MAPS_PLATFORM_KEY || "").trim();
-let cachedRuntimeMapsApiKey: string | null =
-  BUILD_TIME_MAPS_API_KEY && BUILD_TIME_MAPS_API_KEY !== "YOUR_API_KEY"
-    ? BUILD_TIME_MAPS_API_KEY
-    : null;
-let runtimeMapsApiKeyPromise: Promise<string> | null = null;
-
-export function getCachedRuntimeMapsApiKey(): string {
-  return cachedRuntimeMapsApiKey || "";
-}
-
 export async function buildMapsAuthHeaders(): Promise<Record<string, string>> {
   const headers: Record<string, string> = {
     Accept: "application/json",
@@ -27,54 +16,12 @@ export async function buildMapsAuthHeaders(): Promise<Record<string, string>> {
   return headers;
 }
 
-export async function resolveRuntimeGoogleMapsApiKey(): Promise<string> {
-  if (cachedRuntimeMapsApiKey) return cachedRuntimeMapsApiKey;
-  if (!runtimeMapsApiKeyPromise) {
-    runtimeMapsApiKeyPromise = (async () => {
-      try {
-        const headers = await buildMapsAuthHeaders();
-        const res = await fetch("/api/maps/config", { headers });
-        if (!res.ok) return "";
-        const payload = await res.json();
-        const key = String(payload?.data?.apiKey || "").trim();
-        if (key && key !== "YOUR_API_KEY") {
-          cachedRuntimeMapsApiKey = key;
-          return key;
-        }
-      } catch (err) {
-        console.warn("Unable to load Google Maps runtime configuration:", err);
-      }
-      return "";
-    })().finally(() => {
-      if (!cachedRuntimeMapsApiKey) {
-        runtimeMapsApiKeyPromise = null;
-      }
-    });
-  }
-  return runtimeMapsApiKeyPromise;
-}
-
 export const DEFAULT_MAP_CENTER = {
   lat: 44.4268,
   lng: 26.1025,
 };
 
 export const EMPTY_STRING_ARRAY: string[] = [];
-
-export const NEARBY_POI_PRIMARY_TYPES = [
-  "subway_station",
-  "transit_station",
-  "park",
-  "shopping_mall",
-  "supermarket",
-  "university",
-  "school",
-  "hospital",
-  "museum",
-  "tourist_attraction",
-  "stadium",
-  "restaurant",
-];
 
 export const normalizeForMatch = (val: unknown): string =>
   String(val || "")

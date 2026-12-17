@@ -19,6 +19,7 @@ import {
   CriteriaNotesMediaSections,
 } from "../ui/organisms/criteria-form/org_criteria-pricing-media-sections";
 import { CriteriaImobilSection } from "../ui/organisms/criteria-form/org_criteria-imobil-section";
+import { CriteriaLocalizareSection } from "../ui/organisms/criteria-form/org_criteria-localizare-section";
 import { CriteriaLocationSections } from "../ui/organisms/criteria-form/org_criteria-location-sections";
 
 export { TagMultiSelect, type TagMultiSelectProps };
@@ -223,6 +224,26 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
         publishingPortalOptions={state.publishingPortalOptions}
         disabled={disabled}
         isPropertyInternal={isPropertyInternal}
+        afterNotesSlot={
+          isPropertyMode ? (
+            <CriteriaLocalizareSection
+              state={state}
+              disabled={disabled}
+              detectedCity={detectedCity}
+              cityProfile={cityProfile}
+              inputClass={INPUT_CLASS}
+              selectClass={SELECT_CLASS}
+              isSectionOpen={handlers.isSectionOpen}
+              toggleSection={handlers.toggleSection}
+              setField={handlers.setField}
+              onPropertyCityChange={handlers.handlePropertyCityChange}
+              onZonesChange={handlers.handleZonesChange}
+              onLocationPinResolved={handlers.handleLocationPinResolved}
+              onApproxAreaChange={handlers.handleApproxAreaChange}
+              onClearLocationPin={handlers.handleClearLocationPin}
+            />
+          ) : undefined
+        }
         isSectionOpen={handlers.isSectionOpen}
         toggleSection={handlers.toggleSection}
         onChangeNotes={handlers.handleChangeNotes}

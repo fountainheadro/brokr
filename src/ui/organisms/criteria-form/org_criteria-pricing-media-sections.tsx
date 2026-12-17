@@ -245,6 +245,7 @@ export interface CriteriaNotesMediaSectionsProps {
   publishingPortalOptions?: Record<string, Record<string, boolean>>;
   disabled: boolean;
   isPropertyInternal: boolean;
+  afterNotesSlot?: React.ReactNode;
   isSectionOpen: (key: string) => boolean;
   toggleSection: (key: string) => void;
   onChangeNotes: (next: string) => void;
@@ -261,6 +262,7 @@ export const CriteriaNotesMediaSections: React.FC<CriteriaNotesMediaSectionsProp
     publishingPortalOptions = {},
     disabled,
     isPropertyInternal,
+    afterNotesSlot,
     isSectionOpen,
     toggleSection,
     onChangeNotes,
@@ -320,6 +322,8 @@ export const CriteriaNotesMediaSections: React.FC<CriteriaNotesMediaSectionsProp
             />
           </div>
         </AccordionSection>
+
+        {afterNotesSlot}
 
         {isPropertyInternal && (
           <AccordionSection

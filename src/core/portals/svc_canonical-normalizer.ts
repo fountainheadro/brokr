@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { normalizeLocationPublishMode } from "../../utils/locationPrivacyUtils";
 import type {
   CanonicalCurrencyCode,
   CanonicalGeoLocation,
@@ -251,8 +252,31 @@ function parseGeoLocation(lead: Record<string, any>): CanonicalGeoLocation {
     county = inferCountyFromCity(city);
   }
 
-  const latRaw = Number(detLoc?.lat ?? loc?.lat ?? lead?.lat);
-  const lngRaw = Number(detLoc?.lng ?? loc?.lng ?? lead?.lng);
+  const latRaw = Number(
+    detLoc?.lat ?? detLoc?.latitude ?? loc?.lat ?? lead?.lat ?? lead?.latitude ?? criterii?.latitude
+  );
+  const lngRaw = Number(
+    detLoc?.lng ?? detLoc?.longitude ?? loc?.lng ?? lead?.lng ?? lead?.longitude ?? criterii?.longitude
+  );
+
+  const approxLatRaw = Number(
+    detLoc?.approxLat ?? lead?.approxLat ?? criterii?.approxLatitude
+  );
+  const approxLngRaw = Number(
+    detLoc?.approxLng ?? lead?.approxLng ?? criterii?.approxLongitude
+  );
+  const approxRadiusRaw = Number(
+    detLoc?.approxRadius ?? lead?.approxRadius ?? criterii?.approxRadius
+  );
+
+  const publishMode = normalizeLocationPublishMode(
+    lead?.locationPublishMode ??
+      criterii?.locationPublishMode ??
+      detLoc?.publicareLocalizare ??
+      detLoc?.locationPublishMode ??
+      loc?.publicareLocalizare ??
+      loc?.locationPublishMode
+  );
 
   return {
     county: county || city || "",
@@ -261,6 +285,12 @@ function parseGeoLocation(lead: Record<string, any>): CanonicalGeoLocation {
     ...(zoneRaw ? { zone: zoneRaw } : {}),
     ...(Number.isFinite(latRaw) && latRaw !== 0 ? { lat: latRaw } : {}),
     ...(Number.isFinite(lngRaw) && lngRaw !== 0 ? { lng: lngRaw } : {}),
+    ...(Number.isFinite(approxLatRaw) && approxLatRaw !== 0 ? { approxLat: approxLatRaw } : {}),
+    ...(Number.isFinite(approxLngRaw) && approxLngRaw !== 0 ? { approxLng: approxLngRaw } : {}),
+    ...(Number.isFinite(approxRadiusRaw) && approxRadiusRaw > 0
+      ? { approxRadius: Math.round(approxRadiusRaw) }
+      : {}),
+    publishMode,
   };
 }
 

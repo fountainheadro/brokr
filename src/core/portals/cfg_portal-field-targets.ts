@@ -6,6 +6,7 @@ export type PortalFieldKey =
   | "price"
   | "city"
   | "zone"
+  | "locationPublishMode"
   | "usefulAreaSqm"
   | "roomsCount"
   | "floorNumber"
@@ -50,17 +51,25 @@ const TARGETS: Record<PortalFieldKey, PortalFieldTarget> = {
     fieldKey: "city",
     label: "Oraș",
     domId: "prop-field-city",
-    sectionId: "sec-imobil",
+    sectionId: "sec-localizare",
     editorKind: "criteria",
-    editorSection: "imobil",
+    editorSection: "localizare",
   },
   zone: {
     fieldKey: "zone",
     label: "Zonă",
     domId: "prop-field-zone",
-    sectionId: "sec-imobil",
+    sectionId: "sec-localizare",
     editorKind: "criteria",
-    editorSection: "imobil",
+    editorSection: "localizare",
+  },
+  locationPublishMode: {
+    fieldKey: "locationPublishMode",
+    label: "Publicare localizare",
+    domId: "prop-field-locationPublishMode",
+    sectionId: "sec-localizare",
+    editorKind: "criteria",
+    editorSection: "localizare",
   },
   usefulAreaSqm: {
     fieldKey: "usefulAreaSqm",
@@ -124,6 +133,9 @@ const RAW_FIELD_ALIASES: Record<string, PortalFieldKey> = {
   zone: "zone",
   "geo.zone": "zone",
   "location.areaname": "zone",
+  locationpublishmode: "locationPublishMode",
+  "geo.publishmode": "locationPublishMode",
+  "location.coordinates": "locationPublishMode",
   usefulareasqm: "usefulAreaSqm",
   landareasqm: "usefulAreaSqm",
   livingspace: "usefulAreaSqm",

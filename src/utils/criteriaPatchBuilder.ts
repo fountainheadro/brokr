@@ -39,6 +39,21 @@ export function buildLeadUpdatePatch(params: {
   const scaraVal = state.scara.trim();
   const adresaEtajVal = state.adresaEtaj.trim();
   const apartamentVal = state.apartament.trim();
+  const parsedLat = state.latitude.trim() !== "" ? Number(state.latitude.trim()) : NaN;
+  const parsedLng = state.longitude.trim() !== "" ? Number(state.longitude.trim()) : NaN;
+  const hasValidCoords = Number.isFinite(parsedLat) && Number.isFinite(parsedLng);
+  const latNum = hasValidCoords ? Number(parsedLat.toFixed(6)) : null;
+  const lngNum = hasValidCoords ? Number(parsedLng.toFixed(6)) : null;
+  const parsedApproxLat = state.approxLatitude.trim() !== "" ? Number(state.approxLatitude.trim()) : NaN;
+  const parsedApproxLng = state.approxLongitude.trim() !== "" ? Number(state.approxLongitude.trim()) : NaN;
+  const hasValidApproxCoords = Number.isFinite(parsedApproxLat) && Number.isFinite(parsedApproxLng);
+  const approxLatNum = hasValidApproxCoords ? Number(parsedApproxLat.toFixed(6)) : null;
+  const approxLngNum = hasValidApproxCoords ? Number(parsedApproxLng.toFixed(6)) : null;
+  const parsedApproxRadius = state.approxRadius.trim() !== "" ? Number(state.approxRadius.trim()) : NaN;
+  const approxRadiusNum =
+    Number.isFinite(parsedApproxRadius) && parsedApproxRadius > 0
+      ? Math.round(parsedApproxRadius)
+      : null;
 
   const anulConstructiei = state.anulConstructiei.trim();
   const anulUltimeiRenovari = state.anulUltimeiRenovari.trim();
@@ -168,6 +183,12 @@ export function buildLeadUpdatePatch(params: {
     scara: scaraVal,
     adresaEtaj: adresaEtajVal,
     apartament: apartamentVal,
+    latitude: hasValidCoords ? String(latNum) : "",
+    longitude: hasValidCoords ? String(lngNum) : "",
+    approxLatitude: approxLatNum !== null ? String(approxLatNum) : "",
+    approxLongitude: approxLngNum !== null ? String(approxLngNum) : "",
+    approxRadius: approxRadiusNum !== null ? String(approxRadiusNum) : "",
+    locationPublishMode: state.locationPublishMode || "approximate",
     anulConstructiei,
     anulUltimeiRenovari,
     anConstructieMin: anMin,
@@ -321,6 +342,15 @@ export function buildLeadUpdatePatch(params: {
           etaj: adresaEtajVal,
           apartament: apartamentVal,
           zona: [...state.zoneList],
+          lat: latNum,
+          lng: lngNum,
+          latitude: latNum,
+          longitude: lngNum,
+          approxLat: approxLatNum,
+          approxLng: approxLngNum,
+          approxRadius: approxRadiusNum,
+          publicareLocalizare: state.locationPublishMode || "approximate",
+          locationPublishMode: state.locationPublishMode || "approximate",
         },
       },
       caracteristici: {
@@ -395,6 +425,14 @@ export function buildLeadUpdatePatch(params: {
     scara: scaraVal,
     adresaEtaj: adresaEtajVal,
     apartament: apartamentVal,
+    lat: latNum,
+    lng: lngNum,
+    latitude: latNum,
+    longitude: lngNum,
+    approxLat: approxLatNum,
+    approxLng: approxLngNum,
+    approxRadius: approxRadiusNum,
+    locationPublishMode: state.locationPublishMode || "approximate",
     categoria: state.buildingType,
     buildingType: state.buildingType,
     compartimentare: state.compartimentare,

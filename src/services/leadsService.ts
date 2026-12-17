@@ -445,6 +445,12 @@ export interface PropertyCriteriaData {
   scara?: string;
   adresaEtaj?: string;
   apartament?: string;
+  latitude?: string | number;
+  longitude?: string | number;
+  approxLatitude?: string | number;
+  approxLongitude?: string | number;
+  approxRadius?: string | number;
+  locationPublishMode?: "none" | "approximate" | "exact";
   propertyTitle?: string;
   requirements: string;
   notes?: string;
@@ -618,6 +624,14 @@ export interface Lead {
   scara?: string;
   adresaEtaj?: string;
   apartament?: string;
+  lat?: number | null;
+  lng?: number | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  approxLat?: number | null;
+  approxLng?: number | null;
+  approxRadius?: number | null;
+  locationPublishMode?: "none" | "approximate" | "exact";
   requirements?: string;
   anulConstructiei?: string;
   anulUltimeiRenovari?: string;

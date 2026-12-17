@@ -1,7 +1,10 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
   GitCompareArrows,
+  LayoutGrid,
+  Map as MapIcon,
+  Plus,
   RefreshCw,
   Search,
   ShieldAlert,
@@ -16,6 +19,7 @@ import type {
   MatchingWorkspacePayload,
 } from "../../../core/matching/typ_matching";
 import { matchingWorkspaceService } from "../../../services/matchingWorkspaceService";
+import { createMatchingTestPair } from "../../../services/matchingTestSeedService";
 import { MolPageHeaderBar } from "../../molecules/common/mol_page-header-bar";
 import { MolPageSubmenuBar } from "../../molecules/common/mol_page-submenu-bar";
 import { MolSubmenuTabs, type SubmenuTabItem } from "../../molecules/common/mol_submenu-tabs";
@@ -23,6 +27,14 @@ import { MolEmptyState } from "../../molecules/common/mol_empty-state";
 import { MolMatchingResultCard } from "../../molecules/matching/mol_matching-result-card";
 import { OrgMatchingEvaluationModal } from "../matching/org_matching-evaluation-modal";
 import { OrgMatchingDiagnosticsModal } from "../matching/org_matching-diagnostics-modal";
+
+const LazyOrgMatchingRadarMap = React.lazy(() =>
+  import("../matching/org_matching-radar-map").then((m) => ({
+    default: m.OrgMatchingRadarMap,
+  }))
+);
+
+type MatchingViewMode = "cards" | "map";
 
 export interface OrgWorkspaceMatchingSectionProps {
   activeTransactionSection: TransactionSection;
@@ -97,7 +109,9 @@ export const OrgWorkspaceMatchingSection: React.FC<OrgWorkspaceMatchingSectionPr
 
     const [selectedCerereId, setSelectedCerereId] = useState<string>("all");
     const [searchQuery, setSearchQuery] = useState<string>("");
+    const [viewMode, setViewMode] = useState<MatchingViewMode>("cards");
     const [updatingMatchKey, setUpdatingMatchKey] = useState<string | null>(null);
+    const [isCreatingTestPair, setIsCreatingTestPair] = useState(false);
     const [inspectedMatch, setInspectedMatch] = useState<MatchingWorkspaceMatchItem | null>(null);
     const [isDiagnosticsOpen, setIsDiagnosticsOpen] = useState(false);
 
@@ -180,6 +194,28 @@ export const OrgWorkspaceMatchingSection: React.FC<OrgWorkspaceMatchingSectionPr
       });
     }, [cerereFilteredMatches, activeTab, searchQuery]);
 
+    const visibleNearMisses = useMemo(() => {
+      if (!payload || payload.scope !== scope || !Array.isArray(payload.nearMisses)) return [];
+      const normalizedSearch = searchQuery.trim().toLowerCase();
+      return payload.nearMisses.filter((item) => {
+        if (selectedCerereId !== "all" && item.cerereId !== selectedCerereId) return false;
+        if (!normalizedSearch) return true;
+        const haystack = [
+          item.property.code,
+          item.property.title,
+          item.property.zone,
+          item.property.price,
+          item.cerere.code,
+          item.cerere.title,
+          item.cerere.clientName,
+          item.cerere.zone,
+        ]
+          .join(" ")
+          .toLowerCase();
+        return haystack.includes(normalizedSearch);
+      });
+    }, [payload, scope, selectedCerereId, searchQuery]);
+
     const selectedCerereSummary = useMemo(
       () => scopeCereri.find((c) => c.id === selectedCerereId) || null,
       [scopeCereri, selectedCerereId]
@@ -234,6 +270,30 @@ export const OrgWorkspaceMatchingSection: React.FC<OrgWorkspaceMatchingSectionPr
       [scope, tenantId]
     );
 
+    const handleCreateTestPair = useCallback(async () => {
+      if (isCreatingTestPair) return;
+      setIsCreatingTestPair(true);
+      try {
+        const created = await createMatchingTestPair(scope, tenantId);
+        matchingWorkspaceService.invalidateCounts();
+        setSelectedCerereId("all");
+        setSearchQuery("");
+        onSelectTab("Noi");
+        setReloadTick((prev) => prev + 1);
+        toast.success(
+          `Pereche test creată: ${created.cerereCode} ↔ ${created.propertyCode} (6 obligatorii + 2 opționale).`
+        );
+      } catch (err) {
+        toast.error(
+          err instanceof Error
+            ? err.message
+            : "Nu am putut crea perechea de test pentru Matching."
+        );
+      } finally {
+        setIsCreatingTestPair(false);
+      }
+    }, [isCreatingTestPair, onSelectTab, scope, tenantId]);
+
     const activeMeta = MATCHING_TAB_META[activeTab];
     const totalEligibleCount = cerereFilteredMatches.length;
 
@@ -252,6 +312,16 @@ export const OrgWorkspaceMatchingSection: React.FC<OrgWorkspaceMatchingSectionPr
                   {payload.configVersion}
                 </span>
               )}
+              <button
+                type="button"
+                onClick={handleCreateTestPair}
+                disabled={isCreatingTestPair || isLoading}
+                className="h-7 px-2.5 rounded-lg border border-gray-200 bg-white text-[11.5px] font-medium text-[#051D35] hover:bg-gray-50 disabled:opacity-50 transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+                title={`Adaugă o cerere și o proprietate de test (${txLabel}) cu toate atributele obligatorii + 2 opționale`}
+              >
+                <Plus size={12} className="text-[#BE9662]" />
+                <span>{isCreatingTestPair ? "Se creează..." : "Pereche test"}</span>
+              </button>
               <button
                 type="button"
                 onClick={() => setReloadTick((prev) => prev + 1)}
@@ -306,22 +376,62 @@ export const OrgWorkspaceMatchingSection: React.FC<OrgWorkspaceMatchingSectionPr
             </div>
           </div>
 
-          {selectedCerereSummary && (
-            <button
-              type="button"
-              onClick={() => setIsDiagnosticsOpen(true)}
-              className="h-8 px-3 rounded-lg border border-gray-200 bg-white text-[11.5px] font-medium text-[#051D35] hover:bg-gray-50 transition-colors inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+          <div className="flex items-center gap-2 shrink-0">
+            {selectedCerereSummary && (
+              <button
+                type="button"
+                onClick={() => setIsDiagnosticsOpen(true)}
+                className="h-8 px-3 rounded-lg border border-gray-200 bg-white text-[11.5px] font-medium text-[#051D35] hover:bg-gray-50 transition-colors inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+              >
+                <ShieldAlert size={13} className="text-[#BE9662]" />
+                <span>
+                  Diagnostic eliminări ({selectedCerereSummary.eliminatedCount})
+                </span>
+              </button>
+            )}
+
+            {/* View Mode Switcher: Carduri | Hartă (Match Radar) */}
+            <div
+              role="group"
+              aria-label="Mod de afișare Matching"
+              className="h-8 p-0.5 rounded-lg border border-gray-200 bg-white inline-flex items-center gap-0.5 shrink-0"
             >
-              <ShieldAlert size={13} className="text-[#BE9662]" />
-              <span>
-                Diagnostic eliminări ({selectedCerereSummary.eliminatedCount})
-              </span>
-            </button>
-          )}
+              <button
+                type="button"
+                onClick={() => setViewMode("cards")}
+                className={`h-full px-2.5 rounded-md text-[11.5px] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                  viewMode === "cards"
+                    ? "bg-[#051D35] text-white shadow-2xs"
+                    : "text-gray-600 hover:text-[#051D35] hover:bg-gray-50"
+                }`}
+                title="Afișare tip carduri"
+              >
+                <LayoutGrid size={12} />
+                <span>Carduri</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("map")}
+                className={`h-full px-2.5 rounded-md text-[11.5px] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                  viewMode === "map"
+                    ? "bg-[#051D35] text-white shadow-2xs"
+                    : "text-gray-600 hover:text-[#051D35] hover:bg-gray-50"
+                }`}
+                title="Afișare interactivă pe hartă (Match Radar)"
+              >
+                <MapIcon size={12} className={viewMode === "map" ? "text-[#BE9662]" : ""} />
+                <span>Hartă</span>
+              </button>
+            </div>
+          </div>
         </div>
 
         {/* Main Content Area */}
-        <div className="flex-1 overflow-y-auto px-6 py-4">
+        <div
+          className={`flex-1 ${
+            viewMode === "map" ? "overflow-y-auto lg:overflow-hidden" : "overflow-y-auto"
+          } px-4 sm:px-6 py-4`}
+        >
           {isLoading ? (
             <div className="space-y-3 max-w-6xl mx-auto">
               {[0, 1, 2].map((idx) => (
@@ -343,7 +453,10 @@ export const OrgWorkspaceMatchingSection: React.FC<OrgWorkspaceMatchingSectionPr
                 Reîncearcă
               </button>
             </div>
-          ) : visibleMatches.length === 0 ? (
+          ) : visibleMatches.length === 0 &&
+            (viewMode === "cards" ||
+              (visibleNearMisses.length === 0 &&
+                (!payload?.zoneSupplyDemand || payload.zoneSupplyDemand.length === 0))) ? (
             <div className="h-full flex items-center justify-center">
               <MolEmptyState
                 icon={<GitCompareArrows size={20} />}
@@ -351,6 +464,24 @@ export const OrgWorkspaceMatchingSection: React.FC<OrgWorkspaceMatchingSectionPr
                 description={activeMeta.emptySubtitle}
               />
             </div>
+          ) : viewMode === "map" ? (
+            <Suspense
+              fallback={
+                <div className="h-full min-h-[540px] rounded-xl bg-white border border-gray-200 animate-pulse" />
+              }
+            >
+              <LazyOrgMatchingRadarMap
+                visibleMatches={visibleMatches}
+                nearMisses={visibleNearMisses}
+                allCereri={scopeCereri}
+                zoneSupplyDemand={payload?.zoneSupplyDemand || []}
+                selectedCerereSummary={selectedCerereSummary}
+                updatingMatchKey={updatingMatchKey}
+                onChangeStatus={handleChangeStatus}
+                onInspectEvaluation={setInspectedMatch}
+                onOpenRecord={onSelectRecordById}
+              />
+            </Suspense>
           ) : (
             <div className="space-y-3 max-w-6xl mx-auto pb-6">
               {visibleMatches.map((match) => (

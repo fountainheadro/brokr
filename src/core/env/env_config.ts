@@ -3,7 +3,6 @@ export interface AppEnvConfig {
   isDevelopment: boolean;
   appUrl: string;
   geminiApiKey: string;
-  googleMapsKey: string;
   firebaseVapidKey?: string;
   platformRootDomain?: string;
   platformAdminSubdomain?: string;
@@ -26,7 +25,6 @@ export function getEnvConfig(): AppEnvConfig {
       isDevelopment: !isProduction,
       appUrl: (typeof process !== "undefined" && process.env?.APP_URL) || window.location.origin,
       geminiApiKey: "",
-      googleMapsKey: (typeof process !== "undefined" && (process.env?.GOOGLE_MAPS_PLATFORM_KEY || process.env?.VITE_GOOGLE_MAPS_API_KEY)) || "",
       firebaseVapidKey: typeof process !== "undefined" ? process.env?.VITE_FIREBASE_VAPID_KEY : undefined,
       platformRootDomain:
         (typeof process !== "undefined" ? process.env?.PLATFORM_ROOT_DOMAIN : undefined) ||
@@ -41,7 +39,6 @@ export function getEnvConfig(): AppEnvConfig {
     isDevelopment: !isProduction,
     appUrl: process.env.APP_URL || "http://localhost:3000",
     geminiApiKey: process.env.GEMINI_API_KEY || "",
-    googleMapsKey: process.env.GOOGLE_MAPS_PLATFORM_KEY || process.env.VITE_GOOGLE_MAPS_API_KEY || "",
     firebaseVapidKey: process.env.VITE_FIREBASE_VAPID_KEY,
     platformRootDomain: process.env.PLATFORM_ROOT_DOMAIN || "highline.ro",
     platformAdminSubdomain: process.env.PLATFORM_ADMIN_SUBDOMAIN || "admin",

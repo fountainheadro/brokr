@@ -4,86 +4,937 @@ import { mwAuthentication } from "../middleware/mw_authentication";
 import { createErrorResponse, createSuccessResponse } from "../../src/core/api/api_response";
 
 /**
- * Authenticated Google Maps Platform runtime config & Geocoding REST API proxy.
- * Uses the Geocoding HTTP REST API (https://developers.google.com/maps/documentation/geocoding/overview?utm_campaign=gmp_mcp_codeassist_v1_aistudio)
- * server-side to avoid browser CORS restrictions and legacy JS Geocoder activation errors.
+ * Authenticated OpenStreetMap geocoding & address search proxy.
+ * Uses Photon (Komoot) for fast address autocomplete, Nominatim for Romanian
+ * address hierarchy, and the official OpenStreetMap v0.6 vector map API for
+ * exact building-footprint, block ("bloc"), entrance ("scară"), and street/number
+ * detection under the user's pin. Requires zero paid API keys.
  */
 export const mapsRouter = Router();
 
-const GEOCODING_API_URL = "https://maps.googleapis.com/maps/api/geocode/json";
+const PHOTON_SEARCH_URL = "https://photon.komoot.io/api/";
+const PHOTON_REVERSE_URL = "https://photon.komoot.io/reverse";
+const NOMINATIM_SEARCH_URL = "https://nominatim.openstreetmap.org/search";
+const NOMINATIM_REVERSE_URL = "https://nominatim.openstreetmap.org/reverse";
+const OSM_VECTOR_MAP_URL = "https://api.openstreetmap.org/api/0.6/map.json";
 
-function getGoogleMapsApiKey(): string {
-  const key = (
-    process.env.GOOGLE_MAPS_PLATFORM_KEY ||
-    process.env.VITE_GOOGLE_MAPS_API_KEY ||
-    ""
-  ).trim();
-  if (!key || key === "YOUR_API_KEY") {
-    return "";
+const OSM_USER_AGENT = "BrokrCRM/1.0 (+https://brokr.ro)";
+
+// Romania bounding box [minLon, minLat, maxLon, maxLat]
+const ROMANIA_BBOX = "20.22,43.61,29.75,48.27";
+const BUCHAREST_CENTER = { lat: 44.4268, lng: 26.1025 };
+
+export interface NormalizedOsmAddress {
+  label: string;
+  formattedAddress: string;
+  lat: number;
+  lng: number;
+  city: string;
+  sector: string;
+  strada: string;
+  numar: string;
+  bloc: string;
+  scara: string;
+  zona: string;
+}
+
+interface CacheEntry<T> {
+  value: T;
+  expiresAt: number;
+}
+
+const CACHE_TTL_MS = 5 * 60 * 1000;
+const MAX_CACHE_ENTRIES = 250;
+const responseCache = new Map<string, CacheEntry<unknown>>();
+
+function getCached<T>(key: string): T | null {
+  const entry = responseCache.get(key);
+  if (!entry) return null;
+  if (Date.now() > entry.expiresAt) {
+    responseCache.delete(key);
+    return null;
   }
-  return key;
+  return entry.value as T;
+}
+
+function setCached<T>(key: string, value: T): void {
+  if (responseCache.size >= MAX_CACHE_ENTRIES) {
+    const oldestKey = responseCache.keys().next().value;
+    if (oldestKey !== undefined) {
+      responseCache.delete(oldestKey);
+    }
+  }
+  responseCache.set(key, { value, expiresAt: Date.now() + CACHE_TTL_MS });
+}
+
+function stripDiacritics(input: string): string {
+  return input
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim();
+}
+
+function extractSector(...candidates: Array<string | undefined | null>): string {
+  for (const raw of candidates) {
+    if (!raw) continue;
+    const match = String(raw).match(/sector(?:ul)?\s*([1-6])\b/i);
+    if (match) {
+      return `Sector ${match[1]}`;
+    }
+  }
+  return "";
+}
+
+function normalizeCityName(rawCity?: string | null, rawState?: string | null): string {
+  const combined = `${rawCity || ""} ${rawState || ""}`;
+  const norm = stripDiacritics(combined);
+  if (norm.includes("bucuresti") || norm.includes("bucharest")) {
+    return "București";
+  }
+
+  let cleaned = String(rawCity || "").trim();
+  cleaned = cleaned
+    .replace(/^Municipiul\s+/i, "")
+    .replace(/^Orașul\s+/i, "")
+    .replace(/^Orasul\s+/i, "")
+    .replace(/^Comuna\s+/i, "")
+    .trim();
+
+  if (!cleaned && rawState) {
+    const cleanedState = String(rawState)
+      .replace(/^Județul\s+/i, "")
+      .replace(/^Judetul\s+/i, "")
+      .trim();
+    if (stripDiacritics(cleanedState).includes("bucuresti")) {
+      return "București";
+    }
+    return cleanedState;
+  }
+
+  return cleaned;
+}
+
+function isSectorString(val: string): boolean {
+  return /^sector(?:ul)?\s*[1-6]$/i.test(val.trim());
+}
+
+function isCityOrCountryNoise(val: string, city: string): boolean {
+  const n = stripDiacritics(val);
+  if (!n) return true;
+  if (n === "romania" || n === "bucuresti" || n === "bucharest") return true;
+  if (city && n === stripDiacritics(city)) return true;
+  if (isSectorString(val)) return true;
+  return false;
+}
+
+const NON_BLOCK_BUILDING_WORDS = new Set([
+  "parcare",
+  "parking",
+  "garaj",
+  "scoala",
+  "gradinita",
+  "liceu",
+  "spital",
+  "clinica",
+  "biserica",
+  "capela",
+  "magazin",
+  "supermarket",
+  "market",
+  "farmacie",
+  "banca",
+  "restaurant",
+  "cafenea",
+  "hotel",
+  "birouri",
+  "office",
+  "plaza",
+  "mall",
+  "centrala",
+  "post",
+  "transformator",
+  "statie",
+  "terminal",
+  "stb",
+  "metrou",
+  "mega",
+  "lidl",
+  "kaufland",
+  "profi",
+  "carrefour",
+]);
+
+/**
+ * Extracts a clean Romanian building/block code (e.g. "TEI12", "B2", "H3Bis", "C4", "101")
+ * from an OSM label such as "Bloc TEI12", "Bl. B2", "Corp A", "TEI10", etc.
+ */
+function extractBlocFromText(raw?: string | null, options?: { allowBareCode?: boolean }): string {
+  const text = String(raw || "").trim();
+  if (!text) return "";
+
+  // Explicit Romanian prefixes: Bloc / Bl. / Bl / Corp / Tronson / Imobil / Turn / Vila / Clădirea
+  const explicitMatch = text.match(
+    /(?:^|[\s,;(-])(?:bloc(?:ul)?|bl\.?|corp(?:ul)?|tronson(?:ul)?|imobil(?:ul)?|turn(?:ul)?|cl[aă]direa?)\s*[:#-]?\s*([A-Za-z0-9][A-Za-z0-9./-]{0,14}(?:\s*bis)?)/i
+  );
+  if (explicitMatch && explicitMatch[1]) {
+    const code = explicitMatch[1].replace(/[.,;)]+$/, "").trim();
+    if (code && !NON_BLOCK_BUILDING_WORDS.has(stripDiacritics(code))) {
+      return code;
+    }
+  }
+
+  // Bare building code on a residential/apartment building (e.g. "TEI10", "B2", "A1", "P12", "34A")
+  if (options?.allowBareCode) {
+    const cleaned = text.replace(/^[#]+/, "").trim();
+    const norm = stripDiacritics(cleaned);
+    if (
+      cleaned.length >= 1 &&
+      cleaned.length <= 14 &&
+      !/\s{2,}/.test(cleaned) &&
+      !NON_BLOCK_BUILDING_WORDS.has(norm) &&
+      // Must look like a compact building code: contains at least one digit, OR is a single uppercase code like "A" / "B1" / "TEI10" / "C3Bis"
+      (/^[A-Za-z0-9][A-Za-z0-9./-]{0,13}$/.test(cleaned) &&
+        (/\d/.test(cleaned) || /^[A-Z]{1,3}$/.test(cleaned)))
+    ) {
+      return cleaned;
+    }
+  }
+
+  return "";
 }
 
 /**
- * Forwards the browser Origin/Referer when calling Google APIs so Website-restricted
- * browser API keys remain valid through the same-origin backend proxy.
+ * Extracts a clean Romanian entrance/staircase ("scară") code (e.g. "A", "1", "5", "B2")
+ * from OSM tags like `addr:unit`, `name: "Sc. 5"`, `name: "Scara A"`, or `ref: "2"` on an entrance node.
  */
-function resolveForwardReferer(req: Request): string {
-  const rawReferer = typeof req.headers.referer === "string" ? req.headers.referer.trim() : "";
-  if (rawReferer && /^https?:\/\//i.test(rawReferer)) {
-    return rawReferer;
+function extractScaraFromText(raw?: string | null, options?: { allowBareCode?: boolean }): string {
+  const text = String(raw || "").trim();
+  if (!text) return "";
+
+  const explicitMatch = text.match(
+    /(?:^|[\s,;(-])(?:scar[aă]|sc\.?|intrare(?:a)?|tronson(?:ul)?)\s*[:#-]?\s*([A-Za-z0-9]{1,5})/i
+  );
+  if (explicitMatch && explicitMatch[1]) {
+    return explicitMatch[1].replace(/[.,;)]+$/, "").trim();
   }
-  const rawOrigin = typeof req.headers.origin === "string" ? req.headers.origin.trim() : "";
-  if (rawOrigin && /^https?:\/\//i.test(rawOrigin)) {
-    return `${rawOrigin.replace(/\/+$/, "")}/`;
+
+  if (options?.allowBareCode) {
+    const cleaned = text.trim();
+    if (/^[A-Za-z0-9]{1,4}$/.test(cleaned)) {
+      return cleaned;
+    }
   }
-  const forwardedHost = Array.isArray(req.headers["x-forwarded-host"])
-    ? req.headers["x-forwarded-host"][0]
-    : req.headers["x-forwarded-host"];
-  const host = (forwardedHost || req.get("host") || "").trim();
-  if (!host) return "";
-  const isLocal = host.includes("localhost") || host.includes("127.0.0.1");
-  return `${isLocal ? "http" : "https"}://${host}/`;
+
+  return "";
 }
 
-function extractAddressComponent(
-  components: Array<{ long_name?: string; short_name?: string; types?: string[] }> | undefined,
-  type: string
-): string {
-  if (!Array.isArray(components)) return "";
-  const match = components.find((c) => Array.isArray(c.types) && c.types.includes(type));
-  return (match?.long_name || match?.short_name || "").trim();
+function buildFormattedLabel(parts: {
+  strada: string;
+  numar: string;
+  bloc?: string;
+  scara?: string;
+  zona: string;
+  sector: string;
+  city: string;
+  fallbackName?: string;
+}): string {
+  const streetPart = [parts.strada, parts.numar].filter(Boolean).join(" ").trim();
+  const blocPart = parts.bloc ? `Bl. ${parts.bloc}` : "";
+  const scaraPart = parts.scara ? `Sc. ${parts.scara}` : "";
+  const segments = [
+    streetPart || parts.fallbackName || "",
+    blocPart,
+    scaraPart,
+    parts.zona,
+    parts.sector,
+    parts.city,
+  ].filter(Boolean);
+  const deduped: string[] = [];
+  for (const seg of segments) {
+    if (!deduped.some((existing) => stripDiacritics(existing) === stripDiacritics(seg))) {
+      deduped.push(seg);
+    }
+  }
+  return deduped.join(", ");
+}
+
+function distanceMeters(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const R = 6371000;
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function isPointInPolygon(lat: number, lon: number, ring: Array<{ lat: number; lon: number }>): boolean {
+  if (ring.length < 3) return false;
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const xi = ring[i].lon;
+    const yi = ring[i].lat;
+    const xj = ring[j].lon;
+    const yj = ring[j].lat;
+
+    const intersect =
+      yi > lat !== yj > lat && lon < ((xj - xi) * (lat - yi)) / (yj - yi + 1e-12) + xi;
+    if (intersect) inside = !inside;
+  }
+  return inside;
+}
+
+function distancePointToSegmentMeters(
+  pLat: number,
+  pLon: number,
+  aLat: number,
+  aLon: number,
+  bLat: number,
+  bLon: number
+): number {
+  const cosLat = Math.cos((pLat * Math.PI) / 180);
+  const px = pLon * cosLat;
+  const py = pLat;
+  const ax = aLon * cosLat;
+  const ay = aLat;
+  const bx = bLon * cosLat;
+  const by = bLat;
+
+  const dx = bx - ax;
+  const dy = by - ay;
+  const lenSq = dx * dx + dy * dy;
+  let t = 0;
+  if (lenSq > 0) {
+    t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / lenSq));
+  }
+  const projLon = (ax + t * dx) / (cosLat || 1);
+  const projLat = ay + t * dy;
+  return distanceMeters(pLat, pLon, projLat, projLon);
+}
+
+function distancePointToWayMeters(
+  lat: number,
+  lon: number,
+  pts: Array<{ lat: number; lon: number }>
+): number {
+  if (pts.length === 0) return Infinity;
+  if (pts.length === 1) return distanceMeters(lat, lon, pts[0].lat, pts[0].lon);
+  let minD = Infinity;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const d = distancePointToSegmentMeters(lat, lon, pts[i].lat, pts[i].lon, pts[i + 1].lat, pts[i + 1].lon);
+    if (d < minD) minD = d;
+  }
+  return minD;
+}
+
+interface OsmVectorBuildingEnrichment {
+  strada: string;
+  numar: string;
+  bloc: string;
+  scara: string;
+  city: string;
+  zona: string;
+  matchedBuildingLabel: string;
+}
+
+const VECTOR_TILE_TTL_MS = 15 * 60 * 1000;
+const MAX_VECTOR_TILES = 60;
+const vectorTileCache = new Map<string, CacheEntry<any[]>>();
+
+async function fetchOsmVectorTileElements(lat: number, lng: number): Promise<any[]> {
+  // ~155m grid cell with ~39m overlap on each edge so buildings near borders are complete
+  const latStep = 0.0014;
+  const lonStep = 0.002;
+  const padLat = 0.00035;
+  const padLon = 0.0005;
+
+  const cellLat = Math.floor(lat / latStep);
+  const cellLon = Math.floor(lng / lonStep);
+  const tileKey = `${cellLat}:${cellLon}`;
+
+  const cached = vectorTileCache.get(tileKey);
+  if (cached && Date.now() <= cached.expiresAt) {
+    return cached.value;
+  }
+
+  const minLat = cellLat * latStep - padLat;
+  const maxLat = (cellLat + 1) * latStep + padLat;
+  const minLon = cellLon * lonStep - padLon;
+  const maxLon = (cellLon + 1) * lonStep + padLon;
+  const bbox = `${minLon.toFixed(6)},${minLat.toFixed(6)},${maxLon.toFixed(6)},${maxLat.toFixed(6)}`;
+
+  const response = await axios.get(OSM_VECTOR_MAP_URL, {
+    params: { bbox },
+    headers: {
+      "User-Agent": OSM_USER_AGENT,
+      Accept: "application/json",
+    },
+    timeout: 5_500,
+  });
+
+  const elements = Array.isArray(response.data?.elements) ? response.data.elements : [];
+  if (vectorTileCache.size >= MAX_VECTOR_TILES) {
+    const oldestKey = vectorTileCache.keys().next().value;
+    if (oldestKey !== undefined) vectorTileCache.delete(oldestKey);
+  }
+  vectorTileCache.set(tileKey, {
+    value: elements,
+    expiresAt: Date.now() + VECTOR_TILE_TTL_MS,
+  });
+  return elements;
+}
+
+/**
+ * Fetches exact OpenStreetMap vector geometries (buildings, entrances, address nodes, streets)
+ * around `(lat, lng)` from the official OSM v0.6 map API to read visual labels like
+ * `Bloc TEI12`, `Bl. B2`, `Sc. 5`, `addr:housenumber`, and `addr:street` that Nominatim misses.
+ */
+async function enrichFromOsmVectorMap(
+  lat: number,
+  lng: number
+): Promise<OsmVectorBuildingEnrichment | null> {
+  try {
+    const elements = await fetchOsmVectorTileElements(lat, lng);
+    if (elements.length === 0) return null;
+
+    const nodesById = new Map<number, { id: number; lat: number; lon: number; tags?: Record<string, string> }>();
+    const taggedNodes: Array<{ id: number; lat: number; lon: number; tags: Record<string, string> }> = [];
+    const ways: Array<{ id: number; nodes: number[]; tags?: Record<string, string> }> = [];
+
+    for (const el of elements) {
+      if (el.type === "node" && typeof el.lat === "number" && typeof el.lon === "number") {
+        nodesById.set(el.id, el);
+        if (el.tags && Object.keys(el.tags).length > 0) {
+          taggedNodes.push(el);
+        }
+      } else if (el.type === "way" && Array.isArray(el.nodes)) {
+        ways.push(el);
+      }
+    }
+
+    // 1. Find building polygon containing the pin (or closest building within 25m)
+    type BuildingCandidate = {
+      way: { id: number; nodes: number[]; tags: Record<string, string> };
+      pts: Array<{ lat: number; lon: number }>;
+      nodeIdSet: Set<number>;
+      inside: boolean;
+      dist: number;
+      hasUsefulInfo: boolean;
+    };
+
+    const buildingCandidates: BuildingCandidate[] = [];
+    for (const w of ways) {
+      const tags = w.tags;
+      if (!tags) continue;
+      const isBuilding =
+        (Boolean(tags.building) && tags.building !== "no") ||
+        Boolean(tags["building:part"]) ||
+        Boolean(tags["addr:housenumber"]) ||
+        Boolean(tags["addr:housename"]) ||
+        Boolean(tags["addr:block"]);
+      if (!isBuilding) continue;
+
+      const pts = w.nodes
+        .map((id) => nodesById.get(id))
+        .filter((n): n is NonNullable<typeof n> => Boolean(n))
+        .map((n) => ({ lat: n.lat, lon: n.lon }));
+      if (pts.length < 3) continue;
+
+      const inside = isPointInPolygon(lat, lng, pts);
+      const dist = inside ? 0 : distancePointToWayMeters(lat, lng, pts);
+      if (!inside && dist > 25) continue;
+
+      const hasUsefulInfo = Boolean(
+        tags.name ||
+          tags["name:ro"] ||
+          tags.ref ||
+          tags["addr:housenumber"] ||
+          tags["addr:housename"] ||
+          tags["addr:street"] ||
+          tags["addr:block"]
+      );
+
+      buildingCandidates.push({
+        way: { id: w.id, nodes: w.nodes, tags },
+        pts,
+        nodeIdSet: new Set(w.nodes),
+        inside,
+        dist,
+        hasUsefulInfo,
+      });
+    }
+
+    // Sort: strictly inside first, then those with useful labels/addresses, then closest distance
+    buildingCandidates.sort((a, b) => {
+      if (a.inside !== b.inside) return a.inside ? -1 : 1;
+      if (a.inside && b.inside && a.hasUsefulInfo !== b.hasUsefulInfo) {
+        return a.hasUsefulInfo ? -1 : 1;
+      }
+      if (Math.abs(a.dist - b.dist) <= 4 && a.hasUsefulInfo !== b.hasUsefulInfo) {
+        return a.hasUsefulInfo ? -1 : 1;
+      }
+      return a.dist - b.dist;
+    });
+
+    const matchedBuilding = buildingCandidates[0] || null;
+    const bTags = matchedBuilding?.way.tags || {};
+
+    let strada = String(bTags["addr:street"] || "").trim();
+    let numar = String(bTags["addr:housenumber"] || "").trim();
+    let city = String(bTags["addr:city"] || "").trim();
+    let zona = String(bTags["addr:suburb"] || bTags["addr:quarter"] || "").trim();
+    let bloc = "";
+    let scara = "";
+
+    // Check explicit block tags & visual labels on the matched building
+    if (bTags["addr:block"]) {
+      bloc = extractBlocFromText(bTags["addr:block"], { allowBareCode: true }) || String(bTags["addr:block"]).trim();
+    }
+    const isCommercialPoi = Boolean(
+      bTags.shop || bTags.amenity || bTags.tourism || bTags.leisure || bTags.office
+    );
+    const allowBareBuildingCode = !isCommercialPoi;
+
+    if (!bloc) {
+      for (const cand of [bTags["addr:housename"], bTags["name:ro"], bTags.name, bTags.ref]) {
+        if (!cand) continue;
+        const parsed = extractBlocFromText(cand, { allowBareCode: allowBareBuildingCode });
+        if (parsed) {
+          bloc = parsed;
+          break;
+        }
+      }
+    }
+
+    // Check if the building itself also mentions a scară (e.g. "Bloc B2 Scara A")
+    for (const cand of [bTags["addr:unit"], bTags["addr:housename"], bTags.name]) {
+      if (!cand) continue;
+      const parsedSc = extractScaraFromText(cand, { allowBareCode: Boolean(bTags["addr:unit"] === cand) });
+      if (parsedSc) {
+        scara = parsedSc;
+        break;
+      }
+    }
+
+    // 2. Inspect address nodes & entrance nodes attached to the matched building or very close to the pin
+    const relevantNodes = taggedNodes
+      .map((n) => {
+        const dist = distanceMeters(lat, lng, n.lat, n.lon);
+        const onBuilding = matchedBuilding
+          ? matchedBuilding.nodeIdSet.has(n.id) || isPointInPolygon(n.lat, n.lon, matchedBuilding.pts)
+          : false;
+        return { node: n, dist, onBuilding };
+      })
+      .filter((item) => item.onBuilding || item.dist <= 22)
+      .sort((a, b) => {
+        if (a.onBuilding !== b.onBuilding) return a.onBuilding ? -1 : 1;
+        return a.dist - b.dist;
+      });
+
+    for (const { node, dist, onBuilding } of relevantNodes) {
+      const t = node.tags;
+
+      // Address details from node on/inside building or within 18m
+      if (onBuilding || dist <= 18) {
+        if (!strada && t["addr:street"]) strada = String(t["addr:street"]).trim();
+        if (!numar && t["addr:housenumber"]) numar = String(t["addr:housenumber"]).trim();
+        if (!city && t["addr:city"]) city = String(t["addr:city"]).trim();
+        if (!bloc && t["addr:block"]) {
+          bloc = extractBlocFromText(t["addr:block"], { allowBareCode: true }) || String(t["addr:block"]).trim();
+        }
+        if (!bloc && (t["addr:housename"] || (t.name && !t.entrance && !t.shop && !t.amenity && !t.highway))) {
+          const parsedB = extractBlocFromText(t["addr:housename"] || t.name, {
+            allowBareCode: Boolean(t["addr:housename"]),
+          });
+          if (parsedB) bloc = parsedB;
+        }
+      }
+
+      // Entrance / Scară detection: prioritize closest entrance node on the matched building or within 18m
+      if (!scara && (t.entrance || t["addr:unit"] || (t.name && /\b(?:sc\.?|scar[aă])\b/i.test(t.name)))) {
+        if (dist <= 20 || (onBuilding && dist <= 30)) {
+          const fromUnit = extractScaraFromText(t["addr:unit"], { allowBareCode: true });
+          const fromName = extractScaraFromText(t.name, { allowBareCode: false });
+          const fromRef = t.entrance ? extractScaraFromText(t.ref, { allowBareCode: true }) : "";
+          const foundScara = fromUnit || fromName || fromRef;
+          if (foundScara) {
+            scara = foundScara;
+          }
+        }
+      }
+    }
+
+    // 3. Check enclosing residential/neighbourhood polygons (e.g. "Teilor (Greenfield)" or "Greenfield Residence")
+    for (const w of ways) {
+      const tags = w.tags;
+      if (!tags) continue;
+      if (tags.building && tags.building !== "no") continue;
+      const isArea =
+        tags.landuse === "residential" ||
+        tags.place === "suburb" ||
+        tags.place === "neighbourhood" ||
+        tags.place === "quarter";
+      if (!isArea) continue;
+
+      const pts = w.nodes
+        .map((id) => nodesById.get(id))
+        .filter((n): n is NonNullable<typeof n> => Boolean(n))
+        .map((n) => ({ lat: n.lat, lon: n.lon }));
+      if (pts.length < 3 || !isPointInPolygon(lat, lng, pts)) continue;
+
+      if (!city && tags["addr:city"]) city = String(tags["addr:city"]).trim();
+      // Do NOT override a building's own street/number with a huge complex's main gate address unless nothing else exists
+      if (!zona && tags.name && !isCityOrCountryNoise(tags.name, city)) {
+        zona = String(tags.name).trim();
+      }
+    }
+
+    // 4. Nearest named street fallback if neither building nor address nodes had `addr:street`
+    if (!strada) {
+      let bestRoadDist = 45;
+      for (const w of ways) {
+        const tags = w.tags;
+        if (!tags?.highway || !tags.name) continue;
+        if (tags.highway === "footway" || tags.highway === "steps" || tags.highway === "path") continue;
+        const pts = w.nodes
+          .map((id) => nodesById.get(id))
+          .filter((n): n is NonNullable<typeof n> => Boolean(n))
+          .map((n) => ({ lat: n.lat, lon: n.lon }));
+        const d = distancePointToWayMeters(lat, lng, pts);
+        if (d < bestRoadDist) {
+          bestRoadDist = d;
+          strada = String(tags.name).trim();
+        }
+      }
+    }
+
+    const matchedBuildingLabel = String(
+      bTags["name:ro"] || bTags.name || bTags["addr:housename"] || ""
+    ).trim();
+
+    if (!strada && !numar && !bloc && !scara && !city && !zona) {
+      return null;
+    }
+
+    return {
+      strada,
+      numar,
+      bloc,
+      scara,
+      city: normalizeCityName(city),
+      zona,
+      matchedBuildingLabel,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function parsePhotonFeature(feature: any): NormalizedOsmAddress | null {
+  const coords = feature?.geometry?.coordinates;
+  if (!Array.isArray(coords) || coords.length < 2) return null;
+  const lng = Number(coords[0]);
+  const lat = Number(coords[1]);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+
+  const props = feature?.properties || {};
+  const countryCode = String(props.countrycode || "").toUpperCase();
+  if (countryCode && countryCode !== "RO") return null;
+
+  const rawCity = props.city || props.town || props.village || props.county || "";
+  const rawState = props.state || "";
+  const sector = extractSector(props.district, props.suburb, props.city, props.county, props.name);
+  const city =
+    normalizeCityName(rawCity, rawState) || (sector ? "București" : "");
+
+  const osmKey = String(props.osm_key || "");
+  const osmValue = String(props.osm_value || "");
+  const rawStreet = String(props.street || "").trim();
+  const rawName = String(props.name || "").trim();
+  const strada =
+    rawStreet ||
+    (osmKey === "highway" || osmValue === "residential" || osmValue === "primary" ? rawName : "");
+  const numar = String(props.housenumber || "").trim();
+  const bloc = extractBlocFromText(rawName, {
+    allowBareCode: osmKey === "building",
+  });
+  const scara = extractScaraFromText(rawName, { allowBareCode: false });
+
+  const zonaCandidates = [props.district, props.locality, props.suburb, props.county];
+  let zona = "";
+  for (const cand of zonaCandidates) {
+    const s = String(cand || "").trim();
+    if (s && !isCityOrCountryNoise(s, city)) {
+      zona = s;
+      break;
+    }
+  }
+  if (
+    !zona &&
+    rawName &&
+    rawName !== strada &&
+    !bloc &&
+    (osmValue === "suburb" || osmValue === "neighbourhood" || osmValue === "quarter") &&
+    !isCityOrCountryNoise(rawName, city)
+  ) {
+    zona = rawName;
+  }
+
+  const label =
+    buildFormattedLabel({
+      strada,
+      numar,
+      bloc,
+      scara,
+      zona,
+      sector,
+      city,
+      fallbackName: rawName,
+    }) || rawName || `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+
+  return {
+    label,
+    formattedAddress: label,
+    lat: Number(lat.toFixed(6)),
+    lng: Number(lng.toFixed(6)),
+    city,
+    sector,
+    strada,
+    numar,
+    bloc,
+    scara,
+    zona,
+  };
+}
+
+function parseNominatimResult(item: any): NormalizedOsmAddress | null {
+  const lat = Number(item?.lat);
+  const lng = Number(item?.lon);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+
+  const addr = item?.address || {};
+  const rawCity =
+    addr.city ||
+    addr.town ||
+    addr.village ||
+    addr.municipality ||
+    addr.county ||
+    "";
+  const rawState = addr.state || addr.region || "";
+  const sector = extractSector(
+    addr.city_district,
+    addr.suburb,
+    addr.borough,
+    addr.quarter,
+    addr.municipality,
+    item?.display_name
+  );
+  const city =
+    normalizeCityName(rawCity, rawState) || (sector ? "București" : "");
+
+  const strada = String(
+    addr.road || addr.pedestrian || addr.footway || addr.residential || addr.path || ""
+  ).trim();
+  const numar = String(addr.house_number || "").trim();
+
+  const itemName = String(item?.name || item?.namedetails?.name || addr.building || addr.house_name || "").trim();
+  const isBuildingItem = item?.category === "building" || item?.addresstype === "building";
+  const bloc =
+    extractBlocFromText(addr.house_name, { allowBareCode: true }) ||
+    extractBlocFromText(itemName, { allowBareCode: isBuildingItem });
+  const scara =
+    extractScaraFromText(addr.unit, { allowBareCode: true }) ||
+    extractScaraFromText(itemName, { allowBareCode: false });
+
+  const zonaCandidates = [
+    addr.neighbourhood,
+    addr.quarter,
+    addr.suburb,
+    addr.city_district,
+    addr.borough,
+    addr.hamlet,
+  ];
+  let zona = "";
+  for (const cand of zonaCandidates) {
+    const s = String(cand || "").trim();
+    if (s && !isCityOrCountryNoise(s, city)) {
+      zona = s;
+      break;
+    }
+  }
+
+  const built = buildFormattedLabel({
+    strada,
+    numar,
+    bloc,
+    scara,
+    zona,
+    sector,
+    city,
+    fallbackName: itemName,
+  });
+  const formattedAddress = built || String(item?.display_name || "").trim();
+
+  return {
+    label: formattedAddress,
+    formattedAddress,
+    lat: Number(lat.toFixed(6)),
+    lng: Number(lng.toFixed(6)),
+    city,
+    sector,
+    strada,
+    numar,
+    bloc,
+    scara,
+    zona,
+  };
+}
+
+async function queryPhotonSearch(
+  query: string,
+  limit = 6,
+  biasLat = BUCHAREST_CENTER.lat,
+  biasLng = BUCHAREST_CENTER.lng
+): Promise<NormalizedOsmAddress[]> {
+  const response = await axios.get(PHOTON_SEARCH_URL, {
+    params: {
+      q: query,
+      limit: Math.min(10, Math.max(1, limit)),
+      bbox: ROMANIA_BBOX,
+      lat: biasLat,
+      lon: biasLng,
+    },
+    headers: {
+      "User-Agent": OSM_USER_AGENT,
+      Accept: "application/json",
+    },
+    timeout: 7_000,
+  });
+
+  const features = Array.isArray(response.data?.features) ? response.data.features : [];
+  const results: NormalizedOsmAddress[] = [];
+  const seen = new Set<string>();
+
+  for (const f of features) {
+    const parsed = parsePhotonFeature(f);
+    if (!parsed) continue;
+    const dedupeKey = `${stripDiacritics(parsed.label)}_${parsed.lat.toFixed(4)}_${parsed.lng.toFixed(4)}`;
+    if (seen.has(dedupeKey)) continue;
+    seen.add(dedupeKey);
+    results.push(parsed);
+  }
+  return results;
+}
+
+async function queryNominatimSearch(
+  query: string,
+  limit = 6
+): Promise<NormalizedOsmAddress[]> {
+  const response = await axios.get(NOMINATIM_SEARCH_URL, {
+    params: {
+      q: query,
+      format: "jsonv2",
+      addressdetails: 1,
+      namedetails: 1,
+      countrycodes: "ro",
+      limit: Math.min(10, Math.max(1, limit)),
+      "accept-language": "ro",
+    },
+    headers: {
+      "User-Agent": OSM_USER_AGENT,
+      Accept: "application/json",
+    },
+    timeout: 8_000,
+  });
+
+  const items = Array.isArray(response.data) ? response.data : [];
+  const results: NormalizedOsmAddress[] = [];
+  const seen = new Set<string>();
+
+  for (const item of items) {
+    const parsed = parseNominatimResult(item);
+    if (!parsed) continue;
+    const dedupeKey = `${stripDiacritics(parsed.label)}_${parsed.lat.toFixed(4)}_${parsed.lng.toFixed(4)}`;
+    if (seen.has(dedupeKey)) continue;
+    seen.add(dedupeKey);
+    results.push(parsed);
+  }
+  return results;
 }
 
 mapsRouter.use(mwAuthentication);
 
 /**
- * Returns the runtime Google Maps JavaScript API browser key configured on the server
- * (e.g. Cloud Run environment variable GOOGLE_MAPS_PLATFORM_KEY).
+ * Returns OpenStreetMap runtime config (no external paid API key required).
  */
 mapsRouter.get("/config", (_req: Request, res: Response) => {
-  const apiKey = getGoogleMapsApiKey();
   res.setHeader("Cache-Control", "private, max-age=300");
   res.json(
     createSuccessResponse({
-      apiKey,
-      configured: Boolean(apiKey),
+      provider: "openstreetmap",
+      configured: true,
     })
   );
 });
 
 /**
- * Forward Geocoding proxy: converts a street address into { lat, lng, formattedAddress }.
+ * Address autocomplete search via Photon (with Nominatim fallback), scoped to Romania.
  */
-mapsRouter.get("/geocode", async (req: Request, res: Response) => {
-  const apiKey = getGoogleMapsApiKey();
-  if (!apiKey) {
+mapsRouter.get("/search", async (req: Request, res: Response) => {
+  const q = typeof req.query.q === "string" ? req.query.q.trim() : "";
+  const cityHint = typeof req.query.city === "string" ? req.query.city.trim() : "";
+  if (!q || q.length < 2 || q.length > 250) {
     res
-      .status(503)
-      .json(createErrorResponse("CONFIGURATION_ERROR", "Cheia Google Maps Platform nu este configurată pe server."));
+      .status(400)
+      .json(createErrorResponse("VALIDATION_ERROR", "Parametrul q trebuie să aibă între 2 și 250 caractere."));
     return;
   }
 
+  const effectiveQuery =
+    cityHint && !stripDiacritics(q).includes(stripDiacritics(cityHint))
+      ? `${q}, ${cityHint}`
+      : q;
+
+  const cacheKey = `search:${stripDiacritics(effectiveQuery)}`;
+  const cached = getCached<NormalizedOsmAddress[]>(cacheKey);
+  if (cached) {
+    res.json(createSuccessResponse({ results: cached }));
+    return;
+  }
+
+  try {
+    let results: NormalizedOsmAddress[] = [];
+    try {
+      results = await queryPhotonSearch(effectiveQuery, 6);
+    } catch {
+      results = [];
+    }
+
+    if (results.length === 0) {
+      results = await queryNominatimSearch(effectiveQuery, 6);
+    }
+
+    setCached(cacheKey, results);
+    res.json(createSuccessResponse({ results }));
+  } catch (err: any) {
+    const httpStatus = err?.response?.status === 429 ? 429 : 502;
+    res
+      .status(httpStatus)
+      .json(
+        createErrorResponse(
+          httpStatus === 429 ? "RATE_LIMIT_EXCEEDED" : "INTERNAL_ERROR",
+          "Nu s-au putut căuta adresele prin OpenStreetMap."
+        )
+      );
+  }
+});
+
+/**
+ * Forward Geocoding proxy: converts a partial or full Romanian address into coordinates + structured fields.
+ */
+mapsRouter.get("/geocode", async (req: Request, res: Response) => {
   const address = typeof req.query.address === "string" ? req.query.address.trim() : "";
   if (!address || address.length > 300) {
     res
@@ -92,61 +943,53 @@ mapsRouter.get("/geocode", async (req: Request, res: Response) => {
     return;
   }
 
+  const cacheKey = `geocode:${stripDiacritics(address)}`;
+  const cached = getCached<any>(cacheKey);
+  if (cached) {
+    res.json(createSuccessResponse(cached));
+    return;
+  }
+
   try {
-    const referer = resolveForwardReferer(req);
-    const response = await axios.get(GEOCODING_API_URL, {
-      params: {
-        address,
-        region: "ro",
-        language: "ro",
-        components: "country:RO",
-        key: apiKey,
-      },
-      headers: referer ? { Referer: referer } : undefined,
-      timeout: 8_000,
-    });
+    let best: NormalizedOsmAddress | null = null;
 
-    const data = response.data || {};
-    const status = String(data.status || "");
+    try {
+      const nomResults = await queryNominatimSearch(address, 3);
+      best = nomResults[0] || null;
+    } catch {
+      best = null;
+    }
 
-    if (status === "OVER_QUERY_LIMIT") {
-      res
-        .status(429)
-        .json(createErrorResponse("RATE_LIMIT_EXCEEDED", "Limita de cereri Google Geocoding a fost atinsă."));
+    if (!best) {
+      try {
+        const photonResults = await queryPhotonSearch(address, 3);
+        best = photonResults[0] || null;
+      } catch {
+        best = null;
+      }
+    }
+
+    if (!best) {
+      const emptyPayload = { found: false, location: null };
+      setCached(cacheKey, emptyPayload);
+      res.json(createSuccessResponse(emptyPayload));
       return;
     }
 
-    if (status === "REQUEST_DENIED") {
-      res
-        .status(403)
-        .json(
-          createErrorResponse(
-            "FORBIDDEN",
-            data.error_message || "Accesul la Google Geocoding API a fost refuzat."
-          )
-        );
-      return;
-    }
-
-    const firstResult = Array.isArray(data.results) ? data.results[0] : null;
-    const loc = firstResult?.geometry?.location;
-    if (
-      status !== "OK" ||
-      !loc ||
-      typeof loc.lat !== "number" ||
-      typeof loc.lng !== "number"
-    ) {
-      res.json(createSuccessResponse({ found: false, location: null }));
-      return;
-    }
-
-    res.json(
-      createSuccessResponse({
-        found: true,
-        location: { lat: loc.lat, lng: loc.lng },
-        formattedAddress: String(firstResult.formatted_address || ""),
-      })
-    );
+    const payload = {
+      found: true,
+      location: { lat: best.lat, lng: best.lng },
+      formattedAddress: best.formattedAddress,
+      city: best.city,
+      sector: best.sector,
+      strada: best.strada,
+      numar: best.numar,
+      bloc: best.bloc,
+      scara: best.scara,
+      zona: best.zona,
+    };
+    setCached(cacheKey, payload);
+    res.json(createSuccessResponse(payload));
   } catch (err: any) {
     const httpStatus = err?.response?.status === 429 ? 429 : 502;
     res
@@ -154,24 +997,19 @@ mapsRouter.get("/geocode", async (req: Request, res: Response) => {
       .json(
         createErrorResponse(
           httpStatus === 429 ? "RATE_LIMIT_EXCEEDED" : "INTERNAL_ERROR",
-          "Nu s-a putut geocoda adresa prin Google Maps Platform."
+          "Nu s-a putut geocoda adresa prin OpenStreetMap."
         )
       );
   }
 });
 
 /**
- * Reverse Geocoding proxy: converts { lat, lng } into structured { strada, numar, formattedAddress }.
+ * Reverse Geocoding proxy: converts { lat, lng } into structured Romanian address fields
+ * { city, sector, strada, numar, bloc, scara, zona, formattedAddress }.
+ * Combines Nominatim/Photon address hierarchy with live OSM v0.6 vector building/entrance lookup
+ * so visual map labels (e.g. "Bloc TEI12", "Bl. B2", "Sc. 5") are reliably extracted.
  */
 mapsRouter.get("/reverse-geocode", async (req: Request, res: Response) => {
-  const apiKey = getGoogleMapsApiKey();
-  if (!apiKey) {
-    res
-      .status(503)
-      .json(createErrorResponse("CONFIGURATION_ERROR", "Cheia Google Maps Platform nu este configurată pe server."));
-    return;
-  }
-
   const lat = Number(req.query.lat);
   const lng = Number(req.query.lng);
   if (
@@ -188,71 +1026,110 @@ mapsRouter.get("/reverse-geocode", async (req: Request, res: Response) => {
     return;
   }
 
-  const referer = resolveForwardReferer(req);
-  const fetchReverse = async (withResultTypeFilter: boolean) => {
-    const params: Record<string, string> = {
-      latlng: `${lat},${lng}`,
-      language: "ro",
-      key: apiKey,
-    };
-    if (withResultTypeFilter) {
-      params.result_type = "street_address|route|premise";
-    }
-    const response = await axios.get(GEOCODING_API_URL, {
-      params,
-      headers: referer ? { Referer: referer } : undefined,
-      timeout: 8_000,
-    });
-    return response.data || {};
-  };
+  const cacheKey = `reverse:v2:${lat.toFixed(5)},${lng.toFixed(5)}`;
+  const cached = getCached<any>(cacheKey);
+  if (cached) {
+    res.json(createSuccessResponse(cached));
+    return;
+  }
 
   try {
-    let data = await fetchReverse(true);
-    if (data.status === "ZERO_RESULTS") {
-      data = await fetchReverse(false);
+    const [nominatimSettled, vectorSettled] = await Promise.allSettled([
+      axios.get(NOMINATIM_REVERSE_URL, {
+        params: {
+          lat: lat.toFixed(6),
+          lon: lng.toFixed(6),
+          format: "jsonv2",
+          zoom: 18,
+          addressdetails: 1,
+          extratags: 1,
+          namedetails: 1,
+          "accept-language": "ro",
+        },
+        headers: {
+          "User-Agent": OSM_USER_AGENT,
+          Accept: "application/json",
+        },
+        timeout: 8_000,
+      }),
+      enrichFromOsmVectorMap(lat, lng),
+    ]);
+
+    let parsed: NormalizedOsmAddress | null = null;
+    if (
+      nominatimSettled.status === "fulfilled" &&
+      nominatimSettled.value.data &&
+      !nominatimSettled.value.data.error
+    ) {
+      parsed = parseNominatimResult(nominatimSettled.value.data);
     }
 
-    const status = String(data.status || "");
-    if (status === "OVER_QUERY_LIMIT") {
-      res
-        .status(429)
-        .json(createErrorResponse("RATE_LIMIT_EXCEEDED", "Limita de cereri Google Reverse Geocoding a fost atinsă."));
-      return;
+    // Fallback to Photon /reverse if Nominatim didn't respond
+    if (!parsed) {
+      try {
+        const photonRes = await axios.get(PHOTON_REVERSE_URL, {
+          params: {
+            lat: lat.toFixed(6),
+            lon: lng.toFixed(6),
+          },
+          headers: {
+            "User-Agent": OSM_USER_AGENT,
+            Accept: "application/json",
+          },
+          timeout: 7_000,
+        });
+        const firstFeature = Array.isArray(photonRes.data?.features)
+          ? photonRes.data.features[0]
+          : null;
+        if (firstFeature) {
+          parsed = parsePhotonFeature(firstFeature);
+        }
+      } catch {
+        parsed = null;
+      }
     }
 
-    if (status === "REQUEST_DENIED") {
-      res
-        .status(403)
-        .json(
-          createErrorResponse(
-            "FORBIDDEN",
-            data.error_message || "Accesul la Google Geocoding API a fost refuzat."
-          )
-        );
-      return;
-    }
+    const vector = vectorSettled.status === "fulfilled" ? vectorSettled.value : null;
 
-    const results = Array.isArray(data.results) ? data.results : [];
-    const bestResult =
-      results.find((r: any) => Boolean(extractAddressComponent(r?.address_components, "route"))) ||
-      results[0];
+    const city = parsed?.city || vector?.city || "";
+    const sector = parsed?.sector || "";
+    const strada = vector?.strada || parsed?.strada || "";
+    const numar = vector?.numar || parsed?.numar || "";
+    const bloc = vector?.bloc || parsed?.bloc || "";
+    const scara = vector?.scara || parsed?.scara || "";
+    const zona = parsed?.zona || vector?.zona || "";
 
-    if (status !== "OK" || !bestResult) {
-      res.json(createSuccessResponse({ found: false, strada: "", numar: "" }));
-      return;
-    }
-
-    const strada = extractAddressComponent(bestResult.address_components, "route");
-    const numar = extractAddressComponent(bestResult.address_components, "street_number");
-
-    res.json(
-      createSuccessResponse({
-        found: Boolean(strada),
+    const formattedAddress =
+      buildFormattedLabel({
         strada,
         numar,
-        formattedAddress: String(bestResult.formatted_address || ""),
-      })
-    );
+        bloc,
+        scara,
+        zona,
+        sector,
+        city,
+        fallbackName: vector?.matchedBuildingLabel,
+      }) ||
+      parsed?.formattedAddress ||
+      "";
+
+    const found = Boolean(strada || numar || bloc || scara || city || zona || formattedAddress);
+
+    const payload = {
+      found,
+      location: { lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)) },
+      city,
+      sector,
+      strada,
+      numar,
+      bloc,
+      scara,
+      zona,
+      formattedAddress,
+    };
+
+    setCached(cacheKey, payload);
+    res.json(createSuccessResponse(payload));
   } catch (err: any) {
     const httpStatus = err?.response?.status === 429 ? 429 : 502;
     res

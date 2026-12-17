@@ -80,6 +80,11 @@ export function buildLeadPayloadFromCriteria(params: {
   const scaraVal = state.scara.trim();
   const adresaEtajVal = state.adresaEtaj.trim();
   const apartamentVal = state.apartament.trim();
+  const parsedLat = state.latitude.trim() !== "" ? Number(state.latitude.trim()) : NaN;
+  const parsedLng = state.longitude.trim() !== "" ? Number(state.longitude.trim()) : NaN;
+  const hasValidCoords = Number.isFinite(parsedLat) && Number.isFinite(parsedLng);
+  const latNum = hasValidCoords ? Number(parsedLat.toFixed(6)) : null;
+  const lngNum = hasValidCoords ? Number(parsedLng.toFixed(6)) : null;
 
   let automatedPropertyTitle = "";
   if (isProperty && !state.propertyTitle.trim()) {
@@ -179,6 +184,21 @@ export function buildLeadPayloadFromCriteria(params: {
     scara: scaraVal,
     adresaEtaj: adresaEtajVal,
     apartament: apartamentVal,
+    latitude: hasValidCoords ? String(latNum) : "",
+    longitude: hasValidCoords ? String(lngNum) : "",
+    approxLatitude:
+      state.approxLatitude.trim() !== "" && Number.isFinite(Number(state.approxLatitude.trim()))
+        ? String(Number(Number(state.approxLatitude.trim()).toFixed(6)))
+        : "",
+    approxLongitude:
+      state.approxLongitude.trim() !== "" && Number.isFinite(Number(state.approxLongitude.trim()))
+        ? String(Number(Number(state.approxLongitude.trim()).toFixed(6)))
+        : "",
+    approxRadius:
+      state.approxRadius.trim() !== "" && Number.isFinite(Number(state.approxRadius.trim())) && Number(state.approxRadius.trim()) > 0
+        ? String(Math.round(Number(state.approxRadius.trim())))
+        : "",
+    locationPublishMode: state.locationPublishMode || "approximate",
     propertyTitle: state.propertyTitle.trim(),
     requirements: state.requirements.trim(),
     notes: state.notes.trim(),
@@ -315,6 +335,15 @@ export function buildLeadPayloadFromCriteria(params: {
     ...(scaraVal ? { scara: scaraVal } : {}),
     ...(adresaEtajVal ? { adresaEtaj: adresaEtajVal } : {}),
     ...(apartamentVal ? { apartament: apartamentVal } : {}),
+    ...(hasValidCoords ? { lat: latNum, lng: lngNum, latitude: latNum, longitude: lngNum } : {}),
+    ...(criteriiFormular.approxLatitude && criteriiFormular.approxLongitude
+      ? {
+          approxLat: Number(criteriiFormular.approxLatitude),
+          approxLng: Number(criteriiFormular.approxLongitude),
+        }
+      : {}),
+    ...(criteriiFormular.approxRadius ? { approxRadius: Number(criteriiFormular.approxRadius) } : {}),
+    locationPublishMode: state.locationPublishMode || "approximate",
     price: displayBudget,
     ...(Number.isFinite(numericPrice) && numericPrice > 0 ? { priceNumeric: numericPrice } : {}),
     ownerName:
@@ -407,6 +436,18 @@ export function buildLeadPayloadFromCriteria(params: {
             ...(scaraVal ? { scara: scaraVal } : {}),
             ...(adresaEtajVal ? { etaj: adresaEtajVal } : {}),
             ...(apartamentVal ? { apartament: apartamentVal } : {}),
+            ...(hasValidCoords ? { lat: latNum, lng: lngNum, latitude: latNum, longitude: lngNum } : {}),
+            ...(criteriiFormular.approxLatitude && criteriiFormular.approxLongitude
+              ? {
+                  approxLat: Number(criteriiFormular.approxLatitude),
+                  approxLng: Number(criteriiFormular.approxLongitude),
+                }
+              : {}),
+            ...(criteriiFormular.approxRadius
+              ? { approxRadius: Number(criteriiFormular.approxRadius) }
+              : {}),
+            publicareLocalizare: state.locationPublishMode || "approximate",
+            locationPublishMode: state.locationPublishMode || "approximate",
             zona: [...state.zoneList],
           },
         },

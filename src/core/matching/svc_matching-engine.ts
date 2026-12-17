@@ -1,4 +1,5 @@
 import { getMatchingAttributeMap, getMatchingCatalog, getMatchingSectionMap } from "./cfg_matching-catalog";
+import { computeDistanceToCerereTargetsMeters } from "./cfg_matching-geo";
 import { isMatchingValueFilled, normalizeMatchingToken } from "./svc_matching-extractor";
 import {
   MATCHING_ROUNDS,
@@ -7,6 +8,7 @@ import {
   type MatchingAttributeRule,
   type MatchingEntitySnapshot,
   type MatchingEvaluationBatchResult,
+  type MatchingNearMissItem,
   type MatchingNumericRangeValue,
   type MatchingPropertyEvaluation,
   type MatchingRound,
@@ -14,6 +16,8 @@ import {
   type MatchingScope,
   type MatchingScopeConfigRecord,
   type MatchingTenantProfilePropertyValue,
+  type MatchingWorkspaceCerereSummary,
+  type MatchingWorkspacePropertySummary,
 } from "./typ_matching";
 
 function roundPercentage(matched: number, filled: number): number | null {
@@ -574,3 +578,146 @@ export function evaluateMatchingBatch(
     totalEvaluated: properties.length,
   };
 }
+
+const MAX_NEAR_MISS_DISTANCE_METERS = 4_500;
+const MAX_NEAR_MISS_BUDGET_STRETCH_PCT = 15;
+
+function computeBudgetOverrun(
+  cerereVal: unknown,
+  propertyVal: unknown
+): { deltaEur: number; deltaPercent: number } | null {
+  if (typeof propertyVal !== "number" || !Number.isFinite(propertyVal) || propertyVal <= 0) {
+    return null;
+  }
+  let maxBudget: number | null = null;
+  if (typeof cerereVal === "number" && Number.isFinite(cerereVal) && cerereVal > 0) {
+    maxBudget = cerereVal;
+  } else if (isNumericRangeObject(cerereVal) && typeof cerereVal.max === "number" && cerereVal.max > 0) {
+    maxBudget = cerereVal.max;
+  }
+  if (maxBudget === null || propertyVal <= maxBudget) return null;
+
+  const deltaEur = Math.round(propertyVal - maxBudget);
+  const deltaPercent = Number((((propertyVal - maxBudget) / maxBudget) * 100).toFixed(1));
+  return { deltaEur, deltaPercent };
+}
+
+/**
+ * Identifies Deal-Stretcher near-miss properties for the Match Radar map:
+ * properties eliminated ONLY by `zone` (within 4.5 km), ONLY by `pret_maxim`
+ * (within +15% above budget), or by both together — while passing all other
+ * eliminatory rules (city, category, rooms, furnishing, etc.).
+ */
+export function collectAdjacentZoneNearMisses(params: {
+  scope: MatchingScope;
+  config: MatchingScopeConfigRecord;
+  cerereSnapshot: MatchingEntitySnapshot;
+  cerereSummary: MatchingWorkspaceCerereSummary;
+  eliminatedResults: MatchingPropertyEvaluation[];
+  propertySnapshotById: Map<string, MatchingEntitySnapshot>;
+  propertySummaryById: Map<string, MatchingWorkspacePropertySummary>;
+  evaluatedAt: string;
+}): MatchingNearMissItem[] {
+  const {
+    scope,
+    config,
+    cerereSnapshot,
+    cerereSummary,
+    eliminatedResults,
+    propertySnapshotById,
+    propertySummaryById,
+    evaluatedAt,
+  } = params;
+
+  const zoneAttrId = scope === "rent" ? "rent_attr_zone" : "sale_attr_zone";
+  const priceAttrId = scope === "rent" ? "rent_attr_pret_maxim" : "sale_attr_pret_maxim";
+  const stretchableIds = new Set<string>([zoneAttrId, priceAttrId]);
+
+  const relaxedConfig: MatchingScopeConfigRecord = {
+    ...config,
+    attributes: config.attributes.map((rule) =>
+      stretchableIds.has(rule.attributeId) ? { ...rule, isEliminatory: false } : rule
+    ),
+  };
+
+  const results: MatchingNearMissItem[] = [];
+  for (const eliminated of eliminatedResults) {
+    const elimMismatches = eliminated.attributeDetails.filter(
+      (a) => a.isEliminatory && a.outcome === "mismatched"
+    );
+    if (
+      elimMismatches.length === 0 ||
+      !elimMismatches.every((a) => stretchableIds.has(a.attributeId))
+    ) {
+      continue;
+    }
+
+    const propSnapshot = propertySnapshotById.get(eliminated.propertyId);
+    const propSummary = propertySummaryById.get(eliminated.propertyId);
+    if (!propSnapshot || !propSummary) continue;
+
+    // Re-evaluate with zone + price non-eliminatory to verify Round 2/3/4 eliminatory rules also pass
+    const relaxedEval = evaluateMatchingProperty(
+      scope,
+      relaxedConfig,
+      cerereSnapshot,
+      propSnapshot,
+      evaluatedAt
+    );
+    if (!relaxedEval.eligible) continue;
+
+    const failedZone = relaxedEval.attributeDetails.some(
+      (a) => a.attributeId === zoneAttrId && a.outcome === "mismatched"
+    );
+    const failedBudget = relaxedEval.attributeDetails.some(
+      (a) => a.attributeId === priceAttrId && a.outcome === "mismatched"
+    );
+    if (!failedZone && !failedBudget) continue;
+
+    let distanceToTargetMeters: number | null = null;
+    if (failedZone) {
+      distanceToTargetMeters = computeDistanceToCerereTargetsMeters(cerereSummary, propSummary);
+      if (
+        distanceToTargetMeters !== null &&
+        distanceToTargetMeters > MAX_NEAR_MISS_DISTANCE_METERS
+      ) {
+        continue;
+      }
+    }
+
+    let budgetDeltaEur: number | null = null;
+    let budgetDeltaPercent: number | null = null;
+    if (failedBudget) {
+      const overrun = computeBudgetOverrun(
+        cerereSnapshot.values[priceAttrId],
+        propSnapshot.values[priceAttrId]
+      );
+      if (!overrun || overrun.deltaPercent > MAX_NEAR_MISS_BUDGET_STRETCH_PCT) {
+        continue;
+      }
+      budgetDeltaEur = overrun.deltaEur;
+      budgetDeltaPercent = overrun.deltaPercent;
+    }
+
+    const nearMissReason =
+      failedZone && failedBudget ? "zone_and_budget" : failedBudget ? "budget" : "zone";
+
+    results.push({
+      matchKey: `${cerereSnapshot.id}__${eliminated.propertyId}`,
+      scope,
+      cerereId: cerereSnapshot.id,
+      propertyId: eliminated.propertyId,
+      cerere: cerereSummary,
+      property: propSummary,
+      evaluation: relaxedEval,
+      distanceToTargetMeters,
+      nearMissReason,
+      budgetDeltaEur,
+      budgetDeltaPercent,
+    });
+  }
+
+  return results;
+}
+
+

@@ -5,6 +5,7 @@ import type {
   PortalValidationIssue,
   PortalValidationResult,
 } from "../typ_portal-provider";
+import { resolvePublishableLocation } from "../../../utils/locationPrivacyUtils";
 
 export interface StoriaCategoryMapping {
   categoryCode: string;
@@ -277,15 +278,25 @@ export function mapStoriaLocation(canonical: CanonicalPropertySpecs): StoriaLoca
     city = county;
   }
 
+  const resolvedLoc = resolvePublishableLocation({
+    lat: canonical.geo.lat,
+    lng: canonical.geo.lng,
+    approxLat: canonical.geo.approxLat,
+    approxLng: canonical.geo.approxLng,
+    approxRadius: canonical.geo.approxRadius,
+    mode: canonical.geo.publishMode,
+    seed: canonical.propertyId,
+  });
+
   const hasValidCoords =
-    typeof canonical.geo.lat === "number" &&
-    typeof canonical.geo.lng === "number" &&
-    Number.isFinite(canonical.geo.lat) &&
-    Number.isFinite(canonical.geo.lng) &&
-    canonical.geo.lat >= 43.4 &&
-    canonical.geo.lat <= 48.5 &&
-    canonical.geo.lng >= 20.0 &&
-    canonical.geo.lng <= 30.0;
+    typeof resolvedLoc.lat === "number" &&
+    typeof resolvedLoc.lng === "number" &&
+    Number.isFinite(resolvedLoc.lat) &&
+    Number.isFinite(resolvedLoc.lng) &&
+    resolvedLoc.lat >= 43.4 &&
+    resolvedLoc.lat <= 48.5 &&
+    resolvedLoc.lng >= 20.0 &&
+    resolvedLoc.lng <= 30.0;
 
   return {
     country: "RO",
@@ -296,8 +307,8 @@ export function mapStoriaLocation(canonical: CanonicalPropertySpecs): StoriaLoca
     ...(hasValidCoords
       ? {
           coordinates: {
-            latitude: Number(canonical.geo.lat!.toFixed(6)),
-            longitude: Number(canonical.geo.lng!.toFixed(6)),
+            latitude: Number(resolvedLoc.lat!.toFixed(6)),
+            longitude: Number(resolvedLoc.lng!.toFixed(6)),
           },
         }
       : {}),
@@ -520,7 +531,14 @@ export function mapCanonicalToStoriaPayload(
       schema_version: 1,
       ...(typeof ext.hideExactAddress === "boolean"
         ? { hide_exact_address: ext.hideExactAddress }
-        : {}),
+        : {
+            hide_exact_address: resolvePublishableLocation({
+              lat: canonical.geo.lat,
+              lng: canonical.geo.lng,
+              mode: canonical.geo.publishMode,
+              seed: canonical.propertyId,
+            }).hideExactAddress,
+          }),
       ...(typeof ext.promotionTier === "string" && ext.promotionTier.trim()
         ? { promotion_tier: ext.promotionTier.trim().slice(0, 64) }
         : {}),

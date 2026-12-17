@@ -7,12 +7,14 @@ import { CrmTenantStoreService } from "../crm/svc_crm-tenant-store";
 import { isUneditedGlobalPointer } from "../crm/svc_canonical-lead";
 import { NotFoundError, ValidationError } from "../errors/app_error";
 import { isValidMatchingScope } from "./cfg_matching-catalog";
+import { buildZoneOpportunityBubbles } from "./cfg_matching-geo";
 import { MatchingConfigRepository } from "./repo_matching-config";
 import {
   MatchingDecisionsRepository,
   buildMatchingDecisionId,
 } from "./repo_matching-decisions";
 import {
+  collectAdjacentZoneNearMisses,
   compareEligibleEvaluations,
   evaluateMatchingBatch,
 } from "./svc_matching-engine";
@@ -26,6 +28,8 @@ import {
 import type {
   MatchingDecisionRecord,
   MatchingDiagnosticsPayload,
+  MatchingEntitySnapshot,
+  MatchingNearMissItem,
   MatchingScope,
   MatchingWorkflowStatus,
   MatchingWorkspaceCerereSummary,
@@ -151,14 +155,17 @@ export class MatchingWorkspaceService {
     const propertySnapshots = entities.properties.map((prop) =>
       extractMatchingSnapshotFromLead(scope, "property", prop)
     );
+    const propertySnapshotById = new Map<string, MatchingEntitySnapshot>();
     const propertySummaryById = new Map<string, MatchingWorkspacePropertySummary>();
     for (let i = 0; i < entities.properties.length; i++) {
       const summary = buildPropertySummary(entities.properties[i]);
+      propertySnapshotById.set(propertySnapshots[i].id, propertySnapshots[i]);
       propertySummaryById.set(propertySnapshots[i].id, summary);
     }
 
     const cereriSummaries: MatchingWorkspaceCerereSummary[] = [];
     const matches: MatchingWorkspaceMatchItem[] = [];
+    const nearMisses: MatchingNearMissItem[] = [];
     const countsByTab: Record<MatchingWorkflowStatus, number> = {
       Noi: 0,
       Propuse: 0,
@@ -207,6 +214,18 @@ export class MatchingWorkspaceService {
           evaluation,
         });
       }
+
+      const cerereNearMisses = collectAdjacentZoneNearMisses({
+        scope,
+        config,
+        cerereSnapshot,
+        cerereSummary,
+        eliminatedResults: batch.eliminatedResults,
+        propertySnapshotById,
+        propertySummaryById,
+        evaluatedAt,
+      });
+      nearMisses.push(...cerereNearMisses);
     }
 
     // Sort all eligible matches globally by the exact deterministic engine comparator
@@ -216,10 +235,22 @@ export class MatchingWorkspaceService {
       return a.cerereId.localeCompare(b.cerereId);
     });
 
+    nearMisses.sort((a, b) => {
+      const dA = a.distanceToTargetMeters ?? Number.MAX_SAFE_INTEGER;
+      const dB = b.distanceToTargetMeters ?? Number.MAX_SAFE_INTEGER;
+      if (dA !== dB) return dA - dB;
+      return compareEligibleEvaluations(a.evaluation, b.evaluation);
+    });
+
     cereriSummaries.sort((a, b) => {
       if (b.eligibleCount !== a.eligibleCount) return b.eligibleCount - a.eligibleCount;
       return a.code.localeCompare(b.code);
     });
+
+    const zoneSupplyDemand = buildZoneOpportunityBubbles(
+      cereriSummaries,
+      Array.from(propertySummaryById.values())
+    );
 
     return {
       scope,
@@ -229,6 +260,8 @@ export class MatchingWorkspaceService {
       cereri: cereriSummaries,
       propertiesCount: entities.properties.length,
       matches,
+      nearMisses,
+      zoneSupplyDemand,
       countsByTab,
       evaluatedAt,
     };

@@ -4,6 +4,13 @@ import type {
   SelectedPropertyItem,
 } from "../../components/EntityTagPickers";
 import type { SelectedGeneratedContractItem } from "../../ui/molecules/common/mol_generated-contracts-picker";
+import {
+  DEFAULT_LOCATION_PUBLISH_MODE,
+  LOCATION_PUBLISH_MODE_OPTIONS,
+  type LocationPublishMode,
+} from "../../utils/locationPrivacyUtils";
+
+export { DEFAULT_LOCATION_PUBLISH_MODE, LOCATION_PUBLISH_MODE_OPTIONS, type LocationPublishMode };
 
 export type { SelectedGeneratedContractItem };
 import {
@@ -286,6 +293,12 @@ export interface PropertyCriteriaFormState {
   apartament: string;
   zona: string;
   zoneList: string[];
+  latitude: string;
+  longitude: string;
+  approxLatitude: string;
+  approxLongitude: string;
+  approxRadius: string;
+  locationPublishMode: LocationPublishMode;
   propertyTitle: string;
   requirements: string;
   notes: string;
@@ -424,6 +437,12 @@ export function createInitialPropertyCriteriaState(): PropertyCriteriaFormState 
     apartament: "",
     zona: "",
     zoneList: [],
+    latitude: "",
+    longitude: "",
+    approxLatitude: "",
+    approxLongitude: "",
+    approxRadius: "",
+    locationPublishMode: DEFAULT_LOCATION_PUBLISH_MODE,
     propertyTitle: "",
     requirements: "",
     notes: "",

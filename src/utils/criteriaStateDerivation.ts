@@ -3,6 +3,7 @@ import type { Lead } from "../services/leadsService";
 import type { Contact } from "../services/contactsService";
 import type { StaffMember } from "../services/staffService";
 import { detectSelectedCity } from "../data/geoRegions";
+import { normalizeLocationPublishMode } from "./locationPrivacyUtils";
 import {
   MOBILARE_UTILARE_OPTIONS,
   TIP_PARCARE_OPTIONS,
@@ -292,6 +293,52 @@ export function derivePropertyCriteriaStateFromLead(
     ),
     zona: String(cf?.zona ?? lead.zona ?? rawZoneList.join(", ")).trim(),
     zoneList: rawZoneList.length > 0 ? rawZoneList : splitCleanTagList(cf?.zona ?? lead.zona),
+    latitude: (() => {
+      const rawLat =
+        cf?.latitude ??
+        lead.latitude ??
+        lead.lat ??
+        localizareCrm?.lat ??
+        localizareCrm?.latitude;
+      if (rawLat === null || rawLat === undefined || rawLat === "") return "";
+      const num = Number(rawLat);
+      return Number.isFinite(num) ? String(num) : "";
+    })(),
+    longitude: (() => {
+      const rawLng =
+        cf?.longitude ??
+        lead.longitude ??
+        lead.lng ??
+        localizareCrm?.lng ??
+        localizareCrm?.longitude;
+      if (rawLng === null || rawLng === undefined || rawLng === "") return "";
+      const num = Number(rawLng);
+      return Number.isFinite(num) ? String(num) : "";
+    })(),
+    approxLatitude: (() => {
+      const raw = cf?.approxLatitude ?? lead.approxLat ?? localizareCrm?.approxLat;
+      if (raw === null || raw === undefined || raw === "") return "";
+      const num = Number(raw);
+      return Number.isFinite(num) ? String(num) : "";
+    })(),
+    approxLongitude: (() => {
+      const raw = cf?.approxLongitude ?? lead.approxLng ?? localizareCrm?.approxLng;
+      if (raw === null || raw === undefined || raw === "") return "";
+      const num = Number(raw);
+      return Number.isFinite(num) ? String(num) : "";
+    })(),
+    approxRadius: (() => {
+      const raw = cf?.approxRadius ?? lead.approxRadius ?? localizareCrm?.approxRadius;
+      if (raw === null || raw === undefined || raw === "") return "";
+      const num = Number(raw);
+      return Number.isFinite(num) && num > 0 ? String(Math.round(num)) : "";
+    })(),
+    locationPublishMode: normalizeLocationPublishMode(
+      cf?.locationPublishMode ??
+        lead.locationPublishMode ??
+        localizareCrm?.publicareLocalizare ??
+        localizareCrm?.locationPublishMode
+    ),
     anulConstructiei: String(
       cf?.anulConstructiei ??
         lead.anulConstructiei ??

@@ -6,7 +6,14 @@ import type {
   MatchingWorkflowStatus,
   MatchingWorkspacePayload,
 } from "../core/matching/typ_matching";
-import { apiFetchJson } from "../lib/apiAuth";
+import { ApiRequestError, apiFetchJson } from "../lib/apiAuth";
+import { auth } from "../lib/firebase";
+import {
+  fetchMatchingCountsFromClientFirestore,
+  fetchMatchingDiagnosticsFromClientFirestore,
+  fetchMatchingWorkspaceFromClientFirestore,
+  updateMatchingDecisionFromClientFirestore,
+} from "./matchingClientFallback";
 
 interface ApiEnvelope<T> {
   success: boolean;
@@ -14,6 +21,14 @@ interface ApiEnvelope<T> {
   error?: {
     code?: string;
     message?: string;
+  };
+}
+
+interface RawMatchingCountsResponse extends MatchingSidebarCounts {
+  clientFallbackRequired?: boolean;
+  allowedScopes?: {
+    rent?: boolean;
+    sale?: boolean;
   };
 }
 
@@ -27,6 +42,19 @@ function unwrapEnvelope<T>(payload: ApiEnvelope<T>, fallbackError: string): T {
 function buildTenantHeaders(explicitTenantId?: string): Record<string, string> {
   const tenantId = (explicitTenantId || getActiveCrmTenantId() || "").trim();
   return tenantId ? { "x-tenant-id": tenantId } : {};
+}
+
+/**
+ * Returns true ONLY when the backend failed with a user-scoped Firestore REST 403
+ * AFTER passing authentication, tenant membership, and subscription module checks.
+ * Never triggers on `MODULE_DISABLED`, unauthenticated requests, or Cloud Run ADC production.
+ */
+function isUserScopedFirestoreRest403(err: unknown): boolean {
+  if (!(err instanceof ApiRequestError) || err.status !== 403) return false;
+  const payload = err.payload as { error?: { code?: string; message?: string } } | null;
+  if (payload?.error?.code === "MODULE_DISABLED") return false;
+  const msg = String(payload?.error?.message || err.message || "");
+  return msg.includes("Firestore: acces refuzat de regulile de securitate");
 }
 
 export interface MatchingSidebarCounts {
@@ -78,6 +106,30 @@ function emitCountsUpdate(tenantId: string, counts: MatchingSidebarCounts): void
   }
 }
 
+function syncCountsFromWorkspacePayload(
+  tenantId: string,
+  scope: MatchingScope,
+  payload: MatchingWorkspacePayload
+): void {
+  if (!tenantId) return;
+  const prev =
+    countsCache && countsCache.tenantId === tenantId
+      ? countsCache.counts
+      : { rent: 0, sale: 0, total: 0, rentNewMatchKeys: [], saleNewMatchKeys: [] };
+  const scopeNewKeys = payload.matches
+    .filter((m) => m.workflowStatus === "Noi")
+    .map((m) => m.matchKey);
+  const next: MatchingSidebarCounts = {
+    rent: scope === "rent" ? payload.matches.length : prev.rent,
+    sale: scope === "sale" ? payload.matches.length : prev.sale,
+    total: 0,
+    rentNewMatchKeys: scope === "rent" ? scopeNewKeys : prev.rentNewMatchKeys,
+    saleNewMatchKeys: scope === "sale" ? scopeNewKeys : prev.saleNewMatchKeys,
+  };
+  next.total = next.rent + next.sale;
+  emitCountsUpdate(tenantId, next);
+}
+
 /**
  * Tenant-scoped API client for the CRM Matching workspace (Închirieri / Vânzări).
  * Evaluates live CRM Cereri & Proprietăți using persisted Super Admin configs
@@ -116,7 +168,7 @@ export const matchingWorkspaceService = {
       return inFlightCounts.promise;
     }
 
-    const requestPromise = apiFetchJson<ApiEnvelope<MatchingSidebarCounts>>(
+    const requestPromise = apiFetchJson<ApiEnvelope<RawMatchingCountsResponse>>(
       "/api/tenant/matching/counts",
       {
         method: "GET",
@@ -124,8 +176,16 @@ export const matchingWorkspaceService = {
         signal: options.signal,
       }
     )
-      .then((res) => {
+      .then(async (res) => {
         const data = unwrapEnvelope(res, "Nu am putut încărca numărul de potriviri Matching.");
+        if (data.clientFallbackRequired && auth.currentUser) {
+          const clientCounts = await fetchMatchingCountsFromClientFirestore(tenantId, {
+            rent: data.allowedScopes?.rent !== false,
+            sale: data.allowedScopes?.sale !== false,
+          });
+          emitCountsUpdate(tenantId, clientCounts);
+          return clientCounts;
+        }
         const normalized: MatchingSidebarCounts = {
           rent: Number.isFinite(data.rent) ? Math.max(0, Math.floor(data.rent)) : 0,
           sale: Number.isFinite(data.sale) ? Math.max(0, Math.floor(data.sale)) : 0,
@@ -140,6 +200,17 @@ export const matchingWorkspaceService = {
         normalized.total = normalized.rent + normalized.sale;
         emitCountsUpdate(tenantId, normalized);
         return normalized;
+      })
+      .catch(async (err) => {
+        if (isUserScopedFirestoreRest403(err) && auth.currentUser) {
+          const clientCounts = await fetchMatchingCountsFromClientFirestore(tenantId, {
+            rent: true,
+            sale: true,
+          });
+          emitCountsUpdate(tenantId, clientCounts);
+          return clientCounts;
+        }
+        throw err;
       })
       .finally(() => {
         if (inFlightCounts && inFlightCounts.promise === requestPromise) {
@@ -156,40 +227,31 @@ export const matchingWorkspaceService = {
     options: { tenantId?: string; signal?: AbortSignal } = {}
   ): Promise<MatchingWorkspacePayload> {
     const tenantId = resolveEffectiveTenantId(options.tenantId);
-    const res = await apiFetchJson<ApiEnvelope<MatchingWorkspacePayload>>(
-      `/api/tenant/matching/workspace/${scope}`,
-      {
-        method: "GET",
-        headers: buildTenantHeaders(tenantId),
-        signal: options.signal,
+    let payload: MatchingWorkspacePayload;
+    try {
+      const res = await apiFetchJson<ApiEnvelope<MatchingWorkspacePayload>>(
+        `/api/tenant/matching/workspace/${scope}`,
+        {
+          method: "GET",
+          headers: buildTenantHeaders(tenantId),
+          signal: options.signal,
+        }
+      );
+      payload = unwrapEnvelope(
+        res,
+        scope === "rent"
+          ? "Nu am putut încărca potrivirile pentru Închirieri."
+          : "Nu am putut încărca potrivirile pentru Vânzări."
+      );
+    } catch (err) {
+      if (isUserScopedFirestoreRest403(err) && tenantId && auth.currentUser) {
+        payload = await fetchMatchingWorkspaceFromClientFirestore(tenantId, scope);
+      } else {
+        throw err;
       }
-    );
-    const payload = unwrapEnvelope(
-      res,
-      scope === "rent"
-        ? "Nu am putut încărca potrivirile pentru Închirieri."
-        : "Nu am putut încărca potrivirile pentru Vânzări."
-    );
-
-    if (tenantId) {
-      const prev =
-        countsCache && countsCache.tenantId === tenantId
-          ? countsCache.counts
-          : { rent: 0, sale: 0, total: 0, rentNewMatchKeys: [], saleNewMatchKeys: [] };
-      const scopeNewKeys = payload.matches
-        .filter((m) => m.workflowStatus === "Noi")
-        .map((m) => m.matchKey);
-      const next: MatchingSidebarCounts = {
-        rent: scope === "rent" ? payload.matches.length : prev.rent,
-        sale: scope === "sale" ? payload.matches.length : prev.sale,
-        total: 0,
-        rentNewMatchKeys: scope === "rent" ? scopeNewKeys : prev.rentNewMatchKeys,
-        saleNewMatchKeys: scope === "sale" ? scopeNewKeys : prev.saleNewMatchKeys,
-      };
-      next.total = next.rent + next.sale;
-      emitCountsUpdate(tenantId, next);
     }
 
+    syncCountsFromWorkspacePayload(tenantId, scope, payload);
     return payload;
   },
 
@@ -198,34 +260,55 @@ export const matchingWorkspaceService = {
     cerereId: string,
     options: { tenantId?: string; signal?: AbortSignal } = {}
   ): Promise<MatchingDiagnosticsPayload> {
-    const res = await apiFetchJson<ApiEnvelope<MatchingDiagnosticsPayload>>(
-      `/api/tenant/matching/diagnostics/${scope}/${encodeURIComponent(cerereId)}`,
-      {
-        method: "GET",
-        headers: buildTenantHeaders(options.tenantId),
-        signal: options.signal,
+    const tenantId = resolveEffectiveTenantId(options.tenantId);
+    try {
+      const res = await apiFetchJson<ApiEnvelope<MatchingDiagnosticsPayload>>(
+        `/api/tenant/matching/diagnostics/${scope}/${encodeURIComponent(cerereId)}`,
+        {
+          method: "GET",
+          headers: buildTenantHeaders(tenantId),
+          signal: options.signal,
+        }
+      );
+      return unwrapEnvelope(res, "Nu am putut încărca diagnosticul de evaluare.");
+    } catch (err) {
+      if (isUserScopedFirestoreRest403(err) && tenantId && auth.currentUser) {
+        return fetchMatchingDiagnosticsFromClientFirestore(tenantId, scope, cerereId);
       }
-    );
-    return unwrapEnvelope(res, "Nu am putut încărca diagnosticul de evaluare.");
+      throw err;
+    }
   },
 
   async updateDecision(
     scope: MatchingScope,
     input: UpdateMatchingDecisionInput
   ): Promise<MatchingDecisionRecord> {
-    const res = await apiFetchJson<ApiEnvelope<MatchingDecisionRecord>>(
-      `/api/tenant/matching/decisions/${scope}`,
-      {
-        method: "PUT",
-        headers: buildTenantHeaders(input.tenantId),
-        body: {
+    const tenantId = resolveEffectiveTenantId(input.tenantId);
+    try {
+      const res = await apiFetchJson<ApiEnvelope<MatchingDecisionRecord>>(
+        `/api/tenant/matching/decisions/${scope}`,
+        {
+          method: "PUT",
+          headers: buildTenantHeaders(tenantId),
+          body: {
+            cerereId: input.cerereId,
+            propertyId: input.propertyId,
+            status: input.status,
+            note: input.note,
+          },
+        }
+      );
+      return unwrapEnvelope(res, "Nu am putut actualiza statusul potrivirii.");
+    } catch (err) {
+      if (isUserScopedFirestoreRest403(err) && tenantId && auth.currentUser) {
+        return updateMatchingDecisionFromClientFirestore(tenantId, scope, {
           cerereId: input.cerereId,
           propertyId: input.propertyId,
           status: input.status,
           note: input.note,
-        },
+        });
       }
-    );
-    return unwrapEnvelope(res, "Nu am putut actualiza statusul potrivirii.");
+      throw err;
+    }
   },
 };

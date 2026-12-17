@@ -18,6 +18,10 @@ import {
 } from "../utils/publicContentUtils";
 import { isSummaryLeadRecord } from "../core/crm/svc_lead-projection";
 import { getActiveCrmTenantId } from "../core/crm/svc_crm-client";
+import {
+  normalizeLocationPublishMode,
+  resolvePublishableLocation,
+} from "../utils/locationPrivacyUtils";
 import type { Lead } from "./leadsService";
 
 export const PUBLIC_SHARES_COLLECTION = "public_shares";
@@ -38,6 +42,11 @@ const SENSITIVE_LOCATION_KEYS = new Set([
   "lng",
   "latitude",
   "longitude",
+  "approxLat",
+  "approxLng",
+  "approxRadius",
+  "approxLatitude",
+  "approxLongitude",
   "coordonate",
   "coordinates",
   "codPostal",
@@ -143,6 +152,11 @@ function sanitizeExtractedDataForPublicShare(
       delete cloned.crmData.criteriiFormular.scara;
       delete cloned.crmData.criteriiFormular.adresaEtaj;
       delete cloned.crmData.criteriiFormular.apartament;
+      delete cloned.crmData.criteriiFormular.latitude;
+      delete cloned.crmData.criteriiFormular.longitude;
+      delete cloned.crmData.criteriiFormular.approxLatitude;
+      delete cloned.crmData.criteriiFormular.approxLongitude;
+      delete cloned.crmData.criteriiFormular.approxRadius;
     }
   }
 
@@ -534,7 +548,39 @@ export async function publishPublicShareSnapshot(
   } catch {
     sectionsSignature = "";
   }
-  const fingerprint = `${docId}|${title}|${effectiveCoverImage}|${gallerySignature}|${descSignature}|${lead.price || ""}|${lead.zone || ""}|${lead.transactionType || ""}|${lead.categoria || ""}|${lead.mobilare || ""}|${lead.parcare || ""}|${lead.sursaIncalzire || ""}|${lead.modIncalzire || ""}|${lead.agent || ""}|${lead.agentCode || ""}|${lead.status || ""}|${updatedAt}|${sectionsSignature}`;
+  const rawLoc = (lead.extractedData as any)?.crmData?.detaliiGenerale?.localizare || {};
+  const locationPublishMode = normalizeLocationPublishMode(
+    lead.locationPublishMode ??
+      lead.criteriiFormular?.locationPublishMode ??
+      rawLoc?.publicareLocalizare ??
+      rawLoc?.locationPublishMode
+  );
+  const rawLat = Number(
+    lead.lat ?? lead.latitude ?? lead.criteriiFormular?.latitude ?? rawLoc?.lat ?? rawLoc?.latitude
+  );
+  const rawLng = Number(
+    lead.lng ?? lead.longitude ?? lead.criteriiFormular?.longitude ?? rawLoc?.lng ?? rawLoc?.longitude
+  );
+  const rawApproxLat = Number(
+    lead.approxLat ?? lead.criteriiFormular?.approxLatitude ?? rawLoc?.approxLat
+  );
+  const rawApproxLng = Number(
+    lead.approxLng ?? lead.criteriiFormular?.approxLongitude ?? rawLoc?.approxLng
+  );
+  const rawApproxRadius = Number(
+    lead.approxRadius ?? lead.criteriiFormular?.approxRadius ?? rawLoc?.approxRadius
+  );
+  const publishableLoc = resolvePublishableLocation({
+    lat: Number.isFinite(rawLat) ? rawLat : null,
+    lng: Number.isFinite(rawLng) ? rawLng : null,
+    approxLat: Number.isFinite(rawApproxLat) ? rawApproxLat : null,
+    approxLng: Number.isFinite(rawApproxLng) ? rawApproxLng : null,
+    approxRadius: Number.isFinite(rawApproxRadius) ? rawApproxRadius : null,
+    mode: locationPublishMode,
+    seed: lead.propertyId || lead.id || shareCode,
+  });
+
+  const fingerprint = `${docId}|${title}|${effectiveCoverImage}|${gallerySignature}|${descSignature}|${lead.price || ""}|${lead.zone || ""}|${locationPublishMode}|${publishableLoc.lat ?? ""}|${publishableLoc.lng ?? ""}|${publishableLoc.approximateRadiusMeters ?? ""}|${lead.transactionType || ""}|${lead.categoria || ""}|${lead.mobilare || ""}|${lead.parcare || ""}|${lead.sursaIncalzire || ""}|${lead.modIncalzire || ""}|${lead.agent || ""}|${lead.agentCode || ""}|${lead.status || ""}|${updatedAt}|${sectionsSignature}`;
   const warmImages = (sanitizedImages ?? orderedPublicImages).slice(0, 5);
   if (!options?.force && publishedFingerprintCache.get(docId) === fingerprint) {
     // Even if snapshot content didn't change (e.g., agent clicked Copy Share Link),
@@ -553,6 +599,24 @@ export async function publishPublicShareSnapshot(
     sourceDocId: clampStr(lead.id, 128),
     title,
     zone: clampStr(lead.zone, 200),
+    locationPublishMode,
+    publicLocation:
+      locationPublishMode === "none"
+        ? { mode: "none" }
+        : {
+            mode: locationPublishMode,
+            ...(typeof publishableLoc.lat === "number" ? { lat: publishableLoc.lat } : {}),
+            ...(typeof publishableLoc.lng === "number" ? { lng: publishableLoc.lng } : {}),
+            ...(publishableLoc.approximateRadiusMeters
+              ? { radiusMeters: publishableLoc.approximateRadiusMeters }
+              : {}),
+            ...(locationPublishMode === "exact"
+              ? {
+                  strada: clampStr(lead.strada || lead.criteriiFormular?.strada || rawLoc?.strada, 160),
+                  numar: clampStr(lead.numar || lead.criteriiFormular?.numar || rawLoc?.numar, 40),
+                }
+              : {}),
+          },
     price: clampStr(lead.price, 100),
     transactionType: clampStr(lead.transactionType, 64),
     categoria: clampStr(lead.categoria, 100),

@@ -2,6 +2,10 @@ import type { Lead } from "../../services/leadsService";
 import { getRecordTransactionSection } from "../../services/leadsService";
 import { derivePropertyCriteriaStateFromLead } from "../../utils/criteriaStateDerivation";
 import { isPlaceholderText } from "../../utils/criteriaValueParsers";
+import {
+  clampApproximateRadius,
+  normalizeLocationPublishMode,
+} from "../../utils/locationPrivacyUtils";
 import type { PropertyCriteriaFormState } from "../crm/cfg_property-criteria";
 import { getMatchingCatalog } from "./cfg_matching-catalog";
 import type {
@@ -326,13 +330,42 @@ export function isMatchingValueFilled(val: unknown): boolean {
   return false;
 }
 
+function resolveLeadAgentName(lead: Lead): string {
+  const fromCriteria = cleanSingleText(lead.criteriiFormular?.agentName);
+  if (fromCriteria) return fromCriteria;
+  return cleanSingleText(lead.agent) || "";
+}
+
+function parseOptionalCoord(raw: unknown): number | null {
+  if (typeof raw === "number") {
+    return Number.isFinite(raw) && raw !== 0 ? raw : null;
+  }
+  if (typeof raw === "string") {
+    const trimmed = raw.trim().replace(",", ".");
+    if (!trimmed) return null;
+    const num = Number(trimmed);
+    return Number.isFinite(num) && num !== 0 ? num : null;
+  }
+  return null;
+}
+
 export function buildCerereSummary(
   lead: Lead,
   stats: { filledAttributesCount: number; eligibleCount: number; eliminatedCount: number }
 ): MatchingWorkspaceCerereSummary {
   const criteria = derivePropertyCriteriaStateFromLead(lead);
   const code = String(lead.propertyId || lead.id || "").trim();
-  const zone = criteria.zoneList.length > 0 ? criteria.zoneList.join(", ") : cleanSingleText(lead.zone) || "";
+  const zoneList =
+    criteria.zoneList.length > 0
+      ? criteria.zoneList
+      : cleanSingleText(lead.zone)
+        ? String(lead.zone)
+            .split(/[,;]+/)
+            .map((z) => z.trim())
+            .filter(Boolean)
+        : [];
+  const zone = zoneList.join(", ");
+  const city = cleanSingleText(criteria.propertyCity) || cleanSingleText(lead.city) || "";
   const price =
     cleanSingleText(criteria.pret) ||
     cleanSingleText(lead.maxBudget) ||
@@ -349,7 +382,10 @@ export function buildCerereSummary(
     title: cleanSingleText(lead.title) || `Cerere ${code}`,
     clientName: criteria.clientName || cleanSingleText(lead.ownerName) || "Client nespecificat",
     clientPhone: criteria.clientPhone || cleanSingleText(lead.ownerPhone) || "",
+    agentName: resolveLeadAgentName(lead),
+    city,
     zone,
+    zoneList,
     price,
     rooms,
     status: String(lead.status || "Nou"),
@@ -379,7 +415,17 @@ export function sanitizeSafeMatchingMediaUrl(raw: unknown): string {
 export function buildPropertySummary(lead: Lead): MatchingWorkspacePropertySummary {
   const criteria = derivePropertyCriteriaStateFromLead(lead);
   const code = String(lead.propertyId || lead.id || "").trim();
-  const zone = criteria.zoneList.length > 0 ? criteria.zoneList.join(", ") : cleanSingleText(lead.zone) || "";
+  const zoneList =
+    criteria.zoneList.length > 0
+      ? criteria.zoneList
+      : cleanSingleText(lead.zone)
+        ? String(lead.zone)
+            .split(/[,;]+/)
+            .map((z) => z.trim())
+            .filter(Boolean)
+        : [];
+  const zone = zoneList.join(", ");
+  const city = cleanSingleText(criteria.propertyCity) || cleanSingleText(lead.city) || "";
   const price = cleanSingleText(criteria.pret) || cleanSingleText(lead.price) || "";
   const rooms =
     criteria.selectedRooms.length > 0
@@ -398,11 +444,49 @@ export function buildPropertySummary(lead: Lead): MatchingWorkspacePropertySumma
       ? sanitizeSafeMatchingMediaUrl(lead.images[0])
       : "");
 
+  const crmLoc = (lead.extractedData?.crmData?.detaliiGenerale?.localizare || {}) as Record<
+    string,
+    unknown
+  >;
+  const latitude =
+    parseOptionalCoord(criteria.latitude) ??
+    parseOptionalCoord((lead as any).latitude) ??
+    parseOptionalCoord(crmLoc.latitude);
+  const longitude =
+    parseOptionalCoord(criteria.longitude) ??
+    parseOptionalCoord((lead as any).longitude) ??
+    parseOptionalCoord(crmLoc.longitude);
+  const approxLatitude =
+    parseOptionalCoord(criteria.approxLatitude) ??
+    parseOptionalCoord((lead as any).approxLatitude);
+  const approxLongitude =
+    parseOptionalCoord(criteria.approxLongitude) ??
+    parseOptionalCoord((lead as any).approxLongitude);
+  const rawApproxRadius =
+    parseOptionalCoord(criteria.approxRadius) ??
+    parseOptionalCoord((lead as any).approxRadius);
+  const approxRadius =
+    rawApproxRadius !== null ? clampApproximateRadius(rawApproxRadius) : null;
+  const locationPublishMode = normalizeLocationPublishMode(
+    criteria.locationPublishMode || (lead as any).locationPublishMode
+  );
+
   return {
     id: String(lead.id || code),
     code,
     title: cleanSingleText(lead.title) || `Proprietate ${code}`,
+    ownerName: criteria.clientName || cleanSingleText(lead.ownerName) || "",
+    ownerPhone: criteria.clientPhone || cleanSingleText(lead.ownerPhone) || "",
+    agentName: resolveLeadAgentName(lead),
+    city,
     zone,
+    zoneList,
+    latitude,
+    longitude,
+    approxLatitude,
+    approxLongitude,
+    approxRadius,
+    locationPublishMode,
     price,
     rooms,
     usefulArea,
@@ -411,3 +495,4 @@ export function buildPropertySummary(lead: Lead): MatchingWorkspacePropertySumma
     coverThumbUrl,
   };
 }
+

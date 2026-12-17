@@ -113,6 +113,7 @@ export const LeadDetailPage: React.FC<LeadDetailPageProps> = ({
       { id: "sec-imprejurimi", label: sectionTitles.imprejurimiTitle },
       { id: "sec-transport", label: sectionTitles.transportTitle },
       { id: "sec-alte-informatii", label: "Alte informații" },
+      ...(isPropertyLead ? [{ id: "sec-localizare", label: "Localizare" }] : []),
     ];
   }, [
     isRent,

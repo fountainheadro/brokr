@@ -24,6 +24,12 @@ import type {
   PlatformNewsArticle,
   PlatformNewsCategory,
 } from "../core/news/typ_news";
+import type { Lead } from "./leadsService";
+import {
+  evaluateMatchingWorkspaceFromLeads,
+  readMatchingConfigFromClientFirestore,
+  readTenantMatchingDecisionsFromClientFirestore,
+} from "./matchingClientFallback";
 
 const VALID_AGENCY_CATEGORIES: readonly AgencyNewsCategory[] = [
   "Anunț administrativ",
@@ -365,6 +371,43 @@ export async function hydrateAgentDashboardFromClientFirestore(params: {
     mergedStaff.push(normalizeCrmDocument(s, "staff"));
   }
 
+  const baseHasMatching = Boolean(
+    base?.matching &&
+      ((base.matching.rent?.length ?? 0) > 0 || (base.matching.sale?.length ?? 0) > 0)
+  );
+
+  let rentMatchingPayload = null;
+  let saleMatchingPayload = null;
+  if (enabledVerticals.matching && !baseHasMatching && rawLeadsSource.length > 0) {
+    const leadsTyped = rawLeadsSource as unknown as Lead[];
+    const [rentCfg, saleCfg, rentDecs, saleDecs] = await Promise.all([
+      enabledVerticals.rent ? readMatchingConfigFromClientFirestore("rent") : Promise.resolve(null),
+      enabledVerticals.sale ? readMatchingConfigFromClientFirestore("sale") : Promise.resolve(null),
+      enabledVerticals.rent
+        ? readTenantMatchingDecisionsFromClientFirestore(tenantId, "rent")
+        : Promise.resolve([]),
+      enabledVerticals.sale
+        ? readTenantMatchingDecisionsFromClientFirestore(tenantId, "sale")
+        : Promise.resolve([]),
+    ]);
+    if (enabledVerticals.rent && rentCfg) {
+      rentMatchingPayload = evaluateMatchingWorkspaceFromLeads({
+        scope: "rent",
+        config: rentCfg,
+        allLeads: leadsTyped,
+        decisions: rentDecs,
+      });
+    }
+    if (enabledVerticals.sale && saleCfg) {
+      saleMatchingPayload = evaluateMatchingWorkspaceFromLeads({
+        scope: "sale",
+        config: saleCfg,
+        allLeads: leadsTyped,
+        decisions: saleDecs,
+      });
+    }
+  }
+
   const assembled = assembleAgentDashboardPayload({
     userId: currentUser.uid,
     authUid: currentUser.uid,
@@ -383,8 +426,8 @@ export async function hydrateAgentDashboardFromClientFirestore(params: {
     rawViewings: rawViewingsDocs.map((v) => normalizeCrmDocument(v, "viewings")),
     platformNews: clientPlatformNews,
     agencyNews: clientAgencyNews,
-    rentMatchingPayload: null,
-    saleMatchingPayload: null,
+    rentMatchingPayload,
+    saleMatchingPayload,
   });
 
   if (base) {
@@ -393,7 +436,7 @@ export async function hydrateAgentDashboardFromClientFirestore(params: {
       agentName: assembled.agentName || base.agentName,
       platformNews: base.platformNews.length > 0 ? base.platformNews : clientPlatformNews,
       agencyNews: base.agencyNews.length > 0 ? base.agencyNews : clientAgencyNews,
-      matching: base.matching,
+      matching: baseHasMatching ? base.matching : assembled.matching,
     };
   }
 

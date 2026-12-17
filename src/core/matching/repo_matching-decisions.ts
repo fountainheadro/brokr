@@ -80,12 +80,22 @@ export class MatchingDecisionsRepository {
 
     let rawItems: MatchingDecisionRecord[] = [];
     if (process.env.NODE_ENV !== "test" && PersistentStoreService.isRemoteFirestoreConfigured()) {
-      rawItems = await PersistentStoreService.remoteListAtPath<MatchingDecisionRecord>(
-        this.firestoreCollectionPath(safeTenant),
-        300,
-        10,
-        { silentOnStatuses: [404] }
-      );
+      const isUserScoped = PersistentStoreService.isUsingUserScopedToken();
+      try {
+        rawItems = await PersistentStoreService.remoteListAtPath<MatchingDecisionRecord>(
+          this.firestoreCollectionPath(safeTenant),
+          300,
+          10,
+          { silentOnStatuses: isUserScoped ? [403, 404] : [404] }
+        );
+      } catch (err: any) {
+        const statusCode = Number(err?.statusCode || err?.response?.status || 0);
+        if (isUserScoped && statusCode === 403) {
+          rawItems = [];
+        } else {
+          throw err;
+        }
+      }
     } else {
       rawItems = Object.values(
         PersistentStoreService.getAll<MatchingDecisionRecord>(this.storeKey(safeTenant))

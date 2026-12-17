@@ -13,6 +13,7 @@ import type {
   PortalValidationIssue,
   PortalValidationResult,
 } from "../typ_portal-provider";
+import { resolvePublishableLocation } from "../../../utils/locationPrivacyUtils";
 
 export interface RomimoPropertyKeyValue {
   key: string;
@@ -868,17 +869,27 @@ export function mapCanonicalToRomimoPayload(params: {
   const areaFallback = stripDiacritics(canonical.geo.zone || canonical.geo.sector || "");
 
   const resolvedLoc = options.resolvedLocation;
+  const publishableCoords = resolvePublishableLocation({
+    lat: canonical.geo.lat,
+    lng: canonical.geo.lng,
+    approxLat: canonical.geo.approxLat,
+    approxLng: canonical.geo.approxLng,
+    approxRadius: canonical.geo.approxRadius,
+    mode: canonical.geo.publishMode,
+    seed: canonical.propertyId || rawProperty?.id,
+  });
+
   const location: RomimoSaveArticleDto["location"] = {
     countyName: resolvedLoc?.countyName || countyFallback,
     cityName: resolvedLoc?.cityName || cityFallback,
     ...(resolvedLoc?.areaName || areaFallback
       ? { areaName: resolvedLoc?.areaName || areaFallback }
       : {}),
-    ...(typeof canonical.geo.lat === "number" && Number.isFinite(canonical.geo.lat)
-      ? { latitude: canonical.geo.lat }
+    ...(typeof publishableCoords.lat === "number" && Number.isFinite(publishableCoords.lat)
+      ? { latitude: publishableCoords.lat }
       : {}),
-    ...(typeof canonical.geo.lng === "number" && Number.isFinite(canonical.geo.lng)
-      ? { longitude: canonical.geo.lng }
+    ...(typeof publishableCoords.lng === "number" && Number.isFinite(publishableCoords.lng)
+      ? { longitude: publishableCoords.lng }
       : {}),
   };
 

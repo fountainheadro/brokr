@@ -6,6 +6,7 @@ import { leadsService, Lead, getRecordTransactionSection } from "../services/lea
 import { contactsService, Contact, isOwnerContactType } from "../services/contactsService";
 import { toast } from "react-hot-toast";
 import { getThumbnailImageUrl } from "../utils/imageUtils";
+import { buildOsmExternalMapUrl } from "../utils/osmMapsClient";
 
 interface ViewingDetailsModalProps {
   isOpen: boolean;
@@ -70,17 +71,17 @@ export const ViewingDetailsModal: React.FC<ViewingDetailsModalProps> = ({ isOpen
   if (!isOpen || !viewing) return null;
 
   const openInMaps = () => {
-    const loc = lead?.extractedData?.crmData?.detaliiGenerale?.localizare;
-    if (!loc) return;
-    const addressParts = [loc.strada, loc.numar, loc.bloc, loc.oras]
-      .filter(p => p && p !== "-")
-      .join(", ");
-    if (!addressParts) return;
-    window.open(
-      `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addressParts)}`,
-      '_blank',
-      'noopener,noreferrer'
-    );
+    const loc = lead?.extractedData?.crmData?.detaliiGenerale?.localizare as any;
+    const addressParts = loc
+      ? [loc.strada, loc.numar, loc.bloc, loc.oras]
+          .filter((p) => p && p !== "-")
+          .join(", ")
+      : "";
+    const lat = loc?.lat ?? loc?.latitude ?? lead?.lat ?? lead?.latitude;
+    const lng = loc?.lng ?? loc?.longitude ?? lead?.lng ?? lead?.longitude;
+    if (!addressParts && (lat === undefined || lat === null)) return;
+    const osmUrl = buildOsmExternalMapUrl({ lat, lng, address: addressParts });
+    window.open(osmUrl, "_blank", "noopener,noreferrer");
   };
 
   const getWhatsAppLink = (phone: string) => {
@@ -202,7 +203,7 @@ export const ViewingDetailsModal: React.FC<ViewingDetailsModalProps> = ({ isOpen
                     className="w-full h-11 bg-white border border-gray-200 rounded-xl text-[13px] font-semibold text-gray-700 hover:bg-gray-50 transition-colors flex items-center justify-center gap-2"
                   >
                     <ExternalLink size={14} />
-                    Deschide în Google Maps
+                    Deschide în OpenStreetMap
                   </button>
                 </div>
               </div>

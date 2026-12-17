@@ -24,6 +24,7 @@ import type {
 } from "../utils/criteriaValueParsers";
 import { derivePropertyCriteriaStateFromLead } from "../utils/criteriaStateDerivation";
 import { buildLeadUpdatePatch } from "../utils/criteriaPatchBuilder";
+import type { OsmResolvedLocation } from "../utils/osmMapsClient";
 import {
   computeCriteriaSectionCompletion,
   resolveLeadClientDisplay,
@@ -327,6 +328,65 @@ export function useCriteriaDetailState({
     }));
   }, []);
 
+  const handleLocationPinResolved = useCallback((resolved: OsmResolvedLocation) => {
+    setDraft((prev) => {
+      const nextCity = resolved.city || prev.propertyCity;
+      const nextZones = resolved.zona
+        ? [resolved.zona]
+        : prev.zoneList;
+      const prevALat = Number(prev.approxLatitude);
+      const prevALng = Number(prev.approxLongitude);
+      const resetFarApprox =
+        prev.approxLatitude.trim() !== "" &&
+        prev.approxLongitude.trim() !== "" &&
+        Number.isFinite(prevALat) &&
+        Number.isFinite(prevALng) &&
+        (Math.abs(prevALat - resolved.lat) > 0.025 || Math.abs(prevALng - resolved.lng) > 0.035);
+      return {
+        ...prev,
+        latitude: String(resolved.lat),
+        longitude: String(resolved.lng),
+        ...(resetFarApprox ? { approxLatitude: "", approxLongitude: "" } : {}),
+        propertyCountry: "România",
+        ...(nextCity ? { propertyCity: nextCity } : {}),
+        ...(resolved.sector !== undefined ? { sector: resolved.sector } : {}),
+        ...(resolved.strada !== undefined ? { strada: resolved.strada } : {}),
+        ...(resolved.numar !== undefined ? { numar: resolved.numar } : {}),
+        ...(resolved.bloc !== undefined ? { bloc: resolved.bloc } : {}),
+        ...(resolved.scara !== undefined ? { scara: resolved.scara } : {}),
+        ...(resolved.zona
+          ? {
+              zoneList: nextZones,
+              zona: nextZones.join(", "),
+            }
+          : {}),
+      };
+    });
+  }, []);
+
+  const handleApproxAreaChange = useCallback(
+    (area: { lat: number; lng: number; radiusMeters: number }) => {
+      setDraft((prev) => ({
+        ...prev,
+        approxLatitude: String(Number(area.lat.toFixed(6))),
+        approxLongitude: String(Number(area.lng.toFixed(6))),
+        approxRadius: String(Math.round(area.radiusMeters)),
+      }));
+    },
+    []
+  );
+
+  const handleClearLocationPin = useCallback(() => {
+    setDraft((prev) => ({
+      ...prev,
+      latitude: "",
+      longitude: "",
+      approxLatitude: "",
+      approxLongitude: "",
+      approxRadius: "",
+    }));
+  }, []);
+
   const defaultCurrentAgent = useMemo(
     () => resolveCurrentUserAsStaffItem(auth.currentUser, staffMembers),
     [staffMembers]
@@ -593,6 +653,9 @@ export function useCriteriaDetailState({
     handleResolveDuplicateContact,
     handlePropertyCityChange,
     handleZonesChange,
+    handleLocationPinResolved,
+    handleApproxAreaChange,
+    handleClearLocationPin,
     handleAutoEditHandled,
   };
 }

@@ -6,6 +6,8 @@
  * portals (Storia.ro, Imobiliare.ro, Publi24.ro) plug in cleanly without altering core CRM code.
  */
 
+import type { LocationPublishMode } from "../../utils/locationPrivacyUtils";
+
 export type CanonicalCurrencyCode = "EUR" | "RON" | "USD";
 export type CanonicalTransactionType = "sale" | "rent";
 
@@ -26,6 +28,10 @@ export interface CanonicalGeoLocation {
   zone?: string;
   lat?: number;
   lng?: number;
+  approxLat?: number;
+  approxLng?: number;
+  approxRadius?: number;
+  publishMode?: LocationPublishMode;
 }
 
 export interface CanonicalOrderedMedia {

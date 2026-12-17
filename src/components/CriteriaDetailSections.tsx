@@ -22,6 +22,7 @@ import {
   DetailAlteInformatiiSection,
 } from "../ui/organisms/criteria-detail/org_detail-pricing-info-sections";
 import { DetailImobilSection } from "../ui/organisms/criteria-detail/org_detail-imobil-section";
+import { DetailLocalizareSection } from "../ui/organisms/criteria-detail/org_detail-localizare-section";
 import { DetailLocationSections } from "../ui/organisms/criteria-detail/org_detail-location-sections";
 import type { SelectedGeneratedContractItem } from "../ui/molecules/common/mol_generated-contracts-picker";
 import type { PortalFieldIssuesMap } from "../core/portals/cfg_portal-field-targets";
@@ -268,6 +269,31 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
         onSaveSection={handleSave}
         onChangeNotes={(next) => ctx.setField("notes", next)}
       />
+
+      {ctx.isOwnerVariant && (
+        <DetailLocalizareSection
+          activeState={ctx.activeState}
+          draft={ctx.draft}
+          propertySeed={lead.propertyId || lead.id}
+          isEditing={ctx.editingSection === "localizare"}
+          isSaving={ctx.savingSection === "localizare"}
+          detectedCity={detectedCity}
+          cityProfile={cityProfile}
+          cardShellClass={CARD_SHELL_CLASS}
+          cardHeaderClass={CARD_HEADER_CLASS}
+          iconBoxClass={ICON_BOX_CLASS}
+          fieldIssues={fieldIssues}
+          onStartEdit={ctx.startEdit}
+          onCancelEdit={ctx.cancelEdit}
+          onSaveSection={handleSave}
+          setField={ctx.setField}
+          onPropertyCityChange={ctx.handlePropertyCityChange}
+          onZonesChange={ctx.handleZonesChange}
+          onLocationPinResolved={ctx.handleLocationPinResolved}
+          onApproxAreaChange={ctx.handleApproxAreaChange}
+          onClearLocationPin={ctx.handleClearLocationPin}
+        />
+      )}
     </div>
   );
 };

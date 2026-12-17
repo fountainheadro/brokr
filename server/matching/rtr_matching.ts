@@ -2,6 +2,7 @@ import { Router, Request, Response, NextFunction } from "express";
 import { requireTenantContext } from "../middleware/mw_tenant-context";
 import { checkTenantModuleAccessAsync, requireModule } from "../middleware/mw_entitlement";
 import { createErrorResponse, createSuccessResponse } from "../../src/core/api/api_response";
+import { PersistentStoreService } from "../../src/core/database/svc_persistent-store";
 import { AppError } from "../../src/core/errors/app_error";
 import { hasModuleAccess } from "../../src/core/subscription/cfg_modules";
 import { isValidMatchingScope } from "../../src/core/matching/cfg_matching-catalog";
@@ -93,6 +94,18 @@ matchingRouter.get("/counts", async (req: Request, res: Response) => {
     const canRent = hasModuleAccess(accessCheck.effectiveModules, "mod_rentals");
     const canSale = hasModuleAccess(accessCheck.effectiveModules, "mod_sales");
 
+    let clientFallbackRequired = false;
+    const handleCountsScopeError = (err: unknown) => {
+      if (
+        PersistentStoreService.isUsingUserScopedToken() &&
+        err instanceof AppError &&
+        err.statusCode === 403
+      ) {
+        clientFallbackRequired = true;
+      }
+      return { count: 0, newKeys: [] as string[] };
+    };
+
     const [rentSummary, saleSummary] = await Promise.all([
       canRent
         ? MatchingWorkspaceService.getWorkspacePayloadAsync(tenantId, "rent")
@@ -102,7 +115,7 @@ matchingRouter.get("/counts", async (req: Request, res: Response) => {
                 .filter((m) => m.workflowStatus === "Noi")
                 .map((m) => m.matchKey),
             }))
-            .catch(() => ({ count: 0, newKeys: [] as string[] }))
+            .catch(handleCountsScopeError)
         : Promise.resolve({ count: 0, newKeys: [] as string[] }),
       canSale
         ? MatchingWorkspaceService.getWorkspacePayloadAsync(tenantId, "sale")
@@ -112,7 +125,7 @@ matchingRouter.get("/counts", async (req: Request, res: Response) => {
                 .filter((m) => m.workflowStatus === "Noi")
                 .map((m) => m.matchKey),
             }))
-            .catch(() => ({ count: 0, newKeys: [] as string[] }))
+            .catch(handleCountsScopeError)
         : Promise.resolve({ count: 0, newKeys: [] as string[] }),
     ]);
 
@@ -123,6 +136,12 @@ matchingRouter.get("/counts", async (req: Request, res: Response) => {
         total: rentSummary.count + saleSummary.count,
         rentNewMatchKeys: rentSummary.newKeys,
         saleNewMatchKeys: saleSummary.newKeys,
+        ...(clientFallbackRequired
+          ? {
+              clientFallbackRequired: true,
+              allowedScopes: { rent: canRent, sale: canSale },
+            }
+          : {}),
       })
     );
   } catch (err: unknown) {

@@ -7,9 +7,6 @@ export default defineConfig(({mode}) => {
   const env = loadEnv(mode, '.', '');
   return {
     plugins: [react(), tailwindcss()],
-    define: {
-      'process.env.GOOGLE_MAPS_PLATFORM_KEY': JSON.stringify(env.GOOGLE_MAPS_PLATFORM_KEY || env.VITE_GOOGLE_MAPS_API_KEY || ""),
-    },
     resolve: {
       alias: {
         '@': path.resolve(__dirname, 'src'),
@@ -38,7 +35,7 @@ export default defineConfig(({mode}) => {
               return 'vendor-pdf';
             }
             if (id.includes('mammoth') || id.includes('jszip')) return 'vendor-docx';
-            if (id.includes('google-maps') || id.includes('@vis.gl')) return 'vendor-maps';
+            if (id.includes('/leaflet/')) return 'vendor-maps';
             if (id.includes('@google/genai')) return 'vendor-ai';
             if (id.includes('motion')) return 'vendor-motion';
             if (id.includes('lucide-react')) return 'vendor-icons';

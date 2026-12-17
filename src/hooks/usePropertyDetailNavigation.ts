@@ -10,6 +10,7 @@ import {
   FileText,
   Globe,
   Home,
+  MapPin,
   User,
   UserCheck,
 } from "lucide-react";
@@ -106,6 +107,7 @@ export function usePropertyDetailNavigation({
       { id: "sec-imprejurimi", label: internalSectionTitles.imprejurimiTitle, icon: Compass },
       { id: "sec-transport", label: internalSectionTitles.transportTitle, icon: Bus },
       { id: "sec-alte-informatii", label: "Alte informații", icon: FileText },
+      { id: "sec-localizare", label: "Localizare", icon: MapPin },
       { id: "sec-publicare", label: "Publicare", icon: Globe },
       { id: "sec-imagini", label: "Galerie media", icon: Camera },
     ];

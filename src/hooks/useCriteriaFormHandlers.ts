@@ -15,6 +15,7 @@ import type {
   BuildingCategoryType,
   PropertyCriteriaFormState,
 } from "../core/crm/cfg_property-criteria";
+import type { OsmResolvedLocation } from "../utils/osmMapsClient";
 
 export const syncPrimaryContactFields = (
   nextList: SelectedContactItem[],
@@ -288,6 +289,66 @@ export function useCriteriaFormHandlers(
     [onChange]
   );
 
+  const handleLocationPinResolved = useCallback(
+    (resolved: OsmResolvedLocation) => {
+      onChange((prev) => {
+        const nextCity = resolved.city || prev.propertyCity;
+        const nextZones = resolved.zona ? [resolved.zona] : prev.zoneList;
+        const prevALat = Number(prev.approxLatitude);
+        const prevALng = Number(prev.approxLongitude);
+        const resetFarApprox =
+          prev.approxLatitude.trim() !== "" &&
+          prev.approxLongitude.trim() !== "" &&
+          Number.isFinite(prevALat) &&
+          Number.isFinite(prevALng) &&
+          (Math.abs(prevALat - resolved.lat) > 0.025 || Math.abs(prevALng - resolved.lng) > 0.035);
+        return {
+          ...prev,
+          latitude: String(resolved.lat),
+          longitude: String(resolved.lng),
+          ...(resetFarApprox ? { approxLatitude: "", approxLongitude: "" } : {}),
+          propertyCountry: "România",
+          ...(nextCity ? { propertyCity: nextCity } : {}),
+          ...(resolved.sector !== undefined ? { sector: resolved.sector } : {}),
+          ...(resolved.strada !== undefined ? { strada: resolved.strada } : {}),
+          ...(resolved.numar !== undefined ? { numar: resolved.numar } : {}),
+          ...(resolved.bloc !== undefined ? { bloc: resolved.bloc } : {}),
+          ...(resolved.scara !== undefined ? { scara: resolved.scara } : {}),
+          ...(resolved.zona
+            ? {
+                zoneList: nextZones,
+                zona: nextZones.join(", "),
+              }
+            : {}),
+        };
+      });
+    },
+    [onChange]
+  );
+
+  const handleApproxAreaChange = useCallback(
+    (area: { lat: number; lng: number; radiusMeters: number }) => {
+      onChange((prev) => ({
+        ...prev,
+        approxLatitude: String(Number(area.lat.toFixed(6))),
+        approxLongitude: String(Number(area.lng.toFixed(6))),
+        approxRadius: String(Math.round(area.radiusMeters)),
+      }));
+    },
+    [onChange]
+  );
+
+  const handleClearLocationPin = useCallback(() => {
+    onChange((prev) => ({
+      ...prev,
+      latitude: "",
+      longitude: "",
+      approxLatitude: "",
+      approxLongitude: "",
+      approxRadius: "",
+    }));
+  }, [onChange]);
+
   const handleBlocListChange = useCallback(
     (
       listKey: "blocSpatiiList" | "blocDotariList" | "blocServiciiList",
@@ -330,6 +391,9 @@ export function useCriteriaFormHandlers(
     handleBuildingTypeChange,
     handlePropertyCityChange,
     handleZonesChange,
+    handleLocationPinResolved,
+    handleApproxAreaChange,
+    handleClearLocationPin,
     handleBlocListChange,
     handleChangeNotes,
     handleChangePhotos,

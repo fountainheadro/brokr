@@ -258,7 +258,10 @@ export interface MatchingWorkspaceCerereSummary {
   title: string;
   clientName: string;
   clientPhone: string;
+  agentName?: string;
+  city?: string;
   zone: string;
+  zoneList?: string[];
   price: string;
   rooms: string;
   status: string;
@@ -271,7 +274,18 @@ export interface MatchingWorkspacePropertySummary {
   id: string;
   code: string;
   title: string;
+  ownerName?: string;
+  ownerPhone?: string;
+  agentName?: string;
+  city?: string;
   zone: string;
+  zoneList?: string[];
+  latitude?: number | null;
+  longitude?: number | null;
+  approxLatitude?: number | null;
+  approxLongitude?: number | null;
+  approxRadius?: number | null;
+  locationPublishMode?: "none" | "approximate" | "exact";
   price: string;
   rooms: string;
   usefulArea: string;
@@ -293,6 +307,34 @@ export interface MatchingWorkspaceMatchItem {
   evaluation: MatchingPropertyEvaluation;
 }
 
+export type MatchingNearMissReason = "zone" | "budget" | "zone_and_budget";
+
+export interface MatchingNearMissItem {
+  matchKey: string;
+  scope: MatchingScope;
+  cerereId: string;
+  propertyId: string;
+  cerere: MatchingWorkspaceCerereSummary;
+  property: MatchingWorkspacePropertySummary;
+  evaluation: MatchingPropertyEvaluation;
+  distanceToTargetMeters?: number | null;
+  nearMissReason?: MatchingNearMissReason;
+  budgetDeltaEur?: number | null;
+  budgetDeltaPercent?: number | null;
+}
+
+export interface MatchingZoneOpportunityItem {
+  zoneKey: string;
+  zoneLabel: string;
+  lat: number;
+  lng: number;
+  cereriCount: number;
+  propertiesCount: number;
+  gapScore: number;
+  cerereIds: string[];
+  propertyIds: string[];
+}
+
 export interface MatchingWorkspacePayload {
   scope: MatchingScope;
   configVersion: number;
@@ -301,6 +343,8 @@ export interface MatchingWorkspacePayload {
   cereri: MatchingWorkspaceCerereSummary[];
   propertiesCount: number;
   matches: MatchingWorkspaceMatchItem[];
+  nearMisses?: MatchingNearMissItem[];
+  zoneSupplyDemand?: MatchingZoneOpportunityItem[];
   countsByTab: Record<MatchingWorkflowStatus, number>;
   evaluatedAt: string;
 }
