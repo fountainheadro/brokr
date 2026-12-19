@@ -86,15 +86,58 @@ export class CloudStorageService {
     });
   }
 
+  private static isPublicMediaObjectKey(rawKey: string): boolean {
+    return (
+      /^tenants\/[a-zA-Z0-9_.\-]+\/properties\/[a-zA-Z0-9_.\-]+\/[a-zA-Z0-9_.\-]+$/.test(rawKey) ||
+      /^tenants\/[a-zA-Z0-9_.\-]+\/general\/branding\/[a-zA-Z0-9_.\-]+$/.test(rawKey)
+    );
+  }
+
+  private static isPublicMediaEntity(entityType: StorageEntityType, entityId: string): boolean {
+    return entityType === "properties" || (entityType === "general" && entityId === "branding");
+  }
+
   private static async preparePublicImageForFirestore(
     buffer: Buffer,
-    mimeType: string
+    mimeType: string,
+    options?: { preserveAlpha?: boolean }
   ): Promise<{ buffer: Buffer; mimeType: string } | null> {
     if (
       buffer.length <= MAX_FIRESTORE_PUBLIC_IMAGE_BYTES &&
       (mimeType === "image/jpeg" || mimeType === "image/png" || mimeType === "image/webp")
     ) {
       return { buffer, mimeType };
+    }
+
+    // For branding logos (PNG / WebP), NEVER flatten or convert to JPEG so semi-transparency stays intact
+    if (options?.preserveAlpha && (mimeType === "image/png" || mimeType === "image/webp")) {
+      try {
+        const sharpMod = await import("sharp");
+        const sharpFn = sharpMod.default;
+        const widths = [1200, 960, 768, 600, 480];
+        for (const w of widths) {
+          const resizedPng = await sharpFn(buffer)
+            .resize({ width: w, height: w, fit: "inside", withoutEnlargement: true })
+            .png({ compressionLevel: 9, adaptiveFiltering: true })
+            .toBuffer();
+          if (resizedPng.length <= MAX_FIRESTORE_PUBLIC_IMAGE_BYTES) {
+            return { buffer: resizedPng, mimeType: "image/png" };
+          }
+        }
+        // Fallback to alpha-preserving WebP (full 8-bit semi-transparency preserved)
+        for (const w of [1200, 960, 768, 600]) {
+          const resizedWebp = await sharpFn(buffer)
+            .resize({ width: w, height: w, fit: "inside", withoutEnlargement: true })
+            .webp({ quality: 92, alphaQuality: 100 })
+            .toBuffer();
+          if (resizedWebp.length <= MAX_FIRESTORE_PUBLIC_IMAGE_BYTES) {
+            return { buffer: resizedWebp, mimeType: "image/webp" };
+          }
+        }
+      } catch {
+        // Fall through to standard downscale if sharp unavailable
+      }
+      return null;
     }
 
     const attempts: Array<{ targetWidth: number; quality: number }> = [
@@ -141,15 +184,16 @@ export class CloudStorageService {
     mimeType: string;
   }): Promise<boolean> {
     const rawKey = String(params.objectKey || "").trim();
-    if (
-      !/^tenants\/[a-zA-Z0-9_.\-]+\/properties\/[a-zA-Z0-9_.\-]+\/[a-zA-Z0-9_.\-]+$/.test(rawKey)
-    ) {
+    if (!this.isPublicMediaObjectKey(rawKey)) {
       return false;
     }
 
-    const prepared = await this.preparePublicImageForFirestore(params.buffer, params.mimeType);
+    const isBrandingAsset = rawKey.includes("/general/branding/");
+    const prepared = await this.preparePublicImageForFirestore(params.buffer, params.mimeType, {
+      preserveAlpha: isBrandingAsset,
+    });
     if (!prepared) {
-      logger.warn("Imaginea proprietății nu a putut fi comprimată sub limita Firestore", {
+      logger.warn("Imaginea publică nu a putut fi comprimată sub limita Firestore", {
         module: "cloud-storage",
         tenantId: params.tenantId,
       });
@@ -191,9 +235,7 @@ export class CloudStorageService {
     objectKey: string
   ): Promise<{ buffer: Buffer; mimeType: string } | null> {
     const rawKey = String(objectKey || "").trim();
-    if (
-      !/^tenants\/[a-zA-Z0-9_.\-]+\/properties\/[a-zA-Z0-9_.\-]+\/[a-zA-Z0-9_.\-]+$/.test(rawKey)
-    ) {
+    if (!this.isPublicMediaObjectKey(rawKey)) {
       return null;
     }
 
@@ -381,6 +423,7 @@ export class CloudStorageService {
     const base = path.basename(String(fileName || ""));
     return (
       /^prop_[a-f0-9]{16,}\.[a-z0-9]+$/i.test(base) ||
+      /^logo_(?:primary|watermark)_[a-f0-9]{12,}\.(png|webp|jpg|jpeg|gif)$/i.test(base) ||
       /^[a-f0-9]{12,}_w\d+\.(webp|jpg|jpeg)$/i.test(base) ||
       /^og_[a-zA-Z0-9_-]{8,}\.jpg$/i.test(base)
     );
@@ -853,7 +896,7 @@ export class CloudStorageService {
     if (backend === "gcs" || backend === "gcs_emulator") {
       const canFallbackPublicPropertyToFirestore =
         backend === "gcs" &&
-        input.entityType === "properties" &&
+        this.isPublicMediaEntity(input.entityType, input.entityId) &&
         visibility === "public_listing" &&
         process.env.NODE_ENV !== "test" &&
         PersistentStoreService.isRemoteFirestoreConfigured();
@@ -931,7 +974,7 @@ export class CloudStorageService {
       }
     } else {
       const canPersistPublicPropertyToFirestore =
-        input.entityType === "properties" &&
+        this.isPublicMediaEntity(input.entityType, input.entityId) &&
         visibility === "public_listing" &&
         (process.env.NODE_ENV === "test" || PersistentStoreService.isRemoteFirestoreConfigured());
 
@@ -1036,7 +1079,7 @@ export class CloudStorageService {
       if (meta) {
         if (
           meta.visibility !== "public_listing" ||
-          meta.entityType !== "properties"
+          !this.isPublicMediaEntity(meta.entityType, meta.entityId)
         ) {
           throw new ForbiddenError(
             "Fișierul solicitat este privat și necesită autentificare în cadrul agenției."
@@ -1049,15 +1092,22 @@ export class CloudStorageService {
         }
 
         // Stateless multi-instance / cold-restart fallback STRICTLY for public property images
-        // matching `tenants/{safeTenant}/properties/{safeEntityId}/{safeFileName}` (never `documents`).
+        // or public agency branding logos (never `documents` or `users`).
         const rawKey = String(params.objectKey || "").trim();
         const parts = rawKey.split("/");
-        if (parts.length !== 5 || parts[0] !== "tenants" || parts[2] !== "properties") {
+        const isPublicProp = parts.length === 5 && parts[0] === "tenants" && parts[2] === "properties";
+        const isPublicBrand =
+          parts.length === 5 &&
+          parts[0] === "tenants" &&
+          parts[2] === "general" &&
+          parts[3] === "branding";
+        if (!isPublicProp && !isPublicBrand) {
           throw new NotFoundError("Fișier stocat", params.objectKey);
         }
+        const resolvedEntityType: StorageEntityType = isPublicBrand ? "general" : "properties";
         const safeKey = this.buildTenantObjectKey({
           tenantId: parts[1],
-          entityType: "properties",
+          entityType: resolvedEntityType,
           entityId: parts[3],
           fileName: parts[4],
         });
@@ -1078,7 +1128,7 @@ export class CloudStorageService {
         meta = {
           objectKey: safeKey,
           tenantId: parts[1],
-          entityType: "properties",
+          entityType: resolvedEntityType,
           entityId: parts[3],
           fileName: parts[4],
           originalFileName: parts[4],
@@ -1106,7 +1156,7 @@ export class CloudStorageService {
     if (backend === "gcs" || backend === "gcs_emulator") {
       const canFallbackPublicProperty =
         params.allowPublicListing &&
-        meta.entityType === "properties" &&
+        this.isPublicMediaEntity(meta.entityType, meta.entityId) &&
         meta.visibility === "public_listing" &&
         !StorageMetadataRepository.isDeleted(meta.objectKey);
 
@@ -1173,7 +1223,7 @@ export class CloudStorageService {
         buffer = fs.readFileSync(targetPath);
       } else if (
         params.allowPublicListing &&
-        meta.entityType === "properties" &&
+        this.isPublicMediaEntity(meta.entityType, meta.entityId) &&
         meta.visibility === "public_listing" &&
         !StorageMetadataRepository.isDeleted(meta.objectKey)
       ) {

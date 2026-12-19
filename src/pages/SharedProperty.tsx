@@ -289,7 +289,7 @@ export const SharedProperty: React.FC = () => {
         <>
           {loading ? (
             <div className="fixed inset-0 overflow-y-auto bg-gray-50 flex flex-col items-center justify-center p-6 text-center">
-              <Loader2 className="w-9 h-9 text-[#BE9662] animate-spin mb-3" />
+              <Loader2 className="w-9 h-9 text-brand-gold animate-spin mb-3" />
               <h2 className="font-title text-sm font-semibold text-gray-800">Se încarcă proprietatea...</h2>
               <p className="text-[11px] text-gray-400 mt-1 uppercase tracking-wider">brokr. crm</p>
             </div>
@@ -304,7 +304,7 @@ export const SharedProperty: React.FC = () => {
               </p>
               <Link
                 to="/"
-                className="px-5 py-2 rounded-lg bg-[#051D35] text-white text-xs font-semibold hover:bg-[#0a2b4a] transition-all shadow-xs"
+                className="px-5 py-2 rounded-lg bg-brand-navy text-white text-xs font-semibold hover:bg-brand-navy-hover transition-all shadow-xs"
               >
                 Mergi la pagina principală
               </Link>

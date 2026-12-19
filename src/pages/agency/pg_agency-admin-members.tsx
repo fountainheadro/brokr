@@ -603,7 +603,7 @@ export const PgAgencyAdminMembers: React.FC = () => {
       <div className="max-w-6xl mx-auto space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h2 className="font-title text-sm font-semibold text-[#051D35]">
+            <h2 className="font-title text-sm font-semibold text-brand-navy">
               Membrii Agenției ({members.length})
             </h2>
             <p className="text-xs text-gray-500 mt-0.5">
@@ -621,9 +621,9 @@ export const PgAgencyAdminMembers: React.FC = () => {
               }}
               title="Invită Membru Nou"
               aria-label="Invită Membru Nou"
-              className="h-8 w-8 sm:w-auto px-0 sm:px-3.5 bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md font-semibold text-xs inline-flex items-center justify-center sm:gap-2 shadow-xs transition-colors cursor-pointer shrink-0"
+              className="h-8 w-8 sm:w-auto px-0 sm:px-3.5 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md font-semibold text-xs inline-flex items-center justify-center sm:gap-2 shadow-xs transition-colors cursor-pointer shrink-0"
             >
-              <UserPlus size={13} className="text-[#BE9662]" />
+              <UserPlus size={13} className="text-brand-gold" />
               <span className="hidden sm:inline">Invită Membru Nou</span>
             </button>
           </div>
@@ -742,9 +742,9 @@ export const PgAgencyAdminMembers: React.FC = () => {
                         <span
                           className={`inline-flex items-center gap-1 px-2 py-0.5 leading-snug rounded text-[11px] font-normal border ${
                             normalizedRole === "administrator"
-                              ? "bg-[#BE9662]/15 text-[#051D35] border-[#BE9662]/30"
+                              ? "bg-brand-gold/15 text-brand-navy border-brand-gold/30"
                               : normalizedRole === "manager"
-                              ? "bg-[#051D35]/10 text-[#051D35] border-[#051D35]/20"
+                              ? "bg-brand-navy/10 text-brand-navy border-brand-navy/20"
                               : normalizedRole === "back_office"
                               ? "bg-sky-50 text-sky-700 border-sky-200"
                               : normalizedRole === "call_center"
@@ -752,7 +752,7 @@ export const PgAgencyAdminMembers: React.FC = () => {
                               : "bg-gray-100 text-gray-700 border-gray-200"
                           }`}
                         >
-                          <Shield size={10} className="shrink-0 text-[#BE9662]" />
+                          <Shield size={10} className="shrink-0 text-brand-gold" />
                           <span>{ROLE_LABELS[normalizedRole] || normalizedRole.replace("_", " ")}</span>
                         </span>
                       </td>
@@ -805,7 +805,7 @@ export const PgAgencyAdminMembers: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => openEditPage(m)}
-                              className="p-1.5 text-gray-400 hover:text-[#051D35] rounded hover:bg-[#BE9662]/15 transition-colors cursor-pointer"
+                              className="p-1.5 text-gray-400 hover:text-brand-navy rounded hover:bg-brand-gold/15 transition-colors cursor-pointer"
                               title="Editează membru"
                             >
                               <Pencil size={13} />
@@ -829,7 +829,7 @@ export const PgAgencyAdminMembers: React.FC = () => {
                                   onClick={() => openEditPage(m)}
                                   className="w-full px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-50 flex items-center gap-2 cursor-pointer"
                                 >
-                                  <Pencil size={12} className="text-[#BE9662]" />
+                                  <Pencil size={12} className="text-brand-gold" />
                                   <span>Editează Profil Complet</span>
                                 </button>
 
@@ -914,7 +914,7 @@ export const PgAgencyAdminMembers: React.FC = () => {
                 type="button"
                 disabled={isSubmitting}
                 onClick={() => setIsInviteModalOpen(false)}
-                className="h-8 px-3 bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 hover:text-[#051D35] rounded-md font-medium text-xs transition-colors cursor-pointer disabled:opacity-50"
+                className="h-8 px-3 bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 hover:text-brand-navy rounded-md font-medium text-xs transition-colors cursor-pointer disabled:opacity-50"
               >
                 Anulează
               </button>
@@ -922,12 +922,12 @@ export const PgAgencyAdminMembers: React.FC = () => {
                 type="submit"
                 form="agency-invite-member-form"
                 disabled={isSubmitting}
-                className="h-8 px-3.5 bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md font-semibold text-xs transition-colors shadow-xs flex items-center gap-2 cursor-pointer disabled:opacity-60"
+                className="h-8 px-3.5 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md font-semibold text-xs transition-colors shadow-xs flex items-center gap-2 cursor-pointer disabled:opacity-60"
               >
                 {isSubmitting ? (
-                  <Loader2 size={13} className="animate-spin text-[#BE9662]" />
+                  <Loader2 size={13} className="animate-spin text-brand-gold" />
                 ) : (
-                  <UserPlus size={13} className="text-[#BE9662]" />
+                  <UserPlus size={13} className="text-brand-gold" />
                 )}
                 <span>{isSubmitting ? "Se salvează..." : "Trimite Invitația"}</span>
               </button>
@@ -957,7 +957,7 @@ export const PgAgencyAdminMembers: React.FC = () => {
                   onChange={(e) => setInviteFirstName(e.target.value)}
                   placeholder="Ex: Petru"
                   disabled={isSubmitting}
-                  className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal focus:bg-white focus:outline-none focus:border-[#BE9662] disabled:opacity-60 transition-colors"
+                  className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal focus:bg-white focus:outline-none focus:border-brand-gold disabled:opacity-60 transition-colors"
                 />
               </div>
 
@@ -969,7 +969,7 @@ export const PgAgencyAdminMembers: React.FC = () => {
                   onChange={(e) => setInviteLastName(e.target.value)}
                   placeholder="Ex: Buliga"
                   disabled={isSubmitting}
-                  className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal focus:bg-white focus:outline-none focus:border-[#BE9662] disabled:opacity-60 transition-colors"
+                  className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal focus:bg-white focus:outline-none focus:border-brand-gold disabled:opacity-60 transition-colors"
                 />
               </div>
             </div>
@@ -982,7 +982,7 @@ export const PgAgencyAdminMembers: React.FC = () => {
                 onChange={(e) => setInvitePhone(e.target.value)}
                 placeholder="Ex: 0722 123 456"
                 disabled={isSubmitting}
-                className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal tabular-nums focus:bg-white focus:outline-none focus:border-[#BE9662] disabled:opacity-60 transition-colors"
+                className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal tabular-nums focus:bg-white focus:outline-none focus:border-brand-gold disabled:opacity-60 transition-colors"
               />
             </div>
 
@@ -995,7 +995,7 @@ export const PgAgencyAdminMembers: React.FC = () => {
                 onChange={(e) => setInviteEmail(e.target.value)}
                 placeholder="nume@gmail.com"
                 disabled={isSubmitting}
-                className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal focus:bg-white focus:outline-none focus:border-[#BE9662] disabled:opacity-60 transition-colors"
+                className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal focus:bg-white focus:outline-none focus:border-brand-gold disabled:opacity-60 transition-colors"
               />
             </div>
 
@@ -1005,7 +1005,7 @@ export const PgAgencyAdminMembers: React.FC = () => {
                 value={inviteRole}
                 onChange={(e) => setInviteRole(e.target.value as UserRole)}
                 disabled={isSubmitting}
-                className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal focus:bg-white focus:outline-none focus:border-[#BE9662] disabled:opacity-60 transition-colors"
+                className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal focus:bg-white focus:outline-none focus:border-brand-gold disabled:opacity-60 transition-colors"
               >
                 {assignableRoles.map((roleOption) => (
                   <option key={roleOption} value={roleOption}>
@@ -1026,7 +1026,7 @@ export const PgAgencyAdminMembers: React.FC = () => {
                   value={inviteStartDate}
                   onChange={(e) => setInviteStartDate(e.target.value)}
                   disabled={isSubmitting}
-                  className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal tabular-nums focus:bg-white focus:outline-none focus:border-[#BE9662] disabled:opacity-60 transition-colors"
+                  className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal tabular-nums focus:bg-white focus:outline-none focus:border-brand-gold disabled:opacity-60 transition-colors"
                 />
               </div>
               <div>
@@ -1037,7 +1037,7 @@ export const PgAgencyAdminMembers: React.FC = () => {
                   min={inviteStartDate || undefined}
                   onChange={(e) => setInviteEndDate(e.target.value)}
                   disabled={isSubmitting}
-                  className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal tabular-nums focus:bg-white focus:outline-none focus:border-[#BE9662] disabled:opacity-60 transition-colors"
+                  className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal tabular-nums focus:bg-white focus:outline-none focus:border-brand-gold disabled:opacity-60 transition-colors"
                 />
               </div>
             </div>

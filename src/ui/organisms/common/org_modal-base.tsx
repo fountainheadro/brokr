@@ -70,7 +70,7 @@ export const OrgModalBase: React.FC<OrgModalBaseProps> = ({
           <div className="h-12 px-5 border-b border-gray-100 flex items-center justify-between gap-3 bg-white shrink-0 select-none">
             <div className="min-w-0 flex-1">
               {title && (
-                <h3 className="font-title text-[13px] font-semibold text-[#051D35] truncate tracking-tight">{title}</h3>
+                <h3 className="font-title text-[13px] font-semibold text-brand-navy truncate tracking-tight">{title}</h3>
               )}
               {subtitle && (
                 <p className="text-[11px] text-gray-500 font-normal truncate">{subtitle}</p>

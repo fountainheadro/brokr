@@ -23,6 +23,9 @@ import {
   submitCoverBatchJobWithGemini,
   upsertStoredCoverBatchJob,
 } from "./svc_gemini-cover-enhancer";
+import { AutomationConfigRepository } from "../../src/core/automation/repo_automation-config";
+import { buildDynamicPhotoEnhancementPrompt } from "../../src/core/automation/typ_photo-automation";
+import { resolveAiActorFromRequest } from "../../src/core/telemetry/typ_ai-usage-events";
 
 interface LoadedCoverSource {
   buffer: Buffer;
@@ -331,9 +334,17 @@ export function createEnhanceCoverAiHandler(uploadsDir: string) {
         propertyId,
       });
 
+      const agencyPhotoRecord =
+        await AutomationConfigRepository.getPhotoConfigByTenantIdAsync(verifiedTenantId);
+      const assembled = buildDynamicPhotoEnhancementPrompt(agencyPhotoRecord.photoConfig);
+
+      const actor = resolveAiActorFromRequest(req);
       const enhanced = await enhanceCoverPhotoWithGemini({
         inputBuffer: loaded.buffer,
         tenantId: verifiedTenantId,
+        actor,
+        propertyId: loaded.targetEntityId,
+        prompt: assembled.prompt,
       });
 
       const enhancedUrl = await persistEnhancedCoverBuffer({
@@ -360,6 +371,7 @@ export function createEnhanceCoverAiHandler(uploadsDir: string) {
           aspectRatio: enhanced.aspectRatio,
           model: enhanced.model,
           durationMs: enhanced.durationMs,
+          appliedRuleCount: assembled.enabledCount,
         },
       });
     } catch (err: any) {
@@ -402,13 +414,20 @@ export function createSubmitCoverBatchAiHandler(uploadsDir: string) {
         propertyId,
       });
 
+      const agencyPhotoRecord =
+        await AutomationConfigRepository.getPhotoConfigByTenantIdAsync(verifiedTenantId);
+      const assembled = buildDynamicPhotoEnhancementPrompt(agencyPhotoRecord.photoConfig);
+
+      const actor = resolveAiActorFromRequest(req);
       const record = await submitCoverBatchJobWithGemini({
         uploadsDir,
         inputBuffer: loaded.buffer,
         tenantId: verifiedTenantId,
         propertyId: loaded.targetEntityId,
         userId,
+        actor,
         originalCoverUrl: coverImage,
+        prompt: assembled.prompt,
       });
 
       return res.status(202).json({
@@ -421,6 +440,7 @@ export function createSubmitCoverBatchAiHandler(uploadsDir: string) {
           aspectRatio: record.aspectRatio,
           originalCoverUrl: record.originalCoverUrl,
           createdAt: record.createdAt,
+          appliedRuleCount: assembled.enabledCount,
         },
       });
     } catch (err: any) {
@@ -501,6 +521,15 @@ export function createPollCoverBatchAiHandler(uploadsDir: string) {
       const polled = await pollCoverBatchJobWithGemini({
         batchName: record.batchName,
         tenantId: verifiedTenantId,
+        actor: {
+          tenantId: record.tenantId,
+          agencyName: record.agencyName,
+          agentUserId: record.userId,
+          agentName: record.agentName,
+          agentEmail: record.agentEmail,
+        },
+        propertyId: record.propertyId,
+        promptChars: record.promptChars,
       });
 
       const nowIso = new Date().toISOString();

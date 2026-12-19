@@ -149,6 +149,104 @@ async function buildAuthHeaders(): Promise<Record<string, string>> {
   return headers;
 }
 
+function extractHtmlTitleSnippet(rawText: string): string {
+  const match = rawText.match(/<title[^>]*>([^<]{1,100})<\/title>/i);
+  return match ? match[1].replace(/\s+/g, " ").trim() : "";
+}
+
+function formatNonJsonCrmError(status: number, rawText: string, fallbackLabel: string): string {
+  const title = extractHtmlTitleSnippet(rawText);
+  if (status === 413 || /413|too large/i.test(title)) {
+    return `${fallbackLabel}: datele trimise depășesc dimensiunea maximă permisă (HTTP 413).`;
+  }
+  if (status === 502 || status === 503 || status === 504) {
+    return `${fallbackLabel}: serverul se reîncarcă momentan (HTTP ${status}${title ? ` — ${title}` : ""}). Reîncercați în câteva secunde.`;
+  }
+  if (status === 401 || status === 403) {
+    return `${fallbackLabel}: sesiunea a expirat sau accesul este restricționat (HTTP ${status}).`;
+  }
+  return `${fallbackLabel}: serverul a returnat un răspuns invalid (HTTP ${status || 502}${title ? ` — ${title}` : ""}). Reîncercați.`;
+}
+
+async function fetchCrmJsonSafe(
+  url: string,
+  init: RequestInit,
+  options?: {
+    fallbackLabel?: string;
+    maxAttempts?: number;
+    ignoreAuthErrors?: boolean;
+    ignoreNotFound?: boolean;
+  }
+): Promise<{
+  res: Response;
+  json: any | null;
+  ignored?: boolean;
+}> {
+  const fallbackLabel = options?.fallbackLabel || "Operațiunea CRM a eșuat";
+  const maxAttempts = options?.maxAttempts ?? 3;
+  let lastRes: Response | null = null;
+  let lastRawText = "";
+
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    let res: Response;
+    try {
+      res = await fetch(url, init);
+    } catch (networkErr: any) {
+      if (attempt < maxAttempts - 1) {
+        await new Promise((resolve) => setTimeout(resolve, 900 * (attempt + 1)));
+        continue;
+      }
+      throw new Error(
+        networkErr?.message || `${fallbackLabel}: eroare de conexiune cu serverul.`
+      );
+    }
+
+    lastRes = res;
+
+    if (options?.ignoreAuthErrors && (res.status === 401 || res.status === 403)) {
+      return { res, json: null, ignored: true };
+    }
+    if (options?.ignoreNotFound && res.status === 404) {
+      return { res, json: null, ignored: true };
+    }
+
+    const rawText = await res.text().catch(() => "");
+    lastRawText = rawText;
+    const trimmed = rawText.trim();
+    const contentType = (res.headers.get("content-type") || "").toLowerCase();
+    const looksLikeHtml =
+      contentType.includes("text/html") ||
+      trimmed.startsWith("<!") ||
+      trimmed.startsWith("<html") ||
+      trimmed.startsWith("<HTML");
+
+    if (!looksLikeHtml && trimmed.length > 0) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        return { res, json: parsed };
+      } catch {
+        // Fall through to retry / clean error below
+      }
+    }
+
+    const isTransientProxyBlip =
+      res.status === 502 ||
+      res.status === 503 ||
+      res.status === 504 ||
+      res.status === 500 ||
+      (looksLikeHtml && res.status !== 400 && res.status !== 401 && res.status !== 403 && res.status !== 404 && res.status !== 413);
+
+    if (attempt < maxAttempts - 1 && isTransientProxyBlip) {
+      await new Promise((resolve) => setTimeout(resolve, 900 * (attempt + 1)));
+      continue;
+    }
+
+    throw new Error(formatNonJsonCrmError(res.status, rawText, fallbackLabel));
+  }
+
+  throw new Error(formatNonJsonCrmError(lastRes?.status || 502, lastRawText, fallbackLabel));
+}
+
 function sortCrmItems<T extends Record<string, any>>(items: T[], collectionName: string): T[] {
   return [...items].sort((a, b) => {
     if (collectionName === "activities" || collectionName === "viewings") {
@@ -180,10 +278,12 @@ export const crmApiClient = {
   ): Promise<T[]> {
     if (collectionName === "users") {
       const headers = await buildAuthHeaders();
-      const res = await fetch("/api/tenant/members", { headers, cache: "no-store" });
-      if (res.status === 401 || res.status === 403) return [];
-      const json = await res.json();
-      if (!res.ok || !json.success) return [];
+      const { res, json, ignored } = await fetchCrmJsonSafe(
+        "/api/tenant/members",
+        { headers, cache: "no-store" },
+        { fallbackLabel: "Eroare citire membri", ignoreAuthErrors: true, maxAttempts: 2 }
+      );
+      if (ignored || !res.ok || !json?.success) return [];
       return Array.isArray(json.data) ? (json.data as T[]) : [];
     }
 
@@ -199,12 +299,15 @@ export const crmApiClient = {
     const url = `/api/crm/${encodeURIComponent(collectionName)}${qs ? `?${qs}` : ""}`;
 
     const headers = await buildAuthHeaders();
-    const res = await fetch(url, { headers, cache: "no-store" });
-    if (res.status === 401 || res.status === 403) {
+    const { res, json, ignored } = await fetchCrmJsonSafe(
+      url,
+      { headers, cache: "no-store" },
+      { fallbackLabel: `Eroare citire ${collectionName}`, ignoreAuthErrors: true, maxAttempts: 2 }
+    );
+    if (ignored) {
       return [];
     }
-    const json = await res.json();
-    if (!res.ok || !json.success) {
+    if (!res.ok || !json?.success) {
       throw new Error(json?.error?.message || `Eroare citire ${collectionName}`);
     }
     return (Array.isArray(json.data) ? json.data : []).map((item: any) =>
@@ -232,10 +335,12 @@ export const crmApiClient = {
       const params = new URLSearchParams();
       params.set("search", q);
       params.set("limit", String(lim));
-      const res = await fetch(`/api/crm/leads?${params.toString()}`, { headers });
-      if (res.status === 401 || res.status === 403) return [];
-      const json = await res.json();
-      if (!res.ok || !json.success) return [];
+      const { res, json, ignored } = await fetchCrmJsonSafe(
+        `/api/crm/leads?${params.toString()}`,
+        { headers },
+        { fallbackLabel: "Eroare căutare lead-uri", ignoreAuthErrors: true, maxAttempts: 2 }
+      );
+      if (ignored || !res.ok || !json?.success) return [];
       return (Array.isArray(json.data) ? json.data : []).map((item: any) =>
         hydrateEntityTimestamps(item)
       ) as T[];
@@ -277,13 +382,16 @@ export const crmApiClient = {
         const params = new URLSearchParams();
         params.set("search", trimmed);
         params.set("limit", String(safeLimit));
-        const res = await fetch(
+        const { res, json, ignored } = await fetchCrmJsonSafe(
           `/api/crm/${encodeURIComponent(collectionName)}?${params.toString()}`,
-          { headers }
+          { headers },
+          {
+            fallbackLabel: `Eroare căutare ${collectionName}`,
+            ignoreAuthErrors: true,
+            maxAttempts: 2,
+          }
         );
-        if (res.status === 401 || res.status === 403) return [];
-        const json = await res.json();
-        if (!res.ok || !json.success) return [];
+        if (ignored || !res.ok || !json?.success) return [];
         const hydrated = (Array.isArray(json.data) ? json.data : []).map((item: any) =>
           hydrateEntityTimestamps(item)
         ) as T[];
@@ -308,15 +416,17 @@ export const crmApiClient = {
     if (!auth.currentUser) return null;
     const fetchDirect = async (): Promise<T | null> => {
       const headers = await buildAuthHeaders();
-      const res = await fetch(
+      const { res, json, ignored } = await fetchCrmJsonSafe(
         `/api/crm/${encodeURIComponent(collectionName)}/${encodeURIComponent(id)}`,
-        { headers }
+        { headers },
+        {
+          fallbackLabel: `Eroare citire ${collectionName}`,
+          ignoreAuthErrors: true,
+          ignoreNotFound: true,
+          maxAttempts: 2,
+        }
       );
-      if (res.status === 404 || res.status === 401 || res.status === 403) {
-        return null;
-      }
-      const json = await res.json();
-      if (!res.ok || !json.success) return null;
+      if (ignored || !res.ok || !json?.success) return null;
       return hydrateEntityTimestamps(json.data) as T;
     };
 
@@ -331,13 +441,16 @@ export const crmApiClient = {
     payload: Record<string, any>
   ): Promise<T & { id: string }> {
     const headers = await buildAuthHeaders();
-    const res = await fetch(`/api/crm/${encodeURIComponent(collectionName)}`, {
-      method: "POST",
-      headers,
-      body: JSON.stringify(payload),
-    });
-    const json = await res.json();
-    if (!res.ok || !json.success) {
+    const { res, json } = await fetchCrmJsonSafe(
+      `/api/crm/${encodeURIComponent(collectionName)}`,
+      {
+        method: "POST",
+        headers,
+        body: JSON.stringify(payload),
+      },
+      { fallbackLabel: `Eroare creare în ${collectionName}` }
+    );
+    if (!res.ok || !json?.success) {
       throw new Error(json?.error?.message || `Eroare creare în ${collectionName}`);
     }
     const hydrated = hydrateEntityTimestamps(json.data) as T & { id: string };
@@ -374,16 +487,16 @@ export const crmApiClient = {
     patch: Record<string, any>
   ): Promise<T> {
     const headers = await buildAuthHeaders();
-    const res = await fetch(
+    const { res, json } = await fetchCrmJsonSafe(
       `/api/crm/${encodeURIComponent(collectionName)}/${encodeURIComponent(id)}`,
       {
         method: "PATCH",
         headers,
         body: JSON.stringify(patch),
-      }
+      },
+      { fallbackLabel: `Eroare actualizare în ${collectionName}` }
     );
-    const json = await res.json();
-    if (!res.ok || !json.success) {
+    if (!res.ok || !json?.success) {
       throw new Error(json?.error?.message || `Eroare actualizare în ${collectionName}`);
     }
     const hydrated = hydrateEntityTimestamps(json.data) as T & { id?: string };
@@ -423,15 +536,15 @@ export const crmApiClient = {
 
   async remove(collectionName: string, id: string): Promise<void> {
     const headers = await buildAuthHeaders();
-    const res = await fetch(
+    const { res, json } = await fetchCrmJsonSafe(
       `/api/crm/${encodeURIComponent(collectionName)}/${encodeURIComponent(id)}`,
       {
         method: "DELETE",
         headers,
-      }
+      },
+      { fallbackLabel: `Eroare ștergere în ${collectionName}` }
     );
-    const json = await res.json();
-    if (!res.ok || !json.success) {
+    if (!res.ok || !json?.success) {
       throw new Error(json?.error?.message || `Eroare ștergere în ${collectionName}`);
     }
     emitCrmCollectionUpdated(collectionName);
@@ -458,12 +571,15 @@ export const crmApiClient = {
 
   async clearLeads(): Promise<void> {
     const headers = await buildAuthHeaders();
-    const res = await fetch(`/api/crm/leads`, {
-      method: "DELETE",
-      headers,
-    });
-    const json = await res.json();
-    if (!res.ok || !json.success) {
+    const { res, json } = await fetchCrmJsonSafe(
+      `/api/crm/leads`,
+      {
+        method: "DELETE",
+        headers,
+      },
+      { fallbackLabel: "Eroare ștergere lead-uri" }
+    );
+    if (!res.ok || !json?.success) {
       throw new Error(json?.error?.message || "Eroare ștergere lead-uri");
     }
     emitCrmCollectionUpdated("leads");
@@ -472,13 +588,16 @@ export const crmApiClient = {
 
   async getNextId(type: string): Promise<string> {
     const headers = await buildAuthHeaders();
-    const res = await fetch(`/api/crm/counters/next-id`, {
-      method: "POST",
-      headers,
-      body: JSON.stringify({ type }),
-    });
-    const json = await res.json();
-    if (!res.ok || !json.success || !json.data?.nextId) {
+    const { res, json } = await fetchCrmJsonSafe(
+      `/api/crm/counters/next-id`,
+      {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ type }),
+      },
+      { fallbackLabel: `Eroare generare ID ${type}` }
+    );
+    if (!res.ok || !json?.success || !json?.data?.nextId) {
       throw new Error(json?.error?.message || `Eroare generare ID ${type}`);
     }
     return json.data.nextId;

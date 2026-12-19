@@ -32,7 +32,7 @@ export interface OrgNavigationSidebarProps {
 /**
  * Unified left navigation sidebar matching the exact look, feel, geometry, and
  * interaction grammar of the main CRM Sidebar (`w-[230px]` / `w-12`, `h-12` header,
- * full-bleed rows with `border-l-4 border-l-[#BE9662]` active accent, and bottom version bar).
+ * full-bleed rows with `border-l-4 border-l-brand-gold` active accent, and bottom version bar).
  */
 export const OrgNavigationSidebar: React.FC<OrgNavigationSidebarProps> = ({
   agencyName = "brokr.",
@@ -92,13 +92,13 @@ export const OrgNavigationSidebar: React.FC<OrgNavigationSidebarProps> = ({
                 />
               ) : null}
               {isDefaultBrokr ? (
-                <span className="font-title text-[22px] font-extrabold tracking-tight text-[#051D35] leading-none inline-flex items-baseline">
-                  brokr<span className="text-[#BE9662]">.</span>
+                <span className="font-title text-[22px] font-extrabold tracking-tight text-brand-navy leading-none inline-flex items-baseline">
+                  brokr<span className="text-brand-gold">.</span>
                 </span>
               ) : (
-                <span className="font-title text-[16px] font-extrabold tracking-tight text-[#051D35] leading-none truncate">
+                <span className="font-title text-[16px] font-extrabold tracking-tight text-brand-navy leading-none truncate">
                   {agencyName}
-                  <span className="text-[#BE9662]">.</span>
+                  <span className="text-brand-gold">.</span>
                 </span>
               )}
             </div>
@@ -122,8 +122,8 @@ export const OrgNavigationSidebar: React.FC<OrgNavigationSidebarProps> = ({
               title={`Extinde meniul (${agencyName})`}
               aria-label="Extinde meniul"
             >
-              <span className="font-title text-[20px] font-extrabold tracking-tight text-[#051D35] leading-none inline-flex items-baseline">
-                b<span className="text-[#BE9662]">.</span>
+              <span className="font-title text-[20px] font-extrabold tracking-tight text-brand-navy leading-none inline-flex items-baseline">
+                b<span className="text-brand-gold">.</span>
               </span>
             </button>
           </div>
@@ -175,14 +175,14 @@ export const OrgNavigationSidebar: React.FC<OrgNavigationSidebarProps> = ({
                         onClick={item.onClick}
                         className={`w-full h-12 pl-5 pr-4 rounded-none flex items-center justify-between gap-2 transition-colors cursor-pointer select-none text-left font-sans focus:outline-none ${
                           item.active
-                            ? "bg-gray-100 text-gray-900 font-semibold border-l-4 border-l-[#BE9662]"
+                            ? "bg-gray-100 text-gray-900 font-semibold border-l-4 border-l-brand-gold"
                             : "text-gray-700 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent font-medium"
                         }`}
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <span
                             className={`shrink-0 ${
-                              item.active ? "text-[#BE9662]" : "text-gray-500"
+                              item.active ? "text-brand-gold" : "text-gray-500"
                             }`}
                           >
                             {item.icon}
@@ -194,7 +194,7 @@ export const OrgNavigationSidebar: React.FC<OrgNavigationSidebarProps> = ({
                           <span
                             className={`text-[11px] font-sans tabular-nums px-2 py-0.5 rounded font-normal shrink-0 ${
                               item.active
-                                ? "bg-white border border-gray-200 text-[#051D35]"
+                                ? "bg-white border border-gray-200 text-brand-navy"
                                 : "bg-gray-100 text-gray-600"
                             }`}
                           >
@@ -219,12 +219,12 @@ export const OrgNavigationSidebar: React.FC<OrgNavigationSidebarProps> = ({
                   onClick={item.onClick}
                   className={`w-full h-12 border-b border-gray-100 pr-[4px] flex items-center justify-center transition-colors cursor-pointer select-none focus:outline-none ${
                     item.active
-                      ? "bg-gray-100 text-[#051D35] border-l-4 border-l-[#BE9662]"
+                      ? "bg-gray-100 text-brand-navy border-l-4 border-l-brand-gold"
                       : "text-gray-500 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent"
                   }`}
                   title={item.badge !== undefined ? `${item.label} (${item.badge})` : item.label}
                 >
-                  <span className={item.active ? "text-[#BE9662]" : undefined}>{item.icon}</span>
+                  <span className={item.active ? "text-brand-gold" : undefined}>{item.icon}</span>
                 </button>
               ))
             )}

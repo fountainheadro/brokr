@@ -100,7 +100,7 @@ export const OrgWorkspaceDashboardSection: React.FC<OrgWorkspaceDashboardSection
             {/* Compact Header Bar */}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h1 className="font-title text-[20px] font-bold text-[#051D35] leading-tight">
+                <h1 className="font-title text-[20px] font-bold text-brand-navy leading-tight">
                   Dashboard{payload?.agentName ? ` • ${payload.agentName}` : ""}
                 </h1>
                 <p className="text-[12px] text-gray-500 mt-0.5">
@@ -112,11 +112,11 @@ export const OrgWorkspaceDashboardSection: React.FC<OrgWorkspaceDashboardSection
                 type="button"
                 disabled={isLoading || isRefreshing}
                 onClick={() => void loadDashboard(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white border border-gray-200 hover:border-gray-300 text-[12px] font-medium text-[#051D35] shadow-2xs transition-colors cursor-pointer disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white border border-gray-200 hover:border-gray-300 text-[12px] font-medium text-brand-navy shadow-2xs transition-colors cursor-pointer disabled:opacity-60"
               >
                 <RefreshCw
                   size={13}
-                  className={isRefreshing ? "animate-spin text-[#BE9662]" : "text-gray-500"}
+                  className={isRefreshing ? "animate-spin text-brand-gold" : "text-gray-500"}
                 />
                 <span>Actualizează</span>
               </button>
@@ -158,14 +158,14 @@ export const OrgWorkspaceDashboardSection: React.FC<OrgWorkspaceDashboardSection
             {error && !payload && (
               <div className="bg-white border border-red-200 rounded-lg p-6 text-center max-w-md mx-auto my-10">
                 <AlertCircle size={28} className="text-red-500 mx-auto mb-2" />
-                <h2 className="font-title text-[15px] font-bold text-[#051D35]">
+                <h2 className="font-title text-[15px] font-bold text-brand-navy">
                   Nu s-au putut încărca datele
                 </h2>
                 <p className="text-[12px] text-gray-600 mt-1 mb-4">{error}</p>
                 <button
                   type="button"
                   onClick={() => void loadDashboard(false)}
-                  className="px-4 py-2 rounded-md bg-[#051D35] hover:bg-[#0a2b4a] text-white text-[12px] font-semibold cursor-pointer"
+                  className="px-4 py-2 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[12px] font-semibold cursor-pointer"
                 >
                   Reîncearcă
                 </button>

@@ -23,7 +23,7 @@ export const MolDatePicker: React.FC<MolDatePickerProps> = ({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         disabled={disabled}
-        leftIcon={<Calendar size={14} className="text-[#BE9662]" />}
+        leftIcon={<Calendar size={14} className="text-brand-gold" />}
       />
     </div>
   );

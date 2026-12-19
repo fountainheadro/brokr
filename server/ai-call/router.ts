@@ -13,6 +13,8 @@ import {
 } from "./svc_session-manager";
 import { ulawToPcm, pcmToUlaw, resample8To16, resample24To8 } from "./g711";
 import { GoogleGenAI, LiveServerMessage, Modality } from "@google/genai";
+import { AiUsageEventRepository } from "../../src/core/telemetry/repo_ai-usage-events";
+import { resolveAiActorFromRequest } from "../../src/core/telemetry/typ_ai-usage-events";
 import axios from "axios";
 import { mwAuthentication, authenticateTokenString } from "../middleware/mw_authentication";
 import { requireTenantContext } from "../middleware/mw_tenant-context";
@@ -149,7 +151,12 @@ aiCallRouter.post("/dial", ...requireTenantContext, requireModule("mod_ai_voice"
     
     // Create actual active session bound to caller UID and server-verified tenant
     const reqTenantId = req.tenantContext!.tenantId;
-    const session = createSession(mockCallSid, phoneNumber, prompt, req.authUser?.uid, reqTenantId);
+    const actor = resolveAiActorFromRequest(req);
+    const session = createSession(mockCallSid, phoneNumber, prompt, req.authUser?.uid, reqTenantId, {
+      agencyName: actor.agencyName,
+      agentName: actor.agentName,
+      agentEmail: actor.agentEmail,
+    });
     updateSessionStatus(session, "calling");
 
     // Simulate real-time Romanian conversation for spectacular demonstration
@@ -228,7 +235,12 @@ aiCallRouter.post("/dial", ...requireTenantContext, requireModule("mod_ai_voice"
 
     // Create persistent call session bound to caller UID and verified tenant
     const reqTenantId = req.tenantContext!.tenantId;
-    createSession(callSid, formattedTo, prompt, req.authUser?.uid, reqTenantId);
+    const actor = resolveAiActorFromRequest(req);
+    createSession(callSid, formattedTo, prompt, req.authUser?.uid, reqTenantId, {
+      agencyName: actor.agencyName,
+      agentName: actor.agentName,
+      agentEmail: actor.agentEmail,
+    });
 
     return res.json({
       success: true,
@@ -293,6 +305,8 @@ export function setupWebSocket(server: any) {
     let callSid = "";
     let streamSid = "";
     let geminiSession: any = null;
+    let liveStartedAtMs = 0;
+    let liveUsageRecorded = false;
     let initialPrompt = "Vorbește în română și asistă imobiliar clientul în mod politicos.";
 
     ws.on("message", async (message: string) => {
@@ -348,6 +362,7 @@ export function setupWebSocket(server: any) {
           });
           
           log("Connecting to Multimodal Gemini Live WebSocket API...");
+          liveStartedAtMs = Date.now();
           DailyQuotaTracker.recordAiVoiceSession(1);
           geminiSession = await ai.live.connect({
             model: "gemini-3.8-live",
@@ -466,6 +481,35 @@ Răspundeți întotdeauna pe un ton binevoitor, concis, prietenos și extrem de 
         }
       }
       if (geminiSession) {
+        if (!liveUsageRecorded && liveStartedAtMs > 0) {
+          liveUsageRecorded = true;
+          const durationMs = Math.max(1000, Date.now() - liveStartedAtMs);
+          const session = callSid ? activeSessions.get(callSid) : undefined;
+          // Gemini Live audio consumes ~32 tokens/sec input + ~32 tokens/sec output
+          const estSeconds = Math.max(1, Math.round(durationMs / 1000));
+          const estPromptTokens = estSeconds * 32;
+          const estOutputTokens = estSeconds * 32;
+          try {
+            AiUsageEventRepository.record({
+              featureId: "ai_voice_call",
+              actor: {
+                tenantId: session?.tenantId || "ten_brokr_default",
+                agencyName: session?.agencyName,
+                agentUserId: session?.ownerUid || "system",
+                agentName: session?.agentName,
+                agentEmail: session?.agentEmail,
+              },
+              model: "gemini-3.8-live",
+              promptTokens: estPromptTokens,
+              outputTokens: estOutputTokens,
+              usedExactMetadata: false,
+              status: "success",
+              durationMs,
+            });
+          } catch {
+            // Telemetry is non-fatal
+          }
+        }
         try {
           geminiSession.close();
         } catch (e) {}

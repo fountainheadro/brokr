@@ -256,7 +256,7 @@ export const PgPlatformApprovals: React.FC = () => {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Caută agenție, subdomeniu, email..."
-              className="w-full h-8 pl-8 pr-3 text-xs bg-white border border-gray-200 rounded-md focus:outline-none focus:border-[#051D35]"
+              className="w-full h-8 pl-8 pr-3 text-xs bg-white border border-gray-200 rounded-md focus:outline-none focus:border-brand-navy"
             />
           </div>
         </div>
@@ -271,7 +271,7 @@ export const PgPlatformApprovals: React.FC = () => {
       <div className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-2xs">
         {isLoading ? (
           <div className="py-16 flex items-center justify-center">
-            <Loader2 size={20} className="animate-spin text-[#BE9662]" />
+            <Loader2 size={20} className="animate-spin text-brand-gold" />
           </div>
         ) : filteredItems.length === 0 ? (
           <div className="py-16 px-6 text-center">
@@ -307,7 +307,7 @@ export const PgPlatformApprovals: React.FC = () => {
                     onClick={() => openReviewDrawer(req)}
                   >
                     <td className="py-3 px-4 truncate">
-                      <div className="font-semibold text-[#051D35] truncate" title={req.agencyName}>
+                      <div className="font-semibold text-brand-navy truncate" title={req.agencyName}>
                         {req.agencyName}
                       </div>
                       <div className="text-[11px] text-gray-500 truncate">
@@ -316,7 +316,7 @@ export const PgPlatformApprovals: React.FC = () => {
                     </td>
                     <td className="py-3 px-4 truncate">
                       <span
-                        className="font-mono text-[11px] text-[#051D35] truncate block"
+                        className="font-mono text-[11px] text-brand-navy truncate block"
                         title={`${req.provisionedSubdomain || req.requestedSubdomain}.${rootDomain}`}
                       >
                         {req.provisionedSubdomain || req.requestedSubdomain}.{rootDomain}
@@ -344,7 +344,7 @@ export const PgPlatformApprovals: React.FC = () => {
                         {req.requestedModules.map((m) => getModuleDisplayName(m)).join(", ")}
                       </div>
                     </td>
-                    <td className="py-3 px-4 text-right font-semibold text-[#051D35] tabular-nums truncate">
+                    <td className="py-3 px-4 text-right font-semibold text-brand-navy tabular-nums truncate">
                       {req.estimatedMonthlyPrice} {req.currency}
                     </td>
                     <td className="py-3 px-4 truncate">{renderStatusBadge(req.status)}</td>
@@ -355,7 +355,7 @@ export const PgPlatformApprovals: React.FC = () => {
                           e.stopPropagation();
                           openReviewDrawer(req);
                         }}
-                        className="px-2.5 py-1 rounded border border-gray-300 bg-white hover:bg-gray-50 text-[11px] font-medium text-[#051D35] cursor-pointer"
+                        className="px-2.5 py-1 rounded border border-gray-300 bg-white hover:bg-gray-50 text-[11px] font-medium text-brand-navy cursor-pointer"
                       >
                         {req.status === "pending" ? "Revizuiește" : "Detalii"}
                       </button>
@@ -449,7 +449,7 @@ export const PgPlatformApprovals: React.FC = () => {
                             e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "")
                           )
                         }
-                        className="w-full h-9 pl-8 pr-3 text-xs font-mono border border-gray-300 rounded-l-md focus:outline-none focus:border-[#051D35]"
+                        className="w-full h-9 pl-8 pr-3 text-xs font-mono border border-gray-300 rounded-l-md focus:outline-none focus:border-brand-navy"
                       />
                     </div>
                     <span className="inline-flex items-center px-3 text-xs font-mono text-gray-500 bg-gray-50 border border-l-0 border-gray-300 rounded-r-md">
@@ -468,7 +468,7 @@ export const PgPlatformApprovals: React.FC = () => {
                       onClick={() => setReviewSelectionMode("plan")}
                       className={`px-3 py-1 text-xs font-medium rounded cursor-pointer inline-flex items-center gap-1.5 ${
                         reviewSelectionMode === "plan"
-                          ? "bg-white text-[#051D35] shadow-2xs"
+                          ? "bg-white text-brand-navy shadow-2xs"
                           : "text-gray-600"
                       }`}
                     >
@@ -480,7 +480,7 @@ export const PgPlatformApprovals: React.FC = () => {
                       onClick={() => setReviewSelectionMode("custom")}
                       className={`px-3 py-1 text-xs font-medium rounded cursor-pointer inline-flex items-center gap-1.5 ${
                         reviewSelectionMode === "custom"
-                          ? "bg-white text-[#051D35] shadow-2xs"
+                          ? "bg-white text-brand-navy shadow-2xs"
                           : "text-gray-600"
                       }`}
                     >
@@ -498,7 +498,7 @@ export const PgPlatformApprovals: React.FC = () => {
                     <select
                       value={reviewPlanId}
                       onChange={(e) => setReviewPlanId(e.target.value)}
-                      className="w-full h-9 px-3 text-xs border border-gray-300 rounded-md bg-white focus:outline-none focus:border-[#051D35]"
+                      className="w-full h-9 px-3 text-xs border border-gray-300 rounded-md bg-white focus:outline-none focus:border-brand-navy"
                     >
                       {plans.map((p) => (
                         <option key={p.id} value={p.id}>
@@ -527,7 +527,7 @@ export const PgPlatformApprovals: React.FC = () => {
                                 checked={checked}
                                 disabled={isFree}
                                 onChange={() => toggleReviewModule(mod.id)}
-                                className="rounded border-gray-300 text-[#051D35]"
+                                className="rounded border-gray-300 text-brand-navy"
                               />
                               <span className="text-gray-800">{mod.name}</span>
                             </span>
@@ -562,7 +562,7 @@ export const PgPlatformApprovals: React.FC = () => {
                         type="checkbox"
                         checked={reviewStartAsActive}
                         onChange={(e) => setReviewStartAsActive(e.target.checked)}
-                        className="rounded border-gray-300 text-[#051D35]"
+                        className="rounded border-gray-300 text-brand-navy"
                       />
                       <span className="text-xs text-gray-700">Activează direct (fără trial)</span>
                     </label>
@@ -576,12 +576,12 @@ export const PgPlatformApprovals: React.FC = () => {
                       type="button"
                       disabled={isProcessing}
                       onClick={() => void handleApprove()}
-                      className="flex-1 h-10 rounded-md bg-[#051D35] hover:bg-[#0a2b4a] disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                      className="flex-1 h-10 rounded-md bg-brand-navy hover:bg-brand-navy-hover disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
                     >
                       {isProcessing ? (
-                        <Loader2 size={14} className="animate-spin text-[#BE9662]" />
+                        <Loader2 size={14} className="animate-spin text-brand-gold" />
                       ) : (
-                        <CheckCircle2 size={14} className="text-[#BE9662]" />
+                        <CheckCircle2 size={14} className="text-brand-gold" />
                       )}
                       <span>Aprobă & Creează Agenția</span>
                     </button>

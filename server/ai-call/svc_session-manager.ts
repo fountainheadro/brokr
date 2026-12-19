@@ -3,6 +3,7 @@ import { WebSocket } from "ws";
 import { PersistentStoreService } from "../../src/core/database/svc_persistent-store";
 import { DailyQuotaTracker } from "../monitoring/svc_daily-quota-tracker";
 import { TelemetryCollectorService } from "../../src/core/telemetry/svc_telemetry-collector";
+import { AiUsageEventRepository } from "../../src/core/telemetry/repo_ai-usage-events";
 
 export type CallStatus = "idle" | "calling" | "connected" | "ended" | "failed";
 
@@ -35,6 +36,9 @@ export interface CallSession {
   phoneNumber: string;
   prompt: string;
   ownerUid?: string;
+  agentName?: string;
+  agentEmail?: string;
+  agencyName?: string;
   tenantId: string;
   status: CallStatus;
   nextSeq: number;
@@ -179,7 +183,8 @@ export function createSession(
   phoneNumber: string,
   prompt: string,
   ownerUid?: string,
-  tenantId?: string
+  tenantId?: string,
+  actorMeta?: { agencyName?: string; agentName?: string; agentEmail?: string }
 ): CallSession {
   const nowIso = new Date().toISOString();
   const safeTenantId = resolveTenantId(tenantId);
@@ -188,6 +193,9 @@ export function createSession(
     phoneNumber,
     prompt,
     ownerUid,
+    agencyName: actorMeta?.agencyName,
+    agentName: actorMeta?.agentName,
+    agentEmail: actorMeta?.agentEmail,
     tenantId: safeTenantId,
     status: "calling",
     nextSeq: 0,
@@ -422,6 +430,20 @@ Cerințe importante:
     });
     TelemetryCollectorService.recordGeminiResponseForTenant({
       tenantId: session.tenantId || "ten_brokr_default",
+      model: "gemini-4-hydrogen",
+      response,
+      fallbackPromptChars: transcriptText.length + (session.prompt?.length || 0),
+      fallbackOutputChars: textOutput.length,
+    });
+    AiUsageEventRepository.recordFromGeminiResponse({
+      featureId: "ai_voice_call",
+      actor: {
+        tenantId: session.tenantId || "ten_brokr_default",
+        agencyName: session.agencyName,
+        agentUserId: session.ownerUid || "system",
+        agentName: session.agentName,
+        agentEmail: session.agentEmail,
+      },
       model: "gemini-4-hydrogen",
       response,
       fallbackPromptChars: transcriptText.length + (session.prompt?.length || 0),

@@ -9,7 +9,7 @@ import type { ResolvedLeadAgentInfo } from "./org_detail-people-sections";
 
 const renderAgentInfoRow = (label: string, content: React.ReactNode) => (
   <div className="min-w-0">
-    <div className="text-[12px] leading-4 font-semibold text-[#051D35] mb-1 select-none">
+    <div className="text-[12px] leading-4 font-semibold text-brand-navy mb-1 select-none">
       {label}
     </div>
     <div className="text-[12px] leading-5 text-gray-800 font-normal break-words">{content}</div>
@@ -63,7 +63,7 @@ export const DetailAgentSection: React.FC<DetailAgentSectionProps> = React.memo(
           <div className={iconBoxClass}>
             <UserCheck size={15} />
           </div>
-          <h2 className="font-title text-[12px] font-semibold text-[#051D35] truncate">
+          <h2 className="font-title text-[12px] font-semibold text-brand-navy truncate">
             {agentTitle}
           </h2>
         </div>
@@ -118,7 +118,7 @@ export const DetailAgentSection: React.FC<DetailAgentSectionProps> = React.memo(
                 <button
                   type="button"
                   onClick={() => onAgentClick(resolvedLeadAgent.member!)}
-                  className="text-left text-gray-800 hover:text-[#051D35] hover:underline font-medium cursor-pointer"
+                  className="text-left text-gray-800 hover:text-brand-navy hover:underline font-medium cursor-pointer"
                 >
                   {resolvedLeadAgent.fullName}
                 </button>
@@ -134,7 +134,7 @@ export const DetailAgentSection: React.FC<DetailAgentSectionProps> = React.memo(
             resolvedLeadAgent.phone ? (
               <a
                 href={`tel:${resolvedLeadAgent.phone.replace(/\s+/g, "")}`}
-                className="text-[#051D35] hover:underline tabular-nums"
+                className="text-brand-navy hover:underline tabular-nums"
               >
                 {resolvedLeadAgent.phone}
               </a>
@@ -147,7 +147,7 @@ export const DetailAgentSection: React.FC<DetailAgentSectionProps> = React.memo(
             resolvedLeadAgent.email ? (
               <a
                 href={`mailto:${resolvedLeadAgent.email}`}
-                className="text-[#051D35] hover:underline break-all"
+                className="text-brand-navy hover:underline break-all"
               >
                 {resolvedLeadAgent.email}
               </a>

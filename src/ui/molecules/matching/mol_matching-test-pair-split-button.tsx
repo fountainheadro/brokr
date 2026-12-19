@@ -58,10 +58,10 @@ export const MolMatchingTestPairSplitButton: React.FC<MolMatchingTestPairSplitBu
             type="button"
             onClick={() => handleSelectBand("90-100")}
             disabled={isDisabled}
-            className="h-full px-2.5 text-[11.5px] font-medium text-[#051D35] hover:bg-gray-50 disabled:opacity-50 transition-colors inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer disabled:cursor-not-allowed"
+            className="h-full px-2.5 text-[11.5px] font-medium text-brand-navy hover:bg-gray-50 disabled:opacity-50 transition-colors inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer disabled:cursor-not-allowed"
             title={`Creează pereche test (${txLabel}) cu rată de potrivire 90–100%`}
           >
-            <Plus size={12} className="text-[#BE9662] shrink-0" />
+            <Plus size={12} className="text-brand-gold shrink-0" />
             <span>{isCreating ? "Se creează..." : "Pereche test"}</span>
           </button>
 
@@ -73,7 +73,7 @@ export const MolMatchingTestPairSplitButton: React.FC<MolMatchingTestPairSplitBu
             aria-expanded={isOpen}
             aria-label="Alege pragul ratei de potrivire pentru perechea test"
             title="Alege pragul ratei de potrivire"
-            className="h-full px-1.5 border-l border-gray-200 text-gray-500 hover:text-[#051D35] hover:bg-gray-50 disabled:opacity-50 transition-colors inline-flex items-center justify-center cursor-pointer disabled:cursor-not-allowed"
+            className="h-full px-1.5 border-l border-gray-200 text-gray-500 hover:text-brand-navy hover:bg-gray-50 disabled:opacity-50 transition-colors inline-flex items-center justify-center cursor-pointer disabled:cursor-not-allowed"
           >
             <ChevronDown
               size={12}
@@ -105,7 +105,7 @@ export const MolMatchingTestPairSplitButton: React.FC<MolMatchingTestPairSplitBu
                       className={`w-2.5 h-2.5 rounded-full shrink-0 border ${band.badgeClass}`}
                       aria-hidden="true"
                     />
-                    <span className="text-[11.5px] font-semibold text-[#051D35] tabular-nums">
+                    <span className="text-[11.5px] font-semibold text-brand-navy tabular-nums">
                       {band.label}
                     </span>
                   </span>

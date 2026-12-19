@@ -134,7 +134,7 @@ export function ActiveFilterTagsBar<T extends BaseFilterTag = ActiveFilterTag>({
       {visibleTags.map((tag) => (
         <span
           key={tag.id}
-          className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md bg-[#051D35]/8 border border-[#051D35]/20 text-[#051D35] text-xs font-medium whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md bg-brand-navy/8 border border-brand-navy/20 text-brand-navy text-xs font-medium whitespace-nowrap shrink-0"
           title={tag.label}
         >
           <span className="max-w-[160px] truncate">{tag.label}</span>
@@ -143,7 +143,7 @@ export function ActiveFilterTagsBar<T extends BaseFilterTag = ActiveFilterTag>({
             onClick={() => onRemoveTag(tag)}
             aria-label={`Elimină filtrul ${tag.label}`}
             title={`Elimină filtrul ${tag.label}`}
-            className="w-4 h-4 rounded flex items-center justify-center text-[#051D35]/70 hover:text-white hover:bg-[#051D35] transition-colors cursor-pointer shrink-0"
+            className="w-4 h-4 rounded flex items-center justify-center text-brand-navy/70 hover:text-white hover:bg-brand-navy transition-colors cursor-pointer shrink-0"
           >
             <X size={12} />
           </button>
@@ -157,7 +157,7 @@ export function ActiveFilterTagsBar<T extends BaseFilterTag = ActiveFilterTag>({
           onClick={onOpenDrawer}
           title={`Încă ${hiddenTags.length} ${hiddenTags.length === 1 ? "filtru activ" : "filtre active"}: ${hiddenTags.map((t) => t.label).join(", ")}`}
           aria-label={`Afișează încă ${hiddenTags.length} filtre active`}
-          className="inline-flex items-center justify-center h-7 px-2.5 rounded-md bg-gray-100 hover:bg-gray-200 border border-gray-200 text-[#051D35] text-xs font-semibold tabular-nums leading-none transition-colors cursor-pointer shrink-0"
+          className="inline-flex items-center justify-center h-7 px-2.5 rounded-md bg-gray-100 hover:bg-gray-200 border border-gray-200 text-brand-navy text-xs font-semibold tabular-nums leading-none transition-colors cursor-pointer shrink-0"
         >
           +{hiddenTags.length}
         </button>

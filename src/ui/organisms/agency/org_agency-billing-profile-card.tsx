@@ -98,11 +98,11 @@ export const OrgAgencyBillingProfileCard: React.FC = React.memo(() => {
     >
       <div className="px-5 py-3 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-7 h-7 rounded-md bg-[#051D35] text-[#BE9662] flex items-center justify-center shrink-0">
+          <div className="w-7 h-7 rounded-md bg-brand-navy text-brand-gold flex items-center justify-center shrink-0">
             <Building2 size={14} />
           </div>
           <div className="min-w-0">
-            <h3 className="font-title text-[13px] font-semibold text-[#051D35] truncate">
+            <h3 className="font-title text-[13px] font-semibold text-brand-navy truncate">
               Date de Facturare (Profil Fiscal România)
             </h3>
             <p className="text-[11px] text-gray-500 truncate">
@@ -139,7 +139,7 @@ export const OrgAgencyBillingProfileCard: React.FC = React.memo(() => {
                   value={form.companyName}
                   onChange={(e) => setForm({ ...form, companyName: e.target.value })}
                   placeholder="ex. BROKR IMOBILIARE S.R.L."
-                  className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md focus:bg-white focus:outline-none focus:border-[#BE9662]"
+                  className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md focus:bg-white focus:outline-none focus:border-brand-gold"
                 />
               </div>
 
@@ -152,7 +152,7 @@ export const OrgAgencyBillingProfileCard: React.FC = React.memo(() => {
                     value={form.cui}
                     onChange={(e) => setForm({ ...form, cui: e.target.value.toUpperCase() })}
                     placeholder="RO12345678"
-                    className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md focus:bg-white focus:outline-none focus:border-[#BE9662] tabular-nums"
+                    className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md focus:bg-white focus:outline-none focus:border-brand-gold tabular-nums"
                   />
                 </div>
                 <div>
@@ -163,7 +163,7 @@ export const OrgAgencyBillingProfileCard: React.FC = React.memo(() => {
                     value={form.regCom || ""}
                     onChange={(e) => setForm({ ...form, regCom: e.target.value.toUpperCase() })}
                     placeholder="J40/1234/2025"
-                    className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md focus:bg-white focus:outline-none focus:border-[#BE9662] tabular-nums"
+                    className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md focus:bg-white focus:outline-none focus:border-brand-gold tabular-nums"
                   />
                 </div>
               </div>
@@ -176,7 +176,7 @@ export const OrgAgencyBillingProfileCard: React.FC = React.memo(() => {
                   value={form.address || ""}
                   onChange={(e) => setForm({ ...form, address: e.target.value })}
                   placeholder="Str., nr., bloc, ap."
-                  className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md focus:bg-white focus:outline-none focus:border-[#BE9662]"
+                  className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md focus:bg-white focus:outline-none focus:border-brand-gold"
                 />
               </div>
 
@@ -189,7 +189,7 @@ export const OrgAgencyBillingProfileCard: React.FC = React.memo(() => {
                     value={form.city || ""}
                     onChange={(e) => setForm({ ...form, city: e.target.value })}
                     placeholder="București"
-                    className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md focus:bg-white focus:outline-none focus:border-[#BE9662]"
+                    className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md focus:bg-white focus:outline-none focus:border-brand-gold"
                   />
                 </div>
                 <div>
@@ -200,7 +200,7 @@ export const OrgAgencyBillingProfileCard: React.FC = React.memo(() => {
                     value={form.county || ""}
                     onChange={(e) => setForm({ ...form, county: e.target.value })}
                     placeholder="Sector 3 / Ilfov"
-                    className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md focus:bg-white focus:outline-none focus:border-[#BE9662]"
+                    className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md focus:bg-white focus:outline-none focus:border-brand-gold"
                   />
                 </div>
               </div>
@@ -213,7 +213,7 @@ export const OrgAgencyBillingProfileCard: React.FC = React.memo(() => {
                   value={form.bankName || ""}
                   onChange={(e) => setForm({ ...form, bankName: e.target.value })}
                   placeholder="Banca Transilvania"
-                  className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md focus:bg-white focus:outline-none focus:border-[#BE9662]"
+                  className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md focus:bg-white focus:outline-none focus:border-brand-gold"
                 />
               </div>
 
@@ -225,7 +225,7 @@ export const OrgAgencyBillingProfileCard: React.FC = React.memo(() => {
                   value={form.iban || ""}
                   onChange={(e) => setForm({ ...form, iban: e.target.value.toUpperCase() })}
                   placeholder="RO49AAAA1B31007593840000"
-                  className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md focus:bg-white focus:outline-none focus:border-[#BE9662] tabular-nums"
+                  className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md focus:bg-white focus:outline-none focus:border-brand-gold tabular-nums"
                 />
               </div>
 
@@ -237,7 +237,7 @@ export const OrgAgencyBillingProfileCard: React.FC = React.memo(() => {
                   value={form.billingEmail || ""}
                   onChange={(e) => setForm({ ...form, billingEmail: e.target.value })}
                   placeholder="contabilitate@agentie.ro"
-                  className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md focus:bg-white focus:outline-none focus:border-[#BE9662]"
+                  className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md focus:bg-white focus:outline-none focus:border-brand-gold"
                 />
               </div>
 
@@ -247,7 +247,7 @@ export const OrgAgencyBillingProfileCard: React.FC = React.memo(() => {
                     type="checkbox"
                     checked={Boolean(form.vatPayer)}
                     onChange={(e) => setForm({ ...form, vatPayer: e.target.checked })}
-                    className="w-4 h-4 rounded border-gray-300 text-[#051D35] focus:ring-[#BE9662]"
+                    className="w-4 h-4 rounded border-gray-300 text-brand-navy focus:ring-brand-gold"
                   />
                   <span className="font-medium text-gray-700">Firmă plătitoare de TVA (RO)</span>
                 </label>
@@ -261,12 +261,12 @@ export const OrgAgencyBillingProfileCard: React.FC = React.memo(() => {
         <button
           type="submit"
           disabled={isSaving || isLoading}
-          className="h-8 px-3.5 bg-[#051D35] hover:bg-[#0a2b4a] disabled:opacity-60 text-white rounded-md font-semibold text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+          className="h-8 px-3.5 bg-brand-navy hover:bg-brand-navy-hover disabled:opacity-60 text-white rounded-md font-semibold text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors"
         >
           {isSaving ? (
-            <Loader2 size={13} className="animate-spin text-[#BE9662]" />
+            <Loader2 size={13} className="animate-spin text-brand-gold" />
           ) : (
-            <Save size={13} className="text-[#BE9662]" />
+            <Save size={13} className="text-brand-gold" />
           )}
           <span>{isSaving ? "Se salvează..." : "Salvează Datele Fiscale"}</span>
         </button>

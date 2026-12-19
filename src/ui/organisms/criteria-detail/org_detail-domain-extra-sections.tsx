@@ -80,7 +80,7 @@ export const DetailDomainExtraSections: React.FC<DetailDomainExtraSectionsProps>
             <div className={iconBoxClass}>
               <UserCheck size={15} />
             </div>
-            <h2 className="font-title text-[12px] font-semibold text-[#051D35] truncate">
+            <h2 className="font-title text-[12px] font-semibold text-brand-navy truncate">
               Profil cumpărător
             </h2>
           </div>
@@ -113,7 +113,7 @@ export const DetailDomainExtraSections: React.FC<DetailDomainExtraSectionsProps>
             <div className={iconBoxClass}>
               <UserCheck size={15} />
             </div>
-            <h2 className="font-title text-[12px] font-semibold text-[#051D35] truncate">
+            <h2 className="font-title text-[12px] font-semibold text-brand-navy truncate">
               Profil chiriaș
             </h2>
           </div>
@@ -150,7 +150,7 @@ export const DetailDomainExtraSections: React.FC<DetailDomainExtraSectionsProps>
             <div className={iconBoxClass}>
               <Briefcase size={15} />
             </div>
-            <h2 className="font-title text-[12px] font-semibold text-[#051D35] truncate">
+            <h2 className="font-title text-[12px] font-semibold text-brand-navy truncate">
               Intermediere
             </h2>
           </div>
@@ -217,7 +217,7 @@ export const DetailDomainExtraSections: React.FC<DetailDomainExtraSectionsProps>
                 <div className={iconBoxClass}>
                   <FileCheck2 size={15} />
                 </div>
-                <h2 className="font-title text-[12px] font-semibold text-[#051D35] truncate">
+                <h2 className="font-title text-[12px] font-semibold text-brand-navy truncate">
                   Situație acte
                 </h2>
               </div>

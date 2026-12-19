@@ -83,7 +83,7 @@ function formatScore(score: number | null): string {
 function getScoreToneClass(score: number | null): string {
   if (score === null) return "text-gray-400";
   if (score >= 85) return "text-emerald-700";
-  if (score >= 65) return "text-[#051D35]";
+  if (score >= 65) return "text-brand-navy";
   return "text-amber-700";
 }
 
@@ -164,7 +164,7 @@ export const MolMatchingRadarPanel: React.FC<MolMatchingRadarPanelProps> = React
                 e.stopPropagation();
                 onChangeStatus(match, "Propuse");
               }}
-              className="h-6 px-2 rounded-md bg-[#051D35] text-white text-[10.5px] font-medium hover:bg-[#0b2a4a] disabled:opacity-50 transition-colors inline-flex items-center gap-1 cursor-pointer"
+              className="h-6 px-2 rounded-md bg-brand-navy text-white text-[10.5px] font-medium hover:bg-brand-navy-hover disabled:opacity-50 transition-colors inline-flex items-center gap-1 cursor-pointer"
               title="Mută în Propuse"
             >
               <Send size={10} />
@@ -210,7 +210,7 @@ export const MolMatchingRadarPanel: React.FC<MolMatchingRadarPanelProps> = React
                 e.stopPropagation();
                 onChangeStatus(match, "Noi");
               }}
-              className="h-6 px-1.5 rounded-md border border-gray-200 bg-white text-[#051D35] text-[10.5px] font-medium hover:bg-gray-50 disabled:opacity-50 transition-colors inline-flex items-center gap-1 cursor-pointer"
+              className="h-6 px-1.5 rounded-md border border-gray-200 bg-white text-brand-navy text-[10.5px] font-medium hover:bg-gray-50 disabled:opacity-50 transition-colors inline-flex items-center gap-1 cursor-pointer"
               title="Readuce în Noi"
             >
               <RotateCcw size={10} />
@@ -229,16 +229,16 @@ export const MolMatchingRadarPanel: React.FC<MolMatchingRadarPanelProps> = React
       <div className="flex flex-col h-full bg-white/97 backdrop-blur-sm rounded-xl border border-gray-200/90 overflow-hidden shadow-lg">
         {/* Viewing Route Summary Strip */}
         {routePropertyIds.length > 0 && activeLens === "matches" && (
-          <div className="px-3 py-2 bg-[#051D35] text-white border-b border-gray-200 shrink-0">
+          <div className="px-3 py-2 bg-brand-navy text-white border-b border-gray-200 shrink-0">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 min-w-0">
-                <Route size={13} className="text-[#BE9662] shrink-0" />
+                <Route size={13} className="text-brand-gold shrink-0" />
                 <span className="text-[11px] font-semibold truncate">
                   Traseu vizionări ({routePropertyIds.length}{" "}
                   {routePropertyIds.length === 1 ? "oprire" : "opriri"})
                 </span>
                 {routePropertyIds.length >= 2 && (
-                  <span className="text-[10px] text-[#BE9662] font-medium tabular-nums shrink-0">
+                  <span className="text-[10px] text-brand-gold font-medium tabular-nums shrink-0">
                     · {formatDistanceShort(routeTotalMeters)}
                   </span>
                 )}
@@ -279,11 +279,11 @@ export const MolMatchingRadarPanel: React.FC<MolMatchingRadarPanelProps> = React
                     size={13}
                     className={
                       selectedOpportunityZone.gapScore > 0
-                        ? "text-[#BE9662] shrink-0"
+                        ? "text-brand-gold shrink-0"
                         : "text-gray-400 shrink-0"
                     }
                   />
-                  <span className="text-[11.5px] font-semibold text-[#051D35] truncate">
+                  <span className="text-[11.5px] font-semibold text-brand-navy truncate">
                     {selectedOpportunityZone.zoneLabel}
                   </span>
                 </div>
@@ -311,13 +311,13 @@ export const MolMatchingRadarPanel: React.FC<MolMatchingRadarPanelProps> = React
               <div className="px-3 py-2.5 border-b border-gray-100 bg-white space-y-1.5 shrink-0">
                 <div className="flex items-center justify-between text-[11px]">
                   <span className="text-gray-500">Cereri active în zonă</span>
-                  <span className="font-semibold text-[#051D35] tabular-nums">
+                  <span className="font-semibold text-brand-navy tabular-nums">
                     {selectedOpportunityZone.cereriCount}
                   </span>
                 </div>
                 <div className="flex items-center justify-between text-[11px]">
                   <span className="text-gray-500">Proprietăți disponibile</span>
-                  <span className="font-semibold text-[#051D35] tabular-nums">
+                  <span className="font-semibold text-brand-navy tabular-nums">
                     {selectedOpportunityZone.propertiesCount}
                   </span>
                 </div>
@@ -354,14 +354,14 @@ export const MolMatchingRadarPanel: React.FC<MolMatchingRadarPanelProps> = React
                           <ClipboardList size={10} className="text-gray-400" />
                           <span>{c.code}</span>
                         </button>
-                        <span className="text-[10.5px] font-semibold text-[#051D35] tabular-nums">
+                        <span className="text-[10.5px] font-semibold text-brand-navy tabular-nums">
                           {formatCardPriceWithEuro(c.price, "Buget nespecificat")}
                         </span>
                       </div>
                       <button
                         type="button"
                         onClick={() => onOpenRecord?.(c.id)}
-                        className="mt-1 block w-full text-left font-title text-[11.5px] font-semibold text-gray-900 hover:text-[#051D35] line-clamp-1 cursor-pointer"
+                        className="mt-1 block w-full text-left font-title text-[11.5px] font-semibold text-gray-900 hover:text-brand-navy line-clamp-1 cursor-pointer"
                       >
                         {c.title}
                       </button>
@@ -378,7 +378,7 @@ export const MolMatchingRadarPanel: React.FC<MolMatchingRadarPanelProps> = React
           ) : (
             <div className="flex-1 flex flex-col min-h-0">
               <div className="px-3 py-2 bg-gray-50/80 border-b border-gray-100 flex items-center justify-between gap-2 shrink-0">
-                <span className="text-[11px] font-semibold text-[#051D35]">
+                <span className="text-[11px] font-semibold text-brand-navy">
                   Radar Cerere vs. Ofertă ({opportunityZones.length} zone)
                 </span>
                 {onCloseDrawer && (
@@ -403,7 +403,7 @@ export const MolMatchingRadarPanel: React.FC<MolMatchingRadarPanelProps> = React
                       className="w-full px-3 py-2.5 text-left hover:bg-gray-50/80 transition-colors flex items-center justify-between gap-2 cursor-pointer"
                     >
                       <div className="min-w-0">
-                        <div className="text-[11.5px] font-semibold text-[#051D35] truncate">
+                        <div className="text-[11.5px] font-semibold text-brand-navy truncate">
                           {zone.zoneLabel}
                         </div>
                         <div className="text-[10.5px] text-gray-500 tabular-nums">
@@ -478,12 +478,12 @@ export const MolMatchingRadarPanel: React.FC<MolMatchingRadarPanelProps> = React
                     {selectedNearMiss.property.title}
                   </div>
                   <div className="mt-1 text-[11px] text-gray-600 flex flex-wrap items-center gap-2">
-                    <span className="font-semibold text-[#051D35] tabular-nums">
+                    <span className="font-semibold text-brand-navy tabular-nums">
                       {formatCardPriceWithEuro(selectedNearMiss.property.price, "La cerere")}
                     </span>
                     {selectedNearMiss.property.zone && (
                       <span className="inline-flex items-center gap-0.5 text-gray-500">
-                        <MapPin size={10} className="text-[#BE9662]" />
+                        <MapPin size={10} className="text-brand-gold" />
                         {selectedNearMiss.property.zone}
                       </span>
                     )}
@@ -503,7 +503,7 @@ export const MolMatchingRadarPanel: React.FC<MolMatchingRadarPanelProps> = React
                 <button
                   type="button"
                   onClick={() => onOpenRecord?.(selectedNearMiss.cerere.id)}
-                  className="text-[11.5px] font-semibold text-[#051D35] hover:underline truncate block w-full text-left cursor-pointer"
+                  className="text-[11.5px] font-semibold text-brand-navy hover:underline truncate block w-full text-left cursor-pointer"
                 >
                   {selectedNearMiss.cerere.code} — {selectedNearMiss.cerere.title}
                 </button>
@@ -524,15 +524,15 @@ export const MolMatchingRadarPanel: React.FC<MolMatchingRadarPanelProps> = React
                 <button
                   type="button"
                   onClick={() => onOpenRecord?.(selectedNearMiss.cerere.id)}
-                  className="h-7 px-2.5 rounded-lg border border-gray-200 bg-white text-[11px] font-medium text-[#051D35] hover:bg-gray-50 inline-flex items-center gap-1 cursor-pointer"
+                  className="h-7 px-2.5 rounded-lg border border-gray-200 bg-white text-[11px] font-medium text-brand-navy hover:bg-gray-50 inline-flex items-center gap-1 cursor-pointer"
                 >
-                  <ClipboardList size={11} className="text-[#BE9662]" />
+                  <ClipboardList size={11} className="text-brand-gold" />
                   <span>Fișă cerere</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => onOpenRecord?.(selectedNearMiss.property.id)}
-                  className="h-7 px-2.5 rounded-lg bg-[#051D35] text-white text-[11px] font-medium hover:bg-[#0b2a4a] inline-flex items-center gap-1 cursor-pointer"
+                  className="h-7 px-2.5 rounded-lg bg-brand-navy text-white text-[11px] font-medium hover:bg-brand-navy-hover inline-flex items-center gap-1 cursor-pointer"
                 >
                   <ExternalLink size={11} />
                   <span>Deschide proprietatea</span>
@@ -564,12 +564,12 @@ export const MolMatchingRadarPanel: React.FC<MolMatchingRadarPanelProps> = React
                   onClick={() => onToggleRouteProperty(selectedPropertyGroup.property.id)}
                   className={`h-6 px-2 rounded-md text-[10.5px] font-medium inline-flex items-center gap-1 transition-colors cursor-pointer ${
                     routePropertyIds.includes(selectedPropertyGroup.property.id)
-                      ? "bg-[#051D35] text-white"
-                      : "border border-gray-200 bg-white text-[#051D35] hover:bg-gray-100"
+                      ? "bg-brand-navy text-white"
+                      : "border border-gray-200 bg-white text-brand-navy hover:bg-gray-100"
                   }`}
                   title="Include proprietatea în traseul de vizionări"
                 >
-                  <Navigation size={10} className="text-[#BE9662]" />
+                  <Navigation size={10} className="text-brand-gold" />
                   <span>
                     {routePropertyIds.includes(selectedPropertyGroup.property.id)
                       ? `#${routePropertyIds.indexOf(selectedPropertyGroup.property.id) + 1}`
@@ -602,17 +602,17 @@ export const MolMatchingRadarPanel: React.FC<MolMatchingRadarPanelProps> = React
               <button
                 type="button"
                 onClick={() => onOpenRecord?.(selectedPropertyGroup.property.id)}
-                className="block w-full text-left font-title text-[12px] font-semibold text-gray-900 hover:text-[#051D35] leading-snug line-clamp-2 cursor-pointer"
+                className="block w-full text-left font-title text-[12px] font-semibold text-gray-900 hover:text-brand-navy leading-snug line-clamp-2 cursor-pointer"
               >
                 {selectedPropertyGroup.property.title}
               </button>
               <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-gray-600">
-                <span className="font-semibold text-[#051D35] tabular-nums">
+                <span className="font-semibold text-brand-navy tabular-nums">
                   {formatCardPriceWithEuro(selectedPropertyGroup.property.price, "La cerere")}
                 </span>
                 {selectedPropertyGroup.property.zone && (
                   <span className="inline-flex items-center gap-0.5 text-gray-500">
-                    <MapPin size={10} className="text-[#BE9662]" />
+                    <MapPin size={10} className="text-brand-gold" />
                     {selectedPropertyGroup.property.zone}
                   </span>
                 )}
@@ -622,10 +622,10 @@ export const MolMatchingRadarPanel: React.FC<MolMatchingRadarPanelProps> = React
               </div>
               {selectedPropMetro && (
                 <div className="mt-1 inline-flex items-center gap-1 text-[10.5px] text-gray-600 tabular-nums">
-                  <TrainFront size={11} className="text-[#BE9662]" />
+                  <TrainFront size={11} className="text-brand-gold" />
                   <span>
                     Metrou {selectedPropMetro.station.name} ({selectedPropMetro.station.lines.join("/")}) ·{" "}
-                    <strong className="text-[#051D35]">{selectedPropMetro.walkMinutes} min</strong> pe jos
+                    <strong className="text-brand-navy">{selectedPropMetro.walkMinutes} min</strong> pe jos
                   </span>
                 </div>
               )}
@@ -661,20 +661,20 @@ export const MolMatchingRadarPanel: React.FC<MolMatchingRadarPanelProps> = React
                         <button
                           type="button"
                           onClick={() => onOpenRecord?.(match.cerere.id)}
-                          className="block w-full text-left font-title text-[11.5px] font-semibold text-gray-900 hover:text-[#051D35] leading-snug line-clamp-2 cursor-pointer"
+                          className="block w-full text-left font-title text-[11.5px] font-semibold text-gray-900 hover:text-brand-navy leading-snug line-clamp-2 cursor-pointer"
                         >
                           {match.cerere.title}
                         </button>
                         <div className="mt-1 flex items-center gap-2 text-[11px] text-gray-600">
                           <span className="inline-flex items-center gap-1 truncate">
-                            <User size={10} className="text-[#BE9662] shrink-0" />
+                            <User size={10} className="text-brand-gold shrink-0" />
                             <span className="truncate">{match.cerere.clientName}</span>
                           </span>
                           {phone && (
                             <span className="inline-flex items-center gap-1 shrink-0">
                               <a
                                 href={buildTelHref(phone)}
-                                className="text-gray-500 hover:text-[#051D35]"
+                                className="text-gray-500 hover:text-brand-navy"
                                 title={`Apelează ${phone}`}
                               >
                                 <Phone size={11} />
@@ -713,7 +713,7 @@ export const MolMatchingRadarPanel: React.FC<MolMatchingRadarPanelProps> = React
           /* Mode C: Synchronized Compact Match List */
           <div className="flex-1 flex flex-col min-h-0">
             <div className="px-3 py-2 bg-gray-50/80 border-b border-gray-100 flex items-center justify-between gap-2 shrink-0">
-              <span className="text-[11px] font-semibold text-[#051D35] tabular-nums">
+              <span className="text-[11px] font-semibold text-brand-navy tabular-nums">
                 Potriviri pe hartă ({visibleMatches.length})
               </span>
               {onCloseDrawer && (
@@ -765,10 +765,10 @@ export const MolMatchingRadarPanel: React.FC<MolMatchingRadarPanelProps> = React
                           </div>
                           <div className="mt-0.5 flex items-center gap-2 text-[10.5px] text-gray-500 truncate">
                             <span className="inline-flex items-center gap-1 truncate">
-                              <User size={10} className="text-[#BE9662] shrink-0" />
+                              <User size={10} className="text-brand-gold shrink-0" />
                               <span className="truncate">{match.cerere.clientName}</span>
                             </span>
-                            <span className="font-semibold text-[#051D35] tabular-nums shrink-0">
+                            <span className="font-semibold text-brand-navy tabular-nums shrink-0">
                               {formatCardPriceWithEuro(match.property.price, "La cerere")}
                             </span>
                           </div>
@@ -790,12 +790,12 @@ export const MolMatchingRadarPanel: React.FC<MolMatchingRadarPanelProps> = React
                             }}
                             className={`h-5 px-1.5 rounded text-[9.5px] font-medium inline-flex items-center gap-0.5 transition-colors cursor-pointer ${
                               routeIndex >= 0
-                                ? "bg-[#051D35] text-white"
-                                : "border border-gray-200 bg-white text-gray-600 hover:text-[#051D35]"
+                                ? "bg-brand-navy text-white"
+                                : "border border-gray-200 bg-white text-gray-600 hover:text-brand-navy"
                             }`}
                             title="Adaugă în traseul de vizionări"
                           >
-                            <Navigation size={9} className="text-[#BE9662]" />
+                            <Navigation size={9} className="text-brand-gold" />
                             <span>{routeIndex >= 0 ? `#${routeIndex + 1}` : "Traseu"}</span>
                           </button>
                         </div>

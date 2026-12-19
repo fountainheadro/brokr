@@ -182,7 +182,7 @@ export const OrgPlatformBillingInvoices: React.FC<OrgPlatformBillingInvoicesProp
       <div className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-xs">
         <div className="px-4 py-3 bg-gray-50/70 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <h3 className="font-title text-xs font-semibold text-[#051D35]">
+            <h3 className="font-title text-xs font-semibold text-brand-navy">
               Facturi Emise — Toate Agențiile
             </h3>
             <select
@@ -202,21 +202,21 @@ export const OrgPlatformBillingInvoices: React.FC<OrgPlatformBillingInvoicesProp
               type="button"
               disabled={busyId === "export_csv"}
               onClick={handleExportCsv}
-              className="h-7 px-2.5 bg-white hover:bg-gray-50 border border-gray-200 text-[#051D35] rounded-md text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              className="h-7 px-2.5 bg-white hover:bg-gray-50 border border-gray-200 text-brand-navy rounded-md text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
               {busyId === "export_csv" ? (
-                <Loader2 size={12} className="animate-spin text-[#BE9662]" />
+                <Loader2 size={12} className="animate-spin text-brand-gold" />
               ) : (
-                <FileSpreadsheet size={12} className="text-[#BE9662]" />
+                <FileSpreadsheet size={12} className="text-brand-gold" />
               )}
               <span>Export CSV Contabilitate</span>
             </button>
             <button
               type="button"
               onClick={() => setIsFormOpen((v) => !v)}
-              className="h-7 px-3 bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              className="h-7 px-3 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
             >
-              <FilePlus2 size={13} className="text-[#BE9662]" />
+              <FilePlus2 size={13} className="text-brand-gold" />
               <span>{isFormOpen ? "Închide Formular" : "Emite Factură / Proformă"}</span>
             </button>
           </div>
@@ -301,9 +301,9 @@ export const OrgPlatformBillingInvoices: React.FC<OrgPlatformBillingInvoicesProp
               <button
                 type="submit"
                 disabled={isIssuing}
-                className="h-8 px-4 bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="h-8 px-4 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
-                {isIssuing && <Loader2 size={13} className="animate-spin text-[#BE9662]" />}
+                {isIssuing && <Loader2 size={13} className="animate-spin text-brand-gold" />}
                 <span>Emite și Trimite Email</span>
               </button>
             </div>
@@ -342,7 +342,7 @@ export const OrgPlatformBillingInvoices: React.FC<OrgPlatformBillingInvoicesProp
                       <div className="text-[10px] text-gray-400 mt-0.5 uppercase">{inv.type}</div>
                     </td>
                     <td className="py-2.5 px-4">
-                      <div className="font-semibold text-[#051D35]">{inv.agencyName}</div>
+                      <div className="font-semibold text-brand-navy">{inv.agencyName}</div>
                       <div className="text-[10px] text-gray-500 tabular-nums">
                         {inv.customer?.cui || "Fără CUI"}
                       </div>
@@ -355,7 +355,7 @@ export const OrgPlatformBillingInvoices: React.FC<OrgPlatformBillingInvoicesProp
                       </div>
                     </td>
                     <td className="py-2.5 px-4 tabular-nums">
-                      <div className="font-semibold text-[#051D35]">
+                      <div className="font-semibold text-brand-navy">
                         {inv.totalGross.toFixed(2)} {inv.currency}
                       </div>
                       <div className="text-[10px] text-gray-400">
@@ -418,12 +418,12 @@ export const OrgPlatformBillingInvoices: React.FC<OrgPlatformBillingInvoicesProp
                           type="button"
                           disabled={busyId === inv.id}
                           onClick={() => handleDownloadPdf(inv)}
-                          className="h-7 px-2.5 rounded border border-gray-200 bg-white hover:bg-gray-50 text-[#051D35] text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                          className="h-7 px-2.5 rounded border border-gray-200 bg-white hover:bg-gray-50 text-brand-navy text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer"
                         >
                           {busyId === inv.id ? (
-                            <Loader2 size={11} className="animate-spin text-[#BE9662]" />
+                            <Loader2 size={11} className="animate-spin text-brand-gold" />
                           ) : (
-                            <Download size={11} className="text-[#BE9662]" />
+                            <Download size={11} className="text-brand-gold" />
                           )}
                           <span>PDF</span>
                         </button>

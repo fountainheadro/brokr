@@ -196,7 +196,7 @@ export const PropertyQuickViewModal: React.FC<PropertyQuickViewModalProps> = ({
           {/* Header */}
           <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 bg-gray-50/50 shrink-0">
             <div className="flex items-center gap-3 min-w-0 flex-1">
-              <div className="w-8 h-8 rounded-lg bg-[#BE9662]/10 border border-[#BE9662]/20 flex items-center justify-center text-[#BE9662] shrink-0">
+              <div className="w-8 h-8 rounded-lg bg-brand-gold/10 border border-brand-gold/20 flex items-center justify-center text-brand-gold shrink-0">
                 <Building2 size={18} />
               </div>
               <div className="min-w-0 flex-1">
@@ -205,7 +205,7 @@ export const PropertyQuickViewModal: React.FC<PropertyQuickViewModalProps> = ({
                     {lead.title}
                   </h3>
                   {internalId && (
-                    <span className="inline-flex items-center gap-1 text-[10px] font-sans font-normal px-2 py-1 rounded bg-[#051D35]/5 text-[#051D35] border border-[#051D35]/15 shrink-0 tabular-nums">
+                    <span className="inline-flex items-center gap-1 text-[10px] font-sans font-normal px-2 py-1 rounded bg-brand-navy/5 text-brand-navy border border-brand-navy/15 shrink-0 tabular-nums">
                       <Building2 size={10} className="text-gray-400 shrink-0" />
                       <span>{internalId.replace(/^#+/, "")}</span>
                     </span>
@@ -230,7 +230,7 @@ export const PropertyQuickViewModal: React.FC<PropertyQuickViewModalProps> = ({
               <button
                 type="button"
                 onClick={handleShare}
-                className="h-8 px-3 rounded-md border border-gray-200 bg-white hover:bg-amber-50/50 hover:border-[#BE9662]/40 text-gray-700 hover:text-[#051D35] text-xs font-semibold flex items-center gap-2 transition-all shadow-2xs cursor-pointer"
+                className="h-8 px-3 rounded-md border border-gray-200 bg-white hover:bg-amber-50/50 hover:border-brand-gold/40 text-gray-700 hover:text-brand-navy text-xs font-semibold flex items-center gap-2 transition-all shadow-2xs cursor-pointer"
                 title={
                   isLeadOrCerere
                     ? "Copiază link intern (doar pentru echipa agenției)"
@@ -242,9 +242,9 @@ export const PropertyQuickViewModal: React.FC<PropertyQuickViewModalProps> = ({
                 {copiedShare ? (
                   <Check size={13} className="text-emerald-600" />
                 ) : isLeadOrCerere ? (
-                  <Link2 size={13} className="text-[#BE9662]" />
+                  <Link2 size={13} className="text-brand-gold" />
                 ) : (
-                  <Share2 size={13} className="text-[#BE9662]" />
+                  <Share2 size={13} className="text-brand-gold" />
                 )}
                 <span>{copiedShare ? "Copiat!" : isLeadOrCerere ? "Link intern" : "Distribuie"}</span>
               </button>
@@ -290,11 +290,11 @@ export const PropertyQuickViewModal: React.FC<PropertyQuickViewModalProps> = ({
             {/* Property Overview Card */}
             <div className="p-4 bg-gray-50/50 border border-gray-200 rounded-lg space-y-4">
               <div className="flex items-center justify-between">
-                <h4 className="font-title text-[12px] font-semibold text-[#051D35] uppercase tracking-wider flex items-center gap-2">
-                  <Tag size={12} className="text-[#BE9662]" />
+                <h4 className="font-title text-[12px] font-semibold text-brand-navy uppercase tracking-wider flex items-center gap-2">
+                  <Tag size={12} className="text-brand-gold" />
                   <span>Informații Imobil</span>
                 </h4>
-                <span className="text-base font-normal text-[#051D35] font-sans tabular-nums">
+                <span className="text-base font-normal text-brand-navy font-sans tabular-nums">
                   {lead.price || "Preț la cerere"}
                 </span>
               </div>
@@ -322,7 +322,7 @@ export const PropertyQuickViewModal: React.FC<PropertyQuickViewModalProps> = ({
                   </div>
 
                   <div className="p-3 rounded-md bg-white border border-gray-200 col-span-2 flex items-center gap-2">
-                    <MapPin size={13} className="text-[#BE9662] shrink-0" />
+                    <MapPin size={13} className="text-brand-gold shrink-0" />
                     <span className="text-gray-700 font-normal truncate">{lead.zone || "București"}</span>
                   </div>
                 </div>
@@ -356,17 +356,17 @@ export const PropertyQuickViewModal: React.FC<PropertyQuickViewModalProps> = ({
               <div className="p-4 bg-white border border-gray-200 rounded-lg space-y-3 flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between pb-2 border-b border-gray-100">
-                    <h4 className="font-title text-[12px] font-semibold text-[#051D35] flex items-center gap-2">
-                      <User size={13} className="text-[#051D35]" />
+                    <h4 className="font-title text-[12px] font-semibold text-brand-navy flex items-center gap-2">
+                      <User size={13} className="text-brand-navy" />
                       <span>{ownerDisplayLabel}</span>
                     </h4>
                     <button
                       type="button"
                       onClick={onAddContactClick}
-                      className="h-6 px-2 text-[11px] font-medium text-[#051D35] hover:bg-gray-100 rounded transition-colors flex items-center gap-1"
+                      className="h-6 px-2 text-[11px] font-medium text-brand-navy hover:bg-gray-100 rounded transition-colors flex items-center gap-1"
                       title="Adaugă contact"
                     >
-                      <Plus size={12} className="text-[#BE9662]" />
+                      <Plus size={12} className="text-brand-gold" />
                       <span>Adaugă</span>
                     </button>
                   </div>
@@ -427,7 +427,7 @@ export const PropertyQuickViewModal: React.FC<PropertyQuickViewModalProps> = ({
                           onClick={() => { onContactClick(contact); onClose(); }}
                           className="flex items-center justify-between p-2 rounded bg-gray-50 hover:bg-gray-100/70 border border-gray-200 transition-colors cursor-pointer text-xs group"
                         >
-                          <span className="font-normal text-gray-800 group-hover:text-[#051D35] group-hover:underline">
+                          <span className="font-normal text-gray-800 group-hover:text-brand-navy group-hover:underline">
                             {contact.firstName} {contact.lastName}
                           </span>
                           <span className="font-sans font-normal text-gray-500 text-[11px] tabular-nums">{contact.phone}</span>
@@ -442,17 +442,17 @@ export const PropertyQuickViewModal: React.FC<PropertyQuickViewModalProps> = ({
               <div className="p-4 bg-white border border-gray-200 rounded-lg space-y-3 flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between pb-2 border-b border-gray-100">
-                    <h4 className="font-title text-[12px] font-semibold text-[#051D35] flex items-center gap-2">
-                      <Users size={13} className="text-[#BE9662]" />
+                    <h4 className="font-title text-[12px] font-semibold text-brand-navy flex items-center gap-2">
+                      <Users size={13} className="text-brand-gold" />
                       <span>Contacte Interesate ({renterBuyerContacts.length})</span>
                     </h4>
                     <button
                       type="button"
                       onClick={onAddContactClick}
-                      className="h-6 px-2 text-[11px] font-medium text-[#051D35] hover:bg-gray-100 rounded transition-colors flex items-center gap-1"
+                      className="h-6 px-2 text-[11px] font-medium text-brand-navy hover:bg-gray-100 rounded transition-colors flex items-center gap-1"
                       title="Adaugă client"
                     >
-                      <Plus size={12} className="text-[#BE9662]" />
+                      <Plus size={12} className="text-brand-gold" />
                       <span>Adaugă</span>
                     </button>
                   </div>
@@ -466,7 +466,7 @@ export const PropertyQuickViewModal: React.FC<PropertyQuickViewModalProps> = ({
                           className="flex items-center justify-between p-3 rounded bg-gray-50 hover:bg-gray-100/70 border border-gray-200 transition-colors cursor-pointer text-xs group"
                         >
                           <div>
-                            <span className="font-normal text-gray-900 block group-hover:text-[#051D35] group-hover:underline">
+                            <span className="font-normal text-gray-900 block group-hover:text-brand-navy group-hover:underline">
                               {contact.firstName} {contact.lastName}
                             </span>
                             <span
@@ -536,10 +536,10 @@ export const PropertyQuickViewModal: React.FC<PropertyQuickViewModalProps> = ({
                     onOpenDetails(lead);
                     onClose();
                   }}
-                  className="h-8 px-3 rounded-md bg-[#051D35] hover:bg-[#0a2b4a] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+                  className="h-8 px-3 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
                 >
                   <span>Deschide detalii</span>
-                  <ArrowUpRight size={13} className="text-[#BE9662]" />
+                  <ArrowUpRight size={13} className="text-brand-gold" />
                 </button>
               )}
             </div>

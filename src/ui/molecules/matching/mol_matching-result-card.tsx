@@ -236,7 +236,7 @@ export const MolMatchingResultCard: React.FC<MolMatchingResultCardProps> = React
       "grid grid-cols-[minmax(0,1fr)_88px_minmax(0,1fr)] sm:grid-cols-[minmax(0,1fr)_128px_minmax(0,1fr)] md:grid-cols-[minmax(0,1fr)_152px_minmax(0,1fr)]";
 
     return (
-      <article className="bg-white rounded-xl border border-gray-200 hover:border-[#BE9662]/50 hover:shadow-md hover:-translate-y-[1px] transition-all duration-150 overflow-hidden shadow-xs">
+      <article className="bg-white rounded-xl border border-gray-200 hover:border-brand-gold/50 hover:shadow-md hover:-translate-y-[1px] transition-all duration-150 overflow-hidden shadow-xs">
         {/* Top Meta Bar (same compact padding & badge grammar as Cereri/Property LeadCard) */}
         <div className={`${colGridClass} items-stretch bg-gray-50/70 border-b border-gray-100`}>
           {/* Left Meta: type badge on outer left, Cerere ID next to center spine (symmetric with Property) */}
@@ -285,7 +285,7 @@ export const MolMatchingResultCard: React.FC<MolMatchingResultCardProps> = React
               type="button"
               onClick={() => onOpenRecord?.(cerere.id)}
               disabled={!onOpenRecord}
-              className="block w-full font-title text-[12px] font-semibold text-gray-900 hover:text-[#051D35] transition-colors leading-snug text-right cursor-pointer disabled:cursor-default"
+              className="block w-full font-title text-[12px] font-semibold text-gray-900 hover:text-brand-navy transition-colors leading-snug text-right cursor-pointer disabled:cursor-default"
               title={cerere.title}
             >
               <span className="line-clamp-2 overflow-hidden text-ellipsis break-words">
@@ -314,12 +314,12 @@ export const MolMatchingResultCard: React.FC<MolMatchingResultCardProps> = React
               }}
               disabled={!onOpenContact && !onOpenRecord}
               title={cerereContactLabel ? `Contact: ${cerereContactLabel}` : "Contact"}
-              className="flex items-center justify-end gap-1.5 text-[11px] text-gray-700 hover:text-[#051D35] hover:underline font-normal min-w-0 max-w-full text-right cursor-pointer disabled:cursor-default leading-snug w-fit"
+              className="flex items-center justify-end gap-1.5 text-[11px] text-gray-700 hover:text-brand-navy hover:underline font-normal min-w-0 max-w-full text-right cursor-pointer disabled:cursor-default leading-snug w-fit"
             >
               <span className={`truncate ${cerereContactLabel ? "" : "text-gray-400"}`}>
                 {cerereContactLabel || "-"}
               </span>
-              <User size={11} className="text-[#BE9662] shrink-0" />
+              <User size={11} className="text-brand-gold shrink-0" />
             </button>
           </div>
 
@@ -335,13 +335,13 @@ export const MolMatchingResultCard: React.FC<MolMatchingResultCardProps> = React
                 }
               }}
               disabled={!onOpenRecord && !((cerere.agentName || cerere.agentId) && onOpenAgent)}
-              className="flex items-center justify-end gap-1.5 text-[11px] text-gray-700 hover:text-[#051D35] hover:underline font-normal min-w-0 max-w-full text-right cursor-pointer disabled:cursor-default leading-snug w-fit"
+              className="flex items-center justify-end gap-1.5 text-[11px] text-gray-700 hover:text-brand-navy hover:underline font-normal min-w-0 max-w-full text-right cursor-pointer disabled:cursor-default leading-snug w-fit"
               title={cerere.agentName ? `Agent: ${cerere.agentName}` : "Agent"}
             >
               <span className={`truncate ${cerere.agentName ? "" : "text-gray-400"}`}>
                 {cerere.agentName || "-"}
               </span>
-              <Briefcase size={11} className="text-[#BE9662] shrink-0" />
+              <Briefcase size={11} className="text-brand-gold shrink-0" />
             </button>
           </div>
 
@@ -378,7 +378,7 @@ export const MolMatchingResultCard: React.FC<MolMatchingResultCardProps> = React
                 type="button"
                 onClick={() => onOpenRecord?.(property.id)}
                 disabled={!onOpenRecord}
-                className="block w-full font-title text-[12px] font-semibold text-gray-900 hover:text-[#051D35] transition-colors leading-snug text-left cursor-pointer disabled:cursor-default"
+                className="block w-full font-title text-[12px] font-semibold text-gray-900 hover:text-brand-navy transition-colors leading-snug text-left cursor-pointer disabled:cursor-default"
                 title={property.title}
               >
                 <span className="line-clamp-2 overflow-hidden text-ellipsis break-words">
@@ -410,9 +410,9 @@ export const MolMatchingResultCard: React.FC<MolMatchingResultCardProps> = React
                 }}
                 disabled={!onOpenContact && !onOpenRecord}
                 title={propertyOwnerLabel ? `Proprietar: ${propertyOwnerLabel}` : "Proprietar"}
-                className="flex items-center gap-1.5 text-[11px] text-gray-700 hover:text-[#051D35] hover:underline font-normal min-w-0 max-w-full text-left cursor-pointer disabled:cursor-default leading-snug w-fit"
+                className="flex items-center gap-1.5 text-[11px] text-gray-700 hover:text-brand-navy hover:underline font-normal min-w-0 max-w-full text-left cursor-pointer disabled:cursor-default leading-snug w-fit"
               >
-                <User size={11} className="text-[#BE9662] shrink-0" />
+                <User size={11} className="text-brand-gold shrink-0" />
                 <span className={`truncate ${propertyOwnerLabel ? "" : "text-gray-400"}`}>
                   {propertyOwnerLabel || "-"}
                 </span>
@@ -431,10 +431,10 @@ export const MolMatchingResultCard: React.FC<MolMatchingResultCardProps> = React
                   }
                 }}
                 disabled={!onOpenRecord && !((property.agentName || property.agentId) && onOpenAgent)}
-                className="flex items-center gap-1.5 text-[11px] text-gray-700 hover:text-[#051D35] hover:underline font-normal min-w-0 max-w-full text-left cursor-pointer disabled:cursor-default leading-snug w-fit"
+                className="flex items-center gap-1.5 text-[11px] text-gray-700 hover:text-brand-navy hover:underline font-normal min-w-0 max-w-full text-left cursor-pointer disabled:cursor-default leading-snug w-fit"
                 title={property.agentName ? `Agent: ${property.agentName}` : "Agent"}
               >
-                <Briefcase size={11} className="text-[#BE9662] shrink-0" />
+                <Briefcase size={11} className="text-brand-gold shrink-0" />
                 <span className={`truncate ${property.agentName ? "" : "text-gray-400"}`}>
                   {property.agentName || "-"}
                 </span>
@@ -447,7 +447,7 @@ export const MolMatchingResultCard: React.FC<MolMatchingResultCardProps> = React
                 type="button"
                 onClick={() => onOpenRecord?.(property.id)}
                 disabled={!onOpenRecord}
-                className="w-12 sm:w-20 md:w-24 min-h-[56px] relative rounded-lg overflow-hidden bg-gray-100 border border-gray-200 flex items-center justify-center shadow-2xs cursor-pointer disabled:cursor-default focus:outline-none focus:ring-2 focus:ring-[#BE9662]/40"
+                className="w-12 sm:w-20 md:w-24 min-h-[56px] relative rounded-lg overflow-hidden bg-gray-100 border border-gray-200 flex items-center justify-center shadow-2xs cursor-pointer disabled:cursor-default focus:outline-none focus:ring-2 focus:ring-brand-gold/40"
                 title="Deschide fișa proprietății"
               >
                 {hasThumb ? (
@@ -461,7 +461,7 @@ export const MolMatchingResultCard: React.FC<MolMatchingResultCardProps> = React
                     className="absolute inset-0 w-full h-full object-cover"
                   />
                 ) : (
-                  <Building2 size={16} className="text-[#BE9662]" />
+                  <Building2 size={16} className="text-brand-gold" />
                 )}
               </button>
             </div>
@@ -523,7 +523,7 @@ export const MolMatchingResultCard: React.FC<MolMatchingResultCardProps> = React
                       <div
                         title={`${label}: ${cerereVal}${mismatchSuffix}`}
                         className={`px-2.5 sm:px-4 py-1.5 text-[11px] leading-snug font-medium tabular-nums text-right truncate min-w-0 ${
-                          isMismatch ? "text-amber-800/90" : "text-[#051D35]"
+                          isMismatch ? "text-amber-800/90" : "text-brand-navy"
                         }`}
                       >
                         {cerereVal}
@@ -543,7 +543,7 @@ export const MolMatchingResultCard: React.FC<MolMatchingResultCardProps> = React
                       <div
                         title={`${label}: ${propertyVal}${mismatchSuffix}`}
                         className={`px-2.5 sm:px-4 py-1.5 text-[11px] leading-snug font-medium tabular-nums text-left truncate min-w-0 ${
-                          isMismatch ? "text-amber-800/90" : "text-[#051D35]"
+                          isMismatch ? "text-amber-800/90" : "text-brand-navy"
                         }`}
                       >
                         {propertyVal}
@@ -626,7 +626,7 @@ export const MolMatchingResultCard: React.FC<MolMatchingResultCardProps> = React
             {cerereTelHref ? (
               <a
                 href={cerereTelHref}
-                className="h-6 w-6 rounded-md flex items-center justify-center text-gray-600 hover:text-[#051D35] hover:bg-gray-200/60 transition-colors cursor-pointer"
+                className="h-6 w-6 rounded-md flex items-center justify-center text-gray-600 hover:text-brand-navy hover:bg-gray-200/60 transition-colors cursor-pointer"
                 title={`Apelează contact cerere (${cererePhone})`}
                 aria-label={`Apelează contact cerere (${cererePhone})`}
               >
@@ -649,7 +649,7 @@ export const MolMatchingResultCard: React.FC<MolMatchingResultCardProps> = React
                 href={cerereWaHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="h-6 w-6 rounded-md flex items-center justify-center text-gray-600 hover:text-[#051D35] hover:bg-gray-200/60 transition-colors cursor-pointer"
+                className="h-6 w-6 rounded-md flex items-center justify-center text-gray-600 hover:text-brand-navy hover:bg-gray-200/60 transition-colors cursor-pointer"
                 title={`WhatsApp contact cerere (${cererePhone})`}
                 aria-label={`WhatsApp contact cerere (${cererePhone})`}
               >
@@ -671,7 +671,7 @@ export const MolMatchingResultCard: React.FC<MolMatchingResultCardProps> = React
               type="button"
               onClick={() => onOpenRecord?.(cerere.id)}
               disabled={!onOpenRecord}
-              className="h-6 w-6 rounded-md flex items-center justify-center text-gray-600 hover:text-[#051D35] hover:bg-gray-200/60 disabled:text-gray-300 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              className="h-6 w-6 rounded-md flex items-center justify-center text-gray-600 hover:text-brand-navy hover:bg-gray-200/60 disabled:text-gray-300 disabled:cursor-not-allowed transition-colors cursor-pointer"
               title="Deschide fișa cererii"
               aria-label="Deschide fișa cererii"
             >
@@ -684,7 +684,7 @@ export const MolMatchingResultCard: React.FC<MolMatchingResultCardProps> = React
             {propTelHref ? (
               <a
                 href={propTelHref}
-                className="h-6 w-6 rounded-md flex items-center justify-center text-gray-600 hover:text-[#051D35] hover:bg-gray-200/60 transition-colors cursor-pointer"
+                className="h-6 w-6 rounded-md flex items-center justify-center text-gray-600 hover:text-brand-navy hover:bg-gray-200/60 transition-colors cursor-pointer"
                 title={`Apelează proprietar (${propPhone})`}
                 aria-label={`Apelează proprietar (${propPhone})`}
               >
@@ -707,7 +707,7 @@ export const MolMatchingResultCard: React.FC<MolMatchingResultCardProps> = React
                 href={propWaHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="h-6 w-6 rounded-md flex items-center justify-center text-gray-600 hover:text-[#051D35] hover:bg-gray-200/60 transition-colors cursor-pointer"
+                className="h-6 w-6 rounded-md flex items-center justify-center text-gray-600 hover:text-brand-navy hover:bg-gray-200/60 transition-colors cursor-pointer"
                 title={`WhatsApp proprietar (${propPhone})`}
                 aria-label={`WhatsApp proprietar (${propPhone})`}
               >
@@ -729,7 +729,7 @@ export const MolMatchingResultCard: React.FC<MolMatchingResultCardProps> = React
               type="button"
               onClick={() => onOpenRecord?.(property.id)}
               disabled={!onOpenRecord}
-              className="h-6 w-6 rounded-md flex items-center justify-center text-gray-600 hover:text-[#051D35] hover:bg-gray-200/60 disabled:text-gray-300 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              className="h-6 w-6 rounded-md flex items-center justify-center text-gray-600 hover:text-brand-navy hover:bg-gray-200/60 disabled:text-gray-300 disabled:cursor-not-allowed transition-colors cursor-pointer"
               title="Deschide fișa proprietății"
               aria-label="Deschide fișa proprietății"
             >

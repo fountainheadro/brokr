@@ -108,11 +108,11 @@ export const OrgPortalPublishingPanel: React.FC<OrgPortalPublishingPanelProps> =
     >
       <div className="px-5 py-3.5 bg-gray-50/80 border-b border-gray-200 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-[#051D35]/5 text-[#051D35] flex items-center justify-center">
+          <div className="w-8 h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center">
             <Globe size={16} />
           </div>
           <div>
-            <h3 className="font-title text-[12px] font-semibold text-[#051D35]">
+            <h3 className="font-title text-[12px] font-semibold text-brand-navy">
               Publicare Portaluri Externe
             </h3>
             <p className="text-[11px] text-gray-500">
@@ -162,7 +162,7 @@ export const OrgPortalPublishingPanel: React.FC<OrgPortalPublishingPanelProps> =
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="space-y-0.5">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-semibold text-[#051D35]">
+                      <span className="text-xs font-semibold text-brand-navy">
                         {provider.displayName}
                       </span>
                       <MolPortalStatusBadge
@@ -186,7 +186,7 @@ export const OrgPortalPublishingPanel: React.FC<OrgPortalPublishingPanelProps> =
                         href={pub.externalUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[11px] text-[#051D35] inline-flex items-center gap-1"
+                        className="h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[11px] text-brand-navy inline-flex items-center gap-1"
                       >
                         <ExternalLink size={12} />
                         <span>Anunț</span>
@@ -197,7 +197,7 @@ export const OrgPortalPublishingPanel: React.FC<OrgPortalPublishingPanelProps> =
                       type="button"
                       disabled={isBusy}
                       onClick={() => void runAction(provider.providerId, "publish")}
-                      className="h-7 px-2.5 rounded-md bg-[#051D35] hover:bg-[#0a2b4a] text-white text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                      className="h-7 px-2.5 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                     >
                       <Send size={12} />
                       <span>{pub?.externalListingId ? "Actualizează" : "Publică"}</span>

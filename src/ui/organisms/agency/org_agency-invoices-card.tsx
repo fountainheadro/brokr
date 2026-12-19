@@ -99,9 +99,9 @@ export const OrgAgencyInvoicesCard: React.FC<OrgAgencyInvoicesCardProps> = React
       <div className="bg-white rounded-xl border border-gray-200 shadow-xs overflow-hidden">
         <div className="px-5 py-3 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <FileText size={15} className="text-[#BE9662] shrink-0" />
+            <FileText size={15} className="text-brand-gold shrink-0" />
             <div className="min-w-0">
-              <h3 className="font-title text-[13px] font-semibold text-[#051D35] truncate">
+              <h3 className="font-title text-[13px] font-semibold text-brand-navy truncate">
                 Istoric Facturi & Proforme
               </h3>
               <p className="text-[11px] text-gray-500 truncate">
@@ -114,7 +114,7 @@ export const OrgAgencyInvoicesCard: React.FC<OrgAgencyInvoicesCardProps> = React
             onClick={loadInvoices}
             className="h-7 px-2.5 bg-white hover:bg-gray-50 border border-gray-200 rounded-md text-[11px] font-medium text-gray-700 inline-flex items-center gap-1.5 cursor-pointer shrink-0"
           >
-            <RefreshCw size={12} className="text-[#BE9662]" />
+            <RefreshCw size={12} className="text-brand-gold" />
             <span>Actualizează</span>
           </button>
         </div>
@@ -148,7 +148,7 @@ export const OrgAgencyInvoicesCard: React.FC<OrgAgencyInvoicesCardProps> = React
               <tbody className="divide-y divide-gray-100">
                 {invoices.map((inv) => (
                   <tr key={inv.id} className="hover:bg-gray-50/60 transition-colors">
-                    <td className="py-2.5 px-4 font-semibold text-[#051D35] tabular-nums">
+                    <td className="py-2.5 px-4 font-semibold text-brand-navy tabular-nums">
                       {inv.invoiceNumber}
                     </td>
                     <td className="py-2.5 px-4 text-gray-600">
@@ -165,7 +165,7 @@ export const OrgAgencyInvoicesCard: React.FC<OrgAgencyInvoicesCardProps> = React
                       {new Date(inv.issuedAt).toLocaleDateString("ro-RO")}
                     </td>
                     <td className="py-2.5 px-4 tabular-nums">
-                      <div className="font-semibold text-[#051D35]">
+                      <div className="font-semibold text-brand-navy">
                         {inv.totalGross.toFixed(2)} {inv.currency}
                       </div>
                       <div className="text-[10px] text-gray-400">
@@ -178,12 +178,12 @@ export const OrgAgencyInvoicesCard: React.FC<OrgAgencyInvoicesCardProps> = React
                         type="button"
                         disabled={downloadingId === inv.id}
                         onClick={() => handleDownloadPdf(inv)}
-                        className="h-7 px-2.5 bg-white hover:bg-gray-50 border border-gray-200 rounded-md text-[11px] font-medium text-[#051D35] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                        className="h-7 px-2.5 bg-white hover:bg-gray-50 border border-gray-200 rounded-md text-[11px] font-medium text-brand-navy inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                       >
                         {downloadingId === inv.id ? (
-                          <Loader2 size={12} className="animate-spin text-[#BE9662]" />
+                          <Loader2 size={12} className="animate-spin text-brand-gold" />
                         ) : (
-                          <Download size={12} className="text-[#BE9662]" />
+                          <Download size={12} className="text-brand-gold" />
                         )}
                         <span>PDF</span>
                       </button>

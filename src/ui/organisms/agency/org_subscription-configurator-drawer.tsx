@@ -170,10 +170,10 @@ export const OrgSubscriptionConfiguratorDrawer: React.FC<OrgSubscriptionConfigur
           <div className="text-left min-w-0">
             <div className="text-[11px] text-gray-500 tabular-nums">
               Net ({seatCount} {seatCount === 1 ? "agent" : "agenți"}):{" "}
-              <strong className="text-[#051D35]">{formatEur(subtotalNet)} €</strong> + TVA{" "}
+              <strong className="text-brand-navy">{formatEur(subtotalNet)} €</strong> + TVA{" "}
               {Math.round(vatRate * 100)}% ({formatEur(vatAmount)} €)
             </div>
-            <div className="font-title text-sm font-semibold text-[#051D35] tabular-nums">
+            <div className="font-title text-sm font-semibold text-brand-navy tabular-nums">
               {formatEur(totalGross)} €{" "}
               <span className="text-[11px] font-normal text-gray-500">
                 / {billingInterval === "year" ? "an (TVA inclus, -2 luni)" : "lună (TVA inclus)"}
@@ -185,7 +185,7 @@ export const OrgSubscriptionConfiguratorDrawer: React.FC<OrgSubscriptionConfigur
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="h-8 px-3 bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 hover:text-[#051D35] text-xs font-medium rounded-md transition-colors cursor-pointer"
+              className="h-8 px-3 bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 hover:text-brand-navy text-xs font-medium rounded-md transition-colors cursor-pointer"
             >
               Anulează
             </button>
@@ -193,9 +193,9 @@ export const OrgSubscriptionConfiguratorDrawer: React.FC<OrgSubscriptionConfigur
               type="button"
               disabled={!canSubmit}
               onClick={handleConfirm}
-              className="h-8 px-3.5 bg-[#051D35] hover:bg-[#0a2b4a] text-white text-xs font-semibold rounded-md shadow-xs transition-colors disabled:opacity-50 cursor-pointer flex items-center gap-2"
+              className="h-8 px-3.5 bg-brand-navy hover:bg-brand-navy-hover text-white text-xs font-semibold rounded-md shadow-xs transition-colors disabled:opacity-50 cursor-pointer flex items-center gap-2"
             >
-              <CreditCard size={13} className="text-[#BE9662]" />
+              <CreditCard size={13} className="text-brand-gold" />
               <span>{isSubmitting ? "Se inițiază..." : "Continuă către Checkout"}</span>
             </button>
           </div>
@@ -211,11 +211,11 @@ export const OrgSubscriptionConfiguratorDrawer: React.FC<OrgSubscriptionConfigur
               onClick={() => setSelectionMode("plan")}
               className={`px-3 py-1.5 rounded-md font-semibold transition-colors cursor-pointer flex items-center gap-1.5 ${
                 selectionMode === "plan"
-                  ? "bg-[#051D35] text-white shadow-xs"
-                  : "text-gray-600 hover:text-[#051D35]"
+                  ? "bg-brand-navy text-white shadow-xs"
+                  : "text-gray-600 hover:text-brand-navy"
               }`}
             >
-              <Sparkles size={12} className={selectionMode === "plan" ? "text-[#BE9662]" : ""} />
+              <Sparkles size={12} className={selectionMode === "plan" ? "text-brand-gold" : ""} />
               <span>Pachete Predefinite</span>
             </button>
             <button
@@ -223,11 +223,11 @@ export const OrgSubscriptionConfiguratorDrawer: React.FC<OrgSubscriptionConfigur
               onClick={() => setSelectionMode("custom")}
               className={`px-3 py-1.5 rounded-md font-semibold transition-colors cursor-pointer flex items-center gap-1.5 ${
                 selectionMode === "custom"
-                  ? "bg-[#051D35] text-white shadow-xs"
-                  : "text-gray-600 hover:text-[#051D35]"
+                  ? "bg-brand-navy text-white shadow-xs"
+                  : "text-gray-600 hover:text-brand-navy"
               }`}
             >
-              <Layers size={12} className={selectionMode === "custom" ? "text-[#BE9662]" : ""} />
+              <Layers size={12} className={selectionMode === "custom" ? "text-brand-gold" : ""} />
               <span>Pachet Custom</span>
             </button>
           </div>
@@ -238,8 +238,8 @@ export const OrgSubscriptionConfiguratorDrawer: React.FC<OrgSubscriptionConfigur
               onClick={() => setBillingInterval("month")}
               className={`px-2.5 py-1 rounded-md font-medium transition-colors cursor-pointer ${
                 billingInterval === "month"
-                  ? "bg-white text-[#051D35] shadow-xs font-semibold"
-                  : "text-gray-600 hover:text-[#051D35]"
+                  ? "bg-white text-brand-navy shadow-xs font-semibold"
+                  : "text-gray-600 hover:text-brand-navy"
               }`}
             >
               Lunar
@@ -249,8 +249,8 @@ export const OrgSubscriptionConfiguratorDrawer: React.FC<OrgSubscriptionConfigur
               onClick={() => setBillingInterval("year")}
               className={`px-2.5 py-1 rounded-md font-medium transition-colors cursor-pointer flex items-center gap-1 ${
                 billingInterval === "year"
-                  ? "bg-white text-[#051D35] shadow-xs font-semibold"
-                  : "text-gray-600 hover:text-[#051D35]"
+                  ? "bg-white text-brand-navy shadow-xs font-semibold"
+                  : "text-gray-600 hover:text-brand-navy"
               }`}
             >
               <span>Anual</span>
@@ -262,16 +262,16 @@ export const OrgSubscriptionConfiguratorDrawer: React.FC<OrgSubscriptionConfigur
         {/* Per-Seat Selector Strip */}
         <div className="p-3.5 rounded-xl bg-gray-50/80 border border-gray-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-[#051D35] text-[#BE9662] flex items-center justify-center shrink-0 mt-0.5">
+            <div className="w-8 h-8 rounded-lg bg-brand-navy text-brand-gold flex items-center justify-center shrink-0 mt-0.5">
               <Users size={15} />
             </div>
             <div>
-              <div className="text-xs font-semibold text-[#051D35]">
+              <div className="text-xs font-semibold text-brand-navy">
                 Număr locuri agenți (licențe)
               </div>
               <p className="text-[11px] text-gray-500 mt-0.5">
                 Facturare per agent. Aveți{" "}
-                <strong className="text-[#051D35]">{activeAgentFloor}</strong>{" "}
+                <strong className="text-brand-navy">{activeAgentFloor}</strong>{" "}
                 {activeAgentFloor === 1 ? "agent activ" : "agenți activi"} (minim permis:{" "}
                 {activeAgentFloor}).
               </p>
@@ -283,7 +283,7 @@ export const OrgSubscriptionConfiguratorDrawer: React.FC<OrgSubscriptionConfigur
               type="button"
               disabled={seatCount <= activeAgentFloor}
               onClick={() => handleSeatDelta(-1)}
-              className="w-8 h-8 rounded-md bg-white border border-gray-200 hover:border-[#051D35] text-[#051D35] flex items-center justify-center disabled:opacity-40 cursor-pointer transition-colors"
+              className="w-8 h-8 rounded-md bg-white border border-gray-200 hover:border-brand-navy text-brand-navy flex items-center justify-center disabled:opacity-40 cursor-pointer transition-colors"
               aria-label="Scade un loc agent"
             >
               <Minus size={13} />
@@ -299,13 +299,13 @@ export const OrgSubscriptionConfiguratorDrawer: React.FC<OrgSubscriptionConfigur
                   setSeatCount(Math.max(activeAgentFloor, Math.min(500, parsed)));
                 }
               }}
-              className="w-16 h-8 text-center text-xs font-semibold text-[#051D35] bg-white border border-gray-200 rounded-md tabular-nums focus:outline-none focus:border-[#051D35]"
+              className="w-16 h-8 text-center text-xs font-semibold text-brand-navy bg-white border border-gray-200 rounded-md tabular-nums focus:outline-none focus:border-brand-navy"
             />
             <button
               type="button"
               disabled={seatCount >= 500}
               onClick={() => handleSeatDelta(1)}
-              className="w-8 h-8 rounded-md bg-white border border-gray-200 hover:border-[#051D35] text-[#051D35] flex items-center justify-center disabled:opacity-40 cursor-pointer transition-colors"
+              className="w-8 h-8 rounded-md bg-white border border-gray-200 hover:border-brand-navy text-brand-navy flex items-center justify-center disabled:opacity-40 cursor-pointer transition-colors"
               aria-label="Adaugă un loc agent"
             >
               <Plus size={13} />
@@ -318,7 +318,7 @@ export const OrgSubscriptionConfiguratorDrawer: React.FC<OrgSubscriptionConfigur
           <div className="space-y-2.5">
             <p className="text-xs text-gray-500">
               Toate prețurile sunt exprimate în EUR per agent + TVA 19%. Funcțiile AI sunt incluse
-              în pachetul <strong className="text-[#051D35]">EXPERT</strong>.
+              în pachetul <strong className="text-brand-navy">EXPERT</strong>.
             </p>
             {activePlans.map((plan) => {
               const isSelected = selectedPlan?.id === plan.id;
@@ -340,8 +340,8 @@ export const OrgSubscriptionConfiguratorDrawer: React.FC<OrgSubscriptionConfigur
                   key={plan.id}
                   className={`block p-4 rounded-xl border cursor-pointer transition-all ${
                     isSelected
-                      ? "border-[#BE9662] bg-[#BE9662]/5 shadow-xs"
-                      : "border-gray-200 hover:border-[#BE9662]/50 bg-white"
+                      ? "border-brand-gold bg-brand-gold/5 shadow-xs"
+                      : "border-gray-200 hover:border-brand-gold/50 bg-white"
                   }`}
                 >
                   <div className="flex items-start justify-between gap-3">
@@ -352,11 +352,11 @@ export const OrgSubscriptionConfiguratorDrawer: React.FC<OrgSubscriptionConfigur
                         value={plan.id}
                         checked={isSelected}
                         onChange={() => setSelectedPlanId(plan.id)}
-                        className="mt-1 accent-[#051D35]"
+                        className="mt-1 accent-brand-navy"
                       />
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-title text-[13px] font-semibold text-[#051D35]">
+                          <span className="font-title text-[13px] font-semibold text-brand-navy">
                             {plan.displayName}
                           </span>
                           {isCurrent && (
@@ -365,7 +365,7 @@ export const OrgSubscriptionConfiguratorDrawer: React.FC<OrgSubscriptionConfigur
                             </span>
                           )}
                           {includesAi && (
-                            <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#051D35] text-[#BE9662]">
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-brand-navy text-brand-gold">
                               Include AI
                             </span>
                           )}
@@ -375,11 +375,11 @@ export const OrgSubscriptionConfiguratorDrawer: React.FC<OrgSubscriptionConfigur
                         </p>
                         <div className="flex flex-wrap gap-x-3 gap-y-1 mt-2 text-[11px] text-gray-600 tabular-nums">
                           <span>
-                            Locuri: <strong className="text-[#051D35]">{seatCount}</strong>
+                            Locuri: <strong className="text-brand-navy">{seatCount}</strong>
                           </span>
                           <span>
                             Proprietăți:{" "}
-                            <strong className="text-[#051D35]">
+                            <strong className="text-brand-navy">
                               {scaledProps === null
                                 ? "Nelimitat"
                                 : scaledProps.toLocaleString("ro-RO")}
@@ -387,7 +387,7 @@ export const OrgSubscriptionConfiguratorDrawer: React.FC<OrgSubscriptionConfigur
                           </span>
                           <span>
                             Module incluse:{" "}
-                            <strong className="text-[#051D35]">
+                            <strong className="text-brand-navy">
                               {
                                 plan.includedModules.filter((m) =>
                                   PRIMARY_SELLABLE_MODULE_IDS.includes(m)
@@ -400,7 +400,7 @@ export const OrgSubscriptionConfiguratorDrawer: React.FC<OrgSubscriptionConfigur
                     </div>
 
                     <div className="text-right shrink-0">
-                      <div className="text-sm font-semibold text-[#051D35] tabular-nums">
+                      <div className="text-sm font-semibold text-brand-navy tabular-nums">
                         {formatEur(monthlyEquivalent)} €
                       </div>
                       <div className="text-[10px] text-gray-500">/ agent / lună + TVA</div>
@@ -420,7 +420,7 @@ export const OrgSubscriptionConfiguratorDrawer: React.FC<OrgSubscriptionConfigur
           <div className="space-y-3">
             <p className="text-xs text-gray-500">
               Selectați exact modulele necesare. Prețurile sunt per agent + TVA 19%.{" "}
-              <strong className="text-[#051D35]">Contacte</strong> este inclus gratuit.
+              <strong className="text-brand-navy">Contacte</strong> este inclus gratuit.
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -442,8 +442,8 @@ export const OrgSubscriptionConfiguratorDrawer: React.FC<OrgSubscriptionConfigur
                       isFree
                         ? "bg-emerald-50/40 border-emerald-200 cursor-default"
                         : isChecked
-                          ? "bg-[#BE9662]/5 border-[#BE9662] shadow-xs cursor-pointer"
-                          : "bg-white border-gray-200 hover:border-[#BE9662]/50 cursor-pointer"
+                          ? "bg-brand-gold/5 border-brand-gold shadow-xs cursor-pointer"
+                          : "bg-white border-gray-200 hover:border-brand-gold/50 cursor-pointer"
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
@@ -453,14 +453,14 @@ export const OrgSubscriptionConfiguratorDrawer: React.FC<OrgSubscriptionConfigur
                             isFree
                               ? "bg-emerald-600 border-emerald-600 text-white"
                               : isChecked
-                                ? "bg-[#051D35] border-[#051D35] text-[#BE9662]"
+                                ? "bg-brand-navy border-brand-navy text-brand-gold"
                                 : "bg-white border-gray-300"
                           }`}
                         >
                           {isFree ? <Lock size={10} /> : isChecked ? <Check size={11} /> : null}
                         </span>
                         <div className="min-w-0">
-                          <div className="font-semibold text-xs text-[#051D35] leading-snug">
+                          <div className="font-semibold text-xs text-brand-navy leading-snug">
                             {mod.name}
                           </div>
                           <p className="text-[11px] text-gray-500 mt-0.5 leading-relaxed line-clamp-2">
@@ -478,7 +478,7 @@ export const OrgSubscriptionConfiguratorDrawer: React.FC<OrgSubscriptionConfigur
                           {isChecked ? "Selectat" : "Opțional"}
                         </span>
                       )}
-                      <span className="font-semibold text-[#051D35] tabular-nums">
+                      <span className="font-semibold text-brand-navy tabular-nums">
                         {isFree
                           ? "0 €"
                           : `${formatEur(unitPrice)} €/agent/lună + TVA`}

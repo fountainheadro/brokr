@@ -22,7 +22,7 @@ function formatScore(score: number | null): string {
 function getScoreTone(score: number | null): string {
   if (score === null) return "text-gray-500";
   if (score >= 85) return "text-emerald-700";
-  if (score >= 65) return "text-[#051D35]";
+  if (score >= 65) return "text-brand-navy";
   return "text-amber-700";
 }
 
@@ -51,7 +51,7 @@ export const MolMatchingRadarHoverCard: React.FC<MolMatchingRadarHoverCardProps>
       <div className="w-[292px] sm:w-[320px] rounded-xl bg-white/97 backdrop-blur-sm border border-gray-200/90 shadow-lg overflow-hidden pointer-events-auto">
         <div className="flex gap-2.5 p-2.5">
           {/* Thumbnail with clean architectural fallback */}
-          <div className="w-[74px] h-[74px] rounded-lg bg-[#051D35]/5 border border-gray-100 shrink-0 overflow-hidden flex items-center justify-center">
+          <div className="w-[74px] h-[74px] rounded-lg bg-brand-navy/5 border border-gray-100 shrink-0 overflow-hidden flex items-center justify-center">
             {safeThumb && !imgFailed ? (
               <img
                 src={safeThumb}
@@ -61,7 +61,7 @@ export const MolMatchingRadarHoverCard: React.FC<MolMatchingRadarHoverCardProps>
                 className="w-full h-full object-cover"
               />
             ) : (
-              <Building2 size={20} className="text-[#BE9662]" />
+              <Building2 size={20} className="text-brand-gold" />
             )}
           </div>
 
@@ -94,7 +94,7 @@ export const MolMatchingRadarHoverCard: React.FC<MolMatchingRadarHoverCardProps>
             </div>
 
             <div className="mt-1 flex items-center gap-1.5 text-[11px] text-gray-600 truncate">
-              <span className="font-semibold text-[#051D35] tabular-nums shrink-0">
+              <span className="font-semibold text-brand-navy tabular-nums shrink-0">
                 {formatCardPriceWithEuro(group.property.price, "La cerere")}
               </span>
               {specParts.length > 0 && (
@@ -113,12 +113,12 @@ export const MolMatchingRadarHoverCard: React.FC<MolMatchingRadarHoverCardProps>
         <div className="px-2.5 pb-2 space-y-1 text-[10.5px] text-gray-500">
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1 truncate">
-              <MapPin size={10} className="text-[#BE9662] shrink-0" />
+              <MapPin size={10} className="text-brand-gold shrink-0" />
               <span className="truncate">{group.property.zone || group.property.city || "—"}</span>
             </span>
             {nearestMetro && (
-              <span className="inline-flex items-center gap-1 text-[#051D35] font-medium tabular-nums shrink-0">
-                <TrainFront size={10} className="text-[#BE9662]" />
+              <span className="inline-flex items-center gap-1 text-brand-navy font-medium tabular-nums shrink-0">
+                <TrainFront size={10} className="text-brand-gold" />
                 <span>
                   {nearestMetro.station.name} · {nearestMetro.walkMinutes} min
                 </span>
@@ -140,18 +140,18 @@ export const MolMatchingRadarHoverCard: React.FC<MolMatchingRadarHoverCardProps>
             onClick={() => onToggleRoute(group.property.id)}
             className={`h-6 px-2 rounded-md text-[10.5px] font-medium inline-flex items-center gap-1 transition-colors cursor-pointer ${
               routeStopIndex >= 0
-                ? "bg-[#051D35] text-white"
-                : "border border-gray-200 bg-white text-[#051D35] hover:bg-gray-100"
+                ? "bg-brand-navy text-white"
+                : "border border-gray-200 bg-white text-brand-navy hover:bg-gray-100"
             }`}
           >
-            <Navigation size={10} className="text-[#BE9662]" />
+            <Navigation size={10} className="text-brand-gold" />
             <span>{routeStopIndex >= 0 ? `Traseu #${routeStopIndex + 1}` : "+ Traseu"}</span>
           </button>
 
           <button
             type="button"
             onClick={() => onOpenInspector(group.property.id)}
-            className="h-6 px-2.5 rounded-md bg-[#051D35] text-white text-[10.5px] font-medium hover:bg-[#0b2a4a] transition-colors inline-flex items-center gap-1 cursor-pointer"
+            className="h-6 px-2.5 rounded-md bg-brand-navy text-white text-[10.5px] font-medium hover:bg-brand-navy-hover transition-colors inline-flex items-center gap-1 cursor-pointer"
           >
             <Eye size={10} />
             <span>

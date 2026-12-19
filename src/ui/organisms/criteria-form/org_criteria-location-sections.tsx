@@ -199,9 +199,9 @@ export const CriteriaLocationSections: React.FC<CriteriaLocationSectionsProps> =
           </div>
         ) : (
           <div className="flex items-center gap-1.5 text-[11px] text-gray-500">
-            <MapPin size={12} className="text-[#BE9662] shrink-0" />
+            <MapPin size={12} className="text-brand-gold shrink-0" />
             <span>
-              Date încărcate pentru <strong className="text-[#051D35]">{cityProfile.city}</strong>
+              Date încărcate pentru <strong className="text-brand-navy">{cityProfile.city}</strong>
             </span>
           </div>
         )}
@@ -326,10 +326,10 @@ export const CriteriaLocationSections: React.FC<CriteriaLocationSectionsProps> =
           </div>
         ) : (
           <div className="flex items-center gap-1.5 text-[11px] text-gray-500">
-            <MapPin size={12} className="text-[#BE9662] shrink-0" />
+            <MapPin size={12} className="text-brand-gold shrink-0" />
             <span>
               Transport public încărcat pentru{" "}
-              <strong className="text-[#051D35]">{cityProfile.city}</strong>
+              <strong className="text-brand-navy">{cityProfile.city}</strong>
             </span>
           </div>
         )}

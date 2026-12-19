@@ -83,7 +83,7 @@ class RouteErrorBoundary extends Component<{ children: React.ReactNode }, RouteE
     if (this.state.hasError) {
       return (
         <div className="w-screen h-screen flex flex-col items-center justify-center bg-gray-50 p-6 text-center select-none">
-          <h2 className="text-sm font-semibold text-[#051D35] mb-1.5">
+          <h2 className="text-sm font-semibold text-brand-navy mb-1.5">
             Pagina nu a putut fi încărcată
           </h2>
           <p className="text-xs text-gray-500 max-w-sm mb-4">
@@ -92,7 +92,7 @@ class RouteErrorBoundary extends Component<{ children: React.ReactNode }, RouteE
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="px-4 py-2 rounded-lg bg-[#051D35] text-white text-xs font-semibold hover:bg-[#0a2b4a] transition-colors cursor-pointer"
+            className="px-4 py-2 rounded-lg bg-brand-navy text-white text-xs font-semibold hover:bg-brand-navy-hover transition-colors cursor-pointer"
           >
             Reîncarcă pagina
           </button>
@@ -223,6 +223,8 @@ const AppShellRouter: React.FC = () => {
                 <Routes>
                   <Route element={<HomeRouteShell />}>
                     <Route path="/" element={null} />
+                    <Route path="/a/:subdomain" element={null} />
+                    <Route path="/a/:subdomain/*" element={null} />
                     <Route path="/leads/:id" element={null} />
                     <Route path="/cereri/:id" element={null} />
                     <Route path="/proprietati/:id" element={null} />
@@ -246,6 +248,7 @@ const AppShellRouter: React.FC = () => {
                   <Route path="/platform/domains" element={<PgPlatformDomains />} />
                   <Route path="/platform/analytics" element={<PgPlatformAnalytics />} />
                   <Route path="/platform/performance" element={<PgPlatformPerformance />} />
+                  <Route path="/platform/ai" element={<PgPlatformAiUsage />} />
                   <Route path="/platform/ai-usage" element={<PgPlatformAiUsage />} />
                   <Route path="/platform/audit-logs" element={<PgPlatformAuditLogs />} />
                   <Route path="/platform/settings" element={<PgPlatformSettings />} />

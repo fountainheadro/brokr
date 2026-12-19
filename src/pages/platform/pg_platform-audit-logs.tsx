@@ -107,12 +107,12 @@ export const PgPlatformAuditLogs: React.FC = () => {
                     </td>
                     <td className="py-3 px-4">
                       <div className="max-w-[220px]">
-                        <span className="font-semibold text-[#051D35] block truncate" title={log.actorEmail}>{log.actorEmail}</span>
+                        <span className="font-semibold text-brand-navy block truncate" title={log.actorEmail}>{log.actorEmail}</span>
                         <span className="text-[10px] text-gray-400 uppercase font-sans font-normal block truncate">{log.actorRole}</span>
                       </div>
                     </td>
                     <td className="py-3 px-4 whitespace-nowrap w-[1%]">
-                      <span className="px-2 py-0.5 leading-none rounded text-[10px] font-medium bg-[#BE9662]/15 border border-[#BE9662]/30 text-[#051D35] font-sans">
+                      <span className="px-2 py-0.5 leading-none rounded text-[10px] font-medium bg-brand-gold/15 border border-brand-gold/30 text-brand-navy font-sans">
                         {log.action.replace(/_/g, " ")}
                       </span>
                     </td>

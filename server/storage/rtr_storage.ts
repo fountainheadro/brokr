@@ -36,13 +36,15 @@ storageRouter.get(
   async (req: Request, res: Response) => {
     try {
       const { tenantId, entityType, entityId, fileName } = req.params;
-      if (entityType !== "properties") {
+      const isPropertyMedia = entityType === "properties";
+      const isPublicBrandingMedia = entityType === "general" && entityId === "branding";
+      if (!isPropertyMedia && !isPublicBrandingMedia) {
         res
           .status(403)
           .json(
             createErrorResponse(
               "FORBIDDEN",
-              "Doar imaginile publice ale proprietăților pot fi accesate prin această rută."
+              "Doar imaginile publice ale proprietăților și logo-urile de brand pot fi accesate prin această rută."
             )
           );
         return;
@@ -50,7 +52,7 @@ storageRouter.get(
 
       let resolvedObjectKey = CloudStorageService.buildTenantObjectKey({
         tenantId,
-        entityType: "properties",
+        entityType: isPublicBrandingMedia ? "general" : "properties",
         entityId,
         fileName,
       });
@@ -63,7 +65,11 @@ storageRouter.get(
           allowPublicListing: true,
         });
       } catch (primaryErr: any) {
-        if ((primaryErr?.statusCode === 404 || primaryErr?.code === "NOT_FOUND") && /\.(?:jpe?g)$/i.test(fileName)) {
+        if (
+          isPropertyMedia &&
+          (primaryErr?.statusCode === 404 || primaryErr?.code === "NOT_FOUND") &&
+          /\.(?:jpe?g)$/i.test(fileName)
+        ) {
           const baseName = fileName.replace(/\.(?:jpe?g)$/i, "");
           let fallbackFound: Awaited<ReturnType<typeof CloudStorageService.downloadObject>> | null = null;
           for (const altExt of [".webp", ".png", ".jpeg", ".jpg"]) {
@@ -96,8 +102,9 @@ storageRouter.get(
 
       const { buffer, metadata } = downloaded;
       const requestedFmt = String(req.query.format || "").toLowerCase();
-      const forceJpeg = forceJpegAlias || requestedFmt === "jpeg" || requestedFmt === "jpg";
-      const targetWidth = parseThumbnailWidth(req.query.w);
+      const forceJpeg =
+        !isPublicBrandingMedia && (forceJpegAlias || requestedFmt === "jpeg" || requestedFmt === "jpg");
+      const targetWidth = isPublicBrandingMedia ? null : parseThumbnailWidth(req.query.w);
       const isRasterImage = metadata.mimeType.startsWith("image/") && !metadata.mimeType.includes("svg");
 
       if (targetWidth && isRasterImage) {

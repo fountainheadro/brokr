@@ -67,7 +67,7 @@ export const MolGeneratedContractsPicker: React.FC<MolGeneratedContractsPickerPr
   const isCompact = size === "sm";
   const labelClass = isCompact
     ? "block text-[11px] leading-4 font-semibold text-gray-700 mb-1 select-none"
-    : "text-[12px] leading-4 mb-1 font-semibold text-[#051D35] block select-none";
+    : "text-[12px] leading-4 mb-1 font-semibold text-brand-navy block select-none";
 
   const tenantId = getActiveCrmTenantId() || "__default__";
 
@@ -232,7 +232,7 @@ export const MolGeneratedContractsPicker: React.FC<MolGeneratedContractsPickerPr
         }}
         className={`${
           isCompact ? "min-h-8 p-1 bg-white" : "min-h-9 p-[5px] bg-gray-50/90 hover:bg-gray-100/70"
-        } h-auto border border-gray-200 rounded-md focus-within:bg-amber-50/35 focus-within:border-[#BE9662] flex flex-wrap gap-1 items-center transition-colors ${
+        } h-auto border border-gray-200 rounded-md focus-within:bg-amber-50/35 focus-within:border-brand-gold flex flex-wrap gap-1 items-center transition-colors ${
           disabled ? "opacity-60 cursor-not-allowed" : "cursor-text"
         }`}
       >
@@ -242,9 +242,9 @@ export const MolGeneratedContractsPicker: React.FC<MolGeneratedContractsPickerPr
             <span
               key={getContractKey(item) || code}
               title={item.templateName || code}
-              className="inline-flex items-center gap-1 h-[24px] px-2 rounded border border-[#BE9662]/35 bg-[#BE9662]/10 text-[#051D35] text-[11px] font-medium leading-none tabular-nums"
+              className="inline-flex items-center gap-1 h-[24px] px-2 rounded border border-brand-gold/35 bg-brand-gold/10 text-brand-navy text-[11px] font-medium leading-none tabular-nums"
             >
-              <FileSignature size={11} className="text-[#BE9662] shrink-0" />
+              <FileSignature size={11} className="text-brand-gold shrink-0" />
               <span>{code}</span>
               {!disabled && (
                 <button
@@ -282,10 +282,10 @@ export const MolGeneratedContractsPicker: React.FC<MolGeneratedContractsPickerPr
         <div className="absolute left-0 right-0 top-full mt-1 z-50 bg-white border border-gray-200 rounded-lg shadow-lg overflow-hidden">
           <div className="px-2.5 py-1.5 bg-gray-50/90 border-b border-gray-100 flex items-center justify-between text-[11px] text-gray-500">
             <span className="inline-flex items-center gap-1.5">
-              <Search size={11} className="text-[#BE9662]" />
+              <Search size={11} className="text-brand-gold" />
               <span>Documente generate</span>
             </span>
-            {isLoading && <Loader2 size={12} className="animate-spin text-[#BE9662]" />}
+            {isLoading && <Loader2 size={12} className="animate-spin text-brand-gold" />}
           </div>
 
           <div className="max-h-56 overflow-y-auto custom-scrollbar divide-y divide-gray-100">
@@ -317,13 +317,13 @@ export const MolGeneratedContractsPicker: React.FC<MolGeneratedContractsPickerPr
                     type="button"
                     onClick={() => toggleContract(contract)}
                     className={`w-full px-3 py-2 text-left flex items-start justify-between gap-2 transition-colors cursor-pointer ${
-                      isSelected ? "bg-[#BE9662]/10" : "hover:bg-gray-50"
+                      isSelected ? "bg-brand-gold/10" : "hover:bg-gray-50"
                     }`}
                   >
                     <div className="min-w-0 flex-1 space-y-0.5">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#051D35]/8 text-[#051D35] text-[11px] font-semibold tabular-nums">
-                          <FileSignature size={10} className="text-[#BE9662] shrink-0" />
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-brand-navy/8 text-brand-navy text-[11px] font-semibold tabular-nums">
+                          <FileSignature size={10} className="text-brand-gold shrink-0" />
                           <span>{code}</span>
                         </span>
                         {statusLabel && (
@@ -349,7 +349,7 @@ export const MolGeneratedContractsPicker: React.FC<MolGeneratedContractsPickerPr
                     <div
                       className={`mt-0.5 w-4 h-4 rounded border flex items-center justify-center shrink-0 ${
                         isSelected
-                          ? "bg-[#051D35] border-[#051D35] text-white"
+                          ? "bg-brand-navy border-brand-navy text-white"
                           : "border-gray-300 bg-white"
                       }`}
                     >

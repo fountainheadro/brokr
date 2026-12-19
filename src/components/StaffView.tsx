@@ -299,7 +299,7 @@ export const StaffView: React.FC<StaffViewProps> = ({
       >
       {/* Top Header / Action Bar */}
       <MolPageHeaderBar
-        icon={<UserCheck size={16} className="text-[#BE9662] shrink-0" />}
+        icon={<UserCheck size={16} className="text-brand-gold shrink-0" />}
         title="Personal"
         totalCount={personal.length}
         rightSlot={
@@ -369,9 +369,9 @@ export const StaffView: React.FC<StaffViewProps> = ({
                 <button
                   type="button"
                   onClick={handleOpenAdd}
-                  className="h-8 px-4 flex items-center gap-2 text-xs font-medium bg-[#051D35] text-white rounded-md hover:bg-[#0a2b4a] transition-colors cursor-pointer"
+                  className="h-8 px-4 flex items-center gap-2 text-xs font-medium bg-brand-navy text-white rounded-md hover:bg-brand-navy-hover transition-colors cursor-pointer"
                 >
-                  <Plus size={14} className="text-[#BE9662]" />
+                  <Plus size={14} className="text-brand-gold" />
                   <span>Adaugă primul membru</span>
                 </button>
               }
@@ -411,7 +411,7 @@ export const StaffView: React.FC<StaffViewProps> = ({
                     >
                       {/* ID Badge */}
                       <td className="py-3 px-4 font-normal text-gray-900 tabular-nums whitespace-nowrap w-[1%]">
-                        <span className="table-id-badge group-hover:bg-gray-200/80 group-hover:border-gray-300 group-hover:text-[#051D35] transition-colors">
+                        <span className="table-id-badge group-hover:bg-gray-200/80 group-hover:border-gray-300 group-hover:text-brand-navy transition-colors">
                           <UserCheck size={11} className="text-gray-400 shrink-0" />
                           <span>{displayId.replace(/^#+/, "")}</span>
                         </span>
@@ -420,14 +420,14 @@ export const StaffView: React.FC<StaffViewProps> = ({
                       {/* Name with Avatar */}
                       <td className="py-3 px-4 font-normal text-gray-900">
                         <div className="flex items-center gap-2.5 max-w-[240px]">
-                          <div className="w-6 h-6 rounded-full bg-[#051D35] text-[#BE9662] flex items-center justify-center text-[10px] font-semibold uppercase tracking-wider shrink-0">
+                          <div className="w-6 h-6 rounded-full bg-brand-navy text-brand-gold flex items-center justify-center text-[10px] font-semibold uppercase tracking-wider shrink-0">
                             {(member.name.split(" ")[0]?.[0] || "") + (member.name.split(" ")[1]?.[0] || "")}
                           </div>
                           <div className="min-w-0">
                             <div
                               className={`${
                                 member.notes ? "truncate" : "table-cell-clamp"
-                              } text-[#051D35] hover:text-[#BE9662] hover:underline font-normal`}
+                              } text-brand-navy hover:text-brand-gold hover:underline font-normal`}
                               title={member.name}
                             >
                               {member.name}
@@ -454,7 +454,7 @@ export const StaffView: React.FC<StaffViewProps> = ({
                         <div className="flex items-center gap-2">
                           <a 
                             href={`tel:${member.phone}`}
-                            className="text-gray-700 hover:text-[#BE9662] hover:underline flex items-center gap-1 tabular-nums font-normal"
+                            className="text-gray-700 hover:text-brand-gold hover:underline flex items-center gap-1 tabular-nums font-normal"
                           >
                             <Phone size={12} className="text-gray-400 shrink-0" />
                             {member.phone}
@@ -480,7 +480,7 @@ export const StaffView: React.FC<StaffViewProps> = ({
                           <div className="flex items-center gap-2 max-w-[220px]">
                             <a 
                               href={`mailto:${member.email}`}
-                              className="text-gray-700 hover:text-[#BE9662] hover:underline table-cell-clamp font-normal"
+                              className="text-gray-700 hover:text-brand-gold hover:underline table-cell-clamp font-normal"
                               title={member.email}
                             >
                               {member.email}
@@ -608,15 +608,15 @@ export const StaffView: React.FC<StaffViewProps> = ({
           <div className="bg-white rounded-xl shadow-2xl border border-gray-200 w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-150">
             <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50/50">
               <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-md bg-[#051D35]/5 border border-[#051D35]/10 flex items-center justify-center text-[#BE9662]">
+                <div className="w-7 h-7 rounded-md bg-brand-navy/5 border border-brand-navy/10 flex items-center justify-center text-brand-gold">
                   <UserCheck size={14} />
                 </div>
                 <div>
-                  <h3 className="font-title text-sm font-semibold text-[#051D35]">
+                  <h3 className="font-title text-sm font-semibold text-brand-navy">
                     {editingMember ? "Editează membru personal" : "Adaugă membru personal"}
                   </h3>
                   {editingMember && resolveStaffDisplayCode(editingMember.staffId, editingMember.personalId) && (
-                    <span className="text-[10px] text-[#BE9662] tabular-nums">
+                    <span className="text-[10px] text-brand-gold tabular-nums">
                       ID: #{resolveStaffDisplayCode(editingMember.staffId, editingMember.personalId)}
                     </span>
                   )}
@@ -740,7 +740,7 @@ export const StaffView: React.FC<StaffViewProps> = ({
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="h-8 px-4 bg-[#051D35] hover:bg-[#0a2b4a] text-white font-medium rounded-md transition-colors shadow-xs disabled:opacity-50"
+                  className="h-8 px-4 bg-brand-navy hover:bg-brand-navy-hover text-white font-medium rounded-md transition-colors shadow-xs disabled:opacity-50"
                 >
                   {isSubmitting ? "Se salvează..." : editingMember ? "Salvează modificările" : "Creează membru (#ST...)"}
                 </button>

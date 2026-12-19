@@ -935,7 +935,7 @@ export const CmpTitleAutomationEditor: React.FC<TitleAutomationEditorProps> = ({
               ? "flex-1 min-w-[120px] px-1.5"
               : showCompact
               ? `w-2.5 min-w-[10px] px-0 ${
-                  isActive ? "border-l-2 border-[#BE9662]" : "border-l-2 border-transparent"
+                  isActive ? "border-l-2 border-brand-gold" : "border-l-2 border-transparent"
                 }`
               : "px-1"
           } h-7 text-xs text-gray-800 placeholder:text-gray-400 border-0 focus:outline-none focus:ring-0 bg-transparent`}
@@ -946,7 +946,7 @@ export const CmpTitleAutomationEditor: React.FC<TitleAutomationEditorProps> = ({
     const renderDropBar = (slot: number) => (
       <span
         key={`drop-bar-${slot}`}
-        className="inline-block w-0.5 h-6 bg-[#BE9662] rounded-full shrink-0"
+        className="inline-block w-0.5 h-6 bg-brand-gold rounded-full shrink-0"
       />
     );
 
@@ -1000,7 +1000,7 @@ export const CmpTitleAutomationEditor: React.FC<TitleAutomationEditorProps> = ({
             className={`inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium border select-none touch-pan-y transition-all cursor-grab active:cursor-grabbing ${
               theme.chip
             } ${isBeingDragged ? "opacity-35 scale-95" : ""} ${
-              isDropTarget ? "ring-2 ring-[#051D35] ring-offset-1" : ""
+              isDropTarget ? "ring-2 ring-brand-navy ring-offset-1" : ""
             }`}
           >
             <GripVertical size={10} className="opacity-45 shrink-0" />
@@ -1026,7 +1026,7 @@ export const CmpTitleAutomationEditor: React.FC<TitleAutomationEditorProps> = ({
       <div
         className={`p-3.5 rounded-xl border transition-colors ${
           isActive || isToolbarHoveringBox
-            ? "border-[#BE9662] bg-amber-50/20"
+            ? "border-brand-gold bg-amber-50/20"
             : "border-gray-200 bg-gray-50/40"
         }`}
       >
@@ -1069,9 +1069,9 @@ export const CmpTitleAutomationEditor: React.FC<TitleAutomationEditorProps> = ({
         <div
           className={`rounded-lg border overflow-hidden bg-white transition-colors ${
             isToolbarHoveringBox
-              ? "border-[#BE9662] ring-2 ring-[#BE9662]/40"
+              ? "border-brand-gold ring-2 ring-brand-gold/40"
               : isActive
-              ? "border-[#BE9662] ring-1 ring-[#BE9662]"
+              ? "border-brand-gold ring-1 ring-brand-gold"
               : "border-gray-300 hover:border-gray-400"
           }`}
         >
@@ -1192,7 +1192,7 @@ export const CmpTitleAutomationEditor: React.FC<TitleAutomationEditorProps> = ({
         <div className="mt-2 flex items-center justify-between gap-2 text-[11px] bg-white border border-gray-200 rounded-lg px-3 py-2">
           <div className="min-w-0">
             <span className="font-semibold text-gray-500 mr-1.5">{previewLabel}</span>
-            <span className="font-semibold text-[#051D35] break-words">
+            <span className="font-semibold text-brand-navy break-words">
               {preview || "(Titlu gol — adăugați tag-uri din bara de instrumente)"}
             </span>
           </div>
@@ -1214,7 +1214,7 @@ export const CmpTitleAutomationEditor: React.FC<TitleAutomationEditorProps> = ({
     <div className={`max-w-6xl mx-auto space-y-4 ${dragState ? "select-none" : ""}`}>
       <div className="bg-white border border-gray-200 rounded-xl p-5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-lg bg-[#051D35] text-[#BE9662] flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-lg bg-brand-navy text-brand-gold flex items-center justify-center shrink-0">
             <Workflow size={20} />
           </div>
           <div>
@@ -1262,7 +1262,7 @@ export const CmpTitleAutomationEditor: React.FC<TitleAutomationEditorProps> = ({
               type="checkbox"
               checked={rule.enabled}
               onChange={(e) => onChangeRule((prev) => ({ ...prev, enabled: e.target.checked }))}
-              className="w-3.5 h-3.5 accent-[#051D35] rounded cursor-pointer"
+              className="w-3.5 h-3.5 accent-brand-navy rounded cursor-pointer"
             />
             <span>Regulă activă</span>
           </label>
@@ -1320,7 +1320,7 @@ export const CmpTitleAutomationEditor: React.FC<TitleAutomationEditorProps> = ({
                       maxChars: Math.max(prev.maxChars, val + 5),
                     }));
                   }}
-                  className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-lg text-xs font-semibold text-gray-900 focus:bg-white focus:outline-none focus:border-[#BE9662]"
+                  className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-lg text-xs font-semibold text-gray-900 focus:bg-white focus:outline-none focus:border-brand-gold"
                 />
               </div>
 
@@ -1340,7 +1340,7 @@ export const CmpTitleAutomationEditor: React.FC<TitleAutomationEditorProps> = ({
                       maxChars: Math.max(val, prev.minChars + 5),
                     }));
                   }}
-                  className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-lg text-xs font-semibold text-gray-900 focus:bg-white focus:outline-none focus:border-[#BE9662]"
+                  className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-lg text-xs font-semibold text-gray-900 focus:bg-white focus:outline-none focus:border-brand-gold"
                 />
               </div>
             </div>
@@ -1401,7 +1401,7 @@ export const CmpTitleAutomationEditor: React.FC<TitleAutomationEditorProps> = ({
             <button
               type="submit"
               disabled={isSaving}
-              className="px-5 py-2 bg-[#051D35] hover:bg-[#051D35]/90 text-white rounded-lg font-semibold text-xs flex items-center gap-2 shadow-2xs transition-colors cursor-pointer disabled:opacity-50"
+              className="px-5 py-2 bg-brand-navy hover:bg-brand-navy/90 text-white rounded-lg font-semibold text-xs flex items-center gap-2 shadow-2xs transition-colors cursor-pointer disabled:opacity-50"
             >
               <Save size={14} />
               <span>

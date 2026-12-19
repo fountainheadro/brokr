@@ -89,7 +89,7 @@ export const OrgWorkerHealthMatrix: React.FC<OrgWorkerHealthMatrixProps> = ({
     <section className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs">
       <div className="px-5 py-3.5 bg-gray-50/70 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="font-title text-[13px] font-semibold text-[#051D35]">
+          <h3 className="font-title text-[13px] font-semibold text-brand-navy">
             Sănătate Workeri & Coadă Outbox
           </h3>
           <p className="text-[11px] text-gray-500 mt-0.5">
@@ -103,17 +103,17 @@ export const OrgWorkerHealthMatrix: React.FC<OrgWorkerHealthMatrixProps> = ({
       <div className="grid grid-cols-2 sm:grid-cols-6 divide-y sm:divide-y-0 sm:divide-x divide-gray-200 border-b border-gray-200 bg-gray-50/40">
         <div className="px-4 py-3">
           <div className="text-[11px] text-gray-500 font-medium">Pending</div>
-          <div className="text-base font-semibold tabular-nums text-[#051D35] mt-0.5">{pending}</div>
+          <div className="text-base font-semibold tabular-nums text-brand-navy mt-0.5">{pending}</div>
         </div>
         <div className="px-4 py-3">
           <div className="text-[11px] text-gray-500 font-medium">Retryable</div>
-          <div className={`text-base font-semibold tabular-nums mt-0.5 ${retryable > 0 ? "text-amber-700" : "text-[#051D35]"}`}>
+          <div className={`text-base font-semibold tabular-nums mt-0.5 ${retryable > 0 ? "text-amber-700" : "text-brand-navy"}`}>
             {retryable}
           </div>
         </div>
         <div className="px-4 py-3">
           <div className="text-[11px] text-gray-500 font-medium">Processing</div>
-          <div className="text-base font-semibold tabular-nums text-[#051D35] mt-0.5">{processing}</div>
+          <div className="text-base font-semibold tabular-nums text-brand-navy mt-0.5">{processing}</div>
         </div>
         <div className="px-4 py-3">
           <div className="text-[11px] text-gray-500 font-medium">Completed</div>
@@ -127,7 +127,7 @@ export const OrgWorkerHealthMatrix: React.FC<OrgWorkerHealthMatrixProps> = ({
         </div>
         <div className="px-4 py-3">
           <div className="text-[11px] text-gray-500 font-medium">Lease-uri active</div>
-          <div className="text-base font-semibold tabular-nums text-[#051D35] mt-0.5">{activeLeasesCount}</div>
+          <div className="text-base font-semibold tabular-nums text-brand-navy mt-0.5">{activeLeasesCount}</div>
         </div>
       </div>
 
@@ -135,7 +135,7 @@ export const OrgWorkerHealthMatrix: React.FC<OrgWorkerHealthMatrixProps> = ({
       {workloadPools.length > 0 && (
         <div className="border-b border-gray-200">
           <div className="px-5 py-2.5 bg-gray-50/60 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2">
-            <span className="font-title text-[12px] font-semibold text-[#051D35]">
+            <span className="font-title text-[12px] font-semibold text-brand-navy">
               Pool-uri Workeri Izolate per Agenție (Scrape · Media · AI · PDF)
             </span>
             <span className="text-[11px] text-gray-500">
@@ -148,7 +148,7 @@ export const OrgWorkerHealthMatrix: React.FC<OrgWorkerHealthMatrixProps> = ({
               return (
                 <div key={p.pool} className="px-4 py-3">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-[#051D35] truncate" title={p.label}>
+                    <span className="text-xs font-semibold text-brand-navy truncate" title={p.label}>
                       {p.label}
                     </span>
                     {p.openCircuitsCount > 0 ? (
@@ -162,7 +162,7 @@ export const OrgWorkerHealthMatrix: React.FC<OrgWorkerHealthMatrixProps> = ({
                     )}
                   </div>
                   <div className="mt-2 flex items-baseline justify-between gap-2">
-                    <div className="text-base font-semibold tabular-nums text-[#051D35]">
+                    <div className="text-base font-semibold tabular-nums text-brand-navy">
                       {p.active}
                       <span className="text-xs font-normal text-gray-400"> / {p.maxGlobal}</span>
                     </div>
@@ -207,7 +207,7 @@ export const OrgWorkerHealthMatrix: React.FC<OrgWorkerHealthMatrixProps> = ({
       {/* Dead-Letter Queue Section */}
       <div className="border-b border-gray-200">
         <div className="px-5 py-2.5 bg-gray-50/60 border-b border-gray-100 flex items-center justify-between">
-          <span className="font-title text-[12px] font-semibold text-[#051D35]">
+          <span className="font-title text-[12px] font-semibold text-brand-navy">
             Dead-Letter Queue (Job-uri Eșuate)
           </span>
           <span className="text-[11px] tabular-nums text-gray-500">
@@ -239,7 +239,7 @@ export const OrgWorkerHealthMatrix: React.FC<OrgWorkerHealthMatrixProps> = ({
                     <tr key={evt.id} className="hover:bg-gray-50/70 transition-colors group">
                       <td className="py-3 px-4">
                         <div className="max-w-[220px]">
-                          <div className="font-medium text-[#051D35] truncate" title={evt.eventType}>{evt.eventType}</div>
+                          <div className="font-medium text-brand-navy truncate" title={evt.eventType}>{evt.eventType}</div>
                           <div className="text-[11px] text-gray-400 truncate" title={evt.id}>{evt.id}</div>
                         </div>
                       </td>
@@ -270,12 +270,12 @@ export const OrgWorkerHealthMatrix: React.FC<OrgWorkerHealthMatrixProps> = ({
                           type="button"
                           disabled={isReplaying}
                           onClick={() => onReplayDeadLetter(evt.id)}
-                          className="h-7 px-2.5 inline-flex items-center gap-1.5 rounded-md border border-gray-200 bg-white text-gray-700 hover:text-[#051D35] hover:bg-gray-50 text-[11px] font-medium disabled:opacity-50 cursor-pointer transition-colors"
+                          className="h-7 px-2.5 inline-flex items-center gap-1.5 rounded-md border border-gray-200 bg-white text-gray-700 hover:text-brand-navy hover:bg-gray-50 text-[11px] font-medium disabled:opacity-50 cursor-pointer transition-colors"
                         >
                           {isReplaying ? (
-                            <Loader2 size={12} className="animate-spin text-[#BE9662]" />
+                            <Loader2 size={12} className="animate-spin text-brand-gold" />
                           ) : (
-                            <RotateCcw size={12} className="text-[#BE9662]" />
+                            <RotateCcw size={12} className="text-brand-gold" />
                           )}
                           <span>Reîncearcă</span>
                         </button>
@@ -292,7 +292,7 @@ export const OrgWorkerHealthMatrix: React.FC<OrgWorkerHealthMatrixProps> = ({
       {/* Recent Worker Runs */}
       <div>
         <div className="px-5 py-2.5 bg-gray-50/60 border-b border-gray-100 flex items-center justify-between">
-          <span className="font-title text-[12px] font-semibold text-[#051D35]">
+          <span className="font-title text-[12px] font-semibold text-brand-navy">
             Ultimele Execuții Workeri
           </span>
           <span className="text-[11px] tabular-nums text-gray-500">
@@ -320,7 +320,7 @@ export const OrgWorkerHealthMatrix: React.FC<OrgWorkerHealthMatrixProps> = ({
               <tbody className="divide-y divide-gray-100">
                 {recentRuns.slice(0, 12).map((run) => (
                   <tr key={run.id} className="hover:bg-gray-50/70 transition-colors group">
-                    <td className="py-2.5 px-4 font-medium text-[#051D35]">
+                    <td className="py-2.5 px-4 font-medium text-brand-navy">
                       <div className="table-cell-clamp max-w-[240px]" title={run.jobName}>
                         {run.jobName}
                       </div>

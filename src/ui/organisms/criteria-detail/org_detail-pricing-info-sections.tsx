@@ -56,7 +56,7 @@ export const DetailPretConditiiSection: React.FC<DetailPretConditiiSectionProps>
           <div className={iconBoxClass}>
             <Banknote size={15} />
           </div>
-          <h2 className="font-title text-[12px] font-semibold text-[#051D35] truncate">
+          <h2 className="font-title text-[12px] font-semibold text-brand-navy truncate">
             Preț și condiții
           </h2>
         </div>
@@ -233,7 +233,7 @@ export const DetailAlteInformatiiSection: React.FC<DetailAlteInformatiiSectionPr
           <div className={iconBoxClass}>
             <FileText size={15} />
           </div>
-          <h2 className="font-title text-[12px] font-semibold text-[#051D35] truncate">
+          <h2 className="font-title text-[12px] font-semibold text-brand-navy truncate">
             Alte informații
           </h2>
         </div>

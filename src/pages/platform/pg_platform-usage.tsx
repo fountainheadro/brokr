@@ -190,7 +190,7 @@ export const PgPlatformUsage: React.FC = () => {
         <div className="w-full bg-gray-100 rounded-full h-1.5 overflow-hidden">
           <div
             className={`h-full rounded-full transition-all ${
-              percent >= 100 ? "bg-rose-500" : isHigh ? "bg-amber-500" : "bg-[#051D35]"
+              percent >= 100 ? "bg-rose-500" : isHigh ? "bg-amber-500" : "bg-brand-navy"
             }`}
             style={{ width: `${percent}%` }}
           />
@@ -205,7 +205,7 @@ export const PgPlatformUsage: React.FC = () => {
         {/* Header Bar */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 border border-gray-200 rounded-xl shadow-xs">
           <div>
-            <h2 className="font-title text-sm font-semibold text-[#051D35]">
+            <h2 className="font-title text-sm font-semibold text-brand-navy">
               Consum Resurse, Cote & Izolare Workeri per Agenție
             </h2>
             <p className="text-xs text-gray-500 mt-0.5">
@@ -222,16 +222,16 @@ export const PgPlatformUsage: React.FC = () => {
                 placeholder="Filtrează după nume sau tenant ID..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full h-8 pl-8 pr-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors"
+                className="w-full h-8 pl-8 pr-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal focus:outline-none focus:bg-white focus:border-brand-gold transition-colors"
               />
             </div>
             <button
               type="button"
               disabled={isRefreshing}
               onClick={() => void fetchUsage(true)}
-              className="h-8 px-3 inline-flex items-center gap-1.5 rounded-md border border-gray-200 bg-white text-xs font-medium text-gray-700 hover:text-[#051D35] hover:bg-gray-50 disabled:opacity-50 transition-colors cursor-pointer shrink-0"
+              className="h-8 px-3 inline-flex items-center gap-1.5 rounded-md border border-gray-200 bg-white text-xs font-medium text-gray-700 hover:text-brand-navy hover:bg-gray-50 disabled:opacity-50 transition-colors cursor-pointer shrink-0"
             >
-              <RefreshCw size={13} className={`text-[#BE9662] ${isRefreshing ? "animate-spin" : ""}`} />
+              <RefreshCw size={13} className={`text-brand-gold ${isRefreshing ? "animate-spin" : ""}`} />
               <span>Reîncarcă</span>
             </button>
           </div>
@@ -245,10 +245,10 @@ export const PgPlatformUsage: React.FC = () => {
               return (
                 <div
                   key={p.pool}
-                  className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden hover:border-[#BE9662]/50 transition-all"
+                  className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden hover:border-brand-gold/50 transition-all"
                 >
                   <div className="px-3.5 py-2 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-2">
-                    <span className="font-title text-[11px] font-semibold text-[#051D35] truncate">
+                    <span className="font-title text-[11px] font-semibold text-brand-navy truncate">
                       {p.label}
                     </span>
                     <span
@@ -264,7 +264,7 @@ export const PgPlatformUsage: React.FC = () => {
                   <div className="p-3.5 space-y-2 text-[11px]">
                     <div className="flex items-baseline justify-between">
                       <span className="text-gray-500">Activ / Capacitate</span>
-                      <span className="font-mono font-semibold tabular-nums text-sm text-[#051D35]">
+                      <span className="font-mono font-semibold tabular-nums text-sm text-brand-navy">
                         {p.active} / {p.maxGlobal}
                       </span>
                     </div>
@@ -311,32 +311,32 @@ export const PgPlatformUsage: React.FC = () => {
                     <th className="py-3 px-4 font-semibold">Agenție / Plan</th>
                     <th className="py-3 px-3 font-semibold">
                       <span className="flex items-center gap-1.5">
-                        <Users size={12} className="text-[#BE9662]" /> Brokeri
+                        <Users size={12} className="text-brand-gold" /> Brokeri
                       </span>
                     </th>
                     <th className="py-3 px-3 font-semibold">
                       <span className="flex items-center gap-1.5">
-                        <Home size={12} className="text-[#BE9662]" /> Proprietăți
+                        <Home size={12} className="text-brand-gold" /> Proprietăți
                       </span>
                     </th>
                     <th className="py-3 px-3 font-semibold">
                       <span className="flex items-center gap-1.5">
-                        <FileText size={12} className="text-[#BE9662]" /> Lead-uri
+                        <FileText size={12} className="text-brand-gold" /> Lead-uri
                       </span>
                     </th>
                     <th className="py-3 px-3 font-semibold">
                       <span className="flex items-center gap-1.5">
-                        <Cpu size={12} className="text-[#BE9662]" /> AI & Stocare
+                        <Cpu size={12} className="text-brand-gold" /> AI & Stocare
                       </span>
                     </th>
                     <th className="py-3 px-3 font-semibold">
                       <span className="flex items-center gap-1.5">
-                        <Layers size={12} className="text-[#BE9662]" /> Scraping / Img / PDF
+                        <Layers size={12} className="text-brand-gold" /> Scraping / Img / PDF
                       </span>
                     </th>
                     <th className="py-3 px-3 font-semibold">
                       <span className="flex items-center gap-1.5">
-                        <Shield size={12} className="text-[#BE9662]" /> Workeri & Izolare
+                        <Shield size={12} className="text-brand-gold" /> Workeri & Izolare
                       </span>
                     </th>
                     <th className="py-3 px-4 font-semibold">Alerte</th>
@@ -358,7 +358,7 @@ export const PgPlatformUsage: React.FC = () => {
                     return (
                       <tr ref={rowRef} className="hover:bg-gray-50/70 transition-colors group">
                         <td className="py-3 px-4 align-top">
-                          <div className="font-semibold text-[#051D35]">{row.agencyName}</div>
+                          <div className="font-semibold text-brand-navy">{row.agencyName}</div>
                           <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
                             <span className="table-id-badge">{row.tenantId}</span>
                             <span className="text-[11px] font-medium text-[#8A6736]">{row.planDisplayName}</span>
@@ -407,7 +407,7 @@ export const PgPlatformUsage: React.FC = () => {
 
                         <td className="py-3 px-3 align-top">
                           <div className="space-y-1 text-[11px] tabular-nums">
-                            <div className="font-mono text-[#051D35]">
+                            <div className="font-mono text-brand-navy">
                               Activ: <strong>{wl?.activeTotal ?? 0}</strong> / {wl?.limits.maxConcurrentJobs ?? row.quotas.maxConcurrentJobs ?? 2}
                               {(wl?.queuedTotal ?? 0) > 0 && (
                                 <span className="ml-1 text-amber-700 font-semibold">(+{wl!.queuedTotal} coadă)</span>
@@ -426,7 +426,7 @@ export const PgPlatformUsage: React.FC = () => {
                                     type="button"
                                     disabled={resettingTenantId === row.tenantId}
                                     onClick={() => void handleResetCircuit(row.tenantId)}
-                                    className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#051D35] hover:text-[#BE9662] disabled:opacity-50 cursor-pointer"
+                                    className="inline-flex items-center gap-1 text-[10px] font-semibold text-brand-navy hover:text-brand-gold disabled:opacity-50 cursor-pointer"
                                   >
                                     <RotateCcw size={10} />
                                     <span>

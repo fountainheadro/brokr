@@ -30,8 +30,8 @@ export const AtmCheckbox = React.forwardRef<HTMLInputElement, AtmCheckboxProps>(
             {...props}
           />
           <div
-            className={`w-4 h-4 border border-gray-300 peer-focus:ring-2 peer-focus:ring-[#BE9662]/30 transition-all flex items-center justify-center ${
-              checked ? "bg-[#051D35] border-[#051D35] text-white" : "bg-white hover:border-gray-400"
+            className={`w-4 h-4 border border-gray-300 peer-focus:ring-2 peer-focus:ring-brand-gold/30 transition-all flex items-center justify-center ${
+              checked ? "bg-brand-navy border-brand-navy text-white" : "bg-white hover:border-gray-400"
             }`}
             style={{ borderRadius: designTokens.radius.badge }}
           >

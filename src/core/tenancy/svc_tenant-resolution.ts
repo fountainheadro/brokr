@@ -5,6 +5,44 @@ import { envConfig } from "../env/env_config";
 import { PersistentStoreService } from "../database/svc_persistent-store";
 import { GcpAuthService } from "../gcp/svc_gcp-auth";
 import { PlatformAdminService } from "../platform/svc_platform-admin";
+import { normalizeAndValidateSubdomain } from "../onboarding/typ_agency-signup";
+
+export interface TenantSubdomainClaim {
+  id: string;
+  subdomain: string;
+  tenantId: string;
+  agencyName: string;
+  status: TenantRecord["status"];
+  primaryColor?: string;
+  accentColor?: string;
+  logoUrl?: string;
+  updatedAt: string;
+}
+
+const COL_TENANT_SUBDOMAINS = "tenant_subdomains";
+const SUBDOMAIN_SLUG_REGEX = /^[a-z0-9](?:[a-z0-9-]{1,30}[a-z0-9])?$/;
+
+/**
+ * Returns true when the incoming hostname is a shared platform or hosting origin
+ * (e.g. app.highline.ro, highline.ro, *.web.app, *.run.app, localhost) where path-based
+ * workspace routing (`/a/:subdomain`) is supported without requiring wildcard TLS DNS.
+ */
+export function isSharedPlatformHost(rawHost?: string | null): boolean {
+  const host = TenantResolutionService.normalizeHost(rawHost || "");
+  if (!host) return true;
+  if (isEphemeralOrLocalHost(host)) return true;
+  const rootDomain = getPlatformRootDomain();
+  if (rootDomain) {
+    if (
+      host === rootDomain ||
+      host === `www.${rootDomain}` ||
+      host === `app.${rootDomain}`
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
 
 let runtimePlatformRootDomain: string | null | undefined = undefined;
 let runtimeAdminSubdomain: string | null = null;
@@ -232,7 +270,6 @@ const KNOWN_TENANTS = new Map<string, TenantRecord>([
 ]);
 
 const CUSTOM_DOMAINS = new Map<string, string>([
-  ["agency.highline.ro", DEFAULT_DEV_TENANT.id],
   ["app.highline.ro", DEFAULT_DEV_TENANT.id],
   ["crm.brokr.ro", DEFAULT_DEV_TENANT.id],
   ["brokr-42038.web.app", DEFAULT_DEV_TENANT.id],
@@ -631,6 +668,7 @@ export class TenantResolutionService {
       await PersistentStoreService.remoteSetAtPath(`tenants/${normalized.id}`, normalized);
       this.ensuredTenants.add(normalized.id);
       this.singleTenantHydratedAt.set(normalized.id, Date.now());
+      await this.syncSubdomainClaimAsync(normalized, prev?.subdomain).catch(() => {});
     }
     return normalized;
   }
@@ -677,6 +715,16 @@ export class TenantResolutionService {
           ? updates.branding.agencyName.trim().slice(0, 120)
           : nextName,
     };
+    if (updates.branding && "logoUrl" in updates.branding && !updates.branding.logoUrl) {
+      delete nextBranding.logoUrl;
+    }
+    if (
+      updates.branding &&
+      "watermarkLogoUrl" in updates.branding &&
+      !updates.branding.watermarkLogoUrl
+    ) {
+      delete nextBranding.watermarkLogoUrl;
+    }
 
     const updated: TenantRecord = {
       ...base,
@@ -689,12 +737,326 @@ export class TenantResolutionService {
       await PersistentStoreService.remoteSetAtPath(`tenants/${tenantId}`, updated);
       this.ensuredTenants.add(tenantId);
       this.singleTenantHydratedAt.set(tenantId, Date.now());
+      await this.syncSubdomainClaimAsync(updated, base.subdomain).catch(() => {});
     }
 
     const prev = KNOWN_TENANTS.get(tenantId);
     KNOWN_TENANTS.set(tenantId, updated);
     this.syncCustomDomainMapping(updated, prev?.customDomain);
     return updated;
+  }
+
+  /**
+   * Builds a strictly non-PII public claim document for `/tenant_subdomains/{subdomain}`.
+   */
+  private static buildSubdomainClaim(tenant: TenantRecord): TenantSubdomainClaim | null {
+    const slug = String(tenant.subdomain || "").trim().toLowerCase();
+    if (!SUBDOMAIN_SLUG_REGEX.test(slug)) return null;
+    const claim: TenantSubdomainClaim = {
+      id: slug,
+      subdomain: slug,
+      tenantId: tenant.id,
+      agencyName: String(tenant.branding?.agencyName || tenant.name || "Agenție Imobiliară")
+        .trim()
+        .slice(0, 160),
+      status: tenant.status || "active",
+      updatedAt: tenant.updatedAt || new Date().toISOString(),
+    };
+    if (typeof tenant.branding?.primaryColor === "string" && tenant.branding.primaryColor.trim()) {
+      claim.primaryColor = tenant.branding.primaryColor.trim().slice(0, 32);
+    }
+    if (typeof tenant.branding?.accentColor === "string" && tenant.branding.accentColor.trim()) {
+      claim.accentColor = tenant.branding.accentColor.trim().slice(0, 32);
+    }
+    if (typeof tenant.branding?.logoUrl === "string" && tenant.branding.logoUrl.trim()) {
+      claim.logoUrl = tenant.branding.logoUrl.trim().slice(0, 2048);
+    }
+    return claim;
+  }
+
+  /**
+   * O(1) Firestore lookup of a subdomain claim in `/tenant_subdomains/{subdomain}`.
+   * Works even unauthenticated (public non-PII routing document) for cold-start resolution.
+   */
+  public static async getSubdomainClaimAsync(subdomain: string): Promise<TenantSubdomainClaim | null> {
+    const clean = String(subdomain || "").trim().toLowerCase();
+    if (!SUBDOMAIN_SLUG_REGEX.test(clean)) return null;
+    if (!PersistentStoreService.isRemoteFirestoreConfigured()) {
+      return null;
+    }
+    try {
+      const claim = await PersistentStoreService.remoteGetAtPath<TenantSubdomainClaim>(
+        `${COL_TENANT_SUBDOMAINS}/${clean}`,
+        { silentOnStatuses: [403, 404, 429], allowUnauthenticated: true }
+      );
+      if (claim && claim.tenantId && claim.subdomain) {
+        return claim;
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Synchronizes the unique `/tenant_subdomains/{subdomain}` index document for a tenant
+   * and releases the previous subdomain claim if it belonged to this tenant.
+   */
+  public static async syncSubdomainClaimAsync(
+    tenant: TenantRecord,
+    previousSubdomain?: string
+  ): Promise<void> {
+    if (!PersistentStoreService.isRemoteFirestoreConfigured()) return;
+    const claim = this.buildSubdomainClaim(tenant);
+    if (!claim) return;
+
+    await PersistentStoreService.remoteSetAtPath(`${COL_TENANT_SUBDOMAINS}/${claim.subdomain}`, claim);
+
+    const prevClean = String(previousSubdomain || "").trim().toLowerCase();
+    if (prevClean && prevClean !== claim.subdomain && SUBDOMAIN_SLUG_REGEX.test(prevClean)) {
+      try {
+        const prevClaim = await PersistentStoreService.remoteGetAtPath<TenantSubdomainClaim>(
+          `${COL_TENANT_SUBDOMAINS}/${prevClean}`,
+          { silentOnStatuses: [403, 404, 429] }
+        );
+        if (prevClaim && prevClaim.tenantId === tenant.id) {
+          await PersistentStoreService.remoteDeleteAtPath(`${COL_TENANT_SUBDOMAINS}/${prevClean}`);
+        }
+      } catch {
+        // Non-fatal cleanup error; new claim is already authoritative
+      }
+    }
+  }
+
+  /**
+   * Resolves a tenant by subdomain using O(1) Firestore `/tenant_subdomains/{subdomain}`
+   * first (surviving cold restarts & agency edits), then falling back to `KNOWN_TENANTS`
+   * and (if privileged) full `/tenants` hydration.
+   */
+  public static async findTenantBySubdomainAsync(
+    rawSubdomain: string
+  ): Promise<{ tenant: TenantRecord | null; claim: TenantSubdomainClaim | null }> {
+    const clean = String(rawSubdomain || "").trim().toLowerCase();
+    if (!clean) return { tenant: null, claim: null };
+
+    // 1. Authoritative O(1) Firestore claim lookup (works even unauthenticated on cold starts)
+    const claim = await this.getSubdomainClaimAsync(clean);
+    if (claim && claim.tenantId) {
+      let tenant =
+        (await this.hydrateSingleTenantFromFirestore(claim.tenantId).catch(() => null)) ||
+        KNOWN_TENANTS.get(claim.tenantId) ||
+        null;
+
+      if (tenant) {
+        if (tenant.subdomain.toLowerCase() !== claim.subdomain.toLowerCase()) {
+          tenant = { ...tenant, subdomain: claim.subdomain };
+          KNOWN_TENANTS.set(tenant.id, tenant);
+        }
+        return { tenant, claim };
+      }
+
+      // Cold-start public visitor for an agency created outside default seeds
+      const synthesized: TenantRecord = {
+        id: claim.tenantId,
+        subdomain: claim.subdomain,
+        name: claim.agencyName,
+        status: claim.status,
+        planId: "plan_professional",
+        branding: {
+          agencyName: claim.agencyName,
+          primaryColor: claim.primaryColor,
+          accentColor: claim.accentColor,
+          logoUrl: claim.logoUrl,
+        },
+        enabledModules: DEFAULT_DEV_TENANT.enabledModules,
+        createdAt: claim.updatedAt,
+        updatedAt: claim.updatedAt,
+      };
+      return { tenant: synthesized, claim };
+    }
+
+    // 2. Check in-memory KNOWN_TENANTS (verifying the tenant has not moved to a different subdomain in Firestore)
+    const localMatch = this.findTenantBySubdomain(clean);
+    if (localMatch) {
+      const refreshed =
+        (await this.hydrateSingleTenantFromFirestore(localMatch.id).catch(() => null)) || localMatch;
+      if (
+        refreshed.subdomain.toLowerCase() === clean ||
+        (refreshed.id === DEFAULT_DEV_TENANT.id && (clean === "brokr" || clean === "app"))
+      ) {
+        return { tenant: refreshed, claim: null };
+      }
+      // The tenant moved away from `clean` in Firestore — do not return stale local match
+      return { tenant: null, claim: null };
+    }
+
+    // 3. Privileged full-list hydration fallback (for legacy tenants not yet in /tenant_subdomains)
+    if (this.canListAllTenantsInCurrentContext()) {
+      await this.hydrateFromFirestore().catch(() => {});
+      const afterHydrate = this.findTenantBySubdomain(clean);
+      if (afterHydrate) {
+        return { tenant: afterHydrate, claim: null };
+      }
+    }
+
+    return { tenant: null, claim: null };
+  }
+
+  /**
+   * Checks format, reserved words, and cross-agency uniqueness for a candidate subdomain.
+   * Checks `/tenant_subdomains/{slug}` (O(1) across all agencies), `KNOWN_TENANTS`,
+   * `/tenants` (when privileged), and active `agency_signups`.
+   */
+  public static async checkSubdomainAvailabilityAsync(
+    rawSubdomain: string,
+    excludeTenantId?: string
+  ): Promise<{
+    available: boolean;
+    normalized: string;
+    reason?: string;
+    conflictType?: "invalid" | "reserved" | "taken";
+    ownerTenantId?: string;
+  }> {
+    const currentTenant = excludeTenantId
+      ? (await this.hydrateSingleTenantFromFirestore(excludeTenantId).catch(() => null)) ||
+        KNOWN_TENANTS.get(excludeTenantId) ||
+        null
+      : null;
+
+    const rawTrimmed = String(rawSubdomain || "").trim().toLowerCase();
+    // Allow keeping the agency's exact existing subdomain even if it is in the legacy reserved list (e.g. "agency")
+    if (
+      currentTenant &&
+      rawTrimmed &&
+      rawTrimmed === currentTenant.subdomain.trim().toLowerCase() &&
+      SUBDOMAIN_SLUG_REGEX.test(rawTrimmed)
+    ) {
+      return {
+        available: true,
+        normalized: rawTrimmed,
+      };
+    }
+
+    const validation = normalizeAndValidateSubdomain(rawSubdomain);
+    if (!validation.valid) {
+      const isReserved = Boolean(validation.reason && validation.reason.toLowerCase().includes("rezervat"));
+      return {
+        available: false,
+        normalized: validation.normalized,
+        reason: validation.reason,
+        conflictType: isReserved ? "reserved" : "invalid",
+      };
+    }
+
+    const slug = validation.normalized;
+
+    // 1. Hydrate all tenants if privileged (Server ADC / Platform Admin)
+    if (this.canListAllTenantsInCurrentContext()) {
+      await this.hydrateFromFirestore().catch(() => {});
+    }
+
+    // 2. Check O(1) Firestore unique claim registry across ALL agencies
+    const existingClaim = await this.getSubdomainClaimAsync(slug);
+    if (existingClaim && existingClaim.tenantId !== excludeTenantId) {
+      return {
+        available: false,
+        normalized: slug,
+        reason: `Subdomeniul „${slug}” este deja folosit de o altă agenție.`,
+        conflictType: "taken",
+        ownerTenantId: existingClaim.tenantId,
+      };
+    }
+
+    // 3. Check in-memory KNOWN_TENANTS (covering default/seeded and hydrated agencies)
+    for (const t of KNOWN_TENANTS.values()) {
+      if (t.id !== excludeTenantId && t.subdomain.trim().toLowerCase() === slug) {
+        return {
+          available: false,
+          normalized: slug,
+          reason: `Subdomeniul „${slug}” este deja folosit de o altă agenție.`,
+          conflictType: "taken",
+          ownerTenantId: t.id,
+        };
+      }
+    }
+
+    // 4. Check cached pending/approved agency signups
+    const cachedSignups = Object.values(
+      PersistentStoreService.getAll<{
+        status?: string;
+        requestedSubdomain?: string;
+        provisionedSubdomain?: string;
+        provisionedTenantId?: string;
+      }>("agency_signups")
+    );
+    const conflictSignup = cachedSignups.find(
+      (s) =>
+        (s.status === "pending" || s.status === "approved") &&
+        s.provisionedTenantId !== excludeTenantId &&
+        (s.requestedSubdomain?.toLowerCase() === slug ||
+          s.provisionedSubdomain?.toLowerCase() === slug)
+    );
+    if (conflictSignup) {
+      return {
+        available: false,
+        normalized: slug,
+        reason: `Subdomeniul „${slug}” este deja rezervat de o altă agenție.`,
+        conflictType: "taken",
+      };
+    }
+
+    return {
+      available: true,
+      normalized: slug,
+    };
+  }
+
+  /**
+   * Persists an agency's updated platform subdomain to `/tenant_subdomains/{newSubdomain}`
+   * and `/tenants/{tenantId}`, releasing the old claim and strictly preserving immutable fields
+   * so `firestore.rules` `isTenantAdmin(tenantId)` allows agency admins to save safely.
+   */
+  public static async updateTenantSubdomainAsync(
+    tenantId: string,
+    newSubdomain: string
+  ): Promise<{ tenant: TenantRecord; previousSubdomain: string }> {
+    let base: TenantRecord | null = null;
+    if (PersistentStoreService.isRemoteFirestoreConfigured()) {
+      try {
+        base = await PersistentStoreService.remoteGetAtPath<TenantRecord>(`tenants/${tenantId}`, {
+          silentOnStatuses: [403, 429],
+        });
+      } catch {
+        base = null;
+      }
+    }
+    if (!base) {
+      base = KNOWN_TENANTS.get(tenantId) || null;
+    }
+    if (!base) {
+      throw new TenantError(`Agenția "${tenantId}" nu a fost găsită.`, "TENANT_NOT_FOUND");
+    }
+
+    const previousSubdomain = base.subdomain;
+    const cleanNext = newSubdomain.trim().toLowerCase();
+    const updated: TenantRecord = {
+      ...base,
+      subdomain: cleanNext,
+      updatedAt: new Date().toISOString(),
+    };
+
+    if (process.env.NODE_ENV !== "test" || PersistentStoreService.isRemoteFirestoreConfigured()) {
+      // Claim the new subdomain FIRST so Firestore rules enforce uniqueness before updating `/tenants/{tenantId}`
+      await this.syncSubdomainClaimAsync(updated, previousSubdomain);
+      await PersistentStoreService.remoteSetAtPath(`tenants/${tenantId}`, updated);
+      this.ensuredTenants.add(tenantId);
+      this.singleTenantHydratedAt.set(tenantId, Date.now());
+    }
+
+    const prev = KNOWN_TENANTS.get(tenantId);
+    KNOWN_TENANTS.set(tenantId, updated);
+    this.syncCustomDomainMapping(updated, prev?.customDomain);
+    return { tenant: updated, previousSubdomain };
   }
 
   /**

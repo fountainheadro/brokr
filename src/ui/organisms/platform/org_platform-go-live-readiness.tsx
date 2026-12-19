@@ -124,12 +124,12 @@ export const OrgPlatformGoLiveReadiness: React.FC = React.memo(() => {
       {/* Top Go-Live Score Banner */}
       <div className="bg-white border border-gray-200 rounded-xl p-5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#051D35] text-[#BE9662] flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-brand-navy text-brand-gold flex items-center justify-center shrink-0">
             <Rocket size={18} />
           </div>
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="font-title text-sm font-semibold text-[#051D35]">
+              <h3 className="font-title text-sm font-semibold text-brand-navy">
                 Pregătire Lansare Comercială (Go-Live)
               </h3>
               <span
@@ -156,7 +156,7 @@ export const OrgPlatformGoLiveReadiness: React.FC = React.memo(() => {
 
         <div className="flex items-center gap-3 shrink-0">
           <div className="text-right tabular-nums">
-            <div className="text-lg font-semibold text-[#051D35]">
+            <div className="text-lg font-semibold text-brand-navy">
               {report.summary.readinessScorePct}%
             </div>
             <div className="text-[10px] text-gray-400 uppercase tracking-wide">
@@ -168,7 +168,7 @@ export const OrgPlatformGoLiveReadiness: React.FC = React.memo(() => {
             onClick={loadReport}
             className="h-8 px-3 bg-white hover:bg-gray-50 border border-gray-200 rounded-md text-xs font-medium text-gray-700 inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <RefreshCw size={13} className="text-[#BE9662]" />
+            <RefreshCw size={13} className="text-brand-gold" />
             <span>Reevaluează</span>
           </button>
         </div>
@@ -187,7 +187,7 @@ export const OrgPlatformGoLiveReadiness: React.FC = React.memo(() => {
             >
               <div>
                 <div className="flex items-start justify-between gap-2">
-                  <div className="font-title text-xs font-semibold text-[#051D35]">
+                  <div className="font-title text-xs font-semibold text-brand-navy">
                     {pillar.title}
                   </div>
                   <span
@@ -240,12 +240,12 @@ export const OrgPlatformGoLiveReadiness: React.FC = React.memo(() => {
                     type="button"
                     disabled={isTesting}
                     onClick={() => handleTestConnector(pillar.connectorId!)}
-                    className="h-7 px-2.5 bg-white hover:bg-gray-50 border border-gray-200 rounded-md text-[11px] font-semibold text-[#051D35] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    className="h-7 px-2.5 bg-white hover:bg-gray-50 border border-gray-200 rounded-md text-[11px] font-semibold text-brand-navy inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                   >
                     {isTesting ? (
-                      <Loader2 size={12} className="animate-spin text-[#BE9662]" />
+                      <Loader2 size={12} className="animate-spin text-brand-gold" />
                     ) : (
-                      <FlaskConical size={12} className="text-[#BE9662]" />
+                      <FlaskConical size={12} className="text-brand-gold" />
                     )}
                     <span>Testează {CONNECTOR_LABELS[pillar.connectorId]}</span>
                   </button>
@@ -261,8 +261,8 @@ export const OrgPlatformGoLiveReadiness: React.FC = React.memo(() => {
         {/* Webhook Endpoint & Events */}
         <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-xs space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <h4 className="font-title text-xs font-semibold text-[#051D35] inline-flex items-center gap-1.5">
-              <ShieldCheck size={14} className="text-[#BE9662]" />
+            <h4 className="font-title text-xs font-semibold text-brand-navy inline-flex items-center gap-1.5">
+              <ShieldCheck size={14} className="text-brand-gold" />
               <span>Configurare Webhook Stripe & Scheduler</span>
             </h4>
             <span
@@ -283,7 +283,7 @@ export const OrgPlatformGoLiveReadiness: React.FC = React.memo(() => {
               URL Webhook (Stripe Dashboard → Developers → Webhooks)
             </div>
             <div className="flex items-center gap-2">
-              <code className="flex-1 px-2.5 py-1.5 bg-gray-50 border border-gray-200 rounded text-[11px] text-[#051D35] truncate">
+              <code className="flex-1 px-2.5 py-1.5 bg-gray-50 border border-gray-200 rounded text-[11px] text-brand-navy truncate">
                 {report.webhook.endpointUrl}
               </code>
               <button
@@ -294,7 +294,7 @@ export const OrgPlatformGoLiveReadiness: React.FC = React.memo(() => {
                 {copiedWebhook ? (
                   <ClipboardCheck size={12} className="text-emerald-600" />
                 ) : (
-                  <Copy size={12} className="text-[#BE9662]" />
+                  <Copy size={12} className="text-brand-gold" />
                 )}
                 <span>{copiedWebhook ? "Copiat" : "Copiază"}</span>
               </button>
@@ -309,7 +309,7 @@ export const OrgPlatformGoLiveReadiness: React.FC = React.memo(() => {
               {report.webhook.requiredEvents.map((evt) => (
                 <code
                   key={evt}
-                  className="px-2 py-0.5 rounded bg-gray-100 border border-gray-200 text-[10px] text-[#051D35]"
+                  className="px-2 py-0.5 rounded bg-gray-100 border border-gray-200 text-[10px] text-brand-navy"
                 >
                   {evt}
                 </code>
@@ -318,7 +318,7 @@ export const OrgPlatformGoLiveReadiness: React.FC = React.memo(() => {
           </div>
 
           <div className="pt-2 border-t border-gray-100 text-[11px] text-gray-500">
-            <span className="font-semibold text-[#051D35]">Cloud Scheduler zilnic:</span>{" "}
+            <span className="font-semibold text-brand-navy">Cloud Scheduler zilnic:</span>{" "}
             <code className="text-[10px] bg-gray-100 px-1.5 py-0.5 rounded">
               POST {report.lifecycleScheduler.endpointPath}
             </code>{" "}
@@ -329,7 +329,7 @@ export const OrgPlatformGoLiveReadiness: React.FC = React.memo(() => {
         {/* Environment Variables Readiness Matrix */}
         <div className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-xs">
           <div className="px-4 py-3 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between">
-            <h4 className="font-title text-xs font-semibold text-[#051D35]">
+            <h4 className="font-title text-xs font-semibold text-brand-navy">
               Matrice Variabile Mediu (fără expunere secrete)
             </h4>
             <span className="text-[10px] text-gray-500 tabular-nums">
@@ -343,7 +343,7 @@ export const OrgPlatformGoLiveReadiness: React.FC = React.memo(() => {
                 className="px-4 py-2 flex items-center justify-between gap-3 text-xs"
               >
                 <div className="min-w-0">
-                  <code className="text-[11px] font-semibold text-[#051D35]">{envVar.name}</code>
+                  <code className="text-[11px] font-semibold text-brand-navy">{envVar.name}</code>
                   <div className="text-[10px] text-gray-500 truncate">{envVar.description}</div>
                 </div>
                 {envVar.configured ? (

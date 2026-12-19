@@ -56,7 +56,7 @@ const DraftPublishingContent: React.FC<OrgPropertyPublishingSectionDraftProps> =
     if (loading && providers.length === 0) {
       return (
         <div className="flex items-center gap-2 py-4 text-xs text-gray-500">
-          <Loader2 size={14} className="animate-spin text-[#051D35]" />
+          <Loader2 size={14} className="animate-spin text-brand-navy" />
           <span>Se verifică platformele active ale agenției...</span>
         </div>
       );
@@ -75,7 +75,7 @@ const DraftPublishingContent: React.FC<OrgPropertyPublishingSectionDraftProps> =
             <span>Nicio platformă de publicare activă pentru agenție.</span>
             <Link
               to="/agency/admin/publicare"
-              className="inline-flex items-center gap-1 text-[11px] font-medium text-[#051D35] hover:underline"
+              className="inline-flex items-center gap-1 text-[11px] font-medium text-brand-navy hover:underline"
             >
               <Settings2 size={12} />
               <span>Configurează în Administrare</span>
@@ -202,12 +202,12 @@ const LivePublishingContent: React.FC<OrgPropertyPublishingSectionLiveProps> = R
       >
         <div className="px-5 py-3.5 bg-gray-50/80 border-b border-gray-200 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-[#051D35]/5 text-[#051D35] flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center">
               <Globe size={16} />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="font-title text-[13px] font-semibold text-[#051D35]">
+                <h3 className="font-title text-[13px] font-semibold text-brand-navy">
                   Publicare
                 </h3>
                 {publishedCount > 0 && (
@@ -272,7 +272,7 @@ const LivePublishingContent: React.FC<OrgPropertyPublishingSectionLiveProps> = R
 
               {loading && providers.length === 0 ? (
                 <div className="flex items-center justify-center gap-2 py-6 text-xs text-gray-500">
-                  <Loader2 size={15} className="animate-spin text-[#051D35]" />
+                  <Loader2 size={15} className="animate-spin text-brand-navy" />
                   <span>Se încarcă platformele de publicare...</span>
                 </div>
               ) : visiblePortals.length === 0 ? (
@@ -280,7 +280,7 @@ const LivePublishingContent: React.FC<OrgPropertyPublishingSectionLiveProps> = R
                   <span>Nicio platformă de publicare activă pentru agenție.</span>
                   <Link
                     to="/agency/admin/publicare"
-                    className="inline-flex items-center gap-1 text-[11px] font-medium text-[#051D35] hover:underline"
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-brand-navy hover:underline"
                   >
                     <Settings2 size={12} />
                     <span>Configurează platforme în Administrare</span>

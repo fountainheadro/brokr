@@ -24,13 +24,13 @@ export const MolFilterTriggerButton: React.FC<MolFilterTriggerButtonProps> = Rea
         aria-label={tooltip}
         className={`relative ${sizeClass} inline-flex items-center justify-center rounded-md border transition-colors cursor-pointer shrink-0 ${
           isHighlighted
-            ? "bg-[#051D35] text-white border-[#051D35]"
-            : `${inactiveSurface} text-gray-600 border-gray-200 hover:text-[#051D35] hover:bg-gray-100`
+            ? "bg-brand-navy text-white border-brand-navy"
+            : `${inactiveSurface} text-gray-600 border-gray-200 hover:text-brand-navy hover:bg-gray-100`
         }`}
       >
         <SlidersHorizontal size={14} />
         {activeCount > 0 && (
-          <span className="absolute -top-1.5 -right-1.5 min-w-[15px] h-[15px] px-1 inline-flex items-center justify-center rounded-full bg-[#BE9662] text-white text-[9px] font-bold leading-none tabular-nums shadow-xs pointer-events-none">
+          <span className="absolute -top-1.5 -right-1.5 min-w-[15px] h-[15px] px-1 inline-flex items-center justify-center rounded-full bg-brand-gold text-white text-[9px] font-bold leading-none tabular-nums shadow-xs pointer-events-none">
             {activeCount}
           </span>
         )}

@@ -19,8 +19,8 @@ export const AtmProgressBar: React.FC<AtmProgressBarProps> = ({
   const percentage = Math.min(100, Math.max(0, (value / max) * 100));
 
   const variantStyles = {
-    brand: "bg-[#051D35]",
-    accent: "bg-[#BE9662]",
+    brand: "bg-brand-navy",
+    accent: "bg-brand-gold",
     success: "bg-emerald-500",
     warning: "bg-amber-500",
     danger: "bg-rose-500",

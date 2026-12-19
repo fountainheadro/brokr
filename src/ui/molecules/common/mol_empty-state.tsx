@@ -37,10 +37,10 @@ export const MolEmptyState: React.FC<MolEmptyStateProps> = React.memo(
         } ${className}`}
       >
         <div className="max-w-sm w-full text-center flex flex-col items-center gap-2.5">
-          <div className="w-11 h-11 rounded-lg bg-white border border-gray-200 flex items-center justify-center text-[#BE9662] shadow-xs">
+          <div className="w-11 h-11 rounded-lg bg-white border border-gray-200 flex items-center justify-center text-brand-gold shadow-xs">
             {icon ?? <Inbox size={20} />}
           </div>
-          <h2 className="text-[14px] font-semibold text-[#051D35]">{title}</h2>
+          <h2 className="text-[14px] font-semibold text-brand-navy">{title}</h2>
           {description && (
             <p className="text-[12px] text-gray-500 leading-relaxed">{description}</p>
           )}

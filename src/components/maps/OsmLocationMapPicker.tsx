@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import type * as LeafletNS from "leaflet";
 import { DEFAULT_MAP_CENTER } from "../../utils/propertyFormHelpers";
+import { getActiveBrandColors } from "../../core/tenancy/svc_brand-theme";
 import {
   geocodeOsmAddress,
   normalizeOsmAddressToCrm,
@@ -87,8 +88,8 @@ function formatRadiusLabel(meters: number): string {
 const createApproxResizeHandleIcon = (L: typeof LeafletNS, radiusMeters: number) =>
   L.divIcon({
     className: "brokr-approx-resize-handle",
-    html: `<div style="display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:9999px;background:#051D35;color:#FFFFFF;border:1.5px solid #FFFFFF;box-shadow:0 2px 6px rgba(5,29,53,0.35);font-size:10px;font-weight:600;white-space:nowrap;cursor:ew-resize;transform:translate(-50%,-50%);user-select:none;touch-action:none;">
-      <span style="color:#BE9662;font-size:11px;line-height:1;">↔</span>
+    html: `<div style="display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:9999px;background:var(--color-brand-navy, #051D35);color:#FFFFFF;border:1.5px solid #FFFFFF;box-shadow:0 2px 6px rgba(var(--brand-primary-rgb, 5, 29, 53), 0.35);font-size:10px;font-weight:600;white-space:nowrap;cursor:ew-resize;transform:translate(-50%,-50%);user-select:none;touch-action:none;">
+      <span style="color:var(--color-brand-gold, #BE9662);font-size:11px;line-height:1;">↔</span>
       <span data-approx-radius-label="true">${formatRadiusLabel(radiusMeters)}</span>
     </div>`,
     iconSize: [0, 0],
@@ -99,7 +100,7 @@ const createCustomPinIcon = (L: typeof LeafletNS) =>
   L.divIcon({
     className: "brokr-osm-pin-wrapper",
     html: `<div style="position:relative;width:30px;height:38px;display:flex;align-items:center;justify-content:center;cursor:grab;">
-      <svg width="30" height="38" viewBox="0 0 30 38" fill="none" xmlns="http://www.w3.org/2000/svg" style="filter:drop-shadow(0 3px 5px rgba(5,29,53,0.35));">
+      <svg width="30" height="38" viewBox="0 0 30 38" fill="none" xmlns="http://www.w3.org/2000/svg" style="filter:drop-shadow(0 3px 5px rgba(var(--brand-primary-rgb, 5, 29, 53), 0.35));">
         <path d="M15 1C7.268 1 1 7.268 1 15C1 24.5 15 37 15 37C15 37 29 24.5 29 15C29 7.268 22.732 1 15 1Z" fill="var(--color-primary, #051D35)" stroke="#FFFFFF" stroke-width="2"/>
         <circle cx="15" cy="14.5" r="5" fill="#FFFFFF"/>
       </svg>
@@ -550,13 +551,14 @@ export const OsmLocationMapPicker: React.FC<OsmLocationMapPickerProps> = React.m
       approxStateRef.current = { lat: cLat, lng: cLng, radius };
       setLiveApproxRadius(radius);
 
+      const activeBrand = getActiveBrandColors();
       if (!approxCircleRef.current) {
         approxCircleRef.current = L.circle([cLat, cLng], {
           radius,
-          color: "#051D35",
+          color: activeBrand.primary,
           weight: readOnly ? 1.5 : 2,
           dashArray: "5 5",
-          fillColor: "#BE9662",
+          fillColor: activeBrand.accent,
           fillOpacity: readOnly ? 0.16 : 0.19,
           interactive: false,
         }).addTo(map);
@@ -564,6 +566,8 @@ export const OsmLocationMapPicker: React.FC<OsmLocationMapPickerProps> = React.m
         approxCircleRef.current.setLatLng([cLat, cLng]);
         approxCircleRef.current.setRadius(radius);
         approxCircleRef.current.setStyle({
+          color: activeBrand.primary,
+          fillColor: activeBrand.accent,
           weight: readOnly ? 1.5 : 2,
           fillOpacity: readOnly ? 0.16 : 0.19,
         });
@@ -990,12 +994,12 @@ export const OsmLocationMapPicker: React.FC<OsmLocationMapPickerProps> = React.m
                   setTimeout(() => setShowSuggestions(false), 180);
                 }}
                 placeholder="Caută adresă, stradă sau zonă pe hartă..."
-                className="w-full h-8 pl-8 pr-7 text-xs font-normal border border-gray-200 rounded-md bg-white text-[#051D35] placeholder:text-gray-400 focus:outline-none focus:border-[#BE9662] focus:ring-1 focus:ring-[#BE9662]"
+                className="w-full h-8 pl-8 pr-7 text-xs font-normal border border-gray-200 rounded-md bg-white text-brand-navy placeholder:text-gray-400 focus:outline-none focus:border-brand-gold focus:ring-1 focus:ring-brand-gold"
               />
               {isSearching ? (
                 <Loader2
                   size={13}
-                  className="animate-spin absolute right-2.5 top-1/2 -translate-y-1/2 text-[#BE9662]"
+                  className="animate-spin absolute right-2.5 top-1/2 -translate-y-1/2 text-brand-gold"
                 />
               ) : searchQuery ? (
                 <button
@@ -1023,9 +1027,9 @@ export const OsmLocationMapPicker: React.FC<OsmLocationMapPickerProps> = React.m
                         e.preventDefault();
                         handleSelectSuggestion(item);
                       }}
-                      className="w-full text-left px-3 py-2 text-xs text-[#051D35] hover:bg-amber-50/60 border-b border-gray-100 last:border-b-0 flex items-start gap-2 transition-colors"
+                      className="w-full text-left px-3 py-2 text-xs text-brand-navy hover:bg-amber-50/60 border-b border-gray-100 last:border-b-0 flex items-start gap-2 transition-colors"
                     >
-                      <MapPin size={13} className="text-[#BE9662] shrink-0 mt-0.5" />
+                      <MapPin size={13} className="text-brand-gold shrink-0 mt-0.5" />
                       <span className="leading-snug">{item.label}</span>
                     </button>
                   ))}
@@ -1038,13 +1042,13 @@ export const OsmLocationMapPicker: React.FC<OsmLocationMapPickerProps> = React.m
                 type="button"
                 onClick={handleLocateFromManualFields}
                 disabled={isResolvingPin}
-                className="h-8 px-2.5 inline-flex items-center justify-center gap-1.5 rounded-md border border-gray-200 bg-gray-50 hover:bg-gray-100 text-[11px] font-semibold text-[#051D35] transition-colors shrink-0 disabled:opacity-60 cursor-pointer"
+                className="h-8 px-2.5 inline-flex items-center justify-center gap-1.5 rounded-md border border-gray-200 bg-gray-50 hover:bg-gray-100 text-[11px] font-semibold text-brand-navy transition-colors shrink-0 disabled:opacity-60 cursor-pointer"
                 title="Poziționează pinul pe baza câmpurilor de adresă completate mai sus"
               >
                 {isResolvingPin ? (
-                  <Loader2 size={12} className="animate-spin text-[#BE9662]" />
+                  <Loader2 size={12} className="animate-spin text-brand-gold" />
                 ) : (
-                  <Crosshair size={12} className="text-[#BE9662]" />
+                  <Crosshair size={12} className="text-brand-gold" />
                 )}
                 <span>Găsește adresa</span>
               </button>
@@ -1059,7 +1063,7 @@ export const OsmLocationMapPicker: React.FC<OsmLocationMapPickerProps> = React.m
 
           {!mapReady && (
             <div className="absolute inset-0 bg-gray-50 flex items-center justify-center gap-2 text-xs text-gray-500 z-10">
-              <Loader2 size={15} className="animate-spin text-[#BE9662]" />
+              <Loader2 size={15} className="animate-spin text-brand-gold" />
               <span>Se încarcă harta...</span>
             </div>
           )}
@@ -1076,8 +1080,8 @@ export const OsmLocationMapPicker: React.FC<OsmLocationMapPickerProps> = React.m
                   onClick={() => setBaseLayer("street")}
                   className={`h-6 px-2 rounded text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer ${
                     baseLayer === "street"
-                      ? "bg-[#051D35] text-white"
-                      : "text-[#051D35] hover:bg-gray-100"
+                      ? "bg-brand-navy text-white"
+                      : "text-brand-navy hover:bg-gray-100"
                   }`}
                   title="Vedere hartă rutieră"
                 >
@@ -1089,8 +1093,8 @@ export const OsmLocationMapPicker: React.FC<OsmLocationMapPickerProps> = React.m
                   onClick={() => setBaseLayer("satellite")}
                   className={`h-6 px-2 rounded text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer ${
                     baseLayer === "satellite"
-                      ? "bg-[#051D35] text-white"
-                      : "text-[#051D35] hover:bg-gray-100"
+                      ? "bg-brand-navy text-white"
+                      : "text-brand-navy hover:bg-gray-100"
                   }`}
                   title="Vedere satelit cu etichete străzi"
                 >
@@ -1103,7 +1107,7 @@ export const OsmLocationMapPicker: React.FC<OsmLocationMapPickerProps> = React.m
                 <button
                   type="button"
                   onClick={handleCenterOnPin}
-                  className="h-7 w-7 rounded-md bg-white/95 border border-gray-200/90 shadow-sm text-[#051D35] hover:bg-gray-50 hover:text-[#BE9662] inline-flex items-center justify-center transition-colors cursor-pointer"
+                  className="h-7 w-7 rounded-md bg-white/95 border border-gray-200/90 shadow-sm text-brand-navy hover:bg-gray-50 hover:text-brand-gold inline-flex items-center justify-center transition-colors cursor-pointer"
                   title="Centrează pe pinul proprietății"
                   aria-label="Centrează pe pinul proprietății"
                 >
@@ -1115,7 +1119,7 @@ export const OsmLocationMapPicker: React.FC<OsmLocationMapPickerProps> = React.m
                 type="button"
                 onClick={handleLocateCurrentGps}
                 disabled={isLocatingGps}
-                className="h-7 w-7 rounded-md bg-white/95 border border-gray-200/90 shadow-sm text-[#051D35] hover:bg-gray-50 hover:text-[#BE9662] inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-60"
+                className="h-7 w-7 rounded-md bg-white/95 border border-gray-200/90 shadow-sm text-brand-navy hover:bg-gray-50 hover:text-brand-gold inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-60"
                 title={
                   readOnly
                     ? "Localizare exactă GPS (poziția mea)"
@@ -1124,7 +1128,7 @@ export const OsmLocationMapPicker: React.FC<OsmLocationMapPickerProps> = React.m
                 aria-label="Localizare exactă GPS"
               >
                 {isLocatingGps ? (
-                  <Loader2 size={13} className="animate-spin text-[#BE9662]" />
+                  <Loader2 size={13} className="animate-spin text-brand-gold" />
                 ) : (
                   <LocateFixed size={13} />
                 )}
@@ -1133,7 +1137,7 @@ export const OsmLocationMapPicker: React.FC<OsmLocationMapPickerProps> = React.m
               <button
                 type="button"
                 onClick={() => setIsFullscreen((prev) => !prev)}
-                className="h-7 w-7 rounded-md bg-white/95 border border-gray-200/90 shadow-sm text-[#051D35] hover:bg-gray-50 hover:text-[#BE9662] inline-flex items-center justify-center transition-colors cursor-pointer"
+                className="h-7 w-7 rounded-md bg-white/95 border border-gray-200/90 shadow-sm text-brand-navy hover:bg-gray-50 hover:text-brand-gold inline-flex items-center justify-center transition-colors cursor-pointer"
                 title={isFullscreen ? "Ieșire ecran complet (Esc)" : "Vizualizare ecran complet"}
                 aria-label={isFullscreen ? "Ieșire ecran complet" : "Vizualizare ecran complet"}
               >
@@ -1151,8 +1155,8 @@ export const OsmLocationMapPicker: React.FC<OsmLocationMapPickerProps> = React.m
           )}
 
           {mapReady && !readOnly && isResolvingPin && (
-            <div className="pointer-events-none absolute bottom-2.5 right-2.5 z-[400] px-2.5 py-1 rounded-md bg-white/95 border border-gray-200 shadow-xs flex items-center gap-1.5 text-[11px] font-medium text-[#051D35]">
-              <Loader2 size={12} className="animate-spin text-[#BE9662]" />
+            <div className="pointer-events-none absolute bottom-2.5 right-2.5 z-[400] px-2.5 py-1 rounded-md bg-white/95 border border-gray-200 shadow-xs flex items-center gap-1.5 text-[11px] font-medium text-brand-navy">
+              <Loader2 size={12} className="animate-spin text-brand-gold" />
               <span>Se preia adresa...</span>
             </div>
           )}
@@ -1196,14 +1200,14 @@ export const OsmLocationMapPicker: React.FC<OsmLocationMapPickerProps> = React.m
               </>
             ) : resolvedPublishMode === "exact" ? (
               <>
-                <MapPin size={12} className="text-[#BE9662] shrink-0" />
+                <MapPin size={12} className="text-brand-gold shrink-0" />
                 <span>
                   Pe portaluri se va publica poziția exactă a pinului și adresa completă disponibilă.
                 </span>
               </>
             ) : (
               <>
-                <Globe size={12} className="text-[#051D35] shrink-0" />
+                <Globe size={12} className="text-brand-navy shrink-0" />
                 <span>
                   {readOnly
                     ? `Pe portaluri se va publica zona aproximativă (~${formatRadiusLabel(liveApproxRadius)}), fără număr de stradă/bloc.`

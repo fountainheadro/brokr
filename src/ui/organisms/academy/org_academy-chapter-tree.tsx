@@ -216,7 +216,7 @@ export const OrgAcademyChapterTree: React.FC<OrgAcademyChapterTreeProps> = ({
       <div
         key={`drop-slot-${slotIndex}`}
         style={{ marginLeft: `${offsetPx}px` }}
-        className="my-1.5 h-10 rounded-md border-2 border-dashed border-[#BE9662] bg-[#BE9662]/10 flex items-center justify-between px-3 text-[11px] font-medium text-[#8a6534] transition-all duration-100 select-none"
+        className="my-1.5 h-10 rounded-md border-2 border-dashed border-brand-gold bg-brand-gold/10 flex items-center justify-between px-3 text-[11px] font-medium text-[#8a6534] transition-all duration-100 select-none"
       >
         <span className="truncate">
           {drag.targetDepth === 0
@@ -236,7 +236,7 @@ export const OrgAcademyChapterTree: React.FC<OrgAcademyChapterTreeProps> = ({
       <div className="px-4 py-3 bg-white border-b border-gray-200 shrink-0">
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#051D35]">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-brand-navy">
               Structură & Capitole
             </h3>
             <p className="text-[11px] text-gray-500 mt-0.5">
@@ -251,7 +251,7 @@ export const OrgAcademyChapterTree: React.FC<OrgAcademyChapterTreeProps> = ({
               title="Adaugă un sub-capitol copil sub pagina selectată"
               className="h-7 px-2 inline-flex items-center gap-1 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[11px] font-medium text-gray-700 disabled:opacity-40 cursor-pointer transition-colors"
             >
-              <CornerDownRight size={12} className="text-[#BE9662]" />
+              <CornerDownRight size={12} className="text-brand-gold" />
               <span>Sub-capitol</span>
             </button>
             <button
@@ -259,7 +259,7 @@ export const OrgAcademyChapterTree: React.FC<OrgAcademyChapterTreeProps> = ({
               disabled={!canAddMore}
               onClick={() => onAddChapter(false)}
               title="Adaugă un capitol principal nou"
-              className="h-7 px-2.5 inline-flex items-center gap-1 rounded-md bg-[#051D35] hover:bg-[#0a2b4a] text-[11px] font-medium text-white disabled:opacity-40 cursor-pointer transition-colors"
+              className="h-7 px-2.5 inline-flex items-center gap-1 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-[11px] font-medium text-white disabled:opacity-40 cursor-pointer transition-colors"
             >
               <Plus size={13} />
               <span>Capitol</span>
@@ -293,7 +293,7 @@ export const OrgAcademyChapterTree: React.FC<OrgAcademyChapterTreeProps> = ({
                     style={{ marginLeft: `${offsetPx}px` }}
                     className={`rounded-md border px-2.5 py-2 flex items-center gap-2 transition-colors ${
                       isSelected
-                        ? "bg-white border-[#BE9662] shadow-2xs"
+                        ? "bg-white border-brand-gold shadow-2xs"
                         : "bg-white border-gray-200"
                     }`}
                   >
@@ -301,7 +301,7 @@ export const OrgAcademyChapterTree: React.FC<OrgAcademyChapterTreeProps> = ({
                     <span className="text-[11px] font-mono text-gray-400 shrink-0">
                       {numberLabel}
                     </span>
-                    <span className="text-xs font-medium text-[#051D35] truncate">
+                    <span className="text-xs font-medium text-brand-navy truncate">
                       {ch.title || "Capitol fără titlu"}
                     </span>
                   </div>
@@ -342,7 +342,7 @@ export const OrgAcademyChapterTree: React.FC<OrgAcademyChapterTreeProps> = ({
                   onClick={() => onSelectChapter(ch.id)}
                   className={`rounded-md border transition-all cursor-pointer ${
                     isSelected
-                      ? "bg-white border-[#BE9662] ring-1 ring-[#BE9662]/30 shadow-xs"
+                      ? "bg-white border-brand-gold ring-1 ring-brand-gold/30 shadow-xs"
                       : "bg-white border-gray-200 hover:border-gray-300 hover:shadow-2xs"
                   }`}
                 >
@@ -354,19 +354,19 @@ export const OrgAcademyChapterTree: React.FC<OrgAcademyChapterTreeProps> = ({
                       onClick={(e) => e.stopPropagation()}
                       title="Trage sus/jos pentru ordine, dreapta/stânga pentru nivel ierarhic"
                       aria-label={`Mută capitolul ${ch.title}`}
-                      className="w-6 h-6 flex items-center justify-center rounded text-gray-400 hover:text-[#051D35] hover:bg-gray-100 cursor-grab active:cursor-grabbing shrink-0 touch-none"
+                      className="w-6 h-6 flex items-center justify-center rounded text-gray-400 hover:text-brand-navy hover:bg-gray-100 cursor-grab active:cursor-grabbing shrink-0 touch-none"
                     >
                       <GripVertical size={14} />
                     </button>
 
                     <FileText
                       size={13}
-                      className={isSelected ? "text-[#BE9662] shrink-0" : "text-gray-400 shrink-0"}
+                      className={isSelected ? "text-brand-gold shrink-0" : "text-gray-400 shrink-0"}
                     />
 
                     <span
                       className={`text-[11px] font-mono tabular-nums shrink-0 ${
-                        isSelected ? "text-[#BE9662] font-semibold" : "text-gray-400"
+                        isSelected ? "text-brand-gold font-semibold" : "text-gray-400"
                       }`}
                     >
                       {chapterNumbers[idx]}
@@ -375,7 +375,7 @@ export const OrgAcademyChapterTree: React.FC<OrgAcademyChapterTreeProps> = ({
                     <div className="flex-1 min-w-0">
                       <p
                         className={`text-xs truncate ${
-                          isSelected ? "font-semibold text-[#051D35]" : "font-medium text-gray-800"
+                          isSelected ? "font-semibold text-brand-navy" : "font-medium text-gray-800"
                         }`}
                       >
                         {ch.title || "Capitol fără titlu"}
@@ -405,7 +405,7 @@ export const OrgAcademyChapterTree: React.FC<OrgAcademyChapterTreeProps> = ({
                         disabled={!canOutdent}
                         onClick={() => onChangeChapters(outdentChapter(chapters, idx))}
                         title="Mută spre stânga (nivel superior / părinte)"
-                        className="w-6 h-6 inline-flex items-center justify-center rounded text-gray-500 hover:text-[#051D35] hover:bg-gray-100 disabled:opacity-30 cursor-pointer"
+                        className="w-6 h-6 inline-flex items-center justify-center rounded text-gray-500 hover:text-brand-navy hover:bg-gray-100 disabled:opacity-30 cursor-pointer"
                       >
                         <ArrowLeft size={12} />
                       </button>
@@ -414,7 +414,7 @@ export const OrgAcademyChapterTree: React.FC<OrgAcademyChapterTreeProps> = ({
                         disabled={!canIndent}
                         onClick={() => onChangeChapters(indentChapter(chapters, idx))}
                         title="Mută spre dreapta (sub-capitol al elementului anterior)"
-                        className="w-6 h-6 inline-flex items-center justify-center rounded text-gray-500 hover:text-[#051D35] hover:bg-gray-100 disabled:opacity-30 cursor-pointer"
+                        className="w-6 h-6 inline-flex items-center justify-center rounded text-gray-500 hover:text-brand-navy hover:bg-gray-100 disabled:opacity-30 cursor-pointer"
                       >
                         <ArrowRight size={12} />
                       </button>
@@ -424,7 +424,7 @@ export const OrgAcademyChapterTree: React.FC<OrgAcademyChapterTreeProps> = ({
                         disabled={!canMoveUp}
                         onClick={() => onChangeChapters(moveChapterUp(chapters, idx))}
                         title="Mută mai sus"
-                        className="w-6 h-6 inline-flex items-center justify-center rounded text-gray-500 hover:text-[#051D35] hover:bg-gray-100 disabled:opacity-30 cursor-pointer"
+                        className="w-6 h-6 inline-flex items-center justify-center rounded text-gray-500 hover:text-brand-navy hover:bg-gray-100 disabled:opacity-30 cursor-pointer"
                       >
                         <ArrowUp size={12} />
                       </button>
@@ -433,7 +433,7 @@ export const OrgAcademyChapterTree: React.FC<OrgAcademyChapterTreeProps> = ({
                         disabled={!canMoveDown}
                         onClick={() => onChangeChapters(moveChapterDown(chapters, idx))}
                         title="Mută mai jos"
-                        className="w-6 h-6 inline-flex items-center justify-center rounded text-gray-500 hover:text-[#051D35] hover:bg-gray-100 disabled:opacity-30 cursor-pointer"
+                        className="w-6 h-6 inline-flex items-center justify-center rounded text-gray-500 hover:text-brand-navy hover:bg-gray-100 disabled:opacity-30 cursor-pointer"
                       >
                         <ArrowDown size={12} />
                       </button>
@@ -474,9 +474,9 @@ export const OrgAcademyChapterTree: React.FC<OrgAcademyChapterTreeProps> = ({
             top: `${drag.pointerY - 18}px`,
             zIndex: 9999,
           }}
-          className="pointer-events-none bg-[#051D35] text-white rounded-md shadow-lg px-3 py-2 flex items-center gap-2 max-w-[260px] border border-[#BE9662]/60"
+          className="pointer-events-none bg-brand-navy text-white rounded-md shadow-lg px-3 py-2 flex items-center gap-2 max-w-[260px] border border-brand-gold/60"
         >
-          <GripVertical size={13} className="text-[#BE9662] shrink-0" />
+          <GripVertical size={13} className="text-brand-gold shrink-0" />
           <div className="min-w-0">
             <p className="text-xs font-semibold truncate">
               {draggedChapter.title || "Capitol"}

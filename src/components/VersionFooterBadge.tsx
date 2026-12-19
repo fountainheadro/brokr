@@ -21,7 +21,7 @@ const UPDATE_TYPE_BADGES: Record<VersionUpdateType, { label: string; className: 
   },
   upgrade: {
     label: "upgrade",
-    className: "bg-[#051D35] text-white border-[#051D35]",
+    className: "bg-brand-navy text-white border-brand-navy",
   },
   modification: {
     label: "modification",
@@ -41,7 +41,7 @@ const UPDATE_TYPE_BADGES: Record<VersionUpdateType, { label: string; className: 
   },
   mixed: {
     label: "mixed",
-    className: "bg-[#BE9662]/15 text-[#051D35] border-[#BE9662]/40",
+    className: "bg-brand-gold/15 text-brand-navy border-brand-gold/40",
   },
 };
 
@@ -109,11 +109,11 @@ export const VersionFooterBadge: React.FC<VersionFooterBadgeProps> = ({ isCollap
           {/* Header */}
           <div className="shrink-0 px-3 py-2.5 bg-gray-50/90 border-b border-gray-200 flex items-center justify-between gap-1.5">
             <div className="flex items-center gap-2 min-w-0">
-              <span className="w-6 h-6 rounded-md bg-[#051D35]/5 text-[#051D35] flex items-center justify-center shrink-0">
+              <span className="w-6 h-6 rounded-md bg-brand-navy/5 text-brand-navy flex items-center justify-center shrink-0">
                 <History size={13} />
               </span>
               <div className="min-w-0">
-                <div className="text-[11px] font-semibold text-[#051D35] tabular-nums truncate">
+                <div className="text-[11px] font-semibold text-brand-navy tabular-nums truncate">
                   v{versionInfo.versionCode} / {versionInfo.aiInputsCount}
                 </div>
                 <div className="text-[9.5px] text-gray-500 tabular-nums truncate">
@@ -137,7 +137,7 @@ export const VersionFooterBadge: React.FC<VersionFooterBadgeProps> = ({ isCollap
               <div className="text-[8.5px] uppercase tracking-wider text-gray-400 font-semibold">
                 Major
               </div>
-              <div className="text-[11px] font-semibold text-[#051D35] tabular-nums">
+              <div className="text-[11px] font-semibold text-brand-navy tabular-nums">
                 {versionInfo.major}
               </div>
             </div>
@@ -145,7 +145,7 @@ export const VersionFooterBadge: React.FC<VersionFooterBadgeProps> = ({ isCollap
               <div className="text-[8.5px] uppercase tracking-wider text-gray-400 font-semibold">
                 Feature
               </div>
-              <div className="text-[11px] font-semibold text-[#051D35] tabular-nums">
+              <div className="text-[11px] font-semibold text-brand-navy tabular-nums">
                 {versionInfo.minor}
               </div>
             </div>
@@ -153,7 +153,7 @@ export const VersionFooterBadge: React.FC<VersionFooterBadgeProps> = ({ isCollap
               <div className="text-[8.5px] uppercase tracking-wider text-gray-400 font-semibold">
                 Puncte
               </div>
-              <div className="text-[11px] font-semibold text-[#BE9662] tabular-nums">
+              <div className="text-[11px] font-semibold text-brand-gold tabular-nums">
                 {String(versionInfo.patch).padStart(3, "0")}
               </div>
             </div>
@@ -182,7 +182,7 @@ export const VersionFooterBadge: React.FC<VersionFooterBadgeProps> = ({ isCollap
                   >
                     <div className="flex items-center justify-between gap-1.5">
                       <div className="flex items-center gap-1 min-w-0">
-                        <span className="text-[11px] font-semibold text-[#051D35] tabular-nums shrink-0">
+                        <span className="text-[11px] font-semibold text-brand-navy tabular-nums shrink-0">
                           {entry.version}
                         </span>
                         <span className="text-[10px] text-gray-400 tabular-nums shrink-0">
@@ -200,7 +200,7 @@ export const VersionFooterBadge: React.FC<VersionFooterBadgeProps> = ({ isCollap
                         {badge.label}
                       </span>
                       {entry.pointsAdded > 0 && (
-                        <span className="text-[9.5px] font-semibold text-[#BE9662] tabular-nums">
+                        <span className="text-[9.5px] font-semibold text-brand-gold tabular-nums">
                           +{entry.pointsAdded} pct
                         </span>
                       )}

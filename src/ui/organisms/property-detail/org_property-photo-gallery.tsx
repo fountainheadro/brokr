@@ -10,7 +10,6 @@ import {
 import { getThumbnailImageUrl } from "../../../utils/imageUtils";
 import { ProtectedPublicImage } from "../../../components/ProtectedPublicImage";
 import { SectionEditButton } from "../../molecules/common/mol_detail-section-controls";
-import { OrgPropertyPhotoActions } from "./org_property-photo-actions";
 import { MolCoverAiControls } from "../../molecules/properties/mol_cover-ai-controls";
 import { MolCoverBeforeAfter } from "../../molecules/properties/mol_cover-before-after";
 import type { CoverAiPendingBatchJob } from "../../../utils/enhanceCoverPhotoAi";
@@ -39,8 +38,6 @@ export interface OrgPropertyPhotoGalleryInternalProps {
   setIsEditingPhotos: React.Dispatch<React.SetStateAction<boolean>>;
   isPhotosDirty: boolean;
   isSavingPhotos: boolean;
-  isRegeneratingImages: boolean;
-  isEnhancingImages: boolean;
   isDraggingOverCard: boolean;
   setIsDraggingOverCard: React.Dispatch<React.SetStateAction<boolean>>;
   draggedSlotIndex: number | null;
@@ -54,12 +51,11 @@ export interface OrgPropertyPhotoGalleryInternalProps {
   onAddPhotoFiles: (files: FileList | File[]) => void;
   onDeletePhotoAt: (index: number) => void;
   onReorderPhoto: (fromIdx: number, toIdx: number) => void;
-  onRegenerateImages: () => void;
-  onEnhanceImages: () => void;
   isEnhancingCoverAi: boolean;
   isSubmittingCoverBatch: boolean;
   isCheckingCoverBatch: boolean;
   isRevertingCoverAi: boolean;
+  isAcceptingCoverAi: boolean;
   showCoverBeforeAfter: boolean;
   coverBeforeUrl: string | null;
   coverAfterUrl: string | null;
@@ -70,6 +66,7 @@ export interface OrgPropertyPhotoGalleryInternalProps {
   onCheckCoverBatchAi: () => void;
   onToggleCoverBeforeAfter: () => void;
   onRevertCoverAi: () => void;
+  onKeepEnhancedCoverAi: () => void;
   validationIssues?: PortalValidationIssue[];
 }
 
@@ -81,9 +78,13 @@ export type OrgPropertyPhotoGalleryProps =
  * Unified property photo gallery organism handling both:
  * - `mode="public"`: Hero 5-slot collage using ProtectedPublicImage + connected Title/Price/ID card
  * - `mode="internal"`: Editable CRM carousel, drag-and-drop upload, reorderable thumbnails grid,
- *   plus Watermark cleanup and Preset Pro enhancement actions.
+ *   plus AI cover photo enhancement controls.
  */
+const INTERNAL_PHOTO_SLOT_MIME = "application/x-brokr-photo-slot";
+
 export const OrgPropertyPhotoGallery: React.FC<OrgPropertyPhotoGalleryProps> = React.memo((props) => {
+  const isInternalThumbDragRef = React.useRef(false);
+
   if (props.mode === "public") {
     const {
       images,
@@ -199,11 +200,11 @@ export const OrgPropertyPhotoGallery: React.FC<OrgPropertyPhotoGalleryProps> = R
 
         <div className="p-5 bg-white border-t border-gray-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1.5 min-w-0 flex-1">
-            <h1 className="font-title text-[19px] font-semibold text-[#051D35] leading-snug tracking-tight">
+            <h1 className="font-title text-[19px] font-semibold text-brand-navy leading-snug tracking-tight">
               {heroTitle}
             </h1>
             <div className="flex items-baseline gap-2">
-              <span className="font-title text-[19px] font-semibold text-[#051D35] leading-snug tracking-tight tabular-nums">
+              <span className="font-title text-[19px] font-semibold text-brand-navy leading-snug tracking-tight tabular-nums">
                 {priceAmount} €
               </span>
               {isRent && <span className="text-[14px] font-normal text-gray-500">/ lună</span>}
@@ -228,8 +229,6 @@ export const OrgPropertyPhotoGallery: React.FC<OrgPropertyPhotoGalleryProps> = R
     setIsEditingPhotos,
     isPhotosDirty,
     isSavingPhotos,
-    isRegeneratingImages,
-    isEnhancingImages,
     isDraggingOverCard,
     setIsDraggingOverCard,
     draggedSlotIndex,
@@ -243,12 +242,11 @@ export const OrgPropertyPhotoGallery: React.FC<OrgPropertyPhotoGalleryProps> = R
     onAddPhotoFiles,
     onDeletePhotoAt,
     onReorderPhoto,
-    onRegenerateImages,
-    onEnhanceImages,
     isEnhancingCoverAi,
     isSubmittingCoverBatch,
     isCheckingCoverBatch,
     isRevertingCoverAi,
+    isAcceptingCoverAi,
     showCoverBeforeAfter,
     coverBeforeUrl,
     coverAfterUrl,
@@ -259,6 +257,7 @@ export const OrgPropertyPhotoGallery: React.FC<OrgPropertyPhotoGalleryProps> = R
     onCheckCoverBatchAi,
     onToggleCoverBeforeAfter,
     onRevertCoverAi,
+    onKeepEnhancedCoverAi,
     validationIssues,
   } = props;
 
@@ -268,6 +267,21 @@ export const OrgPropertyPhotoGallery: React.FC<OrgPropertyPhotoGalleryProps> = R
     isViewingCover && showCoverBeforeAfter && coverBeforeUrl && coverAfterUrl
   );
   const hasPhotoError = Boolean(validationIssues?.some((i) => i.severity === "error"));
+
+  const isExternalFileDrag = (e: React.DragEvent): boolean => {
+    if (isInternalThumbDragRef.current || draggedSlotIndex !== null) {
+      return false;
+    }
+    const types = Array.from(e.dataTransfer?.types || []);
+    if (types.includes(INTERNAL_PHOTO_SLOT_MIME)) {
+      return false;
+    }
+    // Dragging an in-page <img>/DOM node often injects "text/html" alongside "Files" in Chromium/WebKit
+    if (types.includes("text/html")) {
+      return false;
+    }
+    return types.includes("Files");
+  };
 
   return (
     <>
@@ -279,11 +293,11 @@ export const OrgPropertyPhotoGallery: React.FC<OrgPropertyPhotoGalleryProps> = R
       >
         <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center justify-between select-none">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-[#051D35]/5 text-[#051D35] flex items-center justify-center font-semibold">
+            <div className="w-8 h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center font-semibold">
               <Camera size={16} />
             </div>
             <div>
-              <h2 className="font-title text-[12px] font-semibold text-[#051D35]">Galerie media</h2>
+              <h2 className="font-title text-[12px] font-semibold text-brand-navy">Galerie media</h2>
               <span className="text-[10px] text-gray-500 font-normal font-sans">
                 {images.length} {images.length === 1 ? "fotografie" : "fotografii"}
               </span>
@@ -307,30 +321,35 @@ export const OrgPropertyPhotoGallery: React.FC<OrgPropertyPhotoGalleryProps> = R
         <div
           className="relative p-5 space-y-3 font-sans select-none"
           onDragEnter={(e) => {
+            if (!isExternalFileDrag(e)) return;
             e.preventDefault();
-            if (e.dataTransfer.types.includes("Files")) setIsDraggingOverCard(true);
+            setIsDraggingOverCard(true);
           }}
           onDragOver={(e) => {
+            if (!isExternalFileDrag(e)) return;
             e.preventDefault();
-            if (e.dataTransfer.types.includes("Files")) setIsDraggingOverCard(true);
+            setIsDraggingOverCard(true);
           }}
           onDragLeave={(e) => {
+            if (!isDraggingOverCard) return;
             e.preventDefault();
             if (!e.currentTarget.contains(e.relatedTarget as Node)) {
               setIsDraggingOverCard(false);
             }
           }}
           onDrop={(e) => {
-            e.preventDefault();
+            const external = isExternalFileDrag(e);
             setIsDraggingOverCard(false);
+            if (!external) return;
+            e.preventDefault();
             if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
               onAddPhotoFiles(e.dataTransfer.files);
             }
           }}
         >
-          {isDraggingOverCard && (
-            <div className="absolute inset-0 bg-[#051D35]/85 backdrop-blur-xs z-30 flex flex-col items-center justify-center text-white pointer-events-none p-4 text-center border-2 border-dashed border-[#BE9662] transition-all">
-              <div className="w-12 h-12 rounded-full bg-[#BE9662]/20 text-[#BE9662] flex items-center justify-center mb-2 animate-bounce">
+          {isDraggingOverCard && draggedSlotIndex === null && (
+            <div className="absolute inset-0 bg-brand-navy/85 backdrop-blur-xs z-30 flex flex-col items-center justify-center text-white pointer-events-none p-4 text-center border-2 border-dashed border-brand-gold transition-all">
+              <div className="w-12 h-12 rounded-full bg-brand-gold/20 text-brand-gold flex items-center justify-center mb-2 animate-bounce">
                 <Upload size={24} />
               </div>
               <p className="font-title text-sm font-semibold tracking-wide">
@@ -363,11 +382,19 @@ export const OrgPropertyPhotoGallery: React.FC<OrgPropertyPhotoGalleryProps> = R
                     afterSrc={getThumbnailImageUrl(coverAfterUrl, 1024)}
                     alt={`${displayTitle} - copertă`}
                     modeLabel={coverEnhancementModeLabel}
+                    isKeepingBefore={isRevertingCoverAi}
+                    isKeepingAfter={isAcceptingCoverAi}
+                    onKeepBefore={onRevertCoverAi}
+                    onKeepAfter={onKeepEnhancedCoverAi}
                   />
                 ) : (
                   <img
-                    src={getThumbnailImageUrl(images[safeIndex] || images[0], 1000)}
+                    src={getThumbnailImageUrl(
+                      images[safeIndex] || images[0],
+                      safeIndex === 0 ? 1024 : 1000
+                    )}
                     alt={`${displayTitle} - foto ${safeIndex + 1}`}
+                    draggable={false}
                     decoding="async"
                     onClick={() => onOpenLightbox(safeIndex)}
                     className="w-full h-full object-cover cursor-pointer group-hover:scale-102 transition-transform duration-300"
@@ -381,7 +408,8 @@ export const OrgPropertyPhotoGallery: React.FC<OrgPropertyPhotoGalleryProps> = R
                     isSubmittingCoverBatch={isSubmittingCoverBatch}
                     isCheckingCoverBatch={isCheckingCoverBatch}
                     isRevertingCoverAi={isRevertingCoverAi}
-                    isBusyGlobal={isSavingPhotos || isRegeneratingImages || isEnhancingImages}
+                    isAcceptingCoverAi={isAcceptingCoverAi}
+                    isBusyGlobal={isSavingPhotos}
                     hasBeforeAfter={Boolean(coverBeforeUrl && coverAfterUrl)}
                     showCoverBeforeAfter={isBeforeAfterActive}
                     pendingBatchJob={pendingCoverBatchJob}
@@ -389,7 +417,6 @@ export const OrgPropertyPhotoGallery: React.FC<OrgPropertyPhotoGalleryProps> = R
                     onSubmitCoverBatchAi={onSubmitCoverBatchAi}
                     onCheckCoverBatchAi={onCheckCoverBatchAi}
                     onToggleCoverBeforeAfter={onToggleCoverBeforeAfter}
-                    onRevertCoverAi={onRevertCoverAi}
                   />
                 )}
 
@@ -414,7 +441,7 @@ export const OrgPropertyPhotoGallery: React.FC<OrgPropertyPhotoGalleryProps> = R
                     className="h-7 px-2 rounded-md bg-black/65 hover:bg-black/85 text-white text-[11px] font-normal backdrop-blur-xs flex items-center gap-1 transition-colors cursor-pointer tabular-nums"
                     title="Deschide galeria completă"
                   >
-                    <Camera size={11} className="text-[#BE9662]" />
+                    <Camera size={11} className="text-brand-gold" />
                     <span>
                       {safeIndex + 1} / {images.length}
                     </span>
@@ -466,11 +493,19 @@ export const OrgPropertyPhotoGallery: React.FC<OrgPropertyPhotoGalleryProps> = R
                     key={`${actualIndex}-${imgUrl}`}
                     draggable={true}
                     onDragStart={(e) => {
+                      isInternalThumbDragRef.current = true;
+                      setIsDraggingOverCard(false);
+                      e.dataTransfer.effectAllowed = "move";
+                      e.dataTransfer.setData(INTERNAL_PHOTO_SLOT_MIME, String(actualIndex));
                       e.dataTransfer.setData("text/plain", String(actualIndex));
                       setDraggedSlotIndex(actualIndex);
                     }}
                     onDragOver={(e) => {
+                      if (!isInternalThumbDragRef.current && draggedSlotIndex === null) {
+                        return;
+                      }
                       e.preventDefault();
+                      e.stopPropagation();
                       if (draggedSlotIndex !== null && draggedSlotIndex !== actualIndex) {
                         setDropTargetIndex(actualIndex);
                       }
@@ -479,34 +514,49 @@ export const OrgPropertyPhotoGallery: React.FC<OrgPropertyPhotoGalleryProps> = R
                       if (dropTargetIndex === actualIndex) setDropTargetIndex(null);
                     }}
                     onDrop={(e) => {
+                      const isInternalDrop =
+                        isInternalThumbDragRef.current ||
+                        draggedSlotIndex !== null ||
+                        Array.from(e.dataTransfer?.types || []).includes(INTERNAL_PHOTO_SLOT_MIME);
+                      if (!isInternalDrop) {
+                        return;
+                      }
                       e.preventDefault();
-                      const fromIdxStr = e.dataTransfer.getData("text/plain");
+                      e.stopPropagation();
+                      const fromIdxStr =
+                        e.dataTransfer.getData(INTERNAL_PHOTO_SLOT_MIME) ||
+                        e.dataTransfer.getData("text/plain");
                       const fromIdx =
                         fromIdxStr !== "" ? parseInt(fromIdxStr, 10) : draggedSlotIndex;
                       if (fromIdx !== null && !Number.isNaN(fromIdx) && fromIdx !== actualIndex) {
                         onReorderPhoto(fromIdx, actualIndex);
                       }
+                      isInternalThumbDragRef.current = false;
                       setDraggedSlotIndex(null);
                       setDropTargetIndex(null);
+                      setIsDraggingOverCard(false);
                     }}
                     onDragEnd={() => {
+                      isInternalThumbDragRef.current = false;
                       setDraggedSlotIndex(null);
                       setDropTargetIndex(null);
+                      setIsDraggingOverCard(false);
                     }}
                     onClick={() => setCarouselIndex(actualIndex)}
                     className={`relative aspect-square rounded-lg overflow-hidden border cursor-pointer transition-all group ${
                       isSelected
-                        ? "border-[#BE9662] ring-2 ring-[#BE9662] shadow-xs"
+                        ? "border-brand-gold ring-2 ring-brand-gold shadow-xs"
                         : "border-gray-200 hover:border-gray-400"
-                    } ${isDragTarget ? "scale-105 ring-2 ring-[#051D35] border-[#051D35]" : ""}`}
+                    } ${isDragTarget ? "scale-105 ring-2 ring-brand-navy border-brand-navy" : ""}`}
                     title={`Foto ${actualIndex + 1} (Trage pentru rearanjare)`}
                   >
                     <img
                       src={getThumbnailImageUrl(imgUrl, 180)}
                       alt={`Foto ${actualIndex + 1}`}
+                      draggable={false}
                       loading="lazy"
                       decoding="async"
-                      className="w-full h-full object-cover select-none"
+                      className="w-full h-full object-cover select-none pointer-events-none"
                       referrerPolicy="no-referrer"
                     />
                     <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors pointer-events-none" />
@@ -533,27 +583,18 @@ export const OrgPropertyPhotoGallery: React.FC<OrgPropertyPhotoGalleryProps> = R
               <button
                 type="button"
                 onClick={() => photoFileInputRef.current?.click()}
-                className="aspect-square rounded-lg border-2 border-dashed border-gray-300 hover:border-[#BE9662] hover:bg-amber-50/20 text-gray-400 hover:text-[#BE9662] flex items-center justify-center transition-all cursor-pointer group shadow-2xs"
+                className="aspect-square rounded-lg border-2 border-dashed border-gray-300 hover:border-brand-gold hover:bg-amber-50/20 text-gray-400 hover:text-brand-gold flex items-center justify-center transition-all cursor-pointer group shadow-2xs"
                 title="Încarcă fotografii de pe dispozitiv"
               >
                 <Plus
                   size={20}
-                  className="group-hover:scale-125 group-hover:text-[#BE9662] transition-all duration-200"
+                  className="group-hover:scale-125 group-hover:text-brand-gold transition-all duration-200"
                 />
               </button>
             </div>
           </div>
         </div>
       </div>
-
-      <OrgPropertyPhotoActions
-        imagesCount={images.length}
-        isEditingPhotos={isEditingPhotos}
-        isRegeneratingImages={isRegeneratingImages}
-        isEnhancingImages={isEnhancingImages}
-        onRegenerateImages={onRegenerateImages}
-        onEnhanceImages={onEnhanceImages}
-      />
     </>
   );
 });

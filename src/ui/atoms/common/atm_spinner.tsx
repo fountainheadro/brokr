@@ -21,9 +21,9 @@ export const AtmSpinner: React.FC<AtmSpinnerProps> = ({
   };
 
   const variantStyles = {
-    brand: "border-[#051D35]/20 border-t-[#051D35]",
-    accent: "border-[#BE9662]/20 border-t-[#BE9662]",
-    brandAccent: "border-[#051D35]/15 border-t-[#BE9662]",
+    brand: "border-brand-navy/20 border-t-brand-navy",
+    accent: "border-brand-gold/20 border-t-brand-gold",
+    brandAccent: "border-brand-navy/15 border-t-brand-gold",
     white: "border-white/30 border-t-white",
     gray: "border-gray-200 border-t-gray-600",
   };

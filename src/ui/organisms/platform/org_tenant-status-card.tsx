@@ -38,16 +38,16 @@ export const OrgTenantStatusCard: React.FC<OrgTenantStatusCardProps> = React.mem
 }) => {
   return (
     <div
-      className={`bg-white rounded-xl border border-gray-200 hover:border-[#BE9662]/50 hover:shadow-md transition-all group flex flex-col overflow-hidden shadow-xs ${className}`}
+      className={`bg-white rounded-xl border border-gray-200 hover:border-brand-gold/50 hover:shadow-md transition-all group flex flex-col overflow-hidden shadow-xs ${className}`}
     >
       {/* Top Meta Header Bar (LeadCard pattern) */}
       <div className="px-4 py-3 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-7 h-7 rounded-md bg-[#051D35] text-[#BE9662] flex items-center justify-center shrink-0">
+          <div className="w-7 h-7 rounded-md bg-brand-navy text-brand-gold flex items-center justify-center shrink-0">
             <Building2 size={14} />
           </div>
           <div className="min-w-0">
-            <h4 className="font-title text-[13px] font-semibold text-gray-900 group-hover:text-[#051D35] truncate tracking-tight">
+            <h4 className="font-title text-[13px] font-semibold text-gray-900 group-hover:text-brand-navy truncate tracking-tight">
               {agencyName}
             </h4>
             <p className="text-[11px] text-gray-500 truncate">{subdomain}.ourcrm.com</p>
@@ -55,7 +55,7 @@ export const OrgTenantStatusCard: React.FC<OrgTenantStatusCardProps> = React.mem
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          <span className="font-title text-[11px] font-normal text-[#051D35] bg-[#BE9662]/15 border border-[#BE9662]/30 px-2 py-0.5 leading-snug rounded">
+          <span className="font-title text-[11px] font-normal text-brand-navy bg-brand-gold/15 border border-brand-gold/30 px-2 py-0.5 leading-snug rounded">
             {planName}
           </span>
           <AtmPlatformBadge status={status} />
@@ -68,10 +68,10 @@ export const OrgTenantStatusCard: React.FC<OrgTenantStatusCardProps> = React.mem
         <div>
           <div className="flex items-center justify-between text-[11px] mb-1 text-gray-600">
             <span className="flex items-center gap-1.5 font-medium">
-              <Users size={12} className="text-[#BE9662]" />
+              <Users size={12} className="text-brand-gold" />
               <span>Agenți activi</span>
             </span>
-            <span className="tabular-nums font-medium text-[#051D35]">
+            <span className="tabular-nums font-medium text-brand-navy">
               {agentsCount} / {maxAgents}
             </span>
           </div>
@@ -82,10 +82,10 @@ export const OrgTenantStatusCard: React.FC<OrgTenantStatusCardProps> = React.mem
         <div>
           <div className="flex items-center justify-between text-[11px] mb-1 text-gray-600">
             <span className="flex items-center gap-1.5 font-medium">
-              <Cpu size={12} className="text-[#BE9662]" />
+              <Cpu size={12} className="text-brand-gold" />
               <span>Tokeni AI lunari</span>
             </span>
-            <span className="tabular-nums font-medium text-[#051D35]">
+            <span className="tabular-nums font-medium text-brand-navy">
               {Math.round(aiTokensUsed / 1000)}k / {Math.round(aiTokensLimit / 1000)}k
             </span>
           </div>
@@ -101,10 +101,10 @@ export const OrgTenantStatusCard: React.FC<OrgTenantStatusCardProps> = React.mem
         <div>
           <div className="flex items-center justify-between text-[11px] mb-1 text-gray-600">
             <span className="flex items-center gap-1.5 font-medium">
-              <HardDrive size={12} className="text-[#BE9662]" />
+              <HardDrive size={12} className="text-brand-gold" />
               <span>Stocare documente</span>
             </span>
-            <span className="tabular-nums font-medium text-[#051D35]">
+            <span className="tabular-nums font-medium text-brand-navy">
               {storageMbUsed} MB / {storageMbLimit} MB
             </span>
           </div>
@@ -119,10 +119,10 @@ export const OrgTenantStatusCard: React.FC<OrgTenantStatusCardProps> = React.mem
           <button
             type="button"
             onClick={onManageClick}
-            className="text-[11px] font-semibold text-[#051D35] hover:text-[#BE9662] flex items-center gap-1 transition-colors cursor-pointer"
+            className="text-[11px] font-semibold text-brand-navy hover:text-brand-gold flex items-center gap-1 transition-colors cursor-pointer"
           >
             <span>Gestionează agenția</span>
-            <ChevronRight size={13} className="text-[#BE9662]" />
+            <ChevronRight size={13} className="text-brand-gold" />
           </button>
         </div>
       )}

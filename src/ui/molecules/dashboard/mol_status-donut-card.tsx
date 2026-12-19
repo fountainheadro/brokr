@@ -66,11 +66,11 @@ export const MolStatusDonutCard: React.FC<MolStatusDonutCardProps> = React.memo(
       <section className="bg-white border border-gray-200 rounded-lg p-4 flex flex-col justify-between shadow-2xs min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-gray-100">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="w-7 h-7 rounded-md bg-[#051D35]/5 text-[#051D35] flex items-center justify-center shrink-0">
+            <span className="w-7 h-7 rounded-md bg-brand-navy/5 text-brand-navy flex items-center justify-center shrink-0">
               {icon}
             </span>
             <div className="min-w-0">
-              <h3 className="font-title text-[14px] font-bold text-[#051D35] leading-tight truncate">
+              <h3 className="font-title text-[14px] font-bold text-brand-navy leading-tight truncate">
                 {title}
               </h3>
               <p className="text-[11px] text-gray-500 truncate">{subtitle}</p>
@@ -89,8 +89,8 @@ export const MolStatusDonutCard: React.FC<MolStatusDonutCardProps> = React.memo(
                 onClick={() => onFilterChange(opt.key)}
                 className={`px-2 py-1 text-[11px] rounded font-medium transition-colors cursor-pointer select-none ${
                   filter === opt.key
-                    ? "bg-[#051D35] text-white shadow-2xs"
-                    : "text-gray-600 hover:text-[#051D35]"
+                    ? "bg-brand-navy text-white shadow-2xs"
+                    : "text-gray-600 hover:text-brand-navy"
                 }`}
               >
                 {opt.label}
@@ -128,7 +128,7 @@ export const MolStatusDonutCard: React.FC<MolStatusDonutCardProps> = React.memo(
               ))}
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none px-4">
-              <span className="font-title text-[22px] font-extrabold text-[#051D35] leading-none tabular-nums">
+              <span className="font-title text-[22px] font-extrabold text-brand-navy leading-none tabular-nums">
                 {activeHovered ? activeHovered.count : total}
               </span>
               <span className="text-[10px] font-medium text-gray-500 mt-1 leading-tight truncate max-w-[82px]">
@@ -156,7 +156,7 @@ export const MolStatusDonutCard: React.FC<MolStatusDonutCardProps> = React.memo(
                     <span className="w-2.5 h-2.5 rounded-xs shrink-0" style={{ backgroundColor: seg.color }} />
                     <span className="text-gray-700 truncate">{seg.label}</span>
                   </span>
-                  <span className="font-semibold text-[#051D35] tabular-nums shrink-0">{seg.count}</span>
+                  <span className="font-semibold text-brand-navy tabular-nums shrink-0">{seg.count}</span>
                 </div>
               ))
             )}

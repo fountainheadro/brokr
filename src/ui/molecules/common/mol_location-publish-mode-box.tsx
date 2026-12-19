@@ -42,8 +42,8 @@ export const LocationPublishModeBox: React.FC<LocationPublishModeBoxProps> = Rea
       mode === "none"
         ? "text-gray-500"
         : mode === "exact"
-          ? "text-[#BE9662]"
-          : "text-[#051D35]";
+          ? "text-brand-gold"
+          : "text-brand-navy";
 
     return (
       <div
@@ -71,7 +71,7 @@ export const LocationPublishModeBox: React.FC<LocationPublishModeBoxProps> = Rea
         </div>
 
         <label
-          className={`flex items-center gap-1.5 font-semibold text-[#051D35] select-none ${
+          className={`flex items-center gap-1.5 font-semibold text-brand-navy select-none ${
             compact ? "text-[11px] leading-4 mb-1" : "text-[12px] leading-4 mb-1.5"
           }`}
         >
@@ -84,7 +84,7 @@ export const LocationPublishModeBox: React.FC<LocationPublishModeBoxProps> = Rea
             value={mode}
             disabled={disabled}
             onChange={(e) => onChange(normalizeLocationPublishMode(e.target.value))}
-            className={`w-full px-2.5 text-xs font-medium text-[#051D35] bg-white border border-gray-300 rounded-md focus:outline-none focus:border-[#BE9662] focus:ring-1 focus:ring-[#BE9662] cursor-pointer disabled:opacity-60 ${
+            className={`w-full px-2.5 text-xs font-medium text-brand-navy bg-white border border-gray-300 rounded-md focus:outline-none focus:border-brand-gold focus:ring-1 focus:ring-brand-gold cursor-pointer disabled:opacity-60 ${
               compact ? "h-8" : "h-9"
             }`}
           >
@@ -95,7 +95,7 @@ export const LocationPublishModeBox: React.FC<LocationPublishModeBoxProps> = Rea
             ))}
           </select>
         ) : (
-          <div className="min-h-8 py-1.5 px-2.5 rounded-md bg-white border border-gray-200/90 text-[12px] leading-[18px] font-medium text-[#051D35] flex items-center">
+          <div className="min-h-8 py-1.5 px-2.5 rounded-md bg-white border border-gray-200/90 text-[12px] leading-[18px] font-medium text-brand-navy flex items-center">
             {labelText}
           </div>
         )}

@@ -1,3 +1,5 @@
+import { getActiveBrandColors } from "../core/tenancy/svc_brand-theme";
+
 const PRINT_ROOT_ID = "brokr-pdf-print-root";
 const PRINT_FALLBACK_MODAL_ID = "brokr-print-fallback-modal";
 const BODY_PRINT_CLASS = "brokr-pdf-printing";
@@ -86,7 +88,7 @@ function buildStandalonePrintHtml(pageImages: string[], documentTitle: string): 
         padding: 0;
         background: #f3f4f6;
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-        color: #051d35;
+        color: ${getActiveBrandColors().primary};
       }
       .print-toolbar {
         position: sticky;
@@ -126,8 +128,8 @@ function buildStandalonePrintHtml(pageImages: string[], documentTitle: string): 
         cursor: pointer;
       }
       .print-btn-primary {
-        background: #051d35;
-        border-color: #051d35;
+        background: ${getActiveBrandColors().primary};
+        border-color: ${getActiveBrandColors().primary};
         color: #ffffff;
         font-weight: 600;
       }
@@ -404,7 +406,7 @@ function openPrintFallbackModal(params: {
   titleWrap.className = "min-w-0";
 
   const titleEl = document.createElement("h3");
-  titleEl.className = "font-title text-[13px] font-semibold text-[#051D35] truncate";
+  titleEl.className = "font-title text-[13px] font-semibold text-brand-navy truncate";
   titleEl.textContent = `Printare document — ${params.title}`;
 
   const subtitleEl = document.createElement("p");
@@ -460,7 +462,7 @@ function openPrintFallbackModal(params: {
   const cancelBtn = document.createElement("button");
   cancelBtn.type = "button";
   cancelBtn.className =
-    "h-8 px-3 text-[12px] font-normal text-gray-600 hover:text-[#051D35] bg-white border border-gray-200 hover:bg-gray-100 rounded-md transition-colors cursor-pointer";
+    "h-8 px-3 text-[12px] font-normal text-gray-600 hover:text-brand-navy bg-white border border-gray-200 hover:bg-gray-100 rounded-md transition-colors cursor-pointer";
   cancelBtn.textContent = "Închide";
   cancelBtn.addEventListener("click", closeModal);
 
@@ -468,7 +470,7 @@ function openPrintFallbackModal(params: {
   downloadLink.href = params.pdfBlobUrl;
   downloadLink.download = `${sanitizeFileBaseName(params.title)}.pdf`;
   downloadLink.className =
-    "h-8 px-3 text-[12px] font-medium text-[#051D35] bg-white border border-gray-200 hover:bg-gray-100 rounded-md transition-colors inline-flex items-center gap-1.5 cursor-pointer no-underline";
+    "h-8 px-3 text-[12px] font-medium text-brand-navy bg-white border border-gray-200 hover:bg-gray-100 rounded-md transition-colors inline-flex items-center gap-1.5 cursor-pointer no-underline";
   downloadLink.textContent = "Descarcă PDF";
 
   const printLink = document.createElement("a");
@@ -476,7 +478,7 @@ function openPrintFallbackModal(params: {
   printLink.target = "_blank";
   printLink.rel = "noopener";
   printLink.className =
-    "h-8 px-4 text-[12px] font-semibold bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md transition-colors inline-flex items-center gap-1.5 shadow-xs cursor-pointer no-underline";
+    "h-8 px-4 text-[12px] font-semibold bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md transition-colors inline-flex items-center gap-1.5 shadow-xs cursor-pointer no-underline";
   printLink.textContent = "Deschide fereastra de printare";
   printLink.addEventListener("click", () => {
     window.setTimeout(closeModal, 300);

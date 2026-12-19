@@ -48,6 +48,12 @@ import {
   PROVENANCE_LABELS,
   TelemetryCollectorService,
 } from "../../src/core/telemetry/svc_telemetry-collector";
+import { AiUsageEventRepository } from "../../src/core/telemetry/repo_ai-usage-events";
+import { PlatformAiBudgetService } from "../../src/core/telemetry/svc_platform-ai-budget";
+import {
+  isValidAiFeatureId,
+  type AiFeatureTabId,
+} from "../../src/core/telemetry/typ_ai-usage-events";
 import { TransactionalOutboxService } from "../../src/core/jobs/svc_transactional-outbox";
 import {
   ALL_WORKLOAD_POOLS,
@@ -556,6 +562,136 @@ platformRouter.get("/analytics", async (_req: Request, res: Response) => {
 platformRouter.get("/ai-usage", (_req: Request, res: Response) => {
   const usageByAgency = TelemetryCollectorService.getRealAgencyAiUsage();
   res.json(createSuccessResponse(usageByAgency));
+});
+
+/**
+ * GET /api/platform/ai/events
+ * Super Admin AI section: per-functionality tabs, per-agency breakdown, and granular
+ * event log (agency, agent, timestamp, model, tokens, cost in USD).
+ */
+platformRouter.get("/ai/events", async (req: Request, res: Response) => {
+  try {
+    const rawFeature = typeof req.query.feature === "string" ? req.query.feature.trim() : "all";
+    const featureId: AiFeatureTabId =
+      rawFeature === "all" ||
+      rawFeature === "errors" ||
+      rawFeature === "monitor" ||
+      isValidAiFeatureId(rawFeature)
+        ? rawFeature
+        : "all";
+    const tenantId = typeof req.query.tenantId === "string" ? req.query.tenantId.trim() : undefined;
+    const search = typeof req.query.search === "string" ? req.query.search.trim().slice(0, 120) : undefined;
+    const parsedDays = Number(req.query.days);
+    const days = Number.isFinite(parsedDays) && parsedDays > 0 ? Math.min(365, Math.floor(parsedDays)) : 0;
+    const parsedLimit = Number(req.query.limit);
+    const limit =
+      Number.isFinite(parsedLimit) && parsedLimit > 0 ? Math.min(250, Math.floor(parsedLimit)) : 150;
+
+    const payload = await AiUsageEventRepository.queryPlatformAiUsage({
+      featureId,
+      tenantId,
+      search,
+      days,
+      limit,
+    });
+    res.json(createSuccessResponse(payload));
+  } catch (err: any) {
+    res
+      .status(500)
+      .json(createErrorResponse("INTERNAL_ERROR", err?.message || "Eroare la încărcarea datelor AI."));
+  }
+});
+
+/**
+ * GET /api/platform/ai/health
+ * Real-time CRM-level AI health monitor: remaining daily tokens & requests, monthly USD budget,
+ * live 429/error alerts, per-agency quota watchlist, and direct billing/quota links.
+ */
+platformRouter.get("/ai/health", async (_req: Request, res: Response) => {
+  try {
+    const snapshot = await PlatformAiBudgetService.buildHealthSnapshot();
+    res.json(createSuccessResponse(snapshot));
+  } catch (err: any) {
+    res
+      .status(500)
+      .json(createErrorResponse("INTERNAL_ERROR", err?.message || "Eroare la încărcarea stării AI."));
+  }
+});
+
+/**
+ * PUT /api/platform/ai/budget
+ * Updates CRM-level AI budget, daily limits, preventive warning thresholds, and billing portal link.
+ */
+platformRouter.put("/ai/budget", async (req: Request, res: Response) => {
+  try {
+    const body = req.body && typeof req.body === "object" ? req.body : {};
+    const actorUserId = req.platformAdmin?.userId || req.authUser?.uid || "super_admin";
+
+    if (
+      typeof body.billingPortalUrl === "string" &&
+      body.billingPortalUrl.trim() !== ""
+    ) {
+      let validHttps = false;
+      try {
+        const parsed = new URL(body.billingPortalUrl.trim());
+        validHttps = parsed.protocol === "https:";
+      } catch {
+        validHttps = false;
+      }
+      if (!validHttps) {
+        return res
+          .status(400)
+          .json(
+            createErrorResponse(
+              "VALIDATION_ERROR",
+              "Link-ul personalizat de plăți trebuie să fie un URL valid https://."
+            )
+          );
+      }
+    }
+
+    const updated = await PlatformAiBudgetService.updateConfigAsync(
+      {
+        monthlyBudgetUsd: body.monthlyBudgetUsd,
+        dailyTokenLimit: body.dailyTokenLimit,
+        dailyRequestLimit: body.dailyRequestLimit,
+        warningThresholdPct: body.warningThresholdPct,
+        criticalThresholdPct: body.criticalThresholdPct,
+        billingPortalUrl:
+          typeof body.billingPortalUrl === "string" ? body.billingPortalUrl : undefined,
+        autoRecommendBatchOn429:
+          typeof body.autoRecommendBatchOn429 === "boolean"
+            ? body.autoRecommendBatchOn429
+            : undefined,
+      },
+      actorUserId
+    );
+
+    await PlatformAuditLogRepository.record({
+      actorUserId,
+      actorEmail: req.platformAdmin?.email || req.authUser?.email || "super_admin",
+      actorRole: req.platformAdmin?.role || "super_admin",
+      action: "platform_settings_updated",
+      targetType: "settings",
+      targetId: updated.id,
+      targetName: "AI Budget & Quotas",
+      details: {
+        monthlyBudgetUsd: updated.monthlyBudgetUsd,
+        dailyTokenLimit: updated.dailyTokenLimit,
+        dailyRequestLimit: updated.dailyRequestLimit,
+        warningThresholdPct: updated.warningThresholdPct,
+        criticalThresholdPct: updated.criticalThresholdPct,
+      },
+      result: "success",
+    });
+
+    const snapshot = await PlatformAiBudgetService.buildHealthSnapshot();
+    res.json(createSuccessResponse(snapshot));
+  } catch (err: any) {
+    res
+      .status(500)
+      .json(createErrorResponse("INTERNAL_ERROR", err?.message || "Nu s-a putut salva bugetul AI."));
+  }
 });
 
 /**

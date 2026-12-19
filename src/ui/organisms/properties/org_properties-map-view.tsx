@@ -125,10 +125,10 @@ function buildPropertyPinMarkerElement(params: {
   head.style.backgroundColor = "var(--color-primary, #051D35)";
   head.style.border = "2px solid #FFFFFF";
   head.style.boxShadow = params.isSelected
-    ? "0 0 0 3px rgba(5,29,53,0.28), 0 6px 14px rgba(5,29,53,0.42)"
+    ? "0 0 0 3px rgba(var(--brand-primary-rgb, 5, 29, 53), 0.28), 0 6px 14px rgba(var(--brand-primary-rgb, 5, 29, 53), 0.42)"
     : params.isHovered
-      ? "0 6px 14px rgba(5,29,53,0.42)"
-      : "0 2px 7px rgba(5,29,53,0.32)";
+      ? "0 6px 14px rgba(var(--brand-primary-rgb, 5, 29, 53), 0.42)"
+      : "0 2px 7px rgba(var(--brand-primary-rgb, 5, 29, 53), 0.32)";
   head.style.display = "flex";
   head.style.alignItems = "center";
   head.style.justifyContent = "center";
@@ -576,7 +576,7 @@ export const OrgPropertiesMapView: React.FC<OrgPropertiesMapViewProps> = React.m
 
           {!mapReady && (
             <div className="absolute inset-0 z-10 bg-gray-50/90 flex items-center justify-center gap-2 text-[12px] text-gray-500">
-              <Loader2 size={15} className="animate-spin text-[#BE9662]" />
+              <Loader2 size={15} className="animate-spin text-brand-gold" />
               <span>Se încarcă harta proprietăților...</span>
             </div>
           )}
@@ -589,8 +589,8 @@ export const OrgPropertiesMapView: React.FC<OrgPropertiesMapViewProps> = React.m
                 onClick={() => setBaseLayer("street")}
                 className={`h-6 px-2 rounded-md text-[10.5px] font-medium inline-flex items-center gap-1 whitespace-nowrap transition-colors cursor-pointer ${
                   baseLayer === "street"
-                    ? "bg-[#051D35] text-white"
-                    : "text-gray-600 hover:text-[#051D35]"
+                    ? "bg-brand-navy text-white"
+                    : "text-gray-600 hover:text-brand-navy"
                 }`}
                 title="Hartă stradală"
               >
@@ -602,8 +602,8 @@ export const OrgPropertiesMapView: React.FC<OrgPropertiesMapViewProps> = React.m
                 onClick={() => setBaseLayer("satellite")}
                 className={`h-6 px-2 rounded-md text-[10.5px] font-medium inline-flex items-center gap-1 whitespace-nowrap transition-colors cursor-pointer ${
                   baseLayer === "satellite"
-                    ? "bg-[#051D35] text-white"
-                    : "text-gray-600 hover:text-[#051D35]"
+                    ? "bg-brand-navy text-white"
+                    : "text-gray-600 hover:text-brand-navy"
                 }`}
                 title="Vedere satelit"
               >
@@ -615,7 +615,7 @@ export const OrgPropertiesMapView: React.FC<OrgPropertiesMapViewProps> = React.m
             <button
               type="button"
               onClick={fitAllPins}
-              className="h-7 w-7 rounded-lg bg-white/95 border border-gray-200 shadow-sm flex items-center justify-center text-[#051D35] hover:bg-white transition-colors cursor-pointer"
+              className="h-7 w-7 rounded-lg bg-white/95 border border-gray-200 shadow-sm flex items-center justify-center text-brand-navy hover:bg-white transition-colors cursor-pointer"
               title="Încadrează toți pinii pe hartă"
               aria-label="Încadrează toți pinii"
             >
@@ -625,7 +625,7 @@ export const OrgPropertiesMapView: React.FC<OrgPropertiesMapViewProps> = React.m
             <button
               type="button"
               onClick={toggleFullscreen}
-              className="h-7 w-7 rounded-lg bg-white/95 border border-gray-200 shadow-sm flex items-center justify-center text-[#051D35] hover:bg-white transition-colors cursor-pointer"
+              className="h-7 w-7 rounded-lg bg-white/95 border border-gray-200 shadow-sm flex items-center justify-center text-brand-navy hover:bg-white transition-colors cursor-pointer"
               title={isFullscreen ? "Ieși din ecran complet" : "Ecran complet"}
               aria-label={isFullscreen ? "Ieși din ecran complet" : "Ecran complet"}
             >
@@ -637,7 +637,7 @@ export const OrgPropertiesMapView: React.FC<OrgPropertiesMapViewProps> = React.m
           {selectedItem && (
             <div className="absolute bottom-3 left-3 z-[410] w-[calc(100%-24px)] sm:w-[320px] rounded-xl bg-white/97 backdrop-blur-sm border border-gray-200/90 shadow-lg overflow-hidden pointer-events-auto">
               <div className="flex gap-2.5 p-2.5">
-                <div className="w-[72px] h-[72px] rounded-lg bg-[#051D35]/5 border border-gray-100 shrink-0 overflow-hidden flex items-center justify-center">
+                <div className="w-[72px] h-[72px] rounded-lg bg-brand-navy/5 border border-gray-100 shrink-0 overflow-hidden flex items-center justify-center">
                   {safeSelectedThumb && !thumbFailed ? (
                     <img
                       src={safeSelectedThumb}
@@ -647,7 +647,7 @@ export const OrgPropertiesMapView: React.FC<OrgPropertiesMapViewProps> = React.m
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <Building2 size={20} className="text-[#BE9662]" />
+                    <Building2 size={20} className="text-brand-gold" />
                   )}
                 </div>
 
@@ -669,14 +669,14 @@ export const OrgPropertiesMapView: React.FC<OrgPropertiesMapViewProps> = React.m
                     <button
                       type="button"
                       onClick={() => onLeadClick(selectedItem.lead)}
-                      className="mt-0.5 block w-full text-left font-title text-[12px] font-semibold text-gray-900 hover:text-[#051D35] leading-snug line-clamp-2 cursor-pointer"
+                      className="mt-0.5 block w-full text-left font-title text-[12px] font-semibold text-gray-900 hover:text-brand-navy leading-snug line-clamp-2 cursor-pointer"
                     >
                       {selectedItem.summary.title}
                     </button>
                   </div>
 
                   <div className="mt-1 flex items-center gap-1.5 text-[11px] text-gray-600 truncate">
-                    <span className="font-semibold text-[#051D35] tabular-nums shrink-0">
+                    <span className="font-semibold text-brand-navy tabular-nums shrink-0">
                       {formatCardPriceWithEuro(selectedItem.summary.price, "La cerere")}
                     </span>
                     {selectedSpecs.length > 0 && (
@@ -693,7 +693,7 @@ export const OrgPropertiesMapView: React.FC<OrgPropertiesMapViewProps> = React.m
 
               {(selectedStreetLine || selectedItem.summary.zone || selectedItem.summary.city) && (
                 <div className="px-2.5 pb-2 text-[10.5px] text-gray-500 flex items-center gap-1 truncate">
-                  <MapPin size={10} className="text-[#BE9662] shrink-0" />
+                  <MapPin size={10} className="text-brand-gold shrink-0" />
                   <span className="truncate">
                     {selectedStreetLine
                       ? `${selectedStreetLine}${selectedItem.summary.zone ? `, ${selectedItem.summary.zone}` : ""}`
@@ -710,7 +710,7 @@ export const OrgPropertiesMapView: React.FC<OrgPropertiesMapViewProps> = React.m
                   <button
                     type="button"
                     onClick={() => onQuickViewClick(selectedItem.lead)}
-                    className="h-6 px-2 rounded-md border border-gray-200 bg-white text-[#051D35] text-[10.5px] font-medium hover:bg-gray-100 transition-colors inline-flex items-center gap-1 cursor-pointer"
+                    className="h-6 px-2 rounded-md border border-gray-200 bg-white text-brand-navy text-[10.5px] font-medium hover:bg-gray-100 transition-colors inline-flex items-center gap-1 cursor-pointer"
                   >
                     <Eye size={10} />
                     <span>Detalii</span>
@@ -719,7 +719,7 @@ export const OrgPropertiesMapView: React.FC<OrgPropertiesMapViewProps> = React.m
                 <button
                   type="button"
                   onClick={() => onLeadClick(selectedItem.lead)}
-                  className="h-6 px-2.5 rounded-md bg-[#051D35] text-white text-[10.5px] font-medium hover:bg-[#0b2a4a] transition-colors inline-flex items-center gap-1 cursor-pointer"
+                  className="h-6 px-2.5 rounded-md bg-brand-navy text-white text-[10.5px] font-medium hover:bg-brand-navy-hover transition-colors inline-flex items-center gap-1 cursor-pointer"
                 >
                   <ExternalLink size={10} />
                   <span>Deschide</span>

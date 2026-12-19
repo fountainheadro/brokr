@@ -18,6 +18,7 @@ import type { Viewing } from "../services/viewingsService";
 import type { ContractTemplate, GeneratedContract } from "../types/contracts";
 import { useAuth } from "../core/auth/ctx_auth";
 import { useTenantContext } from "../core/tenancy/ctx_tenant";
+import { setActiveWorkspaceSubdomain } from "../core/tenancy/svc_workspace-subdomain";
 import {
   canAccessCrmSection,
   canDeleteCrmRecordsRole,
@@ -682,12 +683,12 @@ export const Home: React.FC = () => {
   if (authLoading || isTenantLoading) {
     return (
       <div className="min-h-screen bg-[#f9fafb] flex items-center justify-center p-6 select-none">
-        <Loader2 size={20} className="animate-spin text-[#BE9662]" />
+        <Loader2 size={20} className="animate-spin text-brand-gold" />
       </div>
     );
   }
 
-  if (isAccessDenied && user) {
+  if (isAccessDenied) {
     return (
       <div className="min-h-screen bg-[#f9fafb] flex flex-col items-center justify-center p-6 text-center select-none">
         <div className="w-full max-w-sm bg-white border border-gray-200 rounded-lg p-8 shadow-sm flex flex-col items-center text-center">
@@ -695,26 +696,51 @@ export const Home: React.FC = () => {
             <ShieldAlert size={28} />
           </div>
           <h2 className="font-title text-xl font-semibold tracking-tight text-gray-900 mb-2">
-            Acces Restricționat
+            {user ? "Acces Restricționat" : "Subdomeniu Indisponibil"}
           </h2>
           <p className="text-xs text-gray-600 leading-relaxed mb-6 font-normal">
             {accessDeniedReason || "Nu aveți calitatea de membru activ în această agenție."}
           </p>
           <div className="w-full space-y-2.5">
-            <motion.button
-              whileTap={{ scale: 0.98 }}
-              onClick={() => navigate("/signup")}
-              className="w-full h-10 bg-[#051D35] hover:bg-[#0a2b4a] text-white transition-colors rounded-md font-semibold text-xs flex items-center justify-center gap-2 cursor-pointer shadow-2xs"
-            >
-              Înregistrează o agenție nouă / Status cerere
-            </motion.button>
-            <motion.button
-              whileTap={{ scale: 0.98 }}
-              onClick={() => logout()}
-              className="w-full h-9 bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 transition-colors rounded-md font-medium text-xs flex items-center justify-center gap-2 cursor-pointer"
-            >
-              Deconectare / Schimbă contul
-            </motion.button>
+            {user ? (
+              <>
+                <motion.button
+                  whileTap={{ scale: 0.98 }}
+                  onClick={() => navigate("/signup")}
+                  className="w-full h-10 bg-brand-navy hover:bg-brand-navy-hover text-white transition-colors rounded-md font-semibold text-xs flex items-center justify-center gap-2 cursor-pointer shadow-2xs"
+                >
+                  Înregistrează o agenție nouă / Status cerere
+                </motion.button>
+                <motion.button
+                  whileTap={{ scale: 0.98 }}
+                  onClick={() => {
+                    setActiveWorkspaceSubdomain(null);
+                    window.location.href = "/";
+                  }}
+                  className="w-full h-9 bg-white hover:bg-gray-50 text-brand-navy border border-gray-300 transition-colors rounded-md font-medium text-xs flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  Înapoi la platforma principală
+                </motion.button>
+                <motion.button
+                  whileTap={{ scale: 0.98 }}
+                  onClick={() => logout()}
+                  className="w-full h-9 bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 transition-colors rounded-md font-medium text-xs flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  Deconectare / Schimbă contul
+                </motion.button>
+              </>
+            ) : (
+              <motion.button
+                whileTap={{ scale: 0.98 }}
+                onClick={() => {
+                  setActiveWorkspaceSubdomain(null);
+                  window.location.href = "/";
+                }}
+                className="w-full h-10 bg-brand-navy hover:bg-brand-navy-hover text-white transition-colors rounded-md font-semibold text-xs flex items-center justify-center gap-2 cursor-pointer shadow-2xs"
+              >
+                Înapoi la pagina principală
+              </motion.button>
+            )}
           </div>
         </div>
       </div>
@@ -727,7 +753,7 @@ export const Home: React.FC = () => {
         <motion.button
           whileTap={{ scale: 0.98 }}
           onClick={handleLogin}
-          className="h-10 px-6 bg-[#051D35] hover:bg-[#0a2b4a] text-white transition-colors rounded-md font-semibold text-xs flex items-center justify-center gap-3 shadow-2xs cursor-pointer"
+          className="h-10 px-6 bg-brand-navy hover:bg-brand-navy-hover text-white transition-colors rounded-md font-semibold text-xs flex items-center justify-center gap-3 shadow-2xs cursor-pointer"
         >
           <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
             <path

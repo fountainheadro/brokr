@@ -699,7 +699,7 @@ export const CmpDescriptionAutomationEditor: React.FC<CmpDescriptionAutomationEd
         className={`rounded-xl border transition-colors ${
           secLayout.enabled
             ? isHoveringThisSection
-              ? "border-[#BE9662] bg-white shadow-sm ring-1 ring-[#BE9662]/30"
+              ? "border-brand-gold bg-white shadow-sm ring-1 ring-brand-gold/30"
               : "border-gray-200 bg-white"
             : "border-gray-200/80 bg-gray-50/70"
         }`}
@@ -720,7 +720,7 @@ export const CmpDescriptionAutomationEditor: React.FC<CmpDescriptionAutomationEd
               <div className="flex items-center gap-2">
                 <span
                   className={`text-xs font-bold tracking-tight ${
-                    secLayout.enabled ? "text-[#051D35]" : "text-gray-400 line-through"
+                    secLayout.enabled ? "text-brand-navy" : "text-gray-400 line-through"
                   }`}
                 >
                   {def.label}
@@ -759,7 +759,7 @@ export const CmpDescriptionAutomationEditor: React.FC<CmpDescriptionAutomationEd
                 aria-checked={secLayout.enabled}
                 onClick={() => toggleSectionEnabled(target, def.id)}
                 className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
-                  secLayout.enabled ? "bg-[#051D35]" : "bg-gray-300"
+                  secLayout.enabled ? "bg-brand-navy" : "bg-gray-300"
                 }`}
               >
                 <span
@@ -784,7 +784,7 @@ export const CmpDescriptionAutomationEditor: React.FC<CmpDescriptionAutomationEd
               data-desc-section-canvas={secKey}
               className={`rounded-lg border p-2.5 transition-all min-h-[76px] ${
                 isHoveringThisSection
-                  ? "border-[#BE9662] bg-[#FAF6F0]/60"
+                  ? "border-brand-gold bg-[#FAF6F0]/60"
                   : "border-dashed border-gray-300 bg-gray-50/50"
               }`}
             >
@@ -803,11 +803,11 @@ export const CmpDescriptionAutomationEditor: React.FC<CmpDescriptionAutomationEd
                       rowIdx: 0,
                       colIdx: 0,
                     })
-                      ? "border-[#BE9662] bg-[#BE9662]/15 text-[#051D35] font-semibold"
+                      ? "border-brand-gold bg-brand-gold/15 text-brand-navy font-semibold"
                       : "border-gray-300 bg-white/80 text-gray-400"
                   }`}
                 >
-                  <Plus size={14} className={isHoveringThisSection ? "text-[#BE9662]" : "text-gray-400"} />
+                  <Plus size={14} className={isHoveringThisSection ? "text-brand-gold" : "text-gray-400"} />
                   <span>
                     {isHoveringThisSection
                       ? `Plasează „${activeDrag?.label}” aici (rând 1, coloana 1)`
@@ -830,9 +830,9 @@ export const CmpDescriptionAutomationEditor: React.FC<CmpDescriptionAutomationEd
                           rowIdx: 0,
                           colIdx: 0,
                         })
-                          ? "h-9 border-[#BE9662] bg-[#BE9662]/20 text-[#051D35]"
+                          ? "h-9 border-brand-gold bg-brand-gold/20 text-brand-navy"
                           : isHoveringThisSection
-                          ? "h-7 border-[#BE9662]/60 bg-white/90 text-[#8B6834]"
+                          ? "h-7 border-brand-gold/60 bg-white/90 text-[#8B6834]"
                           : "h-6 border-gray-300 bg-white/60 text-gray-400"
                       }`}
                     >
@@ -873,9 +873,9 @@ export const CmpDescriptionAutomationEditor: React.FC<CmpDescriptionAutomationEd
                                     rowIdx,
                                     colIdx: 0,
                                   })
-                                    ? "w-24 border-[#BE9662] bg-[#BE9662]/20 text-[#051D35]"
+                                    ? "w-24 border-brand-gold bg-brand-gold/20 text-brand-navy"
                                     : isHoveringThisSection
-                                    ? "w-14 border-[#BE9662]/60 bg-white/90 text-[#8B6834]"
+                                    ? "w-14 border-brand-gold/60 bg-white/90 text-[#8B6834]"
                                     : "w-10 border-gray-300 bg-white/60 text-gray-400"
                                 }`}
                               >
@@ -898,14 +898,14 @@ export const CmpDescriptionAutomationEditor: React.FC<CmpDescriptionAutomationEd
                                     }
                                     className={`flex-1 min-w-0 rounded-md border px-2.5 py-2 flex items-center justify-between gap-2 select-none transition-all cursor-grab active:cursor-grabbing ${
                                       isDraggingThisItem
-                                        ? "opacity-40 border-dashed border-[#BE9662] bg-amber-50/40"
+                                        ? "opacity-40 border-dashed border-brand-gold bg-amber-50/40"
                                         : item.kind === "subsection"
                                         ? `${accent.chip} ${accent.chipHover}`
                                         : item.kind === "filler"
                                         ? "bg-slate-100/90 text-slate-600 border-dashed border-slate-300 hover:border-slate-400"
                                         : item.kind === "divider"
                                         ? "bg-stone-50 text-stone-700 border-stone-300 hover:border-stone-400"
-                                        : "bg-white text-gray-800 border-gray-300 hover:border-[#051D35]/40"
+                                        : "bg-white text-gray-800 border-gray-300 hover:border-brand-navy/40"
                                     }`}
                                   >
                                     <div className="flex items-center gap-1.5 min-w-0 flex-1">
@@ -937,7 +937,7 @@ export const CmpDescriptionAutomationEditor: React.FC<CmpDescriptionAutomationEd
                                             updateCustomText(target, def.id, item.id, e.target.value)
                                           }
                                           placeholder="Scrie text personalizat..."
-                                          className="w-full min-w-[80px] bg-transparent text-xs text-gray-800 placeholder:text-gray-400 focus:outline-none border-b border-transparent focus:border-[#BE9662] py-0.5"
+                                          className="w-full min-w-[80px] bg-transparent text-xs text-gray-800 placeholder:text-gray-400 focus:outline-none border-b border-transparent focus:border-brand-gold py-0.5"
                                         />
                                       )}
                                     </div>
@@ -969,9 +969,9 @@ export const CmpDescriptionAutomationEditor: React.FC<CmpDescriptionAutomationEd
                                           rowIdx,
                                           colIdx: colIdx + 1,
                                         })
-                                          ? "w-24 border-[#BE9662] bg-[#BE9662]/20 text-[#051D35]"
+                                          ? "w-24 border-brand-gold bg-brand-gold/20 text-brand-navy"
                                           : isHoveringThisSection
-                                          ? "w-14 border-[#BE9662]/60 bg-white/90 text-[#8B6834]"
+                                          ? "w-14 border-brand-gold/60 bg-white/90 text-[#8B6834]"
                                           : "w-10 border-gray-300 bg-white/60 text-gray-400"
                                       }`}
                                     >
@@ -999,9 +999,9 @@ export const CmpDescriptionAutomationEditor: React.FC<CmpDescriptionAutomationEd
                                 rowIdx: rowIdx + 1,
                                 colIdx: 0,
                               })
-                                ? "h-9 border-[#BE9662] bg-[#BE9662]/20 text-[#051D35]"
+                                ? "h-9 border-brand-gold bg-brand-gold/20 text-brand-navy"
                                 : isHoveringThisSection
-                                ? "h-7 border-[#BE9662]/60 bg-white/90 text-[#8B6834]"
+                                ? "h-7 border-brand-gold/60 bg-white/90 text-[#8B6834]"
                                 : "h-6 border-gray-300 bg-white/60 text-gray-400"
                             }`}
                           >
@@ -1100,14 +1100,14 @@ export const CmpDescriptionAutomationEditor: React.FC<CmpDescriptionAutomationEd
             <span
               className={`inline-flex items-center px-2.5 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider ${
                 isSale
-                  ? "bg-[#051D35] text-white"
-                  : "bg-[#BE9662] text-white"
+                  ? "bg-brand-navy text-white"
+                  : "bg-brand-gold text-white"
               }`}
             >
               {isSale ? "Vânzare" : "Închiriere"}
             </span>
             <div>
-              <h3 className="text-sm font-bold text-[#051D35]">
+              <h3 className="text-sm font-bold text-brand-navy">
                 {isSale
                   ? "Structură Descriere — Proprietăți de Vânzare"
                   : "Structură Descriere — Proprietăți de Închiriere"}
@@ -1124,7 +1124,7 @@ export const CmpDescriptionAutomationEditor: React.FC<CmpDescriptionAutomationEd
               onClick={() => setPattern(target, createPresetDescriptionPattern(target))}
               className="h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-100 text-[11px] font-semibold text-gray-700 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
             >
-              <Sparkles size={12} className="text-[#BE9662]" />
+              <Sparkles size={12} className="text-brand-gold" />
               <span>Model implicit</span>
             </button>
             <button
@@ -1148,7 +1148,7 @@ export const CmpDescriptionAutomationEditor: React.FC<CmpDescriptionAutomationEd
   if (isLoading) {
     return (
       <div className="max-w-6xl mx-auto py-16 flex flex-col items-center justify-center text-gray-500 gap-3">
-        <div className="w-8 h-8 border-2 border-gray-200 border-t-[#051D35] rounded-full animate-spin" />
+        <div className="w-8 h-8 border-2 border-gray-200 border-t-brand-navy rounded-full animate-spin" />
         <span className="text-xs font-medium">Se încarcă configurația de descriere...</span>
       </div>
     );
@@ -1159,12 +1159,12 @@ export const CmpDescriptionAutomationEditor: React.FC<CmpDescriptionAutomationEd
       {/* Intro Header */}
       <div className="bg-white border border-gray-200 rounded-xl p-5 shadow-xs flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-lg bg-[#051D35] text-[#D6B78D] flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-lg bg-brand-navy text-[#D6B78D] flex items-center justify-center shrink-0">
             <LayoutGrid size={20} />
           </div>
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="font-title text-base font-bold text-[#051D35]">
+              <h2 className="font-title text-base font-bold text-brand-navy">
                 Automatizare Structură Descriere
               </h2>
               {mode === "agency" && (
@@ -1223,7 +1223,7 @@ export const CmpDescriptionAutomationEditor: React.FC<CmpDescriptionAutomationEd
         <button
           type="submit"
           disabled={isSaving}
-          className="h-9 px-5 rounded-lg bg-[#051D35] hover:bg-[#0a2b4a] text-white text-xs font-semibold inline-flex items-center gap-2 transition-colors shadow-xs disabled:opacity-60 cursor-pointer"
+          className="h-9 px-5 rounded-lg bg-brand-navy hover:bg-brand-navy-hover text-white text-xs font-semibold inline-flex items-center gap-2 transition-colors shadow-xs disabled:opacity-60 cursor-pointer"
         >
           <Save size={14} />
           <span>{isSaving ? "Se salvează..." : "Salvează configurația"}</span>
@@ -1233,7 +1233,7 @@ export const CmpDescriptionAutomationEditor: React.FC<CmpDescriptionAutomationEd
       {/* Floating Drag Ghost */}
       {activeDrag && (
         <div
-          className="fixed pointer-events-none z-[9999] px-3 py-1.5 rounded-md border border-[#BE9662] bg-[#051D35] text-white text-xs font-semibold shadow-lg flex items-center gap-1.5"
+          className="fixed pointer-events-none z-[9999] px-3 py-1.5 rounded-md border border-brand-gold bg-brand-navy text-white text-xs font-semibold shadow-lg flex items-center gap-1.5"
           style={{
             left: activeDrag.clientX + 12,
             top: activeDrag.clientY + 12,

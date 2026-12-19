@@ -492,7 +492,7 @@ export const OrgWorkspaceMatchingSection: React.FC<OrgWorkspaceMatchingSectionPr
           }`}
         >
           <MolPageHeaderBar
-            icon={<GitCompareArrows size={16} className="text-[#BE9662]" />}
+            icon={<GitCompareArrows size={16} className="text-brand-gold" />}
             title={`Matching — ${txLabel}`}
             totalCount={totalEligibleCount}
             countSuffix="eligibile"
@@ -514,10 +514,10 @@ export const OrgWorkspaceMatchingSection: React.FC<OrgWorkspaceMatchingSectionPr
                   type="button"
                   onClick={() => setReloadTick((prev) => prev + 1)}
                   disabled={isLoading}
-                  className="h-7 px-2.5 rounded-lg border border-gray-200 bg-white text-[11.5px] font-medium text-[#051D35] hover:bg-gray-50 disabled:opacity-50 transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+                  className="h-7 px-2.5 rounded-lg border border-gray-200 bg-white text-[11.5px] font-medium text-brand-navy hover:bg-gray-50 disabled:opacity-50 transition-colors inline-flex items-center gap-1.5 cursor-pointer"
                   title="Recalculează potrivirile cu datele curente din CRM"
                 >
-                  <RefreshCw size={12} className={isLoading ? "animate-spin text-[#BE9662]" : ""} />
+                  <RefreshCw size={12} className={isLoading ? "animate-spin text-brand-gold" : ""} />
                   <span>Actualizează</span>
                 </button>
               </div>
@@ -557,8 +557,8 @@ export const OrgWorkspaceMatchingSection: React.FC<OrgWorkspaceMatchingSectionPr
                   aria-label="Vizualizare Carduri"
                   className={`h-6 w-6 inline-flex items-center justify-center rounded transition-colors cursor-pointer ${
                     viewMode === "cards"
-                      ? "bg-[#051D35] text-white"
-                      : "text-gray-600 hover:text-[#051D35]"
+                      ? "bg-brand-navy text-white"
+                      : "text-gray-600 hover:text-brand-navy"
                   }`}
                 >
                   <LayoutGrid size={13} />
@@ -570,11 +570,11 @@ export const OrgWorkspaceMatchingSection: React.FC<OrgWorkspaceMatchingSectionPr
                   aria-label="Vizualizare Hartă"
                   className={`h-6 w-6 inline-flex items-center justify-center rounded transition-colors cursor-pointer ${
                     viewMode === "map"
-                      ? "bg-[#051D35] text-white"
-                      : "text-gray-600 hover:text-[#051D35]"
+                      ? "bg-brand-navy text-white"
+                      : "text-gray-600 hover:text-brand-navy"
                   }`}
                 >
-                  <MapIcon size={13} className={viewMode === "map" ? "text-[#BE9662]" : ""} />
+                  <MapIcon size={13} className={viewMode === "map" ? "text-brand-gold" : ""} />
                 </button>
               </div>
             </div>
@@ -617,11 +617,11 @@ export const OrgWorkspaceMatchingSection: React.FC<OrgWorkspaceMatchingSectionPr
             ) : error ? (
               <div className="h-full flex flex-col items-center justify-center text-center gap-3 py-12">
                 <AlertCircle size={24} className="text-rose-600" />
-                <p className="text-sm font-medium text-[#051D35]">{error}</p>
+                <p className="text-sm font-medium text-brand-navy">{error}</p>
                 <button
                   type="button"
                   onClick={() => setReloadTick((prev) => prev + 1)}
-                  className="h-8 px-4 rounded-lg bg-[#051D35] text-white text-xs font-medium hover:bg-[#0b2a4a] transition-colors cursor-pointer"
+                  className="h-8 px-4 rounded-lg bg-brand-navy text-white text-xs font-medium hover:bg-brand-navy-hover transition-colors cursor-pointer"
                 >
                   Reîncearcă
                 </button>

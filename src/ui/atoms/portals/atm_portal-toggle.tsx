@@ -24,9 +24,9 @@ export const AtmPortalToggle: React.FC<AtmPortalToggleProps> = React.memo(
         onClick={() => {
           if (!isBlocked) onChange(!checked);
         }}
-        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors focus:outline-none focus:ring-2 focus:ring-[#051D35]/20 ${
+        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors focus:outline-none focus:ring-2 focus:ring-brand-navy/20 ${
           checked
-            ? "border-[#051D35] bg-[#051D35]"
+            ? "border-brand-navy bg-brand-navy"
             : "border-gray-300 bg-gray-200"
         } ${isBlocked ? "cursor-not-allowed opacity-50" : "cursor-pointer"}`}
       >

@@ -67,27 +67,27 @@ export const CalendarAgentDropdown: React.FC<CalendarAgentDropdownProps> = ({
         onClick={() => setIsOpen((prev) => !prev)}
         className={`${fullWidth ? "w-full" : "shrink-0"} ${heightClass} px-2.5 flex items-center justify-between gap-1.5 rounded-md border text-xs transition-colors cursor-pointer focus:outline-none ${
           isOpen
-            ? "bg-white text-[#051D35] border-[#051D35] shadow-2xs"
-            : "bg-gray-50 text-gray-600 border-gray-200 hover:text-[#051D35] hover:bg-gray-100"
+            ? "bg-white text-brand-navy border-brand-navy shadow-2xs"
+            : "bg-gray-50 text-gray-600 border-gray-200 hover:text-brand-navy hover:bg-gray-100"
         }`}
       >
         <span className="flex items-center gap-1.5 min-w-0">
           {value === "all" ? (
-            <Users size={13} className="text-[#BE9662] shrink-0" />
+            <Users size={13} className="text-brand-gold shrink-0" />
           ) : (
-            <UserCheck size={13} className="text-[#BE9662] shrink-0" />
+            <UserCheck size={13} className="text-brand-gold shrink-0" />
           )}
-          <span className={`font-medium truncate ${fullWidth ? "" : "max-w-[150px]"} text-[#051D35]`}>
+          <span className={`font-medium truncate ${fullWidth ? "" : "max-w-[150px]"} text-brand-navy`}>
             {activeLabel}
           </span>
           {isLoading && (
-            <span className="w-1.5 h-1.5 rounded-full bg-[#BE9662] animate-pulse shrink-0" />
+            <span className="w-1.5 h-1.5 rounded-full bg-brand-gold animate-pulse shrink-0" />
           )}
         </span>
         <ChevronDown
           size={13}
           className={`text-gray-400 shrink-0 transition-transform duration-150 ${
-            isOpen ? "rotate-180 text-[#051D35]" : ""
+            isOpen ? "rotate-180 text-brand-navy" : ""
           }`}
         />
       </button>
@@ -114,12 +114,12 @@ export const CalendarAgentDropdown: React.FC<CalendarAgentDropdownProps> = ({
                 }}
                 className={`w-full text-left px-3 py-1.5 text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer ${
                   isSelected
-                    ? "bg-gray-100/80 text-[#051D35] font-semibold"
-                    : "text-gray-700 hover:bg-gray-100/70 hover:text-[#051D35] font-normal"
+                    ? "bg-gray-100/80 text-brand-navy font-semibold"
+                    : "text-gray-700 hover:bg-gray-100/70 hover:text-brand-navy font-normal"
                 }`}
               >
                 <span className="truncate">{agent.name}</span>
-                {isSelected && <Check size={13} className="text-[#BE9662] shrink-0" />}
+                {isSelected && <Check size={13} className="text-brand-gold shrink-0" />}
               </button>
             );
           })}
@@ -136,15 +136,15 @@ export const CalendarAgentDropdown: React.FC<CalendarAgentDropdownProps> = ({
             }}
             className={`w-full text-left px-3 py-1.5 text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer ${
               value === "all"
-                ? "bg-gray-100/80 text-[#051D35] font-semibold"
-                : "text-gray-700 hover:bg-gray-100/70 hover:text-[#051D35] font-normal"
+                ? "bg-gray-100/80 text-brand-navy font-semibold"
+                : "text-gray-700 hover:bg-gray-100/70 hover:text-brand-navy font-normal"
             }`}
           >
             <span className="flex items-center gap-1.5 truncate">
               <Users size={12} className="text-gray-400 shrink-0" />
               <span>Toți agenții</span>
             </span>
-            {value === "all" && <Check size={13} className="text-[#BE9662] shrink-0" />}
+            {value === "all" && <Check size={13} className="text-brand-gold shrink-0" />}
           </button>
         </div>
       )}

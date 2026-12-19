@@ -104,26 +104,26 @@ export const MolMatchingMapCerereCard: React.FC<MolMatchingMapCerereCardProps> =
           <button
             type="button"
             onClick={() => (onOpenDetails ? onOpenDetails(cerere.id) : onOpenRecord?.(cerere.id))}
-            className="block w-full text-left font-title text-[12px] font-semibold text-gray-900 hover:text-[#051D35] leading-snug line-clamp-2 cursor-pointer"
+            className="block w-full text-left font-title text-[12px] font-semibold text-gray-900 hover:text-brand-navy leading-snug line-clamp-2 cursor-pointer"
             title={cerere.title}
           >
             {cerere.title}
           </button>
 
-          <div className="text-[12px] font-semibold text-[#051D35] tabular-nums leading-snug">
+          <div className="text-[12px] font-semibold text-brand-navy tabular-nums leading-snug">
             {priceDisplay}
           </div>
 
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-gray-600">
             {clientLabel && (
               <span className="inline-flex items-center gap-1 min-w-0 max-w-[140px]">
-                <User size={10} className="text-[#BE9662] shrink-0" />
+                <User size={10} className="text-brand-gold shrink-0" />
                 <span className="truncate">{clientLabel}</span>
               </span>
             )}
             {cerere.agentName && (
               <span className="inline-flex items-center gap-1 min-w-0 max-w-[140px]">
-                <Briefcase size={10} className="text-[#BE9662] shrink-0" />
+                <Briefcase size={10} className="text-brand-gold shrink-0" />
                 <span className="truncate">{cerere.agentName}</span>
               </span>
             )}
@@ -131,13 +131,13 @@ export const MolMatchingMapCerereCard: React.FC<MolMatchingMapCerereCardProps> =
 
           {zoneLabel && (
             <div className="text-[10.5px] text-gray-500 flex items-center gap-1 truncate">
-              <MapPin size={10} className="text-[#BE9662] shrink-0" />
+              <MapPin size={10} className="text-brand-gold shrink-0" />
               <span className="truncate">{zoneLabel}</span>
             </div>
           )}
 
           <div className="text-[10.5px] text-gray-500 tabular-nums pt-0.5">
-            <span className="font-semibold text-[#051D35]">{matchedPropertiesCount}</span>{" "}
+            <span className="font-semibold text-brand-navy">{matchedPropertiesCount}</span>{" "}
             {matchedPropertiesCount === 1
               ? "proprietate potrivită pe hartă"
               : "proprietăți potrivite pe hartă"}
@@ -150,7 +150,7 @@ export const MolMatchingMapCerereCard: React.FC<MolMatchingMapCerereCardProps> =
             <button
               type="button"
               onClick={() => onOpenRecord(cerere.id)}
-              className="h-6 px-2 rounded-md border border-gray-200 bg-white text-[#051D35] text-[10.5px] font-medium hover:bg-gray-100 transition-colors inline-flex items-center gap-1 cursor-pointer"
+              className="h-6 px-2 rounded-md border border-gray-200 bg-white text-brand-navy text-[10.5px] font-medium hover:bg-gray-100 transition-colors inline-flex items-center gap-1 cursor-pointer"
             >
               <ClipboardList size={10} />
               <span>Fișă cerere</span>
@@ -160,7 +160,7 @@ export const MolMatchingMapCerereCard: React.FC<MolMatchingMapCerereCardProps> =
             <button
               type="button"
               onClick={() => onOpenDetails(cerere.id)}
-              className="h-6 px-2.5 rounded-md bg-[#051D35] text-white text-[10.5px] font-medium hover:bg-[#0b2a4a] transition-colors inline-flex items-center gap-1 cursor-pointer"
+              className="h-6 px-2.5 rounded-md bg-brand-navy text-white text-[10.5px] font-medium hover:bg-brand-navy-hover transition-colors inline-flex items-center gap-1 cursor-pointer"
             >
               <Eye size={10} />
               <span>Detalii matching</span>
@@ -248,7 +248,7 @@ export const MolMatchingMapPropertyCard: React.FC<MolMatchingMapPropertyCardProp
 
         {/* Property Body */}
         <div className="flex gap-2.5 p-2.5">
-          <div className="w-[72px] h-[72px] rounded-lg bg-[#051D35]/5 border border-gray-100 shrink-0 overflow-hidden flex items-center justify-center">
+          <div className="w-[72px] h-[72px] rounded-lg bg-brand-navy/5 border border-gray-100 shrink-0 overflow-hidden flex items-center justify-center">
             {safeThumb && !thumbFailed ? (
               <img
                 src={safeThumb}
@@ -258,7 +258,7 @@ export const MolMatchingMapPropertyCard: React.FC<MolMatchingMapPropertyCardProp
                 className="w-full h-full object-cover"
               />
             ) : (
-              <Building2 size={20} className="text-[#BE9662]" />
+              <Building2 size={20} className="text-brand-gold" />
             )}
           </div>
 
@@ -266,14 +266,14 @@ export const MolMatchingMapPropertyCard: React.FC<MolMatchingMapPropertyCardProp
             <button
               type="button"
               onClick={() => onOpenRecord?.(property.id)}
-              className="block w-full text-left font-title text-[12px] font-semibold text-gray-900 hover:text-[#051D35] leading-snug line-clamp-2 cursor-pointer"
+              className="block w-full text-left font-title text-[12px] font-semibold text-gray-900 hover:text-brand-navy leading-snug line-clamp-2 cursor-pointer"
               title={property.title}
             >
               {property.title}
             </button>
 
             <div className="mt-1 flex items-center gap-1.5 text-[11px] text-gray-600 truncate">
-              <span className="font-semibold text-[#051D35] tabular-nums shrink-0">
+              <span className="font-semibold text-brand-navy tabular-nums shrink-0">
                 {formatCardPriceWithEuro(property.price, "La cerere")}
               </span>
               {specs.length > 0 && (
@@ -288,7 +288,7 @@ export const MolMatchingMapPropertyCard: React.FC<MolMatchingMapPropertyCardProp
 
         {locationText && (
           <div className="px-2.5 pb-2 text-[10.5px] text-gray-500 flex items-center gap-1 truncate">
-            <MapPin size={10} className="text-[#BE9662] shrink-0" />
+            <MapPin size={10} className="text-brand-gold shrink-0" />
             <span className="truncate">{locationText}</span>
             {position.precision !== "exact" && (
               <span className="text-[10px] text-amber-700 shrink-0">· zonă estimată</span>
@@ -302,7 +302,7 @@ export const MolMatchingMapPropertyCard: React.FC<MolMatchingMapPropertyCardProp
             <button
               type="button"
               onClick={() => onOpenRecord(property.id)}
-              className="h-6 px-2.5 rounded-md bg-[#051D35] text-white text-[10.5px] font-medium hover:bg-[#0b2a4a] transition-colors inline-flex items-center gap-1 cursor-pointer"
+              className="h-6 px-2.5 rounded-md bg-brand-navy text-white text-[10.5px] font-medium hover:bg-brand-navy-hover transition-colors inline-flex items-center gap-1 cursor-pointer"
             >
               <ExternalLink size={10} />
               <span>Deschide</span>

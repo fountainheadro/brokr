@@ -23,7 +23,7 @@ export const TplAgencyManagement: React.FC<TplAgencyManagementProps> = ({
         {/* Title & Toolbar Row */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h2 className="font-title text-base font-semibold text-[#051D35] tracking-tight">{pageTitle}</h2>
+            <h2 className="font-title text-base font-semibold text-brand-navy tracking-tight">{pageTitle}</h2>
             {pageSubtitle && <p className="text-xs text-gray-500 mt-0.5">{pageSubtitle}</p>}
           </div>
 

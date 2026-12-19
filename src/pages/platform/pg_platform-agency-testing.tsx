@@ -129,25 +129,25 @@ export const PgPlatformAgencyTesting: React.FC = () => {
     <CmpPlatformLayout title="Testare Agenții (Agency Preview Mode)">
       <div className="max-w-6xl mx-auto space-y-4 font-sans">
         {/* Header Notice Banner */}
-        <div className="bg-white border border-gray-200 hover:border-[#BE9662]/50 rounded-xl overflow-hidden shadow-xs transition-all">
+        <div className="bg-white border border-gray-200 hover:border-brand-gold/50 rounded-xl overflow-hidden shadow-xs transition-all">
           <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-md bg-[#BE9662]/15 border border-[#BE9662]/30 text-[#BE9662] flex items-center justify-center shrink-0">
+              <div className="w-7 h-7 rounded-md bg-brand-gold/15 border border-brand-gold/30 text-brand-gold flex items-center justify-center shrink-0">
                 <FlaskConical size={14} />
               </div>
-              <h2 className="font-title text-[12px] font-semibold text-[#051D35]">
+              <h2 className="font-title text-[12px] font-semibold text-brand-navy">
                 Mediu de Testare & Simulare Roluri Multi-Tenant
               </h2>
             </div>
-            <span className="text-[11px] font-sans px-2 py-0.5 leading-snug rounded bg-[#BE9662]/15 border border-[#BE9662]/30 text-[#051D35] font-medium">
+            <span className="text-[11px] font-sans px-2 py-0.5 leading-snug rounded bg-brand-gold/15 border border-brand-gold/30 text-brand-navy font-medium">
               Faza 7 SaaS
             </span>
           </div>
           <div className="p-4">
             <p className="text-xs text-gray-600 leading-relaxed max-w-3xl">
               Testați aplicația din perspectiva oricărei agenții înregistrate și comutați instantaneu între rolurile de{" "}
-              <strong className="text-[#051D35] font-semibold">Administrator</strong> și{" "}
-              <strong className="text-[#051D35] font-semibold">Agent / Broker</strong>, fără a fi nevoie să vă
+              <strong className="text-brand-navy font-semibold">Administrator</strong> și{" "}
+              <strong className="text-brand-navy font-semibold">Agent / Broker</strong>, fără a fi nevoie să vă
               deconectați sau să modificați conturile utilizatorilor. Sesiunile de simulare sunt validate pe server și
               complet izolate.
             </p>
@@ -157,8 +157,8 @@ export const PgPlatformAgencyTesting: React.FC = () => {
         {/* Quick Access: Recently Tested Agencies */}
         {recentTargetObjects.length > 0 && (
           <div className="space-y-3">
-            <h3 className="font-title flex items-center gap-2 text-xs font-semibold text-[#051D35]">
-              <History size={14} className="text-[#BE9662]" />
+            <h3 className="font-title flex items-center gap-2 text-xs font-semibold text-brand-navy">
+              <History size={14} className="text-brand-gold" />
               <span>Agenții Testate Recent (Acces Rapid)</span>
             </h3>
 
@@ -166,7 +166,7 @@ export const PgPlatformAgencyTesting: React.FC = () => {
               {recentTargetObjects.map((agency) => (
                 <div
                   key={`recent-${agency.id}`}
-                  className="bg-white border border-gray-200 hover:border-[#BE9662]/50 hover:shadow-md rounded-xl overflow-hidden shadow-xs flex flex-col transition-all group"
+                  className="bg-white border border-gray-200 hover:border-brand-gold/50 hover:shadow-md rounded-xl overflow-hidden shadow-xs flex flex-col transition-all group"
                 >
                   <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
@@ -174,9 +174,9 @@ export const PgPlatformAgencyTesting: React.FC = () => {
                         className="w-2.5 h-2.5 rounded-full shrink-0"
                         style={{ backgroundColor: agency.branding?.primaryColor || "#051D35" }}
                       />
-                      <span className="font-title font-semibold text-[12px] text-[#051D35] truncate">{agency.name}</span>
+                      <span className="font-title font-semibold text-[12px] text-brand-navy truncate">{agency.name}</span>
                     </div>
-                    <span className="px-2 py-0.5 leading-snug rounded text-[10px] font-medium bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30 shrink-0">
+                    <span className="px-2 py-0.5 leading-snug rounded text-[10px] font-medium bg-brand-gold/15 text-brand-navy border border-brand-gold/30 shrink-0">
                       {agency.planDisplayName}
                     </span>
                   </div>
@@ -189,13 +189,13 @@ export const PgPlatformAgencyTesting: React.FC = () => {
                       type="button"
                       onClick={() => handleStartTest(agency, "administrator", "crm")}
                       disabled={startingTenantId === agency.id}
-                      className="h-8 px-3 bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md font-semibold text-xs flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer shadow-xs"
+                      className="h-8 px-3 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md font-semibold text-xs flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer shadow-xs"
                       title="Testează ca Administrator în CRM"
                     >
                       {startingTenantId === agency.id ? (
-                        <Loader2 size={12} className="animate-spin text-[#BE9662]" />
+                        <Loader2 size={12} className="animate-spin text-brand-gold" />
                       ) : (
-                        <PlayCircle size={12} className="text-[#BE9662]" />
+                        <PlayCircle size={12} className="text-brand-gold" />
                       )}
                       <span>Testează</span>
                     </button>
@@ -217,19 +217,19 @@ export const PgPlatformAgencyTesting: React.FC = () => {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Caută agenție după nume, ID, subdomeniu sau plan..."
-                className="w-full h-8 pl-8 pr-3 text-xs font-normal bg-white border border-gray-200 rounded-md focus:outline-none focus:border-[#BE9662] transition-colors"
+                className="w-full h-8 pl-8 pr-3 text-xs font-normal bg-white border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold transition-colors"
               />
             </div>
 
             <div className="text-xs text-gray-500 font-medium">
-              Total disponibile: <span className="text-[#051D35] font-semibold tabular-nums">{filteredTargets.length}</span> agenții
+              Total disponibile: <span className="text-brand-navy font-semibold tabular-nums">{filteredTargets.length}</span> agenții
             </div>
           </div>
 
           {/* Table / Cards */}
           {isLoading ? (
             <div className="p-12 text-center text-xs text-gray-500 flex flex-col items-center justify-center">
-              <Loader2 size={24} className="animate-spin text-[#BE9662] mb-2" />
+              <Loader2 size={24} className="animate-spin text-brand-gold mb-2" />
               <span>Se încarcă catalogul de agenții...</span>
             </div>
           ) : error ? (
@@ -257,20 +257,20 @@ export const PgPlatformAgencyTesting: React.FC = () => {
                   <div className="space-y-1 min-w-0">
                     <div className="flex items-center gap-2.5">
                       <div
-                        className="w-8 h-8 rounded-md bg-[#051D35] text-[#BE9662] flex items-center justify-center font-semibold text-xs shrink-0"
+                        className="w-8 h-8 rounded-md bg-brand-navy text-brand-gold flex items-center justify-center font-semibold text-xs shrink-0"
                         style={{ backgroundColor: agency.branding?.primaryColor || "#051D35" }}
                       >
                         {agency.name.charAt(0)}
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
-                          <h3 className="font-title font-semibold text-xs text-[#051D35] truncate">{agency.name}</h3>
+                          <h3 className="font-title font-semibold text-xs text-brand-navy truncate">{agency.name}</h3>
                           <span
                             className={`px-2 py-0.5 leading-snug rounded text-[10px] font-medium uppercase ${
                               agency.status === "active"
                                 ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                                 : agency.status === "trial"
-                                ? "bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30"
+                                ? "bg-brand-gold/15 text-brand-navy border border-brand-gold/30"
                                 : "bg-gray-100 text-gray-600 border border-gray-200"
                             }`}
                           >
@@ -281,7 +281,7 @@ export const PgPlatformAgencyTesting: React.FC = () => {
                           <span className="table-id-badge">{agency.id}</span>
                           <span>·</span>
                           <span className="flex items-center gap-1">
-                            <Globe size={11} className="text-[#BE9662]" />
+                            <Globe size={11} className="text-brand-gold" />
                             <span className="font-sans font-normal">{agency.subdomain}.ourcrm.com</span>
                           </span>
                         </div>
@@ -293,7 +293,7 @@ export const PgPlatformAgencyTesting: React.FC = () => {
                   <div className="flex items-center gap-5 text-xs shrink-0">
                     <div className="text-left">
                       <span className="text-[10px] font-semibold text-gray-500 block">Plan tarifar</span>
-                      <span className="font-medium text-[#051D35]">{agency.planDisplayName}</span>
+                      <span className="font-medium text-brand-navy">{agency.planDisplayName}</span>
                     </div>
 
                     <div className="text-left">
@@ -314,13 +314,13 @@ export const PgPlatformAgencyTesting: React.FC = () => {
                       type="button"
                       onClick={() => handleStartTest(agency, "administrator", "crm")}
                       disabled={startingTenantId === agency.id}
-                      className="h-8 px-3.5 bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md font-semibold text-xs flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+                      className="h-8 px-3.5 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md font-semibold text-xs flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
                       title="Deschide CRM-ul agenției cu rol de Administrator"
                     >
                       {startingTenantId === agency.id ? (
-                        <Loader2 size={13} className="animate-spin text-[#BE9662]" />
+                        <Loader2 size={13} className="animate-spin text-brand-gold" />
                       ) : (
-                        <Crown size={13} className="text-[#BE9662]" />
+                        <Crown size={13} className="text-brand-gold" />
                       )}
                       <span>Testează ca Admin</span>
                     </button>
@@ -330,10 +330,10 @@ export const PgPlatformAgencyTesting: React.FC = () => {
                       type="button"
                       onClick={() => handleStartTest(agency, "agent", "crm")}
                       disabled={startingTenantId === agency.id}
-                      className="h-8 px-3 bg-white hover:bg-gray-50 text-gray-700 hover:text-[#051D35] border border-gray-200 rounded-md font-medium text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+                      className="h-8 px-3 bg-white hover:bg-gray-50 text-gray-700 hover:text-brand-navy border border-gray-200 rounded-md font-medium text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
                       title="Deschide CRM-ul agenției cu rol de Agent"
                     >
-                      <Briefcase size={13} className="text-[#BE9662]" />
+                      <Briefcase size={13} className="text-brand-gold" />
                       <span>Testează ca Agent</span>
                     </button>
 
@@ -342,7 +342,7 @@ export const PgPlatformAgencyTesting: React.FC = () => {
                       type="button"
                       onClick={() => handleStartTest(agency, "administrator", "admin")}
                       disabled={startingTenantId === agency.id}
-                      className="p-2 text-gray-400 hover:text-[#BE9662] hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
+                      className="p-2 text-gray-400 hover:text-brand-gold hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
                       title="Deschide direct Administrarea Agenției"
                     >
                       <ArrowRight size={15} />

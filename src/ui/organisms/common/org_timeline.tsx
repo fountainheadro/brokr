@@ -18,7 +18,7 @@ export interface OrgTimelineProps {
 
 export const OrgTimeline: React.FC<OrgTimelineProps> = ({ events, className = "" }) => {
   const variantStyles = {
-    brand: "bg-[#051D35] text-white",
+    brand: "bg-brand-navy text-white",
     success: "bg-emerald-500 text-white",
     warning: "bg-amber-500 text-white",
     danger: "bg-rose-500 text-white",

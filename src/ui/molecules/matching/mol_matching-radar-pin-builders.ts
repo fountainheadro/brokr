@@ -157,11 +157,13 @@ export function buildPropertyPinElement(params: {
   pill.style.borderRadius = "9999px";
   pill.style.backgroundColor = bg;
   pill.style.color = "#FFFFFF";
-  pill.style.border = params.isSelected ? "2px solid #BE9662" : "1.5px solid #FFFFFF";
+  pill.style.border = params.isSelected
+    ? "2px solid var(--color-brand-gold, #BE9662)"
+    : "1.5px solid #FFFFFF";
   pill.style.boxShadow =
     params.isSelected || params.isHovered
-      ? "0 8px 20px rgba(5,29,53,0.36)"
-      : "0 2px 8px rgba(5,29,53,0.22)";
+      ? "0 8px 20px rgba(var(--brand-primary-rgb, 5, 29, 53), 0.36)"
+      : "0 2px 8px rgba(var(--brand-primary-rgb, 5, 29, 53), 0.22)";
   pill.style.fontSize = "11px";
   pill.style.fontWeight = "600";
   pill.style.fontVariantNumeric = "tabular-nums";
@@ -177,8 +179,8 @@ export function buildPropertyPinElement(params: {
     stopBadge.style.width = "16px";
     stopBadge.style.height = "16px";
     stopBadge.style.borderRadius = "9999px";
-    stopBadge.style.backgroundColor = "#BE9662";
-    stopBadge.style.color = "#051D35";
+    stopBadge.style.backgroundColor = "var(--color-brand-gold, #BE9662)";
+    stopBadge.style.color = "var(--color-brand-navy, #051D35)";
     stopBadge.style.fontSize = "9.5px";
     stopBadge.style.fontWeight = "700";
     pill.appendChild(stopBadge);
@@ -191,7 +193,7 @@ export function buildPropertyPinElement(params: {
     qMark.style.width = "15px";
     qMark.style.height = "15px";
     qMark.style.borderRadius = "9999px";
-    qMark.style.backgroundColor = "rgba(190,150,98,0.28)";
+    qMark.style.backgroundColor = "rgba(var(--brand-accent-rgb, 190, 150, 98), 0.28)";
     qMark.style.color = "#FDE68A";
     qMark.style.fontSize = "10px";
     qMark.style.fontWeight = "800";
@@ -219,7 +221,7 @@ export function buildPropertyPinElement(params: {
     countSpan.textContent = `×${params.matchCount}`;
     countSpan.style.padding = "0 4px";
     countSpan.style.borderRadius = "9999px";
-    countSpan.style.backgroundColor = "rgba(190,150,98,0.28)";
+    countSpan.style.backgroundColor = "rgba(var(--brand-accent-rgb, 190, 150, 98), 0.28)";
     countSpan.style.color = "#FDE68A";
     countSpan.style.fontSize = "9.5px";
     countSpan.style.fontWeight = "700";
@@ -231,7 +233,7 @@ export function buildPropertyPinElement(params: {
   pointer.style.height = "0";
   pointer.style.borderLeft = "5px solid transparent";
   pointer.style.borderRight = "5px solid transparent";
-  pointer.style.borderTop = `6px solid ${params.isSelected ? "#BE9662" : bg}`;
+  pointer.style.borderTop = `6px solid ${params.isSelected ? "var(--color-brand-gold, #BE9662)" : bg}`;
   pointer.style.marginTop = "-1px";
 
   wrapper.appendChild(pill);
@@ -254,10 +256,12 @@ export function buildClusterPinElement(params: {
   wrapper.style.gap = "5px";
   wrapper.style.padding = "5px 10px";
   wrapper.style.borderRadius = "9999px";
-  wrapper.style.backgroundColor = "#051D35";
+  wrapper.style.backgroundColor = "var(--color-brand-navy, #051D35)";
   wrapper.style.color = "#FFFFFF";
-  wrapper.style.border = params.hasSelected ? "2px solid #BE9662" : "2px solid rgba(190,150,98,0.85)";
-  wrapper.style.boxShadow = "0 6px 16px rgba(5,29,53,0.32)";
+  wrapper.style.border = params.hasSelected
+    ? "2px solid var(--color-brand-gold, #BE9662)"
+    : "2px solid rgba(var(--brand-accent-rgb, 190, 150, 98), 0.85)";
+  wrapper.style.boxShadow = "0 6px 16px rgba(var(--brand-primary-rgb, 5, 29, 53), 0.32)";
   wrapper.style.fontSize = "11px";
   wrapper.style.fontWeight = "600";
   wrapper.style.fontVariantNumeric = "tabular-nums";
@@ -275,8 +279,8 @@ export function buildClusterPinElement(params: {
   countCircle.style.height = "18px";
   countCircle.style.padding = "0 4px";
   countCircle.style.borderRadius = "9999px";
-  countCircle.style.backgroundColor = "#BE9662";
-  countCircle.style.color = "#051D35";
+  countCircle.style.backgroundColor = "var(--color-brand-gold, #BE9662)";
+  countCircle.style.color = "var(--color-brand-navy, #051D35)";
   countCircle.style.fontSize = "10px";
   countCircle.style.fontWeight = "700";
   wrapper.appendChild(countCircle);
@@ -344,14 +348,16 @@ export function buildBeamDeltaLabelElement(text: string, tone: "match" | "nearmi
   el.style.borderRadius = "9999px";
   el.style.backgroundColor = tone === "nearmiss" ? "#FEF3C7" : "rgba(255,255,255,0.95)";
   el.style.border =
-    tone === "nearmiss" ? "1px solid #D97706" : "1px solid rgba(5,29,53,0.18)";
-  el.style.color = tone === "nearmiss" ? "#92400E" : "#051D35";
+    tone === "nearmiss"
+      ? "1px solid #D97706"
+      : "1px solid rgba(var(--brand-primary-rgb, 5, 29, 53), 0.18)";
+  el.style.color = tone === "nearmiss" ? "#92400E" : "var(--color-brand-navy, #051D35)";
   el.style.fontSize = "9.5px";
   el.style.fontWeight = "600";
   el.style.fontVariantNumeric = "tabular-nums";
   el.style.whiteSpace = "nowrap";
   el.style.transform = "translate(-50%, -50%)";
-  el.style.boxShadow = "0 2px 6px rgba(5,29,53,0.14)";
+  el.style.boxShadow = "0 2px 6px rgba(var(--brand-primary-rgb, 5, 29, 53), 0.14)";
   el.style.pointerEvents = "none";
   return el;
 }
@@ -418,17 +424,17 @@ export function buildOpportunityBubbleElement(
   wrapper.style.padding = "5px 9px";
   wrapper.style.borderRadius = "10px";
   wrapper.style.backgroundColor = isHotspot
-    ? "rgba(5, 29, 53, 0.94)"
+    ? "rgba(var(--brand-primary-rgb, 5, 29, 53), 0.94)"
     : "rgba(255, 255, 255, 0.95)";
-  wrapper.style.color = isHotspot ? "#FFFFFF" : "#051D35";
+  wrapper.style.color = isHotspot ? "#FFFFFF" : "var(--color-brand-navy, #051D35)";
   wrapper.style.border = isSelected
-    ? "2px solid #BE9662"
+    ? "2px solid var(--color-brand-gold, #BE9662)"
     : isHotspot
-      ? "1.5px solid #BE9662"
+      ? "1.5px solid var(--color-brand-gold, #BE9662)"
       : "1.5px solid #CBD5E1";
   wrapper.style.boxShadow = isSelected
-    ? "0 8px 20px rgba(5,29,53,0.34)"
-    : "0 3px 10px rgba(5,29,53,0.18)";
+    ? "0 8px 20px rgba(var(--brand-primary-rgb, 5, 29, 53), 0.34)"
+    : "0 3px 10px rgba(var(--brand-primary-rgb, 5, 29, 53), 0.18)";
   wrapper.style.transform = isSelected
     ? "translate(-50%, -50%) scale(1.06)"
     : "translate(-50%, -50%)";
@@ -479,8 +485,8 @@ export function buildHaloLabelElement(label: string): HTMLElement {
   el.style.padding = "2px 7px";
   el.style.borderRadius = "9999px";
   el.style.backgroundColor = "rgba(255,255,255,0.92)";
-  el.style.border = "1px solid rgba(190,150,98,0.6)";
-  el.style.color = "#8A6738";
+  el.style.border = "1px solid rgba(var(--brand-accent-rgb, 190, 150, 98), 0.6)";
+  el.style.color = "var(--color-brand-gold, #BE9662)";
   el.style.fontSize = "9.5px";
   el.style.fontWeight = "600";
   el.style.whiteSpace = "nowrap";
@@ -494,14 +500,14 @@ export function buildRouteLegLabelElement(distLabel: string): HTMLElement {
   el.textContent = distLabel;
   el.style.padding = "2px 7px";
   el.style.borderRadius = "9999px";
-  el.style.backgroundColor = "#051D35";
-  el.style.color = "#BE9662";
+  el.style.backgroundColor = "var(--color-brand-navy, #051D35)";
+  el.style.color = "var(--color-brand-gold, #BE9662)";
   el.style.fontSize = "9.5px";
   el.style.fontWeight = "600";
   el.style.fontVariantNumeric = "tabular-nums";
   el.style.whiteSpace = "nowrap";
   el.style.transform = "translate(-50%, -50%)";
-  el.style.boxShadow = "0 2px 6px rgba(5,29,53,0.28)";
+  el.style.boxShadow = "0 2px 6px rgba(var(--brand-primary-rgb, 5, 29, 53), 0.28)";
   el.style.pointerEvents = "none";
   return el;
 }

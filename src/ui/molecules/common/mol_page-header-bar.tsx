@@ -5,7 +5,7 @@ export interface MolPageHeaderBarProps {
   icon: React.ReactNode;
   /** Page section title */
   title: string;
-  /** Optional title color class (defaults to `text-[#051D35]`) */
+  /** Optional title color class (defaults to `text-brand-navy`) */
   titleClassName?: string;
   /** Total item count displayed in the pill badge next to the title */
   totalCount: number;
@@ -23,7 +23,7 @@ export const MolPageHeaderBar: React.FC<MolPageHeaderBarProps> = React.memo(
   ({
     icon,
     title,
-    titleClassName = "text-[#051D35]",
+    titleClassName = "text-brand-navy",
     totalCount,
     countSuffix = "total",
     rightSlot,

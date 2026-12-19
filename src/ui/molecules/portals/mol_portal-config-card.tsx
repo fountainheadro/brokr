@@ -144,7 +144,7 @@ export const MolPortalConfigCard: React.FC<MolPortalConfigCardProps> = React.mem
             <AtmPortalBrandBadge entry={entry} />
             <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="font-title text-[14px] font-semibold text-[#051D35]">
+                <h3 className="font-title text-[14px] font-semibold text-brand-navy">
                   {entry.displayName}
                 </h3>
                 <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-medium ${statusBadge.cls}`}>
@@ -170,7 +170,7 @@ export const MolPortalConfigCard: React.FC<MolPortalConfigCardProps> = React.mem
                 <button
                   type="button"
                   onClick={() => setExpanded((v) => !v)}
-                  className="h-8 px-3 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-xs font-medium text-[#051D35] inline-flex items-center gap-1.5 cursor-pointer"
+                  className="h-8 px-3 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-xs font-medium text-brand-navy inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <KeyRound size={13} />
                   <span>{hasCredentials ? "Setări cont" : "Configurează"}</span>
@@ -235,7 +235,7 @@ export const MolPortalConfigCard: React.FC<MolPortalConfigCardProps> = React.mem
                       <select
                         value={formValues[field.key] || ""}
                         onChange={(e) => setFormValues((p) => ({ ...p, [field.key]: e.target.value }))}
-                        className="w-full h-9 rounded-lg border border-gray-300 bg-white px-3 text-xs text-gray-800 focus:border-[#051D35] focus:outline-none"
+                        className="w-full h-9 rounded-lg border border-gray-300 bg-white px-3 text-xs text-gray-800 focus:border-brand-navy focus:outline-none"
                       >
                         {(field.options || []).map((opt) => (
                           <option key={opt.value} value={opt.value}>{opt.label}</option>
@@ -252,7 +252,7 @@ export const MolPortalConfigCard: React.FC<MolPortalConfigCardProps> = React.mem
                             ? "•••••••••••••••• (salvat criptat — lăsați gol pentru a păstra)"
                             : field.placeholder
                         }
-                        className="w-full h-9 rounded-lg border border-gray-300 bg-white px-3 text-xs text-gray-800 focus:border-[#051D35] focus:outline-none"
+                        className="w-full h-9 rounded-lg border border-gray-300 bg-white px-3 text-xs text-gray-800 focus:border-brand-navy focus:outline-none"
                       />
                     )}
                     {field.helperText && (
@@ -268,7 +268,7 @@ export const MolPortalConfigCard: React.FC<MolPortalConfigCardProps> = React.mem
                 <button
                   type="submit"
                   disabled={busy || !canSubmitCredentials}
-                  className="h-8 px-3.5 rounded-lg bg-[#051D35] hover:bg-[#0a2b4a] text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  className="h-8 px-3.5 rounded-lg bg-brand-navy hover:bg-brand-navy-hover text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
                   {busy ? <Loader2 size={13} className="animate-spin" /> : <CheckCircle2 size={13} />}
                   <span>{hasCredentials ? "Actualizează datele" : "Salvează datele contului"}</span>
@@ -289,7 +289,7 @@ export const MolPortalConfigCard: React.FC<MolPortalConfigCardProps> = React.mem
                       });
                     }
                   }}
-                  className="h-8 px-3 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-xs font-medium text-[#051D35] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  className="h-8 px-3 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-xs font-medium text-brand-navy inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
                   <PlugZap size={13} />
                   <span>Testează conexiunea</span>

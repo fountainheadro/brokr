@@ -142,8 +142,8 @@ export const StaffDetailView: React.FC<StaffDetailViewProps> = ({
           <div className="p-5 sm:p-6 bg-white border border-gray-200 rounded-xl shadow-2xs space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-gray-100">
               <div className="flex items-center gap-2">
-                <UserCheck size={14} className="text-[#BE9662]" />
-                <h3 className="font-title text-[12px] font-semibold text-[#051D35]">
+                <UserCheck size={14} className="text-brand-gold" />
+                <h3 className="font-title text-[12px] font-semibold text-brand-navy">
                   Date Membru Echipă
                 </h3>
               </div>
@@ -163,12 +163,12 @@ export const StaffDetailView: React.FC<StaffDetailViewProps> = ({
                     type="button"
                     disabled={isSaving}
                     onClick={() => void handleSave()}
-                    className="h-7 px-3 rounded-md bg-[#051D35] hover:bg-[#0a2b4a] text-white text-[11px] font-semibold flex items-center gap-2 transition-colors disabled:opacity-50 cursor-pointer shadow-2xs"
+                    className="h-7 px-3 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[11px] font-semibold flex items-center gap-2 transition-colors disabled:opacity-50 cursor-pointer shadow-2xs"
                   >
                     {isSaving ? (
-                      <Loader2 size={12} className="animate-spin text-[#BE9662]" />
+                      <Loader2 size={12} className="animate-spin text-brand-gold" />
                     ) : (
-                      <Check size={12} className="text-[#BE9662]" />
+                      <Check size={12} className="text-brand-gold" />
                     )}
                     <span>{isSaving ? "Se salvează..." : "Salvează"}</span>
                   </button>
@@ -177,9 +177,9 @@ export const StaffDetailView: React.FC<StaffDetailViewProps> = ({
                 <button
                   type="button"
                   onClick={startEdit}
-                  className="h-7 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 hover:text-[#051D35] text-[11px] font-semibold flex items-center gap-2 transition-colors cursor-pointer shadow-2xs"
+                  className="h-7 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 hover:text-brand-navy text-[11px] font-semibold flex items-center gap-2 transition-colors cursor-pointer shadow-2xs"
                 >
-                  <Pencil size={11} className="text-[#BE9662]" />
+                  <Pencil size={11} className="text-brand-gold" />
                   <span>Modifică</span>
                 </button>
               )}
@@ -193,7 +193,7 @@ export const StaffDetailView: React.FC<StaffDetailViewProps> = ({
                 isEditing={isEditing}
                 onChange={setNameDraft}
                 placeholder="ex: Alexandru Popescu"
-                valueClassName="text-[#051D35] font-normal"
+                valueClassName="text-brand-navy font-normal"
                 className="md:col-span-2"
               />
 
@@ -229,7 +229,7 @@ export const StaffDetailView: React.FC<StaffDetailViewProps> = ({
                     <a
                       href={`tel:${member.phone}`}
                       onClick={(e) => e.stopPropagation()}
-                      className="flex items-center justify-center w-6 h-6 rounded-md bg-white border border-gray-200 text-gray-400 hover:text-[#BE9662] hover:border-gray-300 shadow-2xs transition-colors"
+                      className="flex items-center justify-center w-6 h-6 rounded-md bg-white border border-gray-200 text-gray-400 hover:text-brand-gold hover:border-gray-300 shadow-2xs transition-colors"
                       title="Apelează"
                     >
                       <Phone size={11} />
@@ -251,7 +251,7 @@ export const StaffDetailView: React.FC<StaffDetailViewProps> = ({
                     <a
                       href={`mailto:${member.email}`}
                       onClick={(e) => e.stopPropagation()}
-                      className="flex items-center justify-center w-6 h-6 rounded-md bg-white border border-gray-200 text-gray-400 hover:text-[#BE9662] hover:border-gray-300 shadow-2xs transition-colors"
+                      className="flex items-center justify-center w-6 h-6 rounded-md bg-white border border-gray-200 text-gray-400 hover:text-brand-gold hover:border-gray-300 shadow-2xs transition-colors"
                       title="Trimite email"
                     >
                       <Mail size={11} />

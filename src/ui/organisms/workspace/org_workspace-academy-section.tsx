@@ -226,7 +226,7 @@ export const OrgWorkspaceAcademySection: React.FC<OrgWorkspaceAcademySectionProp
   return (
     <div className="h-full flex flex-col bg-gray-50 overflow-hidden">
       <MolPageHeaderBar
-        icon={<GraduationCap size={16} className="text-[#BE9662] shrink-0" />}
+        icon={<GraduationCap size={16} className="text-brand-gold shrink-0" />}
         title="Academie"
         totalCount={filteredAndSortedGuides.length}
         countSuffix={filteredAndSortedGuides.length === 1 ? "material" : "materiale"}
@@ -262,14 +262,14 @@ export const OrgWorkspaceAcademySection: React.FC<OrgWorkspaceAcademySectionProp
       <div className="flex-1 overflow-y-auto p-6">
         {isLoading ? (
           <div className="h-64 flex items-center justify-center">
-            <Loader2 size={20} className="animate-spin text-[#BE9662]" />
+            <Loader2 size={20} className="animate-spin text-brand-gold" />
           </div>
         ) : filteredAndSortedGuides.length === 0 ? (
           <div className="max-w-lg mx-auto mt-10 bg-white border border-gray-200 rounded-lg p-10 text-center flex flex-col items-center">
-            <div className="w-12 h-12 rounded-lg bg-[#051D35]/5 border border-[#051D35]/10 flex items-center justify-center text-[#BE9662] mb-4">
+            <div className="w-12 h-12 rounded-lg bg-brand-navy/5 border border-brand-navy/10 flex items-center justify-center text-brand-gold mb-4">
               <GraduationCap size={24} />
             </div>
-            <h3 className="font-title text-base font-semibold text-[#051D35]">
+            <h3 className="font-title text-base font-semibold text-brand-navy">
               {activeFilterCount > 0
                 ? "Niciun material nu corespunde filtrelor"
                 : "Academia agenției nu are încă materiale publicate"}
@@ -283,7 +283,7 @@ export const OrgWorkspaceAcademySection: React.FC<OrgWorkspaceAcademySectionProp
               <button
                 type="button"
                 onClick={() => setFilters({ ...DEFAULT_ACADEMY_FILTERS })}
-                className="mt-5 h-8 px-3.5 inline-flex items-center gap-1.5 rounded-md bg-white border border-gray-200 hover:bg-gray-100 text-xs font-semibold text-[#051D35] cursor-pointer transition-colors"
+                className="mt-5 h-8 px-3.5 inline-flex items-center gap-1.5 rounded-md bg-white border border-gray-200 hover:bg-gray-100 text-xs font-semibold text-brand-navy cursor-pointer transition-colors"
               >
                 <RotateCcw size={12} />
                 <span>Resetează filtrele</span>
@@ -306,11 +306,11 @@ export const OrgWorkspaceAcademySection: React.FC<OrgWorkspaceAcademySectionProp
                       setSelectedGuide(guide);
                     }
                   }}
-                  className="group bg-white border border-gray-200 hover:border-[#BE9662] rounded-lg overflow-hidden shadow-2xs hover:shadow-md transition-all cursor-pointer flex flex-col"
+                  className="group bg-white border border-gray-200 hover:border-brand-gold rounded-lg overflow-hidden shadow-2xs hover:shadow-md transition-all cursor-pointer flex flex-col"
                 >
                   <div className="p-4 flex-1 flex flex-col">
                     <div className="flex items-start justify-between gap-2 mb-3">
-                      <div className="w-9 h-9 rounded-md bg-[#051D35]/5 border border-[#051D35]/10 flex items-center justify-center text-[#BE9662] shrink-0">
+                      <div className="w-9 h-9 rounded-md bg-brand-navy/5 border border-brand-navy/10 flex items-center justify-center text-brand-gold shrink-0">
                         <GraduationCap size={18} />
                       </div>
                       <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-gray-100 text-gray-600 tabular-nums shrink-0">
@@ -319,7 +319,7 @@ export const OrgWorkspaceAcademySection: React.FC<OrgWorkspaceAcademySectionProp
                       </span>
                     </div>
 
-                    <h3 className="font-title text-[15px] font-semibold text-[#051D35] group-hover:text-[#0a2b4a] leading-snug line-clamp-2">
+                    <h3 className="font-title text-[15px] font-semibold text-brand-navy group-hover:text-brand-navy-hover leading-snug line-clamp-2">
                       {guide.title}
                     </h3>
 
@@ -329,7 +329,7 @@ export const OrgWorkspaceAcademySection: React.FC<OrgWorkspaceAcademySectionProp
 
                     <div className="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between gap-2 text-[11px] text-gray-400">
                       <span className="inline-flex items-center gap-1 truncate">
-                        <BookOpen size={12} className="text-[#BE9662] shrink-0" />
+                        <BookOpen size={12} className="text-brand-gold shrink-0" />
                         <span>
                           {rootChaptersCount}{" "}
                           {rootChaptersCount === 1 ? "capitol principal" : "capitole principale"}
@@ -341,9 +341,9 @@ export const OrgWorkspaceAcademySection: React.FC<OrgWorkspaceAcademySectionProp
                     </div>
                   </div>
 
-                  <div className="px-4 py-2.5 bg-gray-50/80 border-t border-gray-100 flex items-center justify-between text-xs font-semibold text-[#051D35] group-hover:bg-[#051D35] group-hover:text-white transition-colors">
+                  <div className="px-4 py-2.5 bg-gray-50/80 border-t border-gray-100 flex items-center justify-between text-xs font-semibold text-brand-navy group-hover:bg-brand-navy group-hover:text-white transition-colors">
                     <span>Deschide ghidul</span>
-                    <ArrowRight size={14} className="text-[#BE9662]" />
+                    <ArrowRight size={14} className="text-brand-gold" />
                   </div>
                 </div>
               );
@@ -393,11 +393,11 @@ export const OrgWorkspaceAcademySection: React.FC<OrgWorkspaceAcademySectionProp
                     >
                       <td className="px-4 py-3">
                         <div className="flex items-start gap-2.5">
-                          <div className="w-8 h-8 rounded-md bg-[#051D35]/5 flex items-center justify-center text-[#BE9662] shrink-0 mt-0.5">
+                          <div className="w-8 h-8 rounded-md bg-brand-navy/5 flex items-center justify-center text-brand-gold shrink-0 mt-0.5">
                             <GraduationCap size={16} />
                           </div>
                           <div className="min-w-0">
-                            <p className="font-semibold text-[#051D35] truncate max-w-md">
+                            <p className="font-semibold text-brand-navy truncate max-w-md">
                               {guide.title}
                             </p>
                             <p className="text-[11px] text-gray-500 truncate max-w-md mt-0.5">
@@ -429,10 +429,10 @@ export const OrgWorkspaceAcademySection: React.FC<OrgWorkspaceAcademySectionProp
                             e.stopPropagation();
                             setSelectedGuide(guide);
                           }}
-                          className="h-7 px-3 inline-flex items-center gap-1.5 rounded-md bg-[#051D35] hover:bg-[#0a2b4a] text-white text-[11px] font-semibold cursor-pointer transition-colors"
+                          className="h-7 px-3 inline-flex items-center gap-1.5 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[11px] font-semibold cursor-pointer transition-colors"
                         >
                           <span>Citește</span>
-                          <ArrowRight size={12} className="text-[#BE9662]" />
+                          <ArrowRight size={12} className="text-brand-gold" />
                         </button>
                       </td>
                     </tr>

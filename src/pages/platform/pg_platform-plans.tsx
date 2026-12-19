@@ -133,8 +133,8 @@ export const PgPlatformPlans: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 border border-gray-200 rounded-xl shadow-xs">
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="font-title text-sm font-semibold text-[#051D35]">Catalog Planuri Tarifare</h2>
-              <span className="px-2 py-0.5 leading-snug rounded text-[10px] font-medium bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30">
+              <h2 className="font-title text-sm font-semibold text-brand-navy">Catalog Planuri Tarifare</h2>
+              <span className="px-2 py-0.5 leading-snug rounded text-[10px] font-medium bg-brand-gold/15 text-brand-navy border border-brand-gold/30">
                 Date de testare provizorii
               </span>
             </div>
@@ -193,9 +193,9 @@ export const PgPlatformPlans: React.FC = () => {
               }}
               title="Adaugă Plan"
               aria-label="Adaugă Plan"
-              className="h-8 w-8 sm:w-auto px-0 sm:px-3.5 inline-flex items-center justify-center sm:gap-2 bg-[#051D35] hover:bg-[#0a2b4a] text-white text-xs font-semibold rounded-md shadow-xs transition-colors cursor-pointer shrink-0"
+              className="h-8 w-8 sm:w-auto px-0 sm:px-3.5 inline-flex items-center justify-center sm:gap-2 bg-brand-navy hover:bg-brand-navy-hover text-white text-xs font-semibold rounded-md shadow-xs transition-colors cursor-pointer shrink-0"
             >
-              <Plus size={14} className="text-[#BE9662]" />
+              <Plus size={14} className="text-brand-gold" />
               <span className="hidden sm:inline">Adaugă Plan</span>
             </button>
           </div>
@@ -215,7 +215,7 @@ export const PgPlatformPlans: React.FC = () => {
             {plans.map((plan) => (
               <div
                 key={plan.id}
-                className={`bg-white border border-gray-200 hover:border-[#BE9662]/50 hover:shadow-md rounded-xl overflow-hidden flex flex-col shadow-xs transition-all group ${
+                className={`bg-white border border-gray-200 hover:border-brand-gold/50 hover:shadow-md rounded-xl overflow-hidden flex flex-col shadow-xs transition-all group ${
                   plan.status === "active" ? "" : "opacity-70"
                 }`}
               >
@@ -235,7 +235,7 @@ export const PgPlatformPlans: React.FC = () => {
 
                 {/* Body */}
                 <div className="p-4 flex-1 flex flex-col">
-                  <h3 className="font-title text-sm font-semibold text-[#051D35]">{plan.displayName}</h3>
+                  <h3 className="font-title text-sm font-semibold text-brand-navy">{plan.displayName}</h3>
                   <p className="text-xs text-gray-500 min-h-[32px] line-clamp-2 mt-1 mb-3 leading-relaxed">
                     {plan.description}
                   </p>
@@ -243,7 +243,7 @@ export const PgPlatformPlans: React.FC = () => {
                   {/* Price */}
                   <div className="pb-3 mb-3 border-b border-gray-100">
                     <div className="flex items-baseline gap-1">
-                      <span className="text-2xl font-semibold tabular-nums text-[#051D35]">{plan.priceMonthly}</span>
+                      <span className="text-2xl font-semibold tabular-nums text-brand-navy">{plan.priceMonthly}</span>
                       <span className="text-xs font-normal text-gray-600">{plan.currency} / lună</span>
                     </div>
                     <span className="text-[11px] font-normal tabular-nums text-gray-400 block mt-0.5">
@@ -255,50 +255,50 @@ export const PgPlatformPlans: React.FC = () => {
                   <div className="space-y-2 text-xs flex-1">
                     <div className="flex items-center justify-between text-gray-600">
                       <span className="flex items-center gap-2 font-medium text-gray-600">
-                        <Users size={13} className="text-[#BE9662]" />
+                        <Users size={13} className="text-brand-gold" />
                         Brokeri / Agenți
                       </span>
-                      <span className="font-semibold tabular-nums text-[#051D35]">
+                      <span className="font-semibold tabular-nums text-brand-navy">
                         {plan.quotas.maxAgents === -1 ? "Nelimitați" : plan.quotas.maxAgents}
                       </span>
                     </div>
 
                     <div className="flex items-center justify-between text-gray-600">
                       <span className="flex items-center gap-2 font-medium text-gray-600">
-                        <Home size={13} className="text-[#BE9662]" />
+                        <Home size={13} className="text-brand-gold" />
                         Proprietăți portofoliu
                       </span>
-                      <span className="font-semibold tabular-nums text-[#051D35]">
+                      <span className="font-semibold tabular-nums text-brand-navy">
                         {plan.quotas.maxProperties === -1 ? "Nelimitate" : plan.quotas.maxProperties}
                       </span>
                     </div>
 
                     <div className="flex items-center justify-between text-gray-600">
                       <span className="flex items-center gap-2 font-medium text-gray-600">
-                        <FileText size={13} className="text-[#BE9662]" />
+                        <FileText size={13} className="text-brand-gold" />
                         Lead-uri & Cereri
                       </span>
-                      <span className="font-semibold tabular-nums text-[#051D35]">
+                      <span className="font-semibold tabular-nums text-brand-navy">
                         {plan.quotas.maxLeads === -1 ? "Nelimitate" : plan.quotas.maxLeads}
                       </span>
                     </div>
 
                     <div className="flex items-center justify-between text-gray-600">
                       <span className="flex items-center gap-2 font-medium text-gray-600">
-                        <Cpu size={13} className="text-[#BE9662]" />
+                        <Cpu size={13} className="text-brand-gold" />
                         Alocare tokeni AI
                       </span>
-                      <span className="font-semibold tabular-nums text-[#051D35]">
+                      <span className="font-semibold tabular-nums text-brand-navy">
                         {plan.quotas.monthlyAiTokens.toLocaleString()} / lună
                       </span>
                     </div>
 
                     <div className="flex items-center justify-between text-gray-600">
                       <span className="flex items-center gap-2 font-medium text-gray-600">
-                        <HardDrive size={13} className="text-[#BE9662]" />
+                        <HardDrive size={13} className="text-brand-gold" />
                         Stocare documente
                       </span>
-                      <span className="font-semibold tabular-nums text-[#051D35]">
+                      <span className="font-semibold tabular-nums text-brand-navy">
                         {plan.quotas.storageMb >= 1024
                           ? `${(plan.quotas.storageMb / 1024).toFixed(0)} GB`
                           : `${plan.quotas.storageMb} MB`}
@@ -308,7 +308,7 @@ export const PgPlatformPlans: React.FC = () => {
                     <div className="pt-2 border-t border-gray-100 space-y-1.5">
                       <div className="flex items-center justify-between text-gray-600">
                         <span className="flex items-center gap-2 font-medium text-gray-600">
-                          <Layers size={13} className="text-[#BE9662]" />
+                          <Layers size={13} className="text-brand-gold" />
                           Module incluse
                         </span>
                         <span className="font-semibold text-[#8A6736] font-sans tabular-nums text-[11px]">
@@ -326,7 +326,7 @@ export const PgPlatformPlans: React.FC = () => {
                         ).map((modId) => (
                           <span
                             key={modId}
-                            className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-gray-100 text-[#051D35] border border-gray-200"
+                            className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-gray-100 text-brand-navy border border-gray-200"
                           >
                             {getModuleDisplayName(modId).split(" (")[0]}
                           </span>
@@ -340,42 +340,42 @@ export const PgPlatformPlans: React.FC = () => {
                       return (
                         <div className="mt-3 pt-2.5 border-t border-gray-100 space-y-1.5">
                           <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-[#8A6736]">
-                            <Shield size={11} className="text-[#BE9662]" />
+                            <Shield size={11} className="text-brand-gold" />
                             <span>Izolare Workeri per Agenție</span>
                           </div>
                           <div className="flex items-center justify-between text-gray-600">
                             <span className="flex items-center gap-1.5 text-[11px]">
-                              <Clock size={12} className="text-[#BE9662]" />
+                              <Clock size={12} className="text-brand-gold" />
                               Concurență / Timeout
                             </span>
-                            <span className="font-semibold tabular-nums text-[11px] text-[#051D35]">
+                            <span className="font-semibold tabular-nums text-[11px] text-brand-navy">
                               {wl.maxConcurrentJobs} job · {wl.maxConcurrentScrapes} scrape · {wl.jobTimeoutSec}s
                             </span>
                           </div>
                           <div className="flex items-center justify-between text-gray-600">
                             <span className="flex items-center gap-1.5 text-[11px]">
-                              <Globe size={12} className="text-[#BE9662]" />
+                              <Globe size={12} className="text-brand-gold" />
                               Scraping / lună
                             </span>
-                            <span className="font-semibold tabular-nums text-[11px] text-[#051D35]">
+                            <span className="font-semibold tabular-nums text-[11px] text-brand-navy">
                               {wl.monthlyScrapes === -1 ? "Nelimitat" : wl.monthlyScrapes.toLocaleString()}
                             </span>
                           </div>
                           <div className="flex items-center justify-between text-gray-600">
                             <span className="flex items-center gap-1.5 text-[11px]">
-                              <Image size={12} className="text-[#BE9662]" />
+                              <Image size={12} className="text-brand-gold" />
                               Procesare imagini / lună
                             </span>
-                            <span className="font-semibold tabular-nums text-[11px] text-[#051D35]">
+                            <span className="font-semibold tabular-nums text-[11px] text-brand-navy">
                               {wl.monthlyImageJobs === -1 ? "Nelimitat" : wl.monthlyImageJobs.toLocaleString()}
                             </span>
                           </div>
                           <div className="flex items-center justify-between text-gray-600">
                             <span className="flex items-center gap-1.5 text-[11px]">
-                              <FileCheck2 size={12} className="text-[#BE9662]" />
+                              <FileCheck2 size={12} className="text-brand-gold" />
                               Generare PDF / lună
                             </span>
-                            <span className="font-semibold tabular-nums text-[11px] text-[#051D35]">
+                            <span className="font-semibold tabular-nums text-[11px] text-brand-navy">
                               {wl.monthlyPdfJobs === -1 ? "Nelimitat" : wl.monthlyPdfJobs.toLocaleString()}
                             </span>
                           </div>
@@ -400,9 +400,9 @@ export const PgPlatformPlans: React.FC = () => {
                       });
                       setIsModalOpen(true);
                     }}
-                    className="inline-flex items-center gap-1.5 font-semibold text-[#051D35] hover:text-[#BE9662] transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 font-semibold text-brand-navy hover:text-brand-gold transition-colors cursor-pointer"
                   >
-                    <Edit2 size={12} className="text-[#BE9662]" />
+                    <Edit2 size={12} className="text-brand-gold" />
                     <span>Editează</span>
                   </button>
 
@@ -436,7 +436,7 @@ export const PgPlatformPlans: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="h-8 px-3 bg-white hover:bg-gray-50 text-gray-700 hover:text-[#051D35] border border-gray-200 rounded-md text-xs font-medium transition-colors cursor-pointer"
+                  className="h-8 px-3 bg-white hover:bg-gray-50 text-gray-700 hover:text-brand-navy border border-gray-200 rounded-md text-xs font-medium transition-colors cursor-pointer"
                 >
                   Anulează
                 </button>
@@ -444,7 +444,7 @@ export const PgPlatformPlans: React.FC = () => {
                   type="submit"
                   form="platform-plan-editor-form"
                   disabled={isSaving}
-                  className="h-8 px-3.5 bg-[#051D35] hover:bg-[#0a2b4a] text-white text-xs font-semibold rounded-md shadow-xs disabled:opacity-50 transition-colors cursor-pointer"
+                  className="h-8 px-3.5 bg-brand-navy hover:bg-brand-navy-hover text-white text-xs font-semibold rounded-md shadow-xs disabled:opacity-50 transition-colors cursor-pointer"
                 >
                   {isSaving ? "Se salvează..." : "Salvează Plan"}
                 </button>
@@ -453,58 +453,58 @@ export const PgPlatformPlans: React.FC = () => {
           >
             <form id="platform-plan-editor-form" onSubmit={handleSavePlan} className="space-y-4 text-xs font-sans">
               <div>
-                <label className="block font-semibold text-[#051D35] mb-1.5">Identificator Plan (ID)</label>
+                <label className="block font-semibold text-brand-navy mb-1.5">Identificator Plan (ID)</label>
                 <input
                   type="text"
                   disabled={plans.some((p) => p.id === editingPlan.id)}
                   value={editingPlan.id || ""}
                   onChange={(e) => setEditingPlan({ ...editingPlan, id: e.target.value })}
-                  className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md font-sans font-normal text-xs focus:outline-none focus:bg-white focus:border-[#BE9662] disabled:opacity-60 transition-colors"
+                  className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md font-sans font-normal text-xs focus:outline-none focus:bg-white focus:border-brand-gold disabled:opacity-60 transition-colors"
                   required
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-[#051D35] mb-1.5">Denumire Publică</label>
+                <label className="block font-semibold text-brand-navy mb-1.5">Denumire Publică</label>
                 <input
                   type="text"
                   value={editingPlan.displayName || ""}
                   onChange={(e) => setEditingPlan({ ...editingPlan, displayName: e.target.value })}
-                  className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors"
+                  className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal focus:outline-none focus:bg-white focus:border-brand-gold transition-colors"
                   required
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-[#051D35] mb-1.5">Descriere Pachet</label>
+                <label className="block font-semibold text-brand-navy mb-1.5">Descriere Pachet</label>
                 <textarea
                   rows={2}
                   value={editingPlan.description || ""}
                   onChange={(e) => setEditingPlan({ ...editingPlan, description: e.target.value })}
-                  className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors"
+                  className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal focus:outline-none focus:bg-white focus:border-brand-gold transition-colors"
                 />
               </div>
 
               <div className="grid grid-cols-1 gap-3">
                 <div>
-                  <label className="block font-semibold text-[#051D35] mb-1.5">Preț Lunar (RON)</label>
+                  <label className="block font-semibold text-brand-navy mb-1.5">Preț Lunar (RON)</label>
                   <input
                     type="number"
                     min={0}
                     value={editingPlan.priceMonthly ?? 0}
                     onChange={(e) => setEditingPlan({ ...editingPlan, priceMonthly: Number(e.target.value) })}
-                    className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal tabular-nums focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors"
+                    className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal tabular-nums focus:outline-none focus:bg-white focus:border-brand-gold transition-colors"
                     required
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-[#051D35] mb-1.5">Preț Anual (RON)</label>
+                  <label className="block font-semibold text-brand-navy mb-1.5">Preț Anual (RON)</label>
                   <input
                     type="number"
                     min={0}
                     value={editingPlan.priceAnnual ?? 0}
                     onChange={(e) => setEditingPlan({ ...editingPlan, priceAnnual: Number(e.target.value) })}
-                    className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal tabular-nums focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors"
+                    className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal tabular-nums focus:outline-none focus:bg-white focus:border-brand-gold transition-colors"
                     required
                   />
                 </div>
@@ -512,7 +512,7 @@ export const PgPlatformPlans: React.FC = () => {
 
               <div className="grid grid-cols-1 gap-3">
                 <div>
-                  <label className="block font-semibold text-[#051D35] mb-1.5">Max Brokeri (-1)</label>
+                  <label className="block font-semibold text-brand-navy mb-1.5">Max Brokeri (-1)</label>
                   <input
                     type="number"
                     value={editingPlan.quotas?.maxAgents ?? 5}
@@ -522,11 +522,11 @@ export const PgPlatformPlans: React.FC = () => {
                         quotas: { ...editingPlan.quotas!, maxAgents: Number(e.target.value) },
                       })
                     }
-                    className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal tabular-nums focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors"
+                    className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal tabular-nums focus:outline-none focus:bg-white focus:border-brand-gold transition-colors"
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-[#051D35] mb-1.5">Max Proprietăți (-1)</label>
+                  <label className="block font-semibold text-brand-navy mb-1.5">Max Proprietăți (-1)</label>
                   <input
                     type="number"
                     value={editingPlan.quotas?.maxProperties ?? 200}
@@ -536,11 +536,11 @@ export const PgPlatformPlans: React.FC = () => {
                         quotas: { ...editingPlan.quotas!, maxProperties: Number(e.target.value) },
                       })
                     }
-                    className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal tabular-nums focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors"
+                    className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal tabular-nums focus:outline-none focus:bg-white focus:border-brand-gold transition-colors"
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-[#051D35] mb-1.5">Tokeni AI Lunar</label>
+                  <label className="block font-semibold text-brand-navy mb-1.5">Tokeni AI Lunar</label>
                   <input
                     type="number"
                     value={editingPlan.quotas?.monthlyAiTokens ?? 500000}
@@ -550,7 +550,7 @@ export const PgPlatformPlans: React.FC = () => {
                         quotas: { ...editingPlan.quotas!, monthlyAiTokens: Number(e.target.value) },
                       })
                     }
-                    className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal tabular-nums focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors"
+                    className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal tabular-nums focus:outline-none focus:bg-white focus:border-brand-gold transition-colors"
                   />
                 </div>
               </div>
@@ -559,8 +559,8 @@ export const PgPlatformPlans: React.FC = () => {
               <div className="pt-3 border-t border-gray-200 space-y-2.5">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5">
-                    <Layers size={13} className="text-[#BE9662]" />
-                    <h4 className="font-title text-xs font-semibold text-[#051D35]">
+                    <Layers size={13} className="text-brand-gold" />
+                    <h4 className="font-title text-xs font-semibold text-brand-navy">
                       Module Incluse în Plan
                     </h4>
                   </div>
@@ -590,7 +590,7 @@ export const PgPlatformPlans: React.FC = () => {
                           isCore
                             ? "bg-emerald-50/40 border-emerald-200/80 cursor-not-allowed"
                             : isChecked
-                              ? "bg-[#BE9662]/10 border-[#BE9662]/40 cursor-pointer"
+                              ? "bg-brand-gold/10 border-brand-gold/40 cursor-pointer"
                               : "bg-gray-50/70 border-gray-200 hover:bg-white cursor-pointer"
                         }`}
                       >
@@ -612,10 +612,10 @@ export const PgPlatformPlans: React.FC = () => {
                                 includedModules: Array.from(next),
                               });
                             }}
-                            className="accent-[#051D35] rounded cursor-pointer disabled:cursor-not-allowed"
+                            className="accent-brand-navy rounded cursor-pointer disabled:cursor-not-allowed"
                           />
                           <div className="min-w-0">
-                            <span className="font-medium text-[#051D35] block truncate">
+                            <span className="font-medium text-brand-navy block truncate">
                               {modDef.name}
                             </span>
                           </div>
@@ -632,8 +632,8 @@ export const PgPlatformPlans: React.FC = () => {
               {/* Per-Agency Worker Isolation & Heavy Jobs Limits */}
               <div className="pt-3 border-t border-gray-200 space-y-3">
                 <div className="flex items-center gap-1.5">
-                  <Shield size={13} className="text-[#BE9662]" />
-                  <h4 className="font-title text-xs font-semibold text-[#051D35]">
+                  <Shield size={13} className="text-brand-gold" />
+                  <h4 className="font-title text-xs font-semibold text-brand-navy">
                     Izolare & Limite Workeri per Agenție
                   </h4>
                 </div>
@@ -643,7 +643,7 @@ export const PgPlatformPlans: React.FC = () => {
 
                 <div className="grid grid-cols-1 gap-3">
                   <div>
-                    <label className="block font-semibold text-[#051D35] mb-1.5">Job-uri simultane</label>
+                    <label className="block font-semibold text-brand-navy mb-1.5">Job-uri simultane</label>
                     <input
                       type="number"
                       min={1}
@@ -655,11 +655,11 @@ export const PgPlatformPlans: React.FC = () => {
                           quotas: { ...editingPlan.quotas!, maxConcurrentJobs: Math.max(1, Number(e.target.value)) },
                         })
                       }
-                      className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal tabular-nums focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors"
+                      className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal tabular-nums focus:outline-none focus:bg-white focus:border-brand-gold transition-colors"
                     />
                   </div>
                   <div>
-                    <label className="block font-semibold text-[#051D35] mb-1.5">Scraping simultan</label>
+                    <label className="block font-semibold text-brand-navy mb-1.5">Scraping simultan</label>
                     <input
                       type="number"
                       min={1}
@@ -671,11 +671,11 @@ export const PgPlatformPlans: React.FC = () => {
                           quotas: { ...editingPlan.quotas!, maxConcurrentScrapes: Math.max(1, Number(e.target.value)) },
                         })
                       }
-                      className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal tabular-nums focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors"
+                      className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal tabular-nums focus:outline-none focus:bg-white focus:border-brand-gold transition-colors"
                     />
                   </div>
                   <div>
-                    <label className="block font-semibold text-[#051D35] mb-1.5">Timeout / job (sec)</label>
+                    <label className="block font-semibold text-brand-navy mb-1.5">Timeout / job (sec)</label>
                     <input
                       type="number"
                       min={10}
@@ -687,14 +687,14 @@ export const PgPlatformPlans: React.FC = () => {
                           quotas: { ...editingPlan.quotas!, jobTimeoutSec: Math.max(10, Number(e.target.value)) },
                         })
                       }
-                      className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal tabular-nums focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors"
+                      className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal tabular-nums focus:outline-none focus:bg-white focus:border-brand-gold transition-colors"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 gap-3">
                   <div>
-                    <label className="block font-semibold text-[#051D35] mb-1.5">Scraping / lună (-1)</label>
+                    <label className="block font-semibold text-brand-navy mb-1.5">Scraping / lună (-1)</label>
                     <input
                       type="number"
                       min={-1}
@@ -705,11 +705,11 @@ export const PgPlatformPlans: React.FC = () => {
                           quotas: { ...editingPlan.quotas!, monthlyScrapes: Number(e.target.value) },
                         })
                       }
-                      className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal tabular-nums focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors"
+                      className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal tabular-nums focus:outline-none focus:bg-white focus:border-brand-gold transition-colors"
                     />
                   </div>
                   <div>
-                    <label className="block font-semibold text-[#051D35] mb-1.5">Imagini / lună (-1)</label>
+                    <label className="block font-semibold text-brand-navy mb-1.5">Imagini / lună (-1)</label>
                     <input
                       type="number"
                       min={-1}
@@ -720,11 +720,11 @@ export const PgPlatformPlans: React.FC = () => {
                           quotas: { ...editingPlan.quotas!, monthlyImageJobs: Number(e.target.value) },
                         })
                       }
-                      className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal tabular-nums focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors"
+                      className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal tabular-nums focus:outline-none focus:bg-white focus:border-brand-gold transition-colors"
                     />
                   </div>
                   <div>
-                    <label className="block font-semibold text-[#051D35] mb-1.5">PDF / lună (-1)</label>
+                    <label className="block font-semibold text-brand-navy mb-1.5">PDF / lună (-1)</label>
                     <input
                       type="number"
                       min={-1}
@@ -735,7 +735,7 @@ export const PgPlatformPlans: React.FC = () => {
                           quotas: { ...editingPlan.quotas!, monthlyPdfJobs: Number(e.target.value) },
                         })
                       }
-                      className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal tabular-nums focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors"
+                      className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal tabular-nums focus:outline-none focus:bg-white focus:border-brand-gold transition-colors"
                     />
                   </div>
                 </div>

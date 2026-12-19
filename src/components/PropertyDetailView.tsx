@@ -269,7 +269,7 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
       className={
         isPublicShared
           ? "w-full min-h-screen bg-transparent text-gray-900 flex flex-col font-sans"
-          : "w-full h-full flex-1 min-h-0 bg-white text-gray-900 flex flex-col font-sans selection:bg-[#BE9662]/20 overflow-hidden"
+          : "w-full h-full flex-1 min-h-0 bg-white text-gray-900 flex flex-col font-sans selection:bg-brand-gold/20 overflow-hidden"
       }
     >
       <OrgPropertyDetailHeader
@@ -372,8 +372,6 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
                 setIsEditingPhotos={photos.setIsEditingPhotos}
                 isPhotosDirty={photos.isPhotosDirty}
                 isSavingPhotos={photos.isSavingPhotos}
-                isRegeneratingImages={photos.isRegeneratingImages}
-                isEnhancingImages={photos.isEnhancingImages}
                 isDraggingOverCard={photos.isDraggingOverCard}
                 setIsDraggingOverCard={photos.setIsDraggingOverCard}
                 draggedSlotIndex={photos.draggedSlotIndex}
@@ -387,12 +385,11 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
                 onAddPhotoFiles={photos.handleAddPhotoFiles}
                 onDeletePhotoAt={photos.handleDeletePhotoAt}
                 onReorderPhoto={photos.handleReorderPhoto}
-                onRegenerateImages={() => void photos.handleRegenerateImages()}
-                onEnhanceImages={() => void photos.handleEnhanceImages()}
                 isEnhancingCoverAi={photos.isEnhancingCoverAi}
                 isSubmittingCoverBatch={photos.isSubmittingCoverBatch}
                 isCheckingCoverBatch={photos.isCheckingCoverBatch}
                 isRevertingCoverAi={photos.isRevertingCoverAi}
+                isAcceptingCoverAi={photos.isAcceptingCoverAi}
                 showCoverBeforeAfter={photos.showCoverBeforeAfter}
                 coverBeforeUrl={photos.coverBeforeUrl}
                 coverAfterUrl={photos.coverAfterUrl}
@@ -403,6 +400,7 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
                 onCheckCoverBatchAi={() => void photos.handleCheckCoverBatchAi(false)}
                 onToggleCoverBeforeAfter={photos.handleToggleCoverBeforeAfter}
                 onRevertCoverAi={() => void photos.handleRevertCoverAi()}
+                onKeepEnhancedCoverAi={() => void photos.handleKeepEnhancedCoverAi()}
                 validationIssues={portalFieldIssues.pictures}
               />
 
@@ -467,13 +465,13 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
         <button
           type="button"
           onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-          className="fixed bottom-6 right-6 z-40 w-10 h-10 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 hover:text-[#051D35] flex items-center justify-center shadow-xs hover:shadow-sm transition-all cursor-pointer select-none group"
+          className="fixed bottom-6 right-6 z-40 w-10 h-10 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 hover:text-brand-navy flex items-center justify-center shadow-xs hover:shadow-sm transition-all cursor-pointer select-none group"
           title="Înapoi sus"
           aria-label="Înapoi sus"
         >
           <ArrowUp
             size={18}
-            className="text-gray-600 group-hover:text-[#051D35] transition-colors"
+            className="text-gray-600 group-hover:text-brand-navy transition-colors"
           />
         </button>
       )}

@@ -77,7 +77,7 @@ export const DetailInteresatDeSection: React.FC<DetailInteresatDeSectionProps> =
             <div className={iconBoxClass}>
               <Building2 size={15} />
             </div>
-            <h2 className="font-title text-[12px] font-semibold text-[#051D35] truncate">
+            <h2 className="font-title text-[12px] font-semibold text-brand-navy truncate">
               Interesat de
             </h2>
           </div>
@@ -144,7 +144,7 @@ export const DetailInteresatDeSection: React.FC<DetailInteresatDeSectionProps> =
                           <span
                             className={
                               onSelectProperty
-                                ? "table-id-badge group-hover:bg-gray-200/80 group-hover:border-gray-300 group-hover:text-[#051D35] transition-colors"
+                                ? "table-id-badge group-hover:bg-gray-200/80 group-hover:border-gray-300 group-hover:text-brand-navy transition-colors"
                                 : "table-id-badge"
                             }
                           >
@@ -159,7 +159,7 @@ export const DetailInteresatDeSection: React.FC<DetailInteresatDeSectionProps> =
                         <div
                           className={
                             onSelectProperty
-                              ? "truncate text-[12px] text-gray-800 group-hover:text-[#051D35] group-hover:underline"
+                              ? "truncate text-[12px] text-gray-800 group-hover:text-brand-navy group-hover:underline"
                               : "truncate text-[12px] text-gray-800"
                           }
                           title={displayTitle}

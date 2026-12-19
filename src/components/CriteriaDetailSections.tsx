@@ -65,10 +65,10 @@ const CARD_SHELL_CLASS =
 const CARD_HEADER_CLASS =
   "px-5 py-3.5 bg-gray-50/80 border-b border-gray-200 rounded-t-xl flex items-center justify-between gap-2 select-none";
 const ICON_BOX_CLASS =
-  "w-8 h-8 rounded-lg bg-[#051D35]/5 text-[#051D35] flex items-center justify-center shrink-0";
-const LABEL_STYLE = "text-[12px] leading-4 mb-1 font-semibold text-[#051D35] block select-none";
+  "w-8 h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center shrink-0";
+const LABEL_STYLE = "text-[12px] leading-4 mb-1 font-semibold text-brand-navy block select-none";
 const PICKER_CONTAINER_STYLE =
-  "min-h-9 h-auto border border-gray-200 rounded-md p-[5px] bg-gray-50/90 hover:bg-gray-100/70 focus-within:bg-amber-50/35 focus-within:border-[#BE9662] flex flex-wrap gap-1 items-center transition-colors cursor-text";
+  "min-h-9 h-auto border border-gray-200 rounded-md p-[5px] bg-gray-50/90 hover:bg-gray-100/70 focus-within:bg-amber-50/35 focus-within:border-brand-gold flex flex-wrap gap-1 items-center transition-colors cursor-text";
 
 export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
   lead,

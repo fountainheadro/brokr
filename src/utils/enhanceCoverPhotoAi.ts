@@ -237,25 +237,53 @@ export async function enhanceCoverPhotoRealtime(params: {
 
   const sourceCoverUrl = resolveCoverSourceForEnhancement(lead, activeCover);
   const headers = await getApiAuthHeaders({ "Content-Type": "application/json" });
-  const response = await fetch("/api/properties/enhance-cover-ai", {
-    method: "POST",
-    headers,
-    body: JSON.stringify({
-      propertyId: lead.id,
-      coverImage: sourceCoverUrl,
-    }),
+  const bodyJson = JSON.stringify({
+    propertyId: lead.id,
+    coverImage: sourceCoverUrl,
   });
 
-  if (!response.ok) {
-    const errPayload = await response.json().catch(() => ({}));
+  let response: Response | null = null;
+  let errPayload: any = {};
+
+  for (let attempt = 0; attempt < 2; attempt++) {
+    response = await fetch("/api/properties/enhance-cover-ai", {
+      method: "POST",
+      headers,
+      body: bodyJson,
+    });
+    if (response.ok) break;
+
+    errPayload = await response.json().catch(() => null);
+    const isProxyRestartBlip =
+      attempt === 0 &&
+      (response.status === 502 || response.status === 503) &&
+      (!errPayload || (!errPayload?.error?.message && typeof errPayload?.error !== "string"));
+
+    if (isProxyRestartBlip) {
+      await new Promise((r) => window.setTimeout(r, 2500));
+      continue;
+    }
+    break;
+  }
+
+  if (!response || !response.ok) {
+    const status = response?.status ?? 502;
     const msg =
       errPayload?.error?.message ||
       (typeof errPayload?.error === "string" ? errPayload.error : "") ||
-      `Îmbunătățirea AI a copertei a eșuat (HTTP ${response.status}).`;
+      `Îmbunătățirea AI a copertei a eșuat (HTTP ${status}). Reîncercați în câteva secunde.`;
     throw new Error(msg);
   }
 
-  const payload = await response.json();
+  const rawOkText = await response.text().catch(() => "");
+  let payload: any = null;
+  try {
+    payload = rawOkText.trim() ? JSON.parse(rawOkText) : null;
+  } catch {
+    throw new Error(
+      `Serverul a returnat un răspuns invalid la generarea copertei AI (HTTP ${response.status}). Reîncercați.`
+    );
+  }
   const data = payload?.data || payload;
   const enhancedCoverUrl =
     typeof data?.enhancedCoverUrl === "string" ? data.enhancedCoverUrl.trim() : "";
@@ -483,7 +511,7 @@ export async function checkCoverPhotoBatchStatus(params: {
 }
 
 /**
- * Reverts ONLY the cover photo back to its original pre-AI version.
+ * Reverts ONLY the cover photo back to its original pre-AI version (Păstrează - Înainte).
  */
 export async function revertCoverPhotoToOriginal(params: {
   lead: Lead;
@@ -503,6 +531,62 @@ export async function revertCoverPhotoToOriginal(params: {
     currentImages,
     previousCoverUrl: activeCover,
     nextCoverUrl: meta.originalUrl,
+    aiCoverEnhancement: null,
+    tenantId,
+    onUpdateLead,
+  });
+}
+
+/**
+ * Confirms and keeps the newly generated AI cover photo permanently (Păstrează - După),
+ * clearing the pending Before/After comparison metadata.
+ */
+export async function acceptEnhancedCoverPhoto(params: {
+  lead: Lead;
+  currentImages: string[];
+  tenantId?: string;
+  onUpdateLead?: (updatedData: Partial<Lead>) => void;
+}): Promise<string[]> {
+  const { lead, currentImages, tenantId, onUpdateLead } = params;
+  const meta = lead.aiCoverEnhancement;
+  if (!meta?.enhancedUrl) {
+    throw new Error("Nu există o fotografie îmbunătățită AI salvată pentru copertă.");
+  }
+
+  const activeCover = currentImages[0] || lead.coverImage || meta.enhancedUrl;
+  const enhancedAlreadyActive =
+    isSameCoverPhotoUrl(activeCover, meta.enhancedUrl) &&
+    isSameCoverPhotoUrl(lead.coverImage, meta.enhancedUrl);
+
+  // When the AI-enhanced photo is already persisted as coverImage & images[0],
+  // only clear the comparison metadata instead of re-sending the entire images/crmData payload.
+  if (enhancedAlreadyActive && lead.id) {
+    await leadsService.updateLeadData(lead.id, { aiCoverEnhancement: null });
+    const partialLeadUpdate: Partial<Lead> = { aiCoverEnhancement: null };
+    onUpdateLead?.(partialLeadUpdate);
+    try {
+      await publishPublicShareSnapshot(
+        {
+          ...lead,
+          ...partialLeadUpdate,
+        },
+        { tenantId, force: true }
+      );
+    } catch {
+      // Non-blocking: Firestore record is already updated
+    }
+    const baseImages =
+      currentImages.length > 0
+        ? currentImages.map((u) => getCleanDisplayImageUrl(u) || u)
+        : [getCleanDisplayImageUrl(meta.enhancedUrl) || meta.enhancedUrl];
+    return baseImages;
+  }
+
+  return persistCoverReplacementOnly({
+    lead,
+    currentImages,
+    previousCoverUrl: activeCover,
+    nextCoverUrl: meta.enhancedUrl,
     aiCoverEnhancement: null,
     tenantId,
     onUpdateLead,

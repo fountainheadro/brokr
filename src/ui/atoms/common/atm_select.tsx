@@ -26,7 +26,7 @@ export const AtmSelect = React.forwardRef<HTMLSelectElement, AtmSelectProps>(
         <select
           ref={ref}
           disabled={disabled}
-          className={`w-full bg-white border border-gray-200 font-normal text-gray-900 appearance-none focus:outline-none focus:border-[#BE9662] focus:ring-1 focus:ring-[#BE9662]/30 transition-all cursor-pointer disabled:bg-gray-50 disabled:text-gray-400 disabled:cursor-not-allowed ${
+          className={`w-full bg-white border border-gray-200 font-normal text-gray-900 appearance-none focus:outline-none focus:border-brand-gold focus:ring-1 focus:ring-brand-gold/30 transition-all cursor-pointer disabled:bg-gray-50 disabled:text-gray-400 disabled:cursor-not-allowed ${
             sizeStyles[sizeVariant]
           } ${error ? "border-rose-400 focus:border-rose-500" : ""} ${className}`}
           style={{ borderRadius: designTokens.radius.standard }}

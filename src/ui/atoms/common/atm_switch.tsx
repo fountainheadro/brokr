@@ -28,8 +28,8 @@ export const AtmSwitch: React.FC<AtmSwitchProps> = ({
         aria-checked={checked}
         disabled={disabled}
         onClick={() => !disabled && onChange(!checked)}
-        className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center transition-colors focus:outline-none focus:ring-2 focus:ring-[#BE9662]/30 disabled:cursor-not-allowed ${
-          checked ? "bg-[#051D35]" : "bg-gray-300 hover:bg-gray-400"
+        className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center transition-colors focus:outline-none focus:ring-2 focus:ring-brand-gold/30 disabled:cursor-not-allowed ${
+          checked ? "bg-brand-navy" : "bg-gray-300 hover:bg-gray-400"
         }`}
         style={{ borderRadius: designTokens.radius.pill }}
       >

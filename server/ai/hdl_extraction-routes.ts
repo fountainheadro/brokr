@@ -10,6 +10,8 @@ import {
 import { TenantResolutionService } from "../../src/core/tenancy/svc_tenant-resolution";
 import { QuotaService } from "../../src/core/subscription/svc_quota";
 import { TelemetryCollectorService } from "../../src/core/telemetry/svc_telemetry-collector";
+import { AiUsageEventRepository } from "../../src/core/telemetry/repo_ai-usage-events";
+import { resolveAiActorFromRequest } from "../../src/core/telemetry/typ_ai-usage-events";
 import { generateStandardAdTitle } from "../../src/utils/propertyTitleGenerator";
 
 let _geminiClient: GoogleGenAI | null = null;
@@ -25,6 +27,56 @@ function getGeminiClient(): GoogleGenAI {
     });
   }
   return _geminiClient;
+}
+
+function recordExtractionRouteError(params: {
+  req: Request;
+  featureId: "extract_property_basic" | "extract_property_full" | "generate_property_text";
+  model: string;
+  err: any;
+  propertyId?: string;
+}): void {
+  try {
+    const rawMsg = String(params.err?.message || params.err || "Eroare apel AI");
+    const lower = rawMsg.toLowerCase();
+    const statusNum = Number(params.err?.statusCode || params.err?.status || 0);
+    const isCreditsDepleted =
+      statusNum === 402 ||
+      lower.includes("prepayment credits") ||
+      lower.includes("credits are depleted");
+    const isRateLimited =
+      !isCreditsDepleted &&
+      (statusNum === 429 ||
+        lower.includes("resource_exhausted") ||
+        lower.includes("quota") ||
+        lower.includes("rate limit") ||
+        lower.includes("429"));
+    AiUsageEventRepository.record({
+      featureId: params.featureId,
+      actor: resolveAiActorFromRequest(params.req),
+      model: params.model,
+      promptTokens: 0,
+      outputTokens: 0,
+      costUsd: 0,
+      status: isRateLimited ? "rate_limited" : "error",
+      errorCode: isCreditsDepleted
+        ? "GEMINI_CREDITS_DEPLETED"
+        : typeof params.err?.code === "string" && params.err.code.trim()
+          ? params.err.code.trim()
+          : isRateLimited
+            ? "GEMINI_QUOTA_EXCEEDED"
+            : "AI_EXTRACTION_ERROR",
+      errorMessage: isCreditsDepleted
+        ? "Creditele preplătite Google AI Studio (Gemini) sunt epuizate (HTTP 402). Alimentați soldul în https://aistudio.google.com/billing."
+        : isRateLimited
+          ? "Limita de solicitări Gemini a fost atinsă temporar. Reîncercați peste câteva momente."
+          : rawMsg.slice(0, 260),
+      httpStatus: isCreditsDepleted ? 402 : statusNum || (isRateLimited ? 429 : 500),
+      propertyId: params.propertyId,
+    });
+  } catch {
+    // Telemetry is non-fatal
+  }
 }
 
 /**
@@ -87,6 +139,7 @@ export async function handleExtractBasic(req: Request, res: Response) {
     reservationId = QuotaService.reserveAiQuota(tenantId, estimatedTokens);
 
     console.log(`[Server] Process /api/extract-basic for Title: ${finalTitle}`);
+    const actor = resolveAiActorFromRequest(req);
     let actualTokens: number | null = null;
     const result = await AiWorkerService.extractBasicIsolated(
       tenantId,
@@ -95,6 +148,7 @@ export async function handleExtractBasic(req: Request, res: Response) {
       titleRule,
       {
         tenantId,
+        actor,
         onUsage: (usage) => {
           if (usage.totalTokens > 0) actualTokens = usage.totalTokens;
         },
@@ -104,6 +158,12 @@ export async function handleExtractBasic(req: Request, res: Response) {
     return res.json(result);
   } catch (e: any) {
     if (reservationId) QuotaService.refundAiQuota(reservationId);
+    recordExtractionRouteError({
+      req,
+      featureId: "extract_property_basic",
+      model: "gemini-3.1-flash-lite",
+      err: e,
+    });
     console.error("[Server] /api/extract-basic error:", e);
     return res
       .status(e?.statusCode || 500)
@@ -136,6 +196,7 @@ export async function handleExtractData(req: Request, res: Response) {
     reservationId = QuotaService.reserveAiQuota(tenantId, estimatedTokens);
 
     console.log(`[Server] Process /api/extract-data for Property ID: ${propertyId || "GOL"}`);
+    const actor = resolveAiActorFromRequest(req);
     let actualTokens: number | null = null;
     const result = await AiWorkerService.extractFullDataIsolated(
       tenantId,
@@ -147,6 +208,8 @@ export async function handleExtractData(req: Request, res: Response) {
       titleRule,
       {
         tenantId,
+        actor,
+        propertyId,
         onUsage: (usage) => {
           if (usage.totalTokens > 0) actualTokens = usage.totalTokens;
         },
@@ -156,6 +219,13 @@ export async function handleExtractData(req: Request, res: Response) {
     return res.json(result);
   } catch (e: any) {
     if (reservationId) QuotaService.refundAiQuota(reservationId);
+    recordExtractionRouteError({
+      req,
+      featureId: "extract_property_full",
+      model: "gemini-4-hydrogen",
+      err: e,
+      propertyId: req.body?.propertyId ? String(req.body.propertyId) : undefined,
+    });
     console.error("[Server] /api/extract-data error:", e);
     return res
       .status(e?.statusCode || 500)
@@ -485,6 +555,15 @@ Returnează un JSON strict cu următoarele chei:
       fallbackPromptChars: prompt.length,
       fallbackOutputChars: text?.length || 0,
     });
+    AiUsageEventRepository.recordFromGeminiResponse({
+      featureId: "generate_property_text",
+      actor: resolveAiActorFromRequest(req),
+      model: "gemini-3.1-flash-lite",
+      response,
+      fallbackPromptChars: prompt.length,
+      fallbackOutputChars: text?.length || 0,
+      propertyId: propertyId ? String(propertyId) : undefined,
+    });
     if (!text) throw new Error("Nu s-a primit niciun răspuns de la Gemini");
     const parsed = JSON.parse(text);
     const finalTitle = cleanForcedTitle || String(parsed.title || "").trim();
@@ -502,6 +581,13 @@ Returnează un JSON strict cu următoarele chei:
     return res.json({ title: finalTitle, description: finalDescription });
   } catch (e: any) {
     if (reservationId) QuotaService.refundAiQuota(reservationId);
+    recordExtractionRouteError({
+      req,
+      featureId: "generate_property_text",
+      model: "gemini-3.1-flash-lite",
+      err: e,
+      propertyId: req.body?.propertyId ? String(req.body.propertyId) : undefined,
+    });
     if (e?.statusCode === 429) {
       return res.status(429).json({ error: e.message || "Quota AI depășită." });
     }

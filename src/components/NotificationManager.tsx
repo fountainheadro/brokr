@@ -19,8 +19,8 @@ export const NotificationManager: React.FC = () => {
         toast((t) => (
           <div className="flex flex-col gap-3 font-sans min-w-[280px]">
             <div className="flex items-start gap-3">
-              <div className="w-8 h-8 rounded-lg bg-[#051D35]/5 border border-[#051D35]/15 text-[#051D35] flex items-center justify-center shrink-0 mt-1">
-                <Bell size={15} className="text-[#BE9662]" />
+              <div className="w-8 h-8 rounded-lg bg-brand-navy/5 border border-brand-navy/15 text-brand-navy flex items-center justify-center shrink-0 mt-1">
+                <Bell size={15} className="text-brand-gold" />
               </div>
               <div className="min-w-0">
                 <p className="font-title text-xs font-semibold text-gray-900 leading-tight">Activați Notificările Native</p>
@@ -45,7 +45,7 @@ export const NotificationManager: React.FC = () => {
                     console.error('[NotificationManager] Request permission failed:', err);
                   }
                 }}
-                className="h-7 px-3 text-xs font-semibold text-white bg-[#051D35] hover:bg-[#0a2b4a] rounded-md transition-colors shadow-xs cursor-pointer"
+                className="h-7 px-3 text-xs font-semibold text-white bg-brand-navy hover:bg-brand-navy-hover rounded-md transition-colors shadow-xs cursor-pointer"
               >
                 Permite Alerte
               </button>
@@ -71,18 +71,18 @@ export const NotificationManager: React.FC = () => {
           borderRadius: '8px',
           fontSize: '12px',
           fontWeight: '600',
-          boxShadow: '0 4px 16px -2px rgba(5, 29, 53, 0.12), 0 2px 6px -1px rgba(5, 29, 53, 0.08)',
+          boxShadow: '0 4px 16px -2px rgba(var(--brand-primary-rgb, 5, 29, 53), 0.12), 0 2px 6px -1px rgba(var(--brand-primary-rgb, 5, 29, 53), 0.08)',
           border: '1px solid #e5e7eb',
           maxWidth: '420px',
           background: '#ffffff',
-          color: '#051D35',
+          color: 'var(--color-brand-navy, #051D35)',
         },
         duration: 4000,
         success: {
           style: {
             border: '1px solid rgba(16, 185, 129, 0.3)',
             background: '#ffffff',
-            color: '#051D35',
+            color: 'var(--color-brand-navy, #051D35)',
           },
           iconTheme: {
             primary: '#10b981',
@@ -93,7 +93,7 @@ export const NotificationManager: React.FC = () => {
           style: {
             border: '1px solid rgba(239, 68, 68, 0.3)',
             background: '#ffffff',
-            color: '#051D35',
+            color: 'var(--color-brand-navy, #051D35)',
           },
           iconTheme: {
             primary: '#ef4444',

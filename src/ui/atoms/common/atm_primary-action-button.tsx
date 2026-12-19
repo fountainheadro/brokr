@@ -29,9 +29,9 @@ export const AtmPrimaryActionButton: React.FC<AtmPrimaryActionButtonProps> = Rea
         aria-label={tooltip}
         className={`h-8 w-8 sm:w-auto px-0 sm:px-3 inline-flex items-center justify-center sm:gap-2 text-xs ${
           weight === "semibold" ? "font-semibold" : "font-medium"
-        } bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md transition-colors cursor-pointer shrink-0 shadow-xs`}
+        } bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md transition-colors cursor-pointer shrink-0 shadow-xs`}
       >
-        {icon ?? <Plus size={14} className="text-[#BE9662]" />}
+        {icon ?? <Plus size={14} className="text-brand-gold" />}
         <span className="hidden sm:inline">{label}</span>
       </button>
     );

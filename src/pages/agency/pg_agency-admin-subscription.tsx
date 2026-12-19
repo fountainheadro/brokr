@@ -270,7 +270,7 @@ export const PgAgencyAdminSubscription: React.FC = () => {
         <div className="w-full bg-gray-100 rounded-full h-2 overflow-hidden">
           <div
             className={`h-full rounded-full transition-all duration-300 ${
-              isCritical ? "bg-rose-500" : isWarning ? "bg-amber-500" : "bg-[#051D35]"
+              isCritical ? "bg-rose-500" : isWarning ? "bg-amber-500" : "bg-brand-navy"
             }`}
             style={{ width: `${percent}%` }}
           />
@@ -391,17 +391,17 @@ export const PgAgencyAdminSubscription: React.FC = () => {
                         `Plată restantă (${entitlements.daysRemainingInGrace ?? 0} zile grație)`}
                       {entitlements.subscriptionStatus === "suspended" && "Suspendat"}
                     </span>
-                    <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-[#051D35]/5 text-[#051D35] border border-[#051D35]/15 tabular-nums">
+                    <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-brand-navy/5 text-brand-navy border border-brand-navy/15 tabular-nums">
                       {entitlements.seatCount || 1}{" "}
                       {(entitlements.seatCount || 1) === 1 ? "loc agent" : "locuri agenți"}
                     </span>
                   </div>
                   <div className="flex items-center gap-2 flex-wrap">
-                    <h2 className="font-title text-lg font-semibold text-[#051D35]">
+                    <h2 className="font-title text-lg font-semibold text-brand-navy">
                       {entitlements.planDisplayName}
                     </h2>
                     {entitlements.moduleOverrideMode === "exact" && (
-                      <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30">
+                      <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-brand-gold/15 text-brand-navy border border-brand-gold/30">
                         Combinație Personalizată de Module
                       </span>
                     )}
@@ -409,7 +409,7 @@ export const PgAgencyAdminSubscription: React.FC = () => {
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-gray-500 mt-1 tabular-nums">
                     <span>
                       Tarif:{" "}
-                      <strong className="text-[#051D35]">
+                      <strong className="text-brand-navy">
                         {(entitlements.estimatedPeriodNet ?? 0).toLocaleString("ro-RO", {
                           maximumFractionDigits: 2,
                         })}{" "}
@@ -437,21 +437,21 @@ export const PgAgencyAdminSubscription: React.FC = () => {
                     type="button"
                     disabled={isOpeningPortal}
                     onClick={handleOpenBillingPortal}
-                    className="h-8 px-3 inline-flex items-center gap-1.5 bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 hover:text-[#051D35] text-xs font-medium rounded-md transition-colors cursor-pointer disabled:opacity-50"
+                    className="h-8 px-3 inline-flex items-center gap-1.5 bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 hover:text-brand-navy text-xs font-medium rounded-md transition-colors cursor-pointer disabled:opacity-50"
                   >
                     {isOpeningPortal ? (
-                      <Loader2 size={13} className="animate-spin text-[#BE9662]" />
+                      <Loader2 size={13} className="animate-spin text-brand-gold" />
                     ) : (
-                      <ExternalLink size={13} className="text-[#BE9662]" />
+                      <ExternalLink size={13} className="text-brand-gold" />
                     )}
                     <span>Portal Facturare</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setIsConfiguratorOpen(true)}
-                    className="h-8 px-3.5 inline-flex items-center gap-2 bg-[#051D35] hover:bg-[#0a2b4a] text-white text-xs font-semibold rounded-md shadow-xs transition-colors cursor-pointer"
+                    className="h-8 px-3.5 inline-flex items-center gap-2 bg-brand-navy hover:bg-brand-navy-hover text-white text-xs font-semibold rounded-md shadow-xs transition-colors cursor-pointer"
                   >
-                    <Sparkles size={13} className="text-[#BE9662]" />
+                    <Sparkles size={13} className="text-brand-gold" />
                     <span>Configurează Plan sau Module</span>
                   </button>
                 </div>
@@ -459,7 +459,7 @@ export const PgAgencyAdminSubscription: React.FC = () => {
 
               {/* Resource Quotas Grid */}
               <div className="p-5">
-                <h3 className="font-title text-[13px] font-semibold text-[#051D35] mb-3.5">
+                <h3 className="font-title text-[13px] font-semibold text-brand-navy mb-3.5">
                   Cote și Utilizare Resurse
                 </h3>
 
@@ -467,42 +467,42 @@ export const PgAgencyAdminSubscription: React.FC = () => {
                   {[
                     {
                       label: "Conturi Brokeri / Agenți",
-                      icon: <Users size={13} className="text-[#BE9662]" />,
+                      icon: <Users size={13} className="text-brand-gold" />,
                       current: entitlements.currentUsage.agents,
                       max: entitlements.effectiveQuotas.maxAgents,
                       unit: "utilizatori",
                     },
                     {
                       label: "Proprietăți Active Portofoliu",
-                      icon: <Home size={13} className="text-[#BE9662]" />,
+                      icon: <Home size={13} className="text-brand-gold" />,
                       current: entitlements.currentUsage.properties,
                       max: entitlements.effectiveQuotas.maxProperties,
                       unit: "imobile",
                     },
                     {
                       label: "Lead-uri & Cereri",
-                      icon: <FileText size={13} className="text-[#BE9662]" />,
+                      icon: <FileText size={13} className="text-brand-gold" />,
                       current: entitlements.currentUsage.leads,
                       max: entitlements.effectiveQuotas.maxLeads,
                       unit: "contacte",
                     },
                     {
                       label: "Tokeni AI Consumați Lunar",
-                      icon: <Cpu size={13} className="text-[#BE9662]" />,
+                      icon: <Cpu size={13} className="text-brand-gold" />,
                       current: entitlements.currentUsage.aiTokens,
                       max: entitlements.effectiveQuotas.monthlyAiTokens,
                       unit: "tokeni",
                     },
                     {
                       label: "Apeluri AI / Extracții",
-                      icon: <Zap size={13} className="text-[#BE9662]" />,
+                      icon: <Zap size={13} className="text-brand-gold" />,
                       current: entitlements.currentUsage.aiRequests,
                       max: entitlements.effectiveQuotas.monthlyAiRequests,
                       unit: "operațiuni",
                     },
                     {
                       label: "Stocare Documente & Foto",
-                      icon: <HardDrive size={13} className="text-[#BE9662]" />,
+                      icon: <HardDrive size={13} className="text-brand-gold" />,
                       current: entitlements.currentUsage.storageMb,
                       max: entitlements.effectiveQuotas.storageMb,
                       unit: "MB",
@@ -515,21 +515,21 @@ export const PgAgencyAdminSubscription: React.FC = () => {
                       return [
                         {
                           label: "Scraping & Extracții URL",
-                          icon: <Globe size={13} className="text-[#BE9662]" />,
+                          icon: <Globe size={13} className="text-brand-gold" />,
                           current: entitlements.currentUsage.scrapeJobs ?? 0,
                           max: wl.monthlyScrapes,
                           unit: "extracții",
                         },
                         {
                           label: "Procesare Imagini (Sharp)",
-                          icon: <Image size={13} className="text-[#BE9662]" />,
+                          icon: <Image size={13} className="text-brand-gold" />,
                           current: entitlements.currentUsage.imageJobs ?? 0,
                           max: wl.monthlyImageJobs,
                           unit: "imagini",
                         },
                         {
                           label: "Generare Contracte PDF",
-                          icon: <FileCheck2 size={13} className="text-[#BE9662]" />,
+                          icon: <FileCheck2 size={13} className="text-brand-gold" />,
                           current: entitlements.currentUsage.pdfJobs ?? 0,
                           max: wl.monthlyPdfJobs,
                           unit: "PDF-uri",
@@ -539,7 +539,7 @@ export const PgAgencyAdminSubscription: React.FC = () => {
                   ].map((quota) => (
                     <div
                       key={quota.label}
-                      className="bg-white rounded-xl border border-gray-200 hover:border-[#BE9662]/50 hover:shadow-md transition-all overflow-hidden shadow-xs flex flex-col"
+                      className="bg-white rounded-xl border border-gray-200 hover:border-brand-gold/50 hover:shadow-md transition-all overflow-hidden shadow-xs flex flex-col"
                     >
                       <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-2">
                         <span className="font-title text-[12px] font-normal text-gray-900 truncate">
@@ -562,22 +562,22 @@ export const PgAgencyAdminSubscription: React.FC = () => {
                   );
                   return (
                     <div className="mt-4 px-4 py-3 bg-gray-50/80 border border-gray-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                      <div className="flex items-center gap-2 text-[#051D35]">
-                        <ShieldCheck size={15} className="text-[#BE9662] shrink-0" />
+                      <div className="flex items-center gap-2 text-brand-navy">
+                        <ShieldCheck size={15} className="text-brand-gold shrink-0" />
                         <span className="font-semibold">Capacitate Workeri Izolată per Agenție</span>
                       </div>
                       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-gray-600 tabular-nums">
                         <span>
                           Job-uri simultane:{" "}
-                          <strong className="text-[#051D35]">{wl.maxConcurrentJobs}</strong>
+                          <strong className="text-brand-navy">{wl.maxConcurrentJobs}</strong>
                         </span>
                         <span>
                           Scraping browser simultan:{" "}
-                          <strong className="text-[#051D35]">{wl.maxConcurrentScrapes}</strong>
+                          <strong className="text-brand-navy">{wl.maxConcurrentScrapes}</strong>
                         </span>
                         <span>
                           Timeout execuție / job:{" "}
-                          <strong className="text-[#051D35]">{wl.jobTimeoutSec}s</strong>
+                          <strong className="text-brand-navy">{wl.jobTimeoutSec}s</strong>
                         </span>
                       </div>
                     </div>
@@ -595,14 +595,14 @@ export const PgAgencyAdminSubscription: React.FC = () => {
                 <div className="bg-white rounded-xl border border-gray-200 shadow-xs overflow-hidden">
                   <div className="px-5 py-3 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-2">
                     <div>
-                      <h3 className="font-title text-[13px] font-semibold text-[#051D35]">
+                      <h3 className="font-title text-[13px] font-semibold text-brand-navy">
                         Module Funcționale CRM
                       </h3>
                       <p className="text-[11px] text-gray-500 mt-0.5">
                         Contactele sunt incluse gratuit. Puteți combina module individuale sau alege un plan predefinit din configurator.
                       </p>
                     </div>
-                    <span className="text-[11px] font-medium text-[#051D35] tabular-nums shrink-0">
+                    <span className="text-[11px] font-medium text-brand-navy tabular-nums shrink-0">
                       {activeCount} / {displayCatalogModules.length} active
                     </span>
                   </div>
@@ -615,7 +615,7 @@ export const PgAgencyAdminSubscription: React.FC = () => {
                           key={mod.id}
                           className={`p-3.5 rounded-lg border flex flex-col justify-between gap-2 transition-colors ${
                             isActive
-                              ? "bg-emerald-50/40 border-emerald-200 text-[#051D35]"
+                              ? "bg-emerald-50/40 border-emerald-200 text-brand-navy"
                               : "bg-gray-50/70 border-gray-200 text-gray-500"
                           }`}
                         >
@@ -632,7 +632,7 @@ export const PgAgencyAdminSubscription: React.FC = () => {
                               <div className="min-w-0">
                                 <div
                                   className={`font-semibold text-xs leading-snug ${
-                                    isActive ? "text-[#051D35]" : "text-gray-700"
+                                    isActive ? "text-brand-navy" : "text-gray-700"
                                   }`}
                                 >
                                   {mod.name}
@@ -656,7 +656,7 @@ export const PgAgencyAdminSubscription: React.FC = () => {
                             )}
                             {!mod.isCoreFree && !isActive && (
                               mod.id === "mod_ai_extraction" || mod.id === "mod_ai_voice" ? (
-                                <span className="font-semibold text-[#051D35] bg-[#BE9662]/15 px-1.5 py-0.5 rounded">
+                                <span className="font-semibold text-brand-navy bg-brand-gold/15 px-1.5 py-0.5 rounded">
                                   Inclus în EXPERT
                                 </span>
                               ) : mod.addonPriceMonthly > 0 ? (

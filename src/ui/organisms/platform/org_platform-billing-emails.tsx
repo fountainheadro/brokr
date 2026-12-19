@@ -55,8 +55,8 @@ export const OrgPlatformBillingEmails: React.FC<OrgPlatformBillingEmailsProps> =
       <div className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-xs">
         <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Mail size={14} className="text-[#BE9662]" />
-            <h3 className="font-title text-xs font-semibold text-[#051D35]">
+            <Mail size={14} className="text-brand-gold" />
+            <h3 className="font-title text-xs font-semibold text-brand-navy">
               Jurnal Email-uri Tranzacționale (Onboarding, Facturare & Ciclu de Viață)
             </h3>
           </div>
@@ -65,7 +65,7 @@ export const OrgPlatformBillingEmails: React.FC<OrgPlatformBillingEmailsProps> =
             onClick={loadEmails}
             className="h-7 px-2.5 bg-white hover:bg-gray-50 border border-gray-200 rounded text-[11px] font-medium text-gray-700 inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <RefreshCw size={12} className="text-[#BE9662]" />
+            <RefreshCw size={12} className="text-brand-gold" />
             <span>Actualizează</span>
           </button>
         </div>
@@ -97,13 +97,13 @@ export const OrgPlatformBillingEmails: React.FC<OrgPlatformBillingEmailsProps> =
                 {emails.map((eml) => (
                   <tr key={eml.id} className="hover:bg-gray-50/70 transition-colors">
                     <td className="py-2.5 px-4">
-                      <span className="px-2 py-0.5 rounded bg-[#051D35]/5 text-[#051D35] border border-[#051D35]/10 text-[10px] font-semibold whitespace-nowrap">
+                      <span className="px-2 py-0.5 rounded bg-brand-navy/5 text-brand-navy border border-brand-navy/10 text-[10px] font-semibold whitespace-nowrap">
                         {CATEGORY_LABELS[eml.category] || eml.category}
                       </span>
                     </td>
                     <td className="py-2.5 px-4 font-medium text-gray-800">{eml.to}</td>
                     <td className="py-2.5 px-4 max-w-md">
-                      <div className="font-medium text-[#051D35] truncate">{eml.subject}</div>
+                      <div className="font-medium text-brand-navy truncate">{eml.subject}</div>
                       {eml.previewText && (
                         <div className="text-[10px] text-gray-500 truncate">{eml.previewText}</div>
                       )}
@@ -115,7 +115,7 @@ export const OrgPlatformBillingEmails: React.FC<OrgPlatformBillingEmailsProps> =
                           eml.status === "sent"
                             ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                             : eml.status === "simulated"
-                              ? "bg-[#BE9662]/15 text-[#051D35] border-[#BE9662]/30"
+                              ? "bg-brand-gold/15 text-brand-navy border-brand-gold/30"
                               : "bg-rose-50 text-rose-700 border-rose-200"
                         }`}
                       >

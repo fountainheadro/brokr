@@ -1032,6 +1032,65 @@
         "updatedAt": { "type": "string", "format": "date-time", "maxLength": 64 }
       },
       "required": ["id", "tenantId", "title", "summary", "status", "chapters", "authorUid", "authorName", "createdAt", "updatedAt"]
+    },
+    "AiUsageEvent": {
+      "title": "AI Usage Event",
+      "description": "Per-invocation Gemini AI usage ledger tracking feature, agency, agent, model, input/output tokens, USD cost, and status (no raw prompts or secrets)",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "kind": { "type": "string", "enum": ["ai_usage_event"] },
+        "featureId": {
+          "type": "string",
+          "enum": [
+            "cover_photo_ai",
+            "cover_photo_batch",
+            "photo_set_enhance",
+            "extract_property_full",
+            "extract_property_basic",
+            "generate_property_text",
+            "ai_voice_call"
+          ]
+        },
+        "featureLabel": { "type": "string", "maxLength": 120 },
+        "tenantId": { "type": "string", "maxLength": 128 },
+        "agencyName": { "type": "string", "maxLength": 200 },
+        "agentUserId": { "type": "string", "maxLength": 128 },
+        "agentName": { "type": "string", "maxLength": 200 },
+        "agentEmail": { "type": "string", "maxLength": 200 },
+        "model": { "type": "string", "maxLength": 128 },
+        "isBatch": { "type": "boolean" },
+        "promptTokens": { "type": "number" },
+        "outputTokens": { "type": "number" },
+        "totalTokens": { "type": "number" },
+        "costUsd": { "type": "number" },
+        "usedExactMetadata": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["success", "rate_limited", "error"] },
+        "errorCode": { "type": "string", "maxLength": 128 },
+        "errorMessage": { "type": "string", "maxLength": 280 },
+        "httpStatus": { "type": "number" },
+        "propertyId": { "type": "string", "maxLength": 128 },
+        "durationMs": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": ["id", "kind", "featureId", "tenantId", "agencyName", "agentUserId", "agentName", "model", "promptTokens", "outputTokens", "totalTokens", "costUsd", "status", "createdAt"]
+    },
+    "TenantSubdomainClaim": {
+      "title": "Unique Agency Subdomain Claim",
+      "description": "O(1) unique index mapping each normalized agency subdomain slug to its owning tenantId and non-PII public branding metadata",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 3, "maxLength": 32, "pattern": "^[a-z0-9](?:[a-z0-9-]{1,30}[a-z0-9])?$" },
+        "subdomain": { "type": "string", "minLength": 3, "maxLength": 32, "pattern": "^[a-z0-9](?:[a-z0-9-]{1,30}[a-z0-9])?$" },
+        "tenantId": { "type": "string", "maxLength": 128 },
+        "agencyName": { "type": "string", "maxLength": 160 },
+        "status": { "type": "string", "enum": ["active", "trial", "suspended", "cancelled"] },
+        "primaryColor": { "type": "string", "maxLength": 32 },
+        "accentColor": { "type": "string", "maxLength": 32 },
+        "logoUrl": { "type": "string", "maxLength": 2048 },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": ["id", "subdomain", "tenantId", "agencyName", "status", "updatedAt"]
     }
   },
   "firestore": {
@@ -1234,6 +1293,14 @@
     "platform_news/{newsId}": {
       "schema": { "$ref": "PlatformNews" },
       "description": "Super Admin managed platform news articles with public and/or authenticated-only visibility"
+    },
+    "ai_jobs/{jobId}": {
+      "schema": { "$ref": "AiUsageEvent" },
+      "description": "Per-feature AI usage and cost ledger (agency, agent, timestamp, tokens, USD cost, status) readable by Platform Super Admin"
+    },
+    "tenant_subdomains/{subdomain}": {
+      "schema": { "$ref": "TenantSubdomainClaim" },
+      "description": "O(1) unique agency subdomain registry enforcing cross-agency uniqueness and cold-start public routing without exposing PII"
     }
   }
 }

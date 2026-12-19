@@ -153,11 +153,11 @@ export const PgPlatformDomains: React.FC = () => {
       <div className="space-y-4">
         {/* Domain Independence Notice */}
         <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-xs text-xs text-gray-700 flex items-start gap-3">
-          <div className="w-7 h-7 rounded-md bg-[#BE9662]/15 border border-[#BE9662]/30 text-[#BE9662] flex items-center justify-center shrink-0 mt-0.5">
+          <div className="w-7 h-7 rounded-md bg-brand-gold/15 border border-brand-gold/30 text-brand-gold flex items-center justify-center shrink-0 mt-0.5">
             <Info size={14} />
           </div>
           <div className="leading-relaxed">
-            <span className="font-semibold text-[#051D35]">Notă Arhitecturală privind Domeniul Rădăcină:</span>{" "}
+            <span className="font-semibold text-brand-navy">Notă Arhitecturală privind Domeniul Rădăcină:</span>{" "}
             Platforma suportă subdomenii automate per agenție și domenii personalizate cu verificare DNS live (CNAME / TXT).
             Configurația domeniului de bază se setează opțional prin{" "}
             <code className="table-id-badge">PLATFORM_ROOT_DOMAIN</code>.
@@ -231,14 +231,14 @@ export const PgPlatformDomains: React.FC = () => {
                   const isBusy = Boolean(d.tenantId && verifyingTenantId === d.tenantId);
                   return (
                     <tr ref={rowRef} className="hover:bg-gray-50/70 transition-colors group">
-                      <td className="py-3 px-4 font-sans font-semibold text-[#051D35]">
+                      <td className="py-3 px-4 font-sans font-semibold text-brand-navy">
                         <div className="flex items-center gap-2 max-w-[260px]" title={d.domain}>
-                          <Globe size={14} className="text-[#BE9662] shrink-0" />
+                          <Globe size={14} className="text-brand-gold shrink-0" />
                           <span className="table-cell-clamp">{d.domain}</span>
                         </div>
                       </td>
                       <td className="py-3 px-4 whitespace-nowrap w-[1%]">
-                        <span className="px-2 py-0.5 leading-snug rounded text-[11px] font-medium bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30 capitalize">
+                        <span className="px-2 py-0.5 leading-snug rounded text-[11px] font-medium bg-brand-gold/15 text-brand-navy border border-brand-gold/30 capitalize">
                           {d.type.replace(/_/g, " ")}
                         </span>
                       </td>
@@ -275,12 +275,12 @@ export const PgPlatformDomains: React.FC = () => {
                                 type="button"
                                 disabled={isBusy}
                                 onClick={() => handleVerifyDomain(d.tenantId!, false)}
-                                className="h-7 px-2.5 bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 hover:text-[#051D35] rounded text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                                className="h-7 px-2.5 bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 hover:text-brand-navy rounded text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                                 title="Rulează verificare DNS live (CNAME/TXT)"
                               >
                                 <RefreshCw
                                   size={11}
-                                  className={`text-[#BE9662] ${isBusy ? "animate-spin" : ""}`}
+                                  className={`text-brand-gold ${isBusy ? "animate-spin" : ""}`}
                                 />
                                 <span>Verifică DNS</span>
                               </button>
@@ -288,9 +288,9 @@ export const PgPlatformDomains: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => openEditDrawer(d)}
-                              className="h-7 px-2.5 bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer"
+                              className="h-7 px-2.5 bg-brand-navy hover:bg-brand-navy-hover text-white rounded text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer"
                             >
-                              <Settings2 size={11} className="text-[#BE9662]" />
+                              <Settings2 size={11} className="text-brand-gold" />
                               <span>Configurează</span>
                             </button>
                           </div>
@@ -343,12 +343,12 @@ export const PgPlatformDomains: React.FC = () => {
                 type="submit"
                 form="platform-domain-edit-form"
                 disabled={isSavingEdit}
-                className="h-8 px-3.5 bg-[#051D35] hover:bg-[#0a2b4a] text-white text-xs font-semibold rounded-md inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="h-8 px-3.5 bg-brand-navy hover:bg-brand-navy-hover text-white text-xs font-semibold rounded-md inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 {isSavingEdit ? (
-                  <Loader2 size={13} className="animate-spin text-[#BE9662]" />
+                  <Loader2 size={13} className="animate-spin text-brand-gold" />
                 ) : (
-                  <Save size={13} className="text-[#BE9662]" />
+                  <Save size={13} className="text-brand-gold" />
                 )}
                 <span>Salvează Maparea</span>
               </button>
@@ -365,7 +365,7 @@ export const PgPlatformDomains: React.FC = () => {
               value={subdomainInput}
               onChange={(e) => setSubdomainInput(e.target.value)}
               placeholder="ex: agentia-mea"
-              className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs focus:bg-white focus:outline-none focus:border-[#BE9662]"
+              className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs focus:bg-white focus:outline-none focus:border-brand-gold"
             />
           </div>
 
@@ -378,13 +378,13 @@ export const PgPlatformDomains: React.FC = () => {
               value={customDomainInput}
               onChange={(e) => setCustomDomainInput(e.target.value)}
               placeholder="ex: crm.agentia-mea.ro"
-              className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs focus:bg-white focus:outline-none focus:border-[#BE9662]"
+              className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs focus:bg-white focus:outline-none focus:border-brand-gold"
             />
           </div>
 
           {editingRow?.verificationToken && (
             <div className="p-3 rounded-lg bg-gray-50 border border-gray-200 space-y-1.5">
-              <div className="font-semibold text-[#051D35]">Token TXT Verificare</div>
+              <div className="font-semibold text-brand-navy">Token TXT Verificare</div>
               <div className="font-mono text-[11px] text-gray-700 break-all">
                 {editingRow.verificationToken}
               </div>

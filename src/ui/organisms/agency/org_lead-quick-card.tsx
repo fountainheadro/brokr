@@ -43,7 +43,7 @@ export const OrgLeadQuickCard: React.FC<OrgLeadQuickCardProps> = ({
   return (
     <div
       onClick={onCardClick}
-      className={`bg-white border border-gray-200 hover:border-[#BE9662]/50 hover:shadow-md transition-all cursor-pointer group flex flex-col justify-between overflow-hidden shadow-2xs h-full ${className}`}
+      className={`bg-white border border-gray-200 hover:border-brand-gold/50 hover:shadow-md transition-all cursor-pointer group flex flex-col justify-between overflow-hidden shadow-2xs h-full ${className}`}
       style={{ borderRadius: designTokens.radius.modal }}
     >
       {/* Top Meta Bar */}
@@ -56,7 +56,7 @@ export const OrgLeadQuickCard: React.FC<OrgLeadQuickCardProps> = ({
             }
           />
           {internalId && (
-            <span className="inline-flex items-center gap-1 text-[10px] font-mono font-normal px-2 py-1 rounded bg-[#051D35]/5 text-[#051D35] border border-[#051D35]/15 shrink-0 tabular-nums">
+            <span className="inline-flex items-center gap-1 text-[10px] font-mono font-normal px-2 py-1 rounded bg-brand-navy/5 text-brand-navy border border-brand-navy/15 shrink-0 tabular-nums">
               <Building2 size={10} className="text-gray-400 shrink-0" />
               <span>{internalId.replace(/^#+/, "")}</span>
             </span>
@@ -70,10 +70,10 @@ export const OrgLeadQuickCard: React.FC<OrgLeadQuickCardProps> = ({
               e.stopPropagation();
               onShareClick();
             }}
-            className="h-6 px-2 rounded-md border border-gray-200 bg-white hover:bg-amber-50/50 hover:border-[#BE9662]/40 text-gray-700 hover:text-[#051D35] text-[10px] font-semibold flex items-center gap-1 transition-all shadow-2xs shrink-0 cursor-pointer"
+            className="h-6 px-2 rounded-md border border-gray-200 bg-white hover:bg-amber-50/50 hover:border-brand-gold/40 text-gray-700 hover:text-brand-navy text-[10px] font-semibold flex items-center gap-1 transition-all shadow-2xs shrink-0 cursor-pointer"
             title="Copiază link public"
           >
-            <Share2 size={11} className="text-[#BE9662]" />
+            <Share2 size={11} className="text-brand-gold" />
             <span>Distribuie</span>
           </button>
         )}
@@ -81,13 +81,13 @@ export const OrgLeadQuickCard: React.FC<OrgLeadQuickCardProps> = ({
 
       {/* Main Content Area */}
       <div className="p-4 flex-1 flex flex-col justify-between gap-4">
-        <h3 className="font-title text-[13px] font-semibold text-gray-900 group-hover:text-[#051D35] transition-colors leading-snug line-clamp-2">
+        <h3 className="font-title text-[13px] font-semibold text-gray-900 group-hover:text-brand-navy transition-colors leading-snug line-clamp-2">
           {title}
         </h3>
 
         <div className="flex items-center justify-between gap-4">
           <div className="space-y-2 flex-1 min-w-0">
-            <div className="text-[14px] font-normal text-[#051D35] font-mono">
+            <div className="text-[14px] font-normal text-brand-navy font-mono">
               {formatCardPriceWithEuro(price)}
             </div>
 
@@ -106,7 +106,7 @@ export const OrgLeadQuickCard: React.FC<OrgLeadQuickCardProps> = ({
             </div>
 
             <div className="flex items-center gap-1 text-[11px] font-normal text-gray-500 truncate">
-              <MapPin size={11} className="text-[#BE9662] shrink-0" />
+              <MapPin size={11} className="text-brand-gold shrink-0" />
               <span className="truncate">{resolveAreaFromAd({ rawZone: zone, title })}</span>
             </div>
 
@@ -132,7 +132,7 @@ export const OrgLeadQuickCard: React.FC<OrgLeadQuickCardProps> = ({
                 referrerPolicy="no-referrer"
               />
             ) : (
-              <Building2 size={18} className="text-[#BE9662]" />
+              <Building2 size={18} className="text-brand-gold" />
             )}
           </div>
         </div>
@@ -154,9 +154,9 @@ export const OrgLeadQuickCard: React.FC<OrgLeadQuickCardProps> = ({
             </span>
           </div>
 
-          <div className="flex items-center gap-1 text-[11px] font-semibold text-gray-600 group-hover:text-[#051D35] transition-colors">
+          <div className="flex items-center gap-1 text-[11px] font-semibold text-gray-600 group-hover:text-brand-navy transition-colors">
             <span>Vezi rapid</span>
-            <ChevronRight size={13} className="text-[#BE9662]" />
+            <ChevronRight size={13} className="text-brand-gold" />
           </div>
         </div>
       )}

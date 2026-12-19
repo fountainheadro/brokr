@@ -5,9 +5,8 @@ import { publishPublicShareSnapshot } from "../services/publicShareService";
 import { getApiAuthHeaders } from "../lib/apiAuth";
 import { getCleanDisplayImageUrl, getThumbnailImageUrl } from "../utils/imageUtils";
 import { getImageIdentityKey, normalizeStoredImageUrl } from "../utils/publicContentUtils";
-import { regeneratePropertyImages } from "../utils/regeneratePropertyImages";
-import { enhancePropertyImages } from "../utils/enhancePropertyImages";
 import {
+  acceptEnhancedCoverPhoto,
   checkCoverPhotoBatchStatus,
   enhanceCoverPhotoRealtime,
   isSameCoverPhotoUrl,
@@ -38,12 +37,11 @@ export function usePropertyPhotos({
   const [isEditingPhotos, setIsEditingPhotos] = useState<boolean>(false);
   const [isPhotosDirty, setIsPhotosDirty] = useState<boolean>(false);
   const [isSavingPhotos, setIsSavingPhotos] = useState<boolean>(false);
-  const [isRegeneratingImages, setIsRegeneratingImages] = useState<boolean>(false);
-  const [isEnhancingImages, setIsEnhancingImages] = useState<boolean>(false);
   const [isEnhancingCoverAi, setIsEnhancingCoverAi] = useState<boolean>(false);
   const [isSubmittingCoverBatch, setIsSubmittingCoverBatch] = useState<boolean>(false);
   const [isCheckingCoverBatch, setIsCheckingCoverBatch] = useState<boolean>(false);
   const [isRevertingCoverAi, setIsRevertingCoverAi] = useState<boolean>(false);
+  const [isAcceptingCoverAi, setIsAcceptingCoverAi] = useState<boolean>(false);
   const [showCoverBeforeAfter, setShowCoverBeforeAfter] = useState<boolean>(false);
   const [carouselIndex, setCarouselIndex] = useState<number>(0);
 
@@ -285,84 +283,6 @@ export function usePropertyPhotos({
     setIsPhotosDirty(false);
   }, [allImages]);
 
-  const handleRegenerateImages = useCallback(async () => {
-    if (!lead?.id || isRegeneratingImages || isEnhancingImages) return;
-    if (imagesList.length === 0) {
-      toast.error("Nu există fotografii disponibile pentru regenerare.");
-      return;
-    }
-    setIsRegeneratingImages(true);
-    const loadingToastId = toast.loading(
-      `Se regenerează ${imagesList.length} ${imagesList.length === 1 ? "fotografie" : "fotografii"} (ascundere watermark)...`
-    );
-    try {
-      const result = await regeneratePropertyImages({
-        lead,
-        currentImages: imagesList,
-        tenantId,
-        onUpdateLead,
-      });
-      setImagesList(result.images);
-      toast.dismiss(loadingToastId);
-      if (result.inpaintedCount > 0) {
-        toast.success(
-          `Au fost procesate ${result.processedCount}/${result.totalCount} fotografii și curățate ${result.inpaintedCount} watermark-uri.`,
-          { duration: 5000 }
-        );
-      } else {
-        toast.success(
-          `Toate cele ${result.processedCount}/${result.totalCount} fotografii au fost regenerate și reîmprospătate.`,
-          { duration: 4000 }
-        );
-      }
-    } catch (err: any) {
-      toast.dismiss(loadingToastId);
-      console.error("[PropertyDetailView] Failed to regenerate images:", err);
-      toast.error(err?.message || "Eroare la regenerarea imaginilor.");
-    } finally {
-      setIsRegeneratingImages(false);
-    }
-  }, [imagesList, isEnhancingImages, isRegeneratingImages, lead, onUpdateLead, tenantId]);
-
-  const handleEnhanceImages = useCallback(async () => {
-    if (!lead?.id || isEnhancingImages || isRegeneratingImages) return;
-    if (imagesList.length === 0) {
-      toast.error("Nu există fotografii disponibile pentru îmbunătățire.");
-      return;
-    }
-    setIsEnhancingImages(true);
-    const loadingToastId = toast.loading(
-      `Se analizează și uniformizează setul de ${imagesList.length} ${imagesList.length === 1 ? "fotografie" : "fotografii"} (balans alb, expunere, umbre, claritate)...`
-    );
-    try {
-      const result = await enhancePropertyImages({
-        lead,
-        currentImages: imagesList,
-        tenantId,
-        onUpdateLead,
-      });
-      setImagesList(result.images);
-      toast.dismiss(loadingToastId);
-      if (result.enhancedCount > 0) {
-        toast.success(
-          `Au fost uniformizate și îmbunătățite ${result.enhancedCount}/${result.totalCount} fotografii pe baza analizei setului complet.`,
-          { duration: 5000 }
-        );
-      } else {
-        toast.success(
-          `Toate cele ${result.processedCount}/${result.totalCount} fotografii au fost procesate și reîmprospătate.`,
-          { duration: 4000 }
-        );
-      }
-    } catch (err: any) {
-      toast.dismiss(loadingToastId);
-      console.error("[PropertyDetailView] Failed to enhance images:", err);
-      toast.error(err?.message || "Eroare la îmbunătățirea fotografiilor.");
-    } finally {
-      setIsEnhancingImages(false);
-    }
-  }, [imagesList, isEnhancingImages, isRegeneratingImages, lead, onUpdateLead, tenantId]);
-
   // Derived cover-only Before / After comparison state
   const currentCoverUrl = imagesList[0] || "";
   const coverAiMeta = lead?.aiCoverEnhancement || null;
@@ -399,8 +319,7 @@ export function usePropertyPhotos({
       isSubmittingCoverBatch ||
       isCheckingCoverBatch ||
       isRevertingCoverAi ||
-      isEnhancingImages ||
-      isRegeneratingImages ||
+      isAcceptingCoverAi ||
       isSavingPhotos
     ) {
       return;
@@ -437,11 +356,10 @@ export function usePropertyPhotos({
     }
   }, [
     imagesList,
+    isAcceptingCoverAi,
     isCheckingCoverBatch,
     isEnhancingCoverAi,
-    isEnhancingImages,
     isPublicShared,
-    isRegeneratingImages,
     isRevertingCoverAi,
     isSavingPhotos,
     isSubmittingCoverBatch,
@@ -458,8 +376,7 @@ export function usePropertyPhotos({
       isEnhancingCoverAi ||
       isCheckingCoverBatch ||
       isRevertingCoverAi ||
-      isEnhancingImages ||
-      isRegeneratingImages ||
+      isAcceptingCoverAi ||
       isSavingPhotos
     ) {
       return;
@@ -492,11 +409,10 @@ export function usePropertyPhotos({
     }
   }, [
     imagesList,
+    isAcceptingCoverAi,
     isCheckingCoverBatch,
     isEnhancingCoverAi,
-    isEnhancingImages,
     isPublicShared,
-    isRegeneratingImages,
     isRevertingCoverAi,
     isSavingPhotos,
     isSubmittingCoverBatch,
@@ -574,7 +490,15 @@ export function usePropertyPhotos({
   }, [isPublicShared, pendingCoverBatchJob?.jobId]);
 
   const handleRevertCoverAi = useCallback(async () => {
-    if (!lead?.id || isPublicShared || isRevertingCoverAi || !hasActiveCoverComparison) return;
+    if (
+      !lead?.id ||
+      isPublicShared ||
+      isRevertingCoverAi ||
+      isAcceptingCoverAi ||
+      !hasActiveCoverComparison
+    ) {
+      return;
+    }
     setIsRevertingCoverAi(true);
     try {
       const restored = await revertCoverPhotoToOriginal({
@@ -585,13 +509,59 @@ export function usePropertyPhotos({
       });
       setImagesList(restored);
       setShowCoverBeforeAfter(false);
-      toast.success("Fotografia originală de copertă a fost restaurată.");
+      toast.success("Fotografia originală de copertă a fost păstrată.");
     } catch (err: any) {
-      toast.error(err?.message || "Eroare la restaurarea fotografiei originale de copertă.");
+      toast.error(err?.message || "Eroare la păstrarea fotografiei originale de copertă.");
     } finally {
       setIsRevertingCoverAi(false);
     }
-  }, [hasActiveCoverComparison, imagesList, isPublicShared, isRevertingCoverAi, lead, onUpdateLead, tenantId]);
+  }, [
+    hasActiveCoverComparison,
+    imagesList,
+    isAcceptingCoverAi,
+    isPublicShared,
+    isRevertingCoverAi,
+    lead,
+    onUpdateLead,
+    tenantId,
+  ]);
+
+  const handleKeepEnhancedCoverAi = useCallback(async () => {
+    if (
+      !lead?.id ||
+      isPublicShared ||
+      isAcceptingCoverAi ||
+      isRevertingCoverAi ||
+      !hasActiveCoverComparison
+    ) {
+      return;
+    }
+    setIsAcceptingCoverAi(true);
+    try {
+      const accepted = await acceptEnhancedCoverPhoto({
+        lead,
+        currentImages: imagesList,
+        tenantId,
+        onUpdateLead,
+      });
+      setImagesList(accepted);
+      setShowCoverBeforeAfter(false);
+      toast.success("Fotografia îmbunătățită AI a fost păstrată ca poză de copertă.");
+    } catch (err: any) {
+      toast.error(err?.message || "Eroare la păstrarea fotografiei îmbunătățite AI.");
+    } finally {
+      setIsAcceptingCoverAi(false);
+    }
+  }, [
+    hasActiveCoverComparison,
+    imagesList,
+    isAcceptingCoverAi,
+    isPublicShared,
+    isRevertingCoverAi,
+    lead,
+    onUpdateLead,
+    tenantId,
+  ]);
 
   const handleToggleCoverBeforeAfter = useCallback(() => {
     if (!hasActiveCoverComparison) return;
@@ -662,12 +632,11 @@ export function usePropertyPhotos({
     setIsEditingPhotos,
     isPhotosDirty,
     isSavingPhotos,
-    isRegeneratingImages,
-    isEnhancingImages,
     isEnhancingCoverAi,
     isSubmittingCoverBatch,
     isCheckingCoverBatch,
     isRevertingCoverAi,
+    isAcceptingCoverAi,
     showCoverBeforeAfter,
     coverBeforeUrl,
     coverAfterUrl,
@@ -689,12 +658,11 @@ export function usePropertyPhotos({
     photoFileInputRef,
     handleSavePhotos,
     handleCancelPhotos,
-    handleRegenerateImages,
-    handleEnhanceImages,
     handleEnhanceCoverAi,
     handleSubmitCoverBatchAi,
     handleCheckCoverBatchAi,
     handleRevertCoverAi,
+    handleKeepEnhancedCoverAi,
     handleToggleCoverBeforeAfter,
     handleAddPhotoFiles,
     handleDeletePhotoAt,

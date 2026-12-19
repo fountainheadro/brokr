@@ -85,9 +85,9 @@ export const MolSubscriptionStatusBanner: React.FC = React.memo(() => {
           <button
             type="button"
             onClick={() => navigate("/agency/admin/subscription")}
-            className="h-7 px-3 rounded bg-[#051D35] hover:bg-[#0a2b4a] text-white font-semibold text-[11px] inline-flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
+            className="h-7 px-3 rounded bg-brand-navy hover:bg-brand-navy-hover text-white font-semibold text-[11px] inline-flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
           >
-            <CreditCard size={12} className="text-[#BE9662]" />
+            <CreditCard size={12} className="text-brand-gold" />
             <span>Confirmă Plata</span>
           </button>
         )}
@@ -97,12 +97,12 @@ export const MolSubscriptionStatusBanner: React.FC = React.memo(() => {
 
   const trialDays = Math.max(0, Number(daysRemainingInTrial ?? 0));
   return (
-    <div className="w-full bg-[#051D35] text-white px-4 py-1.5 text-xs flex flex-wrap items-center justify-between gap-2 z-40">
+    <div className="w-full bg-brand-navy text-white px-4 py-1.5 text-xs flex flex-wrap items-center justify-between gap-2 z-40">
       <div className="flex items-center gap-2 min-w-0">
-        <Clock size={13} className="shrink-0 text-[#BE9662]" />
+        <Clock size={13} className="shrink-0 text-brand-gold" />
         <span className="truncate text-white/90">
           Perioada gratuită de probă ({planDisplayName}) se încheie în{" "}
-          <strong className="text-[#BE9662]">
+          <strong className="text-brand-gold">
             {trialDays} {trialDays === 1 ? "zi" : "zile"}
           </strong>
           .
@@ -112,7 +112,7 @@ export const MolSubscriptionStatusBanner: React.FC = React.memo(() => {
         <button
           type="button"
           onClick={() => navigate("/agency/admin/subscription")}
-          className="h-6 px-2.5 rounded bg-[#BE9662] hover:bg-[#a98352] text-[#051D35] font-semibold text-[11px] cursor-pointer shrink-0 transition-colors"
+          className="h-6 px-2.5 rounded bg-brand-gold hover:bg-[#a98352] text-brand-navy font-semibold text-[11px] cursor-pointer shrink-0 transition-colors"
         >
           Alege Pachetul
         </button>

@@ -117,7 +117,7 @@ export const PgPlatformAgencies: React.FC = () => {
               placeholder="Caută după nume, subdomeniu sau ID..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full h-8 pl-8 pr-3 bg-gray-50 border border-gray-200 rounded-md focus:outline-none focus:bg-white focus:border-[#BE9662] font-sans font-normal text-xs transition-colors"
+              className="w-full h-8 pl-8 pr-3 bg-gray-50 border border-gray-200 rounded-md focus:outline-none focus:bg-white focus:border-brand-gold font-sans font-normal text-xs transition-colors"
             />
           </div>
 
@@ -171,11 +171,11 @@ export const PgPlatformAgencies: React.FC = () => {
                     <tr ref={rowRef} className="hover:bg-gray-50/70 transition-colors group">
                       <td className="py-3 px-4 font-normal text-gray-900">
                         <div className="flex items-center gap-2.5 max-w-[260px]">
-                          <div className="w-7 h-7 rounded-md bg-[#051D35] text-[#BE9662] flex items-center justify-center font-semibold text-xs shrink-0">
+                          <div className="w-7 h-7 rounded-md bg-brand-navy text-brand-gold flex items-center justify-center font-semibold text-xs shrink-0">
                             {agency.name.charAt(0)}
                           </div>
                           <div className="min-w-0">
-                            <p className="truncate font-semibold text-[#051D35]" title={agency.name}>{agency.name}</p>
+                            <p className="truncate font-semibold text-brand-navy" title={agency.name}>{agency.name}</p>
                             <span className="table-id-badge mt-0.5 inline-block truncate max-w-[180px]">{agency.id}</span>
                           </div>
                         </div>
@@ -195,7 +195,7 @@ export const PgPlatformAgencies: React.FC = () => {
                       </td>
 
                       <td className="py-3 px-4 whitespace-nowrap w-[1%]">
-                        <span className="inline-block px-2 py-0.5 leading-snug rounded text-[11px] font-medium bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30">
+                        <span className="inline-block px-2 py-0.5 leading-snug rounded text-[11px] font-medium bg-brand-gold/15 text-brand-navy border border-brand-gold/30">
                           {agency.planId === "plan_enterprise"
                             ? "Enterprise"
                             : agency.planId === "plan_professional"
@@ -220,7 +220,7 @@ export const PgPlatformAgencies: React.FC = () => {
                         <div className="flex items-center justify-end gap-1">
                           <Link
                             to={`/platform/agencies/${agency.id}`}
-                            className="p-2 text-gray-400 hover:text-[#BE9662] hover:bg-gray-100 rounded-md transition-colors"
+                            className="p-2 text-gray-400 hover:text-brand-gold hover:bg-gray-100 rounded-md transition-colors"
                             title="Inspectează detalii"
                           >
                             <Eye size={15} />
@@ -282,7 +282,7 @@ export const PgPlatformAgencies: React.FC = () => {
                   setStatusAction(null);
                 }}
                 disabled={isSubmitting}
-                className="h-8 px-3 bg-white hover:bg-gray-50 text-gray-700 hover:text-[#051D35] border border-gray-200 rounded-md text-xs font-medium transition-colors cursor-pointer"
+                className="h-8 px-3 bg-white hover:bg-gray-50 text-gray-700 hover:text-brand-navy border border-gray-200 rounded-md text-xs font-medium transition-colors cursor-pointer"
               >
                 Anulează
               </button>
@@ -293,7 +293,7 @@ export const PgPlatformAgencies: React.FC = () => {
                 className={`h-8 px-3.5 text-xs font-semibold text-white rounded-md transition-colors shadow-xs cursor-pointer disabled:opacity-50 ${
                   statusAction === "suspend"
                     ? "bg-red-600 hover:bg-red-700"
-                    : "bg-[#051D35] hover:bg-[#0a2b4a]"
+                    : "bg-brand-navy hover:bg-brand-navy-hover"
                 }`}
               >
                 {isSubmitting
@@ -308,7 +308,7 @@ export const PgPlatformAgencies: React.FC = () => {
           <div className="space-y-4 text-xs">
             <p className="text-gray-600 leading-relaxed">
               Sunteți pe cale să {statusAction === "suspend" ? "suspendați" : "reactivați"} agenția{" "}
-              <strong className="font-semibold text-[#051D35]">{selectedAgency.name}</strong>{" "}
+              <strong className="font-semibold text-brand-navy">{selectedAgency.name}</strong>{" "}
               <span className="table-id-badge">{selectedAgency.id}</span>.
             </p>
 
@@ -320,7 +320,7 @@ export const PgPlatformAgencies: React.FC = () => {
             )}
 
             <div>
-              <label className="block font-semibold text-[#051D35] mb-1.5">
+              <label className="block font-semibold text-brand-navy mb-1.5">
                 Motivul modificării (obligatoriu pentru jurnalul de audit):
               </label>
               <textarea
@@ -328,7 +328,7 @@ export const PgPlatformAgencies: React.FC = () => {
                 placeholder="Specificați motivul administrativ..."
                 value={statusReason}
                 onChange={(e) => setStatusReason(e.target.value)}
-                className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-md focus:outline-none focus:bg-white focus:border-[#BE9662] font-sans font-normal text-xs transition-colors"
+                className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-md focus:outline-none focus:bg-white focus:border-brand-gold font-sans font-normal text-xs transition-colors"
               />
             </div>
           </div>

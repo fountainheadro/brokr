@@ -99,14 +99,14 @@ export const PgDesignSystemShowcase: React.FC = () => {
         <div className="flex items-center gap-3">
           <Link
             to="/"
-            className="inline-flex items-center gap-2 text-xs font-semibold text-gray-600 hover:text-[#051D35] px-2 py-1 rounded bg-gray-100 hover:bg-gray-200 transition-colors"
+            className="inline-flex items-center gap-2 text-xs font-semibold text-gray-600 hover:text-brand-navy px-2 py-1 rounded bg-gray-100 hover:bg-gray-200 transition-colors"
           >
             <ArrowLeft size={13} />
             <span>Înapoi la CRM</span>
           </Link>
           <div className="h-4 w-[1px] bg-gray-200" />
           <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-[#BE9662] animate-pulse" />
+            <span className="w-2 h-2 rounded-full bg-brand-gold animate-pulse" />
             <span className="font-title text-xs font-semibold text-gray-900 tracking-tight uppercase">
               Brokr Design System Showcase
             </span>
@@ -117,7 +117,7 @@ export const PgDesignSystemShowcase: React.FC = () => {
         </div>
 
         <div className="text-xs text-gray-500 font-normal">
-          Sursă unică de adevăr: <code className="text-[#051D35] font-sans">design/tokens/</code>
+          Sursă unică de adevăr: <code className="text-brand-navy font-sans">design/tokens/</code>
         </div>
       </header>
 
@@ -134,11 +134,11 @@ export const PgDesignSystemShowcase: React.FC = () => {
               onClick={() => setActiveTab(sect.id)}
               className={`w-full flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-lg transition-all text-left cursor-pointer ${
                 activeTab === sect.id
-                  ? "bg-[#051D35] text-white shadow-xs"
+                  ? "bg-brand-navy text-white shadow-xs"
                   : "text-gray-600 hover:bg-gray-100/70 hover:text-gray-900"
               }`}
             >
-              <span className={activeTab === sect.id ? "text-[#BE9662]" : "text-gray-400"}>
+              <span className={activeTab === sect.id ? "text-brand-gold" : "text-gray-400"}>
                 {sect.icon}
               </span>
               <span>{sect.label}</span>
@@ -162,11 +162,11 @@ export const PgDesignSystemShowcase: React.FC = () => {
               <div className="space-y-2">
                 <h3 className="font-title text-xs font-semibold text-gray-700 uppercase tracking-wider">Culori de Brand</h3>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
-                  <div className="p-3 rounded-lg border border-gray-200 bg-[#051D35] text-white space-y-1 shadow-2xs">
+                  <div className="p-3 rounded-lg border border-gray-200 bg-brand-navy text-white space-y-1 shadow-2xs">
                     <div className="font-semibold">brandNavy</div>
                     <div className="text-[10px] font-sans font-normal opacity-80">#051D35</div>
                   </div>
-                  <div className="p-3 rounded-lg border border-gray-200 bg-[#BE9662] text-white space-y-1 shadow-2xs">
+                  <div className="p-3 rounded-lg border border-gray-200 bg-brand-gold text-white space-y-1 shadow-2xs">
                     <div className="font-semibold">brandGold</div>
                     <div className="text-[10px] font-sans font-normal opacity-80">#BE9662</div>
                   </div>

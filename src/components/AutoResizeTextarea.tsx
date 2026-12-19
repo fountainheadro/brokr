@@ -69,8 +69,8 @@ export const AutoResizeTextarea = forwardRef<HTMLTextAreaElement, AutoResizeText
 
     const baseClasses =
       sizeVariant === "sm"
-        ? "w-full block min-h-8 px-2.5 py-[5px] text-xs leading-[20px] font-sans font-normal rounded-md border border-gray-200 bg-white text-gray-900 placeholder:text-gray-400 outline-none shadow-none resize-none focus:border-[#BE9662] transition-colors disabled:opacity-60"
-        : "w-full block min-h-9 px-3 py-[7px] text-[12px] leading-[20px] font-sans font-normal rounded-md border border-gray-200 bg-gray-50/90 hover:bg-gray-100/70 text-gray-900 placeholder:text-gray-400 outline-none shadow-none resize-none focus:bg-amber-50/35 focus:border-[#BE9662] transition-colors disabled:opacity-60";
+        ? "w-full block min-h-8 px-2.5 py-[5px] text-xs leading-[20px] font-sans font-normal rounded-md border border-gray-200 bg-white text-gray-900 placeholder:text-gray-400 outline-none shadow-none resize-none focus:border-brand-gold transition-colors disabled:opacity-60"
+        : "w-full block min-h-9 px-3 py-[7px] text-[12px] leading-[20px] font-sans font-normal rounded-md border border-gray-200 bg-gray-50/90 hover:bg-gray-100/70 text-gray-900 placeholder:text-gray-400 outline-none shadow-none resize-none focus:bg-amber-50/35 focus:border-brand-gold transition-colors disabled:opacity-60";
 
     return (
       <textarea

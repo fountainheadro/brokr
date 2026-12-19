@@ -1249,5 +1249,63 @@ service cloud.firestore {
       allow create, update: if isPlatformAdmin() && isValidId(newsId) && isValidPlatformNews(request.resource.data, newsId);
       allow delete: if isPlatformAdmin() && isValidId(newsId);
     }
+
+    // --- Unique Agency Subdomain Index (O(1) Uniqueness & Non-PII Public Routing) ---
+    match /tenant_subdomains/{subdomain} {
+      function isValidSubdomainSlug(slug) {
+        return slug is string &&
+          slug.size() >= 3 &&
+          slug.size() <= 32 &&
+          slug.matches('^[a-z0-9](?:[a-z0-9\\-]{1,30}[a-z0-9])?$');
+      }
+
+      function isOwningTenantAdmin(tid) {
+        return isActiveTenantMember(tid) &&
+          getTenantMembership(tid).role in ['administrator', 'agency_owner', 'agency_admin'];
+      }
+
+      function isValidSubdomainClaim(data, docId) {
+        return data.keys().hasAll(['id', 'subdomain', 'tenantId', 'agencyName', 'status', 'updatedAt']) &&
+          data.keys().hasOnly([
+            'id', 'subdomain', 'tenantId', 'agencyName', 'status',
+            'primaryColor', 'accentColor', 'logoUrl', 'updatedAt'
+          ]) &&
+          data.id == docId &&
+          data.subdomain == docId &&
+          isValidSubdomainSlug(data.subdomain) &&
+          isValidId(data.tenantId) &&
+          data.agencyName is string && data.agencyName.size() >= 1 && data.agencyName.size() <= 160 &&
+          data.status in ['active', 'trial', 'suspended', 'cancelled'] &&
+          (!('primaryColor' in data) || (data.primaryColor is string && data.primaryColor.size() <= 32)) &&
+          (!('accentColor' in data) || (data.accentColor is string && data.accentColor.size() <= 32)) &&
+          (!('logoUrl' in data) || (data.logoUrl is string && data.logoUrl.size() <= 2048)) &&
+          data.updatedAt is string && data.updatedAt.size() >= 10 && data.updatedAt.size() <= 64;
+      }
+
+      // O(1) lookup by exact slug for public workspace routing & uniqueness validation (no PII; unenumerable)
+      allow get: if isValidSubdomainSlug(subdomain);
+      allow list: if isPlatformAdmin();
+      allow create: if isSignedIn() &&
+        isValidSubdomainSlug(subdomain) &&
+        isValidSubdomainClaim(request.resource.data, subdomain) &&
+        (isPlatformAdmin() || isOwningTenantAdmin(request.resource.data.tenantId));
+      allow update: if isSignedIn() &&
+        isValidSubdomainSlug(subdomain) &&
+        isValidSubdomainClaim(request.resource.data, subdomain) &&
+        request.resource.data.id == resource.data.id &&
+        request.resource.data.subdomain == resource.data.subdomain &&
+        request.resource.data.tenantId == resource.data.tenantId &&
+        (
+          isPlatformAdmin() || (
+            isOwningTenantAdmin(resource.data.tenantId) &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'agencyName', 'status', 'primaryColor', 'accentColor', 'logoUrl', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isSignedIn() &&
+        isValidSubdomainSlug(subdomain) &&
+        (isPlatformAdmin() || isOwningTenantAdmin(resource.data.tenantId));
+    }
   }
 }

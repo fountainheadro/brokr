@@ -9,9 +9,13 @@ import {
   TelemetryCollectorService,
   type GeminiUsageSnapshot,
 } from "../src/core/telemetry/svc_telemetry-collector";
+import { AiUsageEventRepository } from "../src/core/telemetry/repo_ai-usage-events";
+import type { AiUsageActor } from "../src/core/telemetry/typ_ai-usage-events";
 
 export interface GeminiTelemetryOptions {
   tenantId?: string;
+  actor?: AiUsageActor;
+  propertyId?: string;
   onUsage?: (usage: GeminiUsageSnapshot) => void;
 }
 
@@ -277,6 +281,17 @@ export async function serverExtractBasicData(
         fallbackPromptChars: prompt.length,
         fallbackOutputChars: text?.length || 0,
       });
+  if (telemetryOptions?.actor || telemetryOptions?.tenantId) {
+    AiUsageEventRepository.recordFromGeminiResponse({
+      featureId: "extract_property_basic",
+      actor: telemetryOptions.actor || { tenantId: telemetryOptions.tenantId! },
+      model: "gemini-3.1-flash-lite",
+      response,
+      fallbackPromptChars: prompt.length,
+      fallbackOutputChars: text?.length || 0,
+      propertyId: telemetryOptions.propertyId,
+    });
+  }
   telemetryOptions?.onUsage?.(basicUsage);
   if (!text) throw new Error("No response from Gemini");
   let parsed: any;
@@ -947,6 +962,17 @@ Condiții suplimentare:
         fallbackPromptChars: prompt.length,
         fallbackOutputChars: text?.length || 0,
       });
+  if (telemetryOptions?.actor || telemetryOptions?.tenantId) {
+    AiUsageEventRepository.recordFromGeminiResponse({
+      featureId: "extract_property_full",
+      actor: telemetryOptions.actor || { tenantId: telemetryOptions.tenantId! },
+      model: "gemini-4-hydrogen",
+      response,
+      fallbackPromptChars: prompt.length,
+      fallbackOutputChars: text?.length || 0,
+      propertyId: telemetryOptions.propertyId || propertyId,
+    });
+  }
   telemetryOptions?.onUsage?.(extractUsage);
   if (!text) {
     throw new Error("No response from Gemini");

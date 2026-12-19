@@ -80,7 +80,7 @@ export const MolMatchingAttributeItem: React.FC<MolMatchingAttributeItemProps> =
           </span>
 
           <div className="min-w-0 flex-1">
-            <div className="text-[12px] font-medium text-[#051D35] leading-snug break-words">
+            <div className="text-[12px] font-medium text-brand-navy leading-snug break-words">
               {definition.label}
             </div>
             <div className="mt-0.5 text-[10.5px] text-gray-500 leading-tight truncate">
@@ -103,7 +103,7 @@ export const MolMatchingAttributeItem: React.FC<MolMatchingAttributeItemProps> =
               checked={isElim}
               disabled={disabled}
               onChange={(e) => onToggleEliminatory(definition.id, e.target.checked)}
-              className="w-3.5 h-3.5 rounded accent-[#051D35] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#BE9662]"
+              className="w-3.5 h-3.5 rounded accent-brand-navy cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-gold"
             />
             <span className={isElim ? "font-semibold text-rose-700" : "font-normal text-gray-600"}>
               Eliminatoriu

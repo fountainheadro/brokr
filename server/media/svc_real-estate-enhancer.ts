@@ -3,6 +3,8 @@ import { loadSharp } from "../utils/utl_lazy-native";
 import { GoogleGenAI, ThinkingLevel, Type } from "@google/genai";
 import { DailyQuotaTracker } from "../monitoring/svc_daily-quota-tracker";
 import { TelemetryCollectorService } from "../../src/core/telemetry/svc_telemetry-collector";
+import { AiUsageEventRepository } from "../../src/core/telemetry/repo_ai-usage-events";
+import type { AiUsageActor } from "../../src/core/telemetry/typ_ai-usage-events";
 import { logger } from "../../src/core/logger/logger";
 
 export const GEMINI_PHOTO_GRADER_MODEL = "gemini-3.1-flash-lite";
@@ -507,8 +509,12 @@ async function invokeGeminiWithModelFallback(params: {
   parts: Array<{ text: string } | { inlineData: { mimeType: string; data: string } }>;
   fallbackPromptChars: number;
   tenantId?: string;
+  actor?: AiUsageActor;
+  propertyId?: string;
 }): Promise<{ model: string; text: string }> {
-  const { ai, parts, fallbackPromptChars, tenantId } = params;
+  const { ai, parts, fallbackPromptChars, tenantId, actor, propertyId } = params;
+  const effectiveActor: AiUsageActor | null = actor || (tenantId ? { tenantId } : null);
+  const startedAt = Date.now();
   const candidateModels = [GEMINI_PHOTO_GRADER_MODEL, GEMINI_PHOTO_GRADER_FALLBACK_MODEL];
   let lastErr: any = null;
 
@@ -549,6 +555,18 @@ async function invokeGeminiWithModelFallback(params: {
             fallbackOutputChars: text.length,
           });
         }
+        if (effectiveActor) {
+          AiUsageEventRepository.recordFromGeminiResponse({
+            featureId: "photo_set_enhance",
+            actor: effectiveActor,
+            model,
+            response,
+            fallbackPromptChars,
+            fallbackOutputChars: text.length,
+            propertyId,
+            durationMs: Date.now() - startedAt,
+          });
+        }
 
         if (!text) {
           throw new Error(`${model} returned an empty grading response.`);
@@ -569,7 +587,28 @@ async function invokeGeminiWithModelFallback(params: {
 
         // Immediately fail on auth / invalid key errors
         if (status === 403 || (status === 400 && rawMessage.toLowerCase().includes("api key"))) {
-          throw classifyGeminiApiError(err);
+          const authClassified = classifyGeminiApiError(err);
+          if (effectiveActor) {
+            try {
+              AiUsageEventRepository.record({
+                featureId: "photo_set_enhance",
+                actor: effectiveActor,
+                model,
+                promptTokens: 0,
+                outputTokens: 0,
+                costUsd: 0,
+                status: "error",
+                errorCode: authClassified.code,
+                errorMessage: authClassified.message,
+                httpStatus: authClassified.statusCode,
+                propertyId,
+                durationMs: Date.now() - startedAt,
+              });
+            } catch {
+              // non-fatal
+            }
+          }
+          throw authClassified;
         }
 
         // On 429 quota/rate-limit: wait briefly once, then fall back to next model's independent quota bucket
@@ -592,7 +631,28 @@ async function invokeGeminiWithModelFallback(params: {
     }
   }
 
-  throw classifyGeminiApiError(lastErr);
+  const classified = classifyGeminiApiError(lastErr);
+  if (effectiveActor) {
+    try {
+      AiUsageEventRepository.record({
+        featureId: "photo_set_enhance",
+        actor: effectiveActor,
+        model: GEMINI_PHOTO_GRADER_MODEL,
+        promptTokens: 0,
+        outputTokens: 0,
+        costUsd: 0,
+        status: classified.statusCode === 429 ? "rate_limited" : "error",
+        errorCode: classified.code,
+        errorMessage: classified.message,
+        httpStatus: classified.statusCode,
+        propertyId,
+        durationMs: Date.now() - startedAt,
+      });
+    } catch {
+      // Telemetry is non-fatal
+    }
+  }
+  throw classified;
 }
 
 /**
@@ -603,7 +663,7 @@ async function invokeGeminiWithModelFallback(params: {
  */
 export async function analyzePropertyPhotoSetWithGemini(
   photos: Array<{ index: number; buffer: Buffer; mimeType: string }>,
-  options: { tenantId?: string } = {}
+  options: { tenantId?: string; actor?: AiUsageActor; propertyId?: string } = {}
 ): Promise<PhotoSetAnalysisResult> {
   const startedAt = Date.now();
   const ai = getGeminiClient();
@@ -677,6 +737,8 @@ Return grades strictly for every index: [${cells.map((c) => c.index).join(", ")}
     parts,
     fallbackPromptChars: promptText.length + sheets.length * 1600,
     tenantId: options.tenantId,
+    actor: options.actor,
+    propertyId: options.propertyId,
   });
 
   const parsed = JSON.parse(text);

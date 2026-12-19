@@ -224,7 +224,7 @@ export const OrgPropertyEditForm: React.FC<OrgPropertyEditFormProps> = React.mem
                 }}
                 className={`px-3 py-1 rounded-md text-[11px] font-semibold transition-colors shrink-0 uppercase tracking-wider cursor-pointer ${
                   activeSection === sect.id
-                    ? "bg-[#051D35]/10 text-[#051D35]"
+                    ? "bg-brand-navy/10 text-brand-navy"
                     : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
                 }`}
               >
@@ -244,9 +244,9 @@ export const OrgPropertyEditForm: React.FC<OrgPropertyEditFormProps> = React.mem
             <button
               type="button"
               onClick={() => void handleSaveAndClose()}
-              className="h-8 px-4 rounded-md bg-[#051D35] hover:bg-[#0a2b4a] text-white text-xs font-semibold flex items-center gap-2 shadow-xs transition-colors cursor-pointer"
+              className="h-8 px-4 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-xs font-semibold flex items-center gap-2 shadow-xs transition-colors cursor-pointer"
             >
-              <Check size={13} className="text-[#BE9662]" />
+              <Check size={13} className="text-brand-gold" />
               <span>Salvează</span>
             </button>
           </div>
@@ -356,7 +356,7 @@ export const OrgPropertyEditForm: React.FC<OrgPropertyEditFormProps> = React.mem
                     <summary className="flex items-center justify-between p-3 bg-gray-50 hover:bg-gray-100 cursor-pointer text-xs font-semibold text-gray-800 transition-colors select-none">
                       <span className="flex items-center gap-2">
                         <svg
-                          className="w-4 h-4 text-[#BE9662]"
+                          className="w-4 h-4 text-brand-gold"
                           fill="none"
                           viewBox="0 0 24 24"
                           stroke="currentColor"
@@ -476,9 +476,9 @@ export const OrgPropertyEditForm: React.FC<OrgPropertyEditFormProps> = React.mem
             <button
               type="button"
               onClick={() => void handleSaveAndClose()}
-              className="h-9 px-5 rounded-lg bg-[#051D35] hover:bg-[#0a2b4a] text-white text-xs font-semibold flex items-center gap-2 shadow-sm transition-colors cursor-pointer"
+              className="h-9 px-5 rounded-lg bg-brand-navy hover:bg-brand-navy-hover text-white text-xs font-semibold flex items-center gap-2 shadow-sm transition-colors cursor-pointer"
             >
-              <Check size={14} className="text-[#BE9662]" />
+              <Check size={14} className="text-brand-gold" />
               <span>Salvează Modificările</span>
             </button>
           </div>

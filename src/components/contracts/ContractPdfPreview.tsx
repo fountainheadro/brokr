@@ -255,7 +255,7 @@ export const ContractPdfPreview: React.FC<ContractPdfPreviewProps> = ({
           fitPageHeight ? "h-full min-h-[240px] px-4" : "py-16"
         }`}
       >
-        <Loader2 size={24} className="animate-spin text-[#BE9662]" />
+        <Loader2 size={24} className="animate-spin text-brand-gold" />
         <span className="text-xs font-medium text-center">
           Se randează paginile documentului PDF...
         </span>
@@ -348,7 +348,7 @@ export const ContractPdfPreview: React.FC<ContractPdfPreviewProps> = ({
               />
 
               {fitPageHeight && pages.length > 1 && (
-                <span className="pointer-events-none absolute bottom-2 right-2 px-2 py-0.5 rounded bg-[#051D35]/75 text-white text-[10px] font-medium tabular-nums backdrop-blur-xs">
+                <span className="pointer-events-none absolute bottom-2 right-2 px-2 py-0.5 rounded bg-brand-navy/75 text-white text-[10px] font-medium tabular-nums backdrop-blur-xs">
                   {page.pageNumber} / {pages.length}
                 </span>
               )}
@@ -390,20 +390,20 @@ export const ContractPdfPreview: React.FC<ContractPdfPreviewProps> = ({
                       }}
                       className={`absolute rounded-md border-2 transition-shadow flex flex-col justify-between p-1.5 ${
                         isHighlighted
-                          ? "border-[#BE9662] bg-[#BE9662]/15 ring-4 ring-[#BE9662]/25 shadow-md"
+                          ? "border-brand-gold bg-brand-gold/15 ring-4 ring-brand-gold/25 shadow-md"
                           : `${palette.border} ${palette.bg} border-dashed`
-                      } ${isSelected ? "ring-2 ring-[#BE9662] shadow-md z-20" : "z-10"} ${
+                      } ${isSelected ? "ring-2 ring-brand-gold shadow-md z-20" : "z-10"} ${
                         editable ? "cursor-move" : "pointer-events-none"
                       }`}
                     >
                       <div className="flex items-center justify-between gap-1 min-w-0">
                         <span
                           className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold truncate ${
-                            isHighlighted ? "bg-[#051D35] text-white" : palette.badge
+                            isHighlighted ? "bg-brand-navy text-white" : palette.badge
                           }`}
                         >
                           {editable && <Move size={9} className="shrink-0 opacity-80" />}
-                          {isHighlighted && <PenTool size={9} className="shrink-0 text-[#BE9662]" />}
+                          {isHighlighted && <PenTool size={9} className="shrink-0 text-brand-gold" />}
                           <span className="truncate">
                             S{field.signerIndex}: {field.label}
                           </span>
@@ -429,7 +429,7 @@ export const ContractPdfPreview: React.FC<ContractPdfPreviewProps> = ({
                       <div className="flex items-end justify-between">
                         <span
                           className={`text-[9px] font-medium leading-none ${
-                            isHighlighted ? "text-[#051D35] font-semibold" : palette.text
+                            isHighlighted ? "text-brand-navy font-semibold" : palette.text
                           }`}
                         >
                           {isHighlighted ? "Zona dvs. de semnătură" : "Semnătură electronică"}
@@ -458,9 +458,9 @@ export const ContractPdfPreview: React.FC<ContractPdfPreviewProps> = ({
                               };
                             }}
                             title="Redimensionează caseta"
-                            className="w-3.5 h-3.5 rounded-sm bg-[#051D35] border border-white cursor-nwse-resize shrink-0 flex items-center justify-center"
+                            className="w-3.5 h-3.5 rounded-sm bg-brand-navy border border-white cursor-nwse-resize shrink-0 flex items-center justify-center"
                           >
-                            <span className="w-1.5 h-1.5 border-r border-b border-[#BE9662]" />
+                            <span className="w-1.5 h-1.5 border-r border-b border-brand-gold" />
                           </div>
                         )}
                       </div>

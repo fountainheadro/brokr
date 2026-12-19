@@ -139,8 +139,8 @@ export const InlineDetailField: React.FC<InlineDetailFieldProps> = ({
 
   const focusBoxClasses = activeFocus
     ? hasErrorIssue
-      ? "!bg-red-50/40 !border-red-500 text-[#051D35]"
-      : "!bg-amber-50/35 !border-[#BE9662] text-[#051D35]"
+      ? "!bg-red-50/40 !border-red-500 text-brand-navy"
+      : "!bg-amber-50/35 !border-brand-gold text-brand-navy"
     : hasErrorIssue
       ? "bg-red-50/30 hover:bg-red-50/50 border-red-300 text-gray-900"
       : hasWarningIssue
@@ -160,7 +160,7 @@ export const InlineDetailField: React.FC<InlineDetailFieldProps> = ({
           else if (options && options.length > 0) selectRef.current?.focus();
           else inputRef.current?.focus();
         }}
-        className={`flex items-center gap-2 text-[12px] leading-4 mb-1 font-semibold text-[#051D35] select-none ${
+        className={`flex items-center gap-2 text-[12px] leading-4 mb-1 font-semibold text-brand-navy select-none ${
           isEditing ? "cursor-pointer" : ""
         }`}
       >
@@ -222,7 +222,7 @@ export const InlineDetailField: React.FC<InlineDetailFieldProps> = ({
             <ChevronDown
               size={13}
               className={`absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none transition-colors ${
-                activeFocus ? "text-[#BE9662]" : "text-gray-400"
+                activeFocus ? "text-brand-gold" : "text-gray-400"
               }`}
             />
           </div>
@@ -270,7 +270,7 @@ export const InlineDetailField: React.FC<InlineDetailFieldProps> = ({
                 <button
                   type="button"
                   onClick={handleCopy}
-                  className="opacity-0 group-hover/field:opacity-100 flex items-center justify-center w-6 h-6 rounded-md bg-white border border-gray-200 text-gray-400 hover:text-[#051D35] hover:border-gray-300 shadow-2xs transition-all cursor-pointer"
+                  className="opacity-0 group-hover/field:opacity-100 flex items-center justify-center w-6 h-6 rounded-md bg-white border border-gray-200 text-gray-400 hover:text-brand-navy hover:border-gray-300 shadow-2xs transition-all cursor-pointer"
                   title={`Copiază ${label}`}
                 >
                   {copied ? <Check size={11} className="text-emerald-600" /> : <Copy size={11} />}

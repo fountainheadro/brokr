@@ -27,7 +27,7 @@ export const OrgMetricCard: React.FC<OrgMetricCardProps> = React.memo(({
 }) => {
   return (
     <div
-      className={`bg-white rounded-xl border border-gray-200 hover:border-[#BE9662]/50 hover:shadow-md transition-all group flex flex-col overflow-hidden shadow-xs ${className}`}
+      className={`bg-white rounded-xl border border-gray-200 hover:border-brand-gold/50 hover:shadow-md transition-all group flex flex-col overflow-hidden shadow-xs ${className}`}
     >
       {/* Top Meta Header Bar (LeadCard pattern) */}
       <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-2">
@@ -35,7 +35,7 @@ export const OrgMetricCard: React.FC<OrgMetricCardProps> = React.memo(({
           {label}
         </span>
         {icon && (
-          <span className="text-[#BE9662] shrink-0 flex items-center justify-center">
+          <span className="text-brand-gold shrink-0 flex items-center justify-center">
             {icon}
           </span>
         )}
@@ -43,7 +43,7 @@ export const OrgMetricCard: React.FC<OrgMetricCardProps> = React.memo(({
 
       {/* Main Value Body */}
       <div className="p-4 flex-1 flex flex-col justify-center bg-white">
-        <div className="text-xl font-semibold text-[#051D35] tabular-nums tracking-tight">
+        <div className="text-xl font-semibold text-brand-navy tabular-nums tracking-tight">
           {value}
         </div>
       </div>

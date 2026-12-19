@@ -40,7 +40,7 @@ export const TagMultiSelect: React.FC<TagMultiSelectProps> = ({
   requireQueryToOpen = false,
   maxVisibleOptions,
   size = "md",
-  labelClassName = "block text-[12px] leading-4 mb-1 font-semibold text-[#051D35] select-none",
+  labelClassName = "block text-[12px] leading-4 mb-1 font-semibold text-brand-navy select-none",
 }) => {
   const [query, setQuery] = useState("");
   const [isOpen, setIsOpen] = useState(false);
@@ -155,8 +155,8 @@ export const TagMultiSelect: React.FC<TagMultiSelectProps> = ({
     ? "border-gray-200 bg-gray-50 opacity-60 cursor-not-allowed"
     : activeBorder
       ? isSm
-        ? "border-[#BE9662] bg-white cursor-text"
-        : "border-[#BE9662] bg-amber-50/35 cursor-text"
+        ? "border-brand-gold bg-white cursor-text"
+        : "border-brand-gold bg-amber-50/35 cursor-text"
       : isSm
         ? "border-gray-200 bg-white hover:border-gray-300 cursor-text"
         : "border-gray-200 bg-gray-50/90 hover:bg-gray-100/70 cursor-text";
@@ -243,12 +243,12 @@ export const TagMultiSelect: React.FC<TagMultiSelectProps> = ({
                 onClick={() => toggleOption(option)}
                 className={`w-full px-2.5 py-1.5 text-left text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer ${
                   isSelected
-                    ? "bg-gray-100 text-[#051D35] font-medium"
+                    ? "bg-gray-100 text-brand-navy font-medium"
                     : "text-gray-700 hover:bg-gray-50"
                 }`}
               >
                 <span className="truncate">{option}</span>
-                {isSelected && <Check className="w-3.5 h-3.5 text-[#051D35] shrink-0" />}
+                {isSelected && <Check className="w-3.5 h-3.5 text-brand-navy shrink-0" />}
               </button>
             );
           })}
@@ -258,7 +258,7 @@ export const TagMultiSelect: React.FC<TagMultiSelectProps> = ({
               type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={addCustomTag}
-              className="w-full px-2.5 py-1.5 text-left text-xs text-[#051D35] hover:bg-gray-50 flex items-center gap-1.5 border-t border-gray-100 cursor-pointer"
+              className="w-full px-2.5 py-1.5 text-left text-xs text-brand-navy hover:bg-gray-50 flex items-center gap-1.5 border-t border-gray-100 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5 shrink-0" />
               <span className="truncate">Adaugă „{trimmedQuery}”</span>

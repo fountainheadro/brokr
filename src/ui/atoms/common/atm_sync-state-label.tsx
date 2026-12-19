@@ -39,8 +39,8 @@ export const AtmSyncStateLabel: React.FC<AtmSyncStateLabelProps> = ({
     },
     syncing: {
       text: label || "Se sincronizează...",
-      tone: "text-[#051D35] bg-slate-50 border-slate-200",
-      icon: <RefreshCw size={12} className="text-[#BE9662] animate-spin shrink-0" />,
+      tone: "text-brand-navy bg-slate-50 border-slate-200",
+      icon: <RefreshCw size={12} className="text-brand-gold animate-spin shrink-0" />,
     },
     error: {
       text: label || "Sincronizare întreruptă",

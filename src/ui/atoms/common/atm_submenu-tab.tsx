@@ -36,8 +36,8 @@ export const AtmSubmenuTab: React.FC<AtmSubmenuTabProps> = React.memo(
       onClick={onClick}
       className={`h-7 px-3 flex items-center gap-2 text-xs rounded-md transition-colors whitespace-nowrap cursor-pointer shrink-0 ${
         active
-          ? `bg-[#051D35] text-white ${weight === "semibold" ? "font-semibold" : "font-medium"} shadow-xs`
-          : `text-gray-600 hover:text-[#051D35] hover:bg-gray-100 ${weight === "semibold" ? "font-semibold" : ""}`
+          ? `bg-brand-navy text-white ${weight === "semibold" ? "font-semibold" : "font-medium"} shadow-xs`
+          : `text-gray-600 hover:text-brand-navy hover:bg-gray-100 ${weight === "semibold" ? "font-semibold" : ""}`
       }`}
     >
       {icon}
@@ -45,14 +45,14 @@ export const AtmSubmenuTab: React.FC<AtmSubmenuTabProps> = React.memo(
       {typeof count === "number" && (
         <span
           className={`text-[10px] ${weight === "semibold" ? "font-normal" : ""} px-1.5 py-0.5 rounded tabular-nums ${
-            active ? "bg-white/20 text-[#BE9662]" : "bg-gray-200/80 text-gray-600"
+            active ? "bg-white/20 text-brand-gold" : "bg-gray-200/80 text-gray-600"
           }`}
         >
           {count}
         </span>
       )}
       {hasIndicator && (
-        <span className="w-2 h-2 rounded-full bg-[#BE9662] animate-pulse ml-1" />
+        <span className="w-2 h-2 rounded-full bg-brand-gold animate-pulse ml-1" />
       )}
     </button>
   )

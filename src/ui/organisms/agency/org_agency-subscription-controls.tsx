@@ -127,12 +127,12 @@ export const OrgAgencySubscriptionControls: React.FC<OrgAgencySubscriptionContro
         <div className="bg-white rounded-xl border border-gray-200 shadow-xs p-5 flex flex-col justify-between gap-4">
           <div>
             <div className="flex items-center justify-between gap-2 mb-1">
-              <h3 className="font-title text-[13px] font-semibold text-[#051D35] inline-flex items-center gap-1.5">
-                <Users size={14} className="text-[#BE9662]" />
+              <h3 className="font-title text-[13px] font-semibold text-brand-navy inline-flex items-center gap-1.5">
+                <Users size={14} className="text-brand-gold" />
                 <span>Scalare Rapidă Locuri (Agenți)</span>
               </h3>
               <span className="text-[11px] text-gray-500 tabular-nums">
-                Activi: <strong className="text-[#051D35]">{entitlements.currentUsage.agents}</strong> /{" "}
+                Activi: <strong className="text-brand-navy">{entitlements.currentUsage.agents}</strong> /{" "}
                 {currentSeats}
               </span>
             </div>
@@ -148,7 +148,7 @@ export const OrgAgencySubscriptionControls: React.FC<OrgAgencySubscriptionContro
                 disabled={isSavingSeats || targetSeats <= activeAgents}
                 onClick={() => setTargetSeats((prev) => Math.max(activeAgents, prev - 1))}
                 aria-label="Scade un loc agent"
-                className="w-7 h-7 rounded-md border border-gray-300 bg-white hover:bg-gray-100 text-[#051D35] inline-flex items-center justify-center cursor-pointer disabled:opacity-40"
+                className="w-7 h-7 rounded-md border border-gray-300 bg-white hover:bg-gray-100 text-brand-navy inline-flex items-center justify-center cursor-pointer disabled:opacity-40"
               >
                 <Minus size={13} />
               </button>
@@ -161,21 +161,21 @@ export const OrgAgencySubscriptionControls: React.FC<OrgAgencySubscriptionContro
                   const val = Math.round(Number(e.target.value) || activeAgents);
                   setTargetSeats(Math.min(500, Math.max(activeAgents, val)));
                 }}
-                className="w-16 h-7 text-center text-xs font-semibold text-[#051D35] bg-white border border-gray-300 rounded-md tabular-nums"
+                className="w-16 h-7 text-center text-xs font-semibold text-brand-navy bg-white border border-gray-300 rounded-md tabular-nums"
               />
               <button
                 type="button"
                 disabled={isSavingSeats || targetSeats >= 500}
                 onClick={() => setTargetSeats((prev) => Math.min(500, prev + 1))}
                 aria-label="Adaugă un loc agent"
-                className="w-7 h-7 rounded-md border border-gray-300 bg-white hover:bg-gray-100 text-[#051D35] inline-flex items-center justify-center cursor-pointer disabled:opacity-40"
+                className="w-7 h-7 rounded-md border border-gray-300 bg-white hover:bg-gray-100 text-brand-navy inline-flex items-center justify-center cursor-pointer disabled:opacity-40"
               >
                 <Plus size={13} />
               </button>
             </div>
 
             <div className="text-right tabular-nums">
-              <div className="text-xs font-semibold text-[#051D35]">
+              <div className="text-xs font-semibold text-brand-navy">
                 {projectedNet.toLocaleString("ro-RO", { maximumFractionDigits: 2 })}{" "}
                 {entitlements.currency} + TVA /{" "}
                 {entitlements.billingInterval === "year" ? "an" : "lună"}
@@ -193,12 +193,12 @@ export const OrgAgencySubscriptionControls: React.FC<OrgAgencySubscriptionContro
               type="button"
               disabled={!seatsChanged || isSavingSeats}
               onClick={handleSaveSeats}
-              className="h-8 px-3.5 bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40 transition-colors"
+              className="h-8 px-3.5 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40 transition-colors"
             >
               {isSavingSeats ? (
-                <Loader2 size={13} className="animate-spin text-[#BE9662]" />
+                <Loader2 size={13} className="animate-spin text-brand-gold" />
               ) : (
-                <CheckCircle2 size={13} className="text-[#BE9662]" />
+                <CheckCircle2 size={13} className="text-brand-gold" />
               )}
               <span>Salvează Locurile</span>
             </button>
@@ -209,7 +209,7 @@ export const OrgAgencySubscriptionControls: React.FC<OrgAgencySubscriptionContro
         <div className="bg-white rounded-xl border border-gray-200 shadow-xs p-5 flex flex-col justify-between gap-4">
           <div>
             <div className="flex items-center justify-between gap-2 mb-1">
-              <h3 className="font-title text-[13px] font-semibold text-[#051D35]">
+              <h3 className="font-title text-[13px] font-semibold text-brand-navy">
                 Reînnoire Automată & Anulare
               </h3>
               <span

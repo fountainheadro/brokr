@@ -484,7 +484,7 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
                               }
                             }}
                             title={item.label}
-                            className="inline-flex items-center gap-1.5 text-gray-700 hover:text-[#BE9662] hover:underline font-normal text-left cursor-pointer min-w-0 max-w-full w-fit"
+                            className="inline-flex items-center gap-1.5 text-gray-700 hover:text-brand-gold hover:underline font-normal text-left cursor-pointer min-w-0 max-w-full w-fit"
                           >
                             {item.isOwner ? (
                               <User size={12} className="text-gray-400 shrink-0" />
@@ -521,7 +521,7 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
                             onLeadClick(lead);
                           }
                         }}
-                        className="inline-flex items-center gap-1.5 max-w-[180px] text-gray-700 hover:text-[#BE9662] hover:underline font-normal text-left cursor-pointer min-w-0"
+                        className="inline-flex items-center gap-1.5 max-w-[180px] text-gray-700 hover:text-brand-gold hover:underline font-normal text-left cursor-pointer min-w-0"
                         title={meta.agentDisplayName}
                       >
                         <Briefcase size={12} className="text-gray-400 shrink-0" />
@@ -565,7 +565,7 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
                     {/* ID */}
                     <td className="py-3 px-4 font-normal text-gray-900 tabular-nums whitespace-nowrap w-[1%]">
                       {meta.internalId ? (
-                        <span className="table-id-badge group-hover:bg-gray-200/80 group-hover:border-gray-300 group-hover:text-[#051D35] transition-colors">
+                        <span className="table-id-badge group-hover:bg-gray-200/80 group-hover:border-gray-300 group-hover:text-brand-navy transition-colors">
                           {cardContext === "lead" ? (
                             <Inbox size={11} className="text-gray-400 shrink-0" />
                           ) : cardContext === "cerere" ? (
@@ -708,7 +708,7 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
                         {meta.telHref ? (
                           <a
                             href={meta.telHref}
-                            className="p-2 text-gray-400 hover:text-[#051D35] hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
+                            className="p-2 text-gray-400 hover:text-brand-navy hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
                             title={`Apelează ${meta.extractedPhone}`}
                             aria-label={`Apelează ${meta.extractedPhone}`}
                           >
@@ -731,7 +731,7 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
                             href={meta.whatsappBusinessHref}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="p-2 text-gray-400 hover:text-[#051D35] hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
+                            className="p-2 text-gray-400 hover:text-brand-navy hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
                             title={`Deschide în WhatsApp Business (${meta.extractedPhone})`}
                             aria-label={`Deschide în WhatsApp Business (${meta.extractedPhone})`}
                           >
@@ -753,7 +753,7 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
                           type="button"
                           onClick={(e) => handleCopyInternalLink(e, lead)}
                           disabled={!lead.id && !lead.propertyId}
-                          className="p-2 text-gray-400 hover:text-[#051D35] hover:bg-gray-100 disabled:text-gray-300 disabled:cursor-not-allowed rounded-md transition-colors cursor-pointer"
+                          className="p-2 text-gray-400 hover:text-brand-navy hover:bg-gray-100 disabled:text-gray-300 disabled:cursor-not-allowed rounded-md transition-colors cursor-pointer"
                           title={
                             cardContext === "cerere"
                               ? "Copiază link intern către această cerere (doar echipa agenției)"
@@ -771,7 +771,7 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
                             <button
                               type="button"
                               onClick={(e) => handleShareLead(e, lead)}
-                              className="p-2 text-gray-400 hover:text-[#051D35] hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
+                              className="p-2 text-gray-400 hover:text-brand-navy hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
                               title="Distribuie link public extern"
                               aria-label="Distribuie link public extern"
                             >
@@ -783,7 +783,7 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
                                 href={meta.externalAdUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="p-2 text-gray-400 hover:text-[#051D35] hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
+                                className="p-2 text-gray-400 hover:text-brand-navy hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
                                 title="Deschide anunțul original pe platforma externă"
                                 aria-label="Deschide anunțul original pe platforma externă"
                               >
@@ -806,7 +806,7 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
                         <button
                           type="button"
                           onClick={() => onQuickViewClick(lead)}
-                          className="p-2 text-gray-400 hover:text-[#051D35] hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
+                          className="p-2 text-gray-400 hover:text-brand-navy hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
                           title={quickViewLabel}
                           aria-label={quickViewLabel}
                         >

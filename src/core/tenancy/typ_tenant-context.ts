@@ -7,6 +7,7 @@ export type UserRole = "administrator" | "manager" | "agent" | "call_center" | "
 export interface TenantBrandingInfo {
   agencyName: string;
   logoUrl?: string;
+  watermarkLogoUrl?: string;
   primaryColor?: string;
   accentColor?: string;
   contactEmail?: string;

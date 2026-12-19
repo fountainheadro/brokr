@@ -1,8 +1,13 @@
+import crypto from "crypto";
 import { Router, Request, Response } from "express";
 import { requireTenantContext } from "../middleware/mw_tenant-context";
 import { requireRole } from "../middleware/mw_authorization";
+import { CloudStorageService } from "../../src/core/storage/svc_cloud-storage";
+import { detectImageMagicBytes } from "../security/sec_image-validator";
 import {
   TenantResolutionService,
+  getPlatformRootDomain,
+  isSharedPlatformHost,
   resolveEffectiveRootDomain,
 } from "../../src/core/tenancy/svc_tenant-resolution";
 import {
@@ -66,14 +71,79 @@ tenantRouter.get("/resolve", async (req: Request, res: Response) => {
       (req.query.simulate_tenant as string) ||
       null;
 
+    const requestedWorkspaceSubdomain =
+      typeof req.query.subdomain === "string" && req.query.subdomain.trim()
+        ? req.query.subdomain.trim().toLowerCase()
+        : typeof req.headers["x-tenant-subdomain"] === "string" &&
+            req.headers["x-tenant-subdomain"].trim()
+          ? req.headers["x-tenant-subdomain"].trim().toLowerCase()
+          : null;
+
     const platformRootDomain = resolveEffectiveRootDomain(rawHost);
     const isProd = process.env.NODE_ENV === "production";
+
+    // Explicit `/a/:subdomain` workspace resolution on shared platform/hosting origins
+    if (requestedWorkspaceSubdomain && isSharedPlatformHost(rawHost)) {
+      const { tenant } =
+        await TenantResolutionService.findTenantBySubdomainAsync(requestedWorkspaceSubdomain);
+      if (!tenant) {
+        res.status(404).json(
+          createErrorResponse(
+            "TENANT_NOT_FOUND",
+            `Subdomeniul „${requestedWorkspaceSubdomain}” nu este asociat niciunei agenții active.`
+          )
+        );
+        return;
+      }
+      await QuotaService.hydrateTenantStateAsync(tenant.id);
+      const { modules: effectiveModules } = QuotaService.getEffectiveQuotas(tenant.id);
+      res.json(
+        createSuccessResponse({
+          tenantId: tenant.id,
+          subdomain: tenant.subdomain,
+          customDomain: tenant.customDomain,
+          name: tenant.name,
+          status: tenant.status,
+          branding: tenant.branding,
+          enabledModules: effectiveModules,
+          effectiveModules,
+          platformRootDomain,
+        })
+      );
+      return;
+    }
 
     let resolved;
     try {
       resolved = TenantResolutionService.resolveDomain(rawHost, devOverride, isProd);
     } catch (err) {
       if (err instanceof AppError && err.code === "TENANT_NOT_FOUND") {
+        // Cold-start O(1) lookup via `/tenant_subdomains/{slug}` for real `<slug>.highline.ro` hosts
+        const normalizedHost = TenantResolutionService.normalizeHost(rawHost);
+        const rootDomain = getPlatformRootDomain();
+        if (rootDomain && normalizedHost.endsWith(`.${rootDomain}`)) {
+          const slug = normalizedHost.slice(0, -(rootDomain.length + 1));
+          const { tenant: matchedTenant } =
+            await TenantResolutionService.findTenantBySubdomainAsync(slug);
+          if (matchedTenant) {
+            await QuotaService.hydrateTenantStateAsync(matchedTenant.id);
+            const { modules: effectiveModules } = QuotaService.getEffectiveQuotas(matchedTenant.id);
+            res.json(
+              createSuccessResponse({
+                tenantId: matchedTenant.id,
+                subdomain: matchedTenant.subdomain,
+                customDomain: matchedTenant.customDomain,
+                name: matchedTenant.name,
+                status: matchedTenant.status,
+                branding: matchedTenant.branding,
+                enabledModules: effectiveModules,
+                effectiveModules,
+                platformRootDomain,
+              })
+            );
+            return;
+          }
+        }
         await TenantResolutionService.hydrateFromFirestore();
         resolved = TenantResolutionService.resolveDomain(rawHost, devOverride, isProd);
       } else {
@@ -166,6 +236,214 @@ tenantRouter.get("/me", requireTenantContext, async (req: Request, res: Response
 });
 
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+const MAX_BRAND_LOGO_BYTES = 10 * 1024 * 1024; // 10 MB raw upload limit
+
+function validateBrandLogoUrl(raw: unknown, tenantId: string, label: string): string | undefined {
+  if (raw === undefined) return undefined;
+  if (raw === null) return "";
+  if (typeof raw !== "string") {
+    throw new AppError({
+      message: `URL-ul pentru ${label} este invalid.`,
+      code: "VALIDATION_ERROR",
+      statusCode: 400,
+    });
+  }
+  const candidate = raw.trim();
+  if (!candidate) return "";
+  if (candidate.length > 500 || candidate.includes("..") || candidate.includes("\0") || candidate.includes("\\")) {
+    throw new AppError({
+      message: `URL-ul pentru ${label} este invalid.`,
+      code: "VALIDATION_ERROR",
+      statusCode: 400,
+    });
+  }
+
+  const safeTenant = CloudStorageService.sanitizePathSegment(tenantId, "tenantId");
+  const allowedLocalPrefixes = [
+    `/api/storage/media/tenants/${safeTenant}/general/branding/`,
+    `/api/storage/media/${safeTenant}/general/branding/`,
+  ];
+  const isOwnTenantBrandingMedia = allowedLocalPrefixes.some((prefix) => candidate.startsWith(prefix));
+  const isHttpUrl = /^https?:\/\//i.test(candidate);
+
+  if (!isOwnTenantBrandingMedia && !isHttpUrl) {
+    throw new AppError({
+      message: `URL-ul pentru ${label} trebuie să fie o imagine încărcată a agenției sau un link http(s).`,
+      code: "VALIDATION_ERROR",
+      statusCode: 400,
+    });
+  }
+  return candidate;
+}
+
+/**
+ * Protected: Uploads an agency brand logo (`primary` or `watermark`), strictly preserving
+ * PNG/WebP 8-bit alpha & semi-transparency (never flattening to JPEG), and persists the URL.
+ */
+tenantRouter.post(
+  "/branding/logo",
+  requireTenantContext,
+  requireRole(FULL_ADMIN_ROLES),
+  async (req: Request, res: Response) => {
+    try {
+      const ctx = req.tenantContext!;
+      const tenantId = ctx.tenantId;
+      const body = req.body || {};
+
+      const logoType = body.logoType === "watermark" ? "watermark" : body.logoType === "primary" ? "primary" : null;
+      if (!logoType) {
+        res
+          .status(400)
+          .json(createErrorResponse("VALIDATION_ERROR", 'Tip de logo invalid (permise: "primary" sau "watermark").'));
+        return;
+      }
+
+      const raw = body.dataUrl || body.base64;
+      if (!raw || typeof raw !== "string") {
+        res
+          .status(400)
+          .json(createErrorResponse("VALIDATION_ERROR", "Lipsește fișierul imagine pentru logo."));
+        return;
+      }
+
+      let base64Data = raw.trim();
+      const dataUrlMatch = base64Data.match(/^data:([A-Za-z0-9.+\/-]+);base64,(.+)$/);
+      if (dataUrlMatch) {
+        base64Data = dataUrlMatch[2];
+      }
+
+      const rawBuffer = Buffer.from(base64Data, "base64");
+      if (rawBuffer.length === 0 || rawBuffer.length > MAX_BRAND_LOGO_BYTES) {
+        res
+          .status(400)
+          .json(createErrorResponse("VALIDATION_ERROR", "Dimensiunea imaginii trebuie să fie între 1 byte și 10 MB."));
+        return;
+      }
+
+      const detected = detectImageMagicBytes(rawBuffer);
+      if (!detected) {
+        res
+          .status(400)
+          .json(
+            createErrorResponse(
+              "VALIDATION_ERROR",
+              "Format imagine nesuportat. Încărcați un fișier PNG, WebP, JPG sau GIF valid."
+            )
+          );
+        return;
+      }
+
+      let outBuffer: Buffer = rawBuffer;
+      let outMime = detected.mime;
+      let outExt = detected.ext;
+      let width: number | undefined;
+      let height: number | undefined;
+      let hasAlpha = detected.mime === "image/png" || detected.mime === "image/webp" || detected.mime === "image/gif";
+
+      try {
+        const sharpMod = await import("sharp");
+        const sharpFn = sharpMod.default;
+        const meta = await sharpFn(rawBuffer).metadata();
+        width = meta.width;
+        height = meta.height;
+        hasAlpha = Boolean(meta.hasAlpha);
+
+        const maxDim = 1200;
+        const needsResize =
+          (typeof meta.width === "number" && meta.width > maxDim) ||
+          (typeof meta.height === "number" && meta.height > maxDim);
+
+        if (detected.mime === "image/png" || detected.mime === "image/gif") {
+          // Always preserve full 8-bit alpha & semi-transparency — NEVER flatten or convert to JPEG
+          const pipeline = sharpFn(rawBuffer);
+          if (needsResize) {
+            pipeline.resize({ width: maxDim, height: maxDim, fit: "inside", withoutEnlargement: true });
+          }
+          outBuffer = await pipeline.png({ compressionLevel: 9, adaptiveFiltering: true }).toBuffer();
+          outMime = "image/png";
+          outExt = "png";
+        } else if (detected.mime === "image/webp") {
+          // Preserve WebP with full lossless alpha channel
+          const pipeline = sharpFn(rawBuffer);
+          if (needsResize) {
+            pipeline.resize({ width: maxDim, height: maxDim, fit: "inside", withoutEnlargement: true });
+          }
+          outBuffer = await pipeline.webp({ quality: 92, alphaQuality: 100 }).toBuffer();
+          outMime = "image/webp";
+          outExt = "webp";
+        } else {
+          const pipeline = sharpFn(rawBuffer);
+          if (needsResize) {
+            pipeline.resize({ width: maxDim, height: maxDim, fit: "inside", withoutEnlargement: true });
+          }
+          outBuffer = await pipeline.jpeg({ quality: 90, mozjpeg: true }).toBuffer();
+          outMime = "image/jpeg";
+          outExt = "jpg";
+        }
+
+        const outMeta = await sharpFn(outBuffer).metadata();
+        width = outMeta.width ?? width;
+        height = outMeta.height ?? height;
+        hasAlpha = Boolean(outMeta.hasAlpha ?? hasAlpha);
+      } catch (procErr) {
+        logger.warn("Optimizarea sharp pentru logo a eșuat; se salvează fișierul original intact", {
+          module: "tenant-branding",
+          tenantId,
+          reason: procErr instanceof Error ? procErr.message : String(procErr),
+        });
+      }
+
+      const contentHash = crypto.createHash("sha256").update(outBuffer).digest("hex").slice(0, 16);
+      const fileName = `logo_${logoType}_${contentHash}.${outExt}`;
+
+      const storedMeta = await CloudStorageService.uploadObject({
+        tenantId,
+        entityType: "general",
+        entityId: "branding",
+        fileName,
+        buffer: outBuffer,
+        declaredMimeType: outMime,
+        visibility: "public_listing",
+        uploadedByUserId: ctx.userId,
+        isImageOnly: true,
+      });
+
+      const publicUrl = storedMeta.publicUrl || `/api/storage/media/${storedMeta.objectKey}`;
+      const updatedTenant = await TenantResolutionService.updateTenantSettingsAsync(tenantId, {
+        branding:
+          logoType === "primary"
+            ? { logoUrl: publicUrl }
+            : { watermarkLogoUrl: publicUrl },
+      });
+
+      res.status(201).json(
+        createSuccessResponse({
+          logoType,
+          url: publicUrl,
+          mimeType: outMime,
+          width: width ?? null,
+          height: height ?? null,
+          hasAlpha,
+          sizeBytes: outBuffer.length,
+          tenant: updatedTenant,
+        })
+      );
+    } catch (error: any) {
+      if (error instanceof AppError) {
+        res.status(error.statusCode).json(createErrorResponse(error.code, error.message));
+        return;
+      }
+      res
+        .status(500)
+        .json(
+          createErrorResponse(
+            "INTERNAL_ERROR",
+            error?.message || "Eroare la încărcarea logo-ului agenției."
+          )
+        );
+    }
+  }
+);
 
 /**
  * Protected: Persists agency general settings & brand identity permanently in Cloud Firestore
@@ -180,8 +458,8 @@ tenantRouter.put(
       const tenantId = req.tenantContext!.tenantId;
       const body = req.body || {};
 
-      const rawName = typeof body.name === "string" ? body.name.trim() : "";
-      if (!rawName || rawName.length > 120) {
+      const rawName = typeof body.name === "string" ? body.name.trim() : undefined;
+      if (rawName !== undefined && (!rawName || rawName.length > 120)) {
         res
           .status(400)
           .json(
@@ -224,27 +502,23 @@ tenantRouter.put(
         return;
       }
 
-      let logoUrl: string | undefined = undefined;
-      if (typeof rawBranding.logoUrl === "string" && rawBranding.logoUrl.trim()) {
-        const candidate = rawBranding.logoUrl.trim();
-        if (!/^https?:\/\//i.test(candidate) || candidate.length > 500) {
-          res
-            .status(400)
-            .json(createErrorResponse("VALIDATION_ERROR", "URL-ul logo-ului trebuie să înceapă cu http:// sau https://."));
-          return;
-        }
-        logoUrl = candidate;
-      }
+      const logoUrl = validateBrandLogoUrl(rawBranding.logoUrl, tenantId, "logo-ul primar");
+      const watermarkLogoUrl = validateBrandLogoUrl(
+        rawBranding.watermarkLogoUrl,
+        tenantId,
+        "logo-ul watermark"
+      );
 
       const updated = await TenantResolutionService.updateTenantSettingsAsync(tenantId, {
-        name: rawName,
+        ...(rawName !== undefined ? { name: rawName } : {}),
         branding: {
-          agencyName: rawName,
+          ...(rawName !== undefined ? { agencyName: rawName } : {}),
           ...(contactEmail !== undefined ? { contactEmail } : {}),
           ...(contactPhone !== undefined ? { contactPhone } : {}),
           ...(primaryColor !== undefined ? { primaryColor } : {}),
           ...(accentColor !== undefined ? { accentColor } : {}),
           ...(logoUrl !== undefined ? { logoUrl } : {}),
+          ...(watermarkLogoUrl !== undefined ? { watermarkLogoUrl } : {}),
         },
       });
 
@@ -1189,6 +1463,77 @@ tenantRouter.get(
         return;
       }
       res.status(500).json(createErrorResponse("INTERNAL_ERROR", err?.message || "Eroare la încărcarea setărilor de domeniu."));
+    }
+  }
+);
+
+/**
+ * Protected: Live cross-agency uniqueness check for a candidate platform subdomain.
+ */
+tenantRouter.get(
+  "/domain/subdomain/check",
+  requireTenantContext,
+  requireRole(FULL_ADMIN_ROLES),
+  async (req: Request, res: Response) => {
+    try {
+      const tenantContext = req.tenantContext!;
+      const rawSubdomain = typeof req.query.subdomain === "string" ? req.query.subdomain : "";
+      const rawHost =
+        (req.headers["x-forwarded-host"] as string) ||
+        (req.headers.host as string) ||
+        req.hostname ||
+        "";
+
+      const result = await DomainVerificationService.checkAgencySubdomainAvailabilityAsync(
+        tenantContext.tenantId,
+        rawSubdomain,
+        rawHost
+      );
+      res.json(createSuccessResponse(result));
+    } catch (err: any) {
+      if (err instanceof AppError) {
+        res.status(err.statusCode).json(createErrorResponse(err.code, err.message));
+        return;
+      }
+      res
+        .status(500)
+        .json(createErrorResponse("INTERNAL_ERROR", err?.message || "Eroare la verificarea disponibilității subdomeniului."));
+    }
+  }
+);
+
+/**
+ * Protected: Updates the agency's platform subdomain with strict uniqueness enforcement across all agencies.
+ */
+tenantRouter.put(
+  "/domain/subdomain",
+  requireTenantContext,
+  requireRole(FULL_ADMIN_ROLES),
+  async (req: Request, res: Response) => {
+    try {
+      const tenantContext = req.tenantContext!;
+      const rawSubdomain = typeof req.body?.subdomain === "string" ? req.body.subdomain : "";
+      const rawHost =
+        (req.headers["x-forwarded-host"] as string) ||
+        (req.headers.host as string) ||
+        req.hostname ||
+        "";
+
+      const summary = await DomainVerificationService.updateAgencySubdomainAsync(
+        tenantContext.tenantId,
+        rawSubdomain,
+        tenantContext.userEmail,
+        rawHost
+      );
+      res.json(createSuccessResponse(summary));
+    } catch (err: any) {
+      if (err instanceof AppError) {
+        res.status(err.statusCode).json(createErrorResponse(err.code, err.message));
+        return;
+      }
+      res
+        .status(500)
+        .json(createErrorResponse("INTERNAL_ERROR", err?.message || "Eroare la actualizarea subdomeniului platformei."));
     }
   }
 );

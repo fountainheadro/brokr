@@ -175,10 +175,10 @@ export const DuplicateContactPhoneWarning: React.FC<{
       <div className="min-w-0 flex-1 text-[11px] leading-snug text-amber-950">
         <p className="font-semibold text-amber-950">
           Există deja un contact cu acest număr de telefon:{" "}
-          <span className="text-[#051D35]">{matched.item.name}</span>
+          <span className="text-brand-navy">{matched.item.name}</span>
           {matched.item.code ? (
-            <span className="ml-1 inline-flex items-center gap-1 px-1 py-0.2 rounded bg-[#BE9662]/20 text-[#051D35] border border-[#BE9662]/30 text-[10px] font-semibold tabular-nums">
-              <Users size={10} className="text-[#BE9662] shrink-0" />
+            <span className="ml-1 inline-flex items-center gap-1 px-1 py-0.2 rounded bg-brand-gold/20 text-brand-navy border border-brand-gold/30 text-[10px] font-semibold tabular-nums">
+              <Users size={10} className="text-brand-gold shrink-0" />
               <span>{matched.item.code.replace(/^#+/, "")}</span>
             </span>
           ) : null}
@@ -193,18 +193,18 @@ export const DuplicateContactPhoneWarning: React.FC<{
         type="button"
         disabled={disabled}
         onClick={() => onUse(matched)}
-        className="h-7 px-2.5 rounded-md bg-[#051D35] hover:bg-[#0a2b4a] text-white text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+        className="h-7 px-2.5 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
       >
-        <UserCheck size={12} className="text-[#BE9662]" />
+        <UserCheck size={12} className="text-brand-gold" />
         <span>Folosește contactul</span>
       </button>
       <button
         type="button"
         disabled={disabled}
         onClick={() => onEdit(matched)}
-        className="h-7 px-2.5 rounded-md bg-white hover:bg-amber-100/70 border border-amber-300 text-[#051D35] text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+        className="h-7 px-2.5 rounded-md bg-white hover:bg-amber-100/70 border border-amber-300 text-brand-navy text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
       >
-        <Pencil size={11} className="text-[#BE9662]" />
+        <Pencil size={11} className="text-brand-gold" />
         <span>Editează contactul</span>
       </button>
     </div>
@@ -331,7 +331,7 @@ export const ReadOnlyEntityTags: React.FC<{
   };
   return (
     <div className="min-w-0 font-sans">
-      <div className="text-[12px] leading-4 mb-1 font-semibold text-[#051D35] select-none">
+      <div className="text-[12px] leading-4 mb-1 font-semibold text-brand-navy select-none">
         {label}
       </div>
       <div className="min-h-9 p-[4px] border border-transparent flex flex-wrap items-center gap-1">
@@ -344,8 +344,8 @@ export const ReadOnlyEntityTags: React.FC<{
               className="inline-flex items-stretch h-[26px] max-w-full rounded border border-gray-200 bg-gray-100 text-gray-800 text-[11px] font-normal overflow-hidden"
             >
               {item.code ? (
-                <span className="inline-flex items-center gap-1 px-1.5 bg-[#BE9662]/15 text-[#051D35] border-r border-[#BE9662]/30 text-[10px] font-sans font-semibold tabular-nums shrink-0">
-                  {renderIcon("text-[#BE9662] shrink-0")}
+                <span className="inline-flex items-center gap-1 px-1.5 bg-brand-gold/15 text-brand-navy border-r border-brand-gold/30 text-[10px] font-sans font-semibold tabular-nums shrink-0">
+                  {renderIcon("text-brand-gold shrink-0")}
                   <span>{item.code.replace(/^#+/, "")}</span>
                 </span>
               ) : null}
@@ -396,7 +396,7 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
   onSwitchToManual,
   firstInputRef,
   labelClassName = "block text-[11px] leading-4 font-semibold text-gray-700 mb-1 select-none",
-  containerClassName = "min-h-8 h-auto border border-gray-200 rounded-md p-[3px] bg-white focus-within:border-[#BE9662] flex flex-wrap gap-1 items-center transition-colors cursor-text",
+  containerClassName = "min-h-8 h-auto border border-gray-200 rounded-md p-[3px] bg-white focus-within:border-brand-gold flex flex-wrap gap-1 items-center transition-colors cursor-text",
   singleSelect = false,
   singleColumn = false,
   autoEditContactKey = null,
@@ -839,7 +839,7 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
   }, [containerClassName, allowInlineCreate]);
 
   const editInputClass =
-    "w-full h-8 px-2.5 text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-[#BE9662] focus:ring-1 focus:ring-[#BE9662] bg-white";
+    "w-full h-8 px-2.5 text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold focus:ring-1 focus:ring-brand-gold bg-white";
 
   return (
     <div ref={wrapperRef} className="space-y-2 relative">
@@ -864,8 +864,8 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
                 className="inline-flex items-stretch h-6 max-w-full rounded border border-gray-200 bg-gray-100 text-gray-800 text-[11px] font-normal overflow-hidden"
               >
                 {item.code && (
-                  <span className="inline-flex items-center gap-1 px-1.5 bg-[#BE9662]/15 text-[#051D35] border-r border-[#BE9662]/30 text-[10px] font-sans font-semibold tabular-nums shrink-0">
-                    <Users size={10} className="text-[#BE9662] shrink-0" />
+                  <span className="inline-flex items-center gap-1 px-1.5 bg-brand-gold/15 text-brand-navy border-r border-brand-gold/30 text-[10px] font-sans font-semibold tabular-nums shrink-0">
+                    <Users size={10} className="text-brand-gold shrink-0" />
                     <span>{item.code.replace(/^#+/, "")}</span>
                   </span>
                 )}
@@ -881,7 +881,7 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
                       e.stopPropagation();
                       handleStartEdit(item);
                     }}
-                    className="inline-flex items-center justify-center w-6 border-l border-gray-200 bg-white/70 hover:bg-[#BE9662]/20 text-gray-500 hover:text-[#051D35] transition-colors cursor-pointer shrink-0 disabled:opacity-50"
+                    className="inline-flex items-center justify-center w-6 border-l border-gray-200 bg-white/70 hover:bg-brand-gold/20 text-gray-500 hover:text-brand-navy transition-colors cursor-pointer shrink-0 disabled:opacity-50"
                     title="Editează contactul"
                     aria-label="Editează contactul"
                   >
@@ -961,13 +961,13 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
               }}
               className={`shrink-0 self-start ml-1 h-6 w-6 rounded border inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-50 ${
                 creatingContact
-                  ? "border-[#051D35] bg-[#051D35] text-white"
-                  : "border-[#BE9662]/35 bg-[#BE9662]/10 hover:bg-[#BE9662]/20 text-[#051D35]"
+                  ? "border-brand-navy bg-brand-navy text-white"
+                  : "border-brand-gold/35 bg-brand-gold/10 hover:bg-brand-gold/20 text-brand-navy"
               }`}
               title={`Adaugă ${resolvedEntityNoun} nou`}
               aria-label={`Adaugă ${resolvedEntityNoun} nou`}
             >
-              <UserPlus size={12} className="text-[#BE9662] shrink-0" />
+              <UserPlus size={12} className="text-brand-gold shrink-0" />
             </button>
           )}
         </div>
@@ -975,9 +975,9 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
         {isOpen && !disabled && (
           <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-gray-200 rounded-lg shadow-xl z-50 max-h-[260px] overflow-y-auto divide-y divide-gray-100">
             <div>
-              <div className="px-3 py-1.5 bg-[#BE9662]/10 text-[10px] font-semibold uppercase tracking-wider text-[#051D35] border-b border-gray-100 flex items-center justify-between">
+              <div className="px-3 py-1.5 bg-brand-gold/10 text-[10px] font-semibold uppercase tracking-wider text-brand-navy border-b border-gray-100 flex items-center justify-between">
                 <span className="flex items-center gap-1.5">
-                  <Users size={11} className="text-[#BE9662]" />
+                  <Users size={11} className="text-brand-gold" />
                   Contacte ({matchedContacts.length})
                 </span>
               </div>
@@ -998,9 +998,9 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
                         setIsOpen(false);
                         onSwitchToManual(pending);
                       }}
-                      className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md bg-[#051D35] hover:bg-[#0a2b4a] text-white text-[11px] font-medium transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[11px] font-medium transition-colors cursor-pointer"
                     >
-                      <UserPlus size={12} className="text-[#BE9662]" />
+                      <UserPlus size={12} className="text-brand-gold" />
                       <span>Introducere manuală</span>
                     </button>
                   )}
@@ -1019,17 +1019,17 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
                         type="button"
                         onMouseDown={(e) => e.preventDefault()}
                         onClick={() => handleSelect(contact, displayId)}
-                        className="w-full px-3 py-2 text-left flex items-center justify-between gap-2 hover:bg-[#BE9662]/10 transition-colors cursor-pointer"
+                        className="w-full px-3 py-2 text-left flex items-center justify-between gap-2 hover:bg-brand-gold/10 transition-colors cursor-pointer"
                       >
                         <div className="flex items-center gap-2 min-w-0">
-                          <span className="w-6 h-6 rounded-md bg-[#BE9662]/10 text-[#051D35] border border-[#BE9662]/25 flex items-center justify-center shrink-0">
+                          <span className="w-6 h-6 rounded-md bg-brand-gold/10 text-brand-navy border border-brand-gold/25 flex items-center justify-center shrink-0">
                             {isCompany ? <Building2 size={12} /> : <User size={12} />}
                           </span>
                           <div className="min-w-0">
                             <div className="text-xs font-medium text-gray-900 truncate flex items-center gap-1.5">
                               <span className="truncate">{displayName}</span>
-                              <span className="inline-flex items-center gap-1 text-[10px] font-normal px-1 rounded bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30 tabular-nums shrink-0">
-                                <Users size={10} className="text-[#BE9662] shrink-0" />
+                              <span className="inline-flex items-center gap-1 text-[10px] font-normal px-1 rounded bg-brand-gold/15 text-brand-navy border border-brand-gold/30 tabular-nums shrink-0">
+                                <Users size={10} className="text-brand-gold shrink-0" />
                                 <span>{displayId.replace(/^#+/, "")}</span>
                               </span>
                             </div>
@@ -1065,19 +1065,19 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
                 className="flex flex-wrap items-center gap-x-3 gap-y-0.5 px-2 py-1 rounded-md bg-gray-50 border border-gray-100 text-[11px] text-gray-600"
               >
                 {selected.length > 1 && (
-                  <span className="font-medium text-[#051D35] truncate max-w-[140px]">
+                  <span className="font-medium text-brand-navy truncate max-w-[140px]">
                     {liveName}
                   </span>
                 )}
                 {livePhone && (
                   <span className="inline-flex items-center gap-1 tabular-nums">
-                    <Phone size={10} className="text-[#BE9662] shrink-0" />
+                    <Phone size={10} className="text-brand-gold shrink-0" />
                     <span>{livePhone}</span>
                   </span>
                 )}
                 {liveEmail && (
                   <span className="inline-flex items-center gap-1 min-w-0">
-                    <Mail size={10} className="text-[#BE9662] shrink-0" />
+                    <Mail size={10} className="text-brand-gold shrink-0" />
                     <span className="truncate">{liveEmail}</span>
                   </span>
                 )}
@@ -1088,14 +1088,14 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
       )}
 
       {allowInlineEdit && editingContact && (
-        <div className="p-3 rounded-lg border border-[#BE9662]/40 bg-[#BE9662]/5 space-y-2.5">
+        <div className="p-3 rounded-lg border border-brand-gold/40 bg-brand-gold/5 space-y-2.5">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold text-[#051D35] flex items-center gap-1.5">
-              <Pencil size={11} className="text-[#BE9662]" />
+            <span className="text-[11px] font-semibold text-brand-navy flex items-center gap-1.5">
+              <Pencil size={11} className="text-brand-gold" />
               <span>Editează contact</span>
               {editingContact.code && (
-                <span className="inline-flex items-center gap-1 text-[10px] font-normal px-1 rounded bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30 tabular-nums">
-                  <Users size={10} className="text-[#BE9662] shrink-0" />
+                <span className="inline-flex items-center gap-1 text-[10px] font-normal px-1 rounded bg-brand-gold/15 text-brand-navy border border-brand-gold/30 tabular-nums">
+                  <Users size={10} className="text-brand-gold shrink-0" />
                   <span>{editingContact.code.replace(/^#+/, "")}</span>
                 </span>
               )}
@@ -1214,12 +1214,12 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
               type="button"
               disabled={isSavingEdit}
               onClick={() => void handleSaveEdit()}
-              className="h-7 px-2.5 rounded-md bg-[#051D35] hover:bg-[#0a2b4a] text-white text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              className="h-7 px-2.5 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
               {isSavingEdit ? (
-                <Loader2 size={11} className="animate-spin text-[#BE9662]" />
+                <Loader2 size={11} className="animate-spin text-brand-gold" />
               ) : (
-                <Check size={11} className="text-[#BE9662]" />
+                <Check size={11} className="text-brand-gold" />
               )}
               <span>Salvează</span>
             </button>
@@ -1228,12 +1228,12 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
       )}
 
       {allowInlineCreate && creatingContact && (
-        <div className="p-3 rounded-lg border border-[#BE9662]/40 bg-[#BE9662]/5 space-y-2.5">
+        <div className="p-3 rounded-lg border border-brand-gold/40 bg-brand-gold/5 space-y-2.5">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold text-[#051D35] flex items-center gap-1.5">
-              <UserPlus size={11} className="text-[#BE9662]" />
+            <span className="text-[11px] font-semibold text-brand-navy flex items-center gap-1.5">
+              <UserPlus size={11} className="text-brand-gold" />
               <span>Adaugă {resolvedEntityNoun} nou</span>
-              <span className="text-[10px] font-normal px-1 rounded bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30">
+              <span className="text-[10px] font-normal px-1 rounded bg-brand-gold/15 text-brand-navy border border-brand-gold/30">
                 {CONTACT_TYPE_LABELS[creatingContact.contactType] || creatingContact.contactType}
               </span>
             </span>
@@ -1262,8 +1262,8 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
                     }
                     className={`h-6 text-[10px] font-semibold rounded transition-colors cursor-pointer ${
                       creatingContact.contactType === ct
-                        ? "bg-[#051D35] text-white"
-                        : "text-gray-600 hover:text-[#051D35] hover:bg-gray-100"
+                        ? "bg-brand-navy text-white"
+                        : "text-gray-600 hover:text-brand-navy hover:bg-gray-100"
                     }`}
                   >
                     {CONTACT_TYPE_LABELS[ct]}
@@ -1392,12 +1392,12 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
               type="button"
               disabled={isSavingCreate}
               onClick={() => void handleSaveCreate()}
-              className="h-7 px-2.5 rounded-md bg-[#051D35] hover:bg-[#0a2b4a] text-white text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              className="h-7 px-2.5 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
               {isSavingCreate ? (
-                <Loader2 size={11} className="animate-spin text-[#BE9662]" />
+                <Loader2 size={11} className="animate-spin text-brand-gold" />
               ) : (
-                <Check size={11} className="text-[#BE9662]" />
+                <Check size={11} className="text-brand-gold" />
               )}
               <span>Salvează</span>
             </button>
@@ -1427,7 +1427,7 @@ export const StaffSingleSelectPicker: React.FC<StaffSingleSelectPickerProps> = (
   disabled = false,
   placeholder,
   labelClassName = "block text-[11px] leading-4 font-semibold text-gray-700 mb-1 select-none",
-  containerClassName = "min-h-8 h-auto border border-gray-200 rounded-md p-[3px] bg-white focus-within:border-[#BE9662] flex flex-wrap gap-1 items-center transition-colors cursor-text",
+  containerClassName = "min-h-8 h-auto border border-gray-200 rounded-md p-[3px] bg-white focus-within:border-brand-gold flex flex-wrap gap-1 items-center transition-colors cursor-text",
 }) => {
   const [query, setQuery] = useState("");
   const [isOpen, setIsOpen] = useState(false);
@@ -1494,8 +1494,8 @@ export const StaffSingleSelectPicker: React.FC<StaffSingleSelectPickerProps> = (
         {value && (value.name || value.code) && (
           <span className="inline-flex items-stretch h-6 max-w-full rounded border border-gray-200 bg-gray-100 text-gray-800 text-[11px] font-normal overflow-hidden">
             {value.code && (
-              <span className="inline-flex items-center gap-1 px-1.5 bg-[#BE9662]/15 text-[#051D35] border-r border-[#BE9662]/30 text-[10px] font-sans font-semibold tabular-nums shrink-0">
-                <UserCheck size={10} className="text-[#BE9662] shrink-0" />
+              <span className="inline-flex items-center gap-1 px-1.5 bg-brand-gold/15 text-brand-navy border-r border-brand-gold/30 text-[10px] font-sans font-semibold tabular-nums shrink-0">
+                <UserCheck size={10} className="text-brand-gold shrink-0" />
                 <span>{value.code.replace(/^#+/, "")}</span>
               </span>
             )}
@@ -1568,9 +1568,9 @@ export const StaffSingleSelectPicker: React.FC<StaffSingleSelectPickerProps> = (
       {isOpen && !disabled && (
         <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-gray-200 rounded-lg shadow-xl z-50 max-h-[260px] overflow-y-auto divide-y divide-gray-100">
           <div>
-            <div className="px-3 py-1.5 bg-[#BE9662]/10 text-[10px] font-semibold uppercase tracking-wider text-[#051D35] border-b border-gray-100 flex items-center justify-between">
+            <div className="px-3 py-1.5 bg-brand-gold/10 text-[10px] font-semibold uppercase tracking-wider text-brand-navy border-b border-gray-100 flex items-center justify-between">
               <span className="flex items-center gap-1.5">
-                <UserCheck size={11} className="text-[#BE9662]" />
+                <UserCheck size={11} className="text-brand-gold" />
                 Personal / Agenți ({matchedStaff.length})
               </span>
             </div>
@@ -1596,18 +1596,18 @@ export const StaffSingleSelectPicker: React.FC<StaffSingleSelectPickerProps> = (
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => handleSelect(member, idx)}
                       className={`w-full px-3 py-2 text-left flex items-center justify-between gap-2 transition-colors cursor-pointer ${
-                        isSelected ? "bg-[#BE9662]/15" : "hover:bg-[#BE9662]/10"
+                        isSelected ? "bg-brand-gold/15" : "hover:bg-brand-gold/10"
                       }`}
                     >
                       <div className="flex items-center gap-2 min-w-0">
-                        <span className="w-6 h-6 rounded-md bg-[#BE9662]/10 text-[#051D35] border border-[#BE9662]/25 flex items-center justify-center shrink-0">
+                        <span className="w-6 h-6 rounded-md bg-brand-gold/10 text-brand-navy border border-brand-gold/25 flex items-center justify-center shrink-0">
                           <UserCheck size={12} />
                         </span>
                         <div className="min-w-0">
                           <div className="text-xs font-medium text-gray-900 truncate flex items-center gap-1.5">
                             <span className="truncate">{member.name || "Membru echipă"}</span>
-                            <span className="inline-flex items-center gap-1 text-[10px] font-normal px-1 rounded bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30 tabular-nums shrink-0">
-                              <UserCheck size={10} className="text-[#BE9662] shrink-0" />
+                            <span className="inline-flex items-center gap-1 text-[10px] font-normal px-1 rounded bg-brand-gold/15 text-brand-navy border border-brand-gold/30 tabular-nums shrink-0">
+                              <UserCheck size={10} className="text-brand-gold shrink-0" />
                               <span>{code.replace(/^#+/, "")}</span>
                             </span>
                           </div>
@@ -1617,7 +1617,7 @@ export const StaffSingleSelectPicker: React.FC<StaffSingleSelectPickerProps> = (
                         </div>
                       </div>
                       {isSelected ? (
-                        <Check size={12} className="text-[#BE9662] shrink-0" />
+                        <Check size={12} className="text-brand-gold shrink-0" />
                       ) : (
                         <CornerDownLeft size={11} className="text-gray-300 shrink-0" />
                       )}
@@ -1654,8 +1654,8 @@ export const StaffTagsPicker: React.FC<StaffTagsPickerProps> = ({
   onChange,
   disabled = false,
   placeholder,
-  labelClassName = "block text-[12px] leading-4 font-semibold text-[#051D35] select-none",
-  containerClassName = "min-h-8 h-auto border border-gray-200 rounded-md p-[3px] bg-white focus-within:border-[#BE9662] flex flex-wrap gap-1 items-center transition-colors cursor-text",
+  labelClassName = "block text-[12px] leading-4 font-semibold text-brand-navy select-none",
+  containerClassName = "min-h-8 h-auto border border-gray-200 rounded-md p-[3px] bg-white focus-within:border-brand-gold flex flex-wrap gap-1 items-center transition-colors cursor-text",
   dropdownClassName = "absolute left-0 right-0 top-full mt-1 bg-white border border-gray-200 rounded-lg shadow-xl z-50 max-h-[260px] overflow-y-auto divide-y divide-gray-100",
 }) => {
   const [query, setQuery] = useState("");
@@ -1770,7 +1770,7 @@ export const StaffTagsPicker: React.FC<StaffTagsPickerProps> = ({
       <div className="flex items-center justify-between gap-2">
         <label className={labelClassName}>{label}</label>
         {selectedNames.length > 0 && (
-          <span className="text-[11px] leading-4 font-normal text-[#BE9662] tabular-nums shrink-0">
+          <span className="text-[11px] leading-4 font-normal text-brand-gold tabular-nums shrink-0">
             {selectedNames.length} {selectedNames.length === 1 ? "selectat" : "selectați"}
           </span>
         )}
@@ -1793,8 +1793,8 @@ export const StaffTagsPicker: React.FC<StaffTagsPickerProps> = ({
               className="inline-flex items-stretch h-6 max-w-full rounded border border-gray-200 bg-gray-100 text-gray-800 text-[11px] font-normal overflow-hidden"
             >
               {code && (
-                <span className="inline-flex items-center gap-1 px-1.5 bg-[#BE9662]/15 text-[#051D35] border-r border-[#BE9662]/30 text-[10px] font-sans font-semibold tabular-nums shrink-0">
-                  <UserCheck size={10} className="text-[#BE9662] shrink-0" />
+                <span className="inline-flex items-center gap-1 px-1.5 bg-brand-gold/15 text-brand-navy border-r border-brand-gold/30 text-[10px] font-sans font-semibold tabular-nums shrink-0">
+                  <UserCheck size={10} className="text-brand-gold shrink-0" />
                   <span>{code.replace(/^#+/, "")}</span>
                 </span>
               )}
@@ -1870,9 +1870,9 @@ export const StaffTagsPicker: React.FC<StaffTagsPickerProps> = ({
       {isOpen && !disabled && (
         <div className={dropdownClassName}>
           <div>
-            <div className="px-3 py-1.5 bg-[#BE9662]/10 text-[10px] font-semibold uppercase tracking-wider text-[#051D35] border-b border-gray-100 flex items-center justify-between">
+            <div className="px-3 py-1.5 bg-brand-gold/10 text-[10px] font-semibold uppercase tracking-wider text-brand-navy border-b border-gray-100 flex items-center justify-between">
               <span className="flex items-center gap-1.5">
-                <UserCheck size={11} className="text-[#BE9662]" />
+                <UserCheck size={11} className="text-brand-gold" />
                 Personal / Agenți ({matchedOptions.length})
               </span>
             </div>
@@ -1892,18 +1892,18 @@ export const StaffTagsPicker: React.FC<StaffTagsPickerProps> = ({
                     type="button"
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => handleSelect(opt.name)}
-                    className="w-full px-3 py-2 text-left flex items-center justify-between gap-2 hover:bg-[#BE9662]/10 transition-colors cursor-pointer"
+                    className="w-full px-3 py-2 text-left flex items-center justify-between gap-2 hover:bg-brand-gold/10 transition-colors cursor-pointer"
                   >
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="w-6 h-6 rounded-md bg-[#BE9662]/10 text-[#051D35] border border-[#BE9662]/25 flex items-center justify-center shrink-0">
+                      <span className="w-6 h-6 rounded-md bg-brand-gold/10 text-brand-navy border border-brand-gold/25 flex items-center justify-center shrink-0">
                         <UserCheck size={12} />
                       </span>
                       <div className="min-w-0">
                         <div className="text-xs font-medium text-gray-900 truncate flex items-center gap-1.5">
                           <span className="truncate">{opt.name}</span>
                           {opt.code && (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-normal px-1 rounded bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30 tabular-nums shrink-0">
-                              <UserCheck size={10} className="text-[#BE9662] shrink-0" />
+                            <span className="inline-flex items-center gap-1 text-[10px] font-normal px-1 rounded bg-brand-gold/15 text-brand-navy border border-brand-gold/30 tabular-nums shrink-0">
+                              <UserCheck size={10} className="text-brand-gold shrink-0" />
                               <span>{opt.code.replace(/^#+/, "")}</span>
                             </span>
                           )}
@@ -1948,7 +1948,7 @@ export const PropertyTagsPicker: React.FC<PropertyTagsPickerProps> = ({
   disabled = false,
   placeholder,
   labelClassName = "block text-[11px] leading-4 font-semibold text-gray-700 mb-1 select-none",
-  containerClassName = "min-h-8 h-auto border border-gray-200 rounded-md p-[3px] bg-white focus-within:border-[#BE9662] flex flex-wrap gap-1 items-center transition-colors cursor-text",
+  containerClassName = "min-h-8 h-auto border border-gray-200 rounded-md p-[3px] bg-white focus-within:border-brand-gold flex flex-wrap gap-1 items-center transition-colors cursor-text",
   transactionType,
   enableRemoteSearch = false,
 }) => {
@@ -2054,8 +2054,8 @@ export const PropertyTagsPicker: React.FC<PropertyTagsPickerProps> = ({
             className="inline-flex items-stretch h-6 max-w-full rounded border border-gray-200 bg-gray-100 text-gray-800 text-[11px] font-normal overflow-hidden"
           >
             {item.code && (
-              <span className="inline-flex items-center gap-1 px-1.5 bg-[#BE9662]/15 text-[#051D35] border-r border-[#BE9662]/30 text-[10px] font-sans font-semibold tabular-nums shrink-0">
-                <Building2 size={10} className="text-[#BE9662] shrink-0" />
+              <span className="inline-flex items-center gap-1 px-1.5 bg-brand-gold/15 text-brand-navy border-r border-brand-gold/30 text-[10px] font-sans font-semibold tabular-nums shrink-0">
+                <Building2 size={10} className="text-brand-gold shrink-0" />
                 <span>{item.code.replace(/^#+/, "")}</span>
               </span>
             )}
@@ -2126,13 +2126,13 @@ export const PropertyTagsPicker: React.FC<PropertyTagsPickerProps> = ({
       {isOpen && !disabled && (
         <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-gray-200 rounded-lg shadow-xl z-50 max-h-[260px] overflow-y-auto divide-y divide-gray-100">
           <div>
-            <div className="px-3 py-1.5 bg-[#BE9662]/10 text-[10px] font-semibold uppercase tracking-wider text-[#051D35] border-b border-gray-100 flex items-center justify-between">
+            <div className="px-3 py-1.5 bg-brand-gold/10 text-[10px] font-semibold uppercase tracking-wider text-brand-navy border-b border-gray-100 flex items-center justify-between">
               <span className="flex items-center gap-1.5">
-                <Building2 size={11} className="text-[#BE9662]" />
+                <Building2 size={11} className="text-brand-gold" />
                 Proprietăți ({matchedProperties.length})
               </span>
               {isRemoteLoading && (
-                <Loader2 size={11} className="animate-spin text-[#BE9662]" />
+                <Loader2 size={11} className="animate-spin text-brand-gold" />
               )}
             </div>
             {matchedProperties.length === 0 ? (
@@ -2153,17 +2153,17 @@ export const PropertyTagsPicker: React.FC<PropertyTagsPickerProps> = ({
                       type="button"
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => handleSelect(prop, idx)}
-                      className="w-full px-3 py-2 text-left flex items-center justify-between gap-2 hover:bg-[#BE9662]/10 transition-colors cursor-pointer"
+                      className="w-full px-3 py-2 text-left flex items-center justify-between gap-2 hover:bg-brand-gold/10 transition-colors cursor-pointer"
                     >
                       <div className="flex items-center gap-2 min-w-0">
-                        <span className="w-6 h-6 rounded-md bg-[#BE9662]/10 text-[#051D35] border border-[#BE9662]/25 flex items-center justify-center shrink-0">
+                        <span className="w-6 h-6 rounded-md bg-brand-gold/10 text-brand-navy border border-brand-gold/25 flex items-center justify-center shrink-0">
                           <Building2 size={12} />
                         </span>
                         <div className="min-w-0">
                           <div className="text-xs font-medium text-gray-900 truncate flex items-center gap-1.5">
                             <span className="truncate">{prop.title || `Proprietate #${code}`}</span>
-                            <span className="inline-flex items-center gap-1 text-[10px] font-normal px-1 rounded bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30 tabular-nums shrink-0">
-                              <Building2 size={10} className="text-[#BE9662] shrink-0" />
+                            <span className="inline-flex items-center gap-1 text-[10px] font-normal px-1 rounded bg-brand-gold/15 text-brand-navy border border-brand-gold/30 tabular-nums shrink-0">
+                              <Building2 size={10} className="text-brand-gold shrink-0" />
                               <span>{code.replace(/^#+/, "")}</span>
                             </span>
                           </div>

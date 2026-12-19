@@ -3,10 +3,10 @@ import { resolveCname, resolveTxt } from "dns/promises";
 import { AppError, NotFoundError, ValidationError } from "../errors/app_error";
 import { PlatformAuditLogRepository } from "../platform/repo_platform-audit-log";
 import { PlatformSettingsService } from "../platform/svc_platform-settings";
-import { normalizeAndValidateSubdomain } from "../onboarding/typ_agency-signup";
 import {
   DEFAULT_PLATFORM_ROOT_DOMAIN,
   TenantResolutionService,
+  isSharedPlatformHost,
   resolveEffectiveRootDomain,
 } from "./svc_tenant-resolution";
 import type { CustomDomainStatus, TenantRecord } from "./typ_tenant-context";
@@ -55,6 +55,9 @@ export interface AgencyDomainSummary {
   rootDomain: string;
   subdomain: string;
   subdomainUrl: string;
+  workspacePath: string;
+  activeSubdomainUrl: string;
+  isWildcardSubdomainHost: boolean;
   customDomain: string | null;
   customDomainStatus: CustomDomainStatus | null;
   customDomainVerifiedAt: string | null;
@@ -85,6 +88,62 @@ function getEffectiveRootDomain(requestHost?: string | null): string {
     return settings.configuredRootDomain.trim().toLowerCase();
   }
   return resolveEffectiveRootDomain(requestHost) || DEFAULT_PLATFORM_ROOT_DOMAIN;
+}
+
+/**
+ * Builds the guaranteed-working agency workspace URL for the current deployment host:
+ * - If the request already arrived on a real wildcard subdomain host (`<slug>.<rootDomain>`
+ *   other than `app.`, `www.`, `admin.`), returns `https://<subdomain>.<rootDomain>`.
+ * - Otherwise (Firebase Hosting `app.highline.ro`, `highline.ro`, `*.web.app`, Cloud Run `*.run.app`,
+ *   or local dev), returns `${origin}/a/${subdomain}` over the verified HTTPS host so the link
+ *   works immediately without TLS mismatch or Firebase "Site Not Found" errors.
+ */
+function buildActiveSubdomainUrl(
+  subdomain: string,
+  rootDomain: string,
+  requestHost?: string | null
+): { workspacePath: string; activeSubdomainUrl: string; isWildcardSubdomainHost: boolean } {
+  const cleanSub = String(subdomain || "").trim().toLowerCase();
+  const workspacePath = `/a/${cleanSub}`;
+  const rawHostTrimmed = String(requestHost || "")
+    .trim()
+    .replace(/^https?:\/\//i, "")
+    .split("/")[0]
+    .replace(/\.$/, "");
+  const normalizedHost = TenantResolutionService.normalizeHost(rawHostTrimmed);
+
+  const isRealWildcardHost =
+    Boolean(normalizedHost && rootDomain) &&
+    normalizedHost.endsWith(`.${rootDomain}`) &&
+    !isSharedPlatformHost(normalizedHost) &&
+    normalizedHost !== `admin.${rootDomain}`;
+
+  if (isRealWildcardHost) {
+    return {
+      workspacePath,
+      activeSubdomainUrl: `https://${cleanSub}.${rootDomain}`,
+      isWildcardSubdomainHost: true,
+    };
+  }
+
+  if (rawHostTrimmed) {
+    const isLocal =
+      normalizedHost === "localhost" ||
+      normalizedHost === "127.0.0.1" ||
+      normalizedHost.endsWith(".local");
+    const protocol = isLocal ? "http" : "https";
+    return {
+      workspacePath,
+      activeSubdomainUrl: `${protocol}://${rawHostTrimmed}${workspacePath}`,
+      isWildcardSubdomainHost: false,
+    };
+  }
+
+  return {
+    workspacePath,
+    activeSubdomainUrl: `https://app.${rootDomain}${workspacePath}`,
+    isWildcardSubdomainHost: false,
+  };
 }
 
 /**
@@ -233,12 +292,18 @@ export class DomainVerificationService {
       ? tenant.customDomainStatus || "verified"
       : null;
 
+    const { workspacePath, activeSubdomainUrl, isWildcardSubdomainHost } =
+      buildActiveSubdomainUrl(tenant.subdomain, rootDomain, requestHost);
+
     return {
       tenantId: tenant.id,
       agencyName: tenant.name,
       rootDomain,
       subdomain: tenant.subdomain,
       subdomainUrl: `https://${tenant.subdomain}.${rootDomain}`,
+      workspacePath,
+      activeSubdomainUrl,
+      isWildcardSubdomainHost,
       customDomain,
       customDomainStatus,
       customDomainVerifiedAt: tenant.customDomainVerifiedAt || null,
@@ -250,6 +315,101 @@ export class DomainVerificationService {
           ? buildDnsInstructions(customDomain, verificationToken, rootDomain)
           : [],
     };
+  }
+
+  /**
+   * Checks live cross-agency availability for a candidate platform subdomain for the current agency.
+   */
+  public static async checkAgencySubdomainAvailabilityAsync(
+    tenantId: string,
+    rawSubdomain: string,
+    requestHost?: string | null
+  ): Promise<{
+    available: boolean;
+    normalized: string;
+    subdomainUrl: string;
+    activeSubdomainUrl: string;
+    workspacePath: string;
+    reason?: string;
+    conflictType?: "invalid" | "reserved" | "taken";
+  }> {
+    const rootDomain = getEffectiveRootDomain(requestHost);
+    const check = await TenantResolutionService.checkSubdomainAvailabilityAsync(
+      rawSubdomain,
+      tenantId
+    );
+    const slug = check.normalized;
+    const { workspacePath, activeSubdomainUrl } = slug
+      ? buildActiveSubdomainUrl(slug, rootDomain, requestHost)
+      : { workspacePath: "", activeSubdomainUrl: "" };
+
+    return {
+      available: check.available,
+      normalized: slug,
+      subdomainUrl: slug ? `https://${slug}.${rootDomain}` : "",
+      activeSubdomainUrl,
+      workspacePath,
+      reason: check.reason,
+      conflictType: check.conflictType,
+    };
+  }
+
+  /**
+   * Self-service Agency Admin update for the agency's platform subdomain.
+   * Enforces strict format validation and cross-agency uniqueness via `/tenant_subdomains/{slug}`.
+   */
+  public static async updateAgencySubdomainAsync(
+    tenantId: string,
+    rawSubdomain: string,
+    actorEmail: string,
+    requestHost?: string | null
+  ): Promise<AgencyDomainSummary> {
+    await TenantResolutionService.hydrateSingleTenantFromFirestore(tenantId, 0).catch(() => null);
+    const tenant = TenantResolutionService.getTenantById(tenantId);
+    if (!tenant) {
+      throw new NotFoundError("Agenția", tenantId);
+    }
+
+    const availability = await TenantResolutionService.checkSubdomainAvailabilityAsync(
+      rawSubdomain,
+      tenantId
+    );
+    if (!availability.available) {
+      if (availability.conflictType === "taken") {
+        throw new AppError({
+          message:
+            availability.reason ||
+            `Subdomeniul „${availability.normalized}” este deja folosit de o altă agenție.`,
+          code: "CONFLICT",
+          statusCode: 409,
+        });
+      }
+      throw new ValidationError(availability.reason || "Subdomeniu invalid.");
+    }
+
+    const nextSubdomain = availability.normalized;
+    const { previousSubdomain } = await TenantResolutionService.updateTenantSubdomainAsync(
+      tenantId,
+      nextSubdomain
+    );
+
+    if (previousSubdomain !== nextSubdomain) {
+      await PlatformAuditLogRepository.record({
+        action: "domain_mapping_updated",
+        actorId: actorEmail,
+        actorEmail,
+        targetType: "agency",
+        targetId: tenant.id,
+        tenantId: tenant.id,
+        details: {
+          previousSubdomain,
+          newSubdomain: nextSubdomain,
+          updatedBy: "agency_admin",
+        },
+      });
+    }
+
+    return this.getAgencyDomainSummary(tenant.id, requestHost);
   }
 
   /**
@@ -461,29 +621,29 @@ export class DomainVerificationService {
 
     let nextSubdomain = tenant.subdomain;
     if (typeof updates.subdomain === "string" && updates.subdomain.trim()) {
-      const check = normalizeAndValidateSubdomain(updates.subdomain);
-      if (!check.valid) {
-        throw new ValidationError(check.reason || "Subdomeniu invalid.");
+      const availability = await TenantResolutionService.checkSubdomainAvailabilityAsync(
+        updates.subdomain,
+        tenant.id
+      );
+      if (!availability.available) {
+        if (availability.conflictType === "taken") {
+          throw new AppError({
+            message:
+              availability.reason ||
+              `Subdomeniul „${availability.normalized}” este deja folosit de o altă agenție.`,
+            code: "CONFLICT",
+            statusCode: 409,
+          });
+        }
+        throw new ValidationError(availability.reason || "Subdomeniu invalid.");
       }
-      const existingBySub = TenantResolutionService.findTenantBySubdomain(check.normalized);
-      if (existingBySub && existingBySub.id !== tenant.id) {
-        throw new AppError({
-          message: `Subdomeniul "${check.normalized}" este deja folosit de o altă agenție.`,
-          code: "CONFLICT",
-          statusCode: 409,
-        });
-      }
-      nextSubdomain = check.normalized;
+      nextSubdomain = availability.normalized;
     }
 
     if (nextSubdomain !== tenant.subdomain) {
-      await TenantResolutionService.saveTenantAsync(
-        {
-          ...tenant,
-          subdomain: nextSubdomain,
-          updatedAt: new Date().toISOString(),
-        },
-        tenant.customDomain
+      const { previousSubdomain } = await TenantResolutionService.updateTenantSubdomainAsync(
+        tenant.id,
+        nextSubdomain
       );
 
       await PlatformAuditLogRepository.record({
@@ -494,7 +654,7 @@ export class DomainVerificationService {
         targetId: tenant.id,
         tenantId: tenant.id,
         details: {
-          previousSubdomain: tenant.subdomain,
+          previousSubdomain,
           newSubdomain: nextSubdomain,
         },
       });

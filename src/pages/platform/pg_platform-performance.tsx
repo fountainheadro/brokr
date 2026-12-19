@@ -282,7 +282,7 @@ export const PgPlatformPerformance: React.FC = () => {
           <button
             type="button"
             onClick={() => loadSnapshot(false)}
-            className="h-8 px-3 rounded-md border border-gray-200 bg-white text-xs font-medium text-gray-700 hover:text-[#051D35] hover:bg-gray-50 cursor-pointer"
+            className="h-8 px-3 rounded-md border border-gray-200 bg-white text-xs font-medium text-gray-700 hover:text-brand-navy hover:bg-gray-50 cursor-pointer"
           >
             Reîncearcă
           </button>
@@ -296,7 +296,7 @@ export const PgPlatformPerformance: React.FC = () => {
       <CmpPlatformLayout title="Performanță & Trafic">
         <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden">
           <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100">
-            <h2 className="font-title text-xs font-semibold text-[#051D35]">
+            <h2 className="font-title text-xs font-semibold text-brand-navy">
               Tablou de Bord Dezactivat
             </h2>
           </div>
@@ -321,13 +321,13 @@ export const PgPlatformPerformance: React.FC = () => {
     <CmpPlatformLayout title="Performanță & Trafic">
       <TplPlatformTelemetryDashboard
         headerSlot={
-          <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden hover:border-[#BE9662]/50 transition-all">
+          <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden hover:border-brand-gold/50 transition-all">
             <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="font-title text-xs font-semibold text-[#051D35]">
+                <h2 className="font-title text-xs font-semibold text-brand-navy">
                   Monitorizare Pilot & Atribuire Consum
                 </h2>
-                <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30">
+                <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-brand-gold/15 text-brand-navy border border-brand-gold/30">
                   {summary.provenanceLabel}
                 </span>
               </div>
@@ -337,18 +337,18 @@ export const PgPlatformPerformance: React.FC = () => {
                   type="button"
                   disabled={isFlushing}
                   onClick={handleManualFlush}
-                  className="h-8 px-3 inline-flex items-center gap-1.5 rounded-md border border-gray-200 bg-white text-xs font-medium text-gray-700 hover:text-[#051D35] hover:bg-gray-50 disabled:opacity-50 transition-colors cursor-pointer"
+                  className="h-8 px-3 inline-flex items-center gap-1.5 rounded-md border border-gray-200 bg-white text-xs font-medium text-gray-700 hover:text-brand-navy hover:bg-gray-50 disabled:opacity-50 transition-colors cursor-pointer"
                 >
-                  <DatabaseZap size={13} className="text-[#BE9662]" />
+                  <DatabaseZap size={13} className="text-brand-gold" />
                   <span>{isFlushing ? "Se salvează..." : "Salvează Rollup"}</span>
                 </button>
                 <button
                   type="button"
                   disabled={isRefreshing}
                   onClick={() => loadSnapshot(true)}
-                  className="h-8 px-3.5 inline-flex items-center gap-1.5 rounded-md bg-[#051D35] text-white text-xs font-semibold hover:bg-[#0a2b4a] disabled:opacity-50 transition-colors shadow-xs cursor-pointer"
+                  className="h-8 px-3.5 inline-flex items-center gap-1.5 rounded-md bg-brand-navy text-white text-xs font-semibold hover:bg-brand-navy-hover disabled:opacity-50 transition-colors shadow-xs cursor-pointer"
                 >
-                  <RefreshCw size={13} className={`text-[#BE9662] ${isRefreshing ? "animate-spin" : ""}`} />
+                  <RefreshCw size={13} className={`text-brand-gold ${isRefreshing ? "animate-spin" : ""}`} />
                   <span>Reîncarcă</span>
                 </button>
               </div>
@@ -356,7 +356,7 @@ export const PgPlatformPerformance: React.FC = () => {
             <div className="px-4 py-3 bg-white">
               <p className="text-xs text-gray-500">
                 Telemetrie fără PII, agregată la 5 minute (0 scrieri Firestore în repaus) · Actualizat:{" "}
-                <span className="font-mono tabular-nums text-[#051D35]">{formatTimestamp(data.collectedAt)}</span>
+                <span className="font-mono tabular-nums text-brand-navy">{formatTimestamp(data.collectedAt)}</span>
               </p>
               {flushNotice && (
                 <p className="text-xs text-emerald-800 mt-1.5 font-mono">{flushNotice}</p>
@@ -425,9 +425,9 @@ export const PgPlatformPerformance: React.FC = () => {
         provenanceStripSlot={
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {/* Client Heartbeat Estimated — strictly separated from measured server metrics */}
-            <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden hover:border-[#BE9662]/50 hover:shadow-md transition-all flex flex-col">
+            <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden hover:border-brand-gold/50 hover:shadow-md transition-all flex flex-col">
               <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-2">
-                <h3 className="font-title text-xs font-semibold text-[#051D35]">
+                <h3 className="font-title text-xs font-semibold text-brand-navy">
                   Activitate Client Browser (Eșantionat)
                 </h3>
                 <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200">
@@ -437,19 +437,19 @@ export const PgPlatformPerformance: React.FC = () => {
               <div className="p-4 flex-1 bg-white grid grid-cols-3 gap-4">
                 <div>
                   <div className="text-[11px] font-medium text-gray-500">Listeneri Est.</div>
-                  <div className="text-lg font-semibold font-mono tabular-nums text-[#051D35] mt-0.5">
+                  <div className="text-lg font-semibold font-mono tabular-nums text-brand-navy mt-0.5">
                     {clientHeartbeat?.activeListenersEstimated ?? 0}
                   </div>
                 </div>
                 <div>
                   <div className="text-[11px] font-medium text-gray-500">Citiri Client Est.</div>
-                  <div className="text-lg font-semibold font-mono tabular-nums text-[#051D35] mt-0.5">
+                  <div className="text-lg font-semibold font-mono tabular-nums text-brand-navy mt-0.5">
                     {(clientHeartbeat?.clientReadsEstimated ?? 0).toLocaleString("ro-RO")}
                   </div>
                 </div>
                 <div>
                   <div className="text-[11px] font-medium text-gray-500">Tab-uri Active</div>
-                  <div className="text-lg font-semibold font-mono tabular-nums text-[#051D35] mt-0.5">
+                  <div className="text-lg font-semibold font-mono tabular-nums text-brand-navy mt-0.5">
                     {clientHeartbeat?.activeTabsEstimated ?? 0}
                   </div>
                 </div>
@@ -460,12 +460,12 @@ export const PgPlatformPerformance: React.FC = () => {
             </div>
 
             {/* Cloud Monitoring Exact + Privacy Guard */}
-            <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden hover:border-[#BE9662]/50 hover:shadow-md transition-all flex flex-col">
+            <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden hover:border-brand-gold/50 hover:shadow-md transition-all flex flex-col">
               <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-2">
-                <h3 className="font-title text-xs font-semibold text-[#051D35]">
+                <h3 className="font-title text-xs font-semibold text-brand-navy">
                   Cloud Monitoring & Confidențialitate
                 </h3>
-                <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30">
+                <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-brand-gold/15 text-brand-navy border border-brand-gold/30">
                   {cloudMonitoring?.provenanceLabel || "Cloud Monitoring · Exact"}
                 </span>
               </div>
@@ -508,11 +508,11 @@ export const PgPlatformPerformance: React.FC = () => {
           <section className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden">
             <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 className="font-title text-xs font-semibold text-[#051D35]">
+                <h3 className="font-title text-xs font-semibold text-brand-navy">
                   Istoric Rollup-uri 5 Minute (Firestore TTL {rollups.retentionDays} zile)
                 </h3>
                 <p className="text-[11px] text-gray-500 mt-0.5">
-                  Ultima salvare: <span className="font-mono tabular-nums text-[#051D35]">{formatTimestamp(rollups.lastFlushedAt)}</span>
+                  Ultima salvare: <span className="font-mono tabular-nums text-brand-navy">{formatTimestamp(rollups.lastFlushedAt)}</span>
                 </p>
               </div>
               <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-gray-100 text-gray-600 border border-gray-200">

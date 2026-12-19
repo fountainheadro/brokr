@@ -91,10 +91,10 @@ export const OrgPropertyPretConditiiCard: React.FC<OrgPropertyPretConditiiCardPr
       >
         <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center justify-between select-none">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-[#051D35]/5 text-[#051D35] flex items-center justify-center font-semibold">
+            <div className="w-8 h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center font-semibold">
               <BadgePercent size={16} />
             </div>
-            <h2 className="font-title text-[12px] font-semibold text-[#051D35]">
+            <h2 className="font-title text-[12px] font-semibold text-brand-navy">
               Preț și condiții
             </h2>
           </div>
@@ -193,10 +193,10 @@ export const OrgPropertyIntroducereCard: React.FC<OrgPropertyIntroducereCardProp
       >
         <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center justify-between select-none">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-[#051D35]/5 text-[#051D35] flex items-center justify-center font-semibold">
+            <div className="w-8 h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center font-semibold">
               <FileText size={16} />
             </div>
-            <h2 className="font-title text-[12px] font-semibold text-[#051D35]">Introducere</h2>
+            <h2 className="font-title text-[12px] font-semibold text-brand-navy">Introducere</h2>
           </div>
           <SectionEditButton
             isEditing={isEditing}
@@ -216,7 +216,7 @@ export const OrgPropertyIntroducereCard: React.FC<OrgPropertyIntroducereCardProp
               onClick={() => {
                 if (isEditing) introTitleInputRef.current?.focus();
               }}
-              className={`flex items-center gap-2 px-2 text-[12px] leading-4 mb-1 font-semibold text-[#051D35] select-none ${
+              className={`flex items-center gap-2 px-2 text-[12px] leading-4 mb-1 font-semibold text-brand-navy select-none ${
                 isEditing ? "cursor-pointer" : ""
               }`}
             >
@@ -240,8 +240,8 @@ export const OrgPropertyIntroducereCard: React.FC<OrgPropertyIntroducereCardProp
                 className={`!px-2 transition-colors ${
                   titleFocused
                     ? titleHasError
-                      ? "!bg-red-50/40 !border-red-500 text-[#051D35]"
-                      : "!bg-amber-50/35 !border-[#BE9662] text-[#051D35]"
+                      ? "!bg-red-50/40 !border-red-500 text-brand-navy"
+                      : "!bg-amber-50/35 !border-brand-gold text-brand-navy"
                     : titleHasError
                       ? "bg-red-50/30 hover:bg-red-50/50 border-red-300 text-gray-900"
                       : titleHasWarn
@@ -260,7 +260,7 @@ export const OrgPropertyIntroducereCard: React.FC<OrgPropertyIntroducereCardProp
                       if (ok) toast.success("Copiat: Titlu proprietate");
                       else toast.error("Nu s-a putut copia titlul.");
                     }}
-                    className="opacity-0 group-hover/row:opacity-100 flex items-center justify-center w-6 h-6 rounded-md bg-white border border-gray-200 text-gray-400 hover:text-[#051D35] hover:border-gray-300 shadow-2xs transition-all absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer z-10"
+                    className="opacity-0 group-hover/row:opacity-100 flex items-center justify-center w-6 h-6 rounded-md bg-white border border-gray-200 text-gray-400 hover:text-brand-navy hover:border-gray-300 shadow-2xs transition-all absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer z-10"
                     title="Copiază Titlu proprietate"
                   >
                     <Copy size={11} />
@@ -279,7 +279,7 @@ export const OrgPropertyIntroducereCard: React.FC<OrgPropertyIntroducereCardProp
               onClick={() => {
                 if (isEditing) introTextareaRef.current?.focus();
               }}
-              className={`flex items-center gap-2 px-2 text-[12px] leading-4 mb-1 font-semibold text-[#051D35] select-none ${
+              className={`flex items-center gap-2 px-2 text-[12px] leading-4 mb-1 font-semibold text-brand-navy select-none ${
                 isEditing ? "cursor-pointer" : ""
               }`}
             >
@@ -297,8 +297,8 @@ export const OrgPropertyIntroducereCard: React.FC<OrgPropertyIntroducereCardProp
                 className={`!px-2 transition-colors ${
                   introFocused
                     ? descHasError
-                      ? "!bg-red-50/40 !border-red-500 text-[#051D35]"
-                      : "!bg-amber-50/35 !border-[#BE9662] text-[#051D35]"
+                      ? "!bg-red-50/40 !border-red-500 text-brand-navy"
+                      : "!bg-amber-50/35 !border-brand-gold text-brand-navy"
                     : descHasError
                       ? "bg-red-50/30 hover:bg-red-50/50 border-red-300 text-gray-900"
                       : descHasWarn
@@ -321,7 +321,7 @@ export const OrgPropertyIntroducereCard: React.FC<OrgPropertyIntroducereCardProp
                       if (ok) toast.success("Copiat: Descriere");
                       else toast.error("Nu s-a putut copia descrierea.");
                     }}
-                    className="opacity-0 group-hover/row:opacity-100 flex items-center justify-center w-6 h-6 rounded-md bg-white border border-gray-200 text-gray-400 hover:text-[#051D35] hover:border-gray-300 shadow-2xs transition-all absolute right-2 top-2 cursor-pointer z-10"
+                    className="opacity-0 group-hover/row:opacity-100 flex items-center justify-center w-6 h-6 rounded-md bg-white border border-gray-200 text-gray-400 hover:text-brand-navy hover:border-gray-300 shadow-2xs transition-all absolute right-2 top-2 cursor-pointer z-10"
                     title="Copiază Descriere"
                   >
                     <Copy size={11} />

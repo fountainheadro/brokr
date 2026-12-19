@@ -640,7 +640,7 @@ export const OrgMatchingRadarMap: React.FC<OrgMatchingRadarMapProps> = React.mem
 
         {!mapReady && (
           <div className="absolute inset-0 z-10 bg-gray-50/90 flex items-center justify-center gap-2 text-[12px] text-gray-500">
-            <Loader2 size={15} className="animate-spin text-[#BE9662]" />
+            <Loader2 size={15} className="animate-spin text-brand-gold" />
             <span>Se încarcă harta de matching...</span>
           </div>
         )}
@@ -653,8 +653,8 @@ export const OrgMatchingRadarMap: React.FC<OrgMatchingRadarMapProps> = React.mem
               onClick={() => setBaseLayer("street")}
               className={`h-6 px-2 rounded-md text-[10.5px] font-medium inline-flex items-center gap-1 whitespace-nowrap transition-colors cursor-pointer ${
                 baseLayer === "street"
-                  ? "bg-[#051D35] text-white"
-                  : "text-gray-600 hover:text-[#051D35]"
+                  ? "bg-brand-navy text-white"
+                  : "text-gray-600 hover:text-brand-navy"
               }`}
               title="Hartă stradală"
             >
@@ -666,8 +666,8 @@ export const OrgMatchingRadarMap: React.FC<OrgMatchingRadarMapProps> = React.mem
               onClick={() => setBaseLayer("satellite")}
               className={`h-6 px-2 rounded-md text-[10.5px] font-medium inline-flex items-center gap-1 whitespace-nowrap transition-colors cursor-pointer ${
                 baseLayer === "satellite"
-                  ? "bg-[#051D35] text-white"
-                  : "text-gray-600 hover:text-[#051D35]"
+                  ? "bg-brand-navy text-white"
+                  : "text-gray-600 hover:text-brand-navy"
               }`}
               title="Vedere satelit"
             >
@@ -679,7 +679,7 @@ export const OrgMatchingRadarMap: React.FC<OrgMatchingRadarMapProps> = React.mem
           <button
             type="button"
             onClick={fitAllVisiblePins}
-            className="h-7 w-7 rounded-lg bg-white/95 border border-gray-200 shadow-sm flex items-center justify-center text-[#051D35] hover:bg-white transition-colors cursor-pointer"
+            className="h-7 w-7 rounded-lg bg-white/95 border border-gray-200 shadow-sm flex items-center justify-center text-brand-navy hover:bg-white transition-colors cursor-pointer"
             title="Încadrează pinii pe hartă"
             aria-label="Încadrează pinii"
           >
@@ -689,7 +689,7 @@ export const OrgMatchingRadarMap: React.FC<OrgMatchingRadarMapProps> = React.mem
           <button
             type="button"
             onClick={toggleFullscreen}
-            className="h-7 w-7 rounded-lg bg-white/95 border border-gray-200 shadow-sm flex items-center justify-center text-[#051D35] hover:bg-white transition-colors cursor-pointer"
+            className="h-7 w-7 rounded-lg bg-white/95 border border-gray-200 shadow-sm flex items-center justify-center text-brand-navy hover:bg-white transition-colors cursor-pointer"
             title={isFullscreen ? "Ieși din ecran complet" : "Ecran complet"}
             aria-label={isFullscreen ? "Ieși din ecran complet" : "Ecran complet"}
           >

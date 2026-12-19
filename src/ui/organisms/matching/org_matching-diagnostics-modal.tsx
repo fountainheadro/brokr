@@ -112,7 +112,7 @@ export const OrgMatchingDiagnosticsModal: React.FC<OrgMatchingDiagnosticsModalPr
         <button
           type="button"
           onClick={onClose}
-          className="h-8 px-4 rounded-lg bg-[#051D35] text-white text-xs font-medium hover:bg-[#0b2a4a] transition-colors cursor-pointer"
+          className="h-8 px-4 rounded-lg bg-brand-navy text-white text-xs font-medium hover:bg-brand-navy-hover transition-colors cursor-pointer"
         >
           Închide
         </button>
@@ -120,7 +120,7 @@ export const OrgMatchingDiagnosticsModal: React.FC<OrgMatchingDiagnosticsModalPr
     >
       {isLoading ? (
         <div className="py-12 flex flex-col items-center justify-center gap-2 text-gray-500">
-          <RefreshCw size={18} className="animate-spin text-[#BE9662]" />
+          <RefreshCw size={18} className="animate-spin text-brand-gold" />
           <span>Se încarcă diagnosticul evaluării...</span>
         </div>
       ) : error ? (
@@ -129,7 +129,7 @@ export const OrgMatchingDiagnosticsModal: React.FC<OrgMatchingDiagnosticsModalPr
           <button
             type="button"
             onClick={() => setReloadTick((prev) => prev + 1)}
-            className="h-8 px-3 rounded-lg border border-gray-300 text-xs font-medium text-[#051D35] hover:bg-gray-50 cursor-pointer"
+            className="h-8 px-3 rounded-lg border border-gray-300 text-xs font-medium text-brand-navy hover:bg-gray-50 cursor-pointer"
           >
             Reîncearcă
           </button>
@@ -167,10 +167,10 @@ export const OrgMatchingDiagnosticsModal: React.FC<OrgMatchingDiagnosticsModalPr
                     </span>
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-[11px] font-semibold text-[#BE9662]">
+                        <span className="font-mono text-[11px] font-semibold text-brand-gold">
                           {property.code}
                         </span>
-                        <span className="text-[12.5px] font-semibold text-[#051D35] truncate">
+                        <span className="text-[12.5px] font-semibold text-brand-navy truncate">
                           {property.title}
                         </span>
                         <span className="text-[11px] text-rose-700 font-medium">
@@ -188,7 +188,7 @@ export const OrgMatchingDiagnosticsModal: React.FC<OrgMatchingDiagnosticsModalPr
                     <button
                       type="button"
                       onClick={() => onOpenRecord(property.id)}
-                      className="h-7 px-2.5 rounded-lg border border-gray-200 text-[11px] font-medium text-[#051D35] hover:bg-gray-50 inline-flex items-center gap-1 shrink-0 cursor-pointer"
+                      className="h-7 px-2.5 rounded-lg border border-gray-200 text-[11px] font-medium text-brand-navy hover:bg-gray-50 inline-flex items-center gap-1 shrink-0 cursor-pointer"
                     >
                       <span>Deschide</span>
                       <ExternalLink size={11} />
@@ -207,7 +207,7 @@ export const OrgMatchingDiagnosticsModal: React.FC<OrgMatchingDiagnosticsModalPr
                           key={attr.attributeId}
                           className="text-[11.5px] flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-gray-700"
                         >
-                          <span className="font-semibold text-[#051D35]">
+                          <span className="font-semibold text-brand-navy">
                             {attr.attributeLabel}:
                           </span>
                           <span>

@@ -146,12 +146,12 @@ export const OrgDashboardAgencyNewsRow: React.FC<OrgDashboardAgencyNewsRowProps>
       <section className="bg-white border border-gray-200 rounded-lg shadow-2xs overflow-hidden">
         <div className="px-4 py-3 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <Megaphone size={16} className="text-[#BE9662] shrink-0" />
-            <h3 className="font-title text-[14px] font-bold text-[#051D35] truncate">
+            <Megaphone size={16} className="text-brand-gold shrink-0" />
+            <h3 className="font-title text-[14px] font-bold text-brand-navy truncate">
               Știri agenție
             </h3>
             {unreadCount > 0 && (
-              <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-[#BE9662]/15 text-[#051D35] tabular-nums">
+              <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-brand-gold/15 text-brand-navy tabular-nums">
                 {unreadCount} necitite
               </span>
             )}
@@ -161,7 +161,7 @@ export const OrgDashboardAgencyNewsRow: React.FC<OrgDashboardAgencyNewsRowProps>
             <button
               type="button"
               onClick={openCreateModal}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#051D35] hover:bg-[#0a2b4a] text-white text-[12px] font-semibold transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[12px] font-semibold transition-colors cursor-pointer"
             >
               <Plus size={14} />
               <span>Publică anunț</span>
@@ -185,14 +185,14 @@ export const OrgDashboardAgencyNewsRow: React.FC<OrgDashboardAgencyNewsRowProps>
               <article
                 key={item.id}
                 className={`px-4 py-3.5 transition-colors ${
-                  item.isRead ? "bg-white" : "bg-[#BE9662]/[0.04]"
+                  item.isRead ? "bg-white" : "bg-brand-gold/[0.04]"
                 }`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 flex-wrap mb-1">
                       {item.pinned && (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#051D35] text-[#BE9662]">
+                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-brand-navy text-brand-gold">
                           <Pin size={10} />
                           Fixat
                         </span>
@@ -205,7 +205,7 @@ export const OrgDashboardAgencyNewsRow: React.FC<OrgDashboardAgencyNewsRowProps>
                       </span>
                     </div>
 
-                    <h4 className="text-[14px] font-semibold text-[#051D35]">{item.title}</h4>
+                    <h4 className="text-[14px] font-semibold text-brand-navy">{item.title}</h4>
                     <p className="text-[13px] text-gray-600 mt-1 whitespace-pre-line leading-relaxed">
                       {item.content}
                     </p>
@@ -222,7 +222,7 @@ export const OrgDashboardAgencyNewsRow: React.FC<OrgDashboardAgencyNewsRowProps>
                         type="button"
                         disabled={acknowledgingId === item.id}
                         onClick={() => handleConfirmRead(item.id)}
-                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#051D35] bg-white hover:bg-gray-50 border border-gray-300 px-2.5 py-1 rounded transition-colors cursor-pointer disabled:opacity-60"
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand-navy bg-white hover:bg-gray-50 border border-gray-300 px-2.5 py-1 rounded transition-colors cursor-pointer disabled:opacity-60"
                       >
                         {acknowledgingId === item.id ? (
                           <Loader2 size={12} className="animate-spin" />
@@ -238,7 +238,7 @@ export const OrgDashboardAgencyNewsRow: React.FC<OrgDashboardAgencyNewsRowProps>
                         <button
                           type="button"
                           onClick={() => openEditModal(item)}
-                          className="p-1.5 rounded text-gray-400 hover:text-[#051D35] hover:bg-gray-100 transition-colors cursor-pointer"
+                          className="p-1.5 rounded text-gray-400 hover:text-brand-navy hover:bg-gray-100 transition-colors cursor-pointer"
                           title="Editează anunțul"
                         >
                           <Pencil size={13} />
@@ -270,7 +270,7 @@ export const OrgDashboardAgencyNewsRow: React.FC<OrgDashboardAgencyNewsRowProps>
           <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
             <div className="bg-white rounded-lg border border-gray-200 shadow-xl w-full max-w-lg overflow-hidden">
               <div className="px-5 py-3.5 border-b border-gray-200 flex items-center justify-between">
-                <h4 className="font-title text-[15px] font-bold text-[#051D35]">
+                <h4 className="font-title text-[15px] font-bold text-brand-navy">
                   {editingItem ? "Editează anunț agenție" : "Publică anunț intern"}
                 </h4>
                 <button
@@ -294,7 +294,7 @@ export const OrgDashboardAgencyNewsRow: React.FC<OrgDashboardAgencyNewsRowProps>
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="Ex: Obiective trimestrul curent / Procedură nouă"
-                    className="w-full px-3 py-2 text-[13px] border border-gray-300 rounded-md focus:outline-none focus:border-[#051D35]"
+                    className="w-full px-3 py-2 text-[13px] border border-gray-300 rounded-md focus:outline-none focus:border-brand-navy"
                   />
                 </div>
 
@@ -306,7 +306,7 @@ export const OrgDashboardAgencyNewsRow: React.FC<OrgDashboardAgencyNewsRowProps>
                     <select
                       value={category}
                       onChange={(e) => setCategory(e.target.value as AgencyNewsCategory)}
-                      className="w-full px-3 py-2 text-[13px] border border-gray-300 rounded-md bg-white focus:outline-none focus:border-[#051D35]"
+                      className="w-full px-3 py-2 text-[13px] border border-gray-300 rounded-md bg-white focus:outline-none focus:border-brand-navy"
                     >
                       {AGENCY_CATEGORIES.map((cat) => (
                         <option key={cat} value={cat}>
@@ -322,7 +322,7 @@ export const OrgDashboardAgencyNewsRow: React.FC<OrgDashboardAgencyNewsRowProps>
                         type="checkbox"
                         checked={pinned}
                         onChange={(e) => setPinned(e.target.checked)}
-                        className="rounded border-gray-300 text-[#051D35] focus:ring-[#051D35]"
+                        className="rounded border-gray-300 text-brand-navy focus:ring-brand-navy"
                       />
                       <span>Fixează în partea de sus</span>
                     </label>
@@ -340,7 +340,7 @@ export const OrgDashboardAgencyNewsRow: React.FC<OrgDashboardAgencyNewsRowProps>
                     value={content}
                     onChange={(e) => setContent(e.target.value)}
                     placeholder="Scrie comunicarea internă pentru echipa agenției..."
-                    className="w-full px-3 py-2 text-[13px] border border-gray-300 rounded-md focus:outline-none focus:border-[#051D35] resize-y"
+                    className="w-full px-3 py-2 text-[13px] border border-gray-300 rounded-md focus:outline-none focus:border-brand-navy resize-y"
                   />
                 </div>
 
@@ -355,7 +355,7 @@ export const OrgDashboardAgencyNewsRow: React.FC<OrgDashboardAgencyNewsRowProps>
                   <button
                     type="submit"
                     disabled={isSaving}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 text-[12px] font-semibold text-white bg-[#051D35] hover:bg-[#0a2b4a] rounded-md cursor-pointer disabled:opacity-60"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-[12px] font-semibold text-white bg-brand-navy hover:bg-brand-navy-hover rounded-md cursor-pointer disabled:opacity-60"
                   >
                     {isSaving && <Loader2 size={13} className="animate-spin" />}
                     <span>{editingItem ? "Salvează modificările" : "Publică"}</span>

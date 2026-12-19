@@ -106,7 +106,7 @@ export const OrgMatchingBuilderBoard: React.FC<OrgMatchingBuilderBoardProps> = R
             {/* Horizontally Aligned Section Rows across all 4 Rounds */}
             {visibleRows.length === 0 ? (
               <div className="flex-1 flex flex-col items-center justify-center py-16 px-6 text-center">
-                <p className="font-title text-sm font-semibold text-[#051D35]">
+                <p className="font-title text-sm font-semibold text-brand-navy">
                   Niciun atribut nu corespunde filtrelor curente
                 </p>
                 <p className="text-xs text-gray-500 mt-1 max-w-md">
@@ -116,7 +116,7 @@ export const OrgMatchingBuilderBoard: React.FC<OrgMatchingBuilderBoardProps> = R
                 <button
                   type="button"
                   onClick={onResetFilters}
-                  className="mt-4 h-8 px-3.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-xs font-medium text-[#051D35] transition-colors cursor-pointer"
+                  className="mt-4 h-8 px-3.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-xs font-medium text-brand-navy transition-colors cursor-pointer"
                 >
                   Resetează filtrele
                 </button>
@@ -147,7 +147,7 @@ export const OrgMatchingBuilderBoard: React.FC<OrgMatchingBuilderBoardProps> = R
                           {/* Aligned Section Header inside every Round Column */}
                           <div className="mb-2.5 pb-1.5 border-b border-gray-100 flex items-baseline justify-between gap-2 select-none">
                             <div className="min-w-0">
-                              <h4 className="text-[11.5px] font-semibold text-[#051D35] truncate">
+                              <h4 className="text-[11.5px] font-semibold text-brand-navy truncate">
                                 {row.section.label}
                               </h4>
                               {row.categoryLabel && (

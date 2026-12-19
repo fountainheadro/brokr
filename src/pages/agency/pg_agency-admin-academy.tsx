@@ -313,7 +313,7 @@ export const PgAgencyAdminAcademy: React.FC = () => {
           <button
             type="button"
             onClick={openNewGuideStudio}
-            className="h-8 px-3 inline-flex items-center gap-1.5 rounded-md bg-[#051D35] hover:bg-[#0a2b4a] text-white text-xs font-semibold cursor-pointer transition-colors shadow-2xs"
+            className="h-8 px-3 inline-flex items-center gap-1.5 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-xs font-semibold cursor-pointer transition-colors shadow-2xs"
           >
             <Plus size={14} />
             <span>Ghid nou</span>
@@ -345,7 +345,7 @@ export const PgAgencyAdminAcademy: React.FC = () => {
                     setIsDirty(true);
                   }}
                   placeholder="Titlul materialului / ghidului (ex: Ghid Onboarding Agenți)..."
-                  className="h-8 px-3 text-xs font-semibold text-[#051D35] bg-gray-50 border border-gray-200 rounded-md focus:bg-white focus:outline-none focus:border-[#BE9662]"
+                  className="h-8 px-3 text-xs font-semibold text-brand-navy bg-gray-50 border border-gray-200 rounded-md focus:bg-white focus:outline-none focus:border-brand-gold"
                 />
                 <input
                   type="text"
@@ -356,7 +356,7 @@ export const PgAgencyAdminAcademy: React.FC = () => {
                     setIsDirty(true);
                   }}
                   placeholder="Descriere scurtă opțională (afișată pe cardul din Academie)..."
-                  className="h-8 px-3 text-xs text-gray-700 bg-gray-50 border border-gray-200 rounded-md focus:bg-white focus:outline-none focus:border-[#BE9662]"
+                  className="h-8 px-3 text-xs text-gray-700 bg-gray-50 border border-gray-200 rounded-md focus:bg-white focus:outline-none focus:border-brand-gold"
                 />
               </div>
             </div>
@@ -375,7 +375,7 @@ export const PgAgencyAdminAcademy: React.FC = () => {
                   setDraftStatus(e.target.value === "draft" ? "draft" : "published");
                   setIsDirty(true);
                 }}
-                className="h-8 px-2.5 rounded-md border border-gray-200 bg-white text-xs font-medium text-gray-700 focus:outline-none focus:border-[#BE9662] cursor-pointer"
+                className="h-8 px-2.5 rounded-md border border-gray-200 bg-white text-xs font-medium text-gray-700 focus:outline-none focus:border-brand-gold cursor-pointer"
               >
                 <option value="published">Publicat (vizibil echipei)</option>
                 <option value="draft">Ciornă (doar admin)</option>
@@ -396,7 +396,7 @@ export const PgAgencyAdminAcademy: React.FC = () => {
                 type="button"
                 disabled={isSaving}
                 onClick={() => void handleSaveGuide()}
-                className="h-8 px-4 inline-flex items-center gap-1.5 rounded-md bg-[#051D35] hover:bg-[#0a2b4a] text-white text-xs font-semibold disabled:opacity-60 cursor-pointer transition-colors shadow-2xs"
+                className="h-8 px-4 inline-flex items-center gap-1.5 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-xs font-semibold disabled:opacity-60 cursor-pointer transition-colors shadow-2xs"
               >
                 {isSaving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
                 <span>Salvează ghidul</span>
@@ -438,14 +438,14 @@ export const PgAgencyAdminAcademy: React.FC = () => {
         <div className="space-y-4">
           {isLoading ? (
             <div className="bg-white border border-gray-200 rounded-lg p-12 flex items-center justify-center">
-              <Loader2 size={20} className="animate-spin text-[#BE9662]" />
+              <Loader2 size={20} className="animate-spin text-brand-gold" />
             </div>
           ) : guides.length === 0 ? (
             <div className="bg-white border border-gray-200 rounded-lg p-10 text-center flex flex-col items-center">
-              <div className="w-12 h-12 rounded-lg bg-[#051D35]/5 border border-[#051D35]/10 flex items-center justify-center text-[#BE9662] mb-4">
+              <div className="w-12 h-12 rounded-lg bg-brand-navy/5 border border-brand-navy/10 flex items-center justify-center text-brand-gold mb-4">
                 <GraduationCap size={24} />
               </div>
-              <h3 className="font-title text-base font-semibold text-[#051D35]">
+              <h3 className="font-title text-base font-semibold text-brand-navy">
                 Nu există încă niciun ghid în Academie
               </h3>
               <p className="text-xs text-gray-500 mt-1.5 max-w-md">
@@ -454,7 +454,7 @@ export const PgAgencyAdminAcademy: React.FC = () => {
               <button
                 type="button"
                 onClick={openNewGuideStudio}
-                className="mt-5 h-9 px-4 inline-flex items-center gap-2 rounded-md bg-[#051D35] hover:bg-[#0a2b4a] text-white text-xs font-semibold cursor-pointer transition-colors"
+                className="mt-5 h-9 px-4 inline-flex items-center gap-2 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-xs font-semibold cursor-pointer transition-colors"
               >
                 <Plus size={14} />
                 <span>Creează primul ghid</span>
@@ -483,11 +483,11 @@ export const PgAgencyAdminAcademy: React.FC = () => {
                       >
                         <td className="px-4 py-3">
                           <div className="flex items-start gap-2.5">
-                            <div className="w-8 h-8 rounded-md bg-[#051D35]/5 flex items-center justify-center text-[#BE9662] shrink-0 mt-0.5">
+                            <div className="w-8 h-8 rounded-md bg-brand-navy/5 flex items-center justify-center text-brand-gold shrink-0 mt-0.5">
                               <BookOpen size={15} />
                             </div>
                             <div className="min-w-0">
-                              <p className="font-semibold text-[#051D35] truncate max-w-md">
+                              <p className="font-semibold text-brand-navy truncate max-w-md">
                                 {guide.title}
                               </p>
                               {guide.summary && (
@@ -526,7 +526,7 @@ export const PgAgencyAdminAcademy: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => openExistingGuideStudio(guide)}
-                              className="h-7 px-2.5 rounded border border-gray-200 bg-white hover:bg-gray-50 text-[#051D35] font-medium cursor-pointer"
+                              className="h-7 px-2.5 rounded border border-gray-200 bg-white hover:bg-gray-50 text-brand-navy font-medium cursor-pointer"
                             >
                               Editează
                             </button>
@@ -560,7 +560,7 @@ export const PgAgencyAdminAcademy: React.FC = () => {
             onClick={(e) => e.stopPropagation()}
             className="w-full max-w-md bg-white rounded-lg border border-gray-200 shadow-xl p-6 space-y-4"
           >
-            <h3 className="font-title text-base font-semibold text-[#051D35]">
+            <h3 className="font-title text-base font-semibold text-brand-navy">
               Ștergi ghidul „{pendingDeleteGuide.title}”?
             </h3>
             <p className="text-xs text-gray-600 leading-relaxed">

@@ -391,10 +391,10 @@ export function buildContactPayloadFromManualData(
 }
 
 const INPUT_CLASS =
-  "w-full h-8 px-2.5 text-xs font-normal text-gray-900 bg-white border border-gray-200 rounded-md placeholder:text-gray-400 focus:outline-none focus:border-[#BE9662] focus:ring-1 focus:ring-[#BE9662] transition-colors disabled:opacity-60";
+  "w-full h-8 px-2.5 text-xs font-normal text-gray-900 bg-white border border-gray-200 rounded-md placeholder:text-gray-400 focus:outline-none focus:border-brand-gold focus:ring-1 focus:ring-brand-gold transition-colors disabled:opacity-60";
 
 const SELECT_CLASS =
-  "w-full h-8 pl-2.5 pr-7 text-xs font-normal text-gray-900 bg-white border border-gray-200 rounded-md appearance-none cursor-pointer focus:outline-none focus:border-[#BE9662] focus:ring-1 focus:ring-[#BE9662] transition-colors disabled:opacity-60 disabled:bg-gray-100 disabled:text-gray-400 disabled:cursor-not-allowed";
+  "w-full h-8 pl-2.5 pr-7 text-xs font-normal text-gray-900 bg-white border border-gray-200 rounded-md appearance-none cursor-pointer focus:outline-none focus:border-brand-gold focus:ring-1 focus:ring-brand-gold transition-colors disabled:opacity-60 disabled:bg-gray-100 disabled:text-gray-400 disabled:cursor-not-allowed";
 
 const LABEL_CLASS = "block text-[11px] font-semibold text-gray-700 mb-1";
 
@@ -931,7 +931,7 @@ export const ManualContactRepresentativesFields: React.FC<
                 className="rounded-lg border border-gray-200 bg-gray-50/40 p-3 space-y-3"
               >
                 <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-gray-200/80">
-                  <span className="text-[11px] font-semibold text-[#051D35] truncate">
+                  <span className="text-[11px] font-semibold text-brand-navy truncate">
                     Reprezentant {idx + 1}
                     {namePreview ? ` — ${namePreview}` : ""}
                   </span>
@@ -958,9 +958,9 @@ export const ManualContactRepresentativesFields: React.FC<
         type="button"
         disabled={disabled || reps.length >= MAX_REPRESENTATIVES}
         onClick={handleAddRepresentative}
-        className="w-full h-8 px-3 rounded-md border border-dashed border-gray-300 hover:border-[#BE9662] bg-gray-50/60 hover:bg-[#BE9662]/5 text-[11px] font-semibold text-[#051D35] flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:border-gray-300 disabled:hover:bg-gray-50/60"
+        className="w-full h-8 px-3 rounded-md border border-dashed border-gray-300 hover:border-brand-gold bg-gray-50/60 hover:bg-brand-gold/5 text-[11px] font-semibold text-brand-navy flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:border-gray-300 disabled:hover:bg-gray-50/60"
       >
-        <Plus size={13} className="text-[#BE9662]" />
+        <Plus size={13} className="text-brand-gold" />
         <span>
           Adaugă reprezentant ({reps.length}/{MAX_REPRESENTATIVES})
         </span>

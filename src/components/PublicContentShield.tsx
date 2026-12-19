@@ -195,14 +195,14 @@ export const PublicContentShield: React.FC<PublicContentShieldProps> = ({ onLock
 
   return (
     <div
-      className="fixed inset-0 z-[9999] bg-[#051D35]/95 backdrop-blur-xl flex flex-col items-center justify-center p-6 text-center text-white select-none"
+      className="fixed inset-0 z-[9999] bg-brand-navy/95 backdrop-blur-xl flex flex-col items-center justify-center p-6 text-center text-white select-none"
       onContextMenu={(e) => {
         e.preventDefault();
         e.stopPropagation();
       }}
     >
-      <div className="w-14 h-14 rounded-2xl bg-white/10 border border-[#BE9662]/40 flex items-center justify-center mb-4">
-        <ShieldAlert size={28} className="text-[#BE9662]" />
+      <div className="w-14 h-14 rounded-2xl bg-white/10 border border-brand-gold/40 flex items-center justify-center mb-4">
+        <ShieldAlert size={28} className="text-brand-gold" />
       </div>
 
       <h2 className="font-title text-base font-semibold text-white mb-2">
@@ -234,7 +234,7 @@ export const PublicContentShield: React.FC<PublicContentShieldProps> = ({ onLock
             setDevToolsDetected(false);
           }
         }}
-        className="mt-5 px-4 py-2 rounded-lg bg-[#BE9662] hover:bg-[#a8824f] text-white text-xs font-semibold transition-colors cursor-pointer"
+        className="mt-5 px-4 py-2 rounded-lg bg-brand-gold hover:bg-brand-gold-hover text-white text-xs font-semibold transition-colors cursor-pointer"
       >
         Am închis inspectorul
       </button>

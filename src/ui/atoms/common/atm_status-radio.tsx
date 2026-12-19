@@ -30,15 +30,15 @@ export const AtmStatusRadio: React.FC<AtmStatusRadioProps> = React.memo(
         aria-hidden="true"
         className={`w-3 h-3 rounded-full border-2 shrink-0 transition-colors ${
           checked
-            ? "bg-[#051D35] border-[#051D35]"
-            : "bg-transparent border-gray-300 group-hover:border-[#051D35]/60"
+            ? "bg-brand-navy border-brand-navy"
+            : "bg-transparent border-gray-300 group-hover:border-brand-navy/60"
         }`}
       />
       <span
         className={`text-xs leading-tight transition-colors font-sans ${
           checked
-            ? "text-[#051D35] font-semibold"
-            : "text-gray-600 font-medium group-hover:text-[#051D35]"
+            ? "text-brand-navy font-semibold"
+            : "text-gray-600 font-medium group-hover:text-brand-navy"
         }`}
       >
         {label}

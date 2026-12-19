@@ -102,9 +102,9 @@ export const PgPlatformSettings: React.FC = () => {
           </div>
         )}
 
-        <form onSubmit={handleSave} className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden text-xs hover:border-[#BE9662]/50 transition-all">
+        <form onSubmit={handleSave} className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden text-xs hover:border-brand-gold/50 transition-all">
           <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100">
-            <h3 className="font-title text-xs font-semibold text-[#051D35]">
+            <h3 className="font-title text-xs font-semibold text-brand-navy">
               Parametri Generali Platformă
             </h3>
             <p className="text-[11px] text-gray-500 mt-0.5">Configurație globală partajată pe toate agențiile.</p>
@@ -112,29 +112,29 @@ export const PgPlatformSettings: React.FC = () => {
 
           <div className="p-4 bg-white space-y-4">
             <div>
-              <label className="block font-semibold text-[#051D35] mb-1">Numele Oficial al Platformei:</label>
+              <label className="block font-semibold text-brand-navy mb-1">Numele Oficial al Platformei:</label>
               <input
                 type="text"
                 value={platformName}
                 onChange={(e) => setPlatformName(e.target.value)}
                 required
-                className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors font-sans font-normal text-xs"
+                className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md focus:outline-none focus:bg-white focus:border-brand-gold transition-colors font-sans font-normal text-xs"
               />
             </div>
 
             <div>
-              <label className="block font-semibold text-[#051D35] mb-1">Email Suport Tehnic & Notificări:</label>
+              <label className="block font-semibold text-brand-navy mb-1">Email Suport Tehnic & Notificări:</label>
               <input
                 type="email"
                 value={supportEmail}
                 onChange={(e) => setSupportEmail(e.target.value)}
                 required
-                className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors font-sans font-normal text-xs"
+                className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md focus:outline-none focus:bg-white focus:border-brand-gold transition-colors font-sans font-normal text-xs"
               />
             </div>
 
             <div>
-              <label className="block font-semibold text-[#051D35] mb-1">Durată Implicită Perioadă Trial (zile):</label>
+              <label className="block font-semibold text-brand-navy mb-1">Durată Implicită Perioadă Trial (zile):</label>
               <input
                 type="number"
                 min={1}
@@ -142,14 +142,14 @@ export const PgPlatformSettings: React.FC = () => {
                 value={defaultTrialDurationDays}
                 onChange={(e) => setDefaultTrialDurationDays(parseInt(e.target.value) || 14)}
                 required
-                className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors font-sans font-normal tabular-nums text-xs"
+                className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md focus:outline-none focus:bg-white focus:border-brand-gold transition-colors font-sans font-normal tabular-nums text-xs"
               />
             </div>
 
             {/* Maintenance Mode Toggle */}
             <div className="pt-3 border-t border-gray-100 flex items-center justify-between gap-4">
               <div>
-                <span className="font-semibold text-[#051D35] block">Mod Mentenanță Platformă</span>
+                <span className="font-semibold text-brand-navy block">Mod Mentenanță Platformă</span>
                 <span className="text-[11px] text-gray-500">
                   Afișează un ecran informativ de mentenanță pentru toate agențiile.
                 </span>
@@ -158,7 +158,7 @@ export const PgPlatformSettings: React.FC = () => {
                 type="checkbox"
                 checked={maintenanceMode}
                 onChange={(e) => setMaintenanceMode(e.target.checked)}
-                className="h-4 w-4 accent-[#051D35] rounded border-gray-300 cursor-pointer"
+                className="h-4 w-4 accent-brand-navy rounded border-gray-300 cursor-pointer"
               />
             </div>
 
@@ -170,13 +170,13 @@ export const PgPlatformSettings: React.FC = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 font-sans text-[11px]">
                 <div className="p-3 bg-gray-50 rounded-lg border border-gray-200">
                   <span className="text-[10px] font-semibold text-gray-500 block">Domeniu Rădăcină (PLATFORM_ROOT_DOMAIN):</span>
-                  <span className="font-normal text-[#051D35] mt-0.5 block">
+                  <span className="font-normal text-brand-navy mt-0.5 block">
                     {settings?.configuredRootDomain || "Neconfigurat (opțional)"}
                   </span>
                 </div>
                 <div className="p-3 bg-gray-50 rounded-lg border border-gray-200">
                   <span className="text-[10px] font-semibold text-gray-500 block">Subdomeniu Admin (PLATFORM_ADMIN_SUBDOMAIN):</span>
-                  <span className="font-normal text-[#051D35] mt-0.5 block">{settings?.adminSubdomain || "admin"}</span>
+                  <span className="font-normal text-brand-navy mt-0.5 block">{settings?.adminSubdomain || "admin"}</span>
                 </div>
               </div>
             </div>
@@ -186,28 +186,28 @@ export const PgPlatformSettings: React.FC = () => {
             <button
               type="submit"
               disabled={isSaving}
-              className="h-8 px-3.5 bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md text-xs font-semibold flex items-center gap-2 cursor-pointer shadow-xs transition-colors disabled:opacity-50"
+              className="h-8 px-3.5 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md text-xs font-semibold flex items-center gap-2 cursor-pointer shadow-xs transition-colors disabled:opacity-50"
             >
-              <Save size={13} className="text-[#BE9662]" />
+              <Save size={13} className="text-brand-gold" />
               <span>{isSaving ? "Se salvează..." : "Salvează Modificările"}</span>
             </button>
           </div>
         </form>
 
-        <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden hover:border-[#BE9662]/50 hover:shadow-md transition-all">
+        <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden hover:border-brand-gold/50 hover:shadow-md transition-all">
           <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <Workflow size={14} className="text-[#BE9662]" />
-              <h3 className="font-title text-xs font-semibold text-[#051D35]">
+              <Workflow size={14} className="text-brand-gold" />
+              <h3 className="font-title text-xs font-semibold text-brand-navy">
                 Automatizare Implicită Globală (Titluri Anunțuri Externe)
               </h3>
             </div>
             <Link
               to="/platform/automatizare"
-              className="shrink-0 h-8 px-3.5 bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md text-xs font-semibold inline-flex items-center gap-1.5 transition-colors shadow-xs"
+              className="shrink-0 h-8 px-3.5 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md text-xs font-semibold inline-flex items-center gap-1.5 transition-colors shadow-xs"
             >
               <span>Configurează</span>
-              <ArrowRight size={13} className="text-[#BE9662]" />
+              <ArrowRight size={13} className="text-brand-gold" />
             </Link>
           </div>
           <div className="p-4 bg-white">

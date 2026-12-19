@@ -68,7 +68,7 @@ export function OrgDataTable<T>({
                         : col.align === "center"
                         ? "text-center"
                         : "text-left"
-                    } ${col.sortable ? "cursor-pointer hover:text-[#051D35]" : ""}`}
+                    } ${col.sortable ? "cursor-pointer hover:text-brand-navy" : ""}`}
                     onClick={() => col.sortable && onSort?.(col.key)}
                   >
                     <div
@@ -81,9 +81,9 @@ export function OrgDataTable<T>({
                         <span className="text-gray-400">
                           {isSorted ? (
                             sortDirection === "asc" ? (
-                              <ArrowUp size={11} className="text-[#BE9662]" />
+                              <ArrowUp size={11} className="text-brand-gold" />
                             ) : (
-                              <ArrowDown size={11} className="text-[#BE9662]" />
+                              <ArrowDown size={11} className="text-brand-gold" />
                             )
                           ) : (
                             <ArrowUpDown size={11} />

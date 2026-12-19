@@ -37,16 +37,16 @@ export const AtmJumpNavItem: React.FC<AtmJumpNavItemProps> = React.memo(
         aria-hidden="true"
         className={`relative z-[1] mt-[4px] w-[7px] h-[7px] rounded-full border-2 shrink-0 transition-colors ${
           active
-            ? "bg-[#051D35] border-[#051D35]"
-            : "bg-transparent border-gray-300 group-hover:border-[#051D35]/60"
+            ? "bg-brand-navy border-brand-navy"
+            : "bg-transparent border-gray-300 group-hover:border-brand-navy/60"
         }`}
       />
       <span className="min-w-0 flex flex-col">
         <span
           className={`text-xs leading-tight transition-colors font-sans ${
             active
-              ? "text-[#051D35] font-semibold"
-              : "text-gray-600 font-medium group-hover:text-[#051D35]"
+              ? "text-brand-navy font-semibold"
+              : "text-gray-600 font-medium group-hover:text-brand-navy"
           }`}
         >
           {label}
@@ -54,7 +54,7 @@ export const AtmJumpNavItem: React.FC<AtmJumpNavItemProps> = React.memo(
         <span
           className={`text-[11px] leading-tight mt-0.5 tabular-nums transition-colors font-sans ${
             active
-              ? "text-[#051D35] font-medium"
+              ? "text-brand-navy font-medium"
               : "text-gray-400 group-hover:text-gray-500"
           }`}
         >

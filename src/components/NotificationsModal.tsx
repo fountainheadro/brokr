@@ -247,14 +247,14 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
             {/* 1. Drawer Header */}
             <div className="h-12 px-5 border-b border-gray-100 flex items-center justify-between shrink-0 bg-white">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="w-7 h-7 rounded-md bg-[#051D35]/5 border border-[#051D35]/15 flex items-center justify-center text-[#051D35] shrink-0">
+                <span className="w-7 h-7 rounded-md bg-brand-navy/5 border border-brand-navy/15 flex items-center justify-center text-brand-navy shrink-0">
                   <Bell size={14} />
                 </span>
-                <h3 className="text-[13px] font-semibold text-[#051D35] truncate">
+                <h3 className="text-[13px] font-semibold text-brand-navy truncate">
                   Notificări
                 </h3>
                 {counts.necitite > 0 && (
-                  <span className="text-[11px] font-normal px-2 py-0.5 rounded bg-[#051D35]/10 text-[#051D35] tabular-nums shrink-0">
+                  <span className="text-[11px] font-normal px-2 py-0.5 rounded bg-brand-navy/10 text-brand-navy tabular-nums shrink-0">
                     {counts.necitite}
                   </span>
                 )}
@@ -282,12 +282,12 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                       onClick={() => setActiveFilter(tab.id)}
                       className={`h-7 px-2.5 rounded-md text-xs font-semibold flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer select-none ${
                         isActive
-                          ? "bg-[#051D35] text-white shadow-xs"
+                          ? "bg-brand-navy text-white shadow-xs"
                           : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
                       }`}
                     >
                       {tab.icon && (
-                        <span className={isActive ? "text-[#BE9662]" : "text-gray-500"}>
+                        <span className={isActive ? "text-brand-gold" : "text-gray-500"}>
                           {tab.icon}
                         </span>
                       )}
@@ -295,7 +295,7 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                       <span
                         className={`text-[10px] font-sans font-normal tabular-nums px-1 py-0 rounded ${
                           isActive
-                            ? "bg-[#BE9662] text-white"
+                            ? "bg-brand-gold text-white"
                             : "bg-gray-100 text-gray-600"
                         }`}
                       >
@@ -317,8 +317,8 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                       }
                       className={`h-7 px-2.5 rounded-md border text-[11px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
                         composeTarget === "platforma"
-                          ? "bg-[#051D35] text-white border-[#051D35]"
-                          : "bg-white text-[#051D35] border-[#051D35]/20 hover:bg-[#051D35]/5"
+                          ? "bg-brand-navy text-white border-brand-navy"
+                          : "bg-white text-brand-navy border-brand-navy/20 hover:bg-brand-navy/5"
                       }`}
                     >
                       <ShieldCheck size={12} />
@@ -333,7 +333,7 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                       }
                       className={`h-7 px-2.5 rounded-md border text-[11px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
                         composeTarget === "agentie"
-                          ? "bg-[#051D35] text-white border-[#051D35]"
+                          ? "bg-brand-navy text-white border-brand-navy"
                           : "bg-white text-indigo-700 border-indigo-200 hover:bg-indigo-50"
                       }`}
                     >
@@ -351,8 +351,8 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                   className="p-3 rounded-lg border border-gray-200 bg-gray-50/70 space-y-2.5"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-semibold text-[#051D35] flex items-center gap-1.5">
-                      {renderNotificationCategoryIcon(composeTarget, 13, "text-[#BE9662]")}
+                    <span className="text-[11px] font-semibold text-brand-navy flex items-center gap-1.5">
+                      {renderNotificationCategoryIcon(composeTarget, 13, "text-brand-gold")}
                       <span>
                         {composeTarget === "platforma"
                           ? "Mesaj nou Platformă (Super Admin)"
@@ -375,7 +375,7 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                     placeholder="Titlu notificare..."
                     value={composeTitle}
                     onChange={(e) => setComposeTitle(e.target.value)}
-                    className="w-full h-8 px-2.5 text-xs bg-white border border-gray-200 rounded-md focus:outline-none focus:border-[#051D35]"
+                    className="w-full h-8 px-2.5 text-xs bg-white border border-gray-200 rounded-md focus:outline-none focus:border-brand-navy"
                   />
 
                   <textarea
@@ -385,7 +385,7 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                     placeholder="Scrie mesajul..."
                     value={composeMessage}
                     onChange={(e) => setComposeMessage(e.target.value)}
-                    className="w-full p-2.5 text-xs bg-white border border-gray-200 rounded-md focus:outline-none focus:border-[#051D35] resize-none"
+                    className="w-full p-2.5 text-xs bg-white border border-gray-200 rounded-md focus:outline-none focus:border-brand-navy resize-none"
                   />
 
                   <div className="flex items-center justify-end gap-2">
@@ -399,12 +399,12 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                     <button
                       type="submit"
                       disabled={isSendingBroadcast}
-                      className="h-7 px-3 text-[11px] font-semibold bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                      className="h-7 px-3 text-[11px] font-semibold bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
                     >
                       {isSendingBroadcast ? (
                         <Loader2 size={12} className="animate-spin" />
                       ) : (
-                        <Send size={12} className="text-[#BE9662]" />
+                        <Send size={12} className="text-brand-gold" />
                       )}
                       <span>Trimite</span>
                     </button>
@@ -424,7 +424,7 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                     placeholder="Filtrează în notificări..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full h-7 pl-8 pr-8 text-[12px] font-normal bg-gray-50/70 border border-gray-200 rounded-md focus:bg-white focus:outline-none focus:border-[#051D35] transition-colors"
+                    className="w-full h-7 pl-8 pr-8 text-[12px] font-normal bg-gray-50/70 border border-gray-200 rounded-md focus:bg-white focus:outline-none focus:border-brand-navy transition-colors"
                   />
                   {searchQuery && (
                     <button
@@ -463,12 +463,12 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                         className={`group w-full px-4 py-3 flex items-start justify-between transition-colors cursor-pointer select-none text-left relative ${
                           notification.read
                             ? "bg-white hover:bg-gray-50/70 opacity-75"
-                            : "bg-[#051D35]/[0.02] hover:bg-[#051D35]/[0.05]"
+                            : "bg-brand-navy/[0.02] hover:bg-brand-navy/[0.05]"
                         }`}
                       >
                         {/* Unread Left Border / Indicator */}
                         {!notification.read && (
-                          <div className="absolute left-0 top-0 bottom-0 w-1 bg-[#BE9662]" />
+                          <div className="absolute left-0 top-0 bottom-0 w-1 bg-brand-gold" />
                         )}
 
                         <div className="flex items-start gap-3 min-w-0 pr-3">
@@ -490,7 +490,7 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                                 {notification.title}
                               </h4>
                               {!notification.read && (
-                                <span className="w-2 h-2 rounded-full bg-[#BE9662] shrink-0" />
+                                <span className="w-2 h-2 rounded-full bg-brand-gold shrink-0" />
                               )}
                             </div>
 
@@ -577,7 +577,7 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                   onClose();
                   openSettings();
                 }}
-                className="h-8 px-3 text-[12px] font-normal text-gray-600 hover:text-[#051D35] bg-white border border-gray-200 hover:bg-gray-100 rounded-md transition-colors cursor-pointer flex items-center gap-1.5 shrink-0"
+                className="h-8 px-3 text-[12px] font-normal text-gray-600 hover:text-brand-navy bg-white border border-gray-200 hover:bg-gray-100 rounded-md transition-colors cursor-pointer flex items-center gap-1.5 shrink-0"
                 title="Configurare Alerte Push"
               >
                 <Settings size={13} />
@@ -588,9 +588,9 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                 type="button"
                 onClick={handleMarkAllAsRead}
                 disabled={counts.necitite === 0}
-                className="h-8 px-4 text-[12px] font-semibold bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md transition-colors flex items-center gap-2 disabled:opacity-50 cursor-pointer shadow-xs"
+                className="h-8 px-4 text-[12px] font-semibold bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md transition-colors flex items-center gap-2 disabled:opacity-50 cursor-pointer shadow-xs"
               >
-                <CheckCheck size={14} className="text-[#BE9662]" />
+                <CheckCheck size={14} className="text-brand-gold" />
                 <span>
                   Marchează citite{counts.necitite > 0 ? ` (${counts.necitite})` : ""}
                 </span>

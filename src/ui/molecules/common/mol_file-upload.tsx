@@ -52,7 +52,7 @@ export const MolFileUpload: React.FC<MolFileUploadProps> = ({
         onClick={() => fileInputRef.current?.click()}
         className={`border-2 border-dashed p-6 text-center cursor-pointer transition-all flex flex-col items-center justify-center select-none ${
           isDragging
-            ? "border-[#BE9662] bg-[#BE9662]/5"
+            ? "border-brand-gold bg-brand-gold/5"
             : "border-gray-200 bg-gray-50/50 hover:bg-gray-50 hover:border-gray-300"
         }`}
         style={{ borderRadius: designTokens.radius.card }}
@@ -65,7 +65,7 @@ export const MolFileUpload: React.FC<MolFileUploadProps> = ({
           className="hidden"
         />
 
-        <div className="w-10 h-10 rounded-full bg-white border border-gray-200 text-[#BE9662] flex items-center justify-center mb-3 shadow-2xs">
+        <div className="w-10 h-10 rounded-full bg-white border border-gray-200 text-brand-gold flex items-center justify-center mb-3 shadow-2xs">
           <UploadCloud size={20} />
         </div>
 
@@ -81,7 +81,7 @@ export const MolFileUpload: React.FC<MolFileUploadProps> = ({
           style={{ borderRadius: designTokens.radius.standard }}
         >
           <div className="flex items-center gap-2 min-w-0">
-            <File size={14} className="text-[#BE9662] shrink-0" />
+            <File size={14} className="text-brand-gold shrink-0" />
             <span className="truncate font-medium text-gray-800">{selectedFile.name}</span>
             <span className="text-[10px] text-gray-400 shrink-0">
               ({(selectedFile.size / 1024 / 1024).toFixed(1)} MB)

@@ -365,14 +365,14 @@ export const CriteriaNotesMediaSections: React.FC<CriteriaNotesMediaSectionsProp
                     handleManualPhotoFiles(e.dataTransfer.files);
                   }
                 }}
-                className="p-3 rounded-lg border border-dashed border-gray-300 bg-gray-50/70 hover:border-[#BE9662] hover:bg-amber-50/20 transition-colors cursor-pointer flex items-center justify-between gap-2"
+                className="p-3 rounded-lg border border-dashed border-gray-300 bg-gray-50/70 hover:border-brand-gold hover:bg-amber-50/20 transition-colors cursor-pointer flex items-center justify-between gap-2"
               >
                 <div className="flex items-center gap-2 text-[11px] text-gray-600">
-                  <Upload size={13} className="text-[#BE9662] shrink-0" />
+                  <Upload size={13} className="text-brand-gold shrink-0" />
                   <span>Încarcă sau trage fotografii (JPG, PNG, WEBP)</span>
                 </div>
-                <span className="h-7 px-2.5 rounded-md bg-white border border-gray-200 text-[11px] font-semibold text-[#051D35] flex items-center gap-1 shrink-0">
-                  <Plus size={11} className="text-[#BE9662]" />
+                <span className="h-7 px-2.5 rounded-md bg-white border border-gray-200 text-[11px] font-semibold text-brand-navy flex items-center gap-1 shrink-0">
+                  <Plus size={11} className="text-brand-gold" />
                   <span>Adaugă</span>
                 </span>
                 <input
@@ -407,13 +407,13 @@ export const CriteriaNotesMediaSections: React.FC<CriteriaNotesMediaSectionsProp
                       }
                     }}
                     placeholder="Sau lipește URL imagine (https://...)"
-                    className="w-full h-8 pl-7 pr-2.5 text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-[#BE9662] focus:ring-1 focus:ring-[#BE9662]"
+                    className="w-full h-8 pl-7 pr-2.5 text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold focus:ring-1 focus:ring-brand-gold"
                   />
                 </div>
                 <button
                   type="button"
                   onClick={handleAddManualPhotoUrl}
-                  className="h-8 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[11px] font-semibold text-[#051D35] cursor-pointer shrink-0"
+                  className="h-8 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[11px] font-semibold text-brand-navy cursor-pointer shrink-0"
                 >
                   Adaugă URL
                 </button>

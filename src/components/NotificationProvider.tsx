@@ -670,11 +670,11 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
               exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.2 } }}
               className="pointer-events-auto bg-white border border-gray-200 text-gray-900 p-4 rounded-lg shadow-xl flex items-start gap-3 relative overflow-hidden"
             >
-              <div className="w-8 h-8 shrink-0 rounded-lg bg-[#051D35]/5 border border-[#051D35]/15 flex items-center justify-center text-[#BE9662] mt-1">
+              <div className="w-8 h-8 shrink-0 rounded-lg bg-brand-navy/5 border border-brand-navy/15 flex items-center justify-center text-brand-gold mt-1">
                 <Sparkles size={16} />
               </div>
               <div className="flex-1 min-w-0 pr-4">
-                <h4 className="font-title text-[10px] font-semibold uppercase tracking-wider text-[#BE9662]">
+                <h4 className="font-title text-[10px] font-semibold uppercase tracking-wider text-brand-gold">
                   Notificare Nouă
                 </h4>
                 <p className="text-xs font-semibold text-gray-900 mt-1 leading-snug">{toastItem.title}</p>
@@ -710,8 +710,8 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
                 {/* Header */}
                 <div className="flex items-center justify-between pb-4 border-b border-gray-100 mb-4">
                   <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-[#051D35]/5 border border-[#051D35]/15 text-[#051D35] flex items-center justify-center">
-                      <Bell size={16} className="text-[#BE9662]" />
+                    <div className="w-8 h-8 rounded-lg bg-brand-navy/5 border border-brand-navy/15 text-brand-navy flex items-center justify-center">
+                      <Bell size={16} className="text-brand-gold" />
                     </div>
                     <div>
                       <h3 className="font-title text-sm font-semibold text-gray-900">Setări Alerte Push</h3>
@@ -810,7 +810,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
                         <div
                           key={cat}
                           className={`flex items-center justify-between gap-3 p-3 border rounded-xl transition-all ${
-                            enabled ? 'border-[#051D35]/15 bg-[#051D35]/[0.02]' : 'border-gray-100 bg-white'
+                            enabled ? 'border-brand-navy/15 bg-brand-navy/[0.02]' : 'border-gray-100 bg-white'
                           }`}
                         >
                           <div className="flex items-center gap-3 min-w-0">
@@ -895,8 +895,8 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
                   <div className="pt-3 border-t border-gray-100">
                     <div className="p-3.5 bg-gray-50 border border-gray-200 rounded-xl">
                       <div className="flex items-center gap-2 mb-2">
-                        <Sparkles size={14} className="text-[#BE9662]" />
-                        <span className="text-xs font-semibold uppercase tracking-wider text-[#051D35]">
+                        <Sparkles size={14} className="text-brand-gold" />
+                        <span className="text-xs font-semibold uppercase tracking-wider text-brand-navy">
                           Test Alerte pe Categorii
                         </span>
                       </div>
@@ -908,7 +908,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
                               key={cat}
                               type="button"
                               onClick={() => triggerTestPush(cat)}
-                              className="bg-white hover:bg-gray-100 border border-gray-200 text-[#051D35] py-2 px-2 rounded-lg text-[10px] font-semibold flex flex-col items-center justify-center gap-1 cursor-pointer transition-all"
+                              className="bg-white hover:bg-gray-100 border border-gray-200 text-brand-navy py-2 px-2 rounded-lg text-[10px] font-semibold flex flex-col items-center justify-center gap-1 cursor-pointer transition-all"
                             >
                               <span className={meta.iconColorClass}>
                                 {renderSettingsCategoryIcon(cat, 14)}
@@ -927,7 +927,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
                   <button
                     type="button"
                     onClick={closeSettings}
-                    className="h-8 px-4 bg-[#051D35] border border-[#051D35] hover:bg-[#0a2b4a] text-white text-xs font-semibold rounded-md cursor-pointer shadow-xs transition-all"
+                    className="h-8 px-4 bg-brand-navy border border-brand-navy hover:bg-brand-navy-hover text-white text-xs font-semibold rounded-md cursor-pointer shadow-xs transition-all"
                   >
                     Salvează Setările
                   </button>

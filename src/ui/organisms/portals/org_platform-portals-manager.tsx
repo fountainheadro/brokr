@@ -85,11 +85,11 @@ export const OrgPlatformPortalsManager: React.FC = React.memo(() => {
     <div className="space-y-5 font-sans">
       <div className="rounded-xl border border-gray-200 bg-white p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start gap-3">
-          <div className="h-10 w-10 rounded-xl bg-[#051D35]/5 text-[#051D35] flex items-center justify-center shrink-0">
+          <div className="h-10 w-10 rounded-xl bg-brand-navy/5 text-brand-navy flex items-center justify-center shrink-0">
             <Globe size={18} />
           </div>
           <div className="space-y-1">
-            <h2 className="font-title text-[16px] font-semibold text-[#051D35]">
+            <h2 className="font-title text-[16px] font-semibold text-brand-navy">
               Control Global Platforme de Publicare
             </h2>
             <p className="text-xs text-gray-600 max-w-2xl leading-relaxed">
@@ -103,7 +103,7 @@ export const OrgPlatformPortalsManager: React.FC = React.memo(() => {
         <div className="flex items-center gap-3 shrink-0 self-end sm:self-center">
           <div className="text-right">
             <p className="text-[11px] text-gray-500">Active / Integrate</p>
-            <p className="text-sm font-semibold text-[#051D35] tabular-nums">
+            <p className="text-sm font-semibold text-brand-navy tabular-nums">
               {enabledPlatforms.length} / {activeCatalogCount}
             </p>
           </div>
@@ -127,7 +127,7 @@ export const OrgPlatformPortalsManager: React.FC = React.memo(() => {
 
       {loading && enabledPlatforms.length === 0 ? (
         <div className="rounded-xl border border-gray-200 bg-white p-10 flex items-center justify-center gap-2 text-xs text-gray-500">
-          <Loader2 size={16} className="animate-spin text-[#051D35]" />
+          <Loader2 size={16} className="animate-spin text-brand-navy" />
           <span>Se încarcă lista platformelor...</span>
         </div>
       ) : (
@@ -146,7 +146,7 @@ export const OrgPlatformPortalsManager: React.FC = React.memo(() => {
                   <AtmPortalBrandBadge entry={entry} />
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="font-title text-[14px] font-semibold text-[#051D35]">
+                      <h3 className="font-title text-[14px] font-semibold text-brand-navy">
                         {entry.displayName}
                       </h3>
                       {isComingSoon ? (

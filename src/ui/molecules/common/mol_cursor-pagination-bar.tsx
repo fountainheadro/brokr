@@ -35,11 +35,11 @@ export const MolCursorPaginationBar: React.FC<MolCursorPaginationBarProps> = ({
           type="button"
           onClick={onLoadMore}
           disabled={isLoadingMore}
-          className="inline-flex items-center gap-1.5 rounded-md border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#051D35] hover:bg-gray-50 hover:border-gray-300 disabled:opacity-60 disabled:cursor-not-allowed transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 rounded-md border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-brand-navy hover:bg-gray-50 hover:border-gray-300 disabled:opacity-60 disabled:cursor-not-allowed transition-colors cursor-pointer"
         >
           {isLoadingMore ? (
             <>
-              <Loader2 size={13} className="animate-spin text-[#BE9662]" />
+              <Loader2 size={13} className="animate-spin text-brand-gold" />
               <span>Se încarcă...</span>
             </>
           ) : (

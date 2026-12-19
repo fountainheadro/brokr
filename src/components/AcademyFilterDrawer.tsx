@@ -211,14 +211,14 @@ export const AcademyFilterDrawer: React.FC<AcademyFilterDrawerProps> = ({
             {/* Header */}
             <div className="h-12 px-5 border-b border-gray-100 flex items-center justify-between shrink-0 bg-white">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="w-7 h-7 rounded-md bg-[#051D35]/5 border border-[#051D35]/15 flex items-center justify-center text-[#051D35] shrink-0">
+                <span className="w-7 h-7 rounded-md bg-brand-navy/5 border border-brand-navy/15 flex items-center justify-center text-brand-navy shrink-0">
                   <SlidersHorizontal size={14} />
                 </span>
-                <h3 className="text-[13px] font-semibold text-[#051D35] truncate">
+                <h3 className="text-[13px] font-semibold text-brand-navy truncate">
                   Filtrare Academie
                 </h3>
                 {activeCount > 0 && (
-                  <span className="text-[11px] font-normal px-2 py-0.5 rounded bg-[#051D35]/10 text-[#051D35] tabular-nums shrink-0">
+                  <span className="text-[11px] font-normal px-2 py-0.5 rounded bg-brand-navy/10 text-brand-navy tabular-nums shrink-0">
                     {activeCount}
                   </span>
                 )}
@@ -237,7 +237,7 @@ export const AcademyFilterDrawer: React.FC<AcademyFilterDrawerProps> = ({
             <div className="flex-1 overflow-y-auto p-5 space-y-4 custom-scrollbar">
               {/* 1. Titlu material */}
               <div className="space-y-1.5">
-                <label className="block text-[12px] font-semibold text-[#051D35]">
+                <label className="block text-[12px] font-semibold text-brand-navy">
                   Titlu material
                 </label>
                 <div className="relative">
@@ -253,7 +253,7 @@ export const AcademyFilterDrawer: React.FC<AcademyFilterDrawerProps> = ({
                     }
                     onKeyDown={handleEnterApply}
                     placeholder="ex. Ghid de onboarding..."
-                    className="w-full h-8 pl-8 pr-7 text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-[#051D35] transition-colors"
+                    className="w-full h-8 pl-8 pr-7 text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors"
                   />
                   {draftFilters.title && (
                     <button
@@ -270,7 +270,7 @@ export const AcademyFilterDrawer: React.FC<AcademyFilterDrawerProps> = ({
 
               {/* 3. Descriere */}
               <div className="space-y-1.5">
-                <label className="block text-[12px] font-semibold text-[#051D35]">
+                <label className="block text-[12px] font-semibold text-brand-navy">
                   Descriere
                 </label>
                 <div className="relative">
@@ -286,7 +286,7 @@ export const AcademyFilterDrawer: React.FC<AcademyFilterDrawerProps> = ({
                     }
                     onKeyDown={handleEnterApply}
                     placeholder="Caută în descrierea materialului..."
-                    className="w-full h-8 pl-8 pr-7 text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-[#051D35] transition-colors"
+                    className="w-full h-8 pl-8 pr-7 text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors"
                   />
                   {draftFilters.description && (
                     <button
@@ -303,7 +303,7 @@ export const AcademyFilterDrawer: React.FC<AcademyFilterDrawerProps> = ({
 
               {/* 4. Conținut / Capitole */}
               <div className="space-y-1.5">
-                <label className="block text-[12px] font-semibold text-[#051D35]">
+                <label className="block text-[12px] font-semibold text-brand-navy">
                   Conținut / Capitole
                 </label>
                 <div className="relative">
@@ -319,7 +319,7 @@ export const AcademyFilterDrawer: React.FC<AcademyFilterDrawerProps> = ({
                     }
                     onKeyDown={handleEnterApply}
                     placeholder="Caută în titluri de capitole sau conținut..."
-                    className="w-full h-8 pl-8 pr-7 text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-[#051D35] transition-colors"
+                    className="w-full h-8 pl-8 pr-7 text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors"
                   />
                   {draftFilters.content && (
                     <button
@@ -347,7 +347,7 @@ export const AcademyFilterDrawer: React.FC<AcademyFilterDrawerProps> = ({
 
               {/* 6. Data actualizării (interval, matching Contacte / Calendar date range) */}
               <div className="space-y-1.5">
-                <span className="block text-[12px] font-semibold text-[#051D35]">
+                <span className="block text-[12px] font-semibold text-brand-navy">
                   Data actualizării
                 </span>
                 <div className="grid grid-cols-1 gap-2">
@@ -358,7 +358,7 @@ export const AcademyFilterDrawer: React.FC<AcademyFilterDrawerProps> = ({
                       setDraftFilters((prev) => ({ ...prev, dateFrom: e.target.value }))
                     }
                     aria-label="Data de la"
-                    className="w-full h-8 px-2.5 text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-[#051D35] transition-colors"
+                    className="w-full h-8 px-2.5 text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors"
                   />
                   <input
                     type="date"
@@ -367,14 +367,14 @@ export const AcademyFilterDrawer: React.FC<AcademyFilterDrawerProps> = ({
                       setDraftFilters((prev) => ({ ...prev, dateTo: e.target.value }))
                     }
                     aria-label="Data până la"
-                    className="w-full h-8 px-2.5 text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-[#051D35] transition-colors"
+                    className="w-full h-8 px-2.5 text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors"
                   />
                 </div>
               </div>
 
               {/* 7. Număr pagini / capitole */}
               <div className="space-y-1.5">
-                <span className="block text-[12px] font-semibold text-[#051D35]">
+                <span className="block text-[12px] font-semibold text-brand-navy">
                   Număr pagini
                 </span>
                 <div className="flex flex-wrap gap-1.5">
@@ -389,7 +389,7 @@ export const AcademyFilterDrawer: React.FC<AcademyFilterDrawerProps> = ({
                         }
                         className={`h-7 px-2.5 text-[12px] font-normal rounded-md border transition-colors cursor-pointer ${
                           isActive
-                            ? "bg-[#051D35] text-white border-[#051D35] font-medium"
+                            ? "bg-brand-navy text-white border-brand-navy font-medium"
                             : "bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100 hover:border-gray-300"
                         }`}
                       >
@@ -407,7 +407,7 @@ export const AcademyFilterDrawer: React.FC<AcademyFilterDrawerProps> = ({
                 <button
                   type="button"
                   onClick={handleResetDraft}
-                  className="h-8 px-3 flex items-center gap-1.5 text-[12px] font-normal text-gray-600 hover:text-[#051D35] bg-white border border-gray-200 hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
+                  className="h-8 px-3 flex items-center gap-1.5 text-[12px] font-normal text-gray-600 hover:text-brand-navy bg-white border border-gray-200 hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
                 >
                   <RotateCcw size={12} />
                   <span>Resetează</span>
@@ -421,7 +421,7 @@ export const AcademyFilterDrawer: React.FC<AcademyFilterDrawerProps> = ({
               <button
                 type="button"
                 onClick={handleApplyFilters}
-                className="h-8 px-4 text-[12px] font-semibold bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md transition-colors cursor-pointer shadow-xs"
+                className="h-8 px-4 text-[12px] font-semibold bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md transition-colors cursor-pointer shadow-xs"
               >
                 Aplică filtrare
               </button>

@@ -45,7 +45,7 @@ const CARD_SHELL_CLASS = "bg-white rounded-xl border border-gray-200 shadow-2xs 
 const CARD_HEADER_CLASS =
   "px-5 py-3.5 bg-gray-50/80 border-b border-gray-200 rounded-t-xl flex items-center justify-between gap-2 select-none";
 const ICON_BOX_CLASS =
-  "w-8 h-8 rounded-lg bg-[#051D35]/5 text-[#051D35] flex items-center justify-center shrink-0";
+  "w-8 h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center shrink-0";
 
 function normalizeCode(raw?: string): string {
   return String(raw || "")
@@ -68,7 +68,7 @@ function getSignedAtDisplay(contract: GeneratedContract): string | null {
 
 const InfoCell: React.FC<{ label: string; value: React.ReactNode }> = ({ label, value }) => (
   <div className="min-w-0">
-    <div className="text-[12px] leading-4 font-semibold text-[#051D35] mb-1 select-none">
+    <div className="text-[12px] leading-4 font-semibold text-brand-navy mb-1 select-none">
       {label}
     </div>
     <div className="text-[12px] leading-5 text-gray-800 font-normal break-words">{value}</div>
@@ -305,10 +305,10 @@ export const GeneratedContractDetailView: React.FC<GeneratedContractDetailViewPr
               type="button"
               onClick={handleDownloadPdf}
               disabled={!pdfBase64 || isRenderingPdf}
-              className="h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 hover:border-gray-300 text-gray-700 hover:text-[#051D35] text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors shadow-2xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 hover:border-gray-300 text-gray-700 hover:text-brand-navy text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors shadow-2xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               title="Descarcă PDF"
             >
-              <Download size={12} className="text-[#BE9662]" />
+              <Download size={12} className="text-brand-gold" />
               <span className="hidden sm:inline">Descarcă PDF</span>
             </button>
 
@@ -316,7 +316,7 @@ export const GeneratedContractDetailView: React.FC<GeneratedContractDetailViewPr
               type="button"
               onClick={() => void handlePrintPdf()}
               disabled={!pdfBase64 || isRenderingPdf || isPrintingPdf}
-              className="h-7 w-7 rounded-md border border-gray-200 bg-white hover:bg-gray-50 hover:border-gray-300 text-gray-600 hover:text-[#051D35] inline-flex items-center justify-center transition-colors shadow-2xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="h-7 w-7 rounded-md border border-gray-200 bg-white hover:bg-gray-50 hover:border-gray-300 text-gray-600 hover:text-brand-navy inline-flex items-center justify-center transition-colors shadow-2xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               title="Printează PDF"
               aria-label="Printează PDF"
             >
@@ -330,7 +330,7 @@ export const GeneratedContractDetailView: React.FC<GeneratedContractDetailViewPr
         <div className="max-w-6xl mx-auto space-y-4">
           {isLoadingContract ? (
             <div className={`${CARD_SHELL_CLASS} py-16 flex flex-col items-center justify-center gap-2.5 text-gray-500`}>
-              <Loader2 size={24} className="animate-spin text-[#BE9662]" />
+              <Loader2 size={24} className="animate-spin text-brand-gold" />
               <span className="text-xs font-medium">Se încarcă detaliile contractului...</span>
             </div>
           ) : loadError && !contract ? (
@@ -338,7 +338,7 @@ export const GeneratedContractDetailView: React.FC<GeneratedContractDetailViewPr
               <div className="w-10 h-10 rounded-full bg-red-50 text-red-500 flex items-center justify-center">
                 <FileWarning size={18} />
               </div>
-              <p className="text-xs font-semibold text-[#051D35]">Document indisponibil</p>
+              <p className="text-xs font-semibold text-brand-navy">Document indisponibil</p>
               <p className="text-xs text-gray-500 max-w-md">{loadError}</p>
             </div>
           ) : (
@@ -351,7 +351,7 @@ export const GeneratedContractDetailView: React.FC<GeneratedContractDetailViewPr
                       <div className={ICON_BOX_CLASS}>
                         <FileCheck2 size={15} />
                       </div>
-                      <h3 className="font-title text-[12px] font-semibold text-[#051D35] truncate">
+                      <h3 className="font-title text-[12px] font-semibold text-brand-navy truncate">
                         Detalii document
                       </h3>
                     </div>
@@ -422,7 +422,7 @@ export const GeneratedContractDetailView: React.FC<GeneratedContractDetailViewPr
                       <div className={ICON_BOX_CLASS}>
                         <Users size={15} />
                       </div>
-                      <h3 className="font-title text-[12px] font-semibold text-[#051D35] truncate">
+                      <h3 className="font-title text-[12px] font-semibold text-brand-navy truncate">
                         Semnatari ({signers.length})
                       </h3>
                     </div>
@@ -445,7 +445,7 @@ export const GeneratedContractDetailView: React.FC<GeneratedContractDetailViewPr
                             >
                               <div className="min-w-0 flex-1 space-y-1">
                                 <div className="flex items-center gap-2 flex-wrap">
-                                  <span className="text-[12px] font-semibold text-[#051D35] truncate">
+                                  <span className="text-[12px] font-semibold text-brand-navy truncate">
                                     {signer.fullName || signer.label || `Semnatar ${signer.signerIndex}`}
                                   </span>
                                   {signer.label && (
@@ -488,7 +488,7 @@ export const GeneratedContractDetailView: React.FC<GeneratedContractDetailViewPr
                                     type="button"
                                     onClick={() => void handleCopySignerLink(signer)}
                                     title="Copiază link de semnare"
-                                    className="w-7 h-7 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-500 hover:text-[#051D35] flex items-center justify-center transition-colors cursor-pointer"
+                                    className="w-7 h-7 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-500 hover:text-brand-navy flex items-center justify-center transition-colors cursor-pointer"
                                   >
                                     {copiedSignerKey === copyKey ? (
                                       <Check size={12} className="text-emerald-600" />
@@ -515,7 +515,7 @@ export const GeneratedContractDetailView: React.FC<GeneratedContractDetailViewPr
                       <FileSignature size={15} />
                     </div>
                     <div className="min-w-0">
-                      <h3 className="font-title text-[12px] font-semibold text-[#051D35] truncate">
+                      <h3 className="font-title text-[12px] font-semibold text-brand-navy truncate">
                         Previzualizare document PDF
                       </h3>
                     </div>
@@ -532,7 +532,7 @@ export const GeneratedContractDetailView: React.FC<GeneratedContractDetailViewPr
                         type="button"
                         onClick={() => void renderContractPdf(contract)}
                         disabled={isRenderingPdf}
-                        className="h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 hover:text-[#051D35] text-[11px] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                        className="h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 hover:text-brand-navy text-[11px] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
                         title="Reîncarcă previzualizarea PDF"
                       >
                         <RefreshCw size={11} className={isRenderingPdf ? "animate-spin" : ""} />
@@ -553,7 +553,7 @@ export const GeneratedContractDetailView: React.FC<GeneratedContractDetailViewPr
                         <button
                           type="button"
                           onClick={() => void renderContractPdf(contract)}
-                          className="mt-1 h-8 px-3 rounded-md bg-[#051D35] hover:bg-[#0a2b4a] text-white text-xs font-medium cursor-pointer"
+                          className="mt-1 h-8 px-3 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-xs font-medium cursor-pointer"
                         >
                           Încearcă din nou
                         </button>

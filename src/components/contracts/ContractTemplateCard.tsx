@@ -45,7 +45,7 @@ export const ContractTemplateCard: React.FC<ContractTemplateCardProps> = ({
   const displayCode = (template.templateCode || "").replace(/^#+/, "");
 
   return (
-    <div className="bg-white rounded-xl border border-gray-200 hover:border-[#BE9662]/50 hover:shadow-md hover:-translate-y-[1px] transition-all duration-150 cursor-pointer group h-full flex flex-col overflow-hidden shadow-xs">
+    <div className="bg-white rounded-xl border border-gray-200 hover:border-brand-gold/50 hover:shadow-md hover:-translate-y-[1px] transition-all duration-150 cursor-pointer group h-full flex flex-col overflow-hidden shadow-xs">
       {/* Top Meta Bar (matches LeadCard header layout, colors, borders & tags) */}
       <div
         onClick={() => onOpenDetail(template)}
@@ -69,7 +69,7 @@ export const ContractTemplateCard: React.FC<ContractTemplateCardProps> = ({
         className="p-4 flex-1 flex flex-col justify-start gap-1.5 bg-white hover:bg-gray-50/30 transition-colors"
       >
         <h3
-          className="font-title text-[12px] font-semibold text-gray-900 group-hover:text-[#051D35] transition-colors leading-snug line-clamp-2"
+          className="font-title text-[12px] font-semibold text-gray-900 group-hover:text-brand-navy transition-colors leading-snug line-clamp-2"
           title={template.name}
         >
           {template.name}
@@ -79,7 +79,7 @@ export const ContractTemplateCard: React.FC<ContractTemplateCardProps> = ({
           className="flex items-center gap-1.5 text-[11px] text-gray-700 font-normal leading-snug min-w-0"
           title={`Semnatari: ${uniqueSignersCount}`}
         >
-          <Users size={11} className="text-[#BE9662] shrink-0" />
+          <Users size={11} className="text-brand-gold shrink-0" />
           <span className="truncate">
             {uniqueSignersCount} {uniqueSignersCount === 1 ? "semnatar" : "semnatari"}
           </span>
@@ -89,7 +89,7 @@ export const ContractTemplateCard: React.FC<ContractTemplateCardProps> = ({
           className="flex items-center gap-1.5 text-[11px] text-gray-700 font-normal leading-snug min-w-0"
           title={`Pagini: ${pageCount}`}
         >
-          <FileText size={11} className="text-[#BE9662] shrink-0" />
+          <FileText size={11} className="text-brand-gold shrink-0" />
           <span className="truncate">
             {pageCount} {pageCount === 1 ? "pagină" : "pagini"}
           </span>
@@ -99,7 +99,7 @@ export const ContractTemplateCard: React.FC<ContractTemplateCardProps> = ({
           className="flex items-center gap-1.5 text-[11px] text-gray-700 font-normal leading-snug min-w-0"
           title={`Câmpuri dinamice: ${dynamicFieldsCount}`}
         >
-          <Sparkles size={11} className="text-[#BE9662] shrink-0" />
+          <Sparkles size={11} className="text-brand-gold shrink-0" />
           <span className={`truncate ${dynamicFieldsCount === 0 ? "text-gray-400" : ""}`}>
             {dynamicFieldsCount > 0
               ? `${dynamicFieldsCount} ${dynamicFieldsCount === 1 ? "câmp dinamic" : "câmpuri dinamice"}`
@@ -123,7 +123,7 @@ export const ContractTemplateCard: React.FC<ContractTemplateCardProps> = ({
           <button
             type="button"
             onClick={() => onQuickView(template)}
-            className="h-6 w-6 rounded-md flex items-center justify-center text-gray-600 hover:text-[#051D35] hover:bg-gray-200/60 transition-colors cursor-pointer"
+            className="h-6 w-6 rounded-md flex items-center justify-center text-gray-600 hover:text-brand-navy hover:bg-gray-200/60 transition-colors cursor-pointer"
             title="Previzualizare rapidă (Quick View)"
             aria-label="Previzualizare rapidă"
           >
@@ -134,7 +134,7 @@ export const ContractTemplateCard: React.FC<ContractTemplateCardProps> = ({
             type="button"
             onClick={() => onPrint(template)}
             disabled={busyDisabled}
-            className="h-6 w-6 rounded-md flex items-center justify-center text-gray-600 hover:text-[#051D35] hover:bg-gray-200/60 disabled:text-gray-300 disabled:cursor-not-allowed transition-colors cursor-pointer"
+            className="h-6 w-6 rounded-md flex items-center justify-center text-gray-600 hover:text-brand-navy hover:bg-gray-200/60 disabled:text-gray-300 disabled:cursor-not-allowed transition-colors cursor-pointer"
             title="Printează PDF model"
             aria-label="Printează PDF model"
           >
@@ -145,7 +145,7 @@ export const ContractTemplateCard: React.FC<ContractTemplateCardProps> = ({
             type="button"
             onClick={() => onDownload(template)}
             disabled={busyDisabled}
-            className="h-6 w-6 rounded-md flex items-center justify-center text-gray-600 hover:text-[#051D35] hover:bg-gray-200/60 disabled:text-gray-300 disabled:cursor-not-allowed transition-colors cursor-pointer"
+            className="h-6 w-6 rounded-md flex items-center justify-center text-gray-600 hover:text-brand-navy hover:bg-gray-200/60 disabled:text-gray-300 disabled:cursor-not-allowed transition-colors cursor-pointer"
             title="Descarcă PDF model"
             aria-label="Descarcă PDF model"
           >
@@ -163,10 +163,10 @@ export const ContractTemplateCard: React.FC<ContractTemplateCardProps> = ({
             e.stopPropagation();
             onUseContract(template);
           }}
-          className="h-6 px-2.5 rounded-md bg-[#051D35] hover:bg-[#0a2b4a] text-white text-[11px] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+          className="h-6 px-2.5 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[11px] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
           title="Folosește șablonul"
         >
-          <FileSignature size={11} className="text-[#BE9662] shrink-0" />
+          <FileSignature size={11} className="text-brand-gold shrink-0" />
           <span>Folosește</span>
         </button>
       </div>

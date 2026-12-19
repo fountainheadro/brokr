@@ -43,13 +43,13 @@ export const OrgSectionCard: React.FC<OrgSectionCardProps> = React.memo(({
     <div
       onClick={onClick}
       className={`bg-white rounded-xl border border-gray-200 shadow-xs overflow-hidden flex flex-col ${
-        onClick ? "hover:border-[#BE9662]/50 hover:shadow-md transition-all cursor-pointer" : ""
+        onClick ? "hover:border-brand-gold/50 hover:shadow-md transition-all cursor-pointer" : ""
       } ${className}`}
     >
       {hasHeader && (
         <div className="px-4 py-3 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            {icon && <span className="shrink-0 text-[#BE9662]">{icon}</span>}
+            {icon && <span className="shrink-0 text-brand-gold">{icon}</span>}
             <div className="min-w-0">
               {title && (
                 <h3 className="font-title text-[12px] font-semibold text-gray-900 leading-snug truncate">

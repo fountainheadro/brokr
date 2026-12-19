@@ -174,7 +174,7 @@ export const MolSingleRowPropertyTags: React.FC<MolSingleRowPropertyTagsProps> =
       >
         <span
           ref={labelRef}
-          className="text-[11px] font-normal text-[#051D35] shrink-0 whitespace-nowrap"
+          className="text-[11px] font-normal text-brand-navy shrink-0 whitespace-nowrap"
         >
           {label}
         </span>

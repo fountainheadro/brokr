@@ -298,7 +298,7 @@ export const GeneratedContractsTable: React.FC<GeneratedContractsTableProps> = (
             <button
               type="button"
               onClick={onGoToTemplates}
-              className="h-8 px-4 rounded-md bg-[#051D35] hover:bg-[#0a2b4a] text-white text-xs font-medium transition-colors cursor-pointer"
+              className="h-8 px-4 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-xs font-medium transition-colors cursor-pointer"
             >
               Mergi la Șabloane
             </button>
@@ -459,7 +459,7 @@ export const GeneratedContractsTable: React.FC<GeneratedContractsTableProps> = (
                       <button
                         type="button"
                         onClick={() => onResumeDraft(contract)}
-                        className="p-2 text-gray-400 hover:text-[#051D35] hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
+                        className="p-2 text-gray-400 hover:text-brand-navy hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
                         title="Continuă și generează contractul"
                       >
                         <Edit3 size={13} />
@@ -482,11 +482,11 @@ export const GeneratedContractsTable: React.FC<GeneratedContractsTableProps> = (
                               );
                             }
                           }}
-                          className="p-2 text-gray-400 hover:text-[#051D35] hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
+                          className="p-2 text-gray-400 hover:text-brand-navy hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
                           title="Copiază link de semnare"
                         >
                           {copiedKey === `${rowId}-copy` ? (
-                            <Check size={13} className="text-[#BE9662]" />
+                            <Check size={13} className="text-brand-gold" />
                           ) : (
                             <Copy size={13} />
                           )}
@@ -527,7 +527,7 @@ export const GeneratedContractsTable: React.FC<GeneratedContractsTableProps> = (
                             href={buildSignerWhatsAppHref(contract, activeLinkSigners[0])}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="p-2 inline-flex text-gray-400 hover:text-[#051D35] hover:bg-gray-100 rounded-md transition-colors"
+                            className="p-2 inline-flex text-gray-400 hover:text-brand-navy hover:bg-gray-100 rounded-md transition-colors"
                             title="Trimite pe WhatsApp"
                           >
                             <MessageCircle size={13} />
@@ -542,7 +542,7 @@ export const GeneratedContractsTable: React.FC<GeneratedContractsTableProps> = (
                                   : { contractId: rowId, action: "whatsapp" }
                               )
                             }
-                            className="p-2 text-gray-400 hover:text-[#051D35] hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
+                            className="p-2 text-gray-400 hover:text-brand-navy hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
                             title="Trimite pe WhatsApp"
                           >
                             <MessageCircle size={13} />
@@ -582,7 +582,7 @@ export const GeneratedContractsTable: React.FC<GeneratedContractsTableProps> = (
                       type="button"
                       onClick={() => handleRenderContractPdf(contract, "download")}
                       disabled={busyKey !== null}
-                      className="p-2 text-gray-400 hover:text-[#051D35] hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
+                      className="p-2 text-gray-400 hover:text-brand-navy hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
                       title="Descarcă PDF"
                     >
                       {isDownloading ? (
@@ -597,7 +597,7 @@ export const GeneratedContractsTable: React.FC<GeneratedContractsTableProps> = (
                       type="button"
                       onClick={() => handleRenderContractPdf(contract, "print")}
                       disabled={busyKey !== null}
-                      className="p-2 text-gray-400 hover:text-[#051D35] hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
+                      className="p-2 text-gray-400 hover:text-brand-navy hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
                       title="Printează PDF"
                     >
                       {isPrinting ? (
@@ -700,7 +700,7 @@ export const GeneratedContractsView: React.FC<GeneratedContractsViewProps> = ({
     <div className="flex-1 flex flex-col h-full bg-gray-50 overflow-hidden">
       {/* Top Header Bar matching ContactsView */}
       <MolPageHeaderBar
-        icon={<Signature size={16} className="text-[#BE9662] shrink-0" />}
+        icon={<Signature size={16} className="text-brand-gold shrink-0" />}
         title="Generate"
         titleClassName="text-gray-900"
         totalCount={totalCount ?? contracts.length}
@@ -714,7 +714,7 @@ export const GeneratedContractsView: React.FC<GeneratedContractsViewProps> = ({
             >
               <RefreshCw
                 size={13}
-                className={syncing ? "animate-spin text-[#BE9662]" : "text-gray-500"}
+                className={syncing ? "animate-spin text-brand-gold" : "text-gray-500"}
               />
               <span>Actualizează statusuri</span>
             </button>

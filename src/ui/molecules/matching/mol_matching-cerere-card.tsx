@@ -151,7 +151,7 @@ export const MolMatchingCerereCard: React.FC<MolMatchingCerereCardProps> = React
     return (
       <div
         onClick={handleCardClick}
-        className="bg-white rounded-xl border border-gray-200 hover:border-[#BE9662]/50 hover:shadow-md hover:-translate-y-[1px] transition-all duration-150 cursor-pointer group h-full flex flex-col overflow-hidden shadow-xs"
+        className="bg-white rounded-xl border border-gray-200 hover:border-brand-gold/50 hover:shadow-md hover:-translate-y-[1px] transition-all duration-150 cursor-pointer group h-full flex flex-col overflow-hidden shadow-xs"
       >
         {/* Top Meta Bar: Matching ID (RM/SM) + "pentru" + Cerere ID tag on left, color-coded matching % on right */}
         <div className="px-4 py-3 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-2">
@@ -199,14 +199,14 @@ export const MolMatchingCerereCard: React.FC<MolMatchingCerereCardProps> = React
           <div className="flex-1 min-w-0 flex flex-col justify-start gap-1.5">
             {/* Row 1: Title of the cerere */}
             <h3
-              className="font-title text-[12px] font-semibold text-gray-900 group-hover:text-[#051D35] transition-colors leading-snug line-clamp-2"
+              className="font-title text-[12px] font-semibold text-gray-900 group-hover:text-brand-navy transition-colors leading-snug line-clamp-2"
               title={cerereTitle}
             >
               {cerereTitle}
             </h3>
 
             {/* Row 2: Price range of the cerere (identical style/color to Închirieri/Vânzări card) */}
-            <div className="text-[12px] font-semibold text-[#051D35] font-sans tracking-normal leading-snug tabular-nums">
+            <div className="text-[12px] font-semibold text-brand-navy font-sans tracking-normal leading-snug tabular-nums">
               {cererePriceDisplay}
             </div>
 
@@ -222,9 +222,9 @@ export const MolMatchingCerereCard: React.FC<MolMatchingCerereCardProps> = React
                 }
               }}
               title={cerereContactLabel ? `Contact: ${cerereContactLabel}` : "Contact"}
-              className="flex items-center gap-1.5 text-[11px] text-gray-700 hover:text-[#051D35] hover:underline font-normal min-w-0 max-w-full text-left cursor-pointer leading-snug w-fit"
+              className="flex items-center gap-1.5 text-[11px] text-gray-700 hover:text-brand-navy hover:underline font-normal min-w-0 max-w-full text-left cursor-pointer leading-snug w-fit"
             >
-              <User size={11} className="text-[#BE9662] shrink-0" />
+              <User size={11} className="text-brand-gold shrink-0" />
               <span className={`truncate ${cerereContactLabel ? "" : "text-gray-400"}`}>
                 {cerereContactLabel || "-"}
               </span>
@@ -243,9 +243,9 @@ export const MolMatchingCerereCard: React.FC<MolMatchingCerereCardProps> = React
                   }
                 }}
                 title={`Agent: ${cerere.agentName}`}
-                className="flex items-center gap-1.5 text-[11px] text-gray-700 hover:text-[#051D35] hover:underline font-normal min-w-0 max-w-full text-left cursor-pointer leading-snug w-fit"
+                className="flex items-center gap-1.5 text-[11px] text-gray-700 hover:text-brand-navy hover:underline font-normal min-w-0 max-w-full text-left cursor-pointer leading-snug w-fit"
               >
-                <Briefcase size={11} className="text-[#BE9662] shrink-0" />
+                <Briefcase size={11} className="text-brand-gold shrink-0" />
                 <span className="truncate">{cerere.agentName}</span>
               </button>
             ) : (
@@ -253,7 +253,7 @@ export const MolMatchingCerereCard: React.FC<MolMatchingCerereCardProps> = React
                 className="flex items-center gap-1.5 text-[11px] leading-snug min-w-0"
                 title="Agent"
               >
-                <Briefcase size={11} className="text-[#BE9662] shrink-0" />
+                <Briefcase size={11} className="text-brand-gold shrink-0" />
                 <span className="truncate text-gray-400 font-normal">-</span>
               </div>
             )}
@@ -272,8 +272,8 @@ export const MolMatchingCerereCard: React.FC<MolMatchingCerereCardProps> = React
                 referrerPolicy="no-referrer"
               />
             ) : (
-              <div className="w-full h-full flex items-center justify-center text-[#BE9662] bg-gray-50">
-                <Building2 size={18} className="text-[#BE9662]" />
+              <div className="w-full h-full flex items-center justify-center text-brand-gold bg-gray-50">
+                <Building2 size={18} className="text-brand-gold" />
               </div>
             )}
           </div>
@@ -308,7 +308,7 @@ export const MolMatchingCerereCard: React.FC<MolMatchingCerereCardProps> = React
             {cerereTelHref ? (
               <a
                 href={cerereTelHref}
-                className="h-6 w-6 rounded-md flex items-center justify-center text-gray-600 hover:text-[#051D35] hover:bg-gray-200/60 transition-colors cursor-pointer"
+                className="h-6 w-6 rounded-md flex items-center justify-center text-gray-600 hover:text-brand-navy hover:bg-gray-200/60 transition-colors cursor-pointer"
                 title={`Apelează contact cerere (${cererePhone})`}
                 aria-label={`Apelează contact cerere (${cererePhone})`}
               >
@@ -331,7 +331,7 @@ export const MolMatchingCerereCard: React.FC<MolMatchingCerereCardProps> = React
                 href={cerereWaHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="h-6 w-6 rounded-md flex items-center justify-center text-gray-600 hover:text-[#051D35] hover:bg-gray-200/60 transition-colors cursor-pointer"
+                className="h-6 w-6 rounded-md flex items-center justify-center text-gray-600 hover:text-brand-navy hover:bg-gray-200/60 transition-colors cursor-pointer"
                 title={`WhatsApp contact cerere (${cererePhone})`}
                 aria-label={`WhatsApp contact cerere (${cererePhone})`}
               >
@@ -353,7 +353,7 @@ export const MolMatchingCerereCard: React.FC<MolMatchingCerereCardProps> = React
               type="button"
               onClick={handleCopyInternalLink}
               disabled={!cerere.id}
-              className="h-6 w-6 rounded-md flex items-center justify-center text-gray-600 hover:text-[#051D35] hover:bg-gray-200/60 disabled:text-gray-300 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              className="h-6 w-6 rounded-md flex items-center justify-center text-gray-600 hover:text-brand-navy hover:bg-gray-200/60 disabled:text-gray-300 disabled:cursor-not-allowed transition-colors cursor-pointer"
               title="Copiază link intern către acest matching (doar pentru echipa agenției)"
               aria-label="Copiază link intern"
             >

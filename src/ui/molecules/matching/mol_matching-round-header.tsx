@@ -37,10 +37,10 @@ export const MolMatchingRoundHeader: React.FC<MolMatchingRoundHeaderProps> = Rea
       >
         <div className="flex items-baseline justify-between gap-2">
           <div className="flex items-baseline gap-2 min-w-0">
-            <span className="font-mono text-[11px] font-semibold text-[#BE9662] tabular-nums shrink-0">
+            <span className="font-mono text-[11px] font-semibold text-brand-gold tabular-nums shrink-0">
               0{round}
             </span>
-            <h3 className="font-title text-[13px] font-semibold text-[#051D35] truncate">
+            <h3 className="font-title text-[13px] font-semibold text-brand-navy truncate">
               {meta.title}
             </h3>
           </div>

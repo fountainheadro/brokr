@@ -80,15 +80,15 @@ export const OrgDashboardRecentRow: React.FC<OrgDashboardRecentRowProps> = React
         <section className="bg-white border border-gray-200 rounded-lg flex flex-col shadow-2xs overflow-hidden">
           <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              <UserPlus size={15} className="text-[#BE9662] shrink-0" />
-              <h3 className="font-title text-[14px] font-bold text-[#051D35] truncate">
+              <UserPlus size={15} className="text-brand-gold shrink-0" />
+              <h3 className="font-title text-[14px] font-bold text-brand-navy truncate">
                 Ultimele Lead-uri
               </h3>
             </div>
             <button
               type="button"
               onClick={() => onViewAllEntity("Lead-uri")}
-              className="text-[11px] font-semibold text-[#051D35] hover:text-[#BE9662] inline-flex items-center gap-1 transition-colors cursor-pointer shrink-0"
+              className="text-[11px] font-semibold text-brand-navy hover:text-brand-gold inline-flex items-center gap-1 transition-colors cursor-pointer shrink-0"
             >
               <span>Vezi toate</span>
               <ArrowRight size={12} />
@@ -109,7 +109,7 @@ export const OrgDashboardRecentRow: React.FC<OrgDashboardRecentRowProps> = React
                   className="w-full text-left px-4 py-2.5 hover:bg-gray-50 transition-colors cursor-pointer group flex items-center justify-between gap-3"
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="text-[13px] font-semibold text-[#051D35] group-hover:text-[#BE9662] transition-colors truncate">
+                    <p className="text-[13px] font-semibold text-brand-navy group-hover:text-brand-gold transition-colors truncate">
                       {lead.name}
                     </p>
                     <p className="text-[11px] text-gray-500 truncate mt-0.5">
@@ -137,15 +137,15 @@ export const OrgDashboardRecentRow: React.FC<OrgDashboardRecentRowProps> = React
         <section className="bg-white border border-gray-200 rounded-lg flex flex-col shadow-2xs overflow-hidden">
           <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              <ClipboardList size={15} className="text-[#BE9662] shrink-0" />
-              <h3 className="font-title text-[14px] font-bold text-[#051D35] truncate">
+              <ClipboardList size={15} className="text-brand-gold shrink-0" />
+              <h3 className="font-title text-[14px] font-bold text-brand-navy truncate">
                 Ultimele Cereri
               </h3>
             </div>
             <button
               type="button"
               onClick={() => onViewAllEntity("Cereri")}
-              className="text-[11px] font-semibold text-[#051D35] hover:text-[#BE9662] inline-flex items-center gap-1 transition-colors cursor-pointer shrink-0"
+              className="text-[11px] font-semibold text-brand-navy hover:text-brand-gold inline-flex items-center gap-1 transition-colors cursor-pointer shrink-0"
             >
               <span>Vezi toate</span>
               <ArrowRight size={12} />
@@ -166,7 +166,7 @@ export const OrgDashboardRecentRow: React.FC<OrgDashboardRecentRowProps> = React
                   className="w-full text-left px-4 py-2.5 hover:bg-gray-50 transition-colors cursor-pointer group flex items-center justify-between gap-3"
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="text-[13px] font-semibold text-[#051D35] group-hover:text-[#BE9662] transition-colors truncate">
+                    <p className="text-[13px] font-semibold text-brand-navy group-hover:text-brand-gold transition-colors truncate">
                       {cerere.clientName}
                     </p>
                     <p className="text-[11px] text-gray-500 truncate mt-0.5">
@@ -196,15 +196,15 @@ export const OrgDashboardRecentRow: React.FC<OrgDashboardRecentRowProps> = React
         <section className="bg-white border border-gray-200 rounded-lg flex flex-col shadow-2xs overflow-hidden">
           <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              <Building2 size={15} className="text-[#BE9662] shrink-0" />
-              <h3 className="font-title text-[14px] font-bold text-[#051D35] truncate">
+              <Building2 size={15} className="text-brand-gold shrink-0" />
+              <h3 className="font-title text-[14px] font-bold text-brand-navy truncate">
                 Ultimele Proprietăți
               </h3>
             </div>
             <button
               type="button"
               onClick={() => onViewAllEntity("Proprietati")}
-              className="text-[11px] font-semibold text-[#051D35] hover:text-[#BE9662] inline-flex items-center gap-1 transition-colors cursor-pointer shrink-0"
+              className="text-[11px] font-semibold text-brand-navy hover:text-brand-gold inline-flex items-center gap-1 transition-colors cursor-pointer shrink-0"
             >
               <span>Vezi toate</span>
               <ArrowRight size={12} />
@@ -225,7 +225,7 @@ export const OrgDashboardRecentRow: React.FC<OrgDashboardRecentRowProps> = React
                   className="w-full text-left px-4 py-2.5 hover:bg-gray-50 transition-colors cursor-pointer group flex items-center justify-between gap-3"
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="text-[13px] font-semibold text-[#051D35] group-hover:text-[#BE9662] transition-colors truncate">
+                    <p className="text-[13px] font-semibold text-brand-navy group-hover:text-brand-gold transition-colors truncate">
                       {prop.title}
                     </p>
                     <p className="text-[11px] text-gray-500 truncate mt-0.5">
@@ -235,7 +235,7 @@ export const OrgDashboardRecentRow: React.FC<OrgDashboardRecentRowProps> = React
                     </p>
                   </div>
                   <div className="flex flex-col items-end gap-1 shrink-0">
-                    <span className="text-[12px] font-bold text-[#051D35] tabular-nums">
+                    <span className="text-[12px] font-bold text-brand-navy tabular-nums">
                       {prop.price}
                     </span>
                     <span

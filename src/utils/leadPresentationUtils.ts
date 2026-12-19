@@ -62,13 +62,13 @@ export function getRoleTagClasses(
 
   if (isSale) {
     return isOwner
-      ? "bg-[#051D35]/25 text-[#364153] border-[#051D35]/45 font-normal"
-      : "bg-[#051D35]/10 text-[#364153] border-[#051D35]/30 font-normal";
+      ? "bg-brand-navy/25 text-[#364153] border-brand-navy/45 font-normal"
+      : "bg-brand-navy/10 text-[#364153] border-brand-navy/30 font-normal";
   }
 
   return isOwner
-    ? "bg-[#BE9662]/30 text-[#364153] border-[#BE9662]/50 font-normal"
-    : "bg-[#BE9662]/10 text-[#364153] border-[#BE9662]/30 font-normal";
+    ? "bg-brand-gold/30 text-[#364153] border-brand-gold/50 font-normal"
+    : "bg-brand-gold/10 text-[#364153] border-brand-gold/30 font-normal";
 }
 
 export function resolveContactTransactionSection(

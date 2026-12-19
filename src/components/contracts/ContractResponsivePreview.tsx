@@ -97,7 +97,7 @@ function renderFormattedFragment(text: string, keyPrefix: string): React.ReactNo
       return (
         <span
           key={`${keyPrefix}-tok-${idx}`}
-          className="inline px-1 rounded bg-[#BE9662]/15 text-[#8B6B3F] font-normal break-words [overflow-wrap:anywhere]"
+          className="inline px-1 rounded bg-brand-gold/15 text-[#8B6B3F] font-normal break-words [overflow-wrap:anywhere]"
         >
           {part}
         </span>
@@ -364,7 +364,7 @@ const ContractBlockView: React.FC<BlockRendererProps> = ({
                     className="text-[11px] font-normal text-gray-700 leading-[1.5] break-words [overflow-wrap:anywhere]"
                   >
                     {label && (
-                      <span className="font-semibold text-[#051D35] mr-1">{label}:</span>
+                      <span className="font-semibold text-brand-navy mr-1">{label}:</span>
                     )}
                     <span>
                       {renderRunsOrText(cleanedText, cleanedRuns, `b-${blockIndex}-s-${rIdx}-${cIdx}`)}
@@ -427,7 +427,7 @@ const ContractBlockView: React.FC<BlockRendererProps> = ({
       <div className="pt-1.5 pb-0.5 space-y-1.5">
         {hasVisibleText && (
           <h4
-            className={`font-title text-[12px] font-semibold text-[#051D35] leading-snug break-words [overflow-wrap:anywhere] whitespace-pre-wrap ${alignClass}`}
+            className={`font-title text-[12px] font-semibold text-brand-navy leading-snug break-words [overflow-wrap:anywhere] whitespace-pre-wrap ${alignClass}`}
           >
             {renderRunsOrText(cleanedText, cleanedRuns, `b-${blockIndex}`)}
           </h4>
@@ -455,7 +455,7 @@ const ContractBlockView: React.FC<BlockRendererProps> = ({
           <div
             className={`flex items-start gap-1.5 text-[11px] font-normal text-gray-700 leading-[1.55] ${alignClass}`}
           >
-            <span className="text-[#BE9662] font-semibold shrink-0 select-none leading-[1.55]">
+            <span className="text-brand-gold font-semibold shrink-0 select-none leading-[1.55]">
               •
             </span>
             <div className="min-w-0 flex-1 break-words [overflow-wrap:anywhere] whitespace-pre-wrap">
@@ -589,7 +589,7 @@ export const ContractResponsivePreview: React.FC<ContractResponsivePreviewProps>
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center py-16 px-4 text-gray-500 gap-2.5">
-        <Loader2 size={22} className="animate-spin text-[#BE9662]" />
+        <Loader2 size={22} className="animate-spin text-brand-gold" />
         <span className="text-[11px] font-normal text-center">
           Se încarcă previzualizarea documentului...
         </span>

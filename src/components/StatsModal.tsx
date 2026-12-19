@@ -137,7 +137,7 @@ export const StatsModal: React.FC<StatsModalProps> = ({ isOpen, onClose, onOpenP
           {/* Header */}
           <div className="h-12 px-5 border-b border-gray-200 flex items-center justify-between shrink-0 bg-white">
             <div className="flex items-center gap-3">
-              <div className="w-7 h-7 rounded-md bg-[#051D35]/5 border border-[#051D35]/15 flex items-center justify-center text-[#BE9662]">
+              <div className="w-7 h-7 rounded-md bg-brand-navy/5 border border-brand-navy/15 flex items-center justify-center text-brand-gold">
                 <BarChart3 size={15} />
               </div>
               <div>
@@ -157,9 +157,9 @@ export const StatsModal: React.FC<StatsModalProps> = ({ isOpen, onClose, onOpenP
           {/* Body */}
           <div className="p-6 overflow-y-auto space-y-4">
             {/* Top Scoreboard */}
-            <div className="p-4 rounded-lg bg-[#051D35] text-white flex items-center justify-between gap-4">
+            <div className="p-4 rounded-lg bg-brand-navy text-white flex items-center justify-between gap-4">
               <div>
-                <div className="flex items-center gap-2 text-xs text-[#BE9662] font-semibold">
+                <div className="flex items-center gap-2 text-xs text-brand-gold font-semibold">
                   <Award size={14} />
                   Top Performer Luna Curentă
                 </div>
@@ -167,7 +167,7 @@ export const StatsModal: React.FC<StatsModalProps> = ({ isOpen, onClose, onOpenP
                 <p className="text-[11px] text-gray-300 font-normal mt-1">Activitate sincronizată în timp real din baza de date</p>
               </div>
               <div className="text-right">
-                <span className="text-2xl font-sans tabular-nums font-normal text-[#BE9662]">{conversionRate}%</span>
+                <span className="text-2xl font-sans tabular-nums font-normal text-brand-gold">{conversionRate}%</span>
                 <p className="text-[10px] text-gray-300 font-semibold">Rată Finalizare</p>
               </div>
             </div>
@@ -177,7 +177,7 @@ export const StatsModal: React.FC<StatsModalProps> = ({ isOpen, onClose, onOpenP
               <div className="p-3 bg-gray-50 rounded-lg border border-gray-200">
                 <div className="flex items-center justify-between text-gray-500 mb-1">
                   <span className="text-[10px] font-semibold uppercase">Proprietăți</span>
-                  <Building2 size={13} className="text-[#BE9662]" />
+                  <Building2 size={13} className="text-brand-gold" />
                 </div>
                 <div className="text-lg font-normal font-sans tabular-nums text-gray-900">{propertiesCount}</div>
                 <span className="text-[9px] text-emerald-600 font-normal flex items-center gap-1 mt-1">
@@ -248,7 +248,7 @@ export const StatsModal: React.FC<StatsModalProps> = ({ isOpen, onClose, onOpenP
                   onClose();
                   onOpenProfile();
                 }}
-                className="text-xs font-semibold text-[#051D35] hover:text-[#0a2b4a] underline cursor-pointer"
+                className="text-xs font-semibold text-brand-navy hover:text-brand-navy-hover underline cursor-pointer"
               >
                 ← Mergi la Profilul Meu
               </button>
@@ -257,7 +257,7 @@ export const StatsModal: React.FC<StatsModalProps> = ({ isOpen, onClose, onOpenP
             <button
               type="button"
               onClick={onClose}
-              className="h-8 px-4 rounded-md bg-[#051D35] hover:bg-[#0a2b4a] text-white text-xs font-semibold transition-colors shadow-2xs cursor-pointer"
+              className="h-8 px-4 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-xs font-semibold transition-colors shadow-2xs cursor-pointer"
             >
               Închide
             </button>

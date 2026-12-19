@@ -279,7 +279,7 @@ export const ContactsView: React.FC<ContactsViewProps> = React.memo(({
     <div className="flex-1 flex flex-col h-full bg-gray-50 overflow-hidden">
       {/* Top Header / Action Bar */}
       <MolPageHeaderBar
-        icon={<Users size={16} className="text-[#BE9662] shrink-0" />}
+        icon={<Users size={16} className="text-brand-gold shrink-0" />}
         title="Contacte"
         titleClassName="text-gray-900"
         totalCount={totalContactsCount ?? contacts.length}
@@ -388,9 +388,9 @@ export const ContactsView: React.FC<ContactsViewProps> = React.memo(({
                   <button
                     type="button"
                     onClick={onAddContactClick}
-                    className="h-8 px-4 flex items-center gap-2 text-xs font-medium bg-[#051D35] text-white rounded-md hover:bg-[#0a2b4a] transition-colors cursor-pointer"
+                    className="h-8 px-4 flex items-center gap-2 text-xs font-medium bg-brand-navy text-white rounded-md hover:bg-brand-navy-hover transition-colors cursor-pointer"
                   >
-                    <Plus size={14} className="text-[#BE9662]" />
+                    <Plus size={14} className="text-brand-gold" />
                     <span>Adaugă primul contact</span>
                   </button>
                 </>
@@ -445,7 +445,7 @@ export const ContactsView: React.FC<ContactsViewProps> = React.memo(({
                         <span
                           className={
                             onContactClick
-                              ? "table-id-badge group-hover:bg-gray-200/80 group-hover:border-gray-300 group-hover:text-[#051D35] transition-colors"
+                              ? "table-id-badge group-hover:bg-gray-200/80 group-hover:border-gray-300 group-hover:text-brand-navy transition-colors"
                               : "table-id-badge"
                           }
                         >
@@ -462,7 +462,7 @@ export const ContactsView: React.FC<ContactsViewProps> = React.memo(({
                           </div>
                           <span
                             className={`table-cell-clamp ${
-                              onContactClick ? "hover:text-[#BE9662] hover:underline" : ""
+                              onContactClick ? "hover:text-brand-gold hover:underline" : ""
                             }`}
                           >
                             {displayName}
@@ -485,7 +485,7 @@ export const ContactsView: React.FC<ContactsViewProps> = React.memo(({
                         <div className="flex items-center gap-2">
                           <a 
                             href={buildSafeTelHref(contact.phone) || undefined}
-                            className="text-gray-700 hover:text-[#BE9662] hover:underline flex items-center gap-1 tabular-nums font-normal"
+                            className="text-gray-700 hover:text-brand-gold hover:underline flex items-center gap-1 tabular-nums font-normal"
                           >
                             <Phone size={12} className="text-gray-400" />
                             {contact.phone}
@@ -493,11 +493,11 @@ export const ContactsView: React.FC<ContactsViewProps> = React.memo(({
                           <button
                             type="button"
                             onClick={() => handleCopyPhone(contact.phone, contact.id || displayId)}
-                            className="p-1 text-gray-400 hover:text-[#051D35] rounded transition-colors"
+                            className="p-1 text-gray-400 hover:text-brand-navy rounded transition-colors"
                             title="Copiază numărul"
                           >
                             {copiedPhone === (contact.id || displayId) ? (
-                              <Check size={12} className="text-[#BE9662]" />
+                              <Check size={12} className="text-brand-gold" />
                             ) : (
                               <Copy size={12} />
                             )}
@@ -511,7 +511,7 @@ export const ContactsView: React.FC<ContactsViewProps> = React.memo(({
                           <a
                             href={`mailto:${displayEmail}`}
                             title={displayEmail}
-                            className="text-gray-700 hover:text-[#BE9662] hover:underline flex items-center gap-1.5 font-normal max-w-[220px]"
+                            className="text-gray-700 hover:text-brand-gold hover:underline flex items-center gap-1.5 font-normal max-w-[220px]"
                           >
                             <Mail size={12} className="text-gray-400 shrink-0" />
                             <span className="table-cell-clamp">{displayEmail}</span>
@@ -557,7 +557,7 @@ export const ContactsView: React.FC<ContactsViewProps> = React.memo(({
                           <button
                             type="button"
                             onClick={() => downloadVCard(contact, contact.propertyId)}
-                            className="p-2 text-gray-400 hover:text-[#BE9662] hover:bg-gray-100 rounded-md transition-colors"
+                            className="p-2 text-gray-400 hover:text-brand-gold hover:bg-gray-100 rounded-md transition-colors"
                             title="Descarcă vCard"
                           >
                             <Download size={13} />

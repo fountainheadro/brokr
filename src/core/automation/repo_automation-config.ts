@@ -4,6 +4,12 @@ import {
   TitleAutomationRule,
   normalizeTitleAutomationRule,
 } from "./typ_title-automation";
+import {
+  AgencyPhotoEnhancementConfigRecord,
+  createDefaultPhotoEnhancementConfig,
+  normalizePhotoEnhancementConfig,
+  type PhotoEnhancementConfig,
+} from "./typ_photo-automation";
 import { PersistentStoreService } from "../database/svc_persistent-store";
 
 const COL_AUTOMATION_CONFIGS = "automation_configs";
@@ -191,6 +197,7 @@ export class AutomationConfigRepository {
       id: existing?.id || `auto_${tenantId}`,
       tenantId,
       titleRule: normalized,
+      ...(existing?.photoConfig ? { photoConfig: existing.photoConfig } : {}),
       isCustomOverride: true,
       version: (existing?.version || 1) + 1,
       updatedBy: updatedBy || "agency_admin",
@@ -205,14 +212,18 @@ export class AutomationConfigRepository {
     rawRule: unknown,
     updatedBy: string
   ): Promise<AgencyAutomationConfigRecord> {
+    const existingRaw = await this.getRawTenantDocumentAsync(tenantId);
     const existing = await this.getByTenantIdAsync(tenantId);
     const normalized = normalizeTitleAutomationRule(rawRule);
     const updated: AgencyAutomationConfigRecord = {
       id: existing?.id || `auto_${tenantId}`,
       tenantId,
       titleRule: normalized,
+      ...(existingRaw?.photoConfig
+        ? { photoConfig: normalizePhotoEnhancementConfig(existingRaw.photoConfig) }
+        : {}),
       isCustomOverride: true,
-      version: (existing?.version || 1) + 1,
+      version: (existingRaw?.version || existing?.version || 1) + 1,
       updatedBy: updatedBy || "agency_admin",
       updatedAt: new Date().toISOString(),
     };
@@ -233,6 +244,7 @@ export class AutomationConfigRepository {
       id: existing?.id || `auto_${tenantId}`,
       tenantId,
       titleRule: normalizeTitleAutomationRule(platformDefault.titleRule),
+      ...(existing?.photoConfig ? { photoConfig: existing.photoConfig } : {}),
       isCustomOverride: false,
       version: (existing?.version || 1) + 1,
       updatedBy: updatedBy || "agency_admin",
@@ -246,20 +258,113 @@ export class AutomationConfigRepository {
     tenantId: string,
     updatedBy: string
   ): Promise<AgencyAutomationConfigRecord> {
+    const existingRaw = await this.getRawTenantDocumentAsync(tenantId);
     const existing = await this.getByTenantIdAsync(tenantId);
     const platformDefault = await this.getPlatformDefaultRecordAsync();
     const cleared: AgencyAutomationConfigRecord = {
       id: existing?.id || `auto_${tenantId}`,
       tenantId,
       titleRule: normalizeTitleAutomationRule(platformDefault.titleRule),
+      ...(existingRaw?.photoConfig
+        ? { photoConfig: normalizePhotoEnhancementConfig(existingRaw.photoConfig) }
+        : {}),
       isCustomOverride: false,
-      version: (existing?.version || 1) + 1,
+      version: (existingRaw?.version || existing?.version || 1) + 1,
       updatedBy: updatedBy || "agency_admin",
       updatedAt: new Date().toISOString(),
     };
     await PersistentStoreService.setAsync(COL_AUTOMATION_CONFIGS, tenantId, cleared);
     return cleared;
   }
+
+  private static async getRawTenantDocumentAsync(
+    tenantId: string
+  ): Promise<AgencyAutomationConfigRecord | null> {
+    if (process.env.NODE_ENV !== "test" && PersistentStoreService.isRemoteFirestoreConfigured()) {
+      try {
+        const remote = await PersistentStoreService.remoteGet<AgencyAutomationConfigRecord>(
+          COL_AUTOMATION_CONFIGS,
+          tenantId
+        );
+        if (remote) {
+          PersistentStoreService.setCacheOnly(COL_AUTOMATION_CONFIGS, tenantId, remote);
+          return remote;
+        }
+      } catch {
+        // Fallback to local cache
+      }
+    }
+    return (
+      PersistentStoreService.get<AgencyAutomationConfigRecord>(COL_AUTOMATION_CONFIGS, tenantId) ||
+      null
+    );
+  }
+
+  public static async getPhotoConfigByTenantIdAsync(
+    tenantId: string
+  ): Promise<AgencyPhotoEnhancementConfigRecord> {
+    const rawDoc = await this.getRawTenantDocumentAsync(tenantId);
+    const normalized = rawDoc?.photoConfig
+      ? normalizePhotoEnhancementConfig(rawDoc.photoConfig)
+      : createDefaultPhotoEnhancementConfig();
+
+    return {
+      id: rawDoc?.id || `auto_${tenantId}`,
+      tenantId,
+      photoConfig: normalized,
+      version: rawDoc?.version || 1,
+      updatedBy: normalized.updatedBy || rawDoc?.updatedBy || "system",
+      updatedAt: normalized.updatedAt || rawDoc?.updatedAt || new Date().toISOString(),
+    };
+  }
+
+  public static async savePhotoConfigAsync(
+    tenantId: string,
+    rawConfig: unknown,
+    updatedBy: string
+  ): Promise<AgencyPhotoEnhancementConfigRecord> {
+    const existingRaw = await this.getRawTenantDocumentAsync(tenantId);
+    const effectiveBase = existingRaw?.titleRule
+      ? existingRaw
+      : await this.getByTenantIdAsync(tenantId);
+    const nowIso = new Date().toISOString();
+    const actor = updatedBy || "agency_admin";
+    const normalizedPhoto: PhotoEnhancementConfig = {
+      ...normalizePhotoEnhancementConfig(rawConfig),
+      updatedAt: nowIso,
+      updatedBy: actor,
+    };
+
+    const nextVersion = (existingRaw?.version || effectiveBase.version || 1) + 1;
+    const updatedDoc: AgencyAutomationConfigRecord = {
+      id: existingRaw?.id || `auto_${tenantId}`,
+      tenantId,
+      titleRule: normalizeTitleAutomationRule(effectiveBase.titleRule),
+      photoConfig: normalizedPhoto,
+      isCustomOverride: Boolean(existingRaw?.isCustomOverride),
+      version: nextVersion,
+      updatedBy: actor,
+      updatedAt: nowIso,
+    };
+
+    await PersistentStoreService.setAsync(COL_AUTOMATION_CONFIGS, tenantId, updatedDoc);
+
+    return {
+      id: updatedDoc.id,
+      tenantId,
+      photoConfig: normalizedPhoto,
+      version: nextVersion,
+      updatedBy: actor,
+      updatedAt: nowIso,
+    };
+  }
+
+  public static async resetPhotoConfigAsync(
+    tenantId: string,
+    updatedBy: string
+  ): Promise<AgencyPhotoEnhancementConfigRecord> {
+    return this.savePhotoConfigAsync(tenantId, createDefaultPhotoEnhancementConfig(), updatedBy);
+  }
 }
 
-export type { TitleAutomationRule };
+export type { TitleAutomationRule, PhotoEnhancementConfig };

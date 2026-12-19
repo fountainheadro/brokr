@@ -94,7 +94,7 @@ export const AddDocumentModal: React.FC<AddDocumentModalProps> = ({
           {/* Header */}
           <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 bg-gray-50/50">
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-lg bg-[#BE9662]/10 border border-[#BE9662]/20 flex items-center justify-center text-[#BE9662]">
+              <div className="w-8 h-8 rounded-lg bg-brand-gold/10 border border-brand-gold/20 flex items-center justify-center text-brand-gold">
                 <FileText size={18} />
               </div>
               <div>
@@ -219,7 +219,7 @@ export const AddDocumentModal: React.FC<AddDocumentModalProps> = ({
               <button
                 type="submit"
                 disabled={loading}
-                className="h-8 px-4 bg-[#051D35] hover:bg-[#0a2b4a] text-white font-medium rounded-md transition-colors shadow-xs disabled:opacity-50 flex items-center gap-2 cursor-pointer"
+                className="h-8 px-4 bg-brand-navy hover:bg-brand-navy-hover text-white font-medium rounded-md transition-colors shadow-xs disabled:opacity-50 flex items-center gap-2 cursor-pointer"
               >
                 {loading ? (
                   <>

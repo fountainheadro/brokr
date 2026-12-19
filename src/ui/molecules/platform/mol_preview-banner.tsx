@@ -64,29 +64,29 @@ export const MolPreviewBanner: React.FC = () => {
   };
 
   return (
-    <div className="sticky top-0 z-[9999] w-full bg-[#BE9662] text-white border-b border-[#a8824f] shadow-md select-none font-sans text-xs">
+    <div className="sticky top-0 z-[9999] w-full bg-brand-gold text-white border-b border-brand-gold-hover shadow-md select-none font-sans text-xs">
       <div className="max-w-7xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-4">
         {/* Left: Agency Identifier & Banner Notice */}
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 px-2 py-1 leading-none rounded bg-[#051D35] text-white font-semibold text-[11px] tracking-wide uppercase shadow-2xs">
-            <FlaskConical size={13} className="text-[#BE9662]" />
+          <div className="flex items-center gap-2 px-2 py-1 leading-none rounded bg-brand-navy text-white font-semibold text-[11px] tracking-wide uppercase shadow-2xs">
+            <FlaskConical size={13} className="text-brand-gold" />
             <span>MOD TESTARE</span>
           </div>
 
-          <div className="flex items-center gap-1 text-[13px] font-semibold text-[#051D35]">
+          <div className="flex items-center gap-1 text-[13px] font-semibold text-brand-navy">
             <span>Agenție:</span>
-            <span className="font-normal underline decoration-[#051D35]/30 underline-offset-2">
+            <span className="font-normal underline decoration-brand-navy/30 underline-offset-2">
               {previewSession.tenantName}
             </span>
-            <span className="text-[11px] font-sans text-[#051D35]/75 font-normal ml-1">
+            <span className="text-[11px] font-sans text-brand-navy/75 font-normal ml-1">
               ({previewSession.tenantId})
             </span>
           </div>
         </div>
 
         {/* Center: Interactive Role Switcher (all 5 agency roles) */}
-        <div className="flex flex-wrap items-center gap-1 bg-[#051D35]/15 p-1 rounded-lg border border-[#051D35]/20">
-          <span className="text-[11px] font-semibold text-[#051D35] px-2">Rol Simulat:</span>
+        <div className="flex flex-wrap items-center gap-1 bg-brand-navy/15 p-1 rounded-lg border border-brand-navy/20">
+          <span className="text-[11px] font-semibold text-brand-navy px-2">Rol Simulat:</span>
 
           {ALL_USER_ROLES.map((roleOpt) => {
             const isSelected = currentRole === roleOpt;
@@ -98,22 +98,22 @@ export const MolPreviewBanner: React.FC = () => {
                 disabled={isSwitching}
                 className={`px-2.5 py-1 rounded-md text-[11px] font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
                   isSelected
-                    ? "bg-[#051D35] text-white shadow-2xs"
-                    : "text-[#051D35] hover:bg-[#051D35]/15"
+                    ? "bg-brand-navy text-white shadow-2xs"
+                    : "text-brand-navy hover:bg-brand-navy/15"
                 }`}
               >
                 {roleOpt === "administrator" ? (
-                  <Crown size={12} className={isSelected ? "text-[#BE9662]" : "text-[#051D35]"} />
+                  <Crown size={12} className={isSelected ? "text-brand-gold" : "text-brand-navy"} />
                 ) : (
-                  <Briefcase size={12} className={isSelected ? "text-[#BE9662]" : "text-[#051D35]"} />
+                  <Briefcase size={12} className={isSelected ? "text-brand-gold" : "text-brand-navy"} />
                 )}
                 <span>{ROLE_DISPLAY_LABELS[roleOpt]}</span>
-                {isSelected && <Check size={11} className="text-[#BE9662]" />}
+                {isSelected && <Check size={11} className="text-brand-gold" />}
               </button>
             );
           })}
 
-          {isSwitching && <Loader2 size={13} className="animate-spin text-[#051D35] ml-1" />}
+          {isSwitching && <Loader2 size={13} className="animate-spin text-brand-navy ml-1" />}
         </div>
 
         {/* Right: Quick Target Navigation & Exit Button */}
@@ -122,7 +122,7 @@ export const MolPreviewBanner: React.FC = () => {
           {location.pathname.startsWith("/agency/admin") && (
             <Link
               to="/"
-              className="px-3 py-1 rounded bg-white/20 hover:bg-white/30 text-[#051D35] font-semibold text-[11px] flex items-center gap-1 transition-colors"
+              className="px-3 py-1 rounded bg-white/20 hover:bg-white/30 text-brand-navy font-semibold text-[11px] flex items-center gap-1 transition-colors"
             >
               <Building2 size={12} />
               <span>Deschide CRM</span>

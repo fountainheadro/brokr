@@ -1,22 +1,38 @@
 import React, { useCallback, useRef, useState } from "react";
-import { MoveHorizontal } from "lucide-react";
+import { Check, Loader2, MoveHorizontal } from "lucide-react";
 
 export interface MolCoverBeforeAfterProps {
   beforeSrc: string;
   afterSrc: string;
   alt: string;
   modeLabel?: string;
+  isKeepingBefore?: boolean;
+  isKeepingAfter?: boolean;
+  onKeepBefore?: () => void;
+  onKeepAfter?: () => void;
 }
 
 /**
  * Interactive Before/After split comparison slider strictly for the Property Details cover photo.
- * Uses CSS clip-path for pixel-accurate alignment and supports mouse, touch, and keyboard input.
+ * Provides a dedicated "Păstrează" button on each side (Înainte / Original and După / AI)
+ * so the user can directly keep either version.
  */
 export const MolCoverBeforeAfter: React.FC<MolCoverBeforeAfterProps> = React.memo(
-  ({ beforeSrc, afterSrc, alt, modeLabel }) => {
+  ({
+    beforeSrc,
+    afterSrc,
+    alt,
+    modeLabel,
+    isKeepingBefore = false,
+    isKeepingAfter = false,
+    onKeepBefore,
+    onKeepAfter,
+  }) => {
     const containerRef = useRef<HTMLDivElement>(null);
     const [position, setPosition] = useState<number>(50);
     const [isDragging, setIsDragging] = useState<boolean>(false);
+
+    const isSavingChoice = isKeepingBefore || isKeepingAfter;
 
     const updatePositionFromClientX = useCallback((clientX: number) => {
       const el = containerRef.current;
@@ -92,17 +108,71 @@ export const MolCoverBeforeAfter: React.FC<MolCoverBeforeAfterProps> = React.mem
           style={{ left: `${position}%` }}
           className="absolute top-0 bottom-0 -translate-x-1/2 w-[2px] bg-white/95 shadow-[0_0_10px_rgba(0,0,0,0.65)] pointer-events-none z-10"
         >
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-[#051D35] border-2 border-[#BE9662] text-white shadow-lg flex items-center justify-center">
-            <MoveHorizontal size={15} className="text-[#BE9662]" />
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-brand-navy border-2 border-brand-gold text-white shadow-lg flex items-center justify-center">
+            <MoveHorizontal size={15} className="text-brand-gold" />
           </div>
         </div>
 
-        {/* Bottom corner Before / After labels (kept clear of top overlay buttons) */}
-        <div className="absolute bottom-3 left-3 px-2.5 py-1 rounded-md bg-black/70 text-white text-[10px] font-semibold tracking-wide backdrop-blur-xs pointer-events-none z-10">
-          Înainte (Original)
+        {/* Left (BEFORE / Original) badge + Păstrează button */}
+        <div
+          className="absolute bottom-3 left-3 flex items-center gap-1.5 z-20"
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <span className="h-7 px-2.5 rounded-md bg-black/75 text-white text-[10px] font-semibold tracking-wide backdrop-blur-xs flex items-center pointer-events-none">
+            Înainte (Original)
+          </span>
+          {onKeepBefore && (
+            <button
+              type="button"
+              disabled={isSavingChoice}
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation();
+                onKeepBefore();
+              }}
+              className="h-7 px-2.5 rounded-md bg-white/95 hover:bg-white text-brand-navy border border-gray-300 text-[11px] font-semibold backdrop-blur-xs flex items-center gap-1 shadow-sm transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+              title="Păstrează fotografia originală ca poză de copertă"
+            >
+              {isKeepingBefore ? (
+                <Loader2 size={11} className="animate-spin text-brand-navy" />
+              ) : (
+                <Check size={12} className="text-brand-navy" />
+              )}
+              <span>Păstrează</span>
+            </button>
+          )}
         </div>
-        <div className="absolute bottom-3 right-3 px-2.5 py-1 rounded-md bg-[#051D35]/85 border border-[#BE9662]/60 text-white text-[10px] font-semibold tracking-wide backdrop-blur-xs pointer-events-none z-10">
-          După ({modeLabel || "AI 1024px"})
+
+        {/* Right (AFTER / AI Enhanced) badge + Păstrează button */}
+        <div
+          className="absolute bottom-3 right-3 flex items-center gap-1.5 z-20"
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => e.stopPropagation()}
+        >
+          {onKeepAfter && (
+            <button
+              type="button"
+              disabled={isSavingChoice}
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation();
+                onKeepAfter();
+              }}
+              className="h-7 px-2.5 rounded-md bg-brand-gold hover:bg-brand-gold-hover text-brand-navy border border-brand-gold text-[11px] font-semibold backdrop-blur-xs flex items-center gap-1 shadow-sm transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+              title="Păstrează fotografia îmbunătățită AI ca poză de copertă"
+            >
+              {isKeepingAfter ? (
+                <Loader2 size={11} className="animate-spin text-brand-navy" />
+              ) : (
+                <Check size={12} className="text-brand-navy" />
+              )}
+              <span>Păstrează</span>
+            </button>
+          )}
+          <span className="h-7 px-2.5 rounded-md bg-brand-navy/85 border border-brand-gold/60 text-white text-[10px] font-semibold tracking-wide backdrop-blur-xs flex items-center pointer-events-none">
+            După ({modeLabel || "AI 1024px"})
+          </span>
         </div>
 
         {/* Accessible range input for keyboard navigation */}

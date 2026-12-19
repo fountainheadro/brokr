@@ -249,7 +249,7 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
         return {
           title: `${txLabel} — Lead-uri`,
           count: isRent ? counts.inchirieriLeads : counts.vanzariLeads,
-          icon: <Inbox size={16} className="text-[#BE9662]" />,
+          icon: <Inbox size={16} className="text-brand-gold" />,
           actionLabel: isRent ? "Adaugă Lead Închiriere" : "Adaugă Lead Vânzare",
         };
       }
@@ -257,14 +257,14 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
         return {
           title: `${txLabel} — Cereri`,
           count: isRent ? counts.inchirieriCereri : counts.vanzariCereri,
-          icon: <ClipboardList size={16} className="text-[#BE9662]" />,
+          icon: <ClipboardList size={16} className="text-brand-gold" />,
           actionLabel: isRent ? "Adaugă Cerere Închiriere" : "Adaugă Cerere Vânzare",
         };
       }
       return {
         title: `${txLabel} — Proprietăți`,
         count: isRent ? counts.inchirieriProprietati : counts.vanzariProprietati,
-        icon: <Building2 size={16} className="text-[#BE9662]" />,
+        icon: <Building2 size={16} className="text-brand-gold" />,
         actionLabel: isRent ? "Adaugă Proprietate Închiriere" : "Adaugă Proprietate Vânzare",
       };
     }, [activeSidebarItem, activeTransactionSection, counts]);
@@ -696,8 +696,8 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
                   aria-label="Vizualizare Carduri"
                   className={`h-6 w-6 inline-flex items-center justify-center rounded transition-colors cursor-pointer ${
                     activeViewMode === "cards"
-                      ? "bg-[#051D35] text-white"
-                      : "text-gray-600 hover:text-[#051D35]"
+                      ? "bg-brand-navy text-white"
+                      : "text-gray-600 hover:text-brand-navy"
                   }`}
                 >
                   <LayoutGrid size={13} />
@@ -709,8 +709,8 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
                   aria-label="Vizualizare Tabel"
                   className={`h-6 w-6 inline-flex items-center justify-center rounded transition-colors cursor-pointer ${
                     activeViewMode === "table"
-                      ? "bg-[#051D35] text-white"
-                      : "text-gray-600 hover:text-[#051D35]"
+                      ? "bg-brand-navy text-white"
+                      : "text-gray-600 hover:text-brand-navy"
                   }`}
                 >
                   <Table2 size={13} />
@@ -722,13 +722,13 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
                   aria-label="Vizualizare Hartă"
                   className={`h-6 w-6 inline-flex items-center justify-center rounded transition-colors cursor-pointer ${
                     activeViewMode === "map"
-                      ? "bg-[#051D35] text-white"
-                      : "text-gray-600 hover:text-[#051D35]"
+                      ? "bg-brand-navy text-white"
+                      : "text-gray-600 hover:text-brand-navy"
                   }`}
                 >
                   <MapIcon
                     size={13}
-                    className={activeViewMode === "map" ? "text-[#BE9662]" : ""}
+                    className={activeViewMode === "map" ? "text-brand-gold" : ""}
                   />
                 </button>
               </div>

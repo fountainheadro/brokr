@@ -91,7 +91,7 @@ export interface DetailPeopleSectionsProps {
 
 const renderLeadInfoRow = (label: string, content: React.ReactNode) => (
   <div className="min-w-0">
-    <div className="text-[12px] leading-4 font-semibold text-[#051D35] mb-1 select-none">
+    <div className="text-[12px] leading-4 font-semibold text-brand-navy mb-1 select-none">
       {label}
     </div>
     <div className="text-[12px] leading-5 text-gray-800 font-normal break-words">{content}</div>
@@ -142,7 +142,7 @@ export const DetailPeopleSections: React.FC<DetailPeopleSectionsProps> = React.m
             <div className={iconBoxClass}>
               <User size={15} />
             </div>
-            <h2 className="font-title text-[12px] font-semibold text-[#051D35] truncate">
+            <h2 className="font-title text-[12px] font-semibold text-brand-navy truncate">
               {persoanaTitle}
             </h2>
           </div>
@@ -217,7 +217,7 @@ export const DetailPeopleSections: React.FC<DetailPeopleSectionsProps> = React.m
                   <button
                     type="button"
                     onClick={() => onContactClick(resolvedLeadClient.contact!)}
-                    className="text-left text-gray-800 hover:text-[#051D35] hover:underline font-medium cursor-pointer"
+                    className="text-left text-gray-800 hover:text-brand-navy hover:underline font-medium cursor-pointer"
                   >
                     {resolvedLeadClient.fullName}
                   </button>
@@ -251,7 +251,7 @@ export const DetailPeopleSections: React.FC<DetailPeopleSectionsProps> = React.m
               resolvedLeadClient.phone ? (
                 <a
                   href={`tel:${resolvedLeadClient.phone.replace(/\s+/g, "")}`}
-                  className="text-[#051D35] hover:underline tabular-nums"
+                  className="text-brand-navy hover:underline tabular-nums"
                 >
                   {resolvedLeadClient.phone}
                 </a>
@@ -264,7 +264,7 @@ export const DetailPeopleSections: React.FC<DetailPeopleSectionsProps> = React.m
               resolvedLeadClient.email ? (
                 <a
                   href={`mailto:${resolvedLeadClient.email}`}
-                  className="text-[#051D35] hover:underline break-all"
+                  className="text-brand-navy hover:underline break-all"
                 >
                   {resolvedLeadClient.email}
                 </a>

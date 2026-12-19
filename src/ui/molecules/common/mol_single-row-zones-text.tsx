@@ -93,7 +93,7 @@ export const MolSingleRowZonesText: React.FC<MolSingleRowZonesTextProps> = React
         className={`flex items-center ${gapClassName} text-[11px] leading-snug min-w-0`}
         title={fullText ? `Zone: ${fullText}` : "Zone: -"}
       >
-        <MapPin size={11} className="text-[#BE9662] shrink-0" />
+        <MapPin size={11} className="text-brand-gold shrink-0" />
         <div
           ref={containerRef}
           className="relative flex-1 min-w-0 overflow-hidden whitespace-nowrap"

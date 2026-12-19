@@ -443,10 +443,10 @@ export const AddActivityModal: React.FC<AddActivityModalProps> = ({
             {/* Header */}
             <div className="h-12 px-5 border-b border-gray-100 flex items-center justify-between shrink-0 bg-white">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="w-7 h-7 rounded-md bg-[#051D35]/5 border border-[#051D35]/15 flex items-center justify-center text-[#051D35] shrink-0">
+                <span className="w-7 h-7 rounded-md bg-brand-navy/5 border border-brand-navy/15 flex items-center justify-center text-brand-navy shrink-0">
                   <CalendarIcon size={14} />
                 </span>
-                <h3 className="text-[13px] font-semibold text-[#051D35] truncate">
+                <h3 className="text-[13px] font-semibold text-brand-navy truncate">
                   Adaugă Activitate Nouă
                 </h3>
               </div>
@@ -473,13 +473,13 @@ export const AddActivityModal: React.FC<AddActivityModalProps> = ({
                       aria-haspopup="listbox"
                       aria-expanded={isTypeDropdownOpen}
                       onClick={() => setIsTypeDropdownOpen((prev) => !prev)}
-                      className="w-full h-8 px-2.5 flex items-center justify-between text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-[#BE9662] focus:ring-1 focus:ring-[#BE9662] bg-white text-gray-900 cursor-pointer"
+                      className="w-full h-8 px-2.5 flex items-center justify-between text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold focus:ring-1 focus:ring-brand-gold bg-white text-gray-900 cursor-pointer"
                     >
                       <span className="truncate">{type}</span>
                       <ChevronDown
                         size={13}
                         className={`text-gray-400 shrink-0 transition-transform duration-150 ${
-                          isTypeDropdownOpen ? "rotate-180 text-[#051D35]" : ""
+                          isTypeDropdownOpen ? "rotate-180 text-brand-navy" : ""
                         }`}
                       />
                     </button>
@@ -501,12 +501,12 @@ export const AddActivityModal: React.FC<AddActivityModalProps> = ({
                               onClick={() => handleSelectActivityType(t)}
                               className={`w-full px-3 py-1.5 text-left text-xs flex items-center justify-between transition-colors cursor-pointer ${
                                 isSelected
-                                  ? "bg-[#051D35] text-white font-semibold"
-                                  : "text-gray-700 hover:bg-gray-100/70 hover:text-[#051D35] font-normal"
+                                  ? "bg-brand-navy text-white font-semibold"
+                                  : "text-gray-700 hover:bg-gray-100/70 hover:text-brand-navy font-normal"
                               }`}
                             >
                               <span className="truncate">{t}</span>
-                              {isSelected && <Check size={12} className="text-[#BE9662] shrink-0" />}
+                              {isSelected && <Check size={12} className="text-brand-gold shrink-0" />}
                             </button>
                           );
                         })}
@@ -554,7 +554,7 @@ export const AddActivityModal: React.FC<AddActivityModalProps> = ({
                       required
                       value={date}
                       onChange={(e) => setDate(e.target.value)}
-                      className="w-full h-8 px-2.5 text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-[#BE9662] focus:ring-1 focus:ring-[#BE9662] bg-white text-gray-900"
+                      className="w-full h-8 px-2.5 text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold focus:ring-1 focus:ring-brand-gold bg-white text-gray-900"
                     />
                   </div>
 
@@ -566,7 +566,7 @@ export const AddActivityModal: React.FC<AddActivityModalProps> = ({
                       aria-haspopup="listbox"
                       aria-expanded={isTimeDropdownOpen}
                       onClick={() => setIsTimeDropdownOpen((prev) => !prev)}
-                      className="w-full h-8 px-2.5 flex items-center justify-between text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-[#BE9662] focus:ring-1 focus:ring-[#BE9662] bg-white text-gray-900 cursor-pointer tabular-nums"
+                      className="w-full h-8 px-2.5 flex items-center justify-between text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold focus:ring-1 focus:ring-brand-gold bg-white text-gray-900 cursor-pointer tabular-nums"
                     >
                       <span className="flex items-center gap-2">
                         <Clock size={13} className="text-gray-400 shrink-0" />
@@ -575,7 +575,7 @@ export const AddActivityModal: React.FC<AddActivityModalProps> = ({
                       <ChevronDown
                         size={13}
                         className={`text-gray-400 transition-transform duration-150 ${
-                          isTimeDropdownOpen ? "rotate-180 text-[#051D35]" : ""
+                          isTimeDropdownOpen ? "rotate-180 text-brand-navy" : ""
                         }`}
                       />
                     </button>
@@ -602,10 +602,10 @@ export const AddActivityModal: React.FC<AddActivityModalProps> = ({
                               }}
                               className={`w-full px-3 py-1.5 text-left text-xs tabular-nums flex items-center justify-between transition-colors cursor-pointer ${
                                 isSelected
-                                  ? "bg-[#051D35] text-white font-semibold"
+                                  ? "bg-brand-navy text-white font-semibold"
                                   : isCurrentInterval
-                                    ? "bg-gray-100/70 text-[#051D35] font-semibold"
-                                    : "text-gray-700 hover:bg-gray-100/70 hover:text-[#051D35] font-normal"
+                                    ? "bg-gray-100/70 text-brand-navy font-semibold"
+                                    : "text-gray-700 hover:bg-gray-100/70 hover:text-brand-navy font-normal"
                               }`}
                             >
                               <span className="flex items-center gap-2">
@@ -613,14 +613,14 @@ export const AddActivityModal: React.FC<AddActivityModalProps> = ({
                                 {isCurrentInterval && (
                                   <span
                                     className={`text-[10px] font-medium ${
-                                      isSelected ? "text-[#BE9662]" : "text-gray-500"
+                                      isSelected ? "text-brand-gold" : "text-gray-500"
                                     }`}
                                   >
                                     Acum
                                   </span>
                                 )}
                               </span>
-                              {isSelected && <Check size={12} className="text-[#BE9662] shrink-0" />}
+                              {isSelected && <Check size={12} className="text-brand-gold shrink-0" />}
                             </button>
                           );
                         })}
@@ -641,7 +641,7 @@ export const AddActivityModal: React.FC<AddActivityModalProps> = ({
                             setReminders(getDefaultActivityReminders(type));
                             setRemindersCustomized(false);
                           }}
-                          className="text-[11px] font-medium text-[#BE9662] hover:text-[#051D35] transition-colors cursor-pointer"
+                          className="text-[11px] font-medium text-brand-gold hover:text-brand-navy transition-colors cursor-pointer"
                         >
                           Resetează implicit
                         </button>
@@ -670,7 +670,7 @@ export const AddActivityModal: React.FC<AddActivityModalProps> = ({
                       placeholder="Detalii activitate, instrucțiuni de acces..."
                       value={notes}
                       onChange={(e) => setNotes(e.target.value)}
-                      className="w-full p-2.5 text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-[#BE9662] focus:ring-1 focus:ring-[#BE9662] bg-white text-gray-900 resize-none"
+                      className="w-full p-2.5 text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold focus:ring-1 focus:ring-brand-gold bg-white text-gray-900 resize-none"
                     />
                   </div>
                 </fieldset>
@@ -682,23 +682,23 @@ export const AddActivityModal: React.FC<AddActivityModalProps> = ({
                   type="button"
                   onClick={onClose}
                   disabled={isSubmitting}
-                  className="h-8 px-3 text-[12px] font-normal text-gray-600 hover:text-[#051D35] bg-white border border-gray-200 hover:bg-gray-100 rounded-md transition-colors disabled:opacity-50 cursor-pointer"
+                  className="h-8 px-3 text-[12px] font-normal text-gray-600 hover:text-brand-navy bg-white border border-gray-200 hover:bg-gray-100 rounded-md transition-colors disabled:opacity-50 cursor-pointer"
                 >
                   Anulează
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="h-8 px-4 text-[12px] font-semibold bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md transition-colors flex items-center gap-2 disabled:opacity-50 cursor-pointer shadow-xs"
+                  className="h-8 px-4 text-[12px] font-semibold bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md transition-colors flex items-center gap-2 disabled:opacity-50 cursor-pointer shadow-xs"
                 >
                   {isSubmitting ? (
                     <>
-                      <Loader2 size={13} className="animate-spin text-[#BE9662]" />
+                      <Loader2 size={13} className="animate-spin text-brand-gold" />
                       <span>Se salvează...</span>
                     </>
                   ) : (
                     <>
-                      <Plus size={14} className="text-[#BE9662]" />
+                      <Plus size={14} className="text-brand-gold" />
                       <span>Adaugă Activitate</span>
                     </>
                   )}

@@ -269,7 +269,7 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
                 rightSlot={
                   isEditingDetails ? (
                     <div className="flex items-center px-4 h-full shrink-0">
-                      <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-50 text-[#BE9662] border border-[#BE9662]/30 shrink-0 leading-none">
+                      <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-50 text-brand-gold border border-brand-gold/30 shrink-0 leading-none">
                         Mod editare
                       </span>
                     </div>
@@ -279,7 +279,7 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
                         <button
                           type="button"
                           onClick={() => void onCopyShareLink(selectedLead)}
-                          className="h-8 w-8 rounded-md border border-gray-200 bg-white hover:bg-gray-50 hover:border-gray-300 text-gray-600 hover:text-[#051D35] flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
+                          className="h-8 w-8 rounded-md border border-gray-200 bg-white hover:bg-gray-50 hover:border-gray-300 text-gray-600 hover:text-brand-navy flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
                           title={
                             getRecordTransactionSection(selectedLead) === "Inchiriere"
                               ? "Copiază link public de prezentare (fără date locator)"
@@ -316,10 +316,10 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
                       <button
                         type="button"
                         onClick={() => void editFormSaveRef.current?.()}
-                        className="h-full px-4 bg-[#051D35] hover:bg-[#0a2b4a] text-white text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer"
+                        className="h-full px-4 bg-brand-navy hover:bg-brand-navy-hover text-white text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer"
                         title="Salvează modificările și revino la prezentare"
                       >
-                        <Check size={14} className="text-[#BE9662]" />
+                        <Check size={14} className="text-brand-gold" />
                         <span>Salvează</span>
                       </button>
                     </div>
@@ -418,7 +418,7 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
                                 toast.success("Proprietatea a fost restaurată în Disponibile");
                               }
                             }}
-                            className="h-8 px-3 rounded-lg bg-[#051D35] hover:bg-[#0B2D4F] text-white text-[12px] font-semibold inline-flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer"
+                            className="h-8 px-3 rounded-lg bg-brand-navy hover:bg-[#0B2D4F] text-white text-[12px] font-semibold inline-flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer"
                             title="Restaurează proprietatea din Șterse în Disponibile"
                           >
                             <RotateCcw size={13} />

@@ -4,7 +4,6 @@ import {
   Layers,
   Loader2,
   RefreshCw,
-  RotateCcw,
   Sparkles,
   SplitSquareHorizontal,
 } from "lucide-react";
@@ -15,6 +14,7 @@ export interface MolCoverAiControlsProps {
   isSubmittingCoverBatch: boolean;
   isCheckingCoverBatch: boolean;
   isRevertingCoverAi: boolean;
+  isAcceptingCoverAi: boolean;
   isBusyGlobal: boolean;
   hasBeforeAfter: boolean;
   showCoverBeforeAfter: boolean;
@@ -23,7 +23,6 @@ export interface MolCoverAiControlsProps {
   onSubmitCoverBatchAi: () => void;
   onCheckCoverBatchAi: () => void;
   onToggleCoverBeforeAfter: () => void;
-  onRevertCoverAi: () => void;
 }
 
 /**
@@ -36,6 +35,7 @@ export const MolCoverAiControls: React.FC<MolCoverAiControlsProps> = React.memo(
     isSubmittingCoverBatch,
     isCheckingCoverBatch,
     isRevertingCoverAi,
+    isAcceptingCoverAi,
     isBusyGlobal,
     hasBeforeAfter,
     showCoverBeforeAfter,
@@ -44,13 +44,13 @@ export const MolCoverAiControls: React.FC<MolCoverAiControlsProps> = React.memo(
     onSubmitCoverBatchAi,
     onCheckCoverBatchAi,
     onToggleCoverBeforeAfter,
-    onRevertCoverAi,
   }) => {
     const anyActionRunning =
       isEnhancingCoverAi ||
       isSubmittingCoverBatch ||
       isCheckingCoverBatch ||
       isRevertingCoverAi ||
+      isAcceptingCoverAi ||
       isBusyGlobal;
 
     const hasPendingBatch = Boolean(
@@ -72,17 +72,17 @@ export const MolCoverAiControls: React.FC<MolCoverAiControlsProps> = React.memo(
             onEnhanceCoverAi();
           }}
           disabled={anyActionRunning}
-          className="pointer-events-auto h-7 px-2.5 rounded-md bg-[#051D35]/90 hover:bg-[#051D35] border border-[#BE9662]/70 text-white text-[11px] font-sans font-medium backdrop-blur-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs disabled:opacity-60 disabled:cursor-not-allowed"
+          className="pointer-events-auto h-7 px-2.5 rounded-md bg-brand-navy/90 hover:bg-brand-navy border border-brand-gold/70 text-white text-[11px] font-sans font-medium backdrop-blur-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs disabled:opacity-60 disabled:cursor-not-allowed"
           title="Aplică retușarea profesională AI (1024px) exclusiv pe fotografia de copertă"
         >
           {isEnhancingCoverAi ? (
             <>
-              <Loader2 size={12} className="animate-spin text-[#BE9662]" />
+              <Loader2 size={12} className="animate-spin text-brand-gold" />
               <span>AI procesează...</span>
             </>
           ) : (
             <>
-              <Sparkles size={12} className="text-[#BE9662]" />
+              <Sparkles size={12} className="text-brand-gold" />
               <span>AI Copertă</span>
             </>
           )}
@@ -97,13 +97,13 @@ export const MolCoverAiControls: React.FC<MolCoverAiControlsProps> = React.memo(
               onCheckCoverBatchAi();
             }}
             disabled={anyActionRunning}
-            className="pointer-events-auto h-7 px-2.5 rounded-md bg-amber-950/85 hover:bg-amber-950 border border-[#BE9662]/80 text-amber-100 text-[11px] font-sans font-medium backdrop-blur-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs disabled:opacity-60 disabled:cursor-not-allowed"
+            className="pointer-events-auto h-7 px-2.5 rounded-md bg-amber-950/85 hover:bg-amber-950 border border-brand-gold/80 text-amber-100 text-[11px] font-sans font-medium backdrop-blur-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs disabled:opacity-60 disabled:cursor-not-allowed"
             title="Job Batch (-50%) în curs pentru copertă. Click pentru a verifica acum dacă rezultatul este gata."
           >
             {isCheckingCoverBatch ? (
-              <Loader2 size={11} className="animate-spin text-[#BE9662]" />
+              <Loader2 size={11} className="animate-spin text-brand-gold" />
             ) : (
-              <Clock size={11} className="text-[#BE9662] animate-pulse" />
+              <Clock size={11} className="text-brand-gold animate-pulse" />
             )}
             <span>Batch în curs</span>
             {!isCheckingCoverBatch && <RefreshCw size={10} className="opacity-80" />}
@@ -121,12 +121,12 @@ export const MolCoverAiControls: React.FC<MolCoverAiControlsProps> = React.memo(
           >
             {isSubmittingCoverBatch ? (
               <>
-                <Loader2 size={11} className="animate-spin text-[#BE9662]" />
+                <Loader2 size={11} className="animate-spin text-brand-gold" />
                 <span>Se trimite...</span>
               </>
             ) : (
               <>
-                <Layers size={11} className="text-[#BE9662]" />
+                <Layers size={11} className="text-brand-gold" />
                 <span>Batch -50%</span>
               </>
             )}
@@ -141,10 +141,10 @@ export const MolCoverAiControls: React.FC<MolCoverAiControlsProps> = React.memo(
               e.stopPropagation();
               onToggleCoverBeforeAfter();
             }}
-            disabled={isRevertingCoverAi}
+            disabled={isRevertingCoverAi || isAcceptingCoverAi}
             className={`pointer-events-auto h-7 px-2.5 rounded-md text-[11px] font-sans font-medium backdrop-blur-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs border ${
               showCoverBeforeAfter
-                ? "bg-[#BE9662] hover:bg-[#a88250] text-[#051D35] border-[#BE9662] font-semibold"
+                ? "bg-brand-gold hover:bg-brand-gold-hover text-brand-navy border-brand-gold font-semibold"
                 : "bg-black/65 hover:bg-black/85 text-white border-white/20"
             }`}
             title={
@@ -155,27 +155,6 @@ export const MolCoverAiControls: React.FC<MolCoverAiControlsProps> = React.memo(
           >
             <SplitSquareHorizontal size={12} />
             <span>Înainte / După</span>
-          </button>
-        )}
-
-        {/* Quick revert to original cover when viewing Before/After */}
-        {hasBeforeAfter && showCoverBeforeAfter && (
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onRevertCoverAi();
-            }}
-            disabled={anyActionRunning}
-            className="pointer-events-auto h-7 px-2 rounded-md bg-black/65 hover:bg-black/85 border border-white/20 text-white text-[11px] font-sans font-medium backdrop-blur-xs flex items-center gap-1 transition-colors cursor-pointer shadow-xs disabled:opacity-60 disabled:cursor-not-allowed"
-            title="Revino la fotografia originală de copertă"
-          >
-            {isRevertingCoverAi ? (
-              <Loader2 size={11} className="animate-spin" />
-            ) : (
-              <RotateCcw size={11} />
-            )}
-            <span>Original</span>
           </button>
         )}
       </div>

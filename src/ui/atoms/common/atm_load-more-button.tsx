@@ -39,7 +39,7 @@ export const AtmLoadMoreButton: React.FC<AtmLoadMoreButtonProps> = React.memo(({
       onClick={onLoadMore}
       disabled={isDisabled}
       title={hasMore ? title : disabledTitle}
-      className={`inline-flex items-center justify-center gap-1.5 h-8 px-3.5 rounded-md border border-gray-200 bg-white text-gray-700 text-xs font-medium shadow-2xs hover:bg-gray-50 hover:text-[#051D35] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-white disabled:hover:text-gray-700 transition-colors cursor-pointer ${inline ? className : ""}`}
+      className={`inline-flex items-center justify-center gap-1.5 h-8 px-3.5 rounded-md border border-gray-200 bg-white text-gray-700 text-xs font-medium shadow-2xs hover:bg-gray-50 hover:text-brand-navy disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-white disabled:hover:text-gray-700 transition-colors cursor-pointer ${inline ? className : ""}`}
     >
       {isLoading && <Loader2 size={13} className="animate-spin text-gray-500" />}
       <span>{isLoading ? "Se încarcă..." : "Încarcă mai multe"}</span>

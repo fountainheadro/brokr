@@ -180,7 +180,7 @@ export const CmpAgencyAdminLayout: React.FC<AgencyAdminLayoutProps> = ({
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center p-6 font-sans">
         <div className="inline-flex items-center gap-2 text-xs text-gray-500">
-          <Loader2 size={15} className="animate-spin text-[#BE9662]" />
+          <Loader2 size={15} className="animate-spin text-brand-gold" />
           <span>Se încarcă datele agenției...</span>
         </div>
       </div>
@@ -193,25 +193,25 @@ export const CmpAgencyAdminLayout: React.FC<AgencyAdminLayoutProps> = ({
       <div className="min-h-screen bg-gray-50 flex items-center justify-center p-6 font-sans">
         <div className="max-w-md w-full bg-white border border-gray-200 rounded-xl overflow-hidden shadow-xs">
           <div className="px-5 py-3.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between">
-            <span className="font-title text-xs font-semibold text-[#051D35]">Acces Restricționat</span>
+            <span className="font-title text-xs font-semibold text-brand-navy">Acces Restricționat</span>
             <span className="text-[11px] font-normal px-2 py-0.5 rounded border bg-amber-50 text-amber-800 border-amber-200">
               {hasAnyAdminAccess ? "Doar Administrator" : "Administrare Agenție"}
             </span>
           </div>
           <div className="p-6 text-center space-y-4">
-            <div className="w-11 h-11 rounded-lg bg-[#BE9662]/15 border border-[#BE9662]/30 text-[#BE9662] flex items-center justify-center mx-auto">
+            <div className="w-11 h-11 rounded-lg bg-brand-gold/15 border border-brand-gold/30 text-brand-gold flex items-center justify-center mx-auto">
               <ShieldCheck size={20} />
             </div>
             <p className="text-xs text-gray-600 leading-relaxed">
-              Rolul curent (<strong className="font-semibold text-[#051D35]">{roleLabel}</strong>) nu deține permisiuni
+              Rolul curent (<strong className="font-semibold text-brand-navy">{roleLabel}</strong>) nu deține permisiuni
               pentru accesarea acestei pagini din zona de administrare a agenției.
             </p>
             <button
               type="button"
               onClick={() => navigate(hasAnyAdminAccess ? "/agency/admin" : "/")}
-              className="w-full h-9 bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md font-semibold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs"
+              className="w-full h-9 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md font-semibold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs"
             >
-              <ArrowLeft size={14} className="text-[#BE9662]" />
+              <ArrowLeft size={14} className="text-brand-gold" />
               <span>{hasAnyAdminAccess ? "Înapoi la Panou General" : "Înapoi la CRM"}</span>
             </button>
           </div>
@@ -239,21 +239,21 @@ export const CmpAgencyAdminLayout: React.FC<AgencyAdminLayoutProps> = ({
           <div className="flex items-center gap-3 min-w-0">
             <Link
               to="/"
-              className="h-7 px-2.5 rounded-md border border-gray-200 bg-gray-50 hover:bg-gray-100 text-xs font-medium text-gray-600 hover:text-[#051D35] flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
+              className="h-7 px-2.5 rounded-md border border-gray-200 bg-gray-50 hover:bg-gray-100 text-xs font-medium text-gray-600 hover:text-brand-navy flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
             >
-              <ArrowLeft size={13} className="text-[#BE9662]" />
+              <ArrowLeft size={13} className="text-brand-gold" />
               <span>Înapoi la CRM</span>
             </Link>
             <span className="h-4 w-px bg-gray-200 shrink-0" aria-hidden="true" />
-            <h1 className="font-title text-[15px] font-semibold text-[#051D35] tracking-tight truncate">
+            <h1 className="font-title text-[15px] font-semibold text-brand-navy tracking-tight truncate">
               {title}
             </h1>
           </div>
 
           <div className="flex items-center gap-3 shrink-0">
             {rightActions}
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#BE9662]/15 border border-[#BE9662]/30 text-[#051D35] text-[11px] font-medium whitespace-nowrap shrink-0">
-              <ShieldCheck size={13} className="text-[#BE9662] shrink-0" />
+            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-brand-gold/15 border border-brand-gold/30 text-brand-navy text-[11px] font-medium whitespace-nowrap shrink-0">
+              <ShieldCheck size={13} className="text-brand-gold shrink-0" />
               <span>{roleLabel}</span>
             </div>
           </div>
@@ -291,18 +291,18 @@ export const CmpAgencyAdminLayout: React.FC<AgencyAdminLayoutProps> = ({
             fontSize: "12px",
             fontWeight: "600",
             boxShadow:
-              "0 4px 16px -2px rgba(5, 29, 53, 0.12), 0 2px 6px -1px rgba(5, 29, 53, 0.08)",
+              "0 4px 16px -2px rgba(var(--brand-primary-rgb, 5, 29, 53), 0.12), 0 2px 6px -1px rgba(var(--brand-primary-rgb, 5, 29, 53), 0.08)",
             border: "1px solid #e5e7eb",
             maxWidth: "420px",
             background: "#ffffff",
-            color: "#051D35",
+            color: "var(--color-brand-navy, #051D35)",
           },
           duration: 4000,
           success: {
             style: {
               border: "1px solid rgba(16, 185, 129, 0.3)",
               background: "#ffffff",
-              color: "#051D35",
+              color: "var(--color-brand-navy, #051D35)",
             },
             iconTheme: {
               primary: "#10b981",
@@ -313,7 +313,7 @@ export const CmpAgencyAdminLayout: React.FC<AgencyAdminLayoutProps> = ({
             style: {
               border: "1px solid rgba(239, 68, 68, 0.3)",
               background: "#ffffff",
-              color: "#051D35",
+              color: "var(--color-brand-navy, #051D35)",
             },
             iconTheme: {
               primary: "#ef4444",

@@ -44,7 +44,7 @@ export const AtmInputText = React.forwardRef<HTMLInputElement, AtmInputTextProps
           ref={ref}
           type={type}
           disabled={disabled}
-          className={`w-full bg-white border border-gray-200 font-normal text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-[#BE9662] focus:ring-1 focus:ring-[#BE9662]/30 transition-all disabled:bg-gray-50 disabled:text-gray-400 disabled:cursor-not-allowed ${
+          className={`w-full bg-white border border-gray-200 font-normal text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-brand-gold focus:ring-1 focus:ring-brand-gold/30 transition-all disabled:bg-gray-50 disabled:text-gray-400 disabled:cursor-not-allowed ${
             sizeStyles[sizeVariant]
           } ${leftIcon ? "pl-8" : "pl-3"} ${
             rightIcon || onClear ? "pr-8" : "pr-3"

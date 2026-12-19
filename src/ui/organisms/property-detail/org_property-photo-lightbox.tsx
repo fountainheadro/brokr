@@ -109,7 +109,7 @@ export const OrgPropertyPhotoLightbox: React.FC<OrgPropertyPhotoLightboxProps> =
               onClick={() => onSelectIndex(idx)}
               className={`relative block w-14 h-12 rounded overflow-hidden border-2 transition-all shrink-0 cursor-pointer ${
                 safeIndex === idx
-                  ? "border-[#BE9662] scale-105"
+                  ? "border-brand-gold scale-105"
                   : "border-transparent opacity-50 hover:opacity-100"
               }`}
             >

@@ -216,7 +216,7 @@ export const LeadCard: React.FC<LeadCardProps> = React.memo(({
     const contactDisplayName = primaryContactDisplayName || ownerDisplayName;
 
     return (
-      <div className="bg-white rounded-xl border border-gray-200 hover:border-[#BE9662]/50 hover:shadow-md hover:-translate-y-[1px] transition-all duration-150 cursor-pointer group h-full flex flex-col overflow-hidden shadow-xs">
+      <div className="bg-white rounded-xl border border-gray-200 hover:border-brand-gold/50 hover:shadow-md hover:-translate-y-[1px] transition-all duration-150 cursor-pointer group h-full flex flex-col overflow-hidden shadow-xs">
         {/* Header: ID and Type of Lead/Cerere */}
         <div
           onClick={onClick}
@@ -237,7 +237,7 @@ export const LeadCard: React.FC<LeadCardProps> = React.memo(({
           <div className="flex-1 min-w-0 flex flex-col justify-start gap-1.5">
             {/* Row 1: Category + number of rooms (no areas) */}
             <h3
-              className="font-title text-[12px] font-semibold text-gray-900 group-hover:text-[#051D35] transition-colors leading-snug truncate"
+              className="font-title text-[12px] font-semibold text-gray-900 group-hover:text-brand-navy transition-colors leading-snug truncate"
               title={typeAndRoomsTitle || lead.title}
             >
               {typeAndRoomsTitle || lead.title}
@@ -255,9 +255,9 @@ export const LeadCard: React.FC<LeadCardProps> = React.memo(({
                 }
               }}
               title={contactDisplayName ? `Contact: ${contactDisplayName}` : "Contact"}
-              className="flex items-center gap-1.5 text-[11px] text-gray-700 hover:text-[#051D35] hover:underline font-normal min-w-0 max-w-full text-left cursor-pointer leading-snug w-fit"
+              className="flex items-center gap-1.5 text-[11px] text-gray-700 hover:text-brand-navy hover:underline font-normal min-w-0 max-w-full text-left cursor-pointer leading-snug w-fit"
             >
-              <User size={11} className="text-[#BE9662] shrink-0" />
+              <User size={11} className="text-brand-gold shrink-0" />
               <span className={`truncate ${contactDisplayName ? "" : "text-gray-400"}`}>
                 {contactDisplayName || "-"}
               </span>
@@ -276,9 +276,9 @@ export const LeadCard: React.FC<LeadCardProps> = React.memo(({
                   }
                 }}
                 title={`Agent: ${agentDisplayName}`}
-                className="flex items-center gap-1.5 text-[11px] text-gray-700 hover:text-[#051D35] hover:underline font-normal min-w-0 max-w-full text-left cursor-pointer leading-snug w-fit"
+                className="flex items-center gap-1.5 text-[11px] text-gray-700 hover:text-brand-navy hover:underline font-normal min-w-0 max-w-full text-left cursor-pointer leading-snug w-fit"
               >
-                <Briefcase size={11} className="text-[#BE9662] shrink-0" />
+                <Briefcase size={11} className="text-brand-gold shrink-0" />
                 <span className="truncate">{agentDisplayName}</span>
               </button>
             ) : (
@@ -286,7 +286,7 @@ export const LeadCard: React.FC<LeadCardProps> = React.memo(({
                 className="flex items-center gap-1.5 text-[11px] leading-snug min-w-0"
                 title="Agent"
               >
-                <Briefcase size={11} className="text-[#BE9662] shrink-0" />
+                <Briefcase size={11} className="text-brand-gold shrink-0" />
                 <span className="truncate text-gray-400 font-normal">-</span>
               </div>
             )}
@@ -308,7 +308,7 @@ export const LeadCard: React.FC<LeadCardProps> = React.memo(({
                   <div className="text-[10px] font-medium text-gray-500 leading-tight">
                     Preț maxim
                   </div>
-                  <div className="text-[12px] font-semibold text-[#051D35] font-sans tracking-normal leading-snug tabular-nums whitespace-nowrap">
+                  <div className="text-[12px] font-semibold text-brand-navy font-sans tracking-normal leading-snug tabular-nums whitespace-nowrap">
                     {cardMaxPriceDisplay}
                   </div>
                 </div>
@@ -329,7 +329,7 @@ export const LeadCard: React.FC<LeadCardProps> = React.memo(({
             {telHref ? (
               <a
                 href={telHref}
-                className="h-6 w-6 rounded-md flex items-center justify-center text-gray-600 hover:text-[#051D35] hover:bg-gray-200/60 transition-colors cursor-pointer"
+                className="h-6 w-6 rounded-md flex items-center justify-center text-gray-600 hover:text-brand-navy hover:bg-gray-200/60 transition-colors cursor-pointer"
                 title={`Apelează contact (${extractedPhone})`}
                 aria-label={`Apelează contact (${extractedPhone})`}
               >
@@ -352,7 +352,7 @@ export const LeadCard: React.FC<LeadCardProps> = React.memo(({
                 href={whatsappBusinessHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="h-6 w-6 rounded-md flex items-center justify-center text-gray-600 hover:text-[#051D35] hover:bg-gray-200/60 transition-colors cursor-pointer"
+                className="h-6 w-6 rounded-md flex items-center justify-center text-gray-600 hover:text-brand-navy hover:bg-gray-200/60 transition-colors cursor-pointer"
                 title={`WhatsApp contact (${extractedPhone})`}
                 aria-label={`WhatsApp contact (${extractedPhone})`}
               >
@@ -374,7 +374,7 @@ export const LeadCard: React.FC<LeadCardProps> = React.memo(({
               type="button"
               onClick={handleCopyInternalLink}
               disabled={!lead.id && !lead.propertyId}
-              className="h-6 w-6 rounded-md flex items-center justify-center text-gray-600 hover:text-[#051D35] hover:bg-gray-200/60 disabled:text-gray-300 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              className="h-6 w-6 rounded-md flex items-center justify-center text-gray-600 hover:text-brand-navy hover:bg-gray-200/60 disabled:text-gray-300 disabled:cursor-not-allowed transition-colors cursor-pointer"
               title={
                 cardContext === "cerere"
                   ? "Copiază link intern către această cerere (doar pentru echipa agenției)"
@@ -392,7 +392,7 @@ export const LeadCard: React.FC<LeadCardProps> = React.memo(({
 
   return (
     <div
-      className="bg-white rounded-xl border border-gray-200 hover:border-[#BE9662]/50 hover:shadow-md hover:-translate-y-[1px] transition-all duration-150 cursor-pointer group h-full flex flex-col overflow-hidden shadow-xs"
+      className="bg-white rounded-xl border border-gray-200 hover:border-brand-gold/50 hover:shadow-md hover:-translate-y-[1px] transition-all duration-150 cursor-pointer group h-full flex flex-col overflow-hidden shadow-xs"
     >
       {/* Top Meta Bar */}
       <div
@@ -414,14 +414,14 @@ export const LeadCard: React.FC<LeadCardProps> = React.memo(({
         <div className="flex-1 min-w-0 flex flex-col justify-start gap-1.5">
           {/* Title inside card body above price */}
           <h3
-            className="font-title text-[12px] font-semibold text-gray-900 group-hover:text-[#051D35] transition-colors leading-snug line-clamp-2"
+            className="font-title text-[12px] font-semibold text-gray-900 group-hover:text-brand-navy transition-colors leading-snug line-clamp-2"
             title={lead.title}
           >
             {lead.title}
           </h3>
 
           {/* Row 2: Price (same font size & weight as Lead-uri price) */}
-          <div className="text-[12px] font-semibold text-[#051D35] font-sans tracking-normal leading-snug tabular-nums">
+          <div className="text-[12px] font-semibold text-brand-navy font-sans tracking-normal leading-snug tabular-nums">
             {formatCardPriceWithEuro(lead.price)}
           </div>
 
@@ -438,9 +438,9 @@ export const LeadCard: React.FC<LeadCardProps> = React.memo(({
                 }
               }}
               title={`Contact: ${ownerDisplayName}`}
-              className="flex items-center gap-1.5 text-[11px] text-gray-700 hover:text-[#051D35] hover:underline font-normal min-w-0 max-w-full text-left cursor-pointer leading-snug w-fit"
+              className="flex items-center gap-1.5 text-[11px] text-gray-700 hover:text-brand-navy hover:underline font-normal min-w-0 max-w-full text-left cursor-pointer leading-snug w-fit"
             >
-              <User size={11} className="text-[#BE9662] shrink-0" />
+              <User size={11} className="text-brand-gold shrink-0" />
               <span className="truncate">{ownerDisplayName}</span>
             </button>
           )}
@@ -464,9 +464,9 @@ export const LeadCard: React.FC<LeadCardProps> = React.memo(({
                   }
                 }}
                 title={`Contact: ${contactName}`}
-                className="flex items-center gap-1.5 text-[11px] text-gray-700 hover:text-[#051D35] hover:underline font-normal min-w-0 max-w-full text-left cursor-pointer leading-snug w-fit"
+                className="flex items-center gap-1.5 text-[11px] text-gray-700 hover:text-brand-navy hover:underline font-normal min-w-0 max-w-full text-left cursor-pointer leading-snug w-fit"
               >
-                <Users size={11} className="text-[#BE9662] shrink-0" />
+                <Users size={11} className="text-brand-gold shrink-0" />
                 <span className="truncate">{contactName}</span>
               </button>
             );
@@ -485,9 +485,9 @@ export const LeadCard: React.FC<LeadCardProps> = React.memo(({
                 }
               }}
               title={`Agent: ${agentDisplayName}`}
-              className="flex items-center gap-1.5 text-[11px] text-gray-700 hover:text-[#051D35] hover:underline font-normal min-w-0 max-w-full text-left cursor-pointer leading-snug w-fit"
+              className="flex items-center gap-1.5 text-[11px] text-gray-700 hover:text-brand-navy hover:underline font-normal min-w-0 max-w-full text-left cursor-pointer leading-snug w-fit"
             >
-              <Briefcase size={11} className="text-[#BE9662] shrink-0" />
+              <Briefcase size={11} className="text-brand-gold shrink-0" />
               <span className="truncate">{agentDisplayName}</span>
             </button>
           ) : (
@@ -495,7 +495,7 @@ export const LeadCard: React.FC<LeadCardProps> = React.memo(({
               className="flex items-center gap-1.5 text-[11px] leading-snug min-w-0"
               title="Agent"
             >
-              <Briefcase size={11} className="text-[#BE9662] shrink-0" />
+              <Briefcase size={11} className="text-brand-gold shrink-0" />
               <span className="truncate text-gray-400 font-normal">-</span>
             </div>
           )}
@@ -505,7 +505,7 @@ export const LeadCard: React.FC<LeadCardProps> = React.memo(({
             className="flex items-center gap-1.5 text-[11px] text-gray-700 font-normal truncate leading-snug"
             title={displayZone}
           >
-            <MapPin size={11} className="text-[#BE9662] shrink-0" />
+            <MapPin size={11} className="text-brand-gold shrink-0" />
             <span className="truncate">{displayZone}</span>
           </div>
         </div>
@@ -522,8 +522,8 @@ export const LeadCard: React.FC<LeadCardProps> = React.memo(({
               referrerPolicy="no-referrer"
             />
           ) : (
-            <div className="w-full h-full flex items-center justify-center text-[#BE9662] bg-gray-50">
-              <Building2 size={18} className="text-[#BE9662]" />
+            <div className="w-full h-full flex items-center justify-center text-brand-gold bg-gray-50">
+              <Building2 size={18} className="text-brand-gold" />
             </div>
           )}
         </div>
@@ -545,7 +545,7 @@ export const LeadCard: React.FC<LeadCardProps> = React.memo(({
           {telHref ? (
             <a
               href={telHref}
-              className={`h-6 w-6 rounded-md flex items-center justify-center ${compactTypography ? "text-[11px]" : ""} text-gray-600 hover:text-[#051D35] hover:bg-gray-200/60 transition-colors cursor-pointer`}
+              className={`h-6 w-6 rounded-md flex items-center justify-center ${compactTypography ? "text-[11px]" : ""} text-gray-600 hover:text-brand-navy hover:bg-gray-200/60 transition-colors cursor-pointer`}
               title={`Apelează ${extractedPhone}`}
               aria-label={`Apelează ${extractedPhone}`}
             >
@@ -568,7 +568,7 @@ export const LeadCard: React.FC<LeadCardProps> = React.memo(({
               href={whatsappBusinessHref}
               target="_blank"
               rel="noopener noreferrer"
-              className={`h-6 w-6 rounded-md flex items-center justify-center ${compactTypography ? "text-[11px]" : ""} text-gray-600 hover:text-[#051D35] hover:bg-gray-200/60 transition-colors cursor-pointer`}
+              className={`h-6 w-6 rounded-md flex items-center justify-center ${compactTypography ? "text-[11px]" : ""} text-gray-600 hover:text-brand-navy hover:bg-gray-200/60 transition-colors cursor-pointer`}
               title={`Deschide în WhatsApp Business (${extractedPhone})`}
               aria-label={`Deschide în WhatsApp Business (${extractedPhone})`}
             >
@@ -591,7 +591,7 @@ export const LeadCard: React.FC<LeadCardProps> = React.memo(({
             type="button"
             onClick={handleCopyInternalLink}
             disabled={!lead.id && !lead.propertyId}
-            className={`h-6 w-6 rounded-md flex items-center justify-center ${compactTypography ? "text-[11px]" : ""} text-gray-600 hover:text-[#051D35] hover:bg-gray-200/60 disabled:text-gray-300 disabled:cursor-not-allowed transition-colors cursor-pointer`}
+            className={`h-6 w-6 rounded-md flex items-center justify-center ${compactTypography ? "text-[11px]" : ""} text-gray-600 hover:text-brand-navy hover:bg-gray-200/60 disabled:text-gray-300 disabled:cursor-not-allowed transition-colors cursor-pointer`}
             title="Copiază link intern către această proprietate (doar pentru echipa agenției)"
             aria-label="Copiază link intern"
           >
@@ -604,7 +604,7 @@ export const LeadCard: React.FC<LeadCardProps> = React.memo(({
               href={externalAdUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className={`h-6 w-6 rounded-md flex items-center justify-center ${compactTypography ? "text-[11px]" : ""} text-gray-600 hover:text-[#051D35] hover:bg-gray-200/60 transition-colors cursor-pointer`}
+              className={`h-6 w-6 rounded-md flex items-center justify-center ${compactTypography ? "text-[11px]" : ""} text-gray-600 hover:text-brand-navy hover:bg-gray-200/60 transition-colors cursor-pointer`}
               title="Deschide anunțul original pe platforma externă"
               aria-label="Deschide anunțul original pe platforma externă"
             >
@@ -627,7 +627,7 @@ export const LeadCard: React.FC<LeadCardProps> = React.memo(({
           <button
             type="button"
             onClick={handleShare}
-            className={`h-6 w-6 rounded-md flex items-center justify-center ${compactTypography ? "text-[11px]" : ""} text-gray-600 hover:text-[#051D35] hover:bg-gray-200/60 transition-colors cursor-pointer`}
+            className={`h-6 w-6 rounded-md flex items-center justify-center ${compactTypography ? "text-[11px]" : ""} text-gray-600 hover:text-brand-navy hover:bg-gray-200/60 transition-colors cursor-pointer`}
             title="Distribuie link public extern"
             aria-label="Distribuie link public extern"
           >

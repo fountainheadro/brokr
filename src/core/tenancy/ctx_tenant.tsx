@@ -14,6 +14,18 @@ import { isMemberEndDateExpired, splitMemberFullName } from "../../utils/userPro
 import { normalizeUserRole } from "./svc_rbac";
 import type { ModuleId } from "../subscription/typ_subscription";
 import { normalizeEffectiveModules, hasModuleAccess } from "../subscription/cfg_modules";
+import {
+  DEFAULT_BRAND_PRIMARY,
+  DEFAULT_BRAND_ACCENT,
+  applyAgencyBrandTheme,
+  hydrateCachedAgencyBrandTheme,
+} from "./svc_brand-theme";
+import {
+  extractWorkspaceSubdomainFromLocation,
+  getActiveWorkspaceSubdomain,
+  installWorkspaceSubdomainFetchInterceptor,
+  setActiveWorkspaceSubdomain,
+} from "./svc_workspace-subdomain";
 
 export interface ActivePreviewInfo {
   token: string;
@@ -82,11 +94,18 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
   const latestProfileUpdatedMsRef = useRef<number>(0);
 
   const resolveTenant = useCallback(async (options?: { silent?: boolean }) => {
+    installWorkspaceSubdomainFetchInterceptor();
     if (!options?.silent) {
       setIsLoading(true);
     }
     setIsAccessDenied(false);
     setAccessDeniedReason(null);
+
+    const urlWorkspaceSubdomain = extractWorkspaceSubdomainFromLocation();
+    if (urlWorkspaceSubdomain) {
+      setActiveWorkspaceSubdomain(urlWorkspaceSubdomain);
+    }
+    const activeWorkspaceSubdomain = urlWorkspaceSubdomain || getActiveWorkspaceSubdomain();
 
     const storedPreviewToken = localStorage.getItem("brokr_preview_token");
 
@@ -135,9 +154,12 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
               planId: "plan_enterprise",
               branding: {
                 agencyName: s.tenantName,
-                primaryColor: "#051D35",
-                accentColor: "#BE9662",
-                contactEmail: `contact@${s.subdomain}.ro`,
+                logoUrl: s.branding?.logoUrl || undefined,
+                watermarkLogoUrl: s.branding?.watermarkLogoUrl || undefined,
+                primaryColor: s.branding?.primaryColor || DEFAULT_BRAND_PRIMARY,
+                accentColor: s.branding?.accentColor || DEFAULT_BRAND_ACCENT,
+                contactEmail: s.branding?.contactEmail || `contact@${s.subdomain}.ro`,
+                contactPhone: s.branding?.contactPhone || undefined,
               },
               enabledModules: normalizedPreviewModules,
               createdAt: new Date().toISOString(),
@@ -176,11 +198,24 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
     }
 
     try {
-      const res = await fetch("/api/tenant/resolve", { cache: "no-store" });
+      const resolveUrl = activeWorkspaceSubdomain
+        ? `/api/tenant/resolve?subdomain=${encodeURIComponent(activeWorkspaceSubdomain)}`
+        : "/api/tenant/resolve";
+      let res = await fetch(resolveUrl, { cache: "no-store" });
+      if (res.status === 404 && activeWorkspaceSubdomain && !urlWorkspaceSubdomain) {
+        // Stale sessionStorage slug from a previous session — clear and resolve default origin
+        setActiveWorkspaceSubdomain(null);
+        res = await fetch("/api/tenant/resolve", { cache: "no-store" });
+      }
       if (!res.ok) {
         if (res.status === 404) {
+          const errJson = await res.json().catch(() => ({}));
+          setTenant(null);
+          setTenantContext(null);
           setIsAccessDenied(true);
-          setAccessDeniedReason("Domeniul accesat nu este asociat unei agenții valide.");
+          setAccessDeniedReason(
+            errJson?.error?.message || "Domeniul accesat nu este asociat unei agenții valide."
+          );
           setIsLoading(false);
           return;
         }
@@ -243,10 +278,15 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
       if (user && !resolvedPlatformAdmin) {
         try {
           const token = await user.getIdToken();
+          const meHeaders: Record<string, string> = {
+            Authorization: `Bearer ${token}`,
+          };
+          const currentSlug = urlWorkspaceSubdomain || getActiveWorkspaceSubdomain();
+          if (currentSlug) {
+            meHeaders["X-Tenant-Subdomain"] = currentSlug;
+          }
           const meRes = await fetch("/api/tenant/me", {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
+            headers: meHeaders,
             cache: "no-store",
           });
 
@@ -769,6 +809,29 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
     },
     [resolvedModules, previewSession?.effectiveModules, tenant?.enabledModules]
   );
+
+  useEffect(() => {
+    hydrateCachedAgencyBrandTheme();
+  }, []);
+
+  useEffect(() => {
+    if (isPlatformAdminHost) {
+      applyAgencyBrandTheme(DEFAULT_BRAND_PRIMARY, DEFAULT_BRAND_ACCENT, {
+        persistCache: false,
+      });
+      return;
+    }
+    if (!tenant) return;
+    applyAgencyBrandTheme(
+      tenant.branding?.primaryColor || DEFAULT_BRAND_PRIMARY,
+      tenant.branding?.accentColor || DEFAULT_BRAND_ACCENT
+    );
+  }, [
+    isPlatformAdminHost,
+    tenant?.id,
+    tenant?.branding?.primaryColor,
+    tenant?.branding?.accentColor,
+  ]);
 
   const value = useMemo<TenantContextState>(
     () => ({

@@ -31,8 +31,8 @@ export const AtmBadge: React.FC<AtmBadgeProps> = ({
 }) => {
   const variantStyles: Record<BadgeVariant, string> = {
     default: "bg-gray-100 text-gray-700 border-gray-200",
-    brand: "bg-[#051D35]/5 text-[#051D35] border-[#051D35]/15",
-    accent: "bg-[#BE9662]/10 text-[#BE9662] border-[#BE9662]/25",
+    brand: "bg-brand-navy/5 text-brand-navy border-brand-navy/15",
+    accent: "bg-brand-gold/10 text-brand-gold border-brand-gold/25",
     success: "bg-emerald-50 text-emerald-800 border-emerald-200",
     warning: "bg-amber-50 text-amber-800 border-amber-200",
     danger: "bg-rose-50 text-rose-800 border-rose-200",

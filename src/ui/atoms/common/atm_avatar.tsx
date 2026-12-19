@@ -41,7 +41,7 @@ export const AtmAvatar: React.FC<AtmAvatarProps> = ({
 
   return (
     <div
-      className={`relative inline-flex items-center justify-center bg-gray-100 text-[#051D35] border border-gray-200 overflow-hidden font-semibold select-none shrink-0 ${sizeStyles[size].dimension} ${className}`}
+      className={`relative inline-flex items-center justify-center bg-gray-100 text-brand-navy border border-gray-200 overflow-hidden font-semibold select-none shrink-0 ${sizeStyles[size].dimension} ${className}`}
       style={{ borderRadius }}
     >
       {src && !imageError ? (

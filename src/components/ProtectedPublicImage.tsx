@@ -460,7 +460,7 @@ export const ProtectedPublicImage: React.FC<ProtectedPublicImageProps> = ({
             isDark ? "bg-black/40" : "bg-gray-100/80"
           }`}
         >
-          <Loader2 size={isDark ? 24 : 18} className="text-[#BE9662] animate-spin" />
+          <Loader2 size={isDark ? 24 : 18} className="text-brand-gold animate-spin" />
         </div>
       )}
 

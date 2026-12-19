@@ -28,11 +28,13 @@ import {
   GitCompareArrows,
   Newspaper,
   Send,
+  AlertTriangle,
 } from "lucide-react";
 import { TplPlatformDashboard } from "../templates/platform/tpl_platform-dashboard";
 import { NavGroup } from "../organisms/common/org_navigation-sidebar";
 import { useAuth } from "../../core/auth/ctx_auth";
 import { useTenantContext } from "../../core/tenancy/ctx_tenant";
+import type { PlatformAiHealthSnapshot } from "../../core/telemetry/typ_ai-usage-events";
 
 export interface PlatformLayoutProps {
   title?: string;
@@ -56,6 +58,7 @@ export const CmpPlatformLayout: React.FC<PlatformLayoutProps> = ({
   const [isVerifying, setIsVerifying] = useState<boolean>(true);
   const [isSuperAdmin, setIsSuperAdmin] = useState<boolean>(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [aiHealthAlert, setAiHealthAlert] = useState<PlatformAiHealthSnapshot | null>(null);
 
   const handleGoToAgencyCrm = () => {
     if (isPlatformAdminHost && typeof window !== "undefined") {
@@ -133,6 +136,30 @@ export const CmpPlatformLayout: React.FC<PlatformLayoutProps> = ({
       isMounted = false;
     };
   }, [user, isAuthLoading]);
+
+  // Proactive CRM-level AI health check so Super Admin is alerted immediately if tokens/429 limits are hit
+  useEffect(() => {
+    if (!isSuperAdmin || !user) return;
+    let active = true;
+    async function loadAiHealthStatus() {
+      try {
+        const token = await user!.getIdToken();
+        const res = await fetch("/api/platform/ai/health", {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const json = await res.json().catch(() => null);
+        if (active && res.ok && json?.success) {
+          setAiHealthAlert(json.data as PlatformAiHealthSnapshot);
+        }
+      } catch {
+        // Non-fatal
+      }
+    }
+    loadAiHealthStatus();
+    return () => {
+      active = false;
+    };
+  }, [isSuperAdmin, user, location.pathname]);
 
   // Navigation definition for Super Admin
   const navGroups: NavGroup[] = [
@@ -269,10 +296,20 @@ export const CmpPlatformLayout: React.FC<PlatformLayoutProps> = ({
         },
         {
           id: "ai",
-          label: "Consum Tokeni AI",
-          onClick: () => navigate("/platform/ai-usage"),
+          label: "AI",
+          onClick: () => navigate("/platform/ai"),
           icon: <Cpu size={17} />,
-          active: location.pathname === "/platform/ai-usage",
+          badge:
+            aiHealthAlert && aiHealthAlert.status !== "healthy"
+              ? aiHealthAlert.errors.rateLimitedLast24h > 0
+                ? `${aiHealthAlert.errors.rateLimitedLast24h}!`
+                : "!"
+              : undefined,
+          badgeVariant:
+            aiHealthAlert && aiHealthAlert.status !== "healthy" ? "warning" : undefined,
+          active:
+            location.pathname === "/platform/ai" ||
+            location.pathname === "/platform/ai-usage",
         },
         {
           id: "audit",
@@ -334,7 +371,7 @@ export const CmpPlatformLayout: React.FC<PlatformLayoutProps> = ({
   if (isAuthLoading || isVerifying) {
     return (
       <div className="w-screen h-screen flex flex-col items-center justify-center bg-gray-50 select-none font-sans">
-        <div className="w-9 h-9 border-2 border-[#051D35]/15 border-t-[#BE9662] rounded-full animate-spin" />
+        <div className="w-9 h-9 border-2 border-brand-navy/15 border-t-brand-gold rounded-full animate-spin" />
       </div>
     );
   }
@@ -346,10 +383,10 @@ export const CmpPlatformLayout: React.FC<PlatformLayoutProps> = ({
           type="button"
           disabled={isLoggingIn}
           onClick={handleAdminLogin}
-          className="h-10 px-6 bg-[#051D35] hover:bg-[#0a2b4a] disabled:opacity-60 text-white transition-colors rounded-md font-semibold text-xs flex items-center justify-center gap-3 cursor-pointer shadow-2xs"
+          className="h-10 px-6 bg-brand-navy hover:bg-brand-navy-hover disabled:opacity-60 text-white transition-colors rounded-md font-semibold text-xs flex items-center justify-center gap-3 cursor-pointer shadow-2xs"
         >
           {isLoggingIn ? (
-            <Loader2 size={14} className="animate-spin text-[#BE9662]" />
+            <Loader2 size={14} className="animate-spin text-brand-gold" />
           ) : (
             <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
               <path
@@ -381,7 +418,7 @@ export const CmpPlatformLayout: React.FC<PlatformLayoutProps> = ({
       <div className="w-screen h-screen flex flex-col items-center justify-center bg-gray-50 p-6 select-none font-sans">
         <div className="w-full max-w-md bg-white border border-gray-200 rounded-xl overflow-hidden shadow-xs">
           <div className="px-5 py-3.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between">
-            <span className="font-title text-xs font-semibold text-[#051D35]">Acces Restricționat</span>
+            <span className="font-title text-xs font-semibold text-brand-navy">Acces Restricționat</span>
             <span className="text-[11px] font-normal px-2 py-0.5 rounded border bg-rose-50 text-rose-700 border-rose-200">
               Super Admin
             </span>
@@ -392,7 +429,7 @@ export const CmpPlatformLayout: React.FC<PlatformLayoutProps> = ({
               <ShieldAlert size={22} />
             </div>
 
-            <h2 className="font-title text-base font-semibold tracking-tight text-[#051D35] mb-2">
+            <h2 className="font-title text-base font-semibold tracking-tight text-brand-navy mb-2">
               Autorizare Super Admin Necesară
             </h2>
 
@@ -403,7 +440,7 @@ export const CmpPlatformLayout: React.FC<PlatformLayoutProps> = ({
 
             {user?.email && (
               <p className="text-[11px] text-gray-500 mb-5">
-                Cont autentificat: <span className="font-semibold text-[#051D35]">{user.email}</span>
+                Cont autentificat: <span className="font-semibold text-brand-navy">{user.email}</span>
               </p>
             )}
 
@@ -413,12 +450,12 @@ export const CmpPlatformLayout: React.FC<PlatformLayoutProps> = ({
                   type="button"
                   disabled={isLoggingIn}
                   onClick={handleAdminLogin}
-                  className="w-full h-9 bg-[#051D35] hover:bg-[#0a2b4a] disabled:opacity-60 text-white transition-colors rounded-md font-semibold text-xs flex items-center justify-center gap-2 cursor-pointer shadow-xs"
+                  className="w-full h-9 bg-brand-navy hover:bg-brand-navy-hover disabled:opacity-60 text-white transition-colors rounded-md font-semibold text-xs flex items-center justify-center gap-2 cursor-pointer shadow-xs"
                 >
                   {isLoggingIn ? (
-                    <Loader2 size={14} className="animate-spin text-[#BE9662]" />
+                    <Loader2 size={14} className="animate-spin text-brand-gold" />
                   ) : (
-                    <UserCheck size={14} className="text-[#BE9662]" />
+                    <UserCheck size={14} className="text-brand-gold" />
                   )}
                   <span>{isLoggingIn ? "Se autentifică..." : "Autentificare cu Google (Super Admin)"}</span>
                 </button>
@@ -430,10 +467,10 @@ export const CmpPlatformLayout: React.FC<PlatformLayoutProps> = ({
                 className={`w-full h-9 transition-colors rounded-md font-semibold text-xs flex items-center justify-center gap-2 cursor-pointer ${
                   !user
                     ? "bg-white hover:bg-gray-50 text-gray-700 border border-gray-200"
-                    : "bg-[#051D35] hover:bg-[#0a2b4a] text-white shadow-xs"
+                    : "bg-brand-navy hover:bg-brand-navy-hover text-white shadow-xs"
                 }`}
               >
-                <ArrowLeft size={14} className={!user ? "text-gray-500" : "text-[#BE9662]"} />
+                <ArrowLeft size={14} className={!user ? "text-gray-500" : "text-brand-gold"} />
                 <span>Mergi la CRM Agenție</span>
               </button>
 
@@ -460,19 +497,19 @@ export const CmpPlatformLayout: React.FC<PlatformLayoutProps> = ({
       <button
         type="button"
         onClick={handleGoToAgencyCrm}
-        className="h-7 px-2.5 rounded-md border border-gray-200 bg-gray-50 hover:bg-gray-100 text-xs font-medium text-gray-600 hover:text-[#051D35] flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
+        className="h-7 px-2.5 rounded-md border border-gray-200 bg-gray-50 hover:bg-gray-100 text-xs font-medium text-gray-600 hover:text-brand-navy flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
       >
-        <ArrowLeft size={13} className="text-[#BE9662]" />
+        <ArrowLeft size={13} className="text-brand-gold" />
         <span>Înapoi la CRM</span>
       </button>
-      <div className="flex items-center gap-1.5 px-2.5 py-1 bg-[#BE9662]/15 border border-[#BE9662]/30 text-[#051D35] rounded-md font-medium text-[11px] whitespace-nowrap">
-        <UserCheck size={13} className="text-[#BE9662]" />
+      <div className="flex items-center gap-1.5 px-2.5 py-1 bg-brand-gold/15 border border-brand-gold/30 text-brand-navy rounded-md font-medium text-[11px] whitespace-nowrap">
+        <UserCheck size={13} className="text-brand-gold" />
         <span>Super Admin</span>
       </div>
       <button
         type="button"
         onClick={() => logout()}
-        className="p-1.5 text-gray-400 hover:text-[#051D35] hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
+        className="p-1.5 text-gray-400 hover:text-brand-navy hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
         title="Deconectare"
         aria-label="Deconectare"
       >
@@ -481,13 +518,66 @@ export const CmpPlatformLayout: React.FC<PlatformLayoutProps> = ({
     </div>
   );
 
+  const isOnAiPage =
+    location.pathname === "/platform/ai" || location.pathname === "/platform/ai-usage";
+  const showGlobalAiBanner =
+    !isOnAiPage && aiHealthAlert && aiHealthAlert.status !== "healthy";
+
+  const wrappedContent = showGlobalAiBanner ? (
+    <div className="space-y-4">
+      <div
+        className={`border rounded-xl px-4 py-2.5 shadow-xs flex flex-wrap items-center justify-between gap-3 text-xs ${
+          aiHealthAlert.status === "critical"
+            ? "bg-red-50 border-red-200 text-red-900"
+            : "bg-amber-50 border-amber-200 text-amber-950"
+        }`}
+      >
+        <div className="flex items-center gap-2 min-w-0">
+          <AlertTriangle
+            size={15}
+            className={
+              aiHealthAlert.status === "critical"
+                ? "text-red-600 shrink-0"
+                : "text-amber-600 shrink-0"
+            }
+          />
+          <span className="font-semibold">{aiHealthAlert.headline}:</span>
+          <span className="truncate">
+            {aiHealthAlert.reasons[0] || "Verificați consumul și cotele AI CRM."}
+          </span>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          {aiHealthAlert.errors.totalErrorsLast24h > 0 && (
+            <button
+              type="button"
+              onClick={() => navigate("/platform/ai?tab=errors")}
+              className="h-7 px-2.5 rounded-md bg-white hover:bg-gray-50 border border-gray-300 text-brand-navy text-[11px] font-semibold cursor-pointer"
+            >
+              Jurnal Erori ({aiHealthAlert.errors.totalErrorsLast24h})
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => navigate("/platform/ai?tab=monitor")}
+            className="h-7 px-2.5 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[11px] font-semibold cursor-pointer"
+          >
+            Monitorizare & Plăți AI →
+          </button>
+        </div>
+      </div>
+      {children}
+    </div>
+  ) : (
+    children
+  );
+
   return (
     <TplPlatformDashboard
       navGroups={navGroups}
       headerTitle={title}
       subHeader={subHeader}
       metricsSlot={metricsSlot}
-      contentSlot={children}
+      contentSlot={wrappedContent}
       userMenu={userMenu}
       onBrandClick={() => navigate("/platform/dashboard")}
     />

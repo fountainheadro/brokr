@@ -50,7 +50,7 @@ export const MolMatchingRadarStretcher: React.FC<MolMatchingRadarStretcherProps>
         {/* Zone Radius Lever */}
         <div className="inline-flex items-center gap-1.5">
           <span className="text-[10.5px] font-medium text-gray-500 whitespace-nowrap inline-flex items-center gap-1">
-            <Compass size={11} className="text-[#BE9662]" />
+            <Compass size={11} className="text-brand-gold" />
             <span>Zonă</span>
           </span>
           <div className="inline-flex items-center p-0.5 rounded-lg bg-gray-100 border border-gray-200/70">
@@ -64,9 +64,9 @@ export const MolMatchingRadarStretcher: React.FC<MolMatchingRadarStretcherProps>
                   className={`h-5 px-1.5 rounded-md text-[10px] font-medium tabular-nums whitespace-nowrap transition-colors cursor-pointer ${
                     active
                       ? step.value === 0
-                        ? "bg-[#051D35] text-white"
+                        ? "bg-brand-navy text-white"
                         : "bg-amber-600 text-white"
-                      : "text-gray-600 hover:text-[#051D35]"
+                      : "text-gray-600 hover:text-brand-navy"
                   }`}
                 >
                   {step.label}
@@ -96,9 +96,9 @@ export const MolMatchingRadarStretcher: React.FC<MolMatchingRadarStretcherProps>
                   className={`h-5 px-1.5 rounded-md text-[10px] font-medium tabular-nums whitespace-nowrap transition-colors cursor-pointer ${
                     active
                       ? step.value === 0
-                        ? "bg-[#051D35] text-white"
+                        ? "bg-brand-navy text-white"
                         : "bg-amber-600 text-white"
-                      : "text-gray-600 hover:text-[#051D35]"
+                      : "text-gray-600 hover:text-brand-navy"
                   }`}
                 >
                   {step.label}
@@ -117,7 +117,7 @@ export const MolMatchingRadarStretcher: React.FC<MolMatchingRadarStretcherProps>
             <button
               type="button"
               onClick={onReset}
-              className="h-5 px-1.5 rounded-md text-[10px] text-gray-500 hover:text-[#051D35] hover:bg-gray-100 inline-flex items-center gap-0.5 cursor-pointer"
+              className="h-5 px-1.5 rounded-md text-[10px] text-gray-500 hover:text-brand-navy hover:bg-gray-100 inline-flex items-center gap-0.5 cursor-pointer"
               title="Revino la criteriile exacte"
             >
               <RotateCcw size={10} />

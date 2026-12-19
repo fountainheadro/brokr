@@ -30,7 +30,7 @@ export interface OrgPropertyPublicSectionsProps {
 const PublicField: React.FC<{ label: string; value?: string | null }> = React.memo(
   ({ label, value }) => (
     <div className="min-w-0 font-sans">
-      <div className="text-[12px] leading-4 mb-1 font-semibold text-[#051D35] select-none">
+      <div className="text-[12px] leading-4 mb-1 font-semibold text-brand-navy select-none">
         {label}
       </div>
       <div className="min-h-8 py-1 text-[12px] leading-5 font-normal text-gray-900 break-words">
@@ -44,7 +44,7 @@ PublicField.displayName = "PublicField";
 const PublicTags: React.FC<{ label: string; items: string[] }> = React.memo(
   ({ label, items }) => (
     <div className="min-w-0 font-sans">
-      <div className="text-[12px] leading-4 mb-1 font-semibold text-[#051D35] select-none">
+      <div className="text-[12px] leading-4 mb-1 font-semibold text-brand-navy select-none">
         {label}
       </div>
       <div className="min-h-8 py-1 flex flex-wrap items-center gap-1.5">
@@ -102,10 +102,10 @@ export const OrgPropertyPublicSections: React.FC<OrgPropertyPublicSectionsProps>
           className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[6.5rem] font-sans"
         >
           <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center gap-3 select-none">
-            <div className="w-8 h-8 rounded-lg bg-[#051D35]/5 text-[#051D35] flex items-center justify-center font-semibold">
+            <div className="w-8 h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center font-semibold">
               <UserCheck size={16} />
             </div>
-            <h2 className="font-title text-[12px] font-semibold text-[#051D35]">Agent</h2>
+            <h2 className="font-title text-[12px] font-semibold text-brand-navy">Agent</h2>
           </div>
           <div className="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <ReadOnlyEntityTags
@@ -140,10 +140,10 @@ export const OrgPropertyPublicSections: React.FC<OrgPropertyPublicSectionsProps>
             className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[6.5rem] font-sans"
           >
             <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center gap-3 select-none">
-              <div className="w-8 h-8 rounded-lg bg-[#051D35]/5 text-[#051D35] flex items-center justify-center font-semibold">
+              <div className="w-8 h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center font-semibold">
                 <Briefcase size={16} />
               </div>
-              <h2 className="font-title text-[12px] font-semibold text-[#051D35]">Intermediere</h2>
+              <h2 className="font-title text-[12px] font-semibold text-brand-navy">Intermediere</h2>
             </div>
             <div className="p-5 grid grid-cols-1 md:grid-cols-2 gap-[20px]">
               <PublicField label="Tip intermediere" value={syncedCriteria.intermediereTip} />
@@ -169,10 +169,10 @@ export const OrgPropertyPublicSections: React.FC<OrgPropertyPublicSectionsProps>
           className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[6.5rem] font-sans"
         >
           <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center gap-3 select-none">
-            <div className="w-8 h-8 rounded-lg bg-[#051D35]/5 text-[#051D35] flex items-center justify-center font-semibold">
+            <div className="w-8 h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center font-semibold">
               <BadgePercent size={16} />
             </div>
-            <h2 className="font-title text-[12px] font-semibold text-[#051D35]">
+            <h2 className="font-title text-[12px] font-semibold text-brand-navy">
               Preț și condiții
             </h2>
           </div>
@@ -225,10 +225,10 @@ export const OrgPropertyPublicSections: React.FC<OrgPropertyPublicSectionsProps>
           className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[6.5rem] font-sans"
         >
           <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center gap-3 select-none">
-            <div className="w-8 h-8 rounded-lg bg-[#051D35]/5 text-[#051D35] flex items-center justify-center font-semibold">
+            <div className="w-8 h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center font-semibold">
               <FileText size={16} />
             </div>
-            <h2 className="font-title text-[12px] font-semibold text-[#051D35]">Introducere</h2>
+            <h2 className="font-title text-[12px] font-semibold text-brand-navy">Introducere</h2>
           </div>
           <div className="p-5">
             <div className="text-[12px] leading-relaxed font-normal text-gray-800 whitespace-pre-wrap break-words">
@@ -243,10 +243,10 @@ export const OrgPropertyPublicSections: React.FC<OrgPropertyPublicSectionsProps>
           className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[6.5rem] font-sans"
         >
           <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center gap-3 select-none">
-            <div className="w-8 h-8 rounded-lg bg-[#051D35]/5 text-[#051D35] flex items-center justify-center font-semibold">
+            <div className="w-8 h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center font-semibold">
               <Home size={16} />
             </div>
-            <h2 className="font-title text-[12px] font-semibold text-[#051D35]">{imobilTitle}</h2>
+            <h2 className="font-title text-[12px] font-semibold text-brand-navy">{imobilTitle}</h2>
           </div>
           <div className="p-5 space-y-5">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-[20px]">
@@ -296,10 +296,10 @@ export const OrgPropertyPublicSections: React.FC<OrgPropertyPublicSectionsProps>
           className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[6.5rem] font-sans"
         >
           <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center gap-3 select-none">
-            <div className="w-8 h-8 rounded-lg bg-[#051D35]/5 text-[#051D35] flex items-center justify-center font-semibold">
+            <div className="w-8 h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center font-semibold">
               <Building2 size={16} />
             </div>
-            <h2 className="font-title text-[12px] font-semibold text-[#051D35]">Bloc</h2>
+            <h2 className="font-title text-[12px] font-semibold text-brand-navy">Bloc</h2>
           </div>
           <div className="p-5 grid grid-cols-1 md:grid-cols-2 gap-[20px]">
             <PublicField label="Lift" value={syncedCriteria.lift} />
@@ -320,10 +320,10 @@ export const OrgPropertyPublicSections: React.FC<OrgPropertyPublicSectionsProps>
           className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[6.5rem] font-sans"
         >
           <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center gap-3 select-none">
-            <div className="w-8 h-8 rounded-lg bg-[#051D35]/5 text-[#051D35] flex items-center justify-center font-semibold">
+            <div className="w-8 h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center font-semibold">
               <Compass size={16} />
             </div>
-            <h2 className="font-title text-[12px] font-semibold text-[#051D35]">Cartier</h2>
+            <h2 className="font-title text-[12px] font-semibold text-brand-navy">Cartier</h2>
           </div>
           <div className="p-5 grid grid-cols-1 md:grid-cols-2 gap-[20px]">
             <PublicField label="Educație" value={syncedCriteria.imprejurimiEducatie} />
@@ -342,10 +342,10 @@ export const OrgPropertyPublicSections: React.FC<OrgPropertyPublicSectionsProps>
           className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[6.5rem] font-sans"
         >
           <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center gap-3 select-none">
-            <div className="w-8 h-8 rounded-lg bg-[#051D35]/5 text-[#051D35] flex items-center justify-center font-semibold">
+            <div className="w-8 h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center font-semibold">
               <Bus size={16} />
             </div>
-            <h2 className="font-title text-[12px] font-semibold text-[#051D35]">Transport</h2>
+            <h2 className="font-title text-[12px] font-semibold text-brand-navy">Transport</h2>
           </div>
           <div className="p-5 grid grid-cols-1 md:grid-cols-2 gap-[20px]">
             <PublicTags label="Tramvaie" items={syncedCriteria.transportTramvaie} />
@@ -361,10 +361,10 @@ export const OrgPropertyPublicSections: React.FC<OrgPropertyPublicSectionsProps>
           className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[6.5rem] font-sans"
         >
           <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center gap-3 select-none">
-            <div className="w-8 h-8 rounded-lg bg-[#051D35]/5 text-[#051D35] flex items-center justify-center font-semibold">
+            <div className="w-8 h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center font-semibold">
               <FileText size={16} />
             </div>
-            <h2 className="font-title text-[12px] font-semibold text-[#051D35]">Alte informații</h2>
+            <h2 className="font-title text-[12px] font-semibold text-brand-navy">Alte informații</h2>
           </div>
           <div className="p-5">
             <div className="text-[12px] leading-relaxed font-normal text-gray-800 whitespace-pre-wrap break-words">

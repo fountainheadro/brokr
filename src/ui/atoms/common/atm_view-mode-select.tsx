@@ -29,7 +29,7 @@ export const AtmViewModeSelect: React.FC<AtmViewModeSelectProps> = ({
       onClick={() => onChange(nextMode)}
       aria-label={tooltip}
       title={tooltip}
-      className={`${sizeClass} inline-flex items-center justify-center rounded-md border border-gray-200 text-gray-600 hover:text-[#051D35] hover:bg-gray-100 focus:outline-none focus:border-gray-400 transition-colors cursor-pointer shrink-0 ${className}`}
+      className={`${sizeClass} inline-flex items-center justify-center rounded-md border border-gray-200 text-gray-600 hover:text-brand-navy hover:bg-gray-100 focus:outline-none focus:border-gray-400 transition-colors cursor-pointer shrink-0 ${className}`}
     >
       {isTable ? <Table2 size={14} /> : <LayoutGrid size={14} />}
     </button>

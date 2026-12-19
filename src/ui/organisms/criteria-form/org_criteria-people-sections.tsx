@@ -177,8 +177,8 @@ export const CriteriaPeopleSections: React.FC<CriteriaPeopleSectionsProps> = Rea
                 onClick={onBackToContactSearch}
                 className={`h-7 px-2 text-[11px] font-semibold rounded-md transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60 ${
                   !state.manualContactMode
-                    ? "bg-white text-[#051D35] shadow-xs"
-                    : "text-gray-600 hover:text-[#051D35]"
+                    ? "bg-white text-brand-navy shadow-xs"
+                    : "text-gray-600 hover:text-brand-navy"
                 }`}
               >
                 <Users size={12} />
@@ -190,8 +190,8 @@ export const CriteriaPeopleSections: React.FC<CriteriaPeopleSectionsProps> = Rea
                 onClick={() => onEnableManualContactMode()}
                 className={`h-7 px-2 text-[11px] font-semibold rounded-md transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60 ${
                   state.manualContactMode
-                    ? "bg-white text-[#051D35] shadow-xs"
-                    : "text-gray-600 hover:text-[#051D35]"
+                    ? "bg-white text-brand-navy shadow-xs"
+                    : "text-gray-600 hover:text-brand-navy"
                 }`}
               >
                 <UserPlus size={12} />
@@ -252,7 +252,7 @@ export const CriteriaPeopleSections: React.FC<CriteriaPeopleSectionsProps> = Rea
                           className="rounded-lg border border-gray-200 bg-gray-50/40 p-3 space-y-3"
                         >
                           <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-gray-200/80">
-                            <span className="text-[11px] font-semibold text-[#051D35] truncate">
+                            <span className="text-[11px] font-semibold text-brand-navy truncate">
                               {ownerSingular} {idx + 1}
                               {namePreview ? ` — ${namePreview}` : ""}
                             </span>
@@ -287,9 +287,9 @@ export const CriteriaPeopleSections: React.FC<CriteriaPeopleSectionsProps> = Rea
                   type="button"
                   disabled={disabled || manualOwners.length >= MAX_MANUAL_OWNERS}
                   onClick={onAddManualOwner}
-                  className="w-full h-8 px-3 rounded-md border border-dashed border-gray-300 hover:border-[#BE9662] bg-gray-50/60 hover:bg-[#BE9662]/5 text-[11px] font-semibold text-[#051D35] flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:border-gray-300 disabled:hover:bg-gray-50/60"
+                  className="w-full h-8 px-3 rounded-md border border-dashed border-gray-300 hover:border-brand-gold bg-gray-50/60 hover:bg-brand-gold/5 text-[11px] font-semibold text-brand-navy flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:border-gray-300 disabled:hover:bg-gray-50/60"
                 >
-                  <Plus size={13} className="text-[#BE9662]" />
+                  <Plus size={13} className="text-brand-gold" />
                   <span>
                     Adaugă {ownerSingularLower} ({manualOwners.length}/{MAX_MANUAL_OWNERS})
                   </span>
@@ -363,7 +363,7 @@ export const CriteriaPeopleSections: React.FC<CriteriaPeopleSectionsProps> = Rea
                         className="rounded-lg border border-gray-200 bg-gray-50/40 p-3 space-y-3"
                       >
                         <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-gray-200/80">
-                          <span className="text-[11px] font-semibold text-[#051D35] truncate">
+                          <span className="text-[11px] font-semibold text-brand-navy truncate">
                             {ownerSingular} {idx + 1}
                             {namePreview ? ` — ${namePreview}` : ""}
                           </span>

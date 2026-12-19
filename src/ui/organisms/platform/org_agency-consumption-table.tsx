@@ -113,7 +113,7 @@ export const OrgAgencyConsumptionTable: React.FC<OrgAgencyConsumptionTableProps>
     <section className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs">
       <div className="px-5 py-3.5 bg-gray-50/70 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h3 className="font-title text-[13px] font-semibold text-[#051D35]">
+          <h3 className="font-title text-[13px] font-semibold text-brand-navy">
             Atribuire Consum per Agenție
           </h3>
           <p className="text-[11px] text-gray-500 mt-0.5">
@@ -129,7 +129,7 @@ export const OrgAgencyConsumptionTable: React.FC<OrgAgencyConsumptionTableProps>
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Caută agenție sau tenant ID..."
-            className="w-full h-8 pl-9 pr-3 bg-white border border-gray-200 rounded-md text-xs text-gray-800 placeholder:text-gray-400 focus:outline-none focus:border-[#BE9662]"
+            className="w-full h-8 pl-9 pr-3 bg-white border border-gray-200 rounded-md text-xs text-gray-800 placeholder:text-gray-400 focus:outline-none focus:border-brand-gold"
           />
         </div>
       </div>
@@ -147,7 +147,7 @@ export const OrgAgencyConsumptionTable: React.FC<OrgAgencyConsumptionTableProps>
                   <button
                     type="button"
                     onClick={() => toggleSort("agencyName")}
-                    className="inline-flex items-center gap-1 hover:text-[#051D35] cursor-pointer"
+                    className="inline-flex items-center gap-1 hover:text-brand-navy cursor-pointer"
                   >
                     <span>Agenție</span>
                     <ArrowUpDown size={11} />
@@ -158,7 +158,7 @@ export const OrgAgencyConsumptionTable: React.FC<OrgAgencyConsumptionTableProps>
                   <button
                     type="button"
                     onClick={() => toggleSort("apiRequests")}
-                    className="inline-flex items-center gap-1 hover:text-[#051D35] cursor-pointer"
+                    className="inline-flex items-center gap-1 hover:text-brand-navy cursor-pointer"
                   >
                     <span>Cereri API</span>
                     <ArrowUpDown size={11} />
@@ -168,7 +168,7 @@ export const OrgAgencyConsumptionTable: React.FC<OrgAgencyConsumptionTableProps>
                   <button
                     type="button"
                     onClick={() => toggleSort("p95LatencyMs")}
-                    className="inline-flex items-center gap-1 hover:text-[#051D35] cursor-pointer"
+                    className="inline-flex items-center gap-1 hover:text-brand-navy cursor-pointer"
                   >
                     <span>p95 ms</span>
                     <ArrowUpDown size={11} />
@@ -178,7 +178,7 @@ export const OrgAgencyConsumptionTable: React.FC<OrgAgencyConsumptionTableProps>
                   <button
                     type="button"
                     onClick={() => toggleSort("aiTokensUsed")}
-                    className="inline-flex items-center gap-1 hover:text-[#051D35] cursor-pointer"
+                    className="inline-flex items-center gap-1 hover:text-brand-navy cursor-pointer"
                   >
                     <span>Tokeni AI</span>
                     <ArrowUpDown size={11} />
@@ -188,7 +188,7 @@ export const OrgAgencyConsumptionTable: React.FC<OrgAgencyConsumptionTableProps>
                   <button
                     type="button"
                     onClick={() => toggleSort("estimatedAiCostEur")}
-                    className="inline-flex items-center gap-1 hover:text-[#051D35] cursor-pointer"
+                    className="inline-flex items-center gap-1 hover:text-brand-navy cursor-pointer"
                   >
                     <span>Cost AI</span>
                     <ArrowUpDown size={11} />
@@ -198,7 +198,7 @@ export const OrgAgencyConsumptionTable: React.FC<OrgAgencyConsumptionTableProps>
                   <button
                     type="button"
                     onClick={() => toggleSort("storageMb")}
-                    className="inline-flex items-center gap-1 hover:text-[#051D35] cursor-pointer"
+                    className="inline-flex items-center gap-1 hover:text-brand-navy cursor-pointer"
                   >
                     <span>Stocare MB</span>
                     <ArrowUpDown size={11} />
@@ -208,7 +208,7 @@ export const OrgAgencyConsumptionTable: React.FC<OrgAgencyConsumptionTableProps>
                   <button
                     type="button"
                     onClick={() => toggleSort("outboxDeadLetter")}
-                    className="inline-flex items-center gap-1 hover:text-[#051D35] cursor-pointer"
+                    className="inline-flex items-center gap-1 hover:text-brand-navy cursor-pointer"
                   >
                     <span>Outbox DLQ</span>
                     <ArrowUpDown size={11} />
@@ -219,7 +219,7 @@ export const OrgAgencyConsumptionTable: React.FC<OrgAgencyConsumptionTableProps>
                   <button
                     type="button"
                     onClick={() => toggleSort("portalPublished")}
-                    className="inline-flex items-center gap-1 hover:text-[#051D35] cursor-pointer"
+                    className="inline-flex items-center gap-1 hover:text-brand-navy cursor-pointer"
                   >
                     <span>Portaluri</span>
                     <ArrowUpDown size={11} />
@@ -234,7 +234,7 @@ export const OrgAgencyConsumptionTable: React.FC<OrgAgencyConsumptionTableProps>
                 return (
                   <tr key={a.tenantId} className="hover:bg-gray-50/70 transition-colors group">
                     <td className="py-3 px-4">
-                      <div className="font-semibold text-[#051D35]">{a.agencyName}</div>
+                      <div className="font-semibold text-brand-navy">{a.agencyName}</div>
                       <div className="text-[11px] text-gray-400">
                         {a.tenantId} · {a.status}
                       </div>
@@ -281,7 +281,7 @@ export const OrgAgencyConsumptionTable: React.FC<OrgAgencyConsumptionTableProps>
                     <td className="py-3 px-3 text-right tabular-nums text-gray-700 whitespace-nowrap">
                       {a.workload ? (
                         <div className="flex flex-col items-end gap-0.5">
-                          <div className="text-xs text-[#051D35] font-medium">
+                          <div className="text-xs text-brand-navy font-medium">
                             {a.workload.activeTotal}/{a.workload.maxConcurrentJobs} activ
                             {a.workload.queuedTotal > 0 ? (
                               <span className="text-amber-700"> · +{a.workload.queuedTotal} q</span>
@@ -300,13 +300,13 @@ export const OrgAgencyConsumptionTable: React.FC<OrgAgencyConsumptionTableProps>
                                   type="button"
                                   disabled={resettingTenantId === a.tenantId}
                                   onClick={() => onResetAgencyCircuit(a.tenantId)}
-                                  className="h-5 px-1.5 inline-flex items-center gap-1 rounded border border-gray-200 bg-white text-[10px] font-medium text-gray-700 hover:text-[#051D35] hover:bg-gray-50 disabled:opacity-50 cursor-pointer"
+                                  className="h-5 px-1.5 inline-flex items-center gap-1 rounded border border-gray-200 bg-white text-[10px] font-medium text-gray-700 hover:text-brand-navy hover:bg-gray-50 disabled:opacity-50 cursor-pointer"
                                   title="Resetează circuit breaker-ul acestei agenții"
                                 >
                                   {resettingTenantId === a.tenantId ? (
-                                    <Loader2 size={10} className="animate-spin text-[#BE9662]" />
+                                    <Loader2 size={10} className="animate-spin text-brand-gold" />
                                   ) : (
-                                    <RotateCcw size={10} className="text-[#BE9662]" />
+                                    <RotateCcw size={10} className="text-brand-gold" />
                                   )}
                                   <span>Reset</span>
                                 </button>

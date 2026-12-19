@@ -179,7 +179,7 @@ export const PgPlatformNews: React.FC = () => {
           <button
             type="button"
             onClick={openCreateModal}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-[#051D35] hover:bg-[#0a2b4a] text-white text-[12px] font-semibold transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[12px] font-semibold transition-colors cursor-pointer"
           >
             <Plus size={14} />
             <span>Adaugă știre platformă</span>
@@ -190,7 +190,7 @@ export const PgPlatformNews: React.FC = () => {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="bg-white border border-gray-200 rounded-lg p-3.5">
             <p className="text-[11px] font-medium text-gray-500">Total articole</p>
-            <p className="font-title text-[22px] font-bold text-[#051D35] tabular-nums mt-0.5">
+            <p className="font-title text-[22px] font-bold text-brand-navy tabular-nums mt-0.5">
               {articles.length}
             </p>
           </div>
@@ -202,7 +202,7 @@ export const PgPlatformNews: React.FC = () => {
           </div>
           <div className="bg-white border border-gray-200 rounded-lg p-3.5">
             <p className="text-[11px] font-medium text-gray-500">Vizibile și public</p>
-            <p className="font-title text-[22px] font-bold text-[#BE9662] tabular-nums mt-0.5">
+            <p className="font-title text-[22px] font-bold text-brand-gold tabular-nums mt-0.5">
               {publicCount}
             </p>
           </div>
@@ -212,12 +212,12 @@ export const PgPlatformNews: React.FC = () => {
       <div className="bg-white border border-gray-200 rounded-lg overflow-hidden shadow-2xs">
         {isLoading ? (
           <div className="p-10 flex items-center justify-center">
-            <Loader2 size={20} className="animate-spin text-[#BE9662]" />
+            <Loader2 size={20} className="animate-spin text-brand-gold" />
           </div>
         ) : articles.length === 0 ? (
           <div className="p-12 text-center">
             <Newspaper size={28} className="mx-auto text-gray-300 mb-2" />
-            <p className="text-[14px] font-semibold text-[#051D35]">
+            <p className="text-[14px] font-semibold text-brand-navy">
               Nu există știri de platformă create încă
             </p>
             <p className="text-[12px] text-gray-500 mt-1 mb-4">
@@ -226,7 +226,7 @@ export const PgPlatformNews: React.FC = () => {
             <button
               type="button"
               onClick={openCreateModal}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-[#051D35] hover:bg-[#0a2b4a] text-white text-[12px] font-semibold cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[12px] font-semibold cursor-pointer"
             >
               <Plus size={14} />
               <span>Adaugă știre</span>
@@ -250,7 +250,7 @@ export const PgPlatformNews: React.FC = () => {
                     >
                       {art.status === "published" ? "Publicată" : "Ciornă"}
                     </span>
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-[#051D35]/8 text-[#051D35]">
+                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-brand-navy/8 text-brand-navy">
                       {art.category}
                     </span>
                     <span
@@ -268,7 +268,7 @@ export const PgPlatformNews: React.FC = () => {
                     </span>
                   </div>
 
-                  <h3 className="text-[14px] font-semibold text-[#051D35]">{art.title}</h3>
+                  <h3 className="text-[14px] font-semibold text-brand-navy">{art.title}</h3>
                   {art.summary && (
                     <p className="text-[12px] text-gray-600 mt-1 line-clamp-2">{art.summary}</p>
                   )}
@@ -277,7 +277,7 @@ export const PgPlatformNews: React.FC = () => {
                 <div className="flex items-center gap-1.5 shrink-0">
                   <a
                     href={`/stiri/${art.id}`}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-gray-200 bg-white hover:bg-gray-50 text-[11px] font-medium text-[#051D35] transition-colors"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-gray-200 bg-white hover:bg-gray-50 text-[11px] font-medium text-brand-navy transition-colors"
                     title="Deschide pagina articolului"
                   >
                     <ExternalLink size={12} />
@@ -286,7 +286,7 @@ export const PgPlatformNews: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => void handleCopyLink(art.id)}
-                    className="p-1.5 rounded border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 hover:text-[#051D35] transition-colors cursor-pointer"
+                    className="p-1.5 rounded border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 hover:text-brand-navy transition-colors cursor-pointer"
                     title="Copiază link articol"
                   >
                     {copiedId === art.id ? (
@@ -298,7 +298,7 @@ export const PgPlatformNews: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => openEditModal(art)}
-                    className="p-1.5 rounded border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 hover:text-[#051D35] transition-colors cursor-pointer"
+                    className="p-1.5 rounded border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 hover:text-brand-navy transition-colors cursor-pointer"
                     title="Editează"
                   >
                     <Pencil size={13} />
@@ -328,7 +328,7 @@ export const PgPlatformNews: React.FC = () => {
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
           <div className="bg-white rounded-lg border border-gray-200 shadow-xl w-full max-w-2xl overflow-hidden max-h-[92vh] flex flex-col">
             <div className="px-5 py-3.5 border-b border-gray-200 flex items-center justify-between shrink-0">
-              <h3 className="font-title text-[15px] font-bold text-[#051D35]">
+              <h3 className="font-title text-[15px] font-bold text-brand-navy">
                 {editing ? "Editează știre platformă" : "Adaugă știre platformă"}
               </h3>
               <button
@@ -352,7 +352,7 @@ export const PgPlatformNews: React.FC = () => {
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="Ex: Noul modul de Dashboard Agent este acum disponibil"
-                  className="w-full px-3 py-2 text-[13px] border border-gray-300 rounded-md focus:outline-none focus:border-[#051D35]"
+                  className="w-full px-3 py-2 text-[13px] border border-gray-300 rounded-md focus:outline-none focus:border-brand-navy"
                 />
               </div>
 
@@ -364,7 +364,7 @@ export const PgPlatformNews: React.FC = () => {
                   <select
                     value={category}
                     onChange={(e) => setCategory(e.target.value as PlatformNewsCategory)}
-                    className="w-full px-3 py-2 text-[13px] border border-gray-300 rounded-md bg-white focus:outline-none focus:border-[#051D35]"
+                    className="w-full px-3 py-2 text-[13px] border border-gray-300 rounded-md bg-white focus:outline-none focus:border-brand-navy"
                   >
                     {CATEGORIES.map((cat) => (
                       <option key={cat} value={cat}>
@@ -381,7 +381,7 @@ export const PgPlatformNews: React.FC = () => {
                   <select
                     value={status}
                     onChange={(e) => setStatus(e.target.value as PlatformNewsStatus)}
-                    className="w-full px-3 py-2 text-[13px] border border-gray-300 rounded-md bg-white focus:outline-none focus:border-[#051D35]"
+                    className="w-full px-3 py-2 text-[13px] border border-gray-300 rounded-md bg-white focus:outline-none focus:border-brand-navy"
                   >
                     <option value="published">Publicată (vizibilă imediat)</option>
                     <option value="draft">Ciornă (nepublicată)</option>
@@ -396,10 +396,10 @@ export const PgPlatformNews: React.FC = () => {
                     type="checkbox"
                     checked={isPublic}
                     onChange={(e) => setIsPublic(e.target.checked)}
-                    className="mt-0.5 rounded border-gray-300 text-[#051D35] focus:ring-[#051D35]"
+                    className="mt-0.5 rounded border-gray-300 text-brand-navy focus:ring-brand-navy"
                   />
                   <div>
-                    <span className="text-[13px] font-semibold text-[#051D35] block">
+                    <span className="text-[13px] font-semibold text-brand-navy block">
                       Vizibilă și public (accesibilă fără autentificare)
                     </span>
                     <span className="text-[11px] text-gray-500 block mt-0.5">
@@ -421,7 +421,7 @@ export const PgPlatformNews: React.FC = () => {
                   value={summary}
                   onChange={(e) => setSummary(e.target.value)}
                   placeholder="O propoziție scurtă care rezumă anunțul (opțional)"
-                  className="w-full px-3 py-2 text-[13px] border border-gray-300 rounded-md focus:outline-none focus:border-[#051D35]"
+                  className="w-full px-3 py-2 text-[13px] border border-gray-300 rounded-md focus:outline-none focus:border-brand-navy"
                 />
               </div>
 
@@ -436,7 +436,7 @@ export const PgPlatformNews: React.FC = () => {
                   value={content}
                   onChange={(e) => setContent(e.target.value)}
                   placeholder="Scrie conținutul complet al articolului..."
-                  className="w-full px-3 py-2 text-[13px] border border-gray-300 rounded-md focus:outline-none focus:border-[#051D35] resize-y"
+                  className="w-full px-3 py-2 text-[13px] border border-gray-300 rounded-md focus:outline-none focus:border-brand-navy resize-y"
                 />
               </div>
 
@@ -451,7 +451,7 @@ export const PgPlatformNews: React.FC = () => {
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-[12px] font-semibold text-white bg-[#051D35] hover:bg-[#0a2b4a] rounded-md cursor-pointer disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-[12px] font-semibold text-white bg-brand-navy hover:bg-brand-navy-hover rounded-md cursor-pointer disabled:opacity-60"
                 >
                   {isSaving && <Loader2 size={13} className="animate-spin" />}
                   <span>{editing ? "Salvează modificările" : "Salvează articolul"}</span>

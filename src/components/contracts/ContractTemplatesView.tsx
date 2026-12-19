@@ -254,11 +254,11 @@ export const ContractTemplatesView: React.FC<ContractTemplatesViewProps> = ({
               <span>Înapoi la Șabloane</span>
             </button>
 
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#051D35]/5 text-[#051D35] border border-[#051D35]/15 text-[11px] font-semibold shrink-0 tabular-nums">
-              <FileSignature size={11} className="text-[#051D35]/60 shrink-0" />
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-brand-navy/5 text-brand-navy border border-brand-navy/15 text-[11px] font-semibold shrink-0 tabular-nums">
+              <FileSignature size={11} className="text-brand-navy/60 shrink-0" />
               <span>{selectedDetailTemplate.templateCode.replace(/^#+/, "")}</span>
             </span>
-            <span className="px-2 py-0.5 rounded bg-[#BE9662]/15 text-[#8B6B3F] text-[11px] font-medium shrink-0">
+            <span className="px-2 py-0.5 rounded bg-brand-gold/15 text-[#8B6B3F] text-[11px] font-medium shrink-0">
               {selectedDetailTemplate.documentType}
             </span>
             <h1 className="font-title text-sm font-semibold text-gray-900 truncate">
@@ -288,9 +288,9 @@ export const ContractTemplatesView: React.FC<ContractTemplatesViewProps> = ({
             <button
               type="button"
               onClick={() => onUseContract(selectedDetailTemplate)}
-              className="h-8 px-4 rounded-md bg-[#051D35] hover:bg-[#0a2b4a] text-white text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="h-8 px-4 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
             >
-              <FileSignature size={14} className="text-[#BE9662]" />
+              <FileSignature size={14} className="text-brand-gold" />
               <span>Folosește</span>
             </button>
           </div>
@@ -308,7 +308,7 @@ export const ContractTemplatesView: React.FC<ContractTemplatesViewProps> = ({
 
             <div className="lg:col-span-4 space-y-4">
               <div className="bg-white border border-gray-200 rounded-xl p-5 space-y-4 shadow-xs">
-                <h2 className="font-title text-xs font-semibold text-[#051D35] uppercase tracking-wide">
+                <h2 className="font-title text-xs font-semibold text-brand-navy uppercase tracking-wide">
                   Configurație șablon
                 </h2>
 
@@ -360,7 +360,7 @@ export const ContractTemplatesView: React.FC<ContractTemplatesViewProps> = ({
 
                 <div className="pt-2 border-t border-gray-100">
                   <h3 className="text-[11px] font-semibold text-gray-600 mb-2 flex items-center gap-1">
-                    <Sparkles size={11} className="text-[#BE9662]" />
+                    <Sparkles size={11} className="text-brand-gold" />
                     <span>Câmpuri dinamice ({detailDynamicFields.length})</span>
                   </h3>
                   {detailDynamicFields.length > 0 ? (
@@ -390,7 +390,7 @@ export const ContractTemplatesView: React.FC<ContractTemplatesViewProps> = ({
     <div className="flex-1 flex flex-col h-full bg-gray-50 overflow-hidden">
       {/* Top Page Header */}
       <MolPageHeaderBar
-        icon={<NotepadTextDashed size={16} className="text-[#BE9662] shrink-0" />}
+        icon={<NotepadTextDashed size={16} className="text-brand-gold shrink-0" />}
         title="Documente — Șabloane"
         titleClassName="text-gray-900"
         totalCount={totalCount ?? templates.length}
@@ -406,7 +406,7 @@ export const ContractTemplatesView: React.FC<ContractTemplatesViewProps> = ({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Caută șablon..."
-                className="h-8 w-52 pl-8 pr-3 rounded-md border border-gray-200 bg-white text-xs text-gray-800 focus:outline-none focus:border-[#BE9662]"
+                className="h-8 w-52 pl-8 pr-3 rounded-md border border-gray-200 bg-white text-xs text-gray-800 focus:outline-none focus:border-brand-gold"
               />
             </div>
             <AtmViewModeSelect value={viewMode} onChange={setViewMode} size="md" />
@@ -512,7 +512,7 @@ export const ContractTemplatesView: React.FC<ContractTemplatesViewProps> = ({
                           <button
                             type="button"
                             onClick={() => onUseContract(tpl)}
-                            className="p-2 text-gray-400 hover:text-[#051D35] hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
+                            className="p-2 text-gray-400 hover:text-brand-navy hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
                             title="Folosește"
                           >
                             <FileSignature size={13} />
@@ -521,7 +521,7 @@ export const ContractTemplatesView: React.FC<ContractTemplatesViewProps> = ({
                           <button
                             type="button"
                             onClick={() => setQuickViewTemplate(tpl)}
-                            className="p-2 text-gray-400 hover:text-[#051D35] hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
+                            className="p-2 text-gray-400 hover:text-brand-navy hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
                             title="Previzualizare rapidă (Quick View)"
                           >
                             <Eye size={13} />
@@ -531,7 +531,7 @@ export const ContractTemplatesView: React.FC<ContractTemplatesViewProps> = ({
                             type="button"
                             onClick={() => handlePrintTemplate(tpl)}
                             disabled={busyActionId !== null}
-                            className="p-2 text-gray-400 hover:text-[#051D35] hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
+                            className="p-2 text-gray-400 hover:text-brand-navy hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
                             title="Printează PDF model"
                           >
                             {isPrinting ? <Loader2 size={13} className="animate-spin" /> : <Printer size={13} />}
@@ -541,7 +541,7 @@ export const ContractTemplatesView: React.FC<ContractTemplatesViewProps> = ({
                             type="button"
                             onClick={() => handleDownloadTemplate(tpl)}
                             disabled={busyActionId !== null}
-                            className="p-2 text-gray-400 hover:text-[#051D35] hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
+                            className="p-2 text-gray-400 hover:text-brand-navy hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
                             title="Descarcă PDF model"
                           >
                             {isDownloading ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />}

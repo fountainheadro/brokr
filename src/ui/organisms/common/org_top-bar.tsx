@@ -38,7 +38,7 @@ export const OrgTopBar: React.FC<OrgTopBarProps> = ({
           <button
             type="button"
             onClick={onMobileMenuToggle}
-            className="md:hidden p-1.5 rounded-md text-gray-500 hover:text-[#051D35] hover:bg-gray-100 cursor-pointer transition-colors"
+            className="md:hidden p-1.5 rounded-md text-gray-500 hover:text-brand-navy hover:bg-gray-100 cursor-pointer transition-colors"
             aria-label="Deschide meniu"
           >
             <Menu size={17} />
@@ -48,7 +48,7 @@ export const OrgTopBar: React.FC<OrgTopBarProps> = ({
         {breadcrumbs ? (
           breadcrumbs
         ) : title ? (
-          <h1 className="font-title text-[15px] font-semibold text-[#051D35] truncate tracking-tight">
+          <h1 className="font-title text-[15px] font-semibold text-brand-navy truncate tracking-tight">
             {title}
           </h1>
         ) : null}

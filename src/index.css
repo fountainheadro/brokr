@@ -2,6 +2,42 @@
 @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap');
 @import "tailwindcss";
 
+:root {
+  --brand-primary: #051D35;
+  --brand-primary-hover: #0a2b4a;
+  --brand-primary-rgb: 5, 29, 53;
+  --brand-accent: #BE9662;
+  --brand-accent-hover: #a8824f;
+  --brand-accent-rgb: 190, 150, 98;
+  --color-primary: var(--brand-primary);
+  --color-accent: var(--brand-accent);
+  --color-accent-light: rgba(var(--brand-accent-rgb), 0.12);
+  --color-brand-navy: var(--brand-primary);
+  --color-brand-navy-hover: var(--brand-primary-hover);
+  --color-brand-navy-light: rgba(var(--brand-primary-rgb), 0.06);
+  --color-brand-navy-border: rgba(var(--brand-primary-rgb), 0.15);
+  --color-brand-gold: var(--brand-accent);
+  --color-brand-gold-hover: var(--brand-accent-hover);
+  --color-brand-gold-light: rgba(var(--brand-accent-rgb), 0.12);
+  --color-brand-gold-border: rgba(var(--brand-accent-rgb), 0.28);
+  --color-text-main: var(--brand-primary);
+}
+
+@theme inline {
+  --color-primary: var(--brand-primary);
+  --color-accent: var(--brand-accent);
+  --color-accent-light: rgba(var(--brand-accent-rgb), 0.12);
+  --color-brand-navy: var(--brand-primary);
+  --color-brand-navy-hover: var(--brand-primary-hover);
+  --color-brand-navy-light: rgba(var(--brand-primary-rgb), 0.06);
+  --color-brand-navy-border: rgba(var(--brand-primary-rgb), 0.15);
+  --color-brand-gold: var(--brand-accent);
+  --color-brand-gold-hover: var(--brand-accent-hover);
+  --color-brand-gold-light: rgba(var(--brand-accent-rgb), 0.12);
+  --color-brand-gold-border: rgba(var(--brand-accent-rgb), 0.28);
+  --color-text-main: var(--brand-primary);
+}
+
 @theme {
   --font-sans: "Lato", sans-serif;
   --font-title: "Lato", sans-serif;
@@ -13,19 +49,6 @@
   --component-height: 36px;
   --otp-height: 48px;
 
-  /* Design Brand Colors: Primary #051D35, Accent #BE9662 */
-  --color-primary: #051D35;
-  --color-accent: #BE9662;
-  --color-accent-light: rgba(190, 150, 98, 0.12);
-  --color-brand-navy: #051D35;
-  --color-brand-navy-hover: #0a2b4a;
-  --color-brand-navy-light: rgba(5, 29, 53, 0.06);
-  --color-brand-navy-border: rgba(5, 29, 53, 0.15);
-  --color-brand-gold: #BE9662;
-  --color-brand-gold-hover: #a8824f;
-  --color-brand-gold-light: rgba(190, 150, 98, 0.12);
-  --color-brand-gold-border: rgba(190, 150, 98, 0.28);
-  --color-text-main: #051D35;
   --color-text-secondary: #4b5563;
   --color-text-placeholder: #9ca3af;
   --color-border: #e5e7eb;
@@ -61,7 +84,7 @@
 
   &:focus {
     border: 1px solid var(--color-brand-gold);
-    box-shadow: 0 0 0 2px rgba(190, 150, 98, 0.18);
+    box-shadow: 0 0 0 2px rgba(var(--brand-accent-rgb, 190, 150, 98), 0.18);
     background-color: var(--color-bg-focus);
     color: var(--color-brand-navy);
   }
@@ -73,23 +96,23 @@
 }
 
 @utility btn-brand-primary {
-  @apply h-9 px-4 text-[12px] font-medium bg-[--color-brand-navy] hover:bg-[--color-brand-navy-hover] text-white rounded-md transition-all flex items-center justify-center gap-2 shadow-xs cursor-pointer disabled:opacity-50;
+  @apply h-9 px-4 text-[12px] font-medium bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md transition-all flex items-center justify-center gap-2 shadow-xs cursor-pointer disabled:opacity-50;
 }
 
 @utility btn-brand-accent {
-  @apply h-9 px-4 text-[12px] font-medium bg-[--color-brand-gold] hover:bg-[--color-brand-gold-hover] text-white rounded-md transition-all flex items-center justify-center gap-2 shadow-xs cursor-pointer disabled:opacity-50;
+  @apply h-9 px-4 text-[12px] font-medium bg-brand-gold hover:bg-brand-gold-hover text-white rounded-md transition-all flex items-center justify-center gap-2 shadow-xs cursor-pointer disabled:opacity-50;
 }
 
 @utility badge-brand-gold {
-  @apply text-[10px] font-mono font-semibold px-2 py-1 rounded bg-[--color-brand-gold-light] text-[--color-brand-navy] border border-[--color-brand-gold-border] shrink-0;
+  @apply text-[10px] font-mono font-semibold px-2 py-1 rounded bg-brand-gold-light text-brand-navy border border-brand-gold-border shrink-0;
 }
 
 @utility badge-brand-navy {
-  @apply text-[10px] font-mono font-semibold px-2 py-1 rounded bg-[--color-brand-navy] text-white shrink-0;
+  @apply text-[10px] font-mono font-semibold px-2 py-1 rounded bg-brand-navy text-white shrink-0;
 }
 
 @utility icon-brand-gold {
-  @apply w-8 h-8 rounded-lg bg-[--color-brand-gold-light] border border-[--color-brand-gold-border] flex items-center justify-center text-[--color-brand-gold] shrink-0;
+  @apply w-8 h-8 rounded-lg bg-brand-gold-light border border-brand-gold-border flex items-center justify-center text-brand-gold shrink-0;
 }
 
 @utility font-title {
@@ -97,7 +120,7 @@
 }
 
 @utility text-brand-link {
-  @apply text-[--color-brand-gold] hover:underline font-medium transition-colors cursor-pointer;
+  @apply text-brand-gold hover:underline font-medium transition-colors cursor-pointer;
 }
 
 @utility table-id-badge {
@@ -105,7 +128,7 @@
 }
 
 @utility table-id-badge-interactive {
-  @apply inline-flex items-center gap-1 bg-gray-100 text-gray-700 border border-gray-200 px-2 py-1 rounded text-[11px] font-normal tabular-nums whitespace-nowrap transition-colors cursor-pointer hover:bg-gray-200/80 hover:border-gray-300 hover:text-[#051D35];
+  @apply inline-flex items-center gap-1 bg-gray-100 text-gray-700 border border-gray-200 px-2 py-1 rounded text-[11px] font-normal tabular-nums whitespace-nowrap transition-colors cursor-pointer hover:bg-gray-200/80 hover:border-gray-300 hover:text-brand-navy;
 }
 
 @utility table-cell-clamp {
@@ -210,15 +233,15 @@
   }
   
   h1, h2 {
-    @apply font-title font-semibold text-[#051D35] text-[16px] tracking-tight;
+    @apply font-title font-semibold text-brand-navy text-[16px] tracking-tight;
   }
 
   h3 {
-    @apply font-title font-semibold text-[#051D35] text-[14px] tracking-tight;
+    @apply font-title font-semibold text-brand-navy text-[14px] tracking-tight;
   }
 
   h4 {
-    @apply font-title font-semibold text-[#051D35];
+    @apply font-title font-semibold text-brand-navy;
   }
 
   p {
@@ -279,13 +302,13 @@ html:not(.public-share-active) .select-none:not([draggable="true"]) {
 }
 
 ::selection {
-  background-color: rgba(190, 150, 98, 0.32);
-  color: #051D35;
+  background-color: rgba(var(--brand-accent-rgb, 190, 150, 98), 0.32);
+  color: var(--color-brand-navy);
 }
 
 ::-moz-selection {
-  background-color: rgba(190, 150, 98, 0.32);
-  color: #051D35;
+  background-color: rgba(var(--brand-accent-rgb, 190, 150, 98), 0.32);
+  color: var(--color-brand-navy);
 }
 
 /* External shared property page: strictly disable text selection everywhere */
@@ -350,19 +373,30 @@ body.public-share-active ::-moz-selection,
     animation: sign-guide-pulse 2.8s ease-in-out infinite;
     will-change: box-shadow;
   }
+
+  .bg-transparency-grid {
+    background-color: #ffffff;
+    background-image:
+      linear-gradient(45deg, #e5e7eb 25%, transparent 25%),
+      linear-gradient(-45deg, #e5e7eb 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #e5e7eb 75%),
+      linear-gradient(-45deg, transparent 75%, #e5e7eb 75%);
+    background-size: 14px 14px;
+    background-position: 0 0, 0 7px, 7px -7px, -7px 0;
+  }
 }
 
 @keyframes sign-guide-pulse {
   0%,
   100% {
     box-shadow:
-      0 0 0 1px rgba(var(--sign-glow-rgb, 190, 150, 98), 0.03),
-      0 0 6px 0 rgba(var(--sign-glow-rgb, 190, 150, 98), 0.03);
+      0 0 0 1px rgba(var(--sign-glow-rgb, var(--brand-accent-rgb, 190, 150, 98)), 0.03),
+      0 0 6px 0 rgba(var(--sign-glow-rgb, var(--brand-accent-rgb, 190, 150, 98)), 0.03);
   }
   50% {
     box-shadow:
-      0 0 0 5px rgba(var(--sign-glow-rgb, 190, 150, 98), 0.15),
-      0 0 16px 2px rgba(var(--sign-glow-rgb, 190, 150, 98), 0.15);
+      0 0 0 5px rgba(var(--sign-glow-rgb, var(--brand-accent-rgb, 190, 150, 98)), 0.15),
+      0 0 16px 2px rgba(var(--sign-glow-rgb, var(--brand-accent-rgb, 190, 150, 98)), 0.15);
   }
 }
 
@@ -440,8 +474,8 @@ body.public-share-active ::-moz-selection,
 
 .leaflet-container .leaflet-control-scale-line {
   background: transparent !important;
-  border-color: #051D35 !important;
-  color: #051D35 !important;
+  border-color: var(--color-brand-navy) !important;
+  color: var(--color-brand-navy) !important;
   font-weight: 600;
   text-shadow: 0 0 3px rgba(255, 255, 255, 0.9), 0 0 6px rgba(255, 255, 255, 0.75);
 }

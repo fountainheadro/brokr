@@ -618,7 +618,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               }}
               className={`w-13 shrink-0 flex flex-col items-center justify-center py-1.5 px-1 rounded-lg border transition-colors cursor-pointer ${
                 isToday
-                  ? "bg-[#BE9662]/[0.12] border-[#BE9662]/40"
+                  ? "bg-brand-gold/[0.12] border-brand-gold/40"
                   : "bg-gray-50/90 border-gray-200/80 hover:bg-gray-100"
               }`}
               title={`Deschide ziua ${format(day, "d MMMM yyyy", { locale: ro })}`}
@@ -628,7 +628,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               </span>
               <span
                 className={`text-xs font-normal tabular-nums inline-flex items-center justify-center w-6 h-6 rounded-md mt-1 ${
-                  isToday ? "bg-[#051D35] text-white shadow-xs" : "text-gray-900"
+                  isToday ? "bg-brand-navy text-white shadow-xs" : "text-gray-900"
                 }`}
               >
                 {format(day, "d")}
@@ -644,22 +644,22 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                     <div
                       key={viewing.id || idx}
                       onClick={() => handleActivityClick(viewing)}
-                      className="p-2 rounded-lg bg-white border border-gray-200 hover:border-[#051D35]/30 hover:shadow-xs transition-all cursor-pointer text-left group"
+                      className="p-2 rounded-lg bg-white border border-gray-200 hover:border-brand-navy/30 hover:shadow-xs transition-all cursor-pointer text-left group"
                     >
                       <div className="flex items-center justify-between gap-1.5 mb-0.5">
-                        <span className="text-[10px] font-sans tabular-nums font-normal text-[#BE9662] flex items-center gap-1 shrink-0">
+                        <span className="text-[10px] font-sans tabular-nums font-normal text-brand-gold flex items-center gap-1 shrink-0">
                           <Clock size={10} />
                           {viewing.hour}
                         </span>
                         <div className="flex items-center gap-1 min-w-0">
                           {viewing.activityId && (
-                            <span className="inline-flex items-center gap-1 text-[9px] font-sans tabular-nums font-normal px-1 rounded bg-[#BE9662]/10 text-[#051D35] border border-[#BE9662]/25">
-                              <CalendarIcon size={9} className="text-[#BE9662] shrink-0" />
+                            <span className="inline-flex items-center gap-1 text-[9px] font-sans tabular-nums font-normal px-1 rounded bg-brand-gold/10 text-brand-navy border border-brand-gold/25">
+                              <CalendarIcon size={9} className="text-brand-gold shrink-0" />
                               <span>{viewing.activityId.replace(/^#+/, "")}</span>
                             </span>
                           )}
                           {propertyId && (
-                            <span className="inline-flex items-center gap-1 text-[9px] font-sans tabular-nums font-normal px-1 rounded bg-[#051D35]/5 text-[#051D35] border border-[#051D35]/15">
+                            <span className="inline-flex items-center gap-1 text-[9px] font-sans tabular-nums font-normal px-1 rounded bg-brand-navy/5 text-brand-navy border border-brand-navy/15">
                               <Building2 size={9} className="text-gray-400 shrink-0" />
                               <span>{propertyId.replace(/^#+/, "")}</span>
                             </span>
@@ -667,7 +667,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                         </div>
                       </div>
 
-                      <h4 className="font-title text-[11px] font-semibold text-gray-900 leading-tight group-hover:text-[#051D35] truncate">
+                      <h4 className="font-title text-[11px] font-semibold text-gray-900 leading-tight group-hover:text-brand-navy truncate">
                         {viewing.contactName || "Activitate"}
                       </h4>
 
@@ -698,7 +698,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               <button
                 type="button"
                 onClick={() => onAddActivityClick?.(format(day, "yyyy-MM-dd"))}
-                className="w-8 h-8 rounded-md border border-dashed border-gray-300 bg-white hover:border-[#BE9662] hover:bg-[#BE9662]/10 text-gray-500 hover:text-[#051D35] flex items-center justify-center transition-colors cursor-pointer"
+                className="w-8 h-8 rounded-md border border-dashed border-gray-300 bg-white hover:border-brand-gold hover:bg-brand-gold/10 text-gray-500 hover:text-brand-navy flex items-center justify-center transition-colors cursor-pointer"
                 aria-label={`Adaugă activitate pe ${format(day, "d MMMM yyyy", { locale: ro })}`}
                 title="Adaugă activitate"
               >
@@ -770,7 +770,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   }}
                   className={`h-full min-h-0 min-w-0 p-2 flex flex-col overflow-hidden transition-colors cursor-pointer group ${
                     isToday
-                      ? "bg-[#FDF9F3] ring-1 ring-inset ring-[#BE9662]/40 hover:bg-[#FAF3E8]"
+                      ? "bg-[#FDF9F3] ring-1 ring-inset ring-brand-gold/40 hover:bg-[#FAF3E8]"
                       : !isCurrentMonth
                       ? "bg-gray-50/95 text-gray-300 hover:bg-gray-100/70"
                       : "bg-white hover:bg-gray-50/80"
@@ -781,9 +781,9 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                     <span
                       className={`text-xs font-normal w-6 h-6 rounded-md flex items-center justify-center transition-all tabular-nums ${
                         isToday
-                          ? "bg-[#051D35] text-white shadow-xs"
+                          ? "bg-brand-navy text-white shadow-xs"
                           : isCurrentMonth
-                          ? "text-gray-900 group-hover:text-[#051D35]"
+                          ? "text-gray-900 group-hover:text-brand-navy"
                           : "text-gray-300"
                       }`}
                     >
@@ -791,7 +791,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                     </span>
 
                     {dayViewings.length > 0 && (
-                      <span className="text-[10px] font-sans tabular-nums font-normal px-1.5 py-0.5 rounded bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30 leading-none">
+                      <span className="text-[10px] font-sans tabular-nums font-normal px-1.5 py-0.5 rounded bg-brand-gold/15 text-brand-navy border border-brand-gold/30 leading-none">
                         {dayViewings.length}
                       </span>
                     )}
@@ -805,11 +805,11 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                         <div
                           key={viewing.id || vIdx}
                           onClick={(e) => handleActivityClick(viewing, e)}
-                          className="px-1.5 py-1 rounded bg-gray-50 hover:bg-[#051D35]/5 border border-gray-200 hover:border-[#051D35]/30 text-left transition-colors cursor-pointer truncate"
+                          className="px-1.5 py-1 rounded bg-gray-50 hover:bg-brand-navy/5 border border-gray-200 hover:border-brand-navy/30 text-left transition-colors cursor-pointer truncate"
                           title={`${viewing.hour} - ${viewing.contactName} ${address ? `(${address})` : ""}`}
                         >
                           <div className="flex items-center gap-1.5 text-[11px] font-normal text-gray-800 leading-tight truncate">
-                            <span className="text-[#BE9662] font-sans tabular-nums text-[10px] shrink-0">
+                            <span className="text-brand-gold font-sans tabular-nums text-[10px] shrink-0">
                               {viewing.hour}
                             </span>
                             <span className="truncate">{viewing.contactName || "Activitate"}</span>
@@ -852,7 +852,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                     setViewMode("day");
                   }}
                   className={`py-2.5 px-2 text-center border-r border-gray-100 last:border-r-0 cursor-pointer hover:bg-gray-100/70 transition-colors ${
-                    isToday ? "bg-[#BE9662]/[0.08]" : ""
+                    isToday ? "bg-brand-gold/[0.08]" : ""
                   }`}
                 >
                   <div className="text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
@@ -860,7 +860,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   </div>
                   <div
                     className={`text-xs font-normal tabular-nums inline-flex items-center justify-center w-6 h-6 rounded-md mt-1 ${
-                      isToday ? "bg-[#051D35] text-white shadow-xs" : "text-gray-900"
+                      isToday ? "bg-brand-navy text-white shadow-xs" : "text-gray-900"
                     }`}
                   >
                     {format(day, "d")}
@@ -889,7 +889,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                 <div
                   key={day.toISOString()}
                   className={`p-2.5 flex flex-col gap-2 min-h-full ${
-                    isToday ? "bg-[#BE9662]/[0.02]" : "bg-white"
+                    isToday ? "bg-brand-gold/[0.02]" : "bg-white"
                   }`}
                 >
                   {dayViewings.length > 0 ? (
@@ -900,22 +900,22 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                           <div
                             key={viewing.id || idx}
                             onClick={() => handleActivityClick(viewing)}
-                            className="p-2.5 rounded-lg bg-white border border-gray-200 hover:border-[#051D35]/30 hover:shadow-xs transition-all cursor-pointer text-left group"
+                            className="p-2.5 rounded-lg bg-white border border-gray-200 hover:border-brand-navy/30 hover:shadow-xs transition-all cursor-pointer text-left group"
                           >
                             <div className="flex items-center justify-between gap-1 mb-1">
-                              <span className="text-[10px] font-sans tabular-nums font-normal text-[#BE9662] flex items-center gap-1">
+                              <span className="text-[10px] font-sans tabular-nums font-normal text-brand-gold flex items-center gap-1">
                                 <Clock size={10} />
                                 {viewing.hour}
                               </span>
                               <div className="flex items-center gap-1">
                                 {viewing.activityId && (
-                                  <span className="inline-flex items-center gap-1 text-[9px] font-sans tabular-nums font-normal px-1 rounded bg-[#BE9662]/10 text-[#051D35] border border-[#BE9662]/25">
-                                    <CalendarIcon size={9} className="text-[#BE9662] shrink-0" />
+                                  <span className="inline-flex items-center gap-1 text-[9px] font-sans tabular-nums font-normal px-1 rounded bg-brand-gold/10 text-brand-navy border border-brand-gold/25">
+                                    <CalendarIcon size={9} className="text-brand-gold shrink-0" />
                                     <span>{viewing.activityId.replace(/^#+/, "")}</span>
                                   </span>
                                 )}
                                 {propertyId && (
-                                  <span className="inline-flex items-center gap-1 text-[9px] font-sans tabular-nums font-normal px-1 rounded bg-[#051D35]/5 text-[#051D35] border border-[#051D35]/15">
+                                  <span className="inline-flex items-center gap-1 text-[9px] font-sans tabular-nums font-normal px-1 rounded bg-brand-navy/5 text-brand-navy border border-brand-navy/15">
                                     <Building2 size={9} className="text-gray-400 shrink-0" />
                                     <span>{propertyId.replace(/^#+/, "")}</span>
                                   </span>
@@ -923,7 +923,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                               </div>
                             </div>
 
-                            <h4 className="font-title text-[11px] font-semibold text-gray-900 leading-tight group-hover:text-[#051D35] truncate">
+                            <h4 className="font-title text-[11px] font-semibold text-gray-900 leading-tight group-hover:text-brand-navy truncate">
                               {viewing.contactName}
                             </h4>
 
@@ -945,7 +945,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                       <button
                         type="button"
                         onClick={() => onAddActivityClick?.(format(day, "yyyy-MM-dd"))}
-                        className="mt-1 py-1.5 px-2 rounded border border-dashed border-gray-200 hover:border-[#BE9662] hover:bg-[#BE9662]/5 text-[10px] text-gray-400 hover:text-gray-700 font-semibold flex items-center justify-center gap-1 transition-colors cursor-pointer"
+                        className="mt-1 py-1.5 px-2 rounded border border-dashed border-gray-200 hover:border-brand-gold hover:bg-brand-gold/5 text-[10px] text-gray-400 hover:text-gray-700 font-semibold flex items-center justify-center gap-1 transition-colors cursor-pointer"
                       >
                         <Plus size={11} />
                         <span>Adaugă</span>
@@ -954,9 +954,9 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   ) : (
                     <div
                       onClick={() => onAddActivityClick?.(format(day, "yyyy-MM-dd"))}
-                      className="flex-1 flex flex-col items-center justify-center p-3 rounded border border-dashed border-gray-200 hover:border-[#BE9662] hover:bg-[#BE9662]/5 transition-colors cursor-pointer text-center group"
+                      className="flex-1 flex flex-col items-center justify-center p-3 rounded border border-dashed border-gray-200 hover:border-brand-gold hover:bg-brand-gold/5 transition-colors cursor-pointer text-center group"
                     >
-                      <Plus size={14} className="text-gray-300 group-hover:text-[#BE9662] mb-1" />
+                      <Plus size={14} className="text-gray-300 group-hover:text-brand-gold mb-1" />
                       <span className="text-[10px] text-gray-400 group-hover:text-gray-700 font-semibold">
                         Adaugă
                       </span>
@@ -1009,7 +1009,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                 {format(currentDate, "EEEE, d MMMM yyyy", { locale: ro })}
               </h3>
               {isToday && (
-                <span className="text-[10px] font-semibold px-2 py-1 rounded-full bg-[#051D35] text-white leading-none">
+                <span className="text-[10px] font-semibold px-2 py-1 rounded-full bg-brand-navy text-white leading-none">
                   Azi
                 </span>
               )}
@@ -1057,7 +1057,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   <span
                     className={`font-sans tabular-nums text-xs ${
                       isCurrentInterval
-                        ? "font-semibold text-[#051D35]"
+                        ? "font-semibold text-brand-navy"
                         : isFullHour
                           ? "font-semibold text-gray-800"
                           : "font-normal text-gray-400 text-[11px]"
@@ -1077,29 +1077,29 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                           <div
                             key={viewing.id || idx}
                             onClick={() => handleActivityClick(viewing)}
-                            className="p-3 rounded-lg border border-gray-200 bg-white hover:border-[#051D35]/30 hover:shadow-xs transition-all cursor-pointer group"
+                            className="p-3 rounded-lg border border-gray-200 bg-white hover:border-brand-navy/30 hover:shadow-xs transition-all cursor-pointer group"
                           >
                             <div className="flex items-start justify-between gap-3">
                               <div className="flex items-start gap-3 min-w-0">
-                                <div className="w-7 h-7 rounded-md bg-[#BE9662]/15 border border-[#BE9662]/30 text-[#BE9662] flex items-center justify-center shrink-0 mt-1">
+                                <div className="w-7 h-7 rounded-md bg-brand-gold/15 border border-brand-gold/30 text-brand-gold flex items-center justify-center shrink-0 mt-1">
                                   <Compass size={15} />
                                 </div>
                                 <div className="min-w-0">
                                   <div className="flex items-center gap-2 flex-wrap">
-                                    <h4 className="font-title text-xs font-semibold text-gray-900 group-hover:text-[#051D35] truncate">
+                                    <h4 className="font-title text-xs font-semibold text-gray-900 group-hover:text-brand-navy truncate">
                                       {viewing.contactName}
                                     </h4>
-                                    <span className="text-[10px] font-sans tabular-nums px-2 py-1 rounded bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30 font-normal leading-none">
+                                    <span className="text-[10px] font-sans tabular-nums px-2 py-1 rounded bg-brand-gold/15 text-brand-navy border border-brand-gold/30 font-normal leading-none">
                                       {viewing.hour}
                                     </span>
                                     {viewing.activityId && (
-                                      <span className="inline-flex items-center gap-1 text-[10px] font-sans tabular-nums px-2 py-1 rounded bg-[#BE9662]/10 text-[#051D35] border border-[#BE9662]/25 font-normal leading-none">
-                                        <CalendarIcon size={10} className="text-[#BE9662] shrink-0" />
+                                      <span className="inline-flex items-center gap-1 text-[10px] font-sans tabular-nums px-2 py-1 rounded bg-brand-gold/10 text-brand-navy border border-brand-gold/25 font-normal leading-none">
+                                        <CalendarIcon size={10} className="text-brand-gold shrink-0" />
                                         <span>{viewing.activityId.replace(/^#+/, "")}</span>
                                       </span>
                                     )}
                                     {propertyId && (
-                                      <span className="inline-flex items-center gap-1 text-[10px] font-sans tabular-nums px-2 py-1 rounded bg-[#051D35]/5 text-[#051D35] border border-[#051D35]/15 font-normal leading-none">
+                                      <span className="inline-flex items-center gap-1 text-[10px] font-sans tabular-nums px-2 py-1 rounded bg-brand-navy/5 text-brand-navy border border-brand-navy/15 font-normal leading-none">
                                         <Building2 size={10} className="text-gray-400 shrink-0" />
                                         <span>{propertyId.replace(/^#+/, "")}</span>
                                       </span>
@@ -1145,8 +1145,8 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                       onClick={() => onAddActivityClick?.(format(currentDate, "yyyy-MM-dd"), hourSlot)}
                       className={`h-7 px-3 rounded-md border border-dashed flex items-center text-xs font-normal cursor-pointer transition-colors group ${
                         isCurrentInterval
-                          ? "border-gray-300 bg-gray-100/70 text-[#051D35]"
-                          : "border-gray-200 hover:border-[#051D35]/30 hover:bg-gray-50 text-gray-400 hover:text-gray-700"
+                          ? "border-gray-300 bg-gray-100/70 text-brand-navy"
+                          : "border-gray-200 hover:border-brand-navy/30 hover:bg-gray-50 text-gray-400 hover:text-gray-700"
                       }`}
                     >
                       <span
@@ -1154,7 +1154,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                           isCurrentInterval ? "opacity-100" : "opacity-0 group-hover:opacity-100"
                         } transition-opacity flex items-center gap-2 text-[11px]`}
                       >
-                        <Plus size={11} className="text-[#BE9662]" />
+                        <Plus size={11} className="text-brand-gold" />
                         Programează activitate la {hourSlot}
                       </span>
                     </div>
@@ -1172,7 +1172,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
     <div className="flex-1 flex flex-col h-full bg-gray-50 overflow-hidden">
       {/* Top Header / Action Bar (matching Cereri / Proprietati / Contacte / Personal) */}
       <MolPageHeaderBar
-        icon={<CalendarIcon size={16} className="text-[#BE9662] shrink-0" />}
+        icon={<CalendarIcon size={16} className="text-brand-gold shrink-0" />}
         title="Calendar"
         totalCount={filteredViewings.length}
         rightSlot={
@@ -1227,20 +1227,20 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               <button
                 type="button"
                 onClick={handlePrev}
-                className="h-5 w-6 flex items-center justify-center rounded text-gray-600 hover:bg-white hover:text-[#051D35] transition-colors cursor-pointer"
+                className="h-5 w-6 flex items-center justify-center rounded text-gray-600 hover:bg-white hover:text-brand-navy transition-colors cursor-pointer"
                 title="Perioada precedentă"
               >
                 <ChevronLeft size={14} />
               </button>
 
-              <span className="text-[11px] font-semibold text-[#051D35] px-2 min-w-[140px] text-center capitalize select-none">
+              <span className="text-[11px] font-semibold text-brand-navy px-2 min-w-[140px] text-center capitalize select-none">
                 {currentPeriodLabel}
               </span>
 
               <button
                 type="button"
                 onClick={handleNext}
-                className="h-5 w-6 flex items-center justify-center rounded text-gray-600 hover:bg-white hover:text-[#051D35] transition-colors cursor-pointer"
+                className="h-5 w-6 flex items-center justify-center rounded text-gray-600 hover:bg-white hover:text-brand-navy transition-colors cursor-pointer"
                 title="Perioada următoare"
               >
                 <ChevronRight size={14} />

@@ -38,14 +38,14 @@ export const TemplatePreviewDrawer: React.FC<TemplatePreviewDrawerProps> = ({
         {/* Header */}
         <div className="h-12 px-4 border-b border-gray-100 flex items-center justify-between gap-2 shrink-0 bg-white">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="w-7 h-7 rounded-md bg-[#051D35]/5 border border-[#051D35]/15 flex items-center justify-center text-[#051D35] shrink-0">
+            <span className="w-7 h-7 rounded-md bg-brand-navy/5 border border-brand-navy/15 flex items-center justify-center text-brand-navy shrink-0">
               <FileSignature size={14} />
             </span>
-            <h3 className="text-[13px] font-semibold text-[#051D35] truncate" title={template.name}>
+            <h3 className="text-[13px] font-semibold text-brand-navy truncate" title={template.name}>
               {template.name}
             </h3>
-            <span className="inline-flex items-center gap-1 text-[11px] font-normal px-2 py-0.5 rounded bg-[#051D35]/10 text-[#051D35] tabular-nums shrink-0">
-              <FileSignature size={11} className="text-[#051D35]/60 shrink-0" />
+            <span className="inline-flex items-center gap-1 text-[11px] font-normal px-2 py-0.5 rounded bg-brand-navy/10 text-brand-navy tabular-nums shrink-0">
+              <FileSignature size={11} className="text-brand-navy/60 shrink-0" />
               <span>{template.templateCode.replace(/^#+/, "")}</span>
             </span>
           </div>
@@ -71,7 +71,7 @@ export const TemplatePreviewDrawer: React.FC<TemplatePreviewDrawerProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="h-8 px-3 text-[12px] font-normal text-gray-600 hover:text-[#051D35] bg-white border border-gray-200 hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
+            className="h-8 px-3 text-[12px] font-normal text-gray-600 hover:text-brand-navy bg-white border border-gray-200 hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
           >
             Închide
           </button>
@@ -81,9 +81,9 @@ export const TemplatePreviewDrawer: React.FC<TemplatePreviewDrawerProps> = ({
               onClose();
               onUseContract(template);
             }}
-            className="h-8 px-4 text-[12px] font-semibold bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md transition-colors flex items-center gap-2 cursor-pointer shadow-xs"
+            className="h-8 px-4 text-[12px] font-semibold bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md transition-colors flex items-center gap-2 cursor-pointer shadow-xs"
           >
-            <FileSignature size={14} className="text-[#BE9662]" />
+            <FileSignature size={14} className="text-brand-gold" />
             <span>Folosește</span>
           </button>
         </div>

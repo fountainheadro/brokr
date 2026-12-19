@@ -342,29 +342,49 @@ export function extractGeminiUsageMetadata(params: {
   fallbackOutputChars?: number;
 }): GeminiUsageSnapshot {
   const meta = params.response?.usageMetadata;
-  const hasExactPrompt =
-    typeof meta?.promptTokenCount === "number" && Number.isFinite(meta.promptTokenCount) && meta.promptTokenCount >= 0;
-  const hasExactOutput =
-    typeof meta?.candidatesTokenCount === "number" &&
-    Number.isFinite(meta.candidatesTokenCount) &&
-    meta.candidatesTokenCount >= 0;
-  const hasExactTotal =
-    typeof meta?.totalTokenCount === "number" && Number.isFinite(meta.totalTokenCount) && meta.totalTokenCount >= 0;
+  const interactionUsage = params.response?.usage;
+
+  const rawPrompt =
+    typeof meta?.promptTokenCount === "number"
+      ? meta.promptTokenCount
+      : typeof interactionUsage?.total_input_tokens === "number"
+        ? interactionUsage.total_input_tokens
+        : typeof interactionUsage?.input_tokens === "number"
+          ? interactionUsage.input_tokens
+          : null;
+  const rawOutput =
+    typeof meta?.candidatesTokenCount === "number"
+      ? meta.candidatesTokenCount
+      : typeof interactionUsage?.total_output_tokens === "number"
+        ? interactionUsage.total_output_tokens
+        : typeof interactionUsage?.output_tokens === "number"
+          ? interactionUsage.output_tokens
+          : null;
+  const rawTotal =
+    typeof meta?.totalTokenCount === "number"
+      ? meta.totalTokenCount
+      : typeof interactionUsage?.total_tokens === "number"
+        ? interactionUsage.total_tokens
+        : null;
+
+  const hasExactPrompt = rawPrompt !== null && Number.isFinite(rawPrompt) && rawPrompt >= 0;
+  const hasExactOutput = rawOutput !== null && Number.isFinite(rawOutput) && rawOutput >= 0;
+  const hasExactTotal = rawTotal !== null && Number.isFinite(rawTotal) && rawTotal >= 0;
 
   const promptTokens = hasExactPrompt
-    ? Math.floor(meta.promptTokenCount)
+    ? Math.floor(rawPrompt!)
     : params.fallbackPromptChars
       ? Math.ceil(Math.max(0, params.fallbackPromptChars) / 4)
       : 0;
 
   const outputTokens = hasExactOutput
-    ? Math.floor(meta.candidatesTokenCount)
+    ? Math.floor(rawOutput!)
     : params.fallbackOutputChars
       ? Math.ceil(Math.max(0, params.fallbackOutputChars) / 4)
       : 0;
 
   const totalTokens = hasExactTotal
-    ? Math.max(Math.floor(meta.totalTokenCount), promptTokens + outputTokens)
+    ? Math.max(Math.floor(rawTotal!), promptTokens + outputTokens)
     : promptTokens + outputTokens;
 
   return {

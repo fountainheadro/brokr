@@ -86,7 +86,7 @@ export function AtmSortableTh<K extends string = string>({
           : align === "center"
           ? "text-center"
           : "text-left"
-      } ${isActive ? "text-[#051D35]" : "hover:text-gray-800"} ${className}`}
+      } ${isActive ? "text-brand-navy" : "hover:text-gray-800"} ${className}`}
       onClick={() => onSort(sortKey)}
     >
       <span
@@ -102,7 +102,7 @@ export function AtmSortableTh<K extends string = string>({
         <span
           className={`inline-flex items-center shrink-0 transition-opacity ${
             isActive
-              ? "text-[#051D35] opacity-100"
+              ? "text-brand-navy opacity-100"
               : "text-gray-400 opacity-35 group-hover/th:opacity-80"
           }`}
         >

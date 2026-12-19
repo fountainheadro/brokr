@@ -127,8 +127,8 @@ export const OrgDashboardActivityRow: React.FC<OrgDashboardActivityRowProps> = R
         <section className="bg-white border border-gray-200 rounded-lg flex flex-col shadow-2xs overflow-hidden min-h-[340px]">
           <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              <AlertTriangle size={16} className="text-[#BE9662] shrink-0" />
-              <h3 className="font-title text-[14px] font-bold text-[#051D35] truncate">
+              <AlertTriangle size={16} className="text-brand-gold shrink-0" />
+              <h3 className="font-title text-[14px] font-bold text-brand-navy truncate">
                 Atenție necesară
               </h3>
             </div>
@@ -178,7 +178,7 @@ export const OrgDashboardActivityRow: React.FC<OrgDashboardActivityRowProps> = R
                         )}
                       </div>
 
-                      <p className="text-[13px] font-semibold text-[#051D35] group-hover:text-[#BE9662] transition-colors truncate">
+                      <p className="text-[13px] font-semibold text-brand-navy group-hover:text-brand-gold transition-colors truncate">
                         {item.title}
                       </p>
                       <p className="text-[11px] text-gray-500 mt-0.5 leading-snug">
@@ -193,7 +193,7 @@ export const OrgDashboardActivityRow: React.FC<OrgDashboardActivityRowProps> = R
 
                     <ArrowRight
                       size={14}
-                      className="shrink-0 self-center text-gray-400 group-hover:text-[#BE9662] transition-colors"
+                      className="shrink-0 self-center text-gray-400 group-hover:text-brand-gold transition-colors"
                     />
                   </button>
                 );
@@ -206,8 +206,8 @@ export const OrgDashboardActivityRow: React.FC<OrgDashboardActivityRowProps> = R
         <section className="bg-white border border-gray-200 rounded-lg flex flex-col shadow-2xs overflow-hidden min-h-[340px]">
           <div className="px-4 py-3 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              <GitCompareArrows size={16} className="text-[#BE9662] shrink-0" />
-              <h3 className="font-title text-[14px] font-bold text-[#051D35] truncate">
+              <GitCompareArrows size={16} className="text-brand-gold shrink-0" />
+              <h3 className="font-title text-[14px] font-bold text-brand-navy truncate">
                 Ultimele Matching
               </h3>
             </div>
@@ -220,8 +220,8 @@ export const OrgDashboardActivityRow: React.FC<OrgDashboardActivityRowProps> = R
                     onClick={() => setMatchingScope("rent")}
                     className={`px-2 py-0.5 text-[11px] rounded font-medium transition-colors cursor-pointer ${
                       activeScope === "rent"
-                        ? "bg-[#051D35] text-white"
-                        : "text-gray-600 hover:text-[#051D35]"
+                        ? "bg-brand-navy text-white"
+                        : "text-gray-600 hover:text-brand-navy"
                     }`}
                   >
                     Închirieri ({matching.rent.length})
@@ -233,8 +233,8 @@ export const OrgDashboardActivityRow: React.FC<OrgDashboardActivityRowProps> = R
                     onClick={() => setMatchingScope("sale")}
                     className={`px-2 py-0.5 text-[11px] rounded font-medium transition-colors cursor-pointer ${
                       activeScope === "sale"
-                        ? "bg-[#051D35] text-white"
-                        : "text-gray-600 hover:text-[#051D35]"
+                        ? "bg-brand-navy text-white"
+                        : "text-gray-600 hover:text-brand-navy"
                     }`}
                   >
                     Vânzări ({matching.sale.length})
@@ -279,7 +279,7 @@ export const OrgDashboardActivityRow: React.FC<OrgDashboardActivityRowProps> = R
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5 text-[12px] font-semibold text-[#051D35] group-hover:text-[#BE9662] transition-colors">
+                      <div className="flex items-center gap-1.5 text-[12px] font-semibold text-brand-navy group-hover:text-brand-gold transition-colors">
                         <Building2 size={13} className="shrink-0 text-gray-400" />
                         <span className="truncate">{m.propertyTitle || m.propertyCode}</span>
                       </div>
@@ -289,7 +289,7 @@ export const OrgDashboardActivityRow: React.FC<OrgDashboardActivityRowProps> = R
                           e.stopPropagation();
                           onOpenRecordById(m.cerereId);
                         }}
-                        className="mt-1 flex items-center gap-1.5 text-[12px] text-gray-600 hover:text-[#051D35] hover:underline text-left cursor-pointer max-w-full"
+                        className="mt-1 flex items-center gap-1.5 text-[12px] text-gray-600 hover:text-brand-navy hover:underline text-left cursor-pointer max-w-full"
                       >
                         <User size={12} className="shrink-0 text-gray-400" />
                         <span className="truncate">
@@ -329,7 +329,7 @@ export const OrgDashboardActivityRow: React.FC<OrgDashboardActivityRowProps> = R
                 onClick={() =>
                   onOpenMatching(activeScope === "rent" ? "Inchiriere" : "Vanzare")
                 }
-                className="text-[11px] font-semibold text-[#051D35] hover:text-[#BE9662] inline-flex items-center gap-1 transition-colors cursor-pointer"
+                className="text-[11px] font-semibold text-brand-navy hover:text-brand-gold inline-flex items-center gap-1 transition-colors cursor-pointer"
               >
                 <span>
                   Vezi Matching – {activeScope === "rent" ? "Închirieri" : "Vânzări"}
@@ -344,8 +344,8 @@ export const OrgDashboardActivityRow: React.FC<OrgDashboardActivityRowProps> = R
         <section className="bg-white border border-gray-200 rounded-lg flex flex-col shadow-2xs overflow-hidden min-h-[340px]">
           <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              <CalendarClock size={16} className="text-[#BE9662] shrink-0" />
-              <h3 className="font-title text-[14px] font-bold text-[#051D35] truncate">
+              <CalendarClock size={16} className="text-brand-gold shrink-0" />
+              <h3 className="font-title text-[14px] font-bold text-brand-navy truncate">
                 Următoarele activități
               </h3>
             </div>
@@ -382,16 +382,16 @@ export const OrgDashboardActivityRow: React.FC<OrgDashboardActivityRowProps> = R
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5 mb-1 flex-wrap">
-                      <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#051D35]/8 text-[#051D35]">
+                      <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-brand-navy/8 text-brand-navy">
                         {act.type}
                       </span>
                       <span className="inline-flex items-center gap-1 text-[11px] font-medium text-gray-600 tabular-nums">
-                        <Clock size={11} className="text-[#BE9662]" />
+                        <Clock size={11} className="text-brand-gold" />
                         {formatActivityDate(act.date)}, {act.hour}
                       </span>
                     </div>
 
-                    <p className="text-[13px] font-semibold text-[#051D35] group-hover:text-[#BE9662] transition-colors truncate">
+                    <p className="text-[13px] font-semibold text-brand-navy group-hover:text-brand-gold transition-colors truncate">
                       {act.title}
                     </p>
                     {(act.clientName || act.propertyTitle) && (
@@ -402,7 +402,7 @@ export const OrgDashboardActivityRow: React.FC<OrgDashboardActivityRowProps> = R
                   </div>
                   <ArrowRight
                     size={14}
-                    className="shrink-0 self-center text-gray-400 group-hover:text-[#BE9662] transition-colors"
+                    className="shrink-0 self-center text-gray-400 group-hover:text-brand-gold transition-colors"
                   />
                 </button>
               ))
@@ -414,7 +414,7 @@ export const OrgDashboardActivityRow: React.FC<OrgDashboardActivityRowProps> = R
               <button
                 type="button"
                 onClick={onOpenCalendar}
-                className="text-[11px] font-semibold text-[#051D35] hover:text-[#BE9662] inline-flex items-center gap-1 transition-colors cursor-pointer"
+                className="text-[11px] font-semibold text-brand-navy hover:text-brand-gold inline-flex items-center gap-1 transition-colors cursor-pointer"
               >
                 <span>Deschide Calendar</span>
                 <ArrowRight size={12} />

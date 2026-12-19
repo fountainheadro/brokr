@@ -20,13 +20,13 @@ export interface AtmButtonProps extends React.ButtonHTMLAttributes<HTMLButtonEle
 }
 
 const VARIANT_STYLES: Record<ButtonVariant, string> = {
-  primary: "bg-[#051D35] hover:bg-[#0a2b4a] text-white border-transparent shadow-xs focus:ring-[#051D35]/30",
-  secondary: "bg-white hover:bg-gray-50 text-gray-700 hover:text-[#051D35] border-gray-200 shadow-2xs focus:ring-gray-200",
+  primary: "bg-brand-navy hover:bg-brand-navy-hover text-white border-transparent shadow-xs focus:ring-brand-navy/30",
+  secondary: "bg-white hover:bg-gray-50 text-gray-700 hover:text-brand-navy border-gray-200 shadow-2xs focus:ring-gray-200",
   tertiary: "bg-gray-50 hover:bg-gray-100 text-gray-700 border-gray-200 focus:ring-gray-200",
-  accent: "bg-[#BE9662] hover:bg-[#a8824f] text-white border-transparent shadow-xs focus:ring-[#BE9662]/30",
-  ghost: "bg-transparent hover:bg-gray-100 text-gray-600 hover:text-[#051D35] border-transparent focus:ring-gray-200",
+  accent: "bg-brand-gold hover:bg-brand-gold-hover text-white border-transparent shadow-xs focus:ring-brand-gold/30",
+  ghost: "bg-transparent hover:bg-gray-100 text-gray-600 hover:text-brand-navy border-transparent focus:ring-gray-200",
   danger: "bg-rose-600 hover:bg-rose-700 text-white border-transparent shadow-xs focus:ring-rose-200",
-  icon: "bg-transparent hover:bg-gray-100 text-gray-400 hover:text-[#BE9662] border-transparent p-0 aspect-square justify-center",
+  icon: "bg-transparent hover:bg-gray-100 text-gray-400 hover:text-brand-gold border-transparent p-0 aspect-square justify-center",
 };
 
 const SIZE_STYLES: Record<ButtonSize, string> = {
@@ -72,7 +72,7 @@ export const AtmButton = React.memo(
           {isLoading ? (
             <span className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" />
           ) : (
-            leftIcon && <span className={`shrink-0 ${variant === "primary" ? "text-[#BE9662]" : ""}`}>{leftIcon}</span>
+            leftIcon && <span className={`shrink-0 ${variant === "primary" ? "text-brand-gold" : ""}`}>{leftIcon}</span>
           )}
           {children && <span>{children}</span>}
           {!isLoading && rightIcon && <span className="shrink-0">{rightIcon}</span>}

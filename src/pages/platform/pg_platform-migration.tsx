@@ -348,15 +348,15 @@ export const PgPlatformMigration: React.FC = () => {
     <CmpPlatformLayout title="Centru Migrare Date CRM & Cutover Tenant">
       <div className="max-w-6xl mx-auto space-y-4 font-sans">
         {/* Safety Header Notice */}
-        <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden hover:border-[#BE9662]/50 transition-all">
+        <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden hover:border-brand-gold/50 transition-all">
           <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <div className="w-7 h-7 rounded-md bg-[#051D35]/5 border border-[#051D35]/10 text-[#BE9662] flex items-center justify-center shrink-0">
+              <div className="w-7 h-7 rounded-md bg-brand-navy/5 border border-brand-navy/10 text-brand-gold flex items-center justify-center shrink-0">
                 <Database size={15} />
               </div>
-              <h2 className="font-title text-xs font-semibold text-[#051D35] flex items-center gap-2">
+              <h2 className="font-title text-xs font-semibold text-brand-navy flex items-center gap-2">
                 <span>Migrare Date Interne & Cutover Multi-Tenant</span>
-                <span className="text-[10px] font-sans px-2 py-0.5 leading-none rounded bg-[#BE9662]/15 text-[#051D35] border border-[#BE9662]/30 font-medium">
+                <span className="text-[10px] font-sans px-2 py-0.5 leading-none rounded bg-brand-gold/15 text-brand-navy border border-brand-gold/30 font-medium">
                   Faza 11 · Super Admin
                 </span>
               </h2>
@@ -365,24 +365,24 @@ export const PgPlatformMigration: React.FC = () => {
               <button
                 type="button"
                 onClick={() => void fetchAllMigrationTelemetry(true)}
-                className="h-8 px-3.5 bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+                className="h-8 px-3.5 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
               >
-                <ShieldCheck size={13} className="text-[#BE9662]" />
+                <ShieldCheck size={13} className="text-brand-gold" />
                 <span>Test Izolat Scriere/Citire</span>
               </button>
               <button
                 type="button"
                 onClick={() => void fetchAllMigrationTelemetry(false)}
-                className="h-8 px-3 bg-white border border-gray-200 rounded-md text-xs font-medium text-gray-700 hover:text-[#051D35] hover:bg-gray-50 flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="h-8 px-3 bg-white border border-gray-200 rounded-md text-xs font-medium text-gray-700 hover:text-brand-navy hover:bg-gray-50 flex items-center gap-1.5 transition-colors cursor-pointer"
               >
-                <RefreshCw size={13} className="text-[#BE9662]" />
+                <RefreshCw size={13} className="text-brand-gold" />
                 <span>Reîmprospătează</span>
               </button>
             </div>
           </div>
           <div className="p-4 bg-white">
             <p className="text-xs text-gray-600 leading-relaxed max-w-3xl">
-              Verifică infrastructura reală GCP/Firestore/GCS, impune existența unui backup recuperabil verificat înaintea oricărei migrări live și oferă control complet pentru rezolvarea manuală a înregistrărilor ambigue. Procesul este strict <strong className="text-[#051D35] font-semibold">non-distructiv</strong>.
+              Verifică infrastructura reală GCP/Firestore/GCS, impune existența unui backup recuperabil verificat înaintea oricărei migrări live și oferă control complet pentru rezolvarea manuală a înregistrărilor ambigue. Procesul este strict <strong className="text-brand-navy font-semibold">non-distructiv</strong>.
             </p>
           </div>
         </div>
@@ -390,10 +390,10 @@ export const PgPlatformMigration: React.FC = () => {
         {/* Real Infrastructure & Backup Verification Status */}
         {infraStatus && (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-            <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden hover:border-[#BE9662]/50 hover:shadow-md transition-all flex flex-col">
+            <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden hover:border-brand-gold/50 hover:shadow-md transition-all flex flex-col">
               <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-2">
-                <span className="font-semibold text-[#051D35] flex items-center gap-2">
-                  <Server size={14} className="text-[#BE9662]" />
+                <span className="font-semibold text-brand-navy flex items-center gap-2">
+                  <Server size={14} className="text-brand-gold" />
                   <span>Firestore Live</span>
                 </span>
                 <span
@@ -416,10 +416,10 @@ export const PgPlatformMigration: React.FC = () => {
               </div>
             </div>
 
-            <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden hover:border-[#BE9662]/50 hover:shadow-md transition-all flex flex-col">
+            <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden hover:border-brand-gold/50 hover:shadow-md transition-all flex flex-col">
               <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-2">
-                <span className="font-semibold text-[#051D35] flex items-center gap-2">
-                  <HardDrive size={14} className="text-[#BE9662]" />
+                <span className="font-semibold text-brand-navy flex items-center gap-2">
+                  <HardDrive size={14} className="text-brand-gold" />
                   <span>Cloud Storage ({infraStatus.cloudStorage.activeBackend})</span>
                 </span>
                 <span
@@ -442,10 +442,10 @@ export const PgPlatformMigration: React.FC = () => {
               </div>
             </div>
 
-            <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden hover:border-[#BE9662]/50 hover:shadow-md transition-all flex flex-col">
+            <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden hover:border-brand-gold/50 hover:shadow-md transition-all flex flex-col">
               <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-2">
-                <span className="font-semibold text-[#051D35] flex items-center gap-2">
-                  <Lock size={14} className="text-[#BE9662]" />
+                <span className="font-semibold text-brand-navy flex items-center gap-2">
+                  <Lock size={14} className="text-brand-gold" />
                   <span>Poartă Backup & Cutover</span>
                 </span>
                 <span
@@ -477,10 +477,10 @@ export const PgPlatformMigration: React.FC = () => {
         )}
 
         {/* Action Panel & Settings */}
-        <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden hover:border-[#BE9662]/50 transition-all">
+        <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden hover:border-brand-gold/50 transition-all">
           <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div>
-              <h3 className="font-title text-xs font-semibold text-[#051D35]">Configurare Operațiune Migrare</h3>
+              <h3 className="font-title text-xs font-semibold text-brand-navy">Configurare Operațiune Migrare</h3>
               <p className="text-[11px] text-gray-500 mt-0.5">
                 Selectați tenantul destinație și rulați inspecția preliminară pentru confirmarea integrității relațiilor.
               </p>
@@ -491,9 +491,9 @@ export const PgPlatformMigration: React.FC = () => {
                 type="button"
                 onClick={handleRunDryRun}
                 disabled={isRunningDryRun || isExecutingLive}
-                className="h-8 px-3 bg-white hover:bg-gray-50 text-gray-700 hover:text-[#051D35] border border-gray-200 rounded-md font-medium text-xs flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                className="h-8 px-3 bg-white hover:bg-gray-50 text-gray-700 hover:text-brand-navy border border-gray-200 rounded-md font-medium text-xs flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
               >
-                {isRunningDryRun ? <Loader2 size={13} className="animate-spin text-[#BE9662]" /> : <ShieldCheck size={13} className="text-[#BE9662]" />}
+                {isRunningDryRun ? <Loader2 size={13} className="animate-spin text-brand-gold" /> : <ShieldCheck size={13} className="text-brand-gold" />}
                 <span>Rulează Verificare (Dry-Run)</span>
               </button>
 
@@ -507,7 +507,7 @@ export const PgPlatformMigration: React.FC = () => {
                   latestReport.mode === "live" ||
                   !latestReport.summary.isSafeToMigrate
                 }
-                className="h-8 px-3.5 bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md font-semibold text-xs flex items-center gap-2 shadow-xs transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                className="h-8 px-3.5 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md font-semibold text-xs flex items-center gap-2 shadow-xs transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                 title={
                   !latestReport
                     ? "Rulați mai întâi un Dry-Run!"
@@ -517,9 +517,9 @@ export const PgPlatformMigration: React.FC = () => {
                 }
               >
                 {isExecutingLive ? (
-                  <Loader2 size={13} className="animate-spin text-[#BE9662]" />
+                  <Loader2 size={13} className="animate-spin text-brand-gold" />
                 ) : (
-                  <Play size={13} className="text-[#BE9662]" />
+                  <Play size={13} className="text-brand-gold" />
                 )}
                 <span>Execută Migrarea în Tenant</span>
               </button>
@@ -544,7 +544,7 @@ export const PgPlatformMigration: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleExecuteLive}
-                    className="h-8 px-3.5 bg-[#051D35] text-white rounded-md font-semibold hover:bg-[#0a2b4a] cursor-pointer shadow-xs"
+                    className="h-8 px-3.5 bg-brand-navy text-white rounded-md font-semibold hover:bg-brand-navy-hover cursor-pointer shadow-xs"
                   >
                     Confirmă și Execută
                   </button>
@@ -574,7 +574,7 @@ export const PgPlatformMigration: React.FC = () => {
                   type="text"
                   value={targetTenantId}
                   onChange={(e) => setTargetTenantId(e.target.value)}
-                  className="font-sans font-normal text-[#051D35] text-xs bg-white border border-gray-200 rounded-md px-2.5 h-8 mt-1.5 w-full focus:outline-none focus:border-[#BE9662] transition-colors"
+                  className="font-sans font-normal text-brand-navy text-xs bg-white border border-gray-200 rounded-md px-2.5 h-8 mt-1.5 w-full focus:outline-none focus:border-brand-gold transition-colors"
                 />
               </div>
 
@@ -595,7 +595,7 @@ export const PgPlatformMigration: React.FC = () => {
                     onClick={() => void handleToggleCutoverMode("tenant_scoped")}
                     className={`h-8 px-3 rounded-md text-xs font-semibold cursor-pointer transition-colors ${
                       cutoverReadiness?.cutoverMode?.mode !== "legacy_rollback_standby"
-                        ? "bg-[#051D35] text-white shadow-xs"
+                        ? "bg-brand-navy text-white shadow-xs"
                         : "bg-white border border-gray-200 text-gray-700 hover:bg-gray-100"
                     }`}
                   >
@@ -619,9 +619,9 @@ export const PgPlatformMigration: React.FC = () => {
         </div>
 
         {/* Backup Verification Registration Card */}
-        <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden hover:border-[#BE9662]/50 transition-all text-xs">
+        <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden hover:border-brand-gold/50 transition-all text-xs">
           <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100">
-            <h3 className="font-title text-xs font-semibold text-[#051D35]">Înregistrare & Verificare Backup Recuperabil</h3>
+            <h3 className="font-title text-xs font-semibold text-brand-navy">Înregistrare & Verificare Backup Recuperabil</h3>
           </div>
           <div className="p-4 bg-white space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -630,7 +630,7 @@ export const PgPlatformMigration: React.FC = () => {
                 <select
                   value={backupType}
                   onChange={(e) => setBackupType(e.target.value as any)}
-                  className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md font-normal focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors"
+                  className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md font-normal focus:outline-none focus:bg-white focus:border-brand-gold transition-colors"
                 >
                   <option value="firestore_gcs_export">Export Firestore în Cloud Storage (gs://)</option>
                   <option value="firestore_pitr">Point-In-Time Recovery (PITR Timestamp)</option>
@@ -645,7 +645,7 @@ export const PgPlatformMigration: React.FC = () => {
                     type="text"
                     value={backupUri}
                     onChange={(e) => setBackupUri(e.target.value)}
-                    className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md font-sans font-normal focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors"
+                    className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md font-sans font-normal focus:outline-none focus:bg-white focus:border-brand-gold transition-colors"
                   />
                 ) : (
                   <input
@@ -653,7 +653,7 @@ export const PgPlatformMigration: React.FC = () => {
                     placeholder="2026-11-13T12:00:00Z"
                     value={backupPitrTs}
                     onChange={(e) => setBackupPitrTs(e.target.value)}
-                    className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md font-sans font-normal focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors"
+                    className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md font-sans font-normal focus:outline-none focus:bg-white focus:border-brand-gold transition-colors"
                   />
                 )}
               </div>
@@ -664,7 +664,7 @@ export const PgPlatformMigration: React.FC = () => {
                   value={backupNotes}
                   onChange={(e) => setBackupNotes(e.target.value)}
                   placeholder="ex: Export verificat înainte de migrarea live"
-                  className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md font-sans font-normal focus:outline-none focus:bg-white focus:border-[#BE9662] transition-colors"
+                  className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md font-sans font-normal focus:outline-none focus:bg-white focus:border-brand-gold transition-colors"
                 />
               </div>
             </div>
@@ -675,7 +675,7 @@ export const PgPlatformMigration: React.FC = () => {
                 type="checkbox"
                 checked={backupConfirmed}
                 onChange={(e) => setBackupConfirmed(e.target.checked)}
-                className="accent-[#051D35] cursor-pointer"
+                className="accent-brand-navy cursor-pointer"
               />
               <span>Confirm existența backup-ului (pentru testare locală; migrarea live necesită verificare directă GCP)</span>
             </label>
@@ -683,7 +683,7 @@ export const PgPlatformMigration: React.FC = () => {
               <button
                 type="button"
                 onClick={() => void handleVerifyBackup()}
-                className="h-8 px-3 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 hover:text-[#051D35] rounded-md font-medium transition-colors cursor-pointer"
+                className="h-8 px-3 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 hover:text-brand-navy rounded-md font-medium transition-colors cursor-pointer"
               >
                 Înregistrează Atestare
               </button>
@@ -742,7 +742,7 @@ export const PgPlatformMigration: React.FC = () => {
                             onChange={(e) =>
                               setReviewTenants((prev) => ({ ...prev, [key]: e.target.value }))
                             }
-                            className="bg-gray-50 border border-gray-200 rounded-md px-2.5 h-8 font-sans font-normal text-[11px] w-40 focus:outline-none focus:bg-white focus:border-[#BE9662]"
+                            className="bg-gray-50 border border-gray-200 rounded-md px-2.5 h-8 font-sans font-normal text-[11px] w-40 focus:outline-none focus:bg-white focus:border-brand-gold"
                           />
                         </td>
                         <td className="py-3 px-4">
@@ -753,7 +753,7 @@ export const PgPlatformMigration: React.FC = () => {
                               onChange={(e) =>
                                 setReviewConfirmed((prev) => ({ ...prev, [key]: e.target.checked }))
                               }
-                              className="accent-[#051D35] cursor-pointer"
+                              className="accent-brand-navy cursor-pointer"
                             />
                             <span>Confirm</span>
                           </label>
@@ -762,7 +762,7 @@ export const PgPlatformMigration: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => void handleAssignManualReview(rec)}
-                            className="h-8 px-3 bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md font-semibold text-xs cursor-pointer transition-colors"
+                            className="h-8 px-3 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md font-semibold text-xs cursor-pointer transition-colors"
                           >
                             Atribuie
                           </button>
@@ -778,20 +778,20 @@ export const PgPlatformMigration: React.FC = () => {
 
         {/* Latest Report Diagnostic Breakdown */}
         {latestReport && (
-          <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden hover:border-[#BE9662]/50 transition-all">
+          <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden hover:border-brand-gold/50 transition-all">
             <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div
                   className={`px-2.5 py-1 rounded-md flex items-center justify-center font-semibold text-[10px] border ${
                     latestReport.mode === "live"
                       ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                      : "bg-[#BE9662]/15 text-[#051D35] border-[#BE9662]/30"
+                      : "bg-brand-gold/15 text-brand-navy border-brand-gold/30"
                   }`}
                 >
                   {latestReport.mode === "live" ? "LIVE" : "TEST"}
                 </div>
                 <div>
-                  <h3 className="font-title text-xs font-semibold text-[#051D35] flex items-center gap-2">
+                  <h3 className="font-title text-xs font-semibold text-brand-navy flex items-center gap-2">
                     <span>
                       Raport Migrare: {latestReport.mode === "live" ? "Executare Încheiată" : "Verificare Preliminară"}
                     </span>
@@ -826,15 +826,15 @@ export const PgPlatformMigration: React.FC = () => {
                   <div className="px-3 py-1.5 bg-gray-50/70 border-b border-gray-100 text-[11px] font-semibold text-gray-500">
                     Total Găsite
                   </div>
-                  <div className="p-3 text-lg font-semibold tabular-nums text-[#051D35]">
+                  <div className="p-3 text-lg font-semibold tabular-nums text-brand-navy">
                     {latestReport.summary.totalRecordsFound}
                   </div>
                 </div>
                 <div className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-xs">
-                  <div className="px-3 py-1.5 bg-gray-50/70 border-b border-gray-100 text-[11px] font-semibold text-[#051D35]">
+                  <div className="px-3 py-1.5 bg-gray-50/70 border-b border-gray-100 text-[11px] font-semibold text-brand-navy">
                     Valide pentru Migrare
                   </div>
-                  <div className="p-3 text-lg font-semibold tabular-nums text-[#051D35]">
+                  <div className="p-3 text-lg font-semibold tabular-nums text-brand-navy">
                     {latestReport.summary.totalValidRecords}
                   </div>
                 </div>
@@ -858,7 +858,7 @@ export const PgPlatformMigration: React.FC = () => {
 
               {/* Collection Detail Breakdown */}
               <div className="space-y-2.5">
-                <h4 className="font-title text-xs font-semibold text-[#051D35]">
+                <h4 className="font-title text-xs font-semibold text-brand-navy">
                   Defalcare pe Colecții CRM
                 </h4>
 
@@ -877,9 +877,9 @@ export const PgPlatformMigration: React.FC = () => {
                     <tbody className="divide-y divide-gray-100">
                       {Object.values(latestReport.collections).map((col) => (
                         <tr key={col.collectionName} className="hover:bg-gray-50/70 transition-colors">
-                          <td className="py-3 px-4 font-sans font-semibold text-[#051D35]">{col.collectionName}</td>
+                          <td className="py-3 px-4 font-sans font-semibold text-brand-navy">{col.collectionName}</td>
                           <td className="py-3 px-4 font-normal tabular-nums text-gray-700">{col.totalFound}</td>
-                          <td className="py-3 px-4 text-[#051D35] font-medium tabular-nums">{col.validRecords}</td>
+                          <td className="py-3 px-4 text-brand-navy font-medium tabular-nums">{col.validRecords}</td>
                           <td className="py-3 px-4 text-emerald-700 font-medium tabular-nums">{col.migrated}</td>
                           <td className="py-3 px-4 text-amber-700 font-medium tabular-nums">{col.skippedDuplicates}</td>
                           <td className="py-3 px-4">
@@ -917,7 +917,7 @@ export const PgPlatformMigration: React.FC = () => {
         {inventory.length > 0 && (
           <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden text-xs">
             <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100">
-              <h3 className="font-title text-xs font-semibold text-[#051D35]">
+              <h3 className="font-title text-xs font-semibold text-brand-navy">
                 Inventar Colecții Legacy & Status Refactorizare Servicii CRM
               </h3>
             </div>
@@ -939,11 +939,11 @@ export const PgPlatformMigration: React.FC = () => {
                   className="divide-y divide-gray-100"
                   renderRow={(item, _idx, rowRef) => (
                     <tr ref={rowRef} className="hover:bg-gray-50/70 transition-colors">
-                      <td className="py-3 px-4 font-sans font-semibold text-[#051D35]">{item.currentLocation}</td>
+                      <td className="py-3 px-4 font-sans font-semibold text-brand-navy">{item.currentLocation}</td>
                       <td className="py-3 px-4 font-sans font-normal text-gray-600">{item.expectedDestination}</td>
                       <td className="py-3 px-4">
                         {item.recordCount !== null ? (
-                          <span className="font-normal tabular-nums text-[#051D35]">{item.recordCount}</span>
+                          <span className="font-normal tabular-nums text-brand-navy">{item.recordCount}</span>
                         ) : (
                           <span className="font-normal text-amber-700">Necesită credențiale server GCP</span>
                         )}
@@ -963,7 +963,7 @@ export const PgPlatformMigration: React.FC = () => {
         {reports.length > 1 && (
           <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden">
             <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100">
-              <h3 className="font-title text-xs font-semibold text-[#051D35]">
+              <h3 className="font-title text-xs font-semibold text-brand-navy">
                 Istoric Rulări Migrare
               </h3>
             </div>
@@ -984,7 +984,7 @@ export const PgPlatformMigration: React.FC = () => {
                       className={`px-2 py-0.5 leading-none rounded text-[10px] font-medium border ${
                         rep.mode === "live"
                           ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                          : "bg-[#BE9662]/15 text-[#051D35] border-[#BE9662]/30"
+                          : "bg-brand-gold/15 text-brand-navy border-brand-gold/30"
                       }`}
                     >
                       {rep.mode.toUpperCase()}
@@ -998,7 +998,7 @@ export const PgPlatformMigration: React.FC = () => {
                   <div className="flex items-center gap-4 text-gray-500 font-normal text-[11px] tabular-nums">
                     <span>Total găsite: {rep.summary.totalRecordsFound}</span>
                     <span>Migrate: {rep.summary.totalMigrated}</span>
-                    <ArrowRight size={13} className="text-[#BE9662]" />
+                    <ArrowRight size={13} className="text-brand-gold" />
                   </div>
                 </div>
               )}

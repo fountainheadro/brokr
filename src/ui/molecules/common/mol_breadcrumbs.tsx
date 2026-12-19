@@ -26,7 +26,7 @@ export const MolBreadcrumbs: React.FC<MolBreadcrumbsProps> = ({ items, className
               <button
                 type="button"
                 onClick={item.onClick}
-                className="text-gray-500 hover:text-[#051D35] font-medium transition-colors cursor-pointer select-none"
+                className="text-gray-500 hover:text-brand-navy font-medium transition-colors cursor-pointer select-none"
               >
                 {item.label}
               </button>

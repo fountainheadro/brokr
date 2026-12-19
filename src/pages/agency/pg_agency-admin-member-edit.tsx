@@ -55,7 +55,7 @@ export interface EditableMemberRecord {
 }
 
 const INPUT_CLASS =
-  "w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal text-gray-900 focus:bg-white focus:outline-none focus:border-[#BE9662] disabled:opacity-60 disabled:cursor-not-allowed transition-colors";
+  "w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal text-gray-900 focus:bg-white focus:outline-none focus:border-brand-gold disabled:opacity-60 disabled:cursor-not-allowed transition-colors";
 
 async function buildTenantAuthHeaders(): Promise<Record<string, string>> {
   const headers: Record<string, string> = {
@@ -567,7 +567,7 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
       backTitle="Înapoi"
       centerSlot={
         <div className="flex-1 min-w-0 px-4 flex items-center gap-2.5">
-          <h2 className="font-title text-[14px] font-semibold text-[#051D35] truncate tracking-tight leading-tight">
+          <h2 className="font-title text-[14px] font-semibold text-brand-navy truncate tracking-tight leading-tight">
             {displayFullName}
           </h2>
           {isSelf && (
@@ -607,12 +607,12 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
               type="button"
               onClick={() => void handleSave()}
               disabled={isSaving}
-              className="h-7 px-3 rounded-md bg-[#051D35] hover:bg-[#0a2b4a] text-white text-[11px] font-semibold flex items-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer shadow-2xs"
+              className="h-7 px-3 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[11px] font-semibold flex items-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer shadow-2xs"
             >
               {isSaving ? (
-                <Loader2 size={12} className="animate-spin text-[#BE9662]" />
+                <Loader2 size={12} className="animate-spin text-brand-gold" />
               ) : (
-                <Check size={12} className="text-[#BE9662]" />
+                <Check size={12} className="text-brand-gold" />
               )}
               <span>{isSaving ? "Se salvează..." : "Salvează"}</span>
             </button>
@@ -628,7 +628,7 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
         {isLoading && !member ? (
           <div className="p-10 bg-white border border-gray-200 rounded-xl shadow-2xs text-center text-xs text-gray-500">
             <span className="inline-flex items-center gap-2">
-              <Loader2 size={14} className="animate-spin text-[#BE9662]" />
+              <Loader2 size={14} className="animate-spin text-brand-gold" />
               Se încarcă profilul membrului...
             </span>
           </div>
@@ -641,7 +641,7 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate("/agency/admin/members")}
-              className="h-8 px-3 rounded-md bg-[#051D35] text-white text-xs font-semibold cursor-pointer"
+              className="h-8 px-3 rounded-md bg-brand-navy text-white text-xs font-semibold cursor-pointer"
             >
               Înapoi la Echipă & Roluri
             </button>
@@ -672,8 +672,8 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
             <div className="p-5 sm:p-6 bg-white border border-gray-200 rounded-xl shadow-2xs space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-gray-100">
                 <div className="flex items-center gap-2">
-                  <UserCheck size={14} className="text-[#BE9662]" />
-                  <h3 className="font-title text-[12px] font-semibold text-[#051D35]">
+                  <UserCheck size={14} className="text-brand-gold" />
+                  <h3 className="font-title text-[12px] font-semibold text-brand-navy">
                     Date Personale & Contact
                   </h3>
                 </div>
@@ -720,7 +720,7 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
 
                 <div>
                   <label className="text-[11px] font-semibold text-gray-600 flex items-center gap-1.5 mb-1.5">
-                    <Phone size={11} className="text-[#BE9662]" />
+                    <Phone size={11} className="text-brand-gold" />
                     <span>Telefon</span>
                   </label>
                   <input
@@ -738,7 +738,7 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
 
                 <div>
                   <label className="text-[11px] font-semibold text-gray-600 flex items-center gap-1.5 mb-1.5">
-                    <Mail size={11} className="text-[#BE9662]" />
+                    <Mail size={11} className="text-brand-gold" />
                     <span>Email <span className="text-red-500">*</span></span>
                   </label>
                   <input
@@ -761,8 +761,8 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
             <div className="p-5 sm:p-6 bg-white border border-gray-200 rounded-xl shadow-2xs space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-gray-100">
                 <div className="flex items-center gap-2">
-                  <Shield size={14} className="text-[#BE9662]" />
-                  <h3 className="font-title text-[12px] font-semibold text-[#051D35]">
+                  <Shield size={14} className="text-brand-gold" />
+                  <h3 className="font-title text-[12px] font-semibold text-brand-navy">
                     Rol, Acces & Perioadă Colaborare
                   </h3>
                 </div>
@@ -829,7 +829,7 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
 
                 <div>
                   <label className="text-[11px] font-semibold text-gray-600 flex items-center gap-1.5 mb-1.5">
-                    <Calendar size={11} className="text-[#BE9662]" />
+                    <Calendar size={11} className="text-brand-gold" />
                     <span>Data Început</span>
                   </label>
                   <input
@@ -846,7 +846,7 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
 
                 <div>
                   <label className="text-[11px] font-semibold text-gray-600 flex items-center gap-1.5 mb-1.5">
-                    <Calendar size={11} className="text-[#BE9662]" />
+                    <Calendar size={11} className="text-brand-gold" />
                     <span>Data Încetare (Suspendare Automată)</span>
                   </label>
                   <input
@@ -915,12 +915,12 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="h-8 px-4 rounded-md bg-[#051D35] hover:bg-[#0a2b4a] text-white text-xs font-semibold flex items-center gap-2 transition-colors shadow-xs cursor-pointer disabled:opacity-60"
+                  className="h-8 px-4 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-xs font-semibold flex items-center gap-2 transition-colors shadow-xs cursor-pointer disabled:opacity-60"
                 >
                   {isSaving ? (
-                    <Loader2 size={13} className="animate-spin text-[#BE9662]" />
+                    <Loader2 size={13} className="animate-spin text-brand-gold" />
                   ) : (
-                    <Check size={13} className="text-[#BE9662]" />
+                    <Check size={13} className="text-brand-gold" />
                   )}
                   <span>{isSaving ? "Se salvează..." : "Salvează Modificările"}</span>
                 </button>

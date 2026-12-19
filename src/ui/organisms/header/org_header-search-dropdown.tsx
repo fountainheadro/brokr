@@ -232,7 +232,7 @@ export const OrgHeaderSearchDropdown: React.FC<OrgHeaderSearchDropdownProps> = R
                       onCommitFreeText(localQuery);
                       onClose();
                     }}
-                    className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#051D35] bg-gray-100 hover:bg-gray-200 px-3 py-1 rounded-md cursor-pointer transition-colors"
+                    className="inline-flex items-center gap-1.5 text-[11px] font-medium text-brand-navy bg-gray-100 hover:bg-gray-200 px-3 py-1 rounded-md cursor-pointer transition-colors"
                   >
                     <CornerDownLeft size={11} />
                     <span>Salvează căutarea „{trimmedQuery}”</span>
@@ -253,7 +253,7 @@ export const OrgHeaderSearchDropdown: React.FC<OrgHeaderSearchDropdownProps> = R
                       key={lead.id}
                       onClick={() => onSelectProperty(lead)}
                       rowHoverClassName="hover:bg-gray-50/80"
-                      iconBoxClassName="bg-[#BE9662]/10 border-[#BE9662]/20 text-[#BE9662]"
+                      iconBoxClassName="bg-brand-gold/10 border-brand-gold/20 text-brand-gold"
                       icon={<Building2 size={14} />}
                       title={lead.title || "Proprietate fără titlu"}
                       codeBadge={lead.propertyId || undefined}
@@ -402,8 +402,8 @@ export const OrgHeaderSearchDropdown: React.FC<OrgHeaderSearchDropdownProps> = R
 
               {matchedPersonal.length > 0 && (
                 <MolSearchResultSection
-                  headerClassName="bg-[#BE9662]/10 text-[#051D35] border-[#BE9662]/20"
-                  icon={<UserCheck size={12} className="text-[#BE9662]" />}
+                  headerClassName="bg-brand-gold/10 text-brand-navy border-brand-gold/20"
+                  icon={<UserCheck size={12} className="text-brand-gold" />}
                   title={`Personal & Echipă (${matchedPersonal.length})`}
                 >
                   {matchedPersonal.map((member, idx) => {
@@ -412,13 +412,13 @@ export const OrgHeaderSearchDropdown: React.FC<OrgHeaderSearchDropdownProps> = R
                       <MolSearchResultRow
                         key={member.id || idx}
                         onClick={() => onSelectPersonal(member)}
-                        rowHoverClassName="hover:bg-[#BE9662]/5"
-                        iconBoxClassName="bg-[#BE9662]/15 border-[#BE9662]/30 text-[#BE9662]"
+                        rowHoverClassName="hover:bg-brand-gold/5"
+                        iconBoxClassName="bg-brand-gold/15 border-brand-gold/30 text-brand-gold"
                         icon={<UserCheck size={14} />}
                         title={member.name}
                         codeBadge={staffCode || undefined}
-                        codeBadgeIcon={<UserCheck size={10} className="text-[#BE9662] shrink-0" />}
-                        codeBadgeClassName="bg-[#BE9662]/15 text-[#051D35] border-[#BE9662]/30"
+                        codeBadgeIcon={<UserCheck size={10} className="text-brand-gold shrink-0" />}
+                        codeBadgeClassName="bg-brand-gold/15 text-brand-navy border-brand-gold/30"
                         subtitle={
                           <>
                             <span className="font-normal text-gray-700">{member.role}</span>
@@ -549,8 +549,8 @@ export const OrgHeaderSearchDropdown: React.FC<OrgHeaderSearchDropdownProps> = R
 
               {matchedActivities.length > 0 && (
                 <MolSearchResultSection
-                  headerClassName="bg-[#051D35]/5 text-[#051D35] border-gray-100"
-                  icon={<Compass size={12} className="text-[#BE9662]" />}
+                  headerClassName="bg-brand-navy/5 text-brand-navy border-gray-100"
+                  icon={<Compass size={12} className="text-brand-gold" />}
                   title={`Activități (${matchedActivities.length})`}
                 >
                   {matchedActivities.map((act, idx) => {
@@ -559,13 +559,13 @@ export const OrgHeaderSearchDropdown: React.FC<OrgHeaderSearchDropdownProps> = R
                       <MolSearchResultRow
                         key={act.id || idx}
                         onClick={() => onSelectActivity(act)}
-                        rowHoverClassName="hover:bg-[#051D35]/5"
-                        iconBoxClassName="bg-[#BE9662]/15 border-[#BE9662]/30 text-[#BE9662]"
+                        rowHoverClassName="hover:bg-brand-navy/5"
+                        iconBoxClassName="bg-brand-gold/15 border-brand-gold/30 text-brand-gold"
                         icon={<Compass size={14} />}
                         title={act.clientName}
                         codeBadge={displayId || undefined}
-                        codeBadgeIcon={<Calendar size={10} className="text-[#BE9662] shrink-0" />}
-                        codeBadgeClassName="bg-[#BE9662]/15 text-[#051D35] border-[#BE9662]/30"
+                        codeBadgeIcon={<Calendar size={10} className="text-brand-gold shrink-0" />}
+                        codeBadgeClassName="bg-brand-gold/15 text-brand-navy border-brand-gold/30"
                         subtitle={
                           <>
                             <span>
@@ -580,7 +580,7 @@ export const OrgHeaderSearchDropdown: React.FC<OrgHeaderSearchDropdownProps> = R
                           </>
                         }
                         trailing={
-                          <span className="text-[10px] font-normal px-2 py-1 rounded border border-[#BE9662]/30 bg-[#BE9662]/10 text-[#051D35] shrink-0">
+                          <span className="text-[10px] font-normal px-2 py-1 rounded border border-brand-gold/30 bg-brand-gold/10 text-brand-navy shrink-0">
                             {act.type || "Activitate"}
                           </span>
                         }
@@ -596,10 +596,10 @@ export const OrgHeaderSearchDropdown: React.FC<OrgHeaderSearchDropdownProps> = R
                     onCommitFreeText(localQuery);
                     onClose();
                   }}
-                  className="px-4 py-2 bg-gray-50/70 hover:bg-gray-100/80 transition-colors cursor-pointer flex items-center justify-between gap-2 text-[11px] text-[#051D35]"
+                  className="px-4 py-2 bg-gray-50/70 hover:bg-gray-100/80 transition-colors cursor-pointer flex items-center justify-between gap-2 text-[11px] text-brand-navy"
                 >
                   <span className="flex items-center gap-2 truncate">
-                    <Search size={12} className="text-[#BE9662] shrink-0" />
+                    <Search size={12} className="text-brand-gold shrink-0" />
                     <span className="truncate">
                       Caută text liber:{" "}
                       <strong className="font-semibold">„{trimmedQuery}”</strong>

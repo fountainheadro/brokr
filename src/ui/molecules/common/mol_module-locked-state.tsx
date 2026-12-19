@@ -32,7 +32,7 @@ export const MolModuleLockedState: React.FC<MolModuleLockedStateProps> = ({
     <div className="flex-1 h-full w-full flex items-center justify-center p-6 bg-gray-50 font-sans">
       <div className="max-w-md w-full bg-white border border-gray-200 rounded-xl overflow-hidden shadow-xs">
         <div className="px-5 py-3.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-2">
-          <span className="font-title text-xs font-semibold text-[#051D35] truncate">
+          <span className="font-title text-xs font-semibold text-brand-navy truncate">
             Modul neinclus în abonament
           </span>
           <span className="text-[11px] font-medium px-2 py-0.5 rounded border bg-amber-50 text-amber-800 border-amber-200 shrink-0">
@@ -41,12 +41,12 @@ export const MolModuleLockedState: React.FC<MolModuleLockedStateProps> = ({
         </div>
 
         <div className="p-6 text-center space-y-4">
-          <div className="w-12 h-12 rounded-lg bg-[#051D35]/5 border border-[#051D35]/15 text-[#051D35] flex items-center justify-center mx-auto">
-            <Lock size={20} className="text-[#BE9662]" />
+          <div className="w-12 h-12 rounded-lg bg-brand-navy/5 border border-brand-navy/15 text-brand-navy flex items-center justify-center mx-auto">
+            <Lock size={20} className="text-brand-gold" />
           </div>
 
           <div className="space-y-1.5">
-            <h2 className="font-title text-base font-semibold text-[#051D35] tracking-tight">
+            <h2 className="font-title text-base font-semibold text-brand-navy tracking-tight">
               {displayName}
             </h2>
             <p className="text-xs text-gray-600 leading-relaxed">
@@ -59,7 +59,7 @@ export const MolModuleLockedState: React.FC<MolModuleLockedStateProps> = ({
           {modDef && !modDef.isCoreFree && modDef.addonPriceMonthly > 0 && (
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-gray-50 border border-gray-200 text-[11px] text-gray-700">
               <span>Disponibil ca add-on:</span>
-              <strong className="font-semibold text-[#051D35]">
+              <strong className="font-semibold text-brand-navy">
                 {modDef.addonPriceMonthly} {modDef.currency} / lună
               </strong>
             </div>
@@ -70,9 +70,9 @@ export const MolModuleLockedState: React.FC<MolModuleLockedStateProps> = ({
               <button
                 type="button"
                 onClick={() => navigate("/agency/admin/subscription")}
-                className="w-full h-9 bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md font-semibold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs"
+                className="w-full h-9 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md font-semibold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs"
               >
-                <CreditCard size={14} className="text-[#BE9662]" />
+                <CreditCard size={14} className="text-brand-gold" />
                 <span>Gestionează Abonament & Module</span>
               </button>
             ) : (

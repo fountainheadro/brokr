@@ -52,11 +52,11 @@ export const OrgMatchingBuilderToolbar: React.FC<OrgMatchingBuilderToolbarProps>
         {/* Top Row: Scope Context & Primary Actions */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="flex items-start gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-lg bg-[#051D35] text-[#BE9662] flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-lg bg-brand-navy text-brand-gold flex items-center justify-center shrink-0">
               <GitCompareArrows size={18} />
             </div>
             <div className="min-w-0">
-              <h1 className="font-title text-sm font-semibold text-[#051D35] leading-snug">
+              <h1 className="font-title text-sm font-semibold text-brand-navy leading-snug">
                 Configurare Matching — {scopeLabel}
               </h1>
               <p className="text-xs text-gray-500 mt-0.5 leading-relaxed">
@@ -84,7 +84,7 @@ export const OrgMatchingBuilderToolbar: React.FC<OrgMatchingBuilderToolbarProps>
                   ? `Configurația ${scopeLabel} este deja la valorile implicite`
                   : `Resetează configurația ${scopeLabel} la valorile implicite`
               }
-              className="h-9 px-3.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 disabled:opacity-45 disabled:cursor-not-allowed text-xs font-medium text-gray-700 hover:text-[#051D35] transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+              className="h-9 px-3.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 disabled:opacity-45 disabled:cursor-not-allowed text-xs font-medium text-gray-700 hover:text-brand-navy transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <RotateCcw size={13} />
               <span>{isResetting ? "Se resetează..." : `Resetează ${scopeLabel}`}</span>
@@ -95,9 +95,9 @@ export const OrgMatchingBuilderToolbar: React.FC<OrgMatchingBuilderToolbarProps>
                 type="button"
                 onClick={onSave}
                 disabled={isBusy || !summary.isDirty}
-                className="h-9 px-4 rounded-lg bg-[#051D35] hover:bg-[#0a2b4a] disabled:opacity-45 disabled:cursor-not-allowed text-white text-xs font-semibold transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                className="h-9 px-4 rounded-lg bg-brand-navy hover:bg-brand-navy-hover disabled:opacity-45 disabled:cursor-not-allowed text-white text-xs font-semibold transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <Save size={13} className="text-[#BE9662]" />
+                <Save size={13} className="text-brand-gold" />
                 <span>{isSaving ? "Se salvează..." : "Salvează configurația"}</span>
               </button>
             )}
@@ -108,7 +108,7 @@ export const OrgMatchingBuilderToolbar: React.FC<OrgMatchingBuilderToolbarProps>
         <div className="pt-3 border-t border-gray-100 flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div className="flex items-center flex-wrap gap-x-2.5 gap-y-1 text-xs tabular-nums text-gray-600">
             <span>
-              <strong className="font-semibold text-[#051D35]">{summary.totalAttributes}</strong>{" "}
+              <strong className="font-semibold text-brand-navy">{summary.totalAttributes}</strong>{" "}
               atribute active
             </span>
             <span aria-hidden="true" className="text-gray-300">
@@ -151,7 +151,7 @@ export const OrgMatchingBuilderToolbar: React.FC<OrgMatchingBuilderToolbarProps>
                 onChange={(e) => onSearchQueryChange(e.target.value)}
                 placeholder="Caută atribut sau secțiune..."
                 aria-label="Caută atribut sau secțiune"
-                className="w-full h-8 pl-8 pr-7 text-xs text-gray-800 placeholder:text-gray-400 bg-gray-50 border border-gray-200 rounded-lg focus:bg-white focus:outline-none focus:border-[#BE9662] transition-colors"
+                className="w-full h-8 pl-8 pr-7 text-xs text-gray-800 placeholder:text-gray-400 bg-gray-50 border border-gray-200 rounded-lg focus:bg-white focus:outline-none focus:border-brand-gold transition-colors"
               />
               {searchQuery && (
                 <button
@@ -179,8 +179,8 @@ export const OrgMatchingBuilderToolbar: React.FC<OrgMatchingBuilderToolbarProps>
                     onClick={() => onFilterModeChange(option.id)}
                     className={`px-2.5 py-1 text-[11px] font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       isActive
-                        ? "bg-white text-[#051D35] shadow-2xs"
-                        : "text-gray-600 hover:text-[#051D35]"
+                        ? "bg-white text-brand-navy shadow-2xs"
+                        : "text-gray-600 hover:text-brand-navy"
                     }`}
                   >
                     {option.label}

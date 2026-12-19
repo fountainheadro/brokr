@@ -105,7 +105,7 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
         >
           {/* Top Header Box (matches main header & sidebar top bar: h-14 / 56px) */}
           <div className="h-14 shrink-0 border-b border-gray-200 bg-white flex items-center justify-between px-4">
-            <h3 className="text-[13px] font-semibold text-[#051D35] truncate">
+            <h3 className="text-[13px] font-semibold text-brand-navy truncate">
               Contul Meu
             </h3>
             <button
@@ -122,18 +122,18 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
           {/* Current User Profile & Data Area (divided from menu below like Sidebar versioning area) */}
           <div className="shrink-0 p-4 border-b border-gray-200 bg-gray-50/80">
             <div className="flex items-start gap-3">
-              <div className="w-11 h-11 rounded-md bg-[#051D35]/5 border border-[#051D35]/15 flex items-center justify-center overflow-hidden shrink-0">
+              <div className="w-11 h-11 rounded-md bg-brand-navy/5 border border-brand-navy/15 flex items-center justify-center overflow-hidden shrink-0">
                 {userPhoto ? (
                   <img src={userPhoto} alt={userName} className="w-full h-full object-cover" />
                 ) : (
-                  <span className="text-sm font-semibold text-[#051D35]">
+                  <span className="text-sm font-semibold text-brand-navy">
                     {userName.charAt(0).toUpperCase()}
                   </span>
                 )}
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5">
-                  <h4 className="text-[13px] font-semibold text-[#051D35] leading-tight truncate">
+                  <h4 className="text-[13px] font-semibold text-brand-navy leading-tight truncate">
                     {userName}
                   </h4>
                   <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" title="Online" />
@@ -145,7 +145,7 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
                   <p className="text-[11px] text-gray-500 truncate tabular-nums">{userPhone}</p>
                 )}
                 <div className="flex items-center gap-1.5 mt-2 flex-wrap">
-                  <span className="text-[10px] font-semibold text-[#051D35] bg-[#BE9662]/15 px-1.5 py-0.5 rounded border border-[#BE9662]/30">
+                  <span className="text-[10px] font-semibold text-brand-navy bg-brand-gold/15 px-1.5 py-0.5 rounded border border-brand-gold/30">
                     {userRole}
                   </span>
                   {agencyName && (
@@ -181,13 +181,13 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
                 }}
                 className={`w-full h-12 pl-5 pr-5 rounded-none flex items-center gap-3 transition-colors cursor-pointer select-none text-left font-sans focus:outline-none ${
                   isAgencyAdminActive
-                    ? "bg-gray-100 text-gray-900 font-semibold border-l-4 border-l-[#BE9662]"
+                    ? "bg-gray-100 text-gray-900 font-semibold border-l-4 border-l-brand-gold"
                     : "text-gray-700 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent"
                 }`}
               >
                 <Building2
                   size={18}
-                  className={isAgencyAdminActive ? "text-[#BE9662] shrink-0" : "text-gray-500 shrink-0"}
+                  className={isAgencyAdminActive ? "text-brand-gold shrink-0" : "text-gray-500 shrink-0"}
                 />
                 <span className="text-[13px] font-sans font-medium truncate">
                   Administrare Agenție
@@ -204,13 +204,13 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
                 }}
                 className={`w-full h-12 pl-5 pr-5 rounded-none flex items-center gap-3 transition-colors cursor-pointer select-none text-left font-sans focus:outline-none ${
                   isPlatformAdminActive
-                    ? "bg-gray-100 text-gray-900 font-semibold border-l-4 border-l-[#BE9662]"
+                    ? "bg-gray-100 text-gray-900 font-semibold border-l-4 border-l-brand-gold"
                     : "text-gray-700 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent"
                 }`}
               >
                 <ShieldCheck
                   size={18}
-                  className={isPlatformAdminActive ? "text-[#BE9662] shrink-0" : "text-gray-500 shrink-0"}
+                  className={isPlatformAdminActive ? "text-brand-gold shrink-0" : "text-gray-500 shrink-0"}
                 />
                 <span className="text-[13px] font-sans font-medium truncate">
                   Super Admin Platformă

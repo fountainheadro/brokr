@@ -18,7 +18,7 @@ export const AtmEntityIdBadge: React.FC<AtmEntityIdBadgeProps> = React.memo(
     <div
       className={`h-full px-4 flex items-center justify-center border-l border-gray-200 shrink-0 select-text ${className}`.trim()}
     >
-      <span className="text-[10px] font-normal text-[#051D35] tabular-nums leading-none">
+      <span className="text-[10px] font-normal text-brand-navy tabular-nums leading-none">
         {prefix}
         {id}
       </span>

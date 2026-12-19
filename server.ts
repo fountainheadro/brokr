@@ -62,10 +62,6 @@ import {
   handleUploadPhoto,
 } from "./server/media/hdl_upload-and-proxy";
 import {
-  createEnhanceImagesHandler,
-  createRegenerateImagesHandler,
-} from "./server/media/hdl_property-image-ops";
-import {
   createEnhanceCoverAiHandler,
   createPollCoverBatchAiHandler,
   createSubmitCoverBatchAiHandler,
@@ -317,6 +313,7 @@ async function startServer() {
       return mediaUploadJsonParser(req, res, next);
     }
     if (
+      req.path === "/api/tenant/branding/logo" ||
       req.path.startsWith("/api/contracts/") ||
       req.path.startsWith("/api/crm/contract_templates") ||
       req.path.startsWith("/api/crm/generated_contracts")
@@ -529,22 +526,8 @@ async function startServer() {
   app.post("/api/crawl-publi24-leads", mwAuthentication, mwPlatformAuthorization, crawlRouteLimiter, handleCrawlPubli24Leads);
   app.post("/api/crawl-basic", ...requireTenantContext, requireModule("mod_ai_extraction"), crawlRouteLimiter, requireQuota("ai_requests", 1), handleCrawlBasic);
 
-  // Image Proxy, Watermark Regeneration & AI Photo Enhancement
+  // Image Proxy & AI Cover Photo Enhancement
   app.get("/api/proxy-image", proxyImageLimiter, handleProxyImage);
-  app.post(
-    "/api/properties/regenerate-images",
-    ...requireTenantContext,
-    requireModule("mod_ai_extraction"),
-    crawlRouteLimiter,
-    createRegenerateImagesHandler(uploadsDir)
-  );
-  app.post(
-    "/api/properties/enhance-images",
-    ...requireTenantContext,
-    requireModule("mod_ai_extraction"),
-    crawlRouteLimiter,
-    createEnhanceImagesHandler(uploadsDir)
-  );
   app.post(
     "/api/properties/enhance-cover-ai",
     ...requireTenantContext,

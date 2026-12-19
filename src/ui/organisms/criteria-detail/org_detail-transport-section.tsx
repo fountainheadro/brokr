@@ -52,7 +52,7 @@ export const DetailTransportSection: React.FC<DetailTransportSectionProps> = Rea
           <div className={iconBoxClass}>
             <Bus size={15} />
           </div>
-          <h2 className="font-title text-[12px] font-semibold text-[#051D35] truncate">
+          <h2 className="font-title text-[12px] font-semibold text-brand-navy truncate">
             {transportTitle}
           </h2>
         </div>
@@ -76,10 +76,10 @@ export const DetailTransportSection: React.FC<DetailTransportSectionProps> = Rea
         )}
         {cityProfile && (
           <div className="flex items-center gap-1.5 text-[11px] text-gray-500">
-            <MapPin size={12} className="text-[#BE9662] shrink-0" />
+            <MapPin size={12} className="text-brand-gold shrink-0" />
             <span>
               Transport public pentru{" "}
-              <strong className="text-[#051D35]">{cityProfile.city}</strong>
+              <strong className="text-brand-navy">{cityProfile.city}</strong>
             </span>
           </div>
         )}

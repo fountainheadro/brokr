@@ -211,7 +211,7 @@ export const OrgAcademyWysiwygEditor: React.FC<OrgAcademyWysiwygEditorProps> = (
           aria-label="Stil paragraf"
           value={blockFormat}
           onChange={(e) => handleBlockFormatChange(e.target.value)}
-          className="h-7 px-2 pr-6 rounded border border-gray-200 bg-gray-50 text-xs font-medium text-gray-700 hover:bg-gray-100 focus:outline-none focus:border-[#BE9662] cursor-pointer"
+          className="h-7 px-2 pr-6 rounded border border-gray-200 bg-gray-50 text-xs font-medium text-gray-700 hover:bg-gray-100 focus:outline-none focus:border-brand-gold cursor-pointer"
         >
           <option value="p">Paragraf</option>
           <option value="h1">Titlu 1</option>
@@ -353,7 +353,7 @@ export const OrgAcademyWysiwygEditor: React.FC<OrgAcademyWysiwygEditorProps> = (
               className="absolute left-0 top-full mt-1 z-30 w-72 bg-white border border-gray-200 rounded-md shadow-lg p-3 space-y-2"
             >
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-[#051D35]">Inserează link</span>
+                <span className="text-xs font-semibold text-brand-navy">Inserează link</span>
                 <button
                   type="button"
                   onClick={() => setShowLinkPopover(false)}
@@ -370,7 +370,7 @@ export const OrgAcademyWysiwygEditor: React.FC<OrgAcademyWysiwygEditorProps> = (
                   setLinkError(null);
                 }}
                 placeholder="https://exemplu.ro"
-                className="w-full h-8 px-2.5 text-xs border border-gray-300 rounded focus:outline-none focus:border-[#BE9662]"
+                className="w-full h-8 px-2.5 text-xs border border-gray-300 rounded focus:outline-none focus:border-brand-gold"
               />
               {linkError && <p className="text-[11px] text-red-600">{linkError}</p>}
               <div className="flex justify-end gap-1.5">
@@ -383,7 +383,7 @@ export const OrgAcademyWysiwygEditor: React.FC<OrgAcademyWysiwygEditorProps> = (
                 </button>
                 <button
                   type="submit"
-                  className="h-7 px-3 text-xs font-medium bg-[#051D35] text-white hover:bg-[#0a2b4a] rounded cursor-pointer"
+                  className="h-7 px-3 text-xs font-medium bg-brand-navy text-white hover:bg-brand-navy-hover rounded cursor-pointer"
                 >
                   Aplică
                 </button>
@@ -423,8 +423,8 @@ export const OrgAcademyWysiwygEditor: React.FC<OrgAcademyWysiwygEditorProps> = (
                     <button
                       type="button"
                       onClick={() => onSelectBreadcrumbIndex(item.index)}
-                      className={`hover:text-[#051D35] cursor-pointer truncate max-w-[200px] ${
-                        bIdx === breadcrumb.length - 1 ? "text-[#BE9662] font-medium" : ""
+                      className={`hover:text-brand-navy cursor-pointer truncate max-w-[200px] ${
+                        bIdx === breadcrumb.length - 1 ? "text-brand-gold font-medium" : ""
                       }`}
                     >
                       {item.chapter.title || "Capitol"}
@@ -435,7 +435,7 @@ export const OrgAcademyWysiwygEditor: React.FC<OrgAcademyWysiwygEditorProps> = (
             )}
 
             <div className="flex items-baseline gap-2.5">
-              <span className="text-sm font-mono font-semibold text-[#BE9662] shrink-0">
+              <span className="text-sm font-mono font-semibold text-brand-gold shrink-0">
                 {chapterNumber}
               </span>
               <input
@@ -444,7 +444,7 @@ export const OrgAcademyWysiwygEditor: React.FC<OrgAcademyWysiwygEditorProps> = (
                 maxLength={MAX_ACADEMY_CHAPTER_TITLE_LEN}
                 onChange={(e) => onChangeTitle(e.target.value)}
                 placeholder="Titlu capitol / pagină..."
-                className="w-full font-title text-2xl font-bold text-[#051D35] placeholder:text-gray-300 bg-transparent border-0 focus:outline-none focus:ring-0 p-0"
+                className="w-full font-title text-2xl font-bold text-brand-navy placeholder:text-gray-300 bg-transparent border-0 focus:outline-none focus:ring-0 p-0"
               />
             </div>
           </div>
@@ -462,7 +462,7 @@ export const OrgAcademyWysiwygEditor: React.FC<OrgAcademyWysiwygEditorProps> = (
               onBlur={emitSanitizedHtml}
               onPaste={handlePaste}
               data-placeholder="Începe să scrii conținutul acestui capitol ca într-un document Word..."
-              className="min-h-[380px] text-[14px] leading-relaxed text-gray-800 focus:outline-none empty:before:content-[attr(data-placeholder)] empty:before:text-gray-300 empty:before:pointer-events-none [&_h1]:text-2xl [&_h1]:font-bold [&_h1]:text-[#051D35] [&_h1]:mt-5 [&_h1]:mb-2.5 [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:text-[#051D35] [&_h2]:mt-4 [&_h2]:mb-2 [&_h3]:text-base [&_h3]:font-semibold [&_h3]:text-[#051D35] [&_h3]:mt-3.5 [&_h3]:mb-1.5 [&_p]:mb-3 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:mb-3 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:mb-3 [&_li]:mb-1 [&_blockquote]:border-l-4 [&_blockquote]:border-[#BE9662] [&_blockquote]:pl-4 [&_blockquote]:py-1 [&_blockquote]:my-3 [&_blockquote]:italic [&_blockquote]:text-gray-600 [&_blockquote]:bg-gray-50/70 [&_a]:text-[#051D35] [&_a]:underline [&_a]:decoration-[#BE9662] [&_hr]:my-5 [&_hr]:border-gray-200"
+              className="min-h-[380px] text-[14px] leading-relaxed text-gray-800 focus:outline-none empty:before:content-[attr(data-placeholder)] empty:before:text-gray-300 empty:before:pointer-events-none [&_h1]:text-2xl [&_h1]:font-bold [&_h1]:text-brand-navy [&_h1]:mt-5 [&_h1]:mb-2.5 [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:text-brand-navy [&_h2]:mt-4 [&_h2]:mb-2 [&_h3]:text-base [&_h3]:font-semibold [&_h3]:text-brand-navy [&_h3]:mt-3.5 [&_h3]:mb-1.5 [&_p]:mb-3 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:mb-3 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:mb-3 [&_li]:mb-1 [&_blockquote]:border-l-4 [&_blockquote]:border-brand-gold [&_blockquote]:pl-4 [&_blockquote]:py-1 [&_blockquote]:my-3 [&_blockquote]:italic [&_blockquote]:text-gray-600 [&_blockquote]:bg-gray-50/70 [&_a]:text-brand-navy [&_a]:underline [&_a]:decoration-brand-gold [&_hr]:my-5 [&_hr]:border-gray-200"
             />
           </div>
 
@@ -497,8 +497,8 @@ const ToolbarBtn: React.FC<ToolbarBtnProps> = ({ title, active, onClick, childre
     onClick={onClick}
     className={`w-7 h-7 inline-flex items-center justify-center rounded transition-colors cursor-pointer ${
       active
-        ? "bg-[#051D35] text-white"
-        : "text-gray-600 hover:bg-gray-100 hover:text-[#051D35]"
+        ? "bg-brand-navy text-white"
+        : "text-gray-600 hover:bg-gray-100 hover:text-brand-navy"
     }`}
   >
     {children}

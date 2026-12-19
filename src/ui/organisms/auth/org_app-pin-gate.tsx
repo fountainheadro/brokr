@@ -79,7 +79,7 @@ export const OrgAppPinGate: React.FC<OrgAppPinGateProps> = ({ children }) => {
   if (isAuthLoading) {
     return (
       <div className="min-h-screen bg-[#f9fafb] flex items-center justify-center p-6 select-none">
-        <Loader2 size={20} className="animate-spin text-[#BE9662]" />
+        <Loader2 size={20} className="animate-spin text-brand-gold" />
       </div>
     );
   }
@@ -91,10 +91,10 @@ export const OrgAppPinGate: React.FC<OrgAppPinGateProps> = ({ children }) => {
           type="button"
           onClick={handleGoogleLogin}
           disabled={isSigningIn}
-          className="h-10 px-6 bg-[#051D35] hover:bg-[#0a2b4a] disabled:opacity-60 text-white transition-colors rounded-md font-semibold text-xs flex items-center justify-center gap-3 shadow-2xs cursor-pointer"
+          className="h-10 px-6 bg-brand-navy hover:bg-brand-navy-hover disabled:opacity-60 text-white transition-colors rounded-md font-semibold text-xs flex items-center justify-center gap-3 shadow-2xs cursor-pointer"
         >
           {isSigningIn ? (
-            <Loader2 size={16} className="animate-spin text-[#BE9662]" />
+            <Loader2 size={16} className="animate-spin text-brand-gold" />
           ) : (
             <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
               <path
@@ -131,18 +131,18 @@ export const OrgAppPinGate: React.FC<OrgAppPinGateProps> = ({ children }) => {
         <button
           type="button"
           onClick={() => setEnteredUid(user.uid)}
-          className="h-10 px-6 bg-[#051D35] hover:bg-[#0a2b4a] text-white transition-colors rounded-md font-semibold text-xs flex items-center justify-center gap-2 shadow-2xs cursor-pointer"
+          className="h-10 px-6 bg-brand-navy hover:bg-brand-navy-hover text-white transition-colors rounded-md font-semibold text-xs flex items-center justify-center gap-2 shadow-2xs cursor-pointer"
         >
           <span>Mergi la aplicație</span>
-          <ArrowRight size={14} className="text-[#BE9662]" />
+          <ArrowRight size={14} className="text-brand-gold" />
         </button>
 
         <button
           type="button"
           onClick={() => navigate("/signup")}
-          className="h-10 px-5 bg-white hover:bg-gray-50 text-[#051D35] border border-gray-300 transition-colors rounded-md font-semibold text-xs flex items-center justify-center gap-2 shadow-2xs cursor-pointer"
+          className="h-10 px-5 bg-white hover:bg-gray-50 text-brand-navy border border-gray-300 transition-colors rounded-md font-semibold text-xs flex items-center justify-center gap-2 shadow-2xs cursor-pointer"
         >
-          <FlaskConical size={14} className="text-[#BE9662]" />
+          <FlaskConical size={14} className="text-brand-gold" />
           <span>Test</span>
         </button>
       </div>
@@ -150,7 +150,7 @@ export const OrgAppPinGate: React.FC<OrgAppPinGateProps> = ({ children }) => {
       <button
         type="button"
         onClick={() => void logout()}
-        className="mt-4 text-[11px] font-medium text-gray-500 hover:text-[#051D35] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+        className="mt-4 text-[11px] font-medium text-gray-500 hover:text-brand-navy inline-flex items-center gap-1.5 cursor-pointer transition-colors"
       >
         <LogOut size={12} />
         <span>Deconectare ({user.email})</span>

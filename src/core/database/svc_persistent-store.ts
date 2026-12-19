@@ -765,16 +765,25 @@ export class PersistentStoreService {
 
   public static async remoteGetAtPath<T = Record<string, any>>(
     relativeDocPath: string,
-    options?: { silentOnStatuses?: number[] }
+    options?: { silentOnStatuses?: number[]; allowUnauthenticated?: boolean }
   ): Promise<T | null> {
     this.assertNotInQuotaCooldown("remote_get");
-    const { token, isUserToken } = await this.resolveFirestoreAuth("remote_get");
+    let headers: Record<string, string> = {};
+    try {
+      const { token, isUserToken } = await this.resolveFirestoreAuth("remote_get");
+      headers = this.buildFirestoreHeaders(token, isUserToken);
+    } catch (authErr) {
+      if (!options?.allowUnauthenticated) {
+        throw authErr;
+      }
+      headers = {};
+    }
     const { projectId, databaseId } = this.getFirebaseTarget();
     const encodedPath = this.encodeDocumentPath(relativeDocPath);
     const url = `${this.getFirestoreOrigin()}/v1/projects/${encodeURIComponent(projectId)}/databases/${encodeURIComponent(databaseId)}/documents/${encodedPath}`;
     try {
       const res = await axios.get(url, {
-        headers: this.buildFirestoreHeaders(token, isUserToken),
+        headers,
         timeout: 8000,
       });
       this.notifyFirestoreOp({ reads: 1 });

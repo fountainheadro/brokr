@@ -37,12 +37,12 @@ export const PgPlatformUsers: React.FC = () => {
       <div className="space-y-4">
         {/* Role Separation Notice */}
         <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-xs text-xs text-gray-700 flex items-start gap-3">
-          <div className="w-7 h-7 rounded-md bg-[#BE9662]/15 border border-[#BE9662]/30 text-[#BE9662] flex items-center justify-center shrink-0 mt-0.5">
+          <div className="w-7 h-7 rounded-md bg-brand-gold/15 border border-brand-gold/30 text-brand-gold flex items-center justify-center shrink-0 mt-0.5">
             <Info size={14} />
           </div>
           <div className="leading-relaxed">
-            <span className="font-semibold text-[#051D35]">Separare Arhitecturală a Rolurilor:</span> Această pagină gestionează exclusiv{" "}
-            <strong className="font-semibold text-[#051D35]">Administratorii de Platformă (Super Admin)</strong> care au autoritate globală pe infrastructură.
+            <span className="font-semibold text-brand-navy">Separare Arhitecturală a Rolurilor:</span> Această pagină gestionează exclusiv{" "}
+            <strong className="font-semibold text-brand-navy">Administratorii de Platformă (Super Admin)</strong> care au autoritate globală pe infrastructură.
             Utilizatorii, brokerii și agenții independenți ai agențiilor imobiliare sunt izolați și gestionați în cadrul
             fiecărei agenții (vezi secțiunea <em>Agenții Înregistrate</em>). Rolurile de agenție nu au acces la nivel de platformă.
           </div>
@@ -85,9 +85,9 @@ export const PgPlatformUsers: React.FC = () => {
                 className="divide-y divide-gray-100 text-gray-700"
                 renderRow={(adm, _idx, rowRef) => (
                   <tr ref={rowRef} className="hover:bg-gray-50/70 transition-colors group">
-                    <td className="py-3 px-4 font-semibold text-[#051D35]">
+                    <td className="py-3 px-4 font-semibold text-brand-navy">
                       <div className="flex items-center gap-2.5 max-w-[240px]" title={adm.name}>
-                        <div className="w-7 h-7 rounded-md bg-[#051D35] text-[#BE9662] flex items-center justify-center font-semibold text-xs shrink-0">
+                        <div className="w-7 h-7 rounded-md bg-brand-navy text-brand-gold flex items-center justify-center font-semibold text-xs shrink-0">
                           <ShieldCheck size={14} />
                         </div>
                         <span className="table-cell-clamp">{adm.name}</span>
@@ -99,7 +99,7 @@ export const PgPlatformUsers: React.FC = () => {
                       </div>
                     </td>
                     <td className="py-3 px-4 whitespace-nowrap w-[1%]">
-                      <span className="px-2 py-0.5 leading-snug rounded text-[10px] font-semibold bg-[#BE9662]/15 border border-[#BE9662]/30 text-[#051D35] uppercase font-sans">
+                      <span className="px-2 py-0.5 leading-snug rounded text-[10px] font-semibold bg-brand-gold/15 border border-brand-gold/30 text-brand-navy uppercase font-sans">
                         {adm.role.replace(/_/g, " ")}
                       </span>
                     </td>

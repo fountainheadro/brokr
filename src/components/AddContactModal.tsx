@@ -37,11 +37,11 @@ const ContactAccordionSection: React.FC<{
         isOpen ? "rounded-t-lg border-gray-200" : "rounded-lg border-transparent"
       }`}
     >
-      <span className="text-[12px] font-semibold text-[#051D35]">{title}</span>
+      <span className="text-[12px] font-semibold text-brand-navy">{title}</span>
       <ChevronDown
         size={14}
         className={`text-gray-500 transition-transform duration-150 ${
-          isOpen ? "rotate-180 text-[#BE9662]" : ""
+          isOpen ? "rotate-180 text-brand-gold" : ""
         }`}
       />
     </button>
@@ -159,10 +159,10 @@ export const AddContactModal: React.FC<AddContactModalProps> = ({
             {/* Header */}
             <div className="h-12 px-5 border-b border-gray-100 flex items-center justify-between shrink-0 bg-white">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="w-7 h-7 rounded-md bg-[#051D35]/5 border border-[#051D35]/15 flex items-center justify-center text-[#051D35] shrink-0">
+                <span className="w-7 h-7 rounded-md bg-brand-navy/5 border border-brand-navy/15 flex items-center justify-center text-brand-navy shrink-0">
                   <UserPlus size={14} />
                 </span>
-                <h3 className="text-[13px] font-semibold text-[#051D35] truncate">
+                <h3 className="text-[13px] font-semibold text-brand-navy truncate">
                   Adaugă Contact Nou
                 </h3>
               </div>
@@ -198,7 +198,7 @@ export const AddContactModal: React.FC<AddContactModalProps> = ({
                         value={selectedContactType}
                         onChange={(e) => setSelectedContactType(e.target.value as ContactType)}
                         disabled={loading}
-                        className="w-full h-8 px-2.5 text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-[#051D35] transition-colors"
+                        className="w-full h-8 px-2.5 text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors"
                       >
                         {ADD_CONTACT_TYPE_OPTIONS.map((opt) => (
                           <option key={opt.value} value={opt.value}>
@@ -267,23 +267,23 @@ export const AddContactModal: React.FC<AddContactModalProps> = ({
                   type="button"
                   onClick={onClose}
                   disabled={loading}
-                  className="h-8 px-3 text-[12px] font-normal text-gray-600 hover:text-[#051D35] bg-white border border-gray-200 hover:bg-gray-100 rounded-md transition-colors disabled:opacity-50 cursor-pointer"
+                  className="h-8 px-3 text-[12px] font-normal text-gray-600 hover:text-brand-navy bg-white border border-gray-200 hover:bg-gray-100 rounded-md transition-colors disabled:opacity-50 cursor-pointer"
                 >
                   Anulează
                 </button>
                 <button
                   type="submit"
                   disabled={loading}
-                  className="h-8 px-4 text-[12px] font-semibold bg-[#051D35] hover:bg-[#0a2b4a] text-white rounded-md transition-colors flex items-center gap-2 disabled:opacity-50 cursor-pointer shadow-xs"
+                  className="h-8 px-4 text-[12px] font-semibold bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md transition-colors flex items-center gap-2 disabled:opacity-50 cursor-pointer shadow-xs"
                 >
                   {loading ? (
                     <>
-                      <Loader2 size={13} className="animate-spin text-[#BE9662]" />
+                      <Loader2 size={13} className="animate-spin text-brand-gold" />
                       <span>Se salvează...</span>
                     </>
                   ) : (
                     <>
-                      <Plus size={14} className="text-[#BE9662]" />
+                      <Plus size={14} className="text-brand-gold" />
                       <span>Salvează Contact</span>
                     </>
                   )}

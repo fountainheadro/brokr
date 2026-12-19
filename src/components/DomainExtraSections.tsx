@@ -167,10 +167,10 @@ export const ACTE_SARCINI_OPTIONS = [
 ] as const;
 
 const FORM_INPUT_CLASS =
-  "w-full h-8 px-2.5 text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-[#BE9662] bg-white disabled:opacity-60";
+  "w-full h-8 px-2.5 text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold bg-white disabled:opacity-60";
 
 const FORM_SELECT_CLASS =
-  "w-full h-8 px-2.5 text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-[#BE9662] bg-white cursor-pointer disabled:opacity-60";
+  "w-full h-8 px-2.5 text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold bg-white cursor-pointer disabled:opacity-60";
 
 const FORM_LABEL_CLASS =
   "block text-[11px] leading-4 font-semibold text-gray-700 mb-1 select-none";
@@ -180,7 +180,7 @@ const ReadOnlyChipsRow: React.FC<{
   items: string[];
 }> = ({ label, items }) => (
   <div className="min-w-0 font-sans">
-    <div className="text-[12px] leading-4 mb-1 font-semibold text-[#051D35] select-none">
+    <div className="text-[12px] leading-4 mb-1 font-semibold text-brand-navy select-none">
       {label}
     </div>
     <div className="min-h-9 p-[4px] border border-transparent flex flex-wrap items-center gap-1">
@@ -414,7 +414,7 @@ export const IntermediereDetailFields: React.FC<{
       </div>
 
       <div className="min-w-0 font-sans">
-        <label className="text-[12px] leading-4 mb-1 font-semibold text-[#051D35] block select-none">
+        <label className="text-[12px] leading-4 mb-1 font-semibold text-brand-navy block select-none">
           Observații intermediere
         </label>
         {isEditing ? (
@@ -690,7 +690,7 @@ export const ChiriasDoritDetailFields: React.FC<{
       </div>
 
       <div className="min-w-0 font-sans">
-        <label className="text-[12px] leading-4 mb-1 font-semibold text-[#051D35] block select-none">
+        <label className="text-[12px] leading-4 mb-1 font-semibold text-brand-navy block select-none">
           Observații profil chiriaș
         </label>
         {isEditing ? (
@@ -1035,7 +1035,7 @@ export const SituatieActeDetailFields: React.FC<{
       />
     </div>
     <div className="min-w-0 font-sans">
-      <label className="text-[12px] leading-4 mb-1 font-semibold text-[#051D35] block select-none">
+      <label className="text-[12px] leading-4 mb-1 font-semibold text-brand-navy block select-none">
         Observații acte
       </label>
       {isEditing ? (
@@ -1066,11 +1066,11 @@ export const SimilarPropertiesSection: React.FC<{
 }> = ({ items, isRent, onAuthExpired }) => (
   <section
     id="similare"
-    className="rounded-xl border-2 border-[#BE9662]/45 bg-gradient-to-b from-[#FAF6EE] via-white to-white overflow-hidden shadow-sm scroll-mt-[6.5rem] font-sans"
+    className="rounded-xl border-2 border-brand-gold/45 bg-gradient-to-b from-[#FAF6EE] via-white to-white overflow-hidden shadow-sm scroll-mt-[6.5rem] font-sans"
   >
-    <div className="px-5 py-4 bg-[#051D35] text-white border-b border-[#BE9662]/30 flex items-center justify-between gap-3 select-none">
+    <div className="px-5 py-4 bg-brand-navy text-white border-b border-brand-gold/30 flex items-center justify-between gap-3 select-none">
       <div className="flex items-center gap-3 min-w-0">
-        <div className="w-8 h-8 rounded-lg bg-[#BE9662]/20 text-[#BE9662] flex items-center justify-center shrink-0">
+        <div className="w-8 h-8 rounded-lg bg-brand-gold/20 text-brand-gold flex items-center justify-center shrink-0">
           <Sparkles size={16} />
         </div>
         <div className="min-w-0">
@@ -1083,7 +1083,7 @@ export const SimilarPropertiesSection: React.FC<{
         </div>
       </div>
       {items.length > 0 && (
-        <span className="px-2 py-0.5 rounded bg-[#BE9662]/20 border border-[#BE9662]/40 text-[#BE9662] text-[11px] font-semibold tabular-nums shrink-0">
+        <span className="px-2 py-0.5 rounded bg-brand-gold/20 border border-brand-gold/40 text-brand-gold text-[11px] font-semibold tabular-nums shrink-0">
           {items.length}
         </span>
       )}
@@ -1105,7 +1105,7 @@ export const SimilarPropertiesSection: React.FC<{
               <Link
                 key={item.id || shareCode}
                 to={sharePath}
-                className="group flex flex-col bg-white rounded-xl border border-gray-200 hover:border-[#BE9662] hover:shadow-md transition-all overflow-hidden"
+                className="group flex flex-col bg-white rounded-xl border border-gray-200 hover:border-brand-gold hover:shadow-md transition-all overflow-hidden"
               >
                 <div className="relative aspect-[16/10] w-full bg-gray-100 overflow-hidden">
                   {item.coverImage ? (
@@ -1134,8 +1134,8 @@ export const SimilarPropertiesSection: React.FC<{
                   )}
 
                   {item.propertyId && (
-                    <span className="absolute top-2 left-2 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#051D35]/85 text-white text-[10px] font-semibold tabular-nums">
-                      <Building2 size={10} className="text-[#BE9662] shrink-0" />
+                    <span className="absolute top-2 left-2 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-brand-navy/85 text-white text-[10px] font-semibold tabular-nums">
+                      <Building2 size={10} className="text-brand-gold shrink-0" />
                       <span>{item.propertyId.replace(/^#+/, "")}</span>
                     </span>
                   )}
@@ -1143,12 +1143,12 @@ export const SimilarPropertiesSection: React.FC<{
 
                 <div className="p-3.5 flex-1 flex flex-col justify-between gap-2">
                   <div className="space-y-1">
-                    <div className="text-[12px] font-semibold text-[#051D35] line-clamp-2 group-hover:text-[#BE9662] transition-colors leading-snug">
+                    <div className="text-[12px] font-semibold text-brand-navy line-clamp-2 group-hover:text-brand-gold transition-colors leading-snug">
                       {item.title}
                     </div>
                     {item.zone && (
                       <div className="flex items-center gap-1 text-[11px] text-gray-500 truncate">
-                        <MapPin size={11} className="text-[#BE9662] shrink-0" />
+                        <MapPin size={11} className="text-brand-gold shrink-0" />
                         <span className="truncate">{item.zone}</span>
                       </div>
                     )}
@@ -1158,10 +1158,10 @@ export const SimilarPropertiesSection: React.FC<{
                   </div>
 
                   <div className="pt-2 border-t border-gray-100 flex items-center justify-between gap-2">
-                    <span className="text-[13px] font-semibold text-[#051D35] tabular-nums truncate">
+                    <span className="text-[13px] font-semibold text-brand-navy tabular-nums truncate">
                       {formatCardPriceWithEuro(item.price, "La cerere")}
                     </span>
-                    <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#BE9662] shrink-0">
+                    <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-brand-gold shrink-0">
                       <span>Vezi</span>
                       <ArrowUpRight size={12} />
                     </span>
@@ -1172,7 +1172,7 @@ export const SimilarPropertiesSection: React.FC<{
           })}
         </div>
       ) : (
-        <div className="py-7 px-4 text-center rounded-lg border border-dashed border-[#BE9662]/35 bg-white/80">
+        <div className="py-7 px-4 text-center rounded-lg border border-dashed border-brand-gold/35 bg-white/80">
           <p className="text-xs font-medium text-gray-600">
             Momentan nu există alte proprietăți similare publicate în această categorie.
           </p>

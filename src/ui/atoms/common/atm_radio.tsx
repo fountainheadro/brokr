@@ -27,11 +27,11 @@ export const AtmRadio = React.forwardRef<HTMLInputElement, AtmRadioProps>(
             {...props}
           />
           <div
-            className={`w-4 h-4 rounded-full border border-gray-300 peer-focus:ring-2 peer-focus:ring-[#BE9662]/30 transition-all flex items-center justify-center ${
-              checked ? "border-[#051D35] bg-white" : "bg-white hover:border-gray-400"
+            className={`w-4 h-4 rounded-full border border-gray-300 peer-focus:ring-2 peer-focus:ring-brand-gold/30 transition-all flex items-center justify-center ${
+              checked ? "border-brand-navy bg-white" : "bg-white hover:border-gray-400"
             }`}
           >
-            {checked && <div className="w-2 h-2 rounded-full bg-[#051D35]" />}
+            {checked && <div className="w-2 h-2 rounded-full bg-brand-navy" />}
           </div>
         </div>
         {label && <span className="font-medium text-gray-700">{label}</span>}

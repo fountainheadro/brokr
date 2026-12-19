@@ -124,17 +124,14 @@ export class AgencySignupService {
     const slug = validation.normalized;
     const fullDomain = `${slug}.${rootDomain}`;
 
-    // 1. Check active/known tenants (hydrate if privileged)
-    if (this.canListAllSignupsInCurrentContext()) {
-      await TenantResolutionService.hydrateFromFirestore().catch(() => {});
-    }
-    const existingTenant = TenantResolutionService.findTenantBySubdomain(slug);
-    if (existingTenant) {
+    // 1. Check active/known tenants & Firestore /tenant_subdomains unique index across all agencies
+    const tenantCheck = await TenantResolutionService.checkSubdomainAvailabilityAsync(slug);
+    if (!tenantCheck.available) {
       return {
         available: false,
         normalized: slug,
         fullDomain,
-        reason: `Subdomeniul „${fullDomain}” este deja alocat unei agenții.`,
+        reason: tenantCheck.reason || `Subdomeniul „${fullDomain}” este deja alocat unei agenții.`,
       };
     }
 
