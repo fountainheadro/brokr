@@ -2,10 +2,23 @@
   "scheme": "option-b-weighted-semantic-3level",
   "major": 0,
   "minor": 57,
-  "patch": 147,
-  "aiInputsCount": 492,
-  "builtAt": "2026-12-19T20:21:12.541Z",
+  "patch": 191,
+  "aiInputsCount": 493,
+  "builtAt": "2026-12-19T20:33:09.648Z",
   "history": [
+    {
+      "version": "0.57.191",
+      "aiInputsCount": 493,
+      "builtAt": "2026-12-19T20:33:09.648Z",
+      "bumpType": "patch",
+      "updateType": "bug",
+      "pointsAdded": 44,
+      "filesAdded": 0,
+      "filesModified": 3,
+      "filesDeleted": 0,
+      "linesChanged": 1328,
+      "summary": "Corectare TypeError la window.fetch getter-only în runtime-ul iframe și trimitere explicită X-Tenant-Subdomain"
+    },
     {
       "version": "0.57.147",
       "aiInputsCount": 492,
@@ -382,19 +395,6 @@
       "filesDeleted": 0,
       "linesChanged": 0,
       "summary": "Estimare cost și calitate pentru rezoluție 1024px latura lungă cu Gemini Flash Image"
-    },
-    {
-      "version": "0.53.920",
-      "aiInputsCount": 463,
-      "builtAt": "2026-12-18T22:30:07.636Z",
-      "bumpType": "input",
-      "updateType": "query",
-      "pointsAdded": 0,
-      "filesAdded": 0,
-      "filesModified": 0,
-      "filesDeleted": 0,
-      "linesChanged": 0,
-      "summary": "Estimare cost cu cel mai ieftin model Gemini pentru editare/curățare fotografii imobiliare"
     }
   ]
 }

@@ -17,6 +17,7 @@ import {
   type DataHubPageResult,
   type DataHubSlicePageMeta,
 } from "./svc_client-data-hub";
+import { getWorkspaceSubdomainHeaders } from "../tenancy/svc_workspace-subdomain";
 
 const TS_KEYS = new Set(["createdAt", "updatedAt", "lastMovedAt", "deletedAt", "created_at", "updated_at"]);
 
@@ -134,6 +135,7 @@ function collectEntityAliasIds(record: Record<string, any> | null | undefined, f
 async function buildAuthHeaders(): Promise<Record<string, string>> {
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
+    ...getWorkspaceSubdomainHeaders(),
   };
   const currentUser = auth.currentUser;
   if (currentUser) {

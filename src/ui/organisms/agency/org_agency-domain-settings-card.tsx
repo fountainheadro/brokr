@@ -15,7 +15,10 @@ import {
 import { useAuth } from "../../../core/auth/ctx_auth";
 import { useTenantContext } from "../../../core/tenancy/ctx_tenant";
 import type { AgencyDomainSummary } from "../../../core/tenancy/svc_domain-verification";
-import { setActiveWorkspaceSubdomain } from "../../../core/tenancy/svc_workspace-subdomain";
+import {
+  getWorkspaceSubdomainHeaders,
+  setActiveWorkspaceSubdomain,
+} from "../../../core/tenancy/svc_workspace-subdomain";
 
 type SubdomainCheckState = "idle" | "checking" | "available" | "unavailable";
 
@@ -38,7 +41,10 @@ export const OrgAgencyDomainSettingsCard: React.FC = () => {
   const checkSeqRef = useRef<number>(0);
 
   const buildHeaders = useCallback(async (): Promise<Record<string, string>> => {
-    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+      ...getWorkspaceSubdomainHeaders(),
+    };
     if (user) {
       const token = await user.getIdToken();
       headers.Authorization = `Bearer ${token}`;

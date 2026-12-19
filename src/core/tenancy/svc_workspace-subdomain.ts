@@ -100,45 +100,78 @@ export function setActiveWorkspaceSubdomain(subdomain: string | null): void {
   }
 }
 
+export function getWorkspaceSubdomainHeaders(): Record<string, string> {
+  const slug = getActiveWorkspaceSubdomain();
+  if (slug && VALID_SLUG_REGEX.test(slug)) {
+    return { "X-Tenant-Subdomain": slug };
+  }
+  return {};
+}
+
 /**
  * Installs a lightweight, idempotent fetch wrapper on shared platform hosts so same-origin
  * `/api/*` requests automatically include `X-Tenant-Subdomain` when an agency workspace slug
  * is active (entered via `/a/:subdomain`).
+ * Safely no-ops when the runtime defines `window.fetch` as a read-only/getter-only property.
  */
 export function installWorkspaceSubdomainFetchInterceptor(): void {
   if (typeof window === "undefined" || fetchInterceptorInstalled) return;
   if (typeof window.fetch !== "function") return;
   fetchInterceptorInstalled = true;
 
-  const originalFetch = window.fetch.bind(window);
-  window.fetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
-    try {
-      const slug = getActiveWorkspaceSubdomain();
-      if (slug && VALID_SLUG_REGEX.test(slug)) {
-        const rawUrl =
-          typeof input === "string"
-            ? input
-            : input instanceof URL
-              ? input.toString()
-              : input.url;
+  try {
+    const desc =
+      Object.getOwnPropertyDescriptor(window, "fetch") ||
+      Object.getOwnPropertyDescriptor(Object.getPrototypeOf(window), "fetch");
 
-        const isSameOriginApi =
-          rawUrl.startsWith("/api/") ||
-          rawUrl.startsWith(`${window.location.origin}/api/`);
-
-        if (isSameOriginApi) {
-          const headers = new Headers(
-            init?.headers || (input instanceof Request ? input.headers : undefined)
-          );
-          if (!headers.has("X-Tenant-Subdomain") && !headers.has("x-tenant-subdomain")) {
-            headers.set("X-Tenant-Subdomain", slug);
-          }
-          return originalFetch(input, { ...init, headers });
-        }
-      }
-    } catch {
-      // Fall through cleanly to native fetch
+    const canAssign = Boolean(desc && (desc.writable || typeof desc.set === "function"));
+    const canRedefine = Boolean(!desc || desc.configurable);
+    if (!canAssign && !canRedefine) {
+      return;
     }
-    return originalFetch(input, init);
-  };
+
+    const originalFetch = window.fetch.bind(window);
+    const wrappedFetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+      try {
+        const slug = getActiveWorkspaceSubdomain();
+        if (slug && VALID_SLUG_REGEX.test(slug)) {
+          const rawUrl =
+            typeof input === "string"
+              ? input
+              : input instanceof URL
+                ? input.toString()
+                : input.url;
+
+          const isSameOriginApi =
+            rawUrl.startsWith("/api/") ||
+            rawUrl.startsWith(`${window.location.origin}/api/`);
+
+          if (isSameOriginApi) {
+            const headers = new Headers(
+              init?.headers || (input instanceof Request ? input.headers : undefined)
+            );
+            if (!headers.has("X-Tenant-Subdomain") && !headers.has("x-tenant-subdomain")) {
+              headers.set("X-Tenant-Subdomain", slug);
+            }
+            return originalFetch(input, { ...init, headers });
+          }
+        }
+      } catch {
+        // Fall through cleanly to native fetch
+      }
+      return originalFetch(input, init);
+    };
+
+    if (canAssign) {
+      window.fetch = wrappedFetch;
+    } else if (canRedefine) {
+      Object.defineProperty(window, "fetch", {
+        value: wrappedFetch,
+        configurable: true,
+        writable: true,
+      });
+    }
+  } catch {
+    // Sandboxed runtimes (e.g. getter-only window.fetch) fall back to explicit header helpers
+  }
 }
