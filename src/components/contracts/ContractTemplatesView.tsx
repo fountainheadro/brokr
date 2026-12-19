@@ -42,6 +42,7 @@ import {
 
 export interface ContractTemplatesViewProps {
   templates: ContractTemplate[];
+  totalCount?: number;
   agencyName?: string;
   isAdmin?: boolean;
   onUseContract: (template: ContractTemplate) => void;
@@ -52,6 +53,7 @@ export interface ContractTemplatesViewProps {
 
 export const ContractTemplatesView: React.FC<ContractTemplatesViewProps> = ({
   templates,
+  totalCount,
   agencyName = "",
   onUseContract,
   hasMore = false,
@@ -391,7 +393,7 @@ export const ContractTemplatesView: React.FC<ContractTemplatesViewProps> = ({
         icon={<NotepadTextDashed size={16} className="text-[#BE9662] shrink-0" />}
         title="Documente — Șabloane"
         titleClassName="text-gray-900"
-        totalCount={templates.length}
+        totalCount={totalCount ?? templates.length}
         rightSlot={
           <div className="flex items-center gap-2.5">
             <div className="relative">

@@ -93,6 +93,46 @@ export function assertSafeRomimoBaseUrl(rawUrl: string): string {
   return trimmed;
 }
 
+const ROMIMO_URL_FIELD_CANDIDATES = new Set([
+  "url",
+  "articleurl",
+  "adurl",
+  "publicurl",
+  "weburl",
+  "link",
+  "publi24url",
+  "romimourl",
+  "permalink",
+  "detailurl",
+]);
+
+function extractRomimoExternalUrl(body: unknown): string | null {
+  if (!body) return null;
+  if (typeof body === "string") {
+    const trimmed = body.trim();
+    return /^https?:\/\/\S+$/i.test(trimmed) ? trimmed : null;
+  }
+  if (typeof body !== "object") return null;
+
+  const root = body as Record<string, unknown>;
+  const containers: unknown[] = [root, root.ad, root.article, root.data, root.result];
+
+  for (const container of containers) {
+    if (!container || typeof container !== "object" || Array.isArray(container)) continue;
+    for (const [key, val] of Object.entries(container as Record<string, unknown>)) {
+      if (
+        ROMIMO_URL_FIELD_CANDIDATES.has(key.toLowerCase()) &&
+        typeof val === "string" &&
+        /^https?:\/\/\S+$/i.test(val.trim())
+      ) {
+        return val.trim();
+      }
+    }
+  }
+
+  return null;
+}
+
 function mapRomimoApiErrorKey(rawKey: string): { field: string; label: string } {
   const k = String(rawKey || "").trim();
   const n = k.toLowerCase();
@@ -904,14 +944,25 @@ export class RomimoPubli24PortalProvider implements ExternalPortalProvider {
       });
     }
 
-    const bodyObj =
-      res.body && typeof res.body === "object" ? (res.body as Record<string, any>) : {};
-    const externalUrl =
-      typeof bodyObj.url === "string" && /^https?:\/\//i.test(bodyObj.url)
-        ? bodyObj.url
-        : typeof bodyObj.articleUrl === "string" && /^https?:\/\//i.test(bodyObj.articleUrl)
-          ? bodyObj.articleUrl
-          : null;
+    let externalUrl = extractRomimoExternalUrl(res.body);
+    if (!externalUrl && active) {
+      try {
+        const lookupRes = await this.requestAuthenticated({
+          apiKey,
+          accountEmail,
+          method: "GET",
+          pathAndQuery: `/api/Article?Email=${encodeURIComponent(accountEmail)}&ExternalId=${encodeURIComponent(dto.ad.externalid)}`,
+        });
+        if (lookupRes.ok) {
+          externalUrl = extractRomimoExternalUrl(lookupRes.body);
+        }
+      } catch {
+        // Non-fatal: keep fallback URL if GET lookup is unavailable
+      }
+    }
+    if (!externalUrl && ctx.existingPublication?.externalUrl) {
+      externalUrl = ctx.existingPublication.externalUrl;
+    }
 
     const warnings =
       mediaResult.warningMessage && mediaResult.skippedUnreachableCount > 0
@@ -1034,9 +1085,7 @@ export class RomimoPubli24PortalProvider implements ExternalPortalProvider {
     const status: PortalPublicationStatus =
       isActive === false ? "paused" : isActive === true ? "published" : "published";
     const externalUrl =
-      typeof bodyObj.url === "string" && /^https?:\/\//i.test(bodyObj.url)
-        ? bodyObj.url
-        : ctx.existingPublication?.externalUrl || null;
+      extractRomimoExternalUrl(res.body) || ctx.existingPublication?.externalUrl || null;
 
     return {
       externalListingId: externalId,

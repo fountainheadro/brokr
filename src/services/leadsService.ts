@@ -41,6 +41,7 @@ import type {
   CanonicalPropertySpecs,
   PortalExtensionsMap,
 } from '../core/portals/typ_portal-provider';
+import type { CoverAiEnhancementMeta } from '../utils/enhanceCoverPhotoAi';
 import {
   hydrateCanonicalLead,
   isUneditedGlobalPointer,
@@ -663,6 +664,7 @@ export interface Lead {
   criteriiFormular?: PropertyCriteriaData;
   coverImage?: string;
   images?: string[];
+  aiCoverEnhancement?: CoverAiEnhancementMeta | null;
   notes?: string;
   extractedData?: ExtractionResult;
   createdByName?: string;

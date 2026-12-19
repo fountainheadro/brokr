@@ -136,6 +136,12 @@ export function isFullAgencyAdminRole(role?: string | null): boolean {
   return normalizeUserRole(role) === "administrator";
 }
 
+/** Only Administrators and Managers can delete or move to Șterse properties, cereri, and leads. */
+export function canDeleteCrmRecordsRole(role?: string | null): boolean {
+  const normalized = normalizeUserRole(role);
+  return normalized === "administrator" || normalized === "manager";
+}
+
 export function canManageAgencyMembersRole(role?: string | null): boolean {
   const normalized = normalizeUserRole(role);
   return normalized === "administrator" || normalized === "manager" || normalized === "back_office";

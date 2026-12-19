@@ -56,6 +56,8 @@ export interface GeneratedContractsTableProps {
 
 export interface GeneratedContractsViewProps {
   contracts: GeneratedContract[];
+  totalCount?: number;
+  tabCounts?: Record<string, number> | null;
   agencyName?: string;
   onResumeDraft?: (contract: GeneratedContract) => void;
   onGoToTemplates?: () => void;
@@ -647,6 +649,8 @@ export const GeneratedContractsTable: React.FC<GeneratedContractsTableProps> = (
 
 export const GeneratedContractsView: React.FC<GeneratedContractsViewProps> = ({
   contracts,
+  totalCount,
+  tabCounts,
   agencyName = "",
   onResumeDraft,
   onGoToTemplates,
@@ -662,8 +666,15 @@ export const GeneratedContractsView: React.FC<GeneratedContractsViewProps> = ({
   };
 
   const tabItems = useMemo(() => {
+    if (tabCounts) {
+      return STATUS_TABS.map((t) => ({
+        id: t.id,
+        label: t.label,
+        count: tabCounts[t.id] ?? 0,
+      }));
+    }
     const counts: Record<string, number> = {
-      Toate: contracts.length,
+      Toate: totalCount ?? contracts.length,
       Draft: 0,
       Trimis: 0,
       "Parțial semnat": 0,
@@ -678,7 +689,7 @@ export const GeneratedContractsView: React.FC<GeneratedContractsViewProps> = ({
       label: t.label,
       count: counts[t.id] ?? 0,
     }));
-  }, [contracts]);
+  }, [contracts, tabCounts, totalCount]);
 
   const filteredContracts = useMemo(() => {
     if (selectedStatus === "Toate") return contracts;
@@ -692,7 +703,7 @@ export const GeneratedContractsView: React.FC<GeneratedContractsViewProps> = ({
         icon={<Signature size={16} className="text-[#BE9662] shrink-0" />}
         title="Generate"
         titleClassName="text-gray-900"
-        totalCount={contracts.length}
+        totalCount={totalCount ?? contracts.length}
         rightSlot={
           <div className="flex items-center gap-2">
             <button

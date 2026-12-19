@@ -11,6 +11,9 @@ import { getThumbnailImageUrl } from "../../../utils/imageUtils";
 import { ProtectedPublicImage } from "../../../components/ProtectedPublicImage";
 import { SectionEditButton } from "../../molecules/common/mol_detail-section-controls";
 import { OrgPropertyPhotoActions } from "./org_property-photo-actions";
+import { MolCoverAiControls } from "../../molecules/properties/mol_cover-ai-controls";
+import { MolCoverBeforeAfter } from "../../molecules/properties/mol_cover-before-after";
+import type { CoverAiPendingBatchJob } from "../../../utils/enhanceCoverPhotoAi";
 import type { PortalValidationIssue } from "../../../core/portals/typ_portal-provider";
 import { AtmFieldValidationMessage } from "../../atoms/common/atm_field-validation-message";
 
@@ -53,6 +56,20 @@ export interface OrgPropertyPhotoGalleryInternalProps {
   onReorderPhoto: (fromIdx: number, toIdx: number) => void;
   onRegenerateImages: () => void;
   onEnhanceImages: () => void;
+  isEnhancingCoverAi: boolean;
+  isSubmittingCoverBatch: boolean;
+  isCheckingCoverBatch: boolean;
+  isRevertingCoverAi: boolean;
+  showCoverBeforeAfter: boolean;
+  coverBeforeUrl: string | null;
+  coverAfterUrl: string | null;
+  coverEnhancementModeLabel?: string;
+  pendingCoverBatchJob: CoverAiPendingBatchJob | null;
+  onEnhanceCoverAi: () => void;
+  onSubmitCoverBatchAi: () => void;
+  onCheckCoverBatchAi: () => void;
+  onToggleCoverBeforeAfter: () => void;
+  onRevertCoverAi: () => void;
   validationIssues?: PortalValidationIssue[];
 }
 
@@ -228,10 +245,28 @@ export const OrgPropertyPhotoGallery: React.FC<OrgPropertyPhotoGalleryProps> = R
     onReorderPhoto,
     onRegenerateImages,
     onEnhanceImages,
+    isEnhancingCoverAi,
+    isSubmittingCoverBatch,
+    isCheckingCoverBatch,
+    isRevertingCoverAi,
+    showCoverBeforeAfter,
+    coverBeforeUrl,
+    coverAfterUrl,
+    coverEnhancementModeLabel,
+    pendingCoverBatchJob,
+    onEnhanceCoverAi,
+    onSubmitCoverBatchAi,
+    onCheckCoverBatchAi,
+    onToggleCoverBeforeAfter,
+    onRevertCoverAi,
     validationIssues,
   } = props;
 
   const safeIndex = images.length > 0 ? Math.min(carouselIndex, images.length - 1) : 0;
+  const isViewingCover = safeIndex === 0 && images.length > 0;
+  const isBeforeAfterActive = Boolean(
+    isViewingCover && showCoverBeforeAfter && coverBeforeUrl && coverAfterUrl
+  );
   const hasPhotoError = Boolean(validationIssues?.some((i) => i.severity === "error"));
 
   return (
@@ -322,16 +357,43 @@ export const OrgPropertyPhotoGallery: React.FC<OrgPropertyPhotoGalleryProps> = R
           <div className="relative aspect-[16/10] sm:aspect-[16/9] max-h-[420px] w-full bg-gray-100 rounded-lg group select-none overflow-hidden border border-gray-200">
             {images.length > 0 ? (
               <>
-                <img
-                  src={getThumbnailImageUrl(images[safeIndex] || images[0], 1000)}
-                  alt={`${displayTitle} - foto ${safeIndex + 1}`}
-                  decoding="async"
-                  onClick={() => onOpenLightbox(safeIndex)}
-                  className="w-full h-full object-cover cursor-pointer group-hover:scale-102 transition-transform duration-300"
-                  referrerPolicy="no-referrer"
-                />
+                {isBeforeAfterActive && coverBeforeUrl && coverAfterUrl ? (
+                  <MolCoverBeforeAfter
+                    beforeSrc={getThumbnailImageUrl(coverBeforeUrl, 1024)}
+                    afterSrc={getThumbnailImageUrl(coverAfterUrl, 1024)}
+                    alt={`${displayTitle} - copertă`}
+                    modeLabel={coverEnhancementModeLabel}
+                  />
+                ) : (
+                  <img
+                    src={getThumbnailImageUrl(images[safeIndex] || images[0], 1000)}
+                    alt={`${displayTitle} - foto ${safeIndex + 1}`}
+                    decoding="async"
+                    onClick={() => onOpenLightbox(safeIndex)}
+                    className="w-full h-full object-cover cursor-pointer group-hover:scale-102 transition-transform duration-300"
+                    referrerPolicy="no-referrer"
+                  />
+                )}
 
-                <div className="absolute top-3 right-3 flex items-center gap-2 z-10">
+                {isViewingCover && (
+                  <MolCoverAiControls
+                    isEnhancingCoverAi={isEnhancingCoverAi}
+                    isSubmittingCoverBatch={isSubmittingCoverBatch}
+                    isCheckingCoverBatch={isCheckingCoverBatch}
+                    isRevertingCoverAi={isRevertingCoverAi}
+                    isBusyGlobal={isSavingPhotos || isRegeneratingImages || isEnhancingImages}
+                    hasBeforeAfter={Boolean(coverBeforeUrl && coverAfterUrl)}
+                    showCoverBeforeAfter={isBeforeAfterActive}
+                    pendingBatchJob={pendingCoverBatchJob}
+                    onEnhanceCoverAi={onEnhanceCoverAi}
+                    onSubmitCoverBatchAi={onSubmitCoverBatchAi}
+                    onCheckCoverBatchAi={onCheckCoverBatchAi}
+                    onToggleCoverBeforeAfter={onToggleCoverBeforeAfter}
+                    onRevertCoverAi={onRevertCoverAi}
+                  />
+                )}
+
+                <div className="absolute top-3 right-3 flex items-center gap-2 z-20">
                   {isEditingPhotos && (
                     <button
                       type="button"
@@ -359,7 +421,7 @@ export const OrgPropertyPhotoGallery: React.FC<OrgPropertyPhotoGalleryProps> = R
                   </button>
                 </div>
 
-                {images.length > 1 && (
+                {images.length > 1 && !isBeforeAfterActive && (
                   <>
                     <button
                       type="button"

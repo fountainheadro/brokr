@@ -7,6 +7,7 @@
  *
  * Strictly zero UI elements or user-visible status indicators.
  */
+import { fallbackAuthToMemoryPersistence } from "../../lib/firebase";
 
 export interface ClientErrorPayload {
   name: string;
@@ -32,11 +33,26 @@ function getSafePathname(): string {
   }
 }
 
+function isBrowserStorageExhaustedError(name: string, message: string): boolean {
+  const nameLower = String(name || "").trim().toLowerCase();
+  const lower = String(message || "").toLowerCase();
+  return (
+    lower.includes("file_error_no_space") ||
+    lower.includes("indexeddb.leveldb") ||
+    lower.includes("writablefileappend") ||
+    (lower.includes("connection is closing because of") && lower.includes("io error")) ||
+    (nameLower === "quotaexceedederror" && (lower.includes("indexeddb") || lower.includes("quota")))
+  );
+}
+
 function shouldIgnoreNoise(name: string, message: string, stack?: string): boolean {
   const nameLower = String(name || "").trim().toLowerCase();
   const lower = message.toLowerCase();
   const stackLower = String(stack || "").toLowerCase();
   if (!lower.trim()) return true;
+  if (isBrowserStorageExhaustedError(name, message)) {
+    return true;
+  }
   if (
     nameLower === "aborterror" ||
     lower === "aborterror" ||
@@ -147,6 +163,12 @@ export function initClientErrorTracking(): void {
           ? reason
           : "Unhandled promise rejection";
     const stack = typeof reasonObj?.stack === "string" ? reasonObj.stack : undefined;
+
+    if (isBrowserStorageExhaustedError(name, message)) {
+      event.preventDefault();
+      fallbackAuthToMemoryPersistence();
+      return;
+    }
 
     if (
       name.toLowerCase() === "aborterror" ||

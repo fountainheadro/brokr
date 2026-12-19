@@ -684,6 +684,8 @@ portalsRouter.get("/properties/:propertyId/publications", async (req, res) => {
       (p) => enabledSet.has(p.providerId) || existingProviderIds.has(p.providerId)
     );
     const validations: Record<string, unknown> = {};
+    let propertyDocVersion: number | null = null;
+    let propertyUpdatedAt: string | null = null;
     for (const p of providers) {
       const check = await PortalPublishingOrchestrator.validateProperty({
         tenantId,
@@ -691,6 +693,17 @@ portalsRouter.get("/properties/:propertyId/publications", async (req, res) => {
         providerId: p.providerId,
       });
       validations[p.providerId] = check.validation;
+      if (propertyDocVersion === null) {
+        propertyDocVersion = check.canonical.docVersion;
+      }
+    }
+    const versionMeta = await PortalPublishingOrchestrator.getPropertyVersionMeta(
+      tenantId,
+      propertyId
+    ).catch(() => null);
+    if (versionMeta) {
+      propertyDocVersion = versionMeta.docVersion;
+      propertyUpdatedAt = versionMeta.updatedAt;
     }
 
     res.setHeader("Cache-Control", "no-store");
@@ -701,10 +714,35 @@ portalsRouter.get("/properties/:propertyId/publications", async (req, res) => {
         providers,
         allProviders,
         enabledProviders: settings.enabledProviders,
+        propertyDocVersion,
+        propertyUpdatedAt,
       })
     );
   } catch (err) {
     handlePortalRouteError(res, err, "Eroare la încărcarea statusurilor de publicare.");
+  }
+});
+
+portalsRouter.patch("/properties/:propertyId/publications/:providerId/url", async (req, res) => {
+  try {
+    const tenantId = req.tenantContext!.tenantId;
+    const propertyId = String(req.params.propertyId || "").trim();
+    const providerId = String(req.params.providerId || "").trim();
+    const externalUrl =
+      req.body?.externalUrl === null || req.body?.externalUrl === undefined
+        ? null
+        : String(req.body.externalUrl).trim();
+
+    const publication = await PortalPublishingOrchestrator.updatePublicationExternalUrl({
+      tenantId,
+      propertyId,
+      providerId,
+      externalUrl,
+    });
+    res.setHeader("Cache-Control", "no-store");
+    res.json(createSuccessResponse({ publication }));
+  } catch (err) {
+    handlePortalRouteError(res, err, "Eroare la salvarea linkului anunțului publicat.");
   }
 });
 

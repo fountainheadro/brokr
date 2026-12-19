@@ -426,3 +426,23 @@ body.public-share-active ::-moz-selection,
   }
 }
 
+/* Map distance scale segment: centered horizontally at the bottom with no white background */
+.leaflet-container .leaflet-bottom.leaflet-left {
+  left: 50% !important;
+  right: auto !important;
+  bottom: 10px !important;
+  transform: translateX(-50%) !important;
+}
+
+.leaflet-container .leaflet-control-scale {
+  margin: 0 !important;
+}
+
+.leaflet-container .leaflet-control-scale-line {
+  background: transparent !important;
+  border-color: #051D35 !important;
+  color: #051D35 !important;
+  font-weight: 600;
+  text-shadow: 0 0 3px rgba(255, 255, 255, 0.9), 0 0 6px rgba(255, 255, 255, 0.75);
+}
+

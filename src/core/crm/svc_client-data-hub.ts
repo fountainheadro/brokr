@@ -14,6 +14,7 @@ import {
   type QueryDocumentSnapshot,
 } from "firebase/firestore";
 import { auth, db, firestoreCacheMode, type FirestoreCacheMode } from "../../lib/firebase";
+import { getApiAuthHeaders } from "../../lib/apiAuth";
 import { normalizeCrmDocument } from "./svc_crm-normalizer";
 import { clearAllRecentSearches } from "../../utils/recentSearchUtils";
 import { recordClientFirestoreOps } from "../../utils/clientQuotaTelemetry";
@@ -27,6 +28,11 @@ import {
   summaryToLeadRecord,
   type LeadSummaryEntityKind,
 } from "./svc_lead-projection";
+import {
+  aggregateWorkspaceDetailedCounts,
+  buildWorkspaceCountsRawSnapshot,
+  type WorkspaceCountsRawSnapshot,
+} from "./svc_workspace-counts";
 
 export interface DataHubContext {
   tenantId: string | null;
@@ -51,6 +57,39 @@ export interface WorkspaceSectionCountsSnapshot {
   vanzariCereri: number;
   vanzariProprietati: number;
   contacts: number;
+}
+
+export interface WorkspaceDetailedCountsSnapshot extends WorkspaceSectionCountsSnapshot {
+  contractTemplates: number;
+  generatedContracts: number;
+  propertyStages: {
+    Inchiriere: Record<string, number>;
+    Vanzare: Record<string, number>;
+  };
+  cerereStatuses: {
+    Inchiriere: Record<string, number>;
+    Vanzare: Record<string, number>;
+  };
+  leadStatuses: {
+    Inchiriere: Record<string, number>;
+    Vanzare: Record<string, number>;
+  };
+  contactTabs: {
+    Toate: number;
+    Locatori: number;
+    Vanzatori: number;
+    Cumparatori: number;
+    Chiriasi: number;
+  };
+  generatedContractTabs: {
+    Toate: number;
+    Draft: number;
+    Trimis: number;
+    "Parțial semnat": number;
+    Semnat: number;
+  };
+  distributedMarketCount: number;
+  distributedMarketKeys: string[];
 }
 
 export interface DataHubQueryOptions<T = Record<string, any>> {
@@ -388,6 +427,21 @@ export class ClientDataHub {
     counts: WorkspaceSectionCountsSnapshot;
   } | null = null;
   private inFlightSectionCounts: Promise<WorkspaceSectionCountsSnapshot | null> | null = null;
+  private detailedCountsCache = new Map<
+    string,
+    { epoch: number; cachedAt: number; counts: WorkspaceDetailedCountsSnapshot }
+  >();
+  private inFlightDetailedCounts = new Map<
+    string,
+    Promise<WorkspaceDetailedCountsSnapshot | null>
+  >();
+  private rawCountsSnapshotCache: {
+    key: string;
+    epoch: number;
+    cachedAt: number;
+    snapshot: WorkspaceCountsRawSnapshot;
+  } | null = null;
+  private inFlightRawCountsSnapshot: Promise<WorkspaceCountsRawSnapshot | null> | null = null;
   private countsInvalidationListeners = new Set<() => void>();
   private syncListeners = new Set<(snapshot: DataHubSyncSnapshot) => void>();
   private isOnline = typeof navigator !== "undefined" ? navigator.onLine !== false : true;
@@ -1481,6 +1535,10 @@ export class ClientDataHub {
     this.inFlightSearches.clear();
     this.sectionCountsCache = null;
     this.inFlightSectionCounts = null;
+    this.detailedCountsCache.clear();
+    this.inFlightDetailedCounts.clear();
+    this.rawCountsSnapshotCache = null;
+    this.inFlightRawCountsSnapshot = null;
 
     // Re-key and re-attach any currently mounted subscribers under the new context epoch
     const existingSlices = Array.from(this.slices.values());
@@ -1553,6 +1611,10 @@ export class ClientDataHub {
       }
     }
 
+    if (this.context.uid && this.context.tenantId) {
+      this.emitCountsInvalidated();
+    }
+
     this.emitSyncState();
   }
 
@@ -1563,6 +1625,10 @@ export class ClientDataHub {
     this.inFlightSearches.clear();
     this.sectionCountsCache = null;
     this.inFlightSectionCounts = null;
+    this.detailedCountsCache.clear();
+    this.inFlightDetailedCounts.clear();
+    this.rawCountsSnapshotCache = null;
+    this.inFlightRawCountsSnapshot = null;
     this.lastError = null;
     clearAllRecentSearches();
 
@@ -1743,12 +1809,20 @@ export class ClientDataHub {
       collectionName === "leads" ||
       collectionName === LEAD_SUMMARY_COLLECTION ||
       targetCollection === LEAD_SUMMARY_COLLECTION ||
-      collectionName === "contacts"
+      collectionName === "contacts" ||
+      collectionName === "generated_contracts" ||
+      collectionName === "contract_templates"
     ) {
-      if (collectionName !== "contacts") {
+      if (
+        collectionName !== "contacts" &&
+        collectionName !== "generated_contracts" &&
+        collectionName !== "contract_templates"
+      ) {
         this.searchCache.clear();
       }
       this.sectionCountsCache = null;
+      this.detailedCountsCache.clear();
+      this.rawCountsSnapshotCache = null;
       this.emitCountsInvalidated();
     }
     const candidateSet = new Set(idCandidates);
@@ -2074,11 +2148,12 @@ export class ClientDataHub {
    */
   public async fetchWorkspaceSectionCounts(options?: {
     force?: boolean;
+    tenantId?: string | null;
   }): Promise<WorkspaceSectionCountsSnapshot | null> {
     if (!this.context.uid && auth?.currentUser?.uid) {
       this.context = { ...this.context, uid: auth.currentUser.uid };
     }
-    const tenantId = this.context.tenantId;
+    const tenantId = options?.tenantId || this.context.tenantId;
     if (!this.context.uid || !tenantId || this.context.isPreviewMode) {
       return null;
     }
@@ -2199,6 +2274,196 @@ export class ClientDataHub {
 
     this.inFlightSectionCounts = run();
     return this.inFlightSectionCounts;
+  }
+
+  private async loadDirectWorkspaceCountsSnapshot(
+    tenantId: string,
+    epochAtStart: number,
+    force: boolean
+  ): Promise<WorkspaceCountsRawSnapshot | null> {
+    const rawCacheKey = `${tenantId}:${epochAtStart}`;
+    const RAW_SNAPSHOT_TTL_MS = 60_000;
+
+    if (
+      !force &&
+      this.rawCountsSnapshotCache &&
+      this.rawCountsSnapshotCache.key === rawCacheKey &&
+      Date.now() - this.rawCountsSnapshotCache.cachedAt < RAW_SNAPSHOT_TTL_MS
+    ) {
+      return this.rawCountsSnapshotCache.snapshot;
+    }
+
+    if (this.inFlightRawCountsSnapshot && !force) {
+      return this.inFlightRawCountsSnapshot;
+    }
+
+    const run = async (): Promise<WorkspaceCountsRawSnapshot | null> => {
+      try {
+        const readDocs = async (colName: string, maxDocs: number): Promise<Record<string, any>[]> => {
+          const snap = await getDocs(
+            query(collection(db, "tenants", tenantId, colName), firestoreLimit(maxDocs))
+          );
+          if (!snap.metadata?.fromCache) {
+            recordClientFirestoreOps({ reads: Math.max(1, snap.size) });
+          }
+          return snap.docs.map((d) => ({
+            ...(d.data() as Record<string, any>),
+            id: d.id,
+          }));
+        };
+
+        // Primary leads_summary read MUST succeed (never swallowed into fake zeros);
+        // secondary collections degrade gracefully if unavailable.
+        const [summariesRaw, contactsRaw, generatedContractsRaw, templatesRaw] = await Promise.all([
+          readDocs(LEAD_SUMMARY_COLLECTION, 1500),
+          readDocs("contacts", 1500).catch(() => []),
+          readDocs("generated_contracts", 1000).catch(() => []),
+          readDocs("contract_templates", 500).catch(() => []),
+        ]);
+
+        if (this.contextEpoch !== epochAtStart) {
+          return null;
+        }
+
+        let leadsSource = summariesRaw;
+        if (leadsSource.length === 0) {
+          const canonicalLeads = await readDocs("leads", 500);
+          if (this.contextEpoch !== epochAtStart) {
+            return null;
+          }
+          if (canonicalLeads.length > 0) {
+            leadsSource = canonicalLeads;
+          }
+        }
+
+        const snapshot = buildWorkspaceCountsRawSnapshot({
+          leads: leadsSource,
+          contacts: contactsRaw,
+          generatedContracts: generatedContractsRaw,
+          contractTemplates: templatesRaw,
+        });
+
+        this.rawCountsSnapshotCache = {
+          key: rawCacheKey,
+          epoch: epochAtStart,
+          cachedAt: Date.now(),
+          snapshot,
+        };
+
+        return snapshot;
+      } catch (err) {
+        console.warn("[ClientDataHub] Direct Firestore detailed counts read failed:", err);
+        return null;
+      } finally {
+        if (this.inFlightRawCountsSnapshot === pending) {
+          this.inFlightRawCountsSnapshot = null;
+        }
+      }
+    };
+
+    const pending = run();
+    this.inFlightRawCountsSnapshot = pending;
+    return pending;
+  }
+
+  /**
+   * Fetches true aggregated total counts per section and per status/category tab across ALL pages.
+   * Uses the Cloud Firestore Web SDK directly for authenticated members (with 60s RAM snapshot cache
+   * so agent filter changes compute in <1ms with 0 extra reads) and falls back to `GET /api/crm/counts`
+   * for Super Admin Preview Mode or when direct client reads are unavailable.
+   */
+  public async fetchWorkspaceDetailedCounts(options?: {
+    force?: boolean;
+    agentTokens?: string[];
+    tenantId?: string | null;
+  }): Promise<WorkspaceDetailedCountsSnapshot | null> {
+    if (!this.context.uid && auth?.currentUser?.uid) {
+      this.context = { ...this.context, uid: auth.currentUser.uid };
+    }
+    const tenantId = options?.tenantId || this.context.tenantId;
+    if (!this.context.uid || !tenantId) {
+      return null;
+    }
+
+    const epochAtStart = this.contextEpoch;
+    const normalizedAgents = Array.from(
+      new Set((options?.agentTokens || []).map((t) => String(t || "").trim()).filter(Boolean))
+    ).sort();
+    const cacheKey = `${tenantId}:${epochAtStart}:${normalizedAgents.join("|")}`;
+    const COUNTS_CACHE_TTL_MS = 30_000;
+
+    if (!options?.force) {
+      const cached = this.detailedCountsCache.get(cacheKey);
+      if (cached && Date.now() - cached.cachedAt < COUNTS_CACHE_TTL_MS) {
+        return cached.counts;
+      }
+    }
+
+    const existingInFlight = this.inFlightDetailedCounts.get(cacheKey);
+    if (existingInFlight && !options?.force) {
+      return existingInFlight;
+    }
+
+    const fetchViaApi = async (): Promise<WorkspaceDetailedCountsSnapshot | null> => {
+      const headers = await getApiAuthHeaders();
+      const params = new URLSearchParams();
+      if (options?.force) params.set("force", "1");
+      if (normalizedAgents.length > 0) params.set("agents", normalizedAgents.join(","));
+      const qs = params.toString();
+      const res = await fetch(`/api/crm/counts${qs ? `?${qs}` : ""}`, { headers });
+      if (!res.ok) return null;
+      const json = await res.json();
+      const data = (json?.data ?? json) as WorkspaceDetailedCountsSnapshot | null;
+      if (!data || typeof data !== "object" || this.contextEpoch !== epochAtStart) {
+        return null;
+      }
+      return data;
+    };
+
+    const run = async (): Promise<WorkspaceDetailedCountsSnapshot | null> => {
+      try {
+        let data: WorkspaceDetailedCountsSnapshot | null = null;
+
+        if (!this.context.isPreviewMode) {
+          const rawSnapshot = await this.loadDirectWorkspaceCountsSnapshot(
+            tenantId,
+            epochAtStart,
+            Boolean(options?.force)
+          );
+          if (rawSnapshot && this.contextEpoch === epochAtStart) {
+            data = aggregateWorkspaceDetailedCounts(rawSnapshot, {
+              agentTokens: normalizedAgents,
+            });
+          }
+        }
+
+        if (!data && this.contextEpoch === epochAtStart) {
+          data = await fetchViaApi();
+        }
+
+        if (!data || this.contextEpoch !== epochAtStart) {
+          return null;
+        }
+
+        this.detailedCountsCache.set(cacheKey, {
+          epoch: epochAtStart,
+          cachedAt: Date.now(),
+          counts: data,
+        });
+        return data;
+      } catch (err) {
+        console.warn("[ClientDataHub] Detailed counts fetch skipped:", err);
+        return null;
+      } finally {
+        if (this.inFlightDetailedCounts.get(cacheKey) === pendingPromise) {
+          this.inFlightDetailedCounts.delete(cacheKey);
+        }
+      }
+    };
+
+    const pendingPromise = run();
+    this.inFlightDetailedCounts.set(cacheKey, pendingPromise);
+    return pendingPromise;
   }
 
   public async fetchCollectionPage<T = Record<string, any>>(

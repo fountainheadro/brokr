@@ -50,6 +50,7 @@ import {
   parsePrice,
 } from "../../utils/homeWorkspaceUtils";
 import { platformAutoCrawlService } from "../../services/platformAutoCrawlService";
+import { clientDataHub } from "../../core/crm/svc_client-data-hub";
 import { leadsService, type Lead } from "../../services/leadsService";
 import type { Contact } from "../../services/contactsService";
 import {
@@ -88,6 +89,11 @@ export const PgAgencyAdminPropertyMarket: React.FC = () => {
   const [sharedLeads, setSharedLeads] = useState<Lead[]>([]);
   const [sharedCursor, setSharedCursor] = useState<unknown | null>(null);
   const [hasMoreShared, setHasMoreShared] = useState<boolean>(false);
+  const [totalSharedLeadsCount, setTotalSharedLeadsCount] = useState<number | null>(null);
+  const [distributedMarketMeta, setDistributedMarketMeta] = useState<{
+    count: number;
+    keys: string[];
+  } | null>(null);
   const [isLoadingShared, setIsLoadingShared] = useState<boolean>(false);
   const [isLoadingMoreShared, setIsLoadingMoreShared] = useState<boolean>(false);
   const [agencyLeads, setAgencyLeads] = useState<Lead[]>([]);
@@ -169,13 +175,24 @@ export const PgAgencyAdminPropertyMarket: React.FC = () => {
     if (!user) return;
     setIsLoadingShared(true);
     try {
-      const page = await platformAutoCrawlService.fetchSharedLeadsPage({
-        pageSize: MARKET_PAGE_SIZE,
-      });
+      const [page, totalCount, detailed] = await Promise.all([
+        platformAutoCrawlService.fetchSharedLeadsPage({
+          pageSize: MARKET_PAGE_SIZE,
+        }),
+        platformAutoCrawlService.fetchSharedLeadsTotalCount(),
+        clientDataHub.fetchWorkspaceDetailedCounts().catch(() => null),
+      ]);
       setSharedLeads(page.items);
       sharedLeadsRef.current = page.items;
       setSharedCursor(page.nextCursor);
       setHasMoreShared(page.hasMore);
+      if (totalCount !== null) setTotalSharedLeadsCount(totalCount);
+      if (detailed) {
+        setDistributedMarketMeta({
+          count: detailed.distributedMarketCount ?? 0,
+          keys: detailed.distributedMarketKeys ?? [],
+        });
+      }
     } catch (err) {
       console.warn("[PgAgencyAdminPiataImobiliara] Failed loading shared leads page:", err);
     } finally {
@@ -222,8 +239,22 @@ export const PgAgencyAdminPropertyMarket: React.FC = () => {
       },
       { limit: 50 }
     );
+    const unsubCounts = clientDataHub.subscribeCountsInvalidation(() => {
+      void clientDataHub
+        .fetchWorkspaceDetailedCounts({ force: true })
+        .then((detailed) => {
+          if (detailed) {
+            setDistributedMarketMeta({
+              count: detailed.distributedMarketCount ?? 0,
+              keys: detailed.distributedMarketKeys ?? [],
+            });
+          }
+        })
+        .catch(() => {});
+    });
     return () => {
       unsubAgency();
+      unsubCounts();
     };
   }, [user?.uid, tenantId, loadInitialSharedLeads]);
 
@@ -493,15 +524,57 @@ export const PgAgencyAdminPropertyMarket: React.FC = () => {
     };
   }, [sharedLeads, copyBySharedKey, reviewDecisions]);
 
-  const tabItems = useMemo(
-    () => [
-      { id: "Disponibile" as const, label: "Disponibile", count: tabBuckets.Disponibile.length },
-      { id: "Aprobate" as const, label: "Aprobate", count: tabBuckets.Aprobate.length },
-      { id: "Distribuite" as const, label: "Distribuite", count: tabBuckets.Distribuite.length },
-      { id: "Refuzate" as const, label: "Refuzate", count: tabBuckets.Refuzate.length },
-    ],
-    [tabBuckets]
-  );
+  const tabItems = useMemo(() => {
+    if (!hasMoreShared || totalSharedLeadsCount === null) {
+      return [
+        { id: "Disponibile" as const, label: "Disponibile", count: tabBuckets.Disponibile.length },
+        { id: "Aprobate" as const, label: "Aprobate", count: tabBuckets.Aprobate.length },
+        { id: "Distribuite" as const, label: "Distribuite", count: tabBuckets.Distribuite.length },
+        { id: "Refuzate" as const, label: "Refuzate", count: tabBuckets.Refuzate.length },
+      ];
+    }
+
+    const totalPool = Math.max(totalSharedLeadsCount, sharedLeads.length);
+    const distributedKeysSet = new Set<string>(distributedMarketMeta?.keys || []);
+    for (const lead of tabBuckets.Distribuite) {
+      const k = getSharedLeadMarketKey(lead);
+      if (k) distributedKeysSet.add(k);
+    }
+
+    const distribuiteCount = Math.max(
+      tabBuckets.Distribuite.length,
+      distributedMarketMeta?.count ?? 0
+    );
+
+    let approvedDecisions = 0;
+    let rejectedDecisions = 0;
+    for (const [key, decision] of Object.entries(reviewDecisions)) {
+      if (distributedKeysSet.has(key)) continue;
+      if (decision === "approved") approvedDecisions++;
+      else if (decision === "rejected") rejectedDecisions++;
+    }
+
+    const aprobateCount = Math.max(tabBuckets.Aprobate.length, approvedDecisions);
+    const refuzateCount = Math.max(tabBuckets.Refuzate.length, rejectedDecisions);
+    const disponibileCount = Math.max(
+      tabBuckets.Disponibile.length,
+      totalPool - distribuiteCount - aprobateCount - refuzateCount
+    );
+
+    return [
+      { id: "Disponibile" as const, label: "Disponibile", count: disponibileCount },
+      { id: "Aprobate" as const, label: "Aprobate", count: aprobateCount },
+      { id: "Distribuite" as const, label: "Distribuite", count: distribuiteCount },
+      { id: "Refuzate" as const, label: "Refuzate", count: refuzateCount },
+    ];
+  }, [
+    hasMoreShared,
+    totalSharedLeadsCount,
+    sharedLeads.length,
+    tabBuckets,
+    distributedMarketMeta,
+    reviewDecisions,
+  ]);
 
   const activeFilterTags = useMemo(() => getActiveFilterTags(listFilters), [listFilters]);
   const activeFilterCount = useMemo(() => countActiveOlxFilters(listFilters), [listFilters]);
@@ -800,7 +873,11 @@ export const PgAgencyAdminPropertyMarket: React.FC = () => {
           </span>
         }
         title="Piața Imobiliară"
-        totalCount={sharedLeads.length}
+        totalCount={
+          totalSharedLeadsCount !== null
+            ? Math.max(totalSharedLeadsCount, sharedLeads.length)
+            : sharedLeads.length
+        }
         rightSlot={
           <div className="flex items-center gap-2 shrink-0">
             <button

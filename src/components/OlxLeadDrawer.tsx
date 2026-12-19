@@ -138,7 +138,9 @@ export const OlxLeadDrawer: React.FC<OlxLeadDrawerProps> = ({
       ? "Filtrare Proprietăți"
       : resolvedContext === "Cereri"
         ? "Filtrare Cereri"
-        : "Filtrare Lead-uri";
+        : resolvedContext === "Matching"
+          ? "Filtrare Matching"
+          : "Filtrare Lead-uri";
 
   const lastIdx = OLX_MAX_AGE_STEPS.length - 1;
   const rawMinIdx = OLX_MAX_AGE_STEPS.findIndex((s) => s.hours === minAdAgeHours);

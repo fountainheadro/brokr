@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Globe, Loader2, RefreshCw, Settings2, X } from "lucide-react";
+import { Globe, Info, Loader2, RefreshCw, Settings2, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import { listAllCatalogPortals } from "../../../core/portals/cfg_portal-catalog";
 import type { PortalValidationIssue } from "../../../core/portals/typ_portal-provider";
@@ -21,6 +21,9 @@ export interface OrgPropertyPublishingSectionDraftProps {
 export interface OrgPropertyPublishingSectionLiveProps {
   mode: "live";
   propertyId: string;
+  isInPortfolioStage?: boolean;
+  propertyDocVersion?: number | null;
+  propertyUpdatedAt?: string | null;
   refreshKey?: number;
   onFixIssue?: (issue: PortalValidationIssue) => void;
   onValidationIssuesChange?: (issues: PortalValidationIssue[]) => void;
@@ -101,7 +104,15 @@ const DraftPublishingContent: React.FC<OrgPropertyPublishingSectionDraftProps> =
 DraftPublishingContent.displayName = "DraftPublishingContent";
 
 const LivePublishingContent: React.FC<OrgPropertyPublishingSectionLiveProps> = React.memo(
-  ({ propertyId, refreshKey, onFixIssue, onValidationIssuesChange }) => {
+  ({
+    propertyId,
+    isInPortfolioStage = true,
+    propertyDocVersion,
+    propertyUpdatedAt,
+    refreshKey,
+    onFixIssue,
+    onValidationIssuesChange,
+  }) => {
     const {
       loading,
       busyProviderId,
@@ -110,12 +121,24 @@ const LivePublishingContent: React.FC<OrgPropertyPublishingSectionLiveProps> = R
       providers,
       publications,
       validations,
+      propertyDocVersion: serverPropertyDocVersion,
+      propertyUpdatedAt: serverPropertyUpdatedAt,
       reload,
       runAction,
-    } = usePropertyPortalPublishing(propertyId, refreshKey);
+      saveExternalUrl,
+    } = usePropertyPortalPublishing(propertyId, refreshKey, isInPortfolioStage);
     const [optionOverrides, setOptionOverrides] = useState<
       Record<string, Record<string, boolean>>
     >({});
+
+    const effectiveDocVersion = useMemo(() => {
+      const serverVer = typeof serverPropertyDocVersion === "number" ? serverPropertyDocVersion : 0;
+      const clientVer = typeof propertyDocVersion === "number" ? propertyDocVersion : 0;
+      const maxVer = Math.max(serverVer, clientVer);
+      return maxVer > 0 ? maxVer : null;
+    }, [serverPropertyDocVersion, propertyDocVersion]);
+
+    const effectiveUpdatedAt = serverPropertyUpdatedAt || propertyUpdatedAt || null;
 
     const catalog = useMemo(() => listAllCatalogPortals(), []);
     const stateById = useMemo(() => {
@@ -135,6 +158,7 @@ const LivePublishingContent: React.FC<OrgPropertyPublishingSectionLiveProps> = R
     );
 
     const activeValidationIssues = useMemo(() => {
+      if (!isInPortfolioStage) return [];
       const collected: PortalValidationIssue[] = [];
       for (const entry of visiblePortals) {
         const val = validations[entry.providerId];
@@ -143,7 +167,7 @@ const LivePublishingContent: React.FC<OrgPropertyPublishingSectionLiveProps> = R
         for (const item of list) collected.push(item);
       }
       return collected;
-    }, [visiblePortals, validations, publications]);
+    }, [isInPortfolioStage, visiblePortals, validations, publications]);
 
     useEffect(() => {
       onValidationIssuesChange?.(activeValidationIssues);
@@ -151,12 +175,14 @@ const LivePublishingContent: React.FC<OrgPropertyPublishingSectionLiveProps> = R
 
     const publishedCount = useMemo(
       () =>
-        publications.filter(
-          (p) =>
-            p.status === "published" &&
-            visiblePortals.some((entry) => entry.providerId === p.providerId)
-        ).length,
-      [publications, visiblePortals]
+        isInPortfolioStage
+          ? publications.filter(
+              (p) =>
+                p.status === "published" &&
+                visiblePortals.some((entry) => entry.providerId === p.providerId)
+            ).length
+          : 0,
+      [isInPortfolioStage, publications, visiblePortals]
     );
 
     const handleOptionChange = (providerId: string, optionKey: string, value: boolean) => {
@@ -196,74 +222,91 @@ const LivePublishingContent: React.FC<OrgPropertyPublishingSectionLiveProps> = R
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <Link
-              to="/agency/admin/publicare"
-              className="h-8 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-xs text-gray-700 inline-flex items-center gap-1.5"
-            >
-              <Settings2 size={13} />
-              <span>Setări platforme</span>
-            </Link>
-            <button
-              type="button"
-              onClick={() => void reload()}
-              disabled={loading}
-              className="h-8 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-xs text-gray-700 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-            >
-              <RefreshCw size={13} className={loading ? "animate-spin" : ""} />
-              <span>Reîmprospătează</span>
-            </button>
-          </div>
-        </div>
-
-        <div className="p-5 space-y-3">
-          {error && (
-            <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-700 flex items-start justify-between gap-2 select-text">
-              <span className="break-words">{error}</span>
+          {isInPortfolioStage && (
+            <div className="flex items-center gap-2">
+              <Link
+                to="/agency/admin/publicare"
+                className="h-8 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-xs text-gray-700 inline-flex items-center gap-1.5"
+              >
+                <Settings2 size={13} />
+                <span>Setări platforme</span>
+              </Link>
               <button
                 type="button"
-                onClick={clearError}
-                className="p-0.5 rounded hover:bg-red-100 text-red-500 hover:text-red-700 shrink-0 cursor-pointer"
-                title="Închide mesajul de eroare"
-                aria-label="Închide mesajul de eroare"
+                onClick={() => void reload()}
+                disabled={loading}
+                className="h-8 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-xs text-gray-700 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
-                <X size={14} />
+                <RefreshCw size={13} className={loading ? "animate-spin" : ""} />
+                <span>Reîmprospătează</span>
               </button>
             </div>
           )}
+        </div>
 
-          {loading && providers.length === 0 ? (
-            <div className="flex items-center justify-center gap-2 py-6 text-xs text-gray-500">
-              <Loader2 size={15} className="animate-spin text-[#051D35]" />
-              <span>Se încarcă platformele de publicare...</span>
-            </div>
-          ) : visiblePortals.length === 0 ? (
-            <div className="rounded-lg border border-dashed border-gray-200 bg-gray-50/70 px-4 py-5 flex flex-wrap items-center justify-between gap-2 text-xs text-gray-500">
-              <span>Nicio platformă de publicare activă pentru agenție.</span>
-              <Link
-                to="/agency/admin/publicare"
-                className="inline-flex items-center gap-1 text-[11px] font-medium text-[#051D35] hover:underline"
-              >
-                <Settings2 size={12} />
-                <span>Configurează platforme în Administrare</span>
-              </Link>
+        <div className="p-5 space-y-3">
+          {!isInPortfolioStage ? (
+            <div className="rounded-lg border border-amber-200/80 bg-amber-50/70 px-4 py-3.5 flex items-start gap-2.5 text-xs text-amber-900">
+              <Info size={15} className="text-amber-600 shrink-0 mt-0.5" />
+              <p className="leading-relaxed">
+                Pentru a putea publica proprietatea pe portalurile imobiliare, trebuie mai întâi să
+                fie mutată în statusul <strong className="font-semibold">Portofoliu</strong>.
+              </p>
             </div>
           ) : (
-            visiblePortals.map((entry) => (
-              <MolPropertyPortalRow
-                key={entry.providerId}
-                mode="live"
-                entry={entry}
-                providerState={stateById.get(entry.providerId)}
-                publication={publications.find((p) => p.providerId === entry.providerId) || null}
-                validation={validations[entry.providerId]}
-                portalOptions={optionOverrides[entry.providerId]}
-                busy={busyProviderId === entry.providerId}
-                onChangeOption={handleOptionChange}
-                onRunAction={(providerId, action, opts) => void runAction(providerId, action, opts)}
-                onFixIssue={onFixIssue}
-              />
-            ))
+            <>
+              {error && (
+                <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-700 flex items-start justify-between gap-2 select-text">
+                  <span className="break-words">{error}</span>
+                  <button
+                    type="button"
+                    onClick={clearError}
+                    className="p-0.5 rounded hover:bg-red-100 text-red-500 hover:text-red-700 shrink-0 cursor-pointer"
+                    title="Închide mesajul de eroare"
+                    aria-label="Închide mesajul de eroare"
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+              )}
+
+              {loading && providers.length === 0 ? (
+                <div className="flex items-center justify-center gap-2 py-6 text-xs text-gray-500">
+                  <Loader2 size={15} className="animate-spin text-[#051D35]" />
+                  <span>Se încarcă platformele de publicare...</span>
+                </div>
+              ) : visiblePortals.length === 0 ? (
+                <div className="rounded-lg border border-dashed border-gray-200 bg-gray-50/70 px-4 py-5 flex flex-wrap items-center justify-between gap-2 text-xs text-gray-500">
+                  <span>Nicio platformă de publicare activă pentru agenție.</span>
+                  <Link
+                    to="/agency/admin/publicare"
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-[#051D35] hover:underline"
+                  >
+                    <Settings2 size={12} />
+                    <span>Configurează platforme în Administrare</span>
+                  </Link>
+                </div>
+              ) : (
+                visiblePortals.map((entry) => (
+                  <MolPropertyPortalRow
+                    key={entry.providerId}
+                    mode="live"
+                    entry={entry}
+                    providerState={stateById.get(entry.providerId)}
+                    publication={publications.find((p) => p.providerId === entry.providerId) || null}
+                    validation={validations[entry.providerId]}
+                    portalOptions={optionOverrides[entry.providerId]}
+                    propertyDocVersion={effectiveDocVersion}
+                    propertyUpdatedAt={effectiveUpdatedAt}
+                    busy={busyProviderId === entry.providerId}
+                    onChangeOption={handleOptionChange}
+                    onRunAction={(providerId, action, opts) => void runAction(providerId, action, opts)}
+                    onSaveExternalUrl={saveExternalUrl}
+                    onFixIssue={onFixIssue}
+                  />
+                ))
+              )}
+            </>
           )}
         </div>
       </section>

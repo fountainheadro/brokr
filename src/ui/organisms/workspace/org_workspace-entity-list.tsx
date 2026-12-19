@@ -35,6 +35,10 @@ import {
   computePropertyStageTabItems,
   groupAndSortWorkspaceLeads,
 } from "../../../utils/homeWorkspaceUtils";
+import {
+  clientDataHub,
+  type WorkspaceDetailedCountsSnapshot,
+} from "../../../core/crm/svc_client-data-hub";
 import { AtmPrimaryActionButton } from "../../atoms/common/atm_primary-action-button";
 import { AtmViewModeSelect, type ListViewMode } from "../../atoms/common/atm_view-mode-select";
 import { AtmLoadMoreButton } from "../../atoms/common/atm_load-more-button";
@@ -68,6 +72,7 @@ export interface OrgWorkspaceEntityListProps {
   contacts: Contact[];
   personal: StaffMember[];
   counts: WorkspaceCounts;
+  detailedCounts?: WorkspaceDetailedCountsSnapshot | null;
   searchQuery: string;
   lastVisitedTimes: Record<string, number>;
   leadAgentOptions: LeadAgentOption[];
@@ -105,6 +110,7 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
     contacts,
     personal,
     counts,
+    detailedCounts,
     searchQuery,
     lastVisitedTimes,
     leadAgentOptions,
@@ -123,6 +129,8 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
     const [isOlxFilterOpen, setIsOlxFilterOpen] = useState(false);
     const [sortOption, setSortOption] = useState<SortOption>("newest");
     const [deletedProperties, setDeletedProperties] = useState<Lead[]>([]);
+    const [agentFilteredCounts, setAgentFilteredCounts] =
+      useState<WorkspaceDetailedCountsSnapshot | null>(null);
     const [isLoadingDeletedProperties, setIsLoadingDeletedProperties] = useState(false);
     const [isRestoringDeleted, setIsRestoringDeleted] = useState(false);
     const [sectionViewModes, setSectionViewModes] = useState<
@@ -399,6 +407,50 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
       searchQuery,
     ]);
 
+    const activeAgentTokens = useMemo(() => {
+      const selectedIds = activeFilters.agents || [];
+      if (selectedIds.length === 0) return [];
+      const tokens = new Set<string>();
+      for (const id of selectedIds) {
+        if (!id || id === "all") continue;
+        if (id === "__unassigned__" || id === "unassigned") {
+          tokens.add("__unassigned__");
+          continue;
+        }
+        const opt = leadAgentOptions.find((o) => o.id === id);
+        if (opt) {
+          opt.uids.forEach((u) => tokens.add(u));
+          opt.normalizedNames.forEach((n) => tokens.add(n));
+          if (opt.label) tokens.add(opt.label);
+        } else {
+          tokens.add(id);
+        }
+      }
+      return Array.from(tokens);
+    }, [activeFilters.agents, leadAgentOptions]);
+
+    useEffect(() => {
+      if (activeAgentTokens.length === 0) {
+        setAgentFilteredCounts(null);
+        return;
+      }
+      let cancelled = false;
+      void clientDataHub
+        .fetchWorkspaceDetailedCounts({ agentTokens: activeAgentTokens })
+        .then((snapshot) => {
+          if (!cancelled && snapshot) {
+            setAgentFilteredCounts(snapshot);
+          }
+        })
+        .catch(() => {});
+      return () => {
+        cancelled = true;
+      };
+    }, [activeAgentTokens, detailedCounts]);
+
+    const effectiveDetailedCounts =
+      activeAgentTokens.length > 0 ? agentFilteredCounts : detailedCounts ?? null;
+
     const leadStatusTabItems = useMemo(
       () =>
         computeLeadStatusTabItems({
@@ -408,6 +460,10 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
           activeTransactionSection,
           activeLeadStatusTab,
           lastVisitedTimes,
+          serverCounts:
+            currentFilterSection === "Lead-uri"
+              ? effectiveDetailedCounts?.leadStatuses?.[activeTransactionSection] ?? null
+              : detailedCounts?.leadStatuses?.[activeTransactionSection] ?? null,
         }),
       [
         leads,
@@ -416,6 +472,9 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
         activeTransactionSection,
         activeLeadStatusTab,
         lastVisitedTimes,
+        currentFilterSection,
+        effectiveDetailedCounts,
+        detailedCounts,
       ]
     );
 
@@ -428,6 +487,10 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
           activeTransactionSection,
           activeCerereStatusTab,
           lastVisitedTimes,
+          serverCounts:
+            currentFilterSection === "Cereri"
+              ? effectiveDetailedCounts?.cerereStatuses?.[activeTransactionSection] ?? null
+              : detailedCounts?.cerereStatuses?.[activeTransactionSection] ?? null,
         }),
       [
         leads,
@@ -436,6 +499,9 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
         activeTransactionSection,
         activeCerereStatusTab,
         lastVisitedTimes,
+        currentFilterSection,
+        effectiveDetailedCounts,
+        detailedCounts,
       ]
     );
 
@@ -449,6 +515,10 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
           activeTransactionSection,
           activePropertyStageTab,
           lastVisitedTimes,
+          serverCounts:
+            currentFilterSection === "Proprietati"
+              ? effectiveDetailedCounts?.propertyStages?.[activeTransactionSection] ?? null
+              : detailedCounts?.propertyStages?.[activeTransactionSection] ?? null,
         }),
       [
         leads,
@@ -458,6 +528,9 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
         activeTransactionSection,
         activePropertyStageTab,
         lastVisitedTimes,
+        currentFilterSection,
+        effectiveDetailedCounts,
+        detailedCounts,
       ]
     );
 

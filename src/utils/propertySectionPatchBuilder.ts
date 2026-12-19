@@ -438,6 +438,7 @@ export function buildPresentationLocalPatch(params: {
         },
       }) as any,
       ...(persisted?.updatedAt ? { updatedAt: persisted.updatedAt } : {}),
+      ...(persisted?.docVersion !== undefined ? { docVersion: persisted.docVersion } : {}),
     };
   }
 
@@ -480,5 +481,6 @@ export function buildPresentationLocalPatch(params: {
         : {}),
     }) as any,
     ...(persisted?.updatedAt ? { updatedAt: persisted.updatedAt } : {}),
+    ...(persisted?.docVersion !== undefined ? { docVersion: persisted.docVersion } : {}),
   };
 }

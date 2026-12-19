@@ -6,20 +6,18 @@ import {
   CheckCircle2,
   ClipboardList,
   ExternalLink,
-  Eye,
   Phone,
   RotateCcw,
   Send,
   User,
   XCircle,
 } from "lucide-react";
-import {
-  MATCHING_ROUNDS,
-  type MatchingAttributeEvaluation,
-  type MatchingRound,
-  type MatchingWorkflowStatus,
-  type MatchingWorkspaceMatchItem,
+import type {
+  MatchingAttributeEvaluation,
+  MatchingWorkflowStatus,
+  MatchingWorkspaceMatchItem,
 } from "../../../core/matching/typ_matching";
+import { groupMatchingEvaluationByPropertyDetailsOrder } from "../../../core/matching/cfg_matching-property-display-order";
 import {
   formatMatchingScorePercent,
   getMatchingScoreBand,
@@ -43,7 +41,6 @@ export interface MolMatchingResultCardProps {
   match: MatchingWorkspaceMatchItem;
   isUpdating: boolean;
   onChangeStatus: (match: MatchingWorkspaceMatchItem, nextStatus: MatchingWorkflowStatus) => void;
-  onInspectEvaluation: (match: MatchingWorkspaceMatchItem) => void;
   onOpenRecord?: (recordId: string) => void;
   onOpenContact?: (payload: MatchingContactClickPayload) => void;
   onOpenAgent?: (agentName: string, fallbackRecordId?: string, agentId?: string) => void;
@@ -197,7 +194,6 @@ export const MolMatchingResultCard: React.FC<MolMatchingResultCardProps> = React
     match,
     isUpdating,
     onChangeStatus,
-    onInspectEvaluation,
     onOpenRecord,
     onOpenContact,
     onOpenAgent,
@@ -225,16 +221,7 @@ export const MolMatchingResultCard: React.FC<MolMatchingResultCardProps> = React
         ? Math.max(0, Math.min(100, evaluation.overallScore))
         : 0;
 
-    const activeRounds: MatchingRound[] = [];
-    const emptyRounds: MatchingRound[] = [];
-    for (const round of MATCHING_ROUNDS) {
-      const roundEval = evaluation.rounds[round];
-      if (roundEval && roundEval.filledCount > 0) {
-        activeRounds.push(round);
-      } else {
-        emptyRounds.push(round);
-      }
-    }
+    const orderedPropertySections = groupMatchingEvaluationByPropertyDetailsOrder(evaluation);
 
     const cerereContactLabel =
       cerere.clientName && cerere.clientName !== "Client nespecificat" ? cerere.clientName : "";
@@ -487,139 +474,90 @@ export const MolMatchingResultCard: React.FC<MolMatchingResultCardProps> = React
           aria-hidden="true"
         />
 
-        {/* Round-by-Round Comparison Table (shared center labels, 1 matched pair per row, inline mismatch hint) */}
+        {/* Property-Details-Ordered Comparison Table (exact section & field order from Property Details, mismatches highlighted in amber) */}
         <div className="divide-y divide-gray-200/80">
-          {activeRounds.map((round) => {
-            const roundEval = evaluation.rounds[round];
-            const matchedAttrs = (roundEval?.attributeDetails || []).filter(
-              (attr) => attr.outcome === "matched"
-            );
-            const mismatchedAttrs = (roundEval?.attributeDetails || []).filter(
-              (attr) => attr.outcome === "mismatched"
-            );
-            const roundScore = roundEval?.score ?? null;
-            const mismatchedTooltip = mismatchedAttrs
-              .map(
-                (attr) =>
-                  `${cleanDisplayLabel(attr.attributeLabel)}: ${formatMatchedAttributeValue(
-                    attr,
-                    "cerere"
-                  )} vs ${formatMatchedAttributeValue(attr, "property")}`
-              )
-              .join(" • ");
-
-            return (
-              <div key={round}>
-                {/* Slim Round Header Band */}
-                <div
-                  className="px-2.5 sm:px-4 py-1 bg-gray-50/70 border-b border-gray-100 flex items-center justify-center gap-1.5 text-[10px] leading-tight"
-                  title={`Runda ${round}: ${roundEval.matchedCount}/${roundEval.filledCount} atribute potrivite`}
+          {orderedPropertySections.map((section) => (
+            <div key={section.id}>
+              {/* Slim Section Header Band */}
+              <div
+                className="px-2.5 sm:px-4 py-1 bg-gray-50/70 border-b border-gray-100 flex items-center justify-center gap-1.5 text-[10px] leading-tight"
+                title={`${section.label}: ${section.matchedCount}/${section.totalCount} atribute potrivite`}
+              >
+                <span className="font-semibold uppercase tracking-wide text-gray-500">
+                  {section.label}
+                </span>
+                <span className="text-gray-300" aria-hidden="true">
+                  ·
+                </span>
+                <span
+                  className={`text-[11px] font-semibold tabular-nums ${getScoreToneClass(
+                    section.score
+                  )}`}
                 >
-                  <span className="font-semibold uppercase tracking-wide text-gray-500">
-                    Runda {round}
-                  </span>
-                  <span className="text-gray-300" aria-hidden="true">
-                    ·
-                  </span>
-                  <span
-                    className={`text-[11px] font-semibold tabular-nums ${getScoreToneClass(
-                      roundScore
-                    )}`}
-                  >
-                    {formatScore(roundScore)}
-                  </span>
-                  <span className="text-gray-400 tabular-nums">
-                    ({roundEval.matchedCount}/{roundEval.filledCount})
-                  </span>
-                </div>
-
-                {/* Matched Attribute Rows: Cerere Value | Shared Attribute Label | Property Value */}
-                {matchedAttrs.length > 0 ? (
-                  <div className="divide-y divide-gray-100/80">
-                    {matchedAttrs.map((attr) => {
-                      const label = cleanDisplayLabel(attr.attributeLabel);
-                      const cerereVal = formatMatchedAttributeValue(attr, "cerere");
-                      const propertyVal = formatMatchedAttributeValue(attr, "property");
-                      return (
-                        <div
-                          key={attr.attributeId}
-                          className={`${colGridClass} items-center hover:bg-gray-50/80 transition-colors`}
-                        >
-                          <div
-                            title={`${label}: ${cerereVal}`}
-                            className="px-2.5 sm:px-4 py-1.5 text-[11px] leading-snug font-medium text-[#051D35] tabular-nums text-right truncate min-w-0"
-                          >
-                            {cerereVal}
-                          </div>
-
-                          <div
-                            title={label}
-                            className="px-1.5 sm:px-2 py-1.5 border-x border-gray-100 bg-gray-50/40 text-center text-[10px] font-medium text-gray-500 leading-snug truncate min-w-0"
-                          >
-                            {label}
-                          </div>
-
-                          <div
-                            title={`${label}: ${propertyVal}`}
-                            className="px-2.5 sm:px-4 py-1.5 text-[11px] leading-snug font-medium text-[#051D35] tabular-nums text-left truncate min-w-0"
-                          >
-                            {propertyVal}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  mismatchedAttrs.length === 0 && (
-                    <div className="px-2.5 sm:px-4 py-1.5 text-[11px] leading-snug text-gray-400 italic text-center">
-                      —
-                    </div>
-                  )
-                )}
-
-                {/* Inline Mismatch Summary (answers why round score < 100% without opening modal) */}
-                {mismatchedAttrs.length > 0 && (
-                  <div
-                    className="px-2.5 sm:px-4 py-1 bg-amber-50/40 border-t border-amber-100/80 flex items-center justify-center gap-1 text-[10px] text-amber-800/90 leading-snug min-w-0"
-                    title={mismatchedTooltip}
-                  >
-                    <span className="font-medium shrink-0">
-                      Nepotrivite ({mismatchedAttrs.length}):
-                    </span>
-                    <span className="truncate">
-                      {mismatchedAttrs
-                        .map((attr) => cleanDisplayLabel(attr.attributeLabel))
-                        .join(", ")}
-                    </span>
-                  </div>
-                )}
+                  {formatScore(section.score)}
+                </span>
+                <span className="text-gray-400 tabular-nums">
+                  ({section.matchedCount}/{section.totalCount})
+                </span>
               </div>
-            );
-          })}
 
-          {emptyRounds.length > 0 && (
-            <div className="px-2.5 sm:px-4 py-1.5 bg-gray-50/30 text-[10px] text-gray-400 text-center leading-tight">
-              {emptyRounds.length === 1
-                ? `Runda ${emptyRounds[0]}: fără criterii completate în cerere`
-                : `Rundele ${emptyRounds.join(", ")}: fără criterii completate în cerere`}
+              {/* Evaluated Attribute Rows: Cerere Value | Shared Attribute Label | Property Value */}
+              <div className="divide-y divide-gray-100/80">
+                {section.attributes.map((attr) => {
+                  const label = cleanDisplayLabel(attr.attributeLabel);
+                  const cerereVal = formatMatchedAttributeValue(attr, "cerere");
+                  const propertyVal = formatMatchedAttributeValue(attr, "property");
+                  const isMismatch = attr.outcome === "mismatched";
+                  const mismatchSuffix =
+                    isMismatch && attr.mismatchReason ? ` (${attr.mismatchReason})` : "";
+
+                  return (
+                    <div
+                      key={attr.attributeId}
+                      className={`${colGridClass} items-center transition-colors ${
+                        isMismatch
+                          ? "bg-amber-50/40 hover:bg-amber-50/70"
+                          : "hover:bg-gray-50/80"
+                      }`}
+                    >
+                      <div
+                        title={`${label}: ${cerereVal}${mismatchSuffix}`}
+                        className={`px-2.5 sm:px-4 py-1.5 text-[11px] leading-snug font-medium tabular-nums text-right truncate min-w-0 ${
+                          isMismatch ? "text-amber-800/90" : "text-[#051D35]"
+                        }`}
+                      >
+                        {cerereVal}
+                      </div>
+
+                      <div
+                        title={isMismatch ? `${label} — Nepotrivire${mismatchSuffix}` : label}
+                        className={`px-1.5 sm:px-2 py-1.5 border-x text-center text-[10px] font-medium leading-snug truncate min-w-0 ${
+                          isMismatch
+                            ? "border-amber-100/80 bg-amber-50/60 text-amber-800/90"
+                            : "border-gray-100 bg-gray-50/40 text-gray-500"
+                        }`}
+                      >
+                        {label}
+                      </div>
+
+                      <div
+                        title={`${label}: ${propertyVal}${mismatchSuffix}`}
+                        className={`px-2.5 sm:px-4 py-1.5 text-[11px] leading-snug font-medium tabular-nums text-left truncate min-w-0 ${
+                          isMismatch ? "text-amber-800/90" : "text-[#051D35]"
+                        }`}
+                      >
+                        {propertyVal}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
-          )}
+          ))}
         </div>
 
         {/* Workflow Action Buttons inside card body (regular form button size) */}
         <div className="px-2.5 sm:px-4 py-3 bg-white border-t border-gray-100 flex flex-wrap items-center justify-center gap-2 select-none">
-          <AtmButton
-            type="button"
-            variant="secondary"
-            size="md"
-            onClick={() => onInspectEvaluation(match)}
-            leftIcon={<Eye size={14} />}
-            title="Vezi detaliile complete ale evaluării pe runde și atribute"
-            aria-label="Detalii evaluare"
-          >
-            Detalii
-          </AtmButton>
-
           {workflowStatus !== "Propuse" && (
             <AtmButton
               type="button"

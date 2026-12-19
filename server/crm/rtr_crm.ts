@@ -18,7 +18,7 @@ import {
   schedulePublicShareImagePrewarm,
   schedulePublicSharePrewarmFromRecord,
 } from "../cache/svc_share-cache-invalidator";
-import { isFullAgencyAdminRole } from "../../src/core/tenancy/svc_rbac";
+import { canDeleteCrmRecordsRole, isFullAgencyAdminRole } from "../../src/core/tenancy/svc_rbac";
 import { PlatformAdminService } from "../../src/core/platform/svc_platform-admin";
 import { TenantMembershipService } from "../../src/core/tenancy/svc_tenant-membership";
 import { matchesLeadSearchQuery } from "../../src/core/crm/svc_lead-projection";
@@ -27,6 +27,7 @@ import {
   resolveRecordEntityKindLabel,
   resolveRecordNotificationCategory,
 } from "../../src/core/notifications/cfg_notifications";
+import { computeTenantWorkspaceCounts, invalidateTenantCountsCache } from "./svc_crm-counts";
 
 export const crmRouter = Router();
 
@@ -423,10 +424,47 @@ crmRouter.delete("/leads", async (req: Request, res: Response) => {
     }
     await CrmTenantStoreService.clearTenantCollection(ctx.tenantId, "leads");
     invalidateEntityPublicShareCaches(null, ctx.tenantId);
+    invalidateTenantCountsCache(ctx.tenantId);
     res.json(createSuccessResponse({ cleared: true, tenantId: ctx.tenantId }));
   } catch (err: any) {
     const status = err?.statusCode || 500;
     res.status(status).json(createErrorResponse(err?.code || "INTERNAL_ERROR", err?.message || String(err)));
+  }
+});
+
+/**
+ * GET /api/crm/counts
+ * Cached server-side aggregation of true total counts per section and per status/category tab
+ * across ALL pages (so paginated 9-item UI slices always display exact total counts in tabs & headers).
+ */
+crmRouter.get("/counts", async (req: Request, res: Response) => {
+  if (!assertNoTenantSpoofing(req, res)) return;
+  try {
+    const ctx = req.tenantContext!;
+    const modCheck = await checkTenantModuleAccessAsync(
+      ctx.tenantId,
+      ["mod_rentals", "mod_sales", "mod_contacts", "mod_documents"],
+      "any"
+    );
+    const force = req.query.force === "1" || req.query.force === "true";
+    const rawAgents =
+      typeof req.query.agents === "string" && req.query.agents.trim()
+        ? req.query.agents
+            .split(",")
+            .map((s) => s.trim())
+            .filter(Boolean)
+            .slice(0, 50)
+        : [];
+    const counts = await computeTenantWorkspaceCounts(ctx.tenantId, modCheck.effectiveModules, {
+      force,
+      agentTokens: rawAgents,
+    });
+    res.json(createSuccessResponse(counts));
+  } catch (err: any) {
+    const status = err?.statusCode || 500;
+    res
+      .status(status)
+      .json(createErrorResponse(err?.code || "INTERNAL_ERROR", err?.message || String(err)));
   }
 });
 
@@ -603,6 +641,7 @@ crmRouter.post("/sync-lead-summaries", async (req: Request, res: Response) => {
     }
 
     const report = await pending;
+    invalidateTenantCountsCache(tenantId);
     res.json(createSuccessResponse({ ...report, cached: false }));
   } catch (err: any) {
     const status = err?.statusCode || 500;
@@ -859,6 +898,14 @@ crmRouter.post("/:collection", async (req: Request, res: Response) => {
       payload.userId = ctx.userId;
     }
     const created = await CrmTenantStoreService.create(ctx.tenantId, col, payload, ctx.userId);
+    if (
+      col === "leads" ||
+      col === "contacts" ||
+      col === "generated_contracts" ||
+      col === "contract_templates"
+    ) {
+      invalidateTenantCountsCache(ctx.tenantId);
+    }
     if (col === "leads") {
       invalidateEntityPublicShareCaches(
         [
@@ -916,6 +963,17 @@ crmRouter.patch("/:collection/:id", async (req: Request, res: Response) => {
       : null;
 
     if (col === "leads") {
+      if (patchBody?.status === "Sterse" && !canDeleteCrmRecordsRole(ctx.role)) {
+        res
+          .status(403)
+          .json(
+            createErrorResponse(
+              "FORBIDDEN",
+              "Doar administratorii și managerii pot șterge proprietăți, cereri sau lead-uri."
+            )
+          );
+        return;
+      }
       const targetVertical =
         resolveLeadRecordVerticalModule(patchBody) ||
         resolveLeadRecordVerticalModule(previousRecord as any);
@@ -931,6 +989,14 @@ crmRouter.patch("/:collection/:id", async (req: Request, res: Response) => {
       req.params.id,
       patchBody
     );
+    if (
+      col === "leads" ||
+      col === "contacts" ||
+      col === "generated_contracts" ||
+      col === "contract_templates"
+    ) {
+      invalidateTenantCountsCache(ctx.tenantId);
+    }
     if (col === "leads") {
       invalidateEntityPublicShareCaches(
         [
@@ -991,6 +1057,18 @@ crmRouter.delete("/:collection/:id", async (req: Request, res: Response) => {
     const modCheck = await enforceCollectionModuleAccess(ctx.tenantId, col, res);
     if (!modCheck.allowed) return;
 
+    if (col === "leads" && !canDeleteCrmRecordsRole(ctx.role)) {
+      res
+        .status(403)
+        .json(
+          createErrorResponse(
+            "FORBIDDEN",
+            "Doar administratorii și managerii pot șterge proprietăți, cereri sau lead-uri."
+          )
+        );
+      return;
+    }
+
     const existingLead =
       col === "leads"
         ? await CrmTenantStoreService.getById(ctx.tenantId, "leads", req.params.id).catch(() => null)
@@ -1003,6 +1081,14 @@ crmRouter.delete("/:collection/:id", async (req: Request, res: Response) => {
       }
     }
     await CrmTenantStoreService.delete(ctx.tenantId, col, req.params.id);
+    if (
+      col === "leads" ||
+      col === "contacts" ||
+      col === "generated_contracts" ||
+      col === "contract_templates"
+    ) {
+      invalidateTenantCountsCache(ctx.tenantId);
+    }
     if (col === "leads") {
       invalidateEntityPublicShareCaches(
         [

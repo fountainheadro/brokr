@@ -1,5 +1,14 @@
 import { getApps, initializeApp } from 'firebase/app';
-import { getAuth } from 'firebase/auth';
+import {
+  browserLocalPersistence,
+  browserPopupRedirectResolver,
+  browserSessionPersistence,
+  getAuth,
+  initializeAuth,
+  inMemoryPersistence,
+  setPersistence,
+  type Auth,
+} from 'firebase/auth';
 import {
   getFirestore,
   initializeFirestore,
@@ -22,7 +31,7 @@ export const db: Firestore = (() => {
     try {
       // Use memoryLocalCache to avoid the @firebase/firestore 12.x multi-tab IndexedDB
       // SharedClientState target-cleanup race (__PRIVATE_removeAndCleanupTarget / ID: b815)
-      // when multiple browser tabs or iframe previews interact with live onSnapshot listeners.
+      // and Chrome IndexedDB LevelDB FILE_ERROR_NO_SPACE failures on low-disk clients.
       const instance = initializeFirestore(
         app,
         {
@@ -63,7 +72,31 @@ export async function clearLocalFirestorePersistenceOnSignOut(): Promise<boolean
   }
 }
 
-export const auth = getAuth(app);
+// Prefer localStorage/sessionStorage/memory persistence over IndexedDB LevelDB so Firebase Auth
+// never triggers Chrome `FILE_ERROR_NO_SPACE` / `indexeddb.leveldb` IO rejections on low-disk devices.
+export const auth: Auth = (() => {
+  if (typeof window !== 'undefined') {
+    try {
+      return initializeAuth(app, {
+        persistence: [browserLocalPersistence, browserSessionPersistence, inMemoryPersistence],
+        popupRedirectResolver: browserPopupRedirectResolver,
+      });
+    } catch {
+      return getAuth(app);
+    }
+  }
+  return getAuth(app);
+})();
+
+let authMemoryFallbackApplied = false;
+
+export function fallbackAuthToMemoryPersistence(): void {
+  if (authMemoryFallbackApplied || typeof window === 'undefined') return;
+  authMemoryFallbackApplied = true;
+  void setPersistence(auth, inMemoryPersistence).catch(() => {
+    // Ignore if auth is already running in memory or storage is unavailable
+  });
+}
 
 export function isCrossOriginIframeContext(): boolean {
   if (typeof window === 'undefined') return false;
@@ -92,15 +125,40 @@ function hasRequiredPushApis(): boolean {
   return true;
 }
 
+async function hasSufficientStorageForIndexedDb(): Promise<boolean> {
+  if (typeof navigator === 'undefined') return true;
+  try {
+    const estimate = await navigator.storage?.estimate?.();
+    if (
+      estimate &&
+      typeof estimate.quota === 'number' &&
+      typeof estimate.usage === 'number' &&
+      estimate.quota > 0
+    ) {
+      const remainingBytes = estimate.quota - estimate.usage;
+      // Require at least 5 MB free before opening FCM's IndexedDB store
+      if (remainingBytes < 5 * 1024 * 1024) {
+        return false;
+      }
+    }
+  } catch {
+    // Ignore unsupported storage estimate APIs
+  }
+  return true;
+}
+
 let fcmInstancePromise: Promise<Messaging | null> | null = null;
 
-// Memoized, lazy Messaging getter that avoids detached unsupported-browser rejections in sandboxed iframes
+// Memoized, lazy Messaging getter that avoids detached unsupported-browser or low-disk IDB rejections
 export const getFCM = (): Promise<Messaging | null> => {
   if (fcmInstancePromise) return fcmInstancePromise;
 
   fcmInstancePromise = (async (): Promise<Messaging | null> => {
     try {
       if (isCrossOriginIframeContext() || !hasRequiredPushApis()) {
+        return null;
+      }
+      if (!(await hasSufficientStorageForIndexedDb())) {
         return null;
       }
       const { isSupported, getMessaging } = await import('firebase/messaging');

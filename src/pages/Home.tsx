@@ -18,7 +18,11 @@ import type { Viewing } from "../services/viewingsService";
 import type { ContractTemplate, GeneratedContract } from "../types/contracts";
 import { useAuth } from "../core/auth/ctx_auth";
 import { useTenantContext } from "../core/tenancy/ctx_tenant";
-import { canAccessCrmSection, canManageAgencyMembersRole } from "../core/tenancy/svc_rbac";
+import {
+  canAccessCrmSection,
+  canDeleteCrmRecordsRole,
+  canManageAgencyMembersRole,
+} from "../core/tenancy/svc_rbac";
 import { pageSlideTransition } from "../utils/homeWorkspaceUtils";
 import { useHomeNavigation, useHomeLeadRouteSync } from "../hooks/useHomeNavigation";
 import { useHomeWorkspaceData } from "../hooks/useHomeWorkspaceData";
@@ -173,6 +177,8 @@ export const Home: React.FC = () => {
     setIsEditingDetails: nav.setIsEditingDetails,
     setActiveSidebarItem: nav.setActiveSidebarItem,
     setActiveTransactionSection: nav.setActiveTransactionSection,
+    setActiveMatchingSection: nav.setActiveMatchingSection,
+    setActiveMatchingDetailsCerereId: nav.setActiveMatchingDetailsCerereId,
     setLastVisitedTimes: nav.setLastVisitedTimes,
     prevPathnameRef: nav.prevPathnameRef,
     closingDetailRouteRef: nav.closingDetailRouteRef,
@@ -783,8 +789,8 @@ export const Home: React.FC = () => {
         matchingRentCount={data.matchingCounts.rent}
         matchingSaleCount={data.matchingCounts.sale}
         calendarCounts={data.calendarCounts}
-        contractTemplatesCount={data.contractTemplates.length}
-        generatedContractsCount={data.generatedContracts.length}
+        contractTemplatesCount={data.contractTemplatesTotalCount}
+        generatedContractsCount={data.generatedContractsTotalCount}
         academyCount={data.academyCount}
         unseenIndicators={sidebarUnseenIndicators}
       />
@@ -855,6 +861,10 @@ export const Home: React.FC = () => {
                 activeTab={nav.activeMatchingTab}
                 onSelectTab={nav.setActiveMatchingTab}
                 tenantId={tenant?.id}
+                leads={data.leads}
+                personal={data.personal}
+                leadAgentOptions={data.leadAgentOptions}
+                extraAgentNames={data.extraAgentNames}
                 detailsCerereId={nav.activeMatchingDetailsCerereId}
                 onChangeDetailsCerereId={nav.setActiveMatchingDetailsCerereId}
                 onSelectRecordById={handleContactPropertySelect}
@@ -867,6 +877,8 @@ export const Home: React.FC = () => {
                   contacts={data.contacts}
                   leads={data.leads}
                   staffMembers={data.personal}
+                  totalContactsCount={data.counts.clienti}
+                  tabCounts={data.detailedCounts?.contactTabs}
                   onAddContactClick={handleOpenContactModal}
                   onContactClick={nav.handleContactClick}
                   onSelectProperty={handleContactPropertySelect}
@@ -897,6 +909,9 @@ export const Home: React.FC = () => {
                   activeContractSubTab={nav.activeContractSubTab}
                   contractTemplates={data.contractTemplates}
                   generatedContracts={data.generatedContracts}
+                  totalTemplatesCount={data.contractTemplatesTotalCount}
+                  totalGeneratedContractsCount={data.generatedContractsTotalCount}
+                  generatedContractTabCounts={data.detailedCounts?.generatedContractTabs}
                   agencyName={tenant?.name || ""}
                   isAdmin={canManageAgencyMembersRole(tenantContext?.role)}
                   hasMoreTemplates={data.hasMoreTemplates}
@@ -932,6 +947,7 @@ export const Home: React.FC = () => {
                 contacts={data.contacts}
                 personal={data.personal}
                 counts={data.counts}
+                detailedCounts={data.detailedCounts}
                 searchQuery={searchQuery}
                 lastVisitedTimes={nav.lastVisitedTimes}
                 leadAgentOptions={data.leadAgentOptions}
@@ -973,6 +989,7 @@ export const Home: React.FC = () => {
             onUpdateField={mutations.handleUpdate}
             onUpdateStatus={mutations.updateStatus}
             onOptimisticLeadPatch={mutations.handleOptimisticLeadPatch}
+            canDeleteRecords={canDeleteCrmRecordsRole(tenantContext?.role)}
             onDeleteRecordById={mutations.handleDeleteRecordById}
             onSelectLead={nav.handleLeadClick}
             onSelectContact={nav.handleContactClick}

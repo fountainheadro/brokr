@@ -213,7 +213,11 @@ export function useAgencyPortalIntegrations() {
   };
 }
 
-export function usePropertyPortalPublishing(propertyId?: string, refreshKey?: number) {
+export function usePropertyPortalPublishing(
+  propertyId?: string,
+  refreshKey?: number,
+  enabled: boolean = true
+) {
   const [loading, setLoading] = useState(false);
   const [busyProviderId, setBusyProviderId] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -221,10 +225,12 @@ export function usePropertyPortalPublishing(propertyId?: string, refreshKey?: nu
   const [providers, setProviders] = useState<PropertyPortalProviderState[]>([]);
   const [publications, setPublications] = useState<PortalPublicationRecord[]>([]);
   const [validations, setValidations] = useState<Record<string, PortalValidationResult>>({});
+  const [propertyDocVersion, setPropertyDocVersion] = useState<number | null>(null);
+  const [propertyUpdatedAt, setPropertyUpdatedAt] = useState<string | null>(null);
 
   const load = useCallback(
     async (opts?: { clearActionError?: boolean }) => {
-      if (!propertyId) return;
+      if (!propertyId || !enabled) return;
       setLoading(true);
       setLoadError(null);
       if (opts?.clearActionError) {
@@ -247,18 +253,25 @@ export function usePropertyPortalPublishing(propertyId?: string, refreshKey?: nu
         setProviders(all.filter((p) => p.integrationMode !== "mock"));
         setPublications(Array.isArray(json.data?.publications) ? json.data.publications : []);
         setValidations(json.data?.validations || {});
+        setPropertyDocVersion(
+          typeof json.data?.propertyDocVersion === "number" ? json.data.propertyDocVersion : null
+        );
+        setPropertyUpdatedAt(
+          typeof json.data?.propertyUpdatedAt === "string" ? json.data.propertyUpdatedAt : null
+        );
       } catch (err: any) {
         setLoadError(err?.message || "Eroare la încărcarea statusului portalurilor.");
       } finally {
         setLoading(false);
       }
     },
-    [propertyId]
+    [propertyId, enabled]
   );
 
   useEffect(() => {
+    if (!enabled) return;
     void load();
-  }, [load, refreshKey]);
+  }, [load, refreshKey, enabled]);
 
   const clearError = useCallback(() => {
     setActionError(null);
@@ -323,6 +336,50 @@ export function usePropertyPortalPublishing(propertyId?: string, refreshKey?: nu
     [propertyId, load]
   );
 
+  const saveExternalUrl = useCallback(
+    async (providerId: string, externalUrl: string | null): Promise<boolean> => {
+      if (!propertyId) return false;
+      setBusyProviderId(providerId);
+      setActionError(null);
+      try {
+        const headers = await getApiAuthHeaders({ "Content-Type": "application/json" });
+        const res = await fetch(
+          `/api/portals/properties/${encodeURIComponent(propertyId)}/publications/${encodeURIComponent(providerId)}/url`,
+          {
+            method: "PATCH",
+            headers,
+            body: JSON.stringify({ externalUrl }),
+          }
+        );
+        const json = await safeParseJsonResponse<any>(
+          res,
+          "Nu s-a putut salva linkul anunțului."
+        );
+        if (!res.ok || !json?.success) {
+          throw new Error(json?.error?.message || "Nu s-a putut salva linkul anunțului.");
+        }
+        const updated = json.data?.publication as PortalPublicationRecord | undefined;
+        if (updated) {
+          setPublications((prev) =>
+            prev.map((p) => (p.providerId === providerId ? updated : p))
+          );
+        } else {
+          await load();
+        }
+        toast.success(externalUrl ? "Linkul anunțului a fost salvat." : "Linkul anunțului a fost șters.");
+        return true;
+      } catch (err: any) {
+        const msg = err?.message || "Nu s-a putut salva linkul anunțului.";
+        setActionError(msg);
+        toast.error(msg);
+        return false;
+      } finally {
+        setBusyProviderId(null);
+      }
+    },
+    [propertyId, load]
+  );
+
   return {
     loading,
     busyProviderId,
@@ -331,7 +388,10 @@ export function usePropertyPortalPublishing(propertyId?: string, refreshKey?: nu
     providers,
     publications,
     validations,
+    propertyDocVersion,
+    propertyUpdatedAt,
     reload: () => load({ clearActionError: true }),
     runAction,
+    saveExternalUrl,
   };
 }

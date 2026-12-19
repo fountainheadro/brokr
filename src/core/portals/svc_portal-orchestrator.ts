@@ -484,6 +484,80 @@ export class PortalPublishingOrchestrator {
   }
 
   /**
+   * Returns the authoritative current `docVersion` and `updatedAt` of a tenant property
+   * so the UI can determine whether edits occurred since a portal's last sync.
+   */
+  public static async getPropertyVersionMeta(
+    tenantId: string,
+    propertyId: string
+  ): Promise<{ docVersion: number; updatedAt: string | null }> {
+    const safeTenant = assertSafeId(tenantId, "tenantId");
+    const safeProp = assertSafeId(propertyId, "propertyId");
+    const rawProperty = await this.loadTenantProperty(safeTenant, safeProp);
+    const canonical = normalizeLeadToCanonicalSpecs(rawProperty);
+    const updatedAt =
+      typeof rawProperty?.updatedAt === "string" && rawProperty.updatedAt.trim()
+        ? rawProperty.updatedAt.trim()
+        : null;
+    return {
+      docVersion: canonical.docVersion,
+      updatedAt,
+    };
+  }
+
+  /**
+   * Updates or clears the published ad `externalUrl` stored on an existing tenant publication.
+   */
+  public static async updatePublicationExternalUrl(params: {
+    tenantId: string;
+    propertyId: string;
+    providerId: string;
+    externalUrl: string | null;
+  }): Promise<PortalPublicationRecord> {
+    const safeTenant = assertSafeId(params.tenantId, "tenantId");
+    const safeProp = assertSafeId(params.propertyId, "propertyId");
+    const provider = this.getProvider(params.providerId);
+    const existing = await this.getPublication(safeTenant, safeProp, provider.providerId);
+    if (!existing) {
+      throw new AppError({
+        message: "Nu există o publicare activă pentru această proprietate pe platforma selectată.",
+        code: "NOT_FOUND",
+        statusCode: 404,
+      });
+    }
+
+    let cleanedUrl: string | null = null;
+    if (params.externalUrl && params.externalUrl.trim()) {
+      const candidate = params.externalUrl.trim();
+      let parsed: URL;
+      try {
+        parsed = new URL(candidate);
+      } catch {
+        throw new AppError({
+          message: "URL-ul introdus nu este valid. Folosiți un link complet (https://...).",
+          code: "VALIDATION_ERROR",
+          statusCode: 400,
+        });
+      }
+      if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+        throw new AppError({
+          message: "Doar linkurile HTTP sau HTTPS sunt permise.",
+          code: "VALIDATION_ERROR",
+          statusCode: 400,
+        });
+      }
+      cleanedUrl = parsed.toString().slice(0, 1000);
+    }
+
+    const updated: PortalPublicationRecord = {
+      ...existing,
+      externalUrl: cleanedUrl,
+      updatedAt: new Date().toISOString(),
+    };
+    return this.savePublication(updated);
+  }
+
+  /**
    * Pre-flight validates and enqueues a `portal_publish` or `portal_update` outbox job.
    * If validation fails, records `rejected` + `validationErrors[]` on that portal only
    * (without invalidating the property in BROKR or other portals).
@@ -979,7 +1053,9 @@ export class PortalPublishingOrchestrator {
         propertyId,
         providerId: provider.providerId,
         externalListingId: result.externalListingId || existing?.externalListingId || null,
-        externalUrl: result.externalUrl ?? null,
+        externalUrl:
+          result.externalUrl ??
+          (nextStatus === "withdrawn" ? null : existing?.externalUrl ?? null),
         status: nextStatus,
         submittedVersion: canonical.docVersion,
         syncedVersion,

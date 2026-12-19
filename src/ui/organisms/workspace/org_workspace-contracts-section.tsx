@@ -24,6 +24,9 @@ export interface OrgWorkspaceContractsSectionProps {
   activeContractSubTab: ContractSubTab;
   contractTemplates: ContractTemplate[];
   generatedContracts: GeneratedContract[];
+  totalTemplatesCount?: number;
+  totalGeneratedContractsCount?: number;
+  generatedContractTabCounts?: Record<string, number> | null;
   agencyName: string;
   isAdmin: boolean;
   hasMoreTemplates: boolean;
@@ -41,6 +44,9 @@ export const OrgWorkspaceContractsSection: React.FC<OrgWorkspaceContractsSection
     activeContractSubTab,
     contractTemplates,
     generatedContracts,
+    totalTemplatesCount,
+    totalGeneratedContractsCount,
+    generatedContractTabCounts,
     agencyName,
     isAdmin,
     hasMoreTemplates,
@@ -91,6 +97,8 @@ export const OrgWorkspaceContractsSection: React.FC<OrgWorkspaceContractsSection
           <DocumentsOverviewView
             templates={contractTemplates}
             contracts={generatedContracts}
+            totalTemplatesCount={totalTemplatesCount}
+            totalContractsCount={totalGeneratedContractsCount}
             agencyName={agencyName}
             onUseContract={handleUseFreshTemplate}
             onGoToTemplates={handleGoToTemplates}
@@ -100,6 +108,8 @@ export const OrgWorkspaceContractsSection: React.FC<OrgWorkspaceContractsSection
         ) : activeContractSubTab === "Documente generate" ? (
           <GeneratedContractsView
             contracts={generatedContracts}
+            totalCount={totalGeneratedContractsCount}
+            tabCounts={generatedContractTabCounts}
             agencyName={agencyName}
             onGoToTemplates={handleGoToTemplates}
             hasMore={hasMoreGeneratedContracts}
@@ -110,6 +120,7 @@ export const OrgWorkspaceContractsSection: React.FC<OrgWorkspaceContractsSection
         ) : (
           <ContractTemplatesView
             templates={contractTemplates}
+            totalCount={totalTemplatesCount}
             agencyName={agencyName}
             isAdmin={isAdmin}
             hasMore={hasMoreTemplates}

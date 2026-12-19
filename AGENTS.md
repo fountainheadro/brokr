@@ -415,4 +415,12 @@ Când asociezi imaginile pe categorii în JSON, aplică riguros următoarele cri
 2. Update `README.md` and `docs/` if any folder paths changed, and write a full summary of completed phases and metrics in `AGENT_LOG.md`.
 3. Commit: `[Phase 10] Added English code comments and updated documentation`.
 
+---
+
+## 🔮 Integrări Viitoare Planificate (Scraping)
+
+- **imobiliare.ro (Apify Scraper API)**: Metodă de scraping dorită pentru integrare viitoare pentru anunțurile de pe `imobiliare.ro`:
+  - `https://apify.com/unfenced-group/imobiliare-ro-scraper/api`
+
+
 

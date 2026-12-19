@@ -27,6 +27,8 @@ import type {
 export interface DocumentsOverviewViewProps {
   templates: ContractTemplate[];
   contracts: GeneratedContract[];
+  totalTemplatesCount?: number;
+  totalContractsCount?: number;
   agencyName?: string;
   onUseContract: (template: ContractTemplate) => void;
   onResumeDraft?: (contract: GeneratedContract) => void;
@@ -52,6 +54,8 @@ function getTimestampValue(raw: any): number {
 export const DocumentsOverviewView: React.FC<DocumentsOverviewViewProps> = ({
   templates,
   contracts,
+  totalTemplatesCount,
+  totalContractsCount,
   agencyName = "",
   onUseContract,
   onResumeDraft,
@@ -191,7 +195,7 @@ export const DocumentsOverviewView: React.FC<DocumentsOverviewViewProps> = ({
         icon={<FileSignature size={16} className="text-[#BE9662] shrink-0" />}
         title="Documente"
         titleClassName="text-gray-900"
-        totalCount={contracts.length}
+        totalCount={totalContractsCount ?? contracts.length}
         rightSlot={
           <button
             type="button"
@@ -216,7 +220,7 @@ export const DocumentsOverviewView: React.FC<DocumentsOverviewViewProps> = ({
               <NotepadTextDashed size={14} className="text-[#BE9662]" />
               <h2 className="font-title text-[13px] font-semibold text-[#051D35]">Șabloane</h2>
               <span className="px-1.5 py-0.5 rounded bg-gray-200/80 text-gray-700 text-[10px] font-semibold tabular-nums">
-                {templates.length}
+                {totalTemplatesCount ?? templates.length}
               </span>
             </div>
 
@@ -273,7 +277,7 @@ export const DocumentsOverviewView: React.FC<DocumentsOverviewViewProps> = ({
                 Generate
               </h2>
               <span className="px-1.5 py-0.5 rounded bg-gray-200/80 text-gray-700 text-[10px] font-semibold tabular-nums">
-                {contracts.length}
+                {totalContractsCount ?? contracts.length}
               </span>
             </div>
 

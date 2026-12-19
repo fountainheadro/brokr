@@ -2,10 +2,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import type * as LeafletNS from "leaflet";
 import {
   Crosshair,
-  Layers,
   Loader2,
   Map as MapIcon,
-  MapPin,
   Maximize2,
   Minimize2,
   Satellite,
@@ -49,12 +47,11 @@ export interface OrgMatchingRadarMapProps {
     match: MatchingWorkspaceMatchItem,
     nextStatus: MatchingWorkflowStatus
   ) => void;
-  onInspectEvaluation: (match: MatchingWorkspaceMatchItem) => void;
   onOpenRecord?: (recordId: string) => void;
   onOpenCerereDetails?: (cerereId: string) => void;
 }
 
-type MapBaseLayerMode = "clean" | "street" | "satellite";
+type MapBaseLayerMode = "street" | "satellite";
 
 interface MappedCererePin {
   cerereId: string;
@@ -98,21 +95,19 @@ export const OrgMatchingRadarMap: React.FC<OrgMatchingRadarMapProps> = React.mem
   ({
     scope = "rent",
     visibleMatches,
-    onInspectEvaluation,
     onOpenRecord,
     onOpenCerereDetails,
   }) => {
     const mapContainerRef = useRef<HTMLDivElement | null>(null);
     const mapInstanceRef = useRef<LeafletNS.Map | null>(null);
     const leafletRef = useRef<typeof LeafletNS | null>(null);
-    const cleanLayerRef = useRef<LeafletNS.TileLayer | null>(null);
     const streetLayerRef = useRef<LeafletNS.TileLayer | null>(null);
     const satelliteLayerRef = useRef<LeafletNS.TileLayer | null>(null);
     const satelliteLabelsLayerRef = useRef<LeafletNS.TileLayer | null>(null);
     const pinsLayerRef = useRef<LeafletNS.LayerGroup | null>(null);
 
     const [mapReady, setMapReady] = useState(false);
-    const [baseLayer, setBaseLayer] = useState<MapBaseLayerMode>("clean");
+    const [baseLayer, setBaseLayer] = useState<MapBaseLayerMode>("street");
     const [isFullscreen, setIsFullscreen] = useState(false);
     const [selectedCerereId, setSelectedCerereId] = useState<string | null>(null);
     const [hoveredCerereId, setHoveredCerereId] = useState<string | null>(null);
@@ -291,10 +286,6 @@ export const OrgMatchingRadarMap: React.FC<OrgMatchingRadarMapProps> = React.mem
           scrollWheelZoom: true,
         });
 
-        const cleanLayer = L.tileLayer(
-          "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
-          { maxZoom: 19, subdomains: "abcd" }
-        );
         const streetLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
           maxZoom: 19,
         });
@@ -307,11 +298,10 @@ export const OrgMatchingRadarMap: React.FC<OrgMatchingRadarMapProps> = React.mem
           { maxZoom: 19, subdomains: "abcd" }
         );
 
-        cleanLayerRef.current = cleanLayer;
         streetLayerRef.current = streetLayer;
         satelliteLayerRef.current = satelliteLayer;
         satelliteLabelsLayerRef.current = satelliteLabelsLayer;
-        cleanLayer.addTo(map);
+        streetLayer.addTo(map);
 
         L.control
           .scale({
@@ -363,26 +353,23 @@ export const OrgMatchingRadarMap: React.FC<OrgMatchingRadarMapProps> = React.mem
       };
     }, []);
 
-    // Switch base map tiles (Curat / Stradal / Satelit)
+    // Switch base map tiles (Stradal / Satelit)
     useEffect(() => {
       const map = mapInstanceRef.current;
-      const clean = cleanLayerRef.current;
       const street = streetLayerRef.current;
       const sat = satelliteLayerRef.current;
       const satLabels = satelliteLabelsLayerRef.current;
-      if (!mapReady || !map || !clean || !street || !sat || !satLabels) return;
+      if (!mapReady || !map || !street || !sat || !satLabels) return;
 
-      for (const layer of [clean, street, sat, satLabels]) {
+      for (const layer of [street, sat, satLabels]) {
         if (map.hasLayer(layer)) map.removeLayer(layer);
       }
 
       if (baseLayer === "satellite") {
         sat.addTo(map);
         satLabels.addTo(map);
-      } else if (baseLayer === "street") {
-        street.addTo(map);
       } else {
-        clean.addTo(map);
+        street.addTo(map);
       }
     }, [baseLayer, mapReady]);
 
@@ -658,38 +645,9 @@ export const OrgMatchingRadarMap: React.FC<OrgMatchingRadarMapProps> = React.mem
           </div>
         )}
 
-        {/* Top-Left Subtle Counter (mirrors Properties Map View) */}
-        <div className="absolute top-2.5 left-12 z-[400] pointer-events-none">
-          <div className="h-7 px-2.5 rounded-lg bg-white/95 backdrop-blur-sm border border-gray-200 shadow-sm inline-flex items-center gap-1.5 text-[11px] font-medium text-[#051D35] tabular-nums">
-            <MapPin size={12} className="text-[#BE9662]" />
-            <span>
-              {cererePins.length} {cererePins.length === 1 ? "cerere" : "cereri"}
-            </span>
-            {selectedCererePin && (
-              <span className="text-[10.5px] text-gray-500">
-                · {activePropertyPins.length}{" "}
-                {activePropertyPins.length === 1 ? "proprietate" : "proprietăți"}
-              </span>
-            )}
-          </div>
-        </div>
-
-        {/* Top-Right Controls: Curat / Stradal / Satelit, Fit Bounds, Fullscreen */}
+        {/* Top-Right Controls: Stradal / Satelit, Fit Bounds, Fullscreen */}
         <div className="absolute top-2.5 right-2.5 z-[400] flex items-center gap-1.5 pointer-events-auto">
           <div className="inline-flex rounded-lg bg-white/95 backdrop-blur-sm border border-gray-200 shadow-sm p-0.5">
-            <button
-              type="button"
-              onClick={() => setBaseLayer("clean")}
-              className={`h-6 px-2 rounded-md text-[10.5px] font-medium inline-flex items-center gap-1 whitespace-nowrap transition-colors cursor-pointer ${
-                baseLayer === "clean"
-                  ? "bg-[#051D35] text-white"
-                  : "text-gray-600 hover:text-[#051D35]"
-              }`}
-              title="Hartă curată"
-            >
-              <Layers size={11} />
-              <span className="hidden sm:inline">Curat</span>
-            </button>
             <button
               type="button"
               onClick={() => setBaseLayer("street")}
@@ -701,7 +659,7 @@ export const OrgMatchingRadarMap: React.FC<OrgMatchingRadarMapProps> = React.mem
               title="Hartă stradală"
             >
               <MapIcon size={11} />
-              <span className="hidden md:inline">Stradal</span>
+              <span className="hidden sm:inline">Stradal</span>
             </button>
             <button
               type="button"
@@ -742,7 +700,7 @@ export const OrgMatchingRadarMap: React.FC<OrgMatchingRadarMapProps> = React.mem
         {/* Bottom-Left Corner: Clicked Cerere Card */}
         {selectedCererePin && (
           <div
-            className={`absolute bottom-11 left-3 z-[410] ${
+            className={`absolute bottom-3 left-3 z-[410] ${
               selectedPropertyPin ? "hidden sm:block" : "block"
             }`}
           >
@@ -763,12 +721,11 @@ export const OrgMatchingRadarMap: React.FC<OrgMatchingRadarMapProps> = React.mem
 
         {/* Bottom-Right Corner: Clicked Matched Property Card */}
         {selectedPropertyPin && (
-          <div className="absolute bottom-11 right-3 z-[415]">
+          <div className="absolute bottom-3 right-3 z-[415]">
             <MolMatchingMapPropertyCard
               match={selectedPropertyPin.match}
               position={selectedPropertyPin.position}
               onDismiss={() => setSelectedMatchKey(null)}
-              onInspectEvaluation={onInspectEvaluation}
               onOpenRecord={onOpenRecord}
             />
           </div>

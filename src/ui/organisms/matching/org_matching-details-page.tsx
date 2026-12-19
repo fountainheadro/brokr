@@ -40,7 +40,6 @@ export interface OrgMatchingDetailsPageProps {
   updatingMatchKey: string | null;
   onBack: () => void;
   onChangeStatus: (match: MatchingWorkspaceMatchItem, nextStatus: MatchingWorkflowStatus) => void;
-  onInspectEvaluation: (match: MatchingWorkspaceMatchItem) => void;
   onOpenRecord?: (recordId: string) => void;
   onOpenContact?: (payload: MatchingContactClickPayload) => void;
   onOpenAgent?: (agentName: string, fallbackRecordId?: string, agentId?: string) => void;
@@ -64,7 +63,6 @@ export const OrgMatchingDetailsPage: React.FC<OrgMatchingDetailsPageProps> = Rea
     updatingMatchKey,
     onBack,
     onChangeStatus,
-    onInspectEvaluation,
     onOpenRecord,
     onOpenContact,
     onOpenAgent,
@@ -188,7 +186,6 @@ export const OrgMatchingDetailsPage: React.FC<OrgMatchingDetailsPageProps> = Rea
                   match={match}
                   isUpdating={updatingMatchKey === match.matchKey}
                   onChangeStatus={onChangeStatus}
-                  onInspectEvaluation={onInspectEvaluation}
                   onOpenRecord={onOpenRecord}
                   onOpenContact={onOpenContact}
                   onOpenAgent={onOpenAgent}

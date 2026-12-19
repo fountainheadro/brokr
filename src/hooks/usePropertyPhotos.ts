@@ -7,6 +7,14 @@ import { getCleanDisplayImageUrl, getThumbnailImageUrl } from "../utils/imageUti
 import { getImageIdentityKey, normalizeStoredImageUrl } from "../utils/publicContentUtils";
 import { regeneratePropertyImages } from "../utils/regeneratePropertyImages";
 import { enhancePropertyImages } from "../utils/enhancePropertyImages";
+import {
+  checkCoverPhotoBatchStatus,
+  enhanceCoverPhotoRealtime,
+  isSameCoverPhotoUrl,
+  revertCoverPhotoToOriginal,
+  submitCoverPhotoBatch,
+  type CoverAiPendingBatchJob,
+} from "../utils/enhanceCoverPhotoAi";
 import { prefetchProtectedPublicImage } from "../components/ProtectedPublicImage";
 
 export interface UsePropertyPhotosParams {
@@ -32,6 +40,11 @@ export function usePropertyPhotos({
   const [isSavingPhotos, setIsSavingPhotos] = useState<boolean>(false);
   const [isRegeneratingImages, setIsRegeneratingImages] = useState<boolean>(false);
   const [isEnhancingImages, setIsEnhancingImages] = useState<boolean>(false);
+  const [isEnhancingCoverAi, setIsEnhancingCoverAi] = useState<boolean>(false);
+  const [isSubmittingCoverBatch, setIsSubmittingCoverBatch] = useState<boolean>(false);
+  const [isCheckingCoverBatch, setIsCheckingCoverBatch] = useState<boolean>(false);
+  const [isRevertingCoverAi, setIsRevertingCoverAi] = useState<boolean>(false);
+  const [showCoverBeforeAfter, setShowCoverBeforeAfter] = useState<boolean>(false);
   const [carouselIndex, setCarouselIndex] = useState<number>(0);
 
   const [isGalleryOpen, setIsGalleryOpen] = useState<boolean>(false);
@@ -48,6 +61,17 @@ export function usePropertyPhotos({
       setIsPhotosDirty(false);
     }
   }, [allImages, isEditingPhotos]);
+
+  useEffect(() => {
+    setShowCoverBeforeAfter(false);
+    setCarouselIndex(0);
+  }, [lead?.id]);
+
+  useEffect(() => {
+    if (carouselIndex !== 0 && showCoverBeforeAfter) {
+      setShowCoverBeforeAfter(false);
+    }
+  }, [carouselIndex, showCoverBeforeAfter]);
 
   const galleryImages = isPublicShared ? allImages : imagesList;
 
@@ -222,6 +246,7 @@ export function usePropertyPhotos({
         ...payload,
         ...(persisted?.propertyId ? { propertyId: persisted.propertyId } : {}),
         ...(persisted?.updatedAt ? { updatedAt: persisted.updatedAt } : {}),
+        ...(persisted?.docVersion !== undefined ? { docVersion: persisted.docVersion } : {}),
       };
 
       const storageMediaUrls = finalStoredPhotos.filter((u) => u.includes("/api/storage/media/"));
@@ -338,6 +363,242 @@ export function usePropertyPhotos({
     }
   }, [imagesList, isEnhancingImages, isRegeneratingImages, lead, onUpdateLead, tenantId]);
 
+  // Derived cover-only Before / After comparison state
+  const currentCoverUrl = imagesList[0] || "";
+  const coverAiMeta = lead?.aiCoverEnhancement || null;
+  const hasActiveCoverComparison = Boolean(
+    !isPublicShared &&
+      currentCoverUrl &&
+      coverAiMeta?.originalUrl &&
+      coverAiMeta?.enhancedUrl &&
+      isSameCoverPhotoUrl(coverAiMeta.enhancedUrl, currentCoverUrl) &&
+      !isSameCoverPhotoUrl(coverAiMeta.originalUrl, coverAiMeta.enhancedUrl)
+  );
+  const coverBeforeUrl = hasActiveCoverComparison
+    ? getCleanDisplayImageUrl(coverAiMeta!.originalUrl) || coverAiMeta!.originalUrl
+    : null;
+  const coverAfterUrl = hasActiveCoverComparison
+    ? getCleanDisplayImageUrl(coverAiMeta!.enhancedUrl) || coverAiMeta!.enhancedUrl
+    : null;
+  const coverEnhancementModeLabel =
+    coverAiMeta?.mode === "batch" ? "AI Batch -50% · 1024px" : "AI Pro · 1024px";
+
+  const pendingCoverBatchJob: CoverAiPendingBatchJob | null =
+    !isPublicShared &&
+    coverAiMeta?.pendingBatchJob &&
+    (coverAiMeta.pendingBatchJob.status === "pending" ||
+      coverAiMeta.pendingBatchJob.status === "running")
+      ? coverAiMeta.pendingBatchJob
+      : null;
+
+  const handleEnhanceCoverAi = useCallback(async () => {
+    if (
+      !lead?.id ||
+      isPublicShared ||
+      isEnhancingCoverAi ||
+      isSubmittingCoverBatch ||
+      isCheckingCoverBatch ||
+      isRevertingCoverAi ||
+      isEnhancingImages ||
+      isRegeneratingImages ||
+      isSavingPhotos
+    ) {
+      return;
+    }
+    if (!imagesList[0]) {
+      toast.error("Nu există o fotografie de copertă disponibilă.");
+      return;
+    }
+    setIsEnhancingCoverAi(true);
+    const loadingToastId = toast.loading(
+      "Se aplică retușarea profesională AI (1024px) exclusiv pe fotografia de copertă..."
+    );
+    try {
+      const result = await enhanceCoverPhotoRealtime({
+        lead,
+        currentImages: imagesList,
+        tenantId,
+        onUpdateLead,
+      });
+      setImagesList(result.images);
+      setCarouselIndex(0);
+      setShowCoverBeforeAfter(true);
+      toast.dismiss(loadingToastId);
+      toast.success(
+        "Fotografia de copertă a fost îmbunătățită AI (1024px). Poți compara acum Înainte / După.",
+        { duration: 4500 }
+      );
+    } catch (err: any) {
+      toast.dismiss(loadingToastId);
+      console.error("[PropertyDetailView] Failed to AI-enhance cover photo:", err);
+      toast.error(err?.message || "Eroare la îmbunătățirea AI a fotografiei de copertă.");
+    } finally {
+      setIsEnhancingCoverAi(false);
+    }
+  }, [
+    imagesList,
+    isCheckingCoverBatch,
+    isEnhancingCoverAi,
+    isEnhancingImages,
+    isPublicShared,
+    isRegeneratingImages,
+    isRevertingCoverAi,
+    isSavingPhotos,
+    isSubmittingCoverBatch,
+    lead,
+    onUpdateLead,
+    tenantId,
+  ]);
+
+  const handleSubmitCoverBatchAi = useCallback(async () => {
+    if (
+      !lead?.id ||
+      isPublicShared ||
+      isSubmittingCoverBatch ||
+      isEnhancingCoverAi ||
+      isCheckingCoverBatch ||
+      isRevertingCoverAi ||
+      isEnhancingImages ||
+      isRegeneratingImages ||
+      isSavingPhotos
+    ) {
+      return;
+    }
+    if (!imagesList[0]) {
+      toast.error("Nu există o fotografie de copertă disponibilă.");
+      return;
+    }
+    setIsSubmittingCoverBatch(true);
+    const loadingToastId = toast.loading(
+      "Se trimite fotografia de copertă în coada Gemini Batch (-50% cost)..."
+    );
+    try {
+      await submitCoverPhotoBatch({
+        lead,
+        currentImages: imagesList,
+        onUpdateLead,
+      });
+      toast.dismiss(loadingToastId);
+      toast.success(
+        "Job Batch (-50%) trimis pentru copertă! Rezultatul se va aplica automat imediat ce procesarea Gemini se finalizează.",
+        { duration: 5500 }
+      );
+    } catch (err: any) {
+      toast.dismiss(loadingToastId);
+      console.error("[PropertyDetailView] Failed to submit Batch cover enhance:", err);
+      toast.error(err?.message || "Eroare la trimiterea job-ului Batch pentru copertă.");
+    } finally {
+      setIsSubmittingCoverBatch(false);
+    }
+  }, [
+    imagesList,
+    isCheckingCoverBatch,
+    isEnhancingCoverAi,
+    isEnhancingImages,
+    isPublicShared,
+    isRegeneratingImages,
+    isRevertingCoverAi,
+    isSavingPhotos,
+    isSubmittingCoverBatch,
+    lead,
+    onUpdateLead,
+  ]);
+
+  const handleCheckCoverBatchAi = useCallback(
+    async (silent = false) => {
+      if (!lead?.id || isPublicShared || !pendingCoverBatchJob?.jobId || isCheckingCoverBatch) {
+        return;
+      }
+      setIsCheckingCoverBatch(true);
+      try {
+        const result = await checkCoverPhotoBatchStatus({
+          lead,
+          currentImages: imagesList,
+          jobId: pendingCoverBatchJob.jobId,
+          tenantId,
+          onUpdateLead,
+        });
+        if (result.status === "succeeded" && result.images) {
+          setImagesList(result.images);
+          setCarouselIndex(0);
+          setShowCoverBeforeAfter(true);
+          toast.success(
+            "Job-ul Batch (-50%) s-a finalizat! Coperta nouă a fost aplicată — poți vedea comparația Înainte / După.",
+            { duration: 5000 }
+          );
+        } else if (result.status === "failed") {
+          toast.error(result.errorMessage || "Job-ul Batch Gemini a eșuat.");
+        } else if (!silent) {
+          toast(
+            result.status === "running"
+              ? "Job-ul Batch (-50%) este în curs de procesare la Gemini. Verifică din nou peste câteva minute."
+              : "Job-ul Batch (-50%) este în coada Gemini. Verifică din nou peste câteva minute.",
+            { duration: 3500 }
+          );
+        }
+      } catch (err: any) {
+        if (!silent) {
+          toast.error(err?.message || "Eroare la verificarea statusului Batch.");
+        }
+      } finally {
+        setIsCheckingCoverBatch(false);
+      }
+    },
+    [
+      imagesList,
+      isCheckingCoverBatch,
+      isPublicShared,
+      lead,
+      onUpdateLead,
+      pendingCoverBatchJob?.jobId,
+      tenantId,
+    ]
+  );
+
+  // Gently check pending Batch job once on view open and every 45s while viewing this property
+  const checkBatchRef = useRef(handleCheckCoverBatchAi);
+  checkBatchRef.current = handleCheckCoverBatchAi;
+  useEffect(() => {
+    const activeJobId = pendingCoverBatchJob?.jobId;
+    if (isPublicShared || !activeJobId) return;
+    const initialTimer = window.setTimeout(() => {
+      void checkBatchRef.current(true);
+    }, 3000);
+    const intervalId = window.setInterval(() => {
+      void checkBatchRef.current(true);
+    }, 45_000);
+    return () => {
+      window.clearTimeout(initialTimer);
+      window.clearInterval(intervalId);
+    };
+  }, [isPublicShared, pendingCoverBatchJob?.jobId]);
+
+  const handleRevertCoverAi = useCallback(async () => {
+    if (!lead?.id || isPublicShared || isRevertingCoverAi || !hasActiveCoverComparison) return;
+    setIsRevertingCoverAi(true);
+    try {
+      const restored = await revertCoverPhotoToOriginal({
+        lead,
+        currentImages: imagesList,
+        tenantId,
+        onUpdateLead,
+      });
+      setImagesList(restored);
+      setShowCoverBeforeAfter(false);
+      toast.success("Fotografia originală de copertă a fost restaurată.");
+    } catch (err: any) {
+      toast.error(err?.message || "Eroare la restaurarea fotografiei originale de copertă.");
+    } finally {
+      setIsRevertingCoverAi(false);
+    }
+  }, [hasActiveCoverComparison, imagesList, isPublicShared, isRevertingCoverAi, lead, onUpdateLead, tenantId]);
+
+  const handleToggleCoverBeforeAfter = useCallback(() => {
+    if (!hasActiveCoverComparison) return;
+    setCarouselIndex(0);
+    setShowCoverBeforeAfter((prev) => !prev);
+  }, [hasActiveCoverComparison]);
+
   const handleAddPhotoFiles = useCallback((files: FileList | File[]) => {
     const fileArray = Array.from(files).filter((f) => f.type.startsWith("image/"));
     if (fileArray.length === 0) {
@@ -372,6 +633,9 @@ export function usePropertyPhotos({
       setCarouselIndex((curr) => (curr >= next.length ? Math.max(0, next.length - 1) : curr));
       return next;
     });
+    if (indexToDelete === 0) {
+      setShowCoverBeforeAfter(false);
+    }
     setIsPhotosDirty(true);
   }, []);
 
@@ -383,6 +647,9 @@ export function usePropertyPhotos({
       next.splice(toIdx, 0, moved);
       return next;
     });
+    if (fromIdx === 0 || toIdx === 0) {
+      setShowCoverBeforeAfter(false);
+    }
     setIsPhotosDirty(true);
     setIsEditingPhotos(true);
     setCarouselIndex(toIdx);
@@ -397,6 +664,15 @@ export function usePropertyPhotos({
     isSavingPhotos,
     isRegeneratingImages,
     isEnhancingImages,
+    isEnhancingCoverAi,
+    isSubmittingCoverBatch,
+    isCheckingCoverBatch,
+    isRevertingCoverAi,
+    showCoverBeforeAfter,
+    coverBeforeUrl,
+    coverAfterUrl,
+    coverEnhancementModeLabel,
+    pendingCoverBatchJob,
     carouselIndex,
     setCarouselIndex,
     isGalleryOpen,
@@ -415,6 +691,11 @@ export function usePropertyPhotos({
     handleCancelPhotos,
     handleRegenerateImages,
     handleEnhanceImages,
+    handleEnhanceCoverAi,
+    handleSubmitCoverBatchAi,
+    handleCheckCoverBatchAi,
+    handleRevertCoverAi,
+    handleToggleCoverBeforeAfter,
     handleAddPhotoFiles,
     handleDeletePhotoAt,
     handleReorderPhoto,

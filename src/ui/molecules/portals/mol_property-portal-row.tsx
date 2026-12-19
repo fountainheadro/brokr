@@ -1,12 +1,19 @@
-import React from "react";
+import React, { useState } from "react";
 import {
+  Check,
+  Copy,
   ExternalLink,
+  Link2,
   Loader2,
   PauseCircle,
+  Pencil,
   RefreshCw,
   Send,
   Trash2,
+  X,
 } from "lucide-react";
+import toast from "react-hot-toast";
+import { copyTextToClipboard } from "../../../utils/clipboardUtils";
 import type { PortalCatalogEntry } from "../../../core/portals/cfg_portal-catalog";
 import type {
   PortalPublicationRecord,
@@ -27,6 +34,8 @@ export interface MolPropertyPortalRowProps {
   validation?: PortalValidationResult;
   selectedInDraft?: boolean;
   portalOptions?: Record<string, boolean>;
+  propertyDocVersion?: number | null;
+  propertyUpdatedAt?: string | null;
   busy?: boolean;
   onToggleDraft?: (providerId: string, selected: boolean) => void;
   onChangeOption?: (providerId: string, optionKey: string, value: boolean) => void;
@@ -35,6 +44,7 @@ export interface MolPropertyPortalRowProps {
     action: "publish" | "pause" | "withdraw" | "sync-status",
     options?: Record<string, boolean>
   ) => void;
+  onSaveExternalUrl?: (providerId: string, externalUrl: string | null) => Promise<boolean> | void;
   onFixIssue?: (issue: PortalValidationIssue) => void;
 }
 
@@ -47,12 +57,19 @@ export const MolPropertyPortalRow: React.FC<MolPropertyPortalRowProps> = React.m
     validation,
     selectedInDraft = false,
     portalOptions = {},
+    propertyDocVersion = null,
+    propertyUpdatedAt = null,
     busy = false,
     onToggleDraft,
     onChangeOption,
     onRunAction,
+    onSaveExternalUrl,
     onFixIssue,
   }) => {
+    const [isEditingUrl, setIsEditingUrl] = useState(false);
+    const [draftUrl, setDraftUrl] = useState("");
+    const [copiedUrl, setCopiedUrl] = useState(false);
+
     const isComingSoon = entry.status === "coming_soon";
     const isEnabled = Boolean(providerState?.enabledForTenant);
     const hasCredentials = Boolean(providerState?.hasCredentials);
@@ -95,6 +112,63 @@ export const MolPropertyPortalRow: React.FC<MolPropertyPortalRowProps> = React.m
       isReadyForAgency &&
       (entry.publishOptions?.length || 0) > 0 &&
       (mode === "live" || selectedInDraft);
+
+    const isUpdateAction = Boolean(publication?.externalListingId && status !== "withdrawn");
+    const hasValidExternalUrl = Boolean(
+      publication?.externalUrl && /^https?:\/\//i.test(publication.externalUrl)
+    );
+    const showPublishedUrlRow =
+      mode === "live" && isReadyForAgency && (isUpdateAction || hasValidExternalUrl);
+
+    const hasOptionChanges = (entry.publishOptions || []).some((opt) => {
+      if (typeof publication?.providerMeta?.[opt.key] !== "boolean") return false;
+      return Boolean(effectiveOptions[opt.key]) !== Boolean(publication.providerMeta[opt.key]);
+    });
+
+    const syncedVersion = Number(publication?.syncedVersion || 0);
+    const currentVersion = Number(propertyDocVersion || 0);
+    const hasPropertyChangesSincePublish =
+      currentVersion > 0 && syncedVersion > 0
+        ? currentVersion > syncedVersion
+        : Boolean(
+            propertyUpdatedAt &&
+              publication?.lastSyncedAt &&
+              Date.parse(propertyUpdatedAt) > Date.parse(publication.lastSyncedAt) + 1500
+          );
+
+    const needsResyncBecauseOfStatus =
+      status === "paused" || status === "sync_error" || status === "rejected";
+    const isUpdateDisabledNoChanges =
+      isUpdateAction &&
+      !needsResyncBecauseOfStatus &&
+      !hasPropertyChangesSincePublish &&
+      !hasOptionChanges;
+
+    const handleCopyPublishedUrl = async () => {
+      if (!publication?.externalUrl) return;
+      const ok = await copyTextToClipboard(publication.externalUrl);
+      if (!ok) {
+        toast.error("Nu s-a putut copia linkul anunțului.");
+        return;
+      }
+      setCopiedUrl(true);
+      toast.success("Linkul anunțului a fost copiat.");
+      window.setTimeout(() => setCopiedUrl(false), 1800);
+    };
+
+    const handleStartEditUrl = () => {
+      setDraftUrl(publication?.externalUrl || "");
+      setIsEditingUrl(true);
+    };
+
+    const handleSaveUrl = async () => {
+      if (!onSaveExternalUrl) return;
+      const trimmed = draftUrl.trim();
+      const ok = await onSaveExternalUrl(entry.providerId, trimmed || null);
+      if (ok !== false) {
+        setIsEditingUrl(false);
+      }
+    };
 
     return (
       <div
@@ -165,12 +239,13 @@ export const MolPropertyPortalRow: React.FC<MolPropertyPortalRowProps> = React.m
             ) : (
               isReadyForAgency && (
                 <>
-                  {publication?.externalUrl && /^https?:\/\//i.test(publication.externalUrl) && (
+                  {hasValidExternalUrl && publication?.externalUrl && (
                     <a
                       href={publication.externalUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[11px] text-[#051D35] inline-flex items-center gap-1"
+                      title={`Deschide anunțul publicat pe ${entry.displayName}`}
                     >
                       <ExternalLink size={12} />
                       <span>Vezi</span>
@@ -178,12 +253,17 @@ export const MolPropertyPortalRow: React.FC<MolPropertyPortalRowProps> = React.m
                   )}
                   <button
                     type="button"
-                    disabled={busy}
+                    disabled={busy || isUpdateDisabledNoChanges}
                     onClick={() => onRunAction?.(entry.providerId, "publish", effectiveOptions)}
-                    className="h-7 px-2.5 rounded-md bg-[#051D35] hover:bg-[#0a2b4a] text-white text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    title={
+                      isUpdateDisabledNoChanges
+                        ? "Nu există modificări ale proprietății de la ultima publicare"
+                        : undefined
+                    }
+                    className="h-7 px-2.5 rounded-md bg-[#051D35] hover:bg-[#0a2b4a] text-white text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                   >
                     {busy ? <Loader2 size={12} className="animate-spin" /> : <Send size={12} />}
-                    <span>{publication?.externalListingId && status !== "withdrawn" ? "Actualizează" : "Publică"}</span>
+                    <span>{isUpdateAction ? "Actualizează" : "Publică"}</span>
                   </button>
                   {publication?.externalListingId && status === "published" && (
                     <button
@@ -223,6 +303,106 @@ export const MolPropertyPortalRow: React.FC<MolPropertyPortalRowProps> = React.m
             )}
           </div>
         </div>
+
+        {showPublishedUrlRow && (
+          <div className="pt-2 border-t border-gray-100 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            {isEditingUrl ? (
+              <div className="flex flex-1 flex-wrap items-center gap-1.5 min-w-0">
+                <input
+                  type="url"
+                  value={draftUrl}
+                  onChange={(e) => setDraftUrl(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      void handleSaveUrl();
+                    } else if (e.key === "Escape") {
+                      setIsEditingUrl(false);
+                    }
+                  }}
+                  placeholder={`https://... (linkul anunțului pe ${entry.displayName})`}
+                  className="flex-1 min-w-[200px] h-7 px-2 rounded-md border border-gray-300 bg-white text-[11px] text-gray-800 focus:outline-none focus:border-[#051D35]"
+                  autoFocus
+                />
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void handleSaveUrl()}
+                  className="h-7 px-2.5 rounded-md bg-[#051D35] hover:bg-[#0a2b4a] text-white text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                >
+                  <Check size={11} />
+                  <span>Salvează</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => setIsEditingUrl(false)}
+                  className="h-7 px-2 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 text-[11px] inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <X size={11} />
+                  <span>Anulează</span>
+                </button>
+              </div>
+            ) : hasValidExternalUrl && publication?.externalUrl ? (
+              <div className="flex flex-1 items-center gap-2 min-w-0">
+                <span className="text-gray-500 shrink-0 font-medium">Link publicat:</span>
+                <a
+                  href={publication.externalUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={publication.externalUrl}
+                  className="inline-flex items-center gap-1 text-[#051D35] hover:underline truncate min-w-0 font-mono text-[11px]"
+                >
+                  <ExternalLink size={12} className="shrink-0 text-[#051D35]" />
+                  <span className="truncate">{publication.externalUrl}</span>
+                </a>
+                <div className="flex items-center gap-1 shrink-0 ml-auto">
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyPublishedUrl()}
+                    title="Copiază linkul anunțului"
+                    className="h-6 w-6 rounded border border-gray-200 bg-white hover:bg-gray-50 text-gray-500 hover:text-[#051D35] inline-flex items-center justify-center cursor-pointer"
+                  >
+                    {copiedUrl ? (
+                      <Check size={11} className="text-emerald-600" />
+                    ) : (
+                      <Copy size={11} />
+                    )}
+                  </button>
+                  {onSaveExternalUrl && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={handleStartEditUrl}
+                      title="Editează linkul anunțului"
+                      className="h-6 w-6 rounded border border-gray-200 bg-white hover:bg-gray-50 text-gray-500 hover:text-[#051D35] inline-flex items-center justify-center cursor-pointer disabled:opacity-50"
+                    >
+                      <Pencil size={11} />
+                    </button>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-1 items-center justify-between gap-2 min-w-0">
+                <span className="text-gray-400 inline-flex items-center gap-1.5">
+                  <Link2 size={12} className="shrink-0" />
+                  <span>Link publicat indisponibil automat pe {entry.displayName}</span>
+                </span>
+                {onSaveExternalUrl && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={handleStartEditUrl}
+                    className="h-6 px-2 rounded border border-gray-200 bg-white hover:bg-gray-50 text-[#051D35] text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer shrink-0 disabled:opacity-50"
+                  >
+                    <Pencil size={10} />
+                    <span>Adaugă URL</span>
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        )}
 
         {showOptions && (
           <div className="flex flex-wrap items-center gap-4 pt-2 border-t border-gray-100">

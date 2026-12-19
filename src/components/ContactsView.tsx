@@ -53,6 +53,8 @@ interface ContactsViewProps {
   contacts: Contact[];
   leads?: Lead[];
   staffMembers?: StaffMember[];
+  totalContactsCount?: number;
+  tabCounts?: Record<string, number> | null;
   onAddContactClick: () => void;
   onSelectProperty?: (propertyId: string) => void;
   onContactClick?: (contact: Contact) => void;
@@ -76,6 +78,8 @@ export const ContactsView: React.FC<ContactsViewProps> = React.memo(({
   contacts,
   leads = [],
   staffMembers = [],
+  totalContactsCount,
+  tabCounts,
   onAddContactClick,
   onSelectProperty,
   onContactClick,
@@ -243,8 +247,15 @@ export const ContactsView: React.FC<ContactsViewProps> = React.memo(({
   );
 
   const filterTabItems = useMemo(() => {
+    if (tabCounts) {
+      return CONTACT_FILTERS.map((f) => ({
+        id: f.id,
+        label: f.label,
+        count: tabCounts[f.id] ?? 0,
+      }));
+    }
     const counts: Record<string, number> = {
-      Toate: contacts.length,
+      Toate: totalContactsCount ?? contacts.length,
       Locatori: 0,
       Vanzatori: 0,
       Cumparatori: 0,
@@ -262,7 +273,7 @@ export const ContactsView: React.FC<ContactsViewProps> = React.memo(({
       label: f.label,
       count: counts[f.id] ?? 0,
     }));
-  }, [contacts, leadTransactionByKey]);
+  }, [contacts, leadTransactionByKey, tabCounts, totalContactsCount]);
 
   return (
     <div className="flex-1 flex flex-col h-full bg-gray-50 overflow-hidden">
@@ -271,7 +282,7 @@ export const ContactsView: React.FC<ContactsViewProps> = React.memo(({
         icon={<Users size={16} className="text-[#BE9662] shrink-0" />}
         title="Contacte"
         titleClassName="text-gray-900"
-        totalCount={contacts.length}
+        totalCount={totalContactsCount ?? contacts.length}
         rightSlot={
           <div className="flex items-center gap-3">
             <AtmPrimaryActionButton

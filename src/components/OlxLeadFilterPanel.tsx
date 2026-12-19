@@ -5,6 +5,7 @@ import {
   Clock,
   Inbox,
   Building2,
+  GitCompareArrows,
   CornerDownLeft,
   ChevronDown,
   MapPin,
@@ -73,6 +74,8 @@ const LOCAL_STATUS_LABELS: Record<string, string> = {
 function getPagePlaceholder(pageContext: PropertyFilterPageContext): string {
   if (pageContext === "Lead-uri") return "Caută lead-uri (client, telefon, zonă, ID, buget)...";
   if (pageContext === "Cereri") return "Caută cereri (client, telefon, zonă, ID, buget)...";
+  if (pageContext === "Matching")
+    return "Caută matching (cod, cerere, proprietate, client, zonă)...";
   if (pageContext === "Proprietati") return "Caută proprietăți (titlu, zonă, ID, preț)...";
   return "ex: metrou, Titan, mobilat...";
 }
@@ -91,6 +94,17 @@ function getPageEntityMeta(pageContext: PropertyFilterPageContext): {
       kind: "property",
       sectionLabel: "Proprietăți",
       emptyTitle: "Proprietate fără titlu",
+      accentBg: "bg-[#BE9662]/10",
+      accentText: "text-[#BE9662]",
+      accentBorder: "border-[#BE9662]/25",
+      badgeBg: "bg-gray-50",
+    };
+  }
+  if (pageContext === "Matching") {
+    return {
+      kind: "matching",
+      sectionLabel: "Matching",
+      emptyTitle: "Potrivire fără titlu",
       accentBg: "bg-[#BE9662]/10",
       accentText: "text-[#BE9662]",
       accentBorder: "border-[#BE9662]/25",
@@ -177,6 +191,7 @@ export const OlxLeadFilterForm: React.FC<OlxLeadFilterFormProps> = ({
   const isLocalSuggestEnabled =
     pageContext === "Lead-uri" ||
     pageContext === "Cereri" ||
+    pageContext === "Matching" ||
     pageContext === "Proprietati";
   const recentScope: RecentSearchScope | null = isLocalSuggestEnabled ? pageContext : null;
 
@@ -273,7 +288,7 @@ export const OlxLeadFilterForm: React.FC<OlxLeadFilterFormProps> = ({
     if (recentScope) {
       const displayTitle = item.title?.trim() || entityMeta.emptyTitle;
       const subtitleParts =
-        pageContext === "Lead-uri" || pageContext === "Cereri"
+        pageContext === "Lead-uri" || pageContext === "Cereri" || pageContext === "Matching"
           ? [item.ownerName ? `Client: ${item.ownerName}` : "", item.price ? `Buget: ${item.price}` : ""]
           : [item.zone || "Zonă nespecificată", item.price || ""];
       setRecentSearches(
@@ -331,6 +346,7 @@ export const OlxLeadFilterForm: React.FC<OlxLeadFilterFormProps> = ({
 
   const renderEntityIcon = (size = 13) => {
     if (pageContext === "Proprietati") return <Building2 size={size} />;
+    if (pageContext === "Matching") return <GitCompareArrows size={size} />;
     return <Inbox size={size} />;
   };
 

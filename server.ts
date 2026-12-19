@@ -65,6 +65,11 @@ import {
   createEnhanceImagesHandler,
   createRegenerateImagesHandler,
 } from "./server/media/hdl_property-image-ops";
+import {
+  createEnhanceCoverAiHandler,
+  createPollCoverBatchAiHandler,
+  createSubmitCoverBatchAiHandler,
+} from "./server/media/hdl_cover-ai-enhance";
 import { createPublicShareHandlers } from "./server/public-share/hdl_public-share-routes";
 import { handleParseListingHtml } from "./server/scraping/svc_listing-parser";
 import { handleCrawl, handleCrawlBasic } from "./server/scraping/hdl_crawl-single";
@@ -539,6 +544,27 @@ async function startServer() {
     requireModule("mod_ai_extraction"),
     crawlRouteLimiter,
     createEnhanceImagesHandler(uploadsDir)
+  );
+  app.post(
+    "/api/properties/enhance-cover-ai",
+    ...requireTenantContext,
+    requireModule("mod_ai_extraction"),
+    crawlRouteLimiter,
+    createEnhanceCoverAiHandler(uploadsDir)
+  );
+  app.post(
+    "/api/properties/enhance-cover-ai/batch",
+    ...requireTenantContext,
+    requireModule("mod_ai_extraction"),
+    crawlRouteLimiter,
+    createSubmitCoverBatchAiHandler(uploadsDir)
+  );
+  app.get(
+    "/api/properties/enhance-cover-ai/batch/:jobId",
+    ...requireTenantContext,
+    requireModule("mod_ai_extraction"),
+    crawlRouteLimiter,
+    createPollCoverBatchAiHandler(uploadsDir)
   );
 
   // Prevent API fall-through to Vite/static fallback

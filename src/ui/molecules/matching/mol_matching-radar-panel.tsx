@@ -5,7 +5,6 @@ import {
   ClipboardList,
   Compass,
   ExternalLink,
-  Eye,
   Flame,
   MapPin,
   Navigation,
@@ -71,7 +70,6 @@ export interface MolMatchingRadarPanelProps {
   onToggleRouteProperty: (propertyId: string) => void;
   onClearRoute: () => void;
   onChangeStatus: (match: MatchingWorkspaceMatchItem, nextStatus: MatchingWorkflowStatus) => void;
-  onInspectEvaluation: (match: MatchingWorkspaceMatchItem) => void;
   onOpenRecord?: (recordId: string) => void;
   onCloseDrawer?: () => void;
 }
@@ -147,7 +145,6 @@ export const MolMatchingRadarPanel: React.FC<MolMatchingRadarPanelProps> = React
     onToggleRouteProperty,
     onClearRoute,
     onChangeStatus,
-    onInspectEvaluation,
     onOpenRecord,
     onCloseDrawer,
   }) => {
@@ -159,19 +156,6 @@ export const MolMatchingRadarPanel: React.FC<MolMatchingRadarPanelProps> = React
       const isUpdating = updatingMatchKey === match.matchKey;
       return (
         <div className="flex items-center gap-1 flex-nowrap">
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onInspectEvaluation(match);
-            }}
-            className="h-6 px-1.5 rounded-md text-[10.5px] font-medium text-gray-600 hover:text-[#051D35] hover:bg-gray-200/60 transition-colors inline-flex items-center gap-1 cursor-pointer"
-            title="Detalii complete evaluare"
-          >
-            <Eye size={11} />
-            <span>Detalii</span>
-          </button>
-
           {match.workflowStatus !== "Propuse" && (
             <button
               type="button"

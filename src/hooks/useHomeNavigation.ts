@@ -663,7 +663,17 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
     activeMatchingTab,
     setActiveMatchingTab,
     activeMatchingDetailsCerereId,
-    setActiveMatchingDetailsCerereId,
+    setActiveMatchingDetailsCerereId: useCallback(
+      (nextId: string | null) => {
+        setActiveMatchingDetailsCerereId(nextId);
+        if (!nextId && locationPathnameRef.current.startsWith("/matching/")) {
+          pendingTargetPathRef.current = "/";
+          closingDetailRouteRef.current = true;
+          navigate("/", { replace: true });
+        }
+      },
+      [navigate]
+    ),
     activeCalendarViewMode,
     setActiveCalendarViewMode,
     calendarResetSignal,
@@ -726,6 +736,8 @@ export interface UseHomeLeadRouteSyncParams {
   setIsEditingDetails: React.Dispatch<React.SetStateAction<boolean>>;
   setActiveSidebarItem: React.Dispatch<React.SetStateAction<NavSubItem>>;
   setActiveTransactionSection: React.Dispatch<React.SetStateAction<TransactionSection>>;
+  setActiveMatchingSection?: React.Dispatch<React.SetStateAction<TransactionSection>>;
+  setActiveMatchingDetailsCerereId?: (cerereId: string | null) => void;
   setLastVisitedTimes: React.Dispatch<React.SetStateAction<Record<string, number>>>;
   prevPathnameRef: React.MutableRefObject<string>;
   closingDetailRouteRef: React.MutableRefObject<boolean>;
@@ -755,6 +767,8 @@ export function useHomeLeadRouteSync(params: UseHomeLeadRouteSyncParams) {
     setIsEditingDetails,
     setActiveSidebarItem,
     setActiveTransactionSection,
+    setActiveMatchingSection,
+    setActiveMatchingDetailsCerereId,
     setLastVisitedTimes,
     prevPathnameRef,
     closingDetailRouteRef,
@@ -813,8 +827,37 @@ export function useHomeLeadRouteSync(params: UseHomeLeadRouteSyncParams) {
     const leadMatch = matchPath("/leads/:id", location.pathname);
     const cerereMatch = matchPath("/cereri/:id", location.pathname);
     const propertyMatch = matchPath("/proprietati/:id", location.pathname);
+    const matchingMatch = matchPath("/matching/:scope/:id", location.pathname);
     const targetId =
       leadMatch?.params?.id || cerereMatch?.params?.id || propertyMatch?.params?.id;
+
+    if (matchingMatch?.params?.id) {
+      if (closingDetailRouteRef.current) {
+        prevPathnameRef.current = location.pathname;
+        return;
+      }
+      const matchedTx: TransactionSection =
+        matchingMatch.params.scope === "sale" ? "Vanzare" : "Inchiriere";
+      if (
+        !canAccessCrmSection(tenantRole, "Matching") ||
+        !hasCrmSectionModuleAccess(effectiveModules, "Matching", matchedTx)
+      ) {
+        const fallback = resolveAllowedFallbackTarget(tenantRole, effectiveModules);
+        setSelectedLead(null);
+        setActiveMatchingDetailsCerereId?.(null);
+        if (fallback.tx) setActiveTransactionSection(fallback.tx);
+        setActiveSidebarItem(fallback.sidebarItem);
+        navigate("/", { replace: true });
+        return;
+      }
+      setSelectedLead(null);
+      setIsEditingDetails(false);
+      setActiveSidebarItem("Matching");
+      setActiveMatchingSection?.(matchedTx);
+      setActiveMatchingDetailsCerereId?.(matchingMatch.params.id);
+      prevPathnameRef.current = location.pathname;
+      return;
+    }
 
     if (targetId) {
       if (closingDetailRouteRef.current) {
@@ -894,10 +937,14 @@ export function useHomeLeadRouteSync(params: UseHomeLeadRouteSyncParams) {
         location.pathname === "/" &&
         (prevPathnameRef.current.startsWith("/leads/") ||
           prevPathnameRef.current.startsWith("/cereri/") ||
-          prevPathnameRef.current.startsWith("/proprietati/"))
+          prevPathnameRef.current.startsWith("/proprietati/") ||
+          prevPathnameRef.current.startsWith("/matching/"))
       ) {
         setSelectedLead(null);
         setIsEditingDetails(false);
+        if (prevPathnameRef.current.startsWith("/matching/")) {
+          setActiveMatchingDetailsCerereId?.(null);
+        }
       }
     }
 
@@ -920,6 +967,8 @@ export function useHomeLeadRouteSync(params: UseHomeLeadRouteSyncParams) {
     setIsEditingDetails,
     setActiveSidebarItem,
     setActiveTransactionSection,
+    setActiveMatchingSection,
+    setActiveMatchingDetailsCerereId,
   ]);
 
   // Lazy canonical/global hydration for selectedLead

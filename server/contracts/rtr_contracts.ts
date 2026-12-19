@@ -9,6 +9,7 @@ import { requireModule } from "../middleware/mw_entitlement";
 import { createRateLimiter } from "../middleware/mw_rate-limiter";
 import { PersistentStoreService } from "../../src/core/database/svc_persistent-store";
 import { CrmTenantStoreService } from "../../src/core/crm/svc_crm-tenant-store";
+import { invalidateTenantCountsCache } from "../crm/svc_crm-counts";
 import { TenantResolutionService } from "../../src/core/tenancy/svc_tenant-resolution";
 import { TenantMembershipService } from "../../src/core/tenancy/svc_tenant-membership";
 import { isFullAgencyAdminRole } from "../../src/core/tenancy/svc_rbac";
@@ -1480,6 +1481,7 @@ contractsAuthRouter.post("/sync-statuses", async (req: Request, res: Response) =
             documentHash: finalHash,
             shortHash: finalShortHash,
           });
+          invalidateTenantCountsCache(tenantId);
           updatedIds.push(contract.id);
         } catch (updateErr: any) {
           const uStatus = updateErr instanceof AppError ? updateErr.statusCode : updateErr?.statusCode;
@@ -2083,6 +2085,7 @@ contractsPublicRouter.post("/sign/:token", async (req: Request, res: Response) =
               ...(parentStatus === "Semnat" ? { signedAt, signedAtUtc } : {}),
             }
           );
+          invalidateTenantCountsCache(session.tenantId);
         }
       } catch {
         // Starter-tier sync endpoint will reconcile on next CRM view

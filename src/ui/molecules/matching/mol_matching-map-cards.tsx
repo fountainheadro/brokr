@@ -152,7 +152,7 @@ export const MolMatchingMapCerereCard: React.FC<MolMatchingMapCerereCardProps> =
               onClick={() => onOpenRecord(cerere.id)}
               className="h-6 px-2 rounded-md border border-gray-200 bg-white text-[#051D35] text-[10.5px] font-medium hover:bg-gray-100 transition-colors inline-flex items-center gap-1 cursor-pointer"
             >
-              <ExternalLink size={10} />
+              <ClipboardList size={10} />
               <span>Fișă cerere</span>
             </button>
           )}
@@ -178,7 +178,6 @@ export interface MolMatchingMapPropertyCardProps {
   match: MatchingWorkspaceMatchItem;
   position: ResolvedPropertyMapPosition;
   onDismiss: () => void;
-  onInspectEvaluation: (match: MatchingWorkspaceMatchItem) => void;
   onOpenRecord?: (recordId: string) => void;
 }
 
@@ -186,7 +185,7 @@ export interface MolMatchingMapPropertyCardProps {
  * Compact bottom-right Property card shown on the Matching map when a matched Property pin is clicked.
  */
 export const MolMatchingMapPropertyCard: React.FC<MolMatchingMapPropertyCardProps> = React.memo(
-  ({ match, position, onDismiss, onInspectEvaluation, onOpenRecord }) => {
+  ({ match, position, onDismiss, onOpenRecord }) => {
     const [thumbFailed, setThumbFailed] = useState(false);
     const { property, evaluation } = match;
     const scoreBand = getMatchingScoreBand(evaluation.overallScore);
@@ -298,16 +297,8 @@ export const MolMatchingMapPropertyCard: React.FC<MolMatchingMapPropertyCardProp
         )}
 
         {/* Compact Footer Actions */}
-        <div className="px-2.5 py-1.5 bg-gray-50/90 border-t border-gray-100 flex items-center justify-end gap-1.5">
-          <button
-            type="button"
-            onClick={() => onInspectEvaluation(match)}
-            className="h-6 px-2 rounded-md border border-gray-200 bg-white text-[#051D35] text-[10.5px] font-medium hover:bg-gray-100 transition-colors inline-flex items-center gap-1 cursor-pointer"
-          >
-            <Eye size={10} />
-            <span>Evaluare</span>
-          </button>
-          {onOpenRecord && (
+        {onOpenRecord && (
+          <div className="px-2.5 py-1.5 bg-gray-50/90 border-t border-gray-100 flex items-center justify-end gap-1.5">
             <button
               type="button"
               onClick={() => onOpenRecord(property.id)}
@@ -316,8 +307,8 @@ export const MolMatchingMapPropertyCard: React.FC<MolMatchingMapPropertyCardProp
               <ExternalLink size={10} />
               <span>Deschide</span>
             </button>
-          )}
-        </div>
+          </div>
+        )}
       </div>
     );
   }

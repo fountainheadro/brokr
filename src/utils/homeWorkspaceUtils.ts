@@ -199,6 +199,7 @@ export function computeLeadStatusTabItems(params: {
   activeTransactionSection: TransactionSection;
   activeLeadStatusTab: LeadPipelineStatus;
   lastVisitedTimes: Record<string, number>;
+  serverCounts?: Record<string, number> | null;
 }): WorkspaceTabItem<LeadPipelineStatus>[] {
   const {
     leads,
@@ -207,6 +208,7 @@ export function computeLeadStatusTabItems(params: {
     activeTransactionSection,
     activeLeadStatusTab,
     lastVisitedTimes,
+    serverCounts,
   } = params;
 
   const countsByStatus: Record<string, number> = {};
@@ -235,7 +237,7 @@ export function computeLeadStatusTabItems(params: {
   return LEAD_PIPELINE_STATUSES.map((tab) => ({
     id: tab.id,
     label: tab.label,
-    count: countsByStatus[tab.id] || 0,
+    count: serverCounts ? (serverCounts[tab.id] ?? 0) : (countsByStatus[tab.id] || 0),
     hasIndicator: Boolean(hasNewByStatus[tab.id]),
   }));
 }
@@ -247,6 +249,7 @@ export function computeCerereStatusTabItems(params: {
   activeTransactionSection: TransactionSection;
   activeCerereStatusTab: CererePipelineStatus;
   lastVisitedTimes: Record<string, number>;
+  serverCounts?: Record<string, number> | null;
 }): WorkspaceTabItem<CererePipelineStatus>[] {
   const {
     leads,
@@ -255,6 +258,7 @@ export function computeCerereStatusTabItems(params: {
     activeTransactionSection,
     activeCerereStatusTab,
     lastVisitedTimes,
+    serverCounts,
   } = params;
 
   const countsByStatus: Record<string, number> = {};
@@ -283,7 +287,7 @@ export function computeCerereStatusTabItems(params: {
   return CERERE_PIPELINE_STATUSES.map((tab) => ({
     id: tab.id,
     label: tab.label,
-    count: countsByStatus[tab.id] || 0,
+    count: serverCounts ? (serverCounts[tab.id] ?? 0) : (countsByStatus[tab.id] || 0),
     hasIndicator: Boolean(hasNewByStatus[tab.id]),
   }));
 }
@@ -296,6 +300,7 @@ export function computePropertyStageTabItems(params: {
   activeTransactionSection: TransactionSection;
   activePropertyStageTab: PropertyStageTab;
   lastVisitedTimes: Record<string, number>;
+  serverCounts?: Record<string, number> | null;
 }): WorkspaceTabItem<PropertyStageTab>[] {
   const {
     leads,
@@ -305,6 +310,7 @@ export function computePropertyStageTabItems(params: {
     activeTransactionSection,
     activePropertyStageTab,
     lastVisitedTimes,
+    serverCounts,
   } = params;
 
   const countsByStage: Record<string, number> = {};
@@ -340,7 +346,7 @@ export function computePropertyStageTabItems(params: {
   return PROPERTY_STAGE_TABS.map((tab) => ({
     id: tab.id,
     label: tab.label,
-    count: countsByStage[tab.id] || 0,
+    count: serverCounts ? (serverCounts[tab.id] ?? 0) : (countsByStage[tab.id] || 0),
     hasIndicator: Boolean(hasNewByStage[tab.id]),
   }));
 }

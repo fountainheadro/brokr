@@ -3,7 +3,12 @@ import {
   type LeadAgentOption,
 } from "./leadAgentFilterUtils";
 
-export type PropertyFilterPageContext = "Lead-uri" | "Cereri" | "Proprietati" | "autoScan";
+export type PropertyFilterPageContext =
+  | "Lead-uri"
+  | "Cereri"
+  | "Proprietati"
+  | "Matching"
+  | "autoScan";
 export type LeadRoleFilterValue = "" | "Proprietari" | "Cumparatori" | "Chiriasi";
 export type LeadListSortOption = "newest" | "oldest" | "expensive" | "cheap";
 

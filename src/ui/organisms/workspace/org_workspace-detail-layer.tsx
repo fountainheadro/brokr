@@ -75,6 +75,7 @@ export interface OrgWorkspaceDetailLayerProps {
   onUpdateField: (leadId: string, path: string, val: any) => Promise<void>;
   onUpdateStatus: (leadId: string, newStatus: LeadStatus) => Promise<void>;
   onOptimisticLeadPatch: (leadId: string, updatedData: Partial<Lead>) => void;
+  canDeleteRecords?: boolean;
   onDeleteRecordById: (leadId: string) => Promise<void>;
   onSelectLead: (lead: Lead) => void;
   onSelectContact: (contact: Contact) => void;
@@ -114,6 +115,7 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
     onUpdateField,
     onUpdateStatus,
     onOptimisticLeadPatch,
+    canDeleteRecords = false,
     onDeleteRecordById,
     onSelectLead,
     onSelectContact,
@@ -390,7 +392,7 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
                       onSelectProperty={onSelectLead}
                       onContractClick={onSelectContract}
                       onAddContactClick={onOpenAddContactModal}
-                      onDeleteLead={onDeleteRecordById}
+                      onDeleteLead={canDeleteRecords ? onDeleteRecordById : undefined}
                     />
                   </Suspense>
                 </>
@@ -452,7 +454,7 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
                     }
                     onUpdateLead={handleUpdateSelectedLead}
                     onOpenEditForm={handleOpenEditForm}
-                    onDelete={handleDeleteCurrentProperty}
+                    onDelete={canDeleteRecords ? handleDeleteCurrentProperty : undefined}
                     onAddActivity={onOpenAddActivityModal}
                     onContactClick={onSelectContact}
                     onAgentClick={onSelectStaff}

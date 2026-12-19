@@ -1,14 +1,15 @@
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import {
   Briefcase,
   Building2,
   ClipboardList,
-  Eye,
-  ExternalLink,
   GitCompareArrows,
+  Link2,
   Phone,
   User,
 } from "lucide-react";
+import toast from "react-hot-toast";
+import { useTenantContext } from "../../../core/tenancy/ctx_tenant";
 import {
   formatMatchingScorePercent,
   getMatchingScoreBand,
@@ -28,6 +29,8 @@ import {
   buildWhatsAppBusinessHref,
   type InterestedPropertySummary,
 } from "../../../utils/leadPresentationUtils";
+import { copyTextToClipboard } from "../../../utils/clipboardUtils";
+import { getInternalMatchingUrl } from "../../../utils/shareUtils";
 import { MolSingleRowPropertyTags } from "../common/mol_single-row-property-tags";
 
 export interface ConsolidatedCerereMatchesGroup {
@@ -81,6 +84,7 @@ function cleanCallablePhone(raw?: string): string {
 export const MolMatchingCerereCard: React.FC<MolMatchingCerereCardProps> = React.memo(
   ({ group, onOpenDetails, onOpenRecord }) => {
     const [imageError, setImageError] = useState(false);
+    const { tenant, platformRootDomain } = useTenantContext();
 
     const { cerere, matches, topMatch, matchingCode: groupMatchingCode } = group;
     const topProperty = topMatch.property;
@@ -125,6 +129,24 @@ export const MolMatchingCerereCard: React.FC<MolMatchingCerereCardProps> = React
     );
 
     const handleCardClick = () => onOpenDetails(group);
+
+    const handleCopyInternalLink = useCallback(
+      async (e: React.MouseEvent) => {
+        e.stopPropagation();
+        if (!cerere.id) return;
+        const internalUrl = getInternalMatchingUrl(cerere.id, topMatch.scope, {
+          agencySubdomain: tenant?.subdomain,
+          rootDomain: platformRootDomain,
+        });
+        const copied = await copyTextToClipboard(internalUrl);
+        toast.success(
+          copied
+            ? "Linkul intern a fost copiat! (doar echipa agenției)"
+            : `Link intern: ${internalUrl}`
+        );
+      },
+      [cerere.id, topMatch.scope, tenant?.subdomain, platformRootDomain]
+    );
 
     return (
       <div
@@ -329,30 +351,15 @@ export const MolMatchingCerereCard: React.FC<MolMatchingCerereCardProps> = React
 
             <button
               type="button"
-              onClick={() => onOpenRecord?.(cerere.id)}
-              disabled={!onOpenRecord}
+              onClick={handleCopyInternalLink}
+              disabled={!cerere.id}
               className="h-6 w-6 rounded-md flex items-center justify-center text-gray-600 hover:text-[#051D35] hover:bg-gray-200/60 disabled:text-gray-300 disabled:cursor-not-allowed transition-colors cursor-pointer"
-              title="Deschide fișa cererii"
-              aria-label="Deschide fișa cererii"
+              title="Copiază link intern către acest matching (doar pentru echipa agenției)"
+              aria-label="Copiază link intern"
             >
-              <ExternalLink size={13} />
+              <Link2 size={13} />
             </button>
           </div>
-
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              handleCardClick();
-            }}
-            className="h-6 px-2 rounded-md text-[11px] font-medium text-gray-600 hover:text-[#051D35] hover:bg-gray-200/60 transition-colors inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
-            title="Deschide pagina de detalii cu toate proprietățile potrivite"
-          >
-            <Eye size={12} />
-            <span>
-              {matches.length > 1 ? `Detalii (${matches.length})` : "Detalii"}
-            </span>
-          </button>
         </div>
       </div>
     );

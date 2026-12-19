@@ -63,6 +63,7 @@ export const PgPlatformAutoCrawl: React.FC = () => {
   const [sharedLeads, setSharedLeads] = useState<Lead[]>([]);
   const [sharedCursor, setSharedCursor] = useState<unknown | null>(null);
   const [hasMoreShared, setHasMoreShared] = useState<boolean>(false);
+  const [totalSharedLeadsCount, setTotalSharedLeadsCount] = useState<number | null>(null);
   const [isLoadingShared, setIsLoadingShared] = useState<boolean>(false);
   const [isLoadingMoreShared, setIsLoadingMoreShared] = useState<boolean>(false);
   const [isLoadingConfig, setIsLoadingConfig] = useState<boolean>(true);
@@ -113,13 +114,17 @@ export const PgPlatformAutoCrawl: React.FC = () => {
     if (!user) return;
     setIsLoadingShared(true);
     try {
-      const page = await platformAutoCrawlService.fetchSharedLeadsPage({
-        pageSize: PLATFORM_CRAWL_PAGE_SIZE,
-      });
+      const [page, totalCount] = await Promise.all([
+        platformAutoCrawlService.fetchSharedLeadsPage({
+          pageSize: PLATFORM_CRAWL_PAGE_SIZE,
+        }),
+        platformAutoCrawlService.fetchSharedLeadsTotalCount(),
+      ]);
       setSharedLeads(page.items);
       sharedLeadsRef.current = page.items;
       setSharedCursor(page.nextCursor);
       setHasMoreShared(page.hasMore);
+      if (totalCount !== null) setTotalSharedLeadsCount(totalCount);
     } catch (err) {
       console.warn("[PgPlatformAutoCrawl] Failed loading shared leads page:", err);
     } finally {
@@ -381,6 +386,7 @@ export const PgPlatformAutoCrawl: React.FC = () => {
         sharedLeadsRef.current = next;
         return next;
       });
+      setTotalSharedLeadsCount((prev) => (prev !== null ? Math.max(0, prev - 1) : prev));
       toast.success("Lead-ul a fost șters din fluxul global.");
     } catch (err: any) {
       toast.error(err?.message || "Eroare la ștergerea lead-ului.");
@@ -396,6 +402,7 @@ export const PgPlatformAutoCrawl: React.FC = () => {
       sharedLeadsRef.current = [];
       setSharedCursor(null);
       setHasMoreShared(false);
+      setTotalSharedLeadsCount(0);
       toast.success(`${removed} lead-uri globale au fost eliminate.`);
     } catch (err: any) {
       toast.error(err?.message || "Nu s-au putut șterge lead-urile globale.");
@@ -941,7 +948,9 @@ export const PgPlatformAutoCrawl: React.FC = () => {
                 <h3 className="text-xs font-semibold text-[#051D35] flex items-center gap-2">
                   <span>Lead-uri Globale Importate</span>
                   <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-[#051D35] text-white tabular-nums">
-                    {sharedLeads.length}
+                    {totalSharedLeadsCount !== null
+                      ? Math.max(totalSharedLeadsCount, sharedLeads.length)
+                      : sharedLeads.length}
                   </span>
                 </h3>
                 <p className="text-[11px] text-gray-500 mt-0.5">

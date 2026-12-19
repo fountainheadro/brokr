@@ -1,6 +1,7 @@
 import {
   collection,
   doc,
+  getCountFromServer,
   getDoc,
   getDocs,
   setDoc,
@@ -564,6 +565,23 @@ export const platformAutoCrawlService = {
     } catch (err) {
       console.warn("[platformAutoCrawlService] fetchSharedLeadsPage failed:", err);
       return { items: [], nextCursor: null, hasMore: false, fromCache: false };
+    }
+  },
+
+  async fetchSharedLeadsTotalCount(): Promise<number | null> {
+    if (!auth.currentUser) return null;
+    try {
+      const colRef = collection(db, SHARED_LEADS_COLLECTION);
+      const [allSnap, archivedSnap] = await Promise.all([
+        getCountFromServer(query(colRef)),
+        getCountFromServer(query(colRef, where("globalStatus", "==", "archived"))).catch(() => null),
+      ]);
+      const total = allSnap.data().count;
+      const archived = archivedSnap ? archivedSnap.data().count : 0;
+      return Math.max(0, total - archived);
+    } catch (err) {
+      console.warn("[platformAutoCrawlService] fetchSharedLeadsTotalCount failed:", err);
+      return null;
     }
   },
 

@@ -226,6 +226,7 @@ const AppShellRouter: React.FC = () => {
                     <Route path="/leads/:id" element={null} />
                     <Route path="/cereri/:id" element={null} />
                     <Route path="/proprietati/:id" element={null} />
+                    <Route path="/matching/:scope/:id" element={null} />
                   </Route>
                   <Route path="/signup" element={<PgAgencySignup />} />
                   <Route path="/calendar" element={<Navigate to="/?calendar=true" replace />} />

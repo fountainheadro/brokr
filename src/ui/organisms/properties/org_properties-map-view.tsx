@@ -5,7 +5,6 @@ import {
   Crosshair,
   ExternalLink,
   Eye,
-  Layers,
   Loader2,
   Map as MapIcon,
   MapPin,
@@ -41,7 +40,7 @@ export interface OrgPropertiesMapViewProps {
   onLoadMore?: () => void;
 }
 
-type MapBaseLayerMode = "clean" | "street" | "satellite";
+type MapBaseLayerMode = "street" | "satellite";
 
 interface MappedPropertyItem {
   lead: Lead;
@@ -179,14 +178,13 @@ export const OrgPropertiesMapView: React.FC<OrgPropertiesMapViewProps> = React.m
     const mapContainerRef = useRef<HTMLDivElement | null>(null);
     const mapInstanceRef = useRef<LeafletNS.Map | null>(null);
     const leafletRef = useRef<typeof LeafletNS | null>(null);
-    const cleanLayerRef = useRef<LeafletNS.TileLayer | null>(null);
     const streetLayerRef = useRef<LeafletNS.TileLayer | null>(null);
     const satelliteLayerRef = useRef<LeafletNS.TileLayer | null>(null);
     const satelliteLabelsLayerRef = useRef<LeafletNS.TileLayer | null>(null);
     const pinsLayerRef = useRef<LeafletNS.LayerGroup | null>(null);
 
     const [mapReady, setMapReady] = useState(false);
-    const [baseLayer, setBaseLayer] = useState<MapBaseLayerMode>("clean");
+    const [baseLayer, setBaseLayer] = useState<MapBaseLayerMode>("street");
     const [isFullscreen, setIsFullscreen] = useState(false);
     const [selectedPropertyId, setSelectedPropertyId] = useState<string | null>(null);
     const [hoveredPropertyId, setHoveredPropertyId] = useState<string | null>(null);
@@ -363,10 +361,6 @@ export const OrgPropertiesMapView: React.FC<OrgPropertiesMapViewProps> = React.m
           scrollWheelZoom: true,
         });
 
-        const cleanLayer = L.tileLayer(
-          "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
-          { maxZoom: 19, subdomains: "abcd" }
-        );
         const streetLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
           maxZoom: 19,
         });
@@ -379,11 +373,10 @@ export const OrgPropertiesMapView: React.FC<OrgPropertiesMapViewProps> = React.m
           { maxZoom: 19, subdomains: "abcd" }
         );
 
-        cleanLayerRef.current = cleanLayer;
         streetLayerRef.current = streetLayer;
         satelliteLayerRef.current = satelliteLayer;
         satelliteLabelsLayerRef.current = satelliteLabelsLayer;
-        cleanLayer.addTo(map);
+        streetLayer.addTo(map);
 
         L.control
           .scale({
@@ -429,26 +422,23 @@ export const OrgPropertiesMapView: React.FC<OrgPropertiesMapViewProps> = React.m
       };
     }, []);
 
-    // Switch basemap tiles (Curat / Stradal / Satelit)
+    // Switch basemap tiles (Stradal / Satelit)
     useEffect(() => {
       const map = mapInstanceRef.current;
-      const clean = cleanLayerRef.current;
       const street = streetLayerRef.current;
       const sat = satelliteLayerRef.current;
       const satLabels = satelliteLabelsLayerRef.current;
-      if (!mapReady || !map || !clean || !street || !sat || !satLabels) return;
+      if (!mapReady || !map || !street || !sat || !satLabels) return;
 
-      for (const layer of [clean, street, sat, satLabels]) {
+      for (const layer of [street, sat, satLabels]) {
         if (map.hasLayer(layer)) map.removeLayer(layer);
       }
 
       if (baseLayer === "satellite") {
         sat.addTo(map);
         satLabels.addTo(map);
-      } else if (baseLayer === "street") {
-        street.addTo(map);
       } else {
-        clean.addTo(map);
+        street.addTo(map);
       }
     }, [baseLayer, mapReady]);
 
@@ -573,8 +563,6 @@ export const OrgPropertiesMapView: React.FC<OrgPropertiesMapViewProps> = React.m
           .join(" ")
       : "";
 
-    const unmappedCount = properties.length - mappedProperties.length;
-
     return (
       <div className="h-full w-full px-4 sm:px-6 py-4 flex flex-col">
         <div
@@ -593,38 +581,9 @@ export const OrgPropertiesMapView: React.FC<OrgPropertiesMapViewProps> = React.m
             </div>
           )}
 
-          {/* Top-Left Subtle Counter */}
-          <div className="absolute top-2.5 left-12 z-[400] pointer-events-none">
-            <div className="h-7 px-2.5 rounded-lg bg-white/95 backdrop-blur-sm border border-gray-200 shadow-sm inline-flex items-center gap-1.5 text-[11px] font-medium text-[#051D35] tabular-nums">
-              <MapPin size={12} className="text-[#BE9662]" />
-              <span>
-                {mappedProperties.length}{" "}
-                {mappedProperties.length === 1 ? "proprietate" : "proprietăți"}
-              </span>
-              {unmappedCount > 0 && (
-                <span className="text-[10px] text-gray-400">
-                  · {unmappedCount} fără zonă/coordonate
-                </span>
-              )}
-            </div>
-          </div>
-
-          {/* Top-Right Controls: Curat / Stradal / Satelit, Fit Bounds, Fullscreen */}
+          {/* Top-Right Controls: Stradal / Satelit, Fit Bounds, Fullscreen */}
           <div className="absolute top-2.5 right-2.5 z-[400] flex items-center gap-1.5 pointer-events-auto">
             <div className="inline-flex rounded-lg bg-white/95 backdrop-blur-sm border border-gray-200 shadow-sm p-0.5">
-              <button
-                type="button"
-                onClick={() => setBaseLayer("clean")}
-                className={`h-6 px-2 rounded-md text-[10.5px] font-medium inline-flex items-center gap-1 whitespace-nowrap transition-colors cursor-pointer ${
-                  baseLayer === "clean"
-                    ? "bg-[#051D35] text-white"
-                    : "text-gray-600 hover:text-[#051D35]"
-                }`}
-                title="Hartă curată"
-              >
-                <Layers size={11} />
-                <span className="hidden sm:inline">Curat</span>
-              </button>
               <button
                 type="button"
                 onClick={() => setBaseLayer("street")}
@@ -636,7 +595,7 @@ export const OrgPropertiesMapView: React.FC<OrgPropertiesMapViewProps> = React.m
                 title="Hartă stradală"
               >
                 <MapIcon size={11} />
-                <span className="hidden md:inline">Stradal</span>
+                <span className="hidden sm:inline">Stradal</span>
               </button>
               <button
                 type="button"
@@ -676,7 +635,7 @@ export const OrgPropertiesMapView: React.FC<OrgPropertiesMapViewProps> = React.m
 
           {/* Click-to-Inspect Compact Property Preview Card */}
           {selectedItem && (
-            <div className="absolute bottom-11 left-3 z-[410] w-[calc(100%-24px)] sm:w-[320px] rounded-xl bg-white/97 backdrop-blur-sm border border-gray-200/90 shadow-lg overflow-hidden pointer-events-auto">
+            <div className="absolute bottom-3 left-3 z-[410] w-[calc(100%-24px)] sm:w-[320px] rounded-xl bg-white/97 backdrop-blur-sm border border-gray-200/90 shadow-lg overflow-hidden pointer-events-auto">
               <div className="flex gap-2.5 p-2.5">
                 <div className="w-[72px] h-[72px] rounded-lg bg-[#051D35]/5 border border-gray-100 shrink-0 overflow-hidden flex items-center justify-center">
                   {safeSelectedThumb && !thumbFailed ? (

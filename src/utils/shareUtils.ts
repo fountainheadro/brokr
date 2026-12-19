@@ -372,3 +372,26 @@ export function getInternalEntityUrl(
   return `https://${resolvedSubdomain}.${rootDomain}${path}`;
 }
 
+/**
+ * Builds an internal CRM deep link for a Matching details view
+ * (accessible only to authenticated agency staff).
+ */
+export function getInternalMatchingUrl(
+  cerereId: string | null | undefined,
+  scope: "rent" | "sale" = "rent",
+  options?: ShareUrlOptions
+): string {
+  const encodedScope = scope === "sale" ? "sale" : "rent";
+  const encodedId = cerereId ? encodeURIComponent(String(cerereId).trim()) : "";
+  const path = `/matching/${encodedScope}/${encodedId}`;
+
+  if (typeof window !== "undefined" && window.location?.origin) {
+    return `${window.location.origin}${path}`;
+  }
+
+  const rootDomain = getMainCrmDomain(options?.rootDomain);
+  const agencySubdomain = getCurrentAgencySubdomain(options?.agencySubdomain, rootDomain);
+  const resolvedSubdomain = agencySubdomain === "agency" ? "app" : agencySubdomain;
+  return `https://${resolvedSubdomain}.${rootDomain}${path}`;
+}
+

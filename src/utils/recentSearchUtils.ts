@@ -1,10 +1,17 @@
-export type RecentSearchScope = "global" | "Lead-uri" | "Cereri" | "Proprietati" | "Contacte";
+export type RecentSearchScope =
+  | "global"
+  | "Lead-uri"
+  | "Cereri"
+  | "Proprietati"
+  | "Matching"
+  | "Contacte";
 
 export type RecentSearchEntityType =
   | "text"
   | "lead"
   | "cerere"
   | "property"
+  | "matching"
   | "contact"
   | "personal"
   | "document"

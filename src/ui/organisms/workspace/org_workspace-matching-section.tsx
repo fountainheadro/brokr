@@ -1,17 +1,28 @@
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { motion, AnimatePresence } from "motion/react";
 import {
   AlertCircle,
   GitCompareArrows,
   LayoutGrid,
   Map as MapIcon,
   RefreshCw,
-  Search,
-  ShieldAlert,
 } from "lucide-react";
 import toast from "react-hot-toast";
-import type { TransactionSection } from "../../../services/leadsService";
+import type { Lead, TransactionSection } from "../../../services/leadsService";
+import type { StaffMember } from "../../../services/staffService";
 import type { MatchingStatusTab } from "../../../components/Sidebar";
+import { OlxLeadDrawer } from "../../../components/OlxLeadDrawer";
+import { ActiveFilterTagsBar } from "../../../components/ActiveFilterTagsBar";
+import type { LeadAgentOption } from "../../../utils/leadAgentFilterUtils";
+import {
+  DEFAULT_OLX_LEAD_FILTERS,
+  countActiveOlxFilters,
+  getActiveFilterTags,
+  type LeadListSortOption,
+  type OlxLeadFilters,
+} from "../../../utils/olxFilterUtils";
 import type { MatchingScoreBandId } from "../../../core/matching/cfg_matching-score-colors";
+import { pageSlideTransition } from "../../../utils/homeWorkspaceUtils";
 import type {
   MatchingScope,
   MatchingWorkflowStatus,
@@ -19,6 +30,11 @@ import type {
   MatchingWorkspacePayload,
 } from "../../../core/matching/typ_matching";
 import { resolveMatchingGroupCode } from "../../../core/matching/svc_matching-extractor";
+import {
+  buildMatchingSearchableLeads,
+  compareMatchingGroupsWithSort,
+  matchesMatchingItemFilters,
+} from "../../../core/matching/svc_matching-filters";
 import { matchingWorkspaceService } from "../../../services/matchingWorkspaceService";
 import { createMatchingTestPair } from "../../../services/matchingTestSeedService";
 import { isAbortError } from "../../../lib/apiAuth";
@@ -27,6 +43,7 @@ import { MolPageHeaderBar } from "../../molecules/common/mol_page-header-bar";
 import { MolPageSubmenuBar } from "../../molecules/common/mol_page-submenu-bar";
 import { MolSubmenuTabs, type SubmenuTabItem } from "../../molecules/common/mol_submenu-tabs";
 import { MolEmptyState } from "../../molecules/common/mol_empty-state";
+import { MolFilterTriggerButton } from "../../molecules/common/mol_filter-trigger-button";
 import {
   MolMatchingCerereCard,
   type ConsolidatedCerereMatchesGroup,
@@ -34,8 +51,6 @@ import {
 import { MolMatchingTestPairSplitButton } from "../../molecules/matching/mol_matching-test-pair-split-button";
 import type { MatchingContactClickPayload } from "../../molecules/matching/mol_matching-result-card";
 import { OrgMatchingDetailsPage } from "../matching/org_matching-details-page";
-import { OrgMatchingEvaluationModal } from "../matching/org_matching-evaluation-modal";
-import { OrgMatchingDiagnosticsModal } from "../matching/org_matching-diagnostics-modal";
 
 const LazyOrgMatchingRadarMap = React.lazy(() =>
   import("../matching/org_matching-radar-map").then((m) => ({
@@ -53,6 +68,10 @@ export interface OrgWorkspaceMatchingSectionProps {
   activeTab: MatchingStatusTab;
   onSelectTab: (tab: MatchingStatusTab) => void;
   tenantId?: string;
+  leads?: Lead[];
+  personal?: StaffMember[];
+  leadAgentOptions?: LeadAgentOption[];
+  extraAgentNames?: string[];
   detailsCerereId?: string | null;
   onChangeDetailsCerereId?: (cerereId: string | null) => void;
   onSelectRecordById?: (recordId: string) => void;
@@ -134,6 +153,10 @@ export const OrgWorkspaceMatchingSection: React.FC<OrgWorkspaceMatchingSectionPr
     activeTab,
     onSelectTab,
     tenantId,
+    leads = [],
+    personal = [],
+    leadAgentOptions,
+    extraAgentNames = [],
     detailsCerereId: controlledDetailsCerereId,
     onChangeDetailsCerereId,
     onSelectRecordById,
@@ -154,14 +177,15 @@ export const OrgWorkspaceMatchingSection: React.FC<OrgWorkspaceMatchingSectionPr
     const [error, setError] = useState<string | null>(null);
     const [reloadTick, setReloadTick] = useState(0);
 
-    const [selectedCerereId, setSelectedCerereId] = useState<string>("all");
-    const [searchQuery, setSearchQuery] = useState<string>("");
+    const [activeFilters, setActiveFilters] = useState<OlxLeadFilters>(() => ({
+      ...DEFAULT_OLX_LEAD_FILTERS,
+    }));
+    const [sortOption, setSortOption] = useState<LeadListSortOption>("newest");
+    const [isFilterOpen, setIsFilterOpen] = useState(false);
     const [viewMode, setViewMode] = useState<MatchingViewMode>("cards");
     const [updatingMatchKey, setUpdatingMatchKey] = useState<string | null>(null);
     const [isCreatingTestPair, setIsCreatingTestPair] = useState(false);
     const [internalDetailsCerereId, setInternalDetailsCerereId] = useState<string | null>(null);
-    const [inspectedMatch, setInspectedMatch] = useState<MatchingWorkspaceMatchItem | null>(null);
-    const [isDiagnosticsOpen, setIsDiagnosticsOpen] = useState(false);
 
     const isDetailsControlled = onChangeDetailsCerereId !== undefined;
     const detailsCerereId = isDetailsControlled
@@ -180,18 +204,26 @@ export const OrgWorkspaceMatchingSection: React.FC<OrgWorkspaceMatchingSectionPr
 
     const prevScopeRef = useRef<MatchingScope>(scope);
 
-    // Reset scope-specific filters, details page & modals ONLY when user actually switches Închirieri ↔ Vânzări
+    // Reset scope-specific filters, details page & drawer ONLY when user actually switches Închirieri ↔ Vânzări
     // (never on initial remount after returning via Back from Contact/Staff/Record details)
     useEffect(() => {
       if (prevScopeRef.current === scope) return;
       prevScopeRef.current = scope;
-      setSelectedCerereId("all");
-      setSearchQuery("");
-      setDetailsCerereId(null);
-      setInspectedMatch(null);
-      setIsDiagnosticsOpen(false);
+      setActiveFilters({ ...DEFAULT_OLX_LEAD_FILTERS });
+      setSortOption("newest");
+      setIsFilterOpen(false);
+      if (!isDetailsControlled) {
+        setDetailsCerereId(null);
+      }
       setPayload(matchingWorkspacePayloadCache.get(payloadCacheKey) || null);
-    }, [scope, payloadCacheKey, setDetailsCerereId]);
+    }, [scope, payloadCacheKey, isDetailsControlled, setDetailsCerereId]);
+
+    // Close filter drawer when opening Matching Details
+    useEffect(() => {
+      if (detailsCerereId) {
+        setIsFilterOpen(false);
+      }
+    }, [detailsCerereId]);
 
     // Fetch live workspace matches for the active scope
     useEffect(() => {
@@ -242,40 +274,25 @@ export const OrgWorkspaceMatchingSection: React.FC<OrgWorkspaceMatchingSectionPr
       return payload.cereri;
     }, [payload, scope]);
 
-    const cerereFilteredMatches = useMemo(() => {
-      if (selectedCerereId === "all") return scopeMatches;
-      return scopeMatches.filter((item) => item.cerereId === selectedCerereId);
-    }, [scopeMatches, selectedCerereId]);
+    const leadsById = useMemo(() => {
+      const map = new Map<string, Lead>();
+      for (const lead of leads) {
+        if (lead?.id) map.set(lead.id, lead);
+      }
+      return map;
+    }, [leads]);
 
-    const countsByTab = useMemo(
-      () => computeCountsByTab(cerereFilteredMatches),
-      [cerereFilteredMatches]
+    const filteredMatches = useMemo(() => {
+      const ctx = { scope, leadsById, agentOptions: leadAgentOptions };
+      return scopeMatches.filter((item) => matchesMatchingItemFilters(item, activeFilters, ctx));
+    }, [scopeMatches, activeFilters, scope, leadsById, leadAgentOptions]);
+
+    const countsByTab = useMemo(() => computeCountsByTab(filteredMatches), [filteredMatches]);
+
+    const visibleMatches = useMemo(
+      () => filteredMatches.filter((item) => item.workflowStatus === activeTab),
+      [filteredMatches, activeTab]
     );
-
-    const visibleMatches = useMemo(() => {
-      const normalizedSearch = searchQuery.trim().toLowerCase();
-      return cerereFilteredMatches.filter((item) => {
-        if (item.workflowStatus !== activeTab) return false;
-        if (!normalizedSearch) return true;
-        const matchingCode =
-          item.cerere.matchingCode || resolveMatchingGroupCode(scope, item.cerere.code);
-        const haystack = [
-          matchingCode,
-          item.property.code,
-          item.property.title,
-          item.property.zone,
-          item.property.price,
-          item.cerere.code,
-          item.cerere.title,
-          item.cerere.clientName,
-          item.cerere.zone,
-          item.cerere.priceRange || item.cerere.price,
-        ]
-          .join(" ")
-          .toLowerCase();
-        return haystack.includes(normalizedSearch);
-      });
-    }, [cerereFilteredMatches, activeTab, searchQuery, scope]);
 
     // Consolidate multiple matched properties for the same Cerere into a single classic card
     const consolidatedCerereGroups = useMemo<ConsolidatedCerereMatchesGroup[]>(() => {
@@ -304,35 +321,33 @@ export const OrgWorkspaceMatchingSection: React.FC<OrgWorkspaceMatchingSectionPr
         });
       }
 
-      groups.sort((a, b) => compareMatchItemsByScoreDesc(a.topMatch, b.topMatch));
+      groups.sort((a, b) =>
+        compareMatchingGroupsWithSort(a, b, sortOption, leadsById, compareMatchItemsByScoreDesc)
+      );
       return groups;
-    }, [visibleMatches, scope]);
+    }, [visibleMatches, scope, sortOption, leadsById]);
 
     const visibleNearMisses = useMemo(() => {
       if (!payload || payload.scope !== scope || !Array.isArray(payload.nearMisses)) return [];
-      const normalizedSearch = searchQuery.trim().toLowerCase();
-      return payload.nearMisses.filter((item) => {
-        if (selectedCerereId !== "all" && item.cerereId !== selectedCerereId) return false;
-        if (!normalizedSearch) return true;
-        const haystack = [
-          item.property.code,
-          item.property.title,
-          item.property.zone,
-          item.property.price,
-          item.cerere.code,
-          item.cerere.title,
-          item.cerere.clientName,
-          item.cerere.zone,
-        ]
-          .join(" ")
-          .toLowerCase();
-        return haystack.includes(normalizedSearch);
-      });
-    }, [payload, scope, selectedCerereId, searchQuery]);
+      const ctx = { scope, leadsById, agentOptions: leadAgentOptions };
+      return payload.nearMisses.filter((item) =>
+        matchesMatchingItemFilters(item, activeFilters, ctx)
+      );
+    }, [payload, scope, activeFilters, leadsById, leadAgentOptions]);
 
-    const selectedCerereSummary = useMemo(
-      () => scopeCereri.find((c) => c.id === selectedCerereId) || null,
-      [scopeCereri, selectedCerereId]
+    const activeFilterTags = useMemo(
+      () => getActiveFilterTags(activeFilters, activeTransactionSection),
+      [activeFilters, activeTransactionSection]
+    );
+
+    const activeFilterCount = useMemo(
+      () => countActiveOlxFilters(activeFilters),
+      [activeFilters]
+    );
+
+    const searchableItems = useMemo(
+      () => buildMatchingSearchableLeads(scope, scopeCereri, leadsById),
+      [scope, scopeCereri, leadsById]
     );
 
     const detailsCerereSummary = useMemo(() => {
@@ -405,8 +420,8 @@ export const OrgWorkspaceMatchingSection: React.FC<OrgWorkspaceMatchingSectionPr
         try {
           const created = await createMatchingTestPair(scope, tenantId, bandId);
           matchingWorkspaceService.invalidateCounts();
-          setSelectedCerereId("all");
-          setSearchQuery("");
+          setActiveFilters({ ...DEFAULT_OLX_LEAD_FILTERS });
+          setSortOption("newest");
           setDetailsCerereId(null);
           onSelectTab("Noi");
           setReloadTick((prev) => prev + 1);
@@ -423,7 +438,7 @@ export const OrgWorkspaceMatchingSection: React.FC<OrgWorkspaceMatchingSectionPr
           setIsCreatingTestPair(false);
         }
       },
-      [isCreatingTestPair, onSelectTab, scope, tenantId]
+      [isCreatingTestPair, onSelectTab, scope, setDetailsCerereId, tenantId]
     );
 
     const handleOpenDetailsForGroup = useCallback(
@@ -433,279 +448,266 @@ export const OrgWorkspaceMatchingSection: React.FC<OrgWorkspaceMatchingSectionPr
       [setDetailsCerereId]
     );
 
-    const diagnosticsCerere = detailsCerereSummary || selectedCerereSummary;
+    const handleToggleFilter = useCallback(() => {
+      setIsFilterOpen((prev) => !prev);
+    }, []);
 
-    // Prevent list flash while restoring Matching Details page on initial cold load
-    if (detailsCerereId && !detailsCerereSummary && isLoading) {
-      return (
-        <div className="flex flex-col h-full overflow-hidden p-4 sm:p-6 gap-4">
-          <div className="h-10 rounded-lg bg-white border border-gray-200 animate-pulse" />
-          <div className="h-64 rounded-xl bg-white border border-gray-200 animate-pulse" />
-        </div>
-      );
-    }
+    const handleCloseFilter = useCallback(() => {
+      setIsFilterOpen(false);
+    }, []);
 
-    // Dedicated Matching Details Page when a consolidated Cerere card is opened
-    if (detailsCerereId && detailsCerereSummary) {
-      const detailsMatchingCode =
-        detailsCerereSummary.matchingCode ||
-        resolveMatchingGroupCode(scope, detailsCerereSummary.code);
+    const handleResetFilter = useCallback(() => {
+      setActiveFilters({ ...DEFAULT_OLX_LEAD_FILTERS });
+      setSortOption("newest");
+    }, []);
 
-      return (
-        <>
-          <OrgMatchingDetailsPage
-            txLabel={txLabel}
-            scope={scope}
-            matchingCode={detailsMatchingCode}
-            cerere={detailsCerereSummary}
-            allCerereMatches={detailsCerereAllMatches}
-            activeTab={activeTab}
-            onSelectTab={onSelectTab}
-            updatingMatchKey={updatingMatchKey}
-            onBack={() => setDetailsCerereId(null)}
-            onChangeStatus={handleChangeStatus}
-            onInspectEvaluation={setInspectedMatch}
-            onOpenRecord={onSelectRecordById}
-            onOpenContact={onSelectContact}
-            onOpenAgent={onSelectAgentByName}
-          />
+    const handleSelectDrawerItem = useCallback(
+      (item: Lead) => {
+        setIsFilterOpen(false);
+        if (item?.id) {
+          setDetailsCerereId(item.id);
+        }
+      },
+      [setDetailsCerereId]
+    );
 
-          <OrgMatchingEvaluationModal
-            match={inspectedMatch}
-            onClose={() => setInspectedMatch(null)}
-          />
-
-          <OrgMatchingDiagnosticsModal
-            isOpen={isDiagnosticsOpen}
-            scope={scope}
-            cerereId={diagnosticsCerere?.id || null}
-            cerereLabel={diagnosticsCerere?.code}
-            tenantId={tenantId}
-            onClose={() => setIsDiagnosticsOpen(false)}
-            onOpenRecord={onSelectRecordById}
-          />
-        </>
-      );
-    }
+    const isShowingDetails = Boolean(detailsCerereId && (detailsCerereSummary || isLoading));
+    const detailsMatchingCode = detailsCerereSummary
+      ? detailsCerereSummary.matchingCode ||
+        resolveMatchingGroupCode(scope, detailsCerereSummary.code)
+      : "";
 
     const activeMeta = MATCHING_TAB_META[activeTab];
-    const totalEligibleCount = cerereFilteredMatches.length;
+    const totalEligibleCount = filteredMatches.length;
 
     return (
-      <>
-        <MolPageHeaderBar
-          icon={<GitCompareArrows size={16} className="text-[#BE9662]" />}
-          title={`Matching — ${txLabel}`}
-          totalCount={totalEligibleCount}
-          countSuffix="eligibile"
-          rightSlot={
-            <div className="flex items-center gap-2.5">
-              {payload && payload.scope === scope && (
-                <span className="hidden md:inline text-[11px] text-gray-500 tabular-nums">
-                  {payload.cereri.length} cereri · {payload.propertiesCount} proprietăți · Config v
-                  {payload.configVersion}
-                </span>
-              )}
-              <MolMatchingTestPairSplitButton
-                txLabel={txLabel}
-                isCreating={isCreatingTestPair}
-                disabled={isLoading}
-                onCreateTestPair={handleCreateTestPair}
-              />
-              <button
-                type="button"
-                onClick={() => setReloadTick((prev) => prev + 1)}
-                disabled={isLoading}
-                className="h-7 px-2.5 rounded-lg border border-gray-200 bg-white text-[11.5px] font-medium text-[#051D35] hover:bg-gray-50 disabled:opacity-50 transition-colors inline-flex items-center gap-1.5 cursor-pointer"
-                title="Recalculează potrivirile cu datele curente din CRM"
-              >
-                <RefreshCw size={12} className={isLoading ? "animate-spin text-[#BE9662]" : ""} />
-                <span>Actualizează</span>
-              </button>
-            </div>
-          }
-        />
-
-        <MolPageSubmenuBar surface="transparent">
-          <MolSubmenuTabs<MatchingStatusTab>
-            activeId={activeTab}
-            onSelect={onSelectTab}
-            tabs={tabs}
-          />
-        </MolPageSubmenuBar>
-
-        {/* Filter & Diagnostics Toolbar */}
-        <div className="px-6 py-2.5 bg-gray-50 border-b border-gray-200 flex flex-wrap items-center justify-between gap-3 shrink-0">
-          <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-[240px]">
-            <select
-              aria-label="Filtrează după cerere"
-              value={selectedCerereId}
-              onChange={(e) => setSelectedCerereId(e.target.value)}
-              className="h-8 max-w-xs w-full sm:w-auto px-2.5 rounded-lg border border-gray-200 bg-white text-[12px] text-[#051D35] focus:outline-none focus:ring-2 focus:ring-[#BE9662]/40"
-            >
-              <option value="all">Toate cererile active ({scopeCereri.length})</option>
-              {scopeCereri.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.code} — {c.clientName || c.title} ({c.eligibleCount} eligibile)
-                </option>
-              ))}
-            </select>
-
-            <div className="relative flex-1 min-w-[180px] max-w-xs">
-              <Search
-                size={13}
-                className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
-              />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Caută cod, zonă, client..."
-                className="w-full h-8 pl-8 pr-3 rounded-lg border border-gray-200 bg-white text-[12px] text-[#051D35] placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#BE9662]/40"
-              />
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            {selectedCerereSummary && (
-              <button
-                type="button"
-                onClick={() => setIsDiagnosticsOpen(true)}
-                className="h-8 px-3 rounded-lg border border-gray-200 bg-white text-[11.5px] font-medium text-[#051D35] hover:bg-gray-50 transition-colors inline-flex items-center gap-1.5 cursor-pointer shrink-0"
-              >
-                <ShieldAlert size={13} className="text-[#BE9662]" />
-                <span>
-                  Diagnostic eliminări ({selectedCerereSummary.eliminatedCount})
-                </span>
-              </button>
-            )}
-
-            {/* View Mode Switcher: Carduri | Hartă (Match Radar) */}
-            <div
-              role="group"
-              aria-label="Mod de afișare Matching"
-              className="h-8 p-0.5 rounded-lg border border-gray-200 bg-white inline-flex items-center gap-0.5 shrink-0"
-            >
-              <button
-                type="button"
-                onClick={() => setViewMode("cards")}
-                className={`h-full px-2.5 rounded-md text-[11.5px] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-                  viewMode === "cards"
-                    ? "bg-[#051D35] text-white shadow-2xs"
-                    : "text-gray-600 hover:text-[#051D35] hover:bg-gray-50"
-                }`}
-                title="Afișare tip carduri"
-              >
-                <LayoutGrid size={12} />
-                <span>Carduri</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode("map")}
-                className={`h-full px-2.5 rounded-md text-[11.5px] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-                  viewMode === "map"
-                    ? "bg-[#051D35] text-white shadow-2xs"
-                    : "text-gray-600 hover:text-[#051D35] hover:bg-gray-50"
-                }`}
-                title="Afișare interactivă pe hartă (Match Radar)"
-              >
-                <MapIcon size={12} className={viewMode === "map" ? "text-[#BE9662]" : ""} />
-                <span>Hartă</span>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Main Content Area */}
-        <div
-          className={`flex-1 ${
-            viewMode === "map"
-              ? "overflow-y-auto lg:overflow-hidden px-4 sm:px-6 py-4"
-              : "overflow-y-auto p-4 custom-scrollbar"
+      <div className="relative flex-1 min-h-0 w-full h-full overflow-hidden">
+        {/* Layer 1: Matching List / Map View */}
+        <motion.div
+          initial={false}
+          animate={{ x: isShowingDetails ? "-100%" : "0%" }}
+          transition={pageSlideTransition}
+          className={`absolute inset-0 w-full h-full flex flex-col bg-gray-50 overflow-hidden will-change-transform ${
+            isShowingDetails ? "pointer-events-none" : ""
           }`}
         >
-          {isLoading ? (
-            <div className={`${RESPONSIVE_CARD_GRID_COLS} gap-4`}>
-              {[0, 1, 2, 3].map((idx) => (
-                <div
-                  key={idx}
-                  className="h-52 rounded-xl bg-white border border-gray-200 animate-pulse"
+          <MolPageHeaderBar
+            icon={<GitCompareArrows size={16} className="text-[#BE9662]" />}
+            title={`Matching — ${txLabel}`}
+            totalCount={totalEligibleCount}
+            countSuffix="eligibile"
+            rightSlot={
+              <div className="flex items-center gap-2.5">
+                {payload && payload.scope === scope && (
+                  <span className="hidden md:inline text-[11px] text-gray-500 tabular-nums">
+                    {payload.cereri.length} cereri · {payload.propertiesCount} proprietăți · Config v
+                    {payload.configVersion}
+                  </span>
+                )}
+                <MolMatchingTestPairSplitButton
+                  txLabel={txLabel}
+                  isCreating={isCreatingTestPair}
+                  disabled={isLoading}
+                  onCreateTestPair={handleCreateTestPair}
                 />
-              ))}
-            </div>
-          ) : error ? (
-            <div className="h-full flex flex-col items-center justify-center text-center gap-3 py-12">
-              <AlertCircle size={24} className="text-rose-600" />
-              <p className="text-sm font-medium text-[#051D35]">{error}</p>
-              <button
-                type="button"
-                onClick={() => setReloadTick((prev) => prev + 1)}
-                className="h-8 px-4 rounded-lg bg-[#051D35] text-white text-xs font-medium hover:bg-[#0b2a4a] transition-colors cursor-pointer"
+                <button
+                  type="button"
+                  onClick={() => setReloadTick((prev) => prev + 1)}
+                  disabled={isLoading}
+                  className="h-7 px-2.5 rounded-lg border border-gray-200 bg-white text-[11.5px] font-medium text-[#051D35] hover:bg-gray-50 disabled:opacity-50 transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+                  title="Recalculează potrivirile cu datele curente din CRM"
+                >
+                  <RefreshCw size={12} className={isLoading ? "animate-spin text-[#BE9662]" : ""} />
+                  <span>Actualizează</span>
+                </button>
+              </div>
+            }
+          />
+
+          <MolPageSubmenuBar surface="transparent">
+            <MolSubmenuTabs<MatchingStatusTab>
+              activeId={activeTab}
+              onSelect={onSelectTab}
+              tabs={tabs}
+            />
+
+            <div className="flex items-center justify-end gap-2 flex-1 min-w-0">
+              <ActiveFilterTagsBar
+                tags={activeFilterTags}
+                onRemoveTag={(tag) => setActiveFilters((prev) => tag.remove(prev))}
+                onOpenDrawer={() => setIsFilterOpen(true)}
+              />
+
+              <MolFilterTriggerButton
+                isOpen={isFilterOpen}
+                activeCount={activeFilterCount}
+                title="Filtrare matching"
+                onClick={handleToggleFilter}
+              />
+
+              <div
+                className="inline-flex items-center h-7 p-0.5 rounded-md border border-gray-200 bg-gray-50 shrink-0"
+                role="group"
+                aria-label="Mod de afișare Matching"
               >
-                Reîncearcă
-              </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode("cards")}
+                  title="Vizualizare Carduri"
+                  aria-label="Vizualizare Carduri"
+                  className={`h-6 w-6 inline-flex items-center justify-center rounded transition-colors cursor-pointer ${
+                    viewMode === "cards"
+                      ? "bg-[#051D35] text-white"
+                      : "text-gray-600 hover:text-[#051D35]"
+                  }`}
+                >
+                  <LayoutGrid size={13} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode("map")}
+                  title="Vizualizare Hartă"
+                  aria-label="Vizualizare Hartă"
+                  className={`h-6 w-6 inline-flex items-center justify-center rounded transition-colors cursor-pointer ${
+                    viewMode === "map"
+                      ? "bg-[#051D35] text-white"
+                      : "text-gray-600 hover:text-[#051D35]"
+                  }`}
+                >
+                  <MapIcon size={13} className={viewMode === "map" ? "text-[#BE9662]" : ""} />
+                </button>
+              </div>
             </div>
-          ) : visibleMatches.length === 0 &&
-            (viewMode === "cards" ||
-              (visibleNearMisses.length === 0 &&
-                (!payload?.zoneSupplyDemand || payload.zoneSupplyDemand.length === 0))) ? (
-            <div className="h-full flex items-center justify-center">
-              <MolEmptyState
-                icon={<GitCompareArrows size={20} />}
-                title={activeMeta.emptyTitle}
-                description={activeMeta.emptySubtitle}
-              />
-            </div>
-          ) : viewMode === "map" ? (
-            <Suspense
-              fallback={
-                <div className="h-full min-h-[540px] rounded-xl bg-white border border-gray-200 animate-pulse" />
-              }
-            >
-              <LazyOrgMatchingRadarMap
-                scope={scope}
-                visibleMatches={visibleMatches}
-                nearMisses={visibleNearMisses}
-                allCereri={scopeCereri}
-                zoneSupplyDemand={payload?.zoneSupplyDemand || []}
-                selectedCerereSummary={selectedCerereSummary}
-                updatingMatchKey={updatingMatchKey}
-                onChangeStatus={handleChangeStatus}
-                onInspectEvaluation={setInspectedMatch}
-                onOpenRecord={onSelectRecordById}
-                onOpenCerereDetails={setDetailsCerereId}
-              />
-            </Suspense>
-          ) : (
-            <div className={`${RESPONSIVE_CARD_GRID_COLS} gap-4 pb-6`}>
-              {consolidatedCerereGroups.map((group) => (
-                <div key={group.cerereId} className="h-full">
-                  <MolMatchingCerereCard
-                    group={group}
-                    onOpenDetails={handleOpenDetailsForGroup}
-                    onOpenRecord={onSelectRecordById}
+          </MolPageSubmenuBar>
+
+          <OlxLeadDrawer
+            isOpen={isFilterOpen}
+            mode="filter"
+            pageContext="Matching"
+            onClose={handleCloseFilter}
+            filters={activeFilters}
+            onChange={setActiveFilters}
+            onReset={handleResetFilter}
+            searchableItems={searchableItems}
+            onSelectSearchItem={handleSelectDrawerItem}
+            staffMembers={personal}
+            extraAgentNames={extraAgentNames}
+            sortOption={sortOption}
+            onSortChange={setSortOption}
+            transactionSection={activeTransactionSection}
+          />
+
+          {/* Main Content Area */}
+          <div
+            className={`flex-1 ${
+              viewMode === "map"
+                ? "overflow-y-auto lg:overflow-hidden px-4 sm:px-6 py-4"
+                : "overflow-y-auto p-4 custom-scrollbar"
+            }`}
+          >
+            {isLoading ? (
+              <div className={`${RESPONSIVE_CARD_GRID_COLS} gap-4`}>
+                {[0, 1, 2, 3].map((idx) => (
+                  <div
+                    key={idx}
+                    className="h-52 rounded-xl bg-white border border-gray-200 animate-pulse"
                   />
+                ))}
+              </div>
+            ) : error ? (
+              <div className="h-full flex flex-col items-center justify-center text-center gap-3 py-12">
+                <AlertCircle size={24} className="text-rose-600" />
+                <p className="text-sm font-medium text-[#051D35]">{error}</p>
+                <button
+                  type="button"
+                  onClick={() => setReloadTick((prev) => prev + 1)}
+                  className="h-8 px-4 rounded-lg bg-[#051D35] text-white text-xs font-medium hover:bg-[#0b2a4a] transition-colors cursor-pointer"
+                >
+                  Reîncearcă
+                </button>
+              </div>
+            ) : visibleMatches.length === 0 &&
+              (viewMode === "cards" ||
+                (visibleNearMisses.length === 0 &&
+                  (!payload?.zoneSupplyDemand || payload.zoneSupplyDemand.length === 0))) ? (
+              <div className="h-full flex items-center justify-center">
+                <MolEmptyState
+                  icon={<GitCompareArrows size={20} />}
+                  title={activeMeta.emptyTitle}
+                  description={activeMeta.emptySubtitle}
+                />
+              </div>
+            ) : viewMode === "map" ? (
+              <Suspense
+                fallback={
+                  <div className="h-full min-h-[540px] rounded-xl bg-white border border-gray-200 animate-pulse" />
+                }
+              >
+                <LazyOrgMatchingRadarMap
+                  scope={scope}
+                  visibleMatches={visibleMatches}
+                  nearMisses={visibleNearMisses}
+                  allCereri={scopeCereri}
+                  zoneSupplyDemand={payload?.zoneSupplyDemand || []}
+                  updatingMatchKey={updatingMatchKey}
+                  onChangeStatus={handleChangeStatus}
+                  onOpenRecord={onSelectRecordById}
+                  onOpenCerereDetails={setDetailsCerereId}
+                />
+              </Suspense>
+            ) : (
+              <div className={`${RESPONSIVE_CARD_GRID_COLS} gap-4 pb-6`}>
+                {consolidatedCerereGroups.map((group) => (
+                  <div key={group.cerereId} className="h-full">
+                    <MolMatchingCerereCard
+                      group={group}
+                      onOpenDetails={handleOpenDetailsForGroup}
+                      onOpenRecord={onSelectRecordById}
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </motion.div>
+
+        {/* Layer 2: Matching Details View — same slide transition as Cereri / Property detail pages */}
+        <AnimatePresence initial={false}>
+          {isShowingDetails && (
+            <motion.div
+              key={`matching-detail-${detailsCerereId}`}
+              initial={{ x: "100%" }}
+              animate={{ x: "0%" }}
+              exit={{ x: "100%" }}
+              transition={pageSlideTransition}
+              className="absolute inset-0 w-full h-full bg-gray-50 overflow-hidden flex flex-col z-20 will-change-transform"
+            >
+              {detailsCerereSummary ? (
+                <OrgMatchingDetailsPage
+                  txLabel={txLabel}
+                  scope={scope}
+                  matchingCode={detailsMatchingCode}
+                  cerere={detailsCerereSummary}
+                  allCerereMatches={detailsCerereAllMatches}
+                  activeTab={activeTab}
+                  onSelectTab={onSelectTab}
+                  updatingMatchKey={updatingMatchKey}
+                  onBack={() => setDetailsCerereId(null)}
+                  onChangeStatus={handleChangeStatus}
+                  onOpenRecord={onSelectRecordById}
+                  onOpenContact={onSelectContact}
+                  onOpenAgent={onSelectAgentByName}
+                />
+              ) : (
+                <div className="flex flex-col h-full overflow-hidden p-4 sm:p-6 gap-4">
+                  <div className="h-10 rounded-lg bg-white border border-gray-200 animate-pulse" />
+                  <div className="h-64 rounded-xl bg-white border border-gray-200 animate-pulse" />
                 </div>
-              ))}
-            </div>
+              )}
+            </motion.div>
           )}
-        </div>
-
-        <OrgMatchingEvaluationModal
-          match={inspectedMatch}
-          onClose={() => setInspectedMatch(null)}
-        />
-
-        <OrgMatchingDiagnosticsModal
-          isOpen={isDiagnosticsOpen}
-          scope={scope}
-          cerereId={diagnosticsCerere?.id || null}
-          cerereLabel={diagnosticsCerere?.code}
-          tenantId={tenantId}
-          onClose={() => setIsDiagnosticsOpen(false)}
-          onOpenRecord={onSelectRecordById}
-        />
-      </>
+        </AnimatePresence>
+      </div>
     );
   }
 );

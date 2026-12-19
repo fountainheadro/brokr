@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUp } from "lucide-react";
-import type { Lead } from "../services/leadsService";
+import { getPropertyStage, type Lead } from "../services/leadsService";
 import type { Contact } from "../services/contactsService";
 import type { StaffMember } from "../services/staffService";
 import { useTenantContext } from "../core/tenancy/ctx_tenant";
@@ -352,6 +352,11 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
               <OrgPropertyPublishingSection
                 mode="live"
                 propertyId={lead.id}
+                isInPortfolioStage={
+                  lead?.status !== "Sterse" && getPropertyStage(lead) === "Portofoliu"
+                }
+                propertyDocVersion={lead?.docVersion ?? null}
+                propertyUpdatedAt={typeof lead?.updatedAt === "string" ? lead.updatedAt : null}
                 refreshKey={validationRefreshKey}
                 onFixIssue={handleFixPortalIssue}
                 onValidationIssuesChange={setPortalIssues}
@@ -384,6 +389,20 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
                 onReorderPhoto={photos.handleReorderPhoto}
                 onRegenerateImages={() => void photos.handleRegenerateImages()}
                 onEnhanceImages={() => void photos.handleEnhanceImages()}
+                isEnhancingCoverAi={photos.isEnhancingCoverAi}
+                isSubmittingCoverBatch={photos.isSubmittingCoverBatch}
+                isCheckingCoverBatch={photos.isCheckingCoverBatch}
+                isRevertingCoverAi={photos.isRevertingCoverAi}
+                showCoverBeforeAfter={photos.showCoverBeforeAfter}
+                coverBeforeUrl={photos.coverBeforeUrl}
+                coverAfterUrl={photos.coverAfterUrl}
+                coverEnhancementModeLabel={photos.coverEnhancementModeLabel}
+                pendingCoverBatchJob={photos.pendingCoverBatchJob}
+                onEnhanceCoverAi={() => void photos.handleEnhanceCoverAi()}
+                onSubmitCoverBatchAi={() => void photos.handleSubmitCoverBatchAi()}
+                onCheckCoverBatchAi={() => void photos.handleCheckCoverBatchAi(false)}
+                onToggleCoverBeforeAfter={photos.handleToggleCoverBeforeAfter}
+                onRevertCoverAi={() => void photos.handleRevertCoverAi()}
                 validationIssues={portalFieldIssues.pictures}
               />
 

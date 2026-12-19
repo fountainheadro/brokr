@@ -7,7 +7,39 @@ import type {
 import { matchingWorkspaceService } from "../../../services/matchingWorkspaceService";
 import { isAbortError } from "../../../lib/apiAuth";
 import { OrgModalBase } from "../common/org_modal-base";
-import { formatMatchingDisplayValue } from "./org_matching-evaluation-modal";
+
+function formatMatchingDisplayValue(value: unknown): string {
+  if (value === null || value === undefined || value === "") return "Necompletat";
+  if (typeof value === "boolean") return value ? "Da" : "Nu";
+  if (typeof value === "number") return value.toLocaleString("ro-RO");
+  if (typeof value === "string") return value;
+  if (Array.isArray(value)) {
+    const clean = value.map((item) => String(item).trim()).filter(Boolean);
+    return clean.length > 0 ? clean.join(", ") : "Necompletat";
+  }
+  if (typeof value === "object") {
+    const rec = value as Record<string, unknown>;
+    if ("min" in rec || "max" in rec) {
+      const minVal = typeof rec.min === "number" ? rec.min : null;
+      const maxVal = typeof rec.max === "number" ? rec.max : null;
+      if (minVal !== null && maxVal !== null) {
+        return `${minVal.toLocaleString("ro-RO")} – ${maxVal.toLocaleString("ro-RO")}`;
+      }
+      if (minVal !== null) return `min. ${minVal.toLocaleString("ro-RO")}`;
+      if (maxVal !== null) return `max. ${maxVal.toLocaleString("ro-RO")}`;
+      return "Necompletat";
+    }
+    if ("accepted" in rec || "excluded" in rec) {
+      const accepted = Array.isArray(rec.accepted) ? rec.accepted.filter(Boolean) : [];
+      const excluded = Array.isArray(rec.excluded) ? rec.excluded.filter(Boolean) : [];
+      const parts: string[] = [];
+      if (accepted.length > 0) parts.push(`Acceptă: ${accepted.join(", ")}`);
+      if (excluded.length > 0) parts.push(`Exclude: ${excluded.join(", ")}`);
+      return parts.length > 0 ? parts.join(" · ") : "Necompletat";
+    }
+  }
+  return String(value);
+}
 
 export interface OrgMatchingDiagnosticsModalProps {
   isOpen: boolean;

@@ -24,6 +24,7 @@ import {
 import { academyService } from "../services/academyService";
 import {
   clientDataHub,
+  type WorkspaceDetailedCountsSnapshot,
   type WorkspaceSectionCountsSnapshot,
 } from "../core/crm/svc_client-data-hub";
 import {
@@ -162,6 +163,8 @@ export function useHomeWorkspaceData(params: UseHomeWorkspaceDataParams) {
   const [remoteSearchLeads, setRemoteSearchLeads] = useState<Lead[]>([]);
   const [remoteSectionCounts, setRemoteSectionCounts] =
     useState<WorkspaceSectionCountsSnapshot | null>(null);
+  const [detailedCounts, setDetailedCounts] =
+    useState<WorkspaceDetailedCountsSnapshot | null>(null);
   const [matchingCounts, setMatchingCounts] = useState<MatchingSidebarCounts>({
     rent: 0,
     sale: 0,
@@ -176,20 +179,31 @@ export function useHomeWorkspaceData(params: UseHomeWorkspaceDataParams) {
   const [academyCount, setAcademyCount] = useState(0);
   const homeSearchSeqRef = useRef(0);
 
-  // Lightweight server-side section counts so Sidebar badges & headers stay accurate
-  // even though each visited section only loads 9 items at a time.
+  // Lightweight server-side section & per-status tab counts so Sidebar badges, headers,
+  // and status tabs stay 100% accurate even though each section loads bounded 9-item pages.
   useEffect(() => {
     if (!user || !tenantContext?.tenantId) {
       setRemoteSectionCounts(null);
+      setDetailedCounts(null);
       return;
     }
 
     let cancelled = false;
     let refreshTimer: ReturnType<typeof setTimeout> | null = null;
 
+    const activeTenantId = tenantContext.tenantId;
     const refreshCounts = (force = false) => {
       void clientDataHub
-        .fetchWorkspaceSectionCounts({ force })
+        .fetchWorkspaceDetailedCounts({ force, tenantId: activeTenantId })
+        .then((snapshot) => {
+          if (!cancelled && snapshot) {
+            setDetailedCounts(snapshot);
+          }
+        })
+        .catch(() => {});
+
+      void clientDataHub
+        .fetchWorkspaceSectionCounts({ force, tenantId: activeTenantId })
         .then((snapshot) => {
           if (!cancelled && snapshot) {
             setRemoteSectionCounts(snapshot);
@@ -200,18 +214,37 @@ export function useHomeWorkspaceData(params: UseHomeWorkspaceDataParams) {
 
     refreshCounts(false);
 
-    const unsubscribeInvalidation = clientDataHub.subscribeCountsInvalidation(() => {
+    const scheduleForceRefresh = () => {
       if (refreshTimer) clearTimeout(refreshTimer);
       refreshTimer = setTimeout(() => {
         refreshTimer = null;
         refreshCounts(true);
       }, 250);
-    });
+    };
+
+    const unsubscribeInvalidation = clientDataHub.subscribeCountsInvalidation(scheduleForceRefresh);
+    const handleCollectionUpdated = (ev: Event) => {
+      const col =
+        (ev as CustomEvent<{ collection?: string; collectionName?: string }>).detail?.collection ||
+        (ev as CustomEvent<{ collection?: string; collectionName?: string }>).detail?.collectionName;
+      if (
+        !col ||
+        col === "leads" ||
+        col === "leads_summary" ||
+        col === "contacts" ||
+        col === "generated_contracts" ||
+        col === "contract_templates"
+      ) {
+        scheduleForceRefresh();
+      }
+    };
+    window.addEventListener("brokr:crm-collection-updated", handleCollectionUpdated);
 
     return () => {
       cancelled = true;
       if (refreshTimer) clearTimeout(refreshTimer);
       unsubscribeInvalidation();
+      window.removeEventListener("brokr:crm-collection-updated", handleCollectionUpdated);
     };
   }, [user, tenantContext?.tenantId, sectionScopeKey]);
 
@@ -512,51 +545,98 @@ export function useHomeWorkspaceData(params: UseHomeWorkspaceDataParams) {
     [leadAgentOptions]
   );
 
+  const localCounts = useMemo(
+    () =>
+      computeWorkspaceCounts(
+        leadsCollection.items,
+        contactsCollection.items.length,
+        personal.length
+      ),
+    [leadsCollection.items, contactsCollection.items.length, personal.length]
+  );
+
+  const safeDetailedCounts = useMemo<WorkspaceDetailedCountsSnapshot | null>(() => {
+    if (!detailedCounts) return null;
+    const detailedLeadTotal =
+      detailedCounts.inchirieriLeads +
+      detailedCounts.inchirieriCereri +
+      detailedCounts.inchirieriProprietati +
+      detailedCounts.vanzariLeads +
+      detailedCounts.vanzariCereri +
+      detailedCounts.vanzariProprietati;
+    const remoteLeadTotal = remoteSectionCounts
+      ? remoteSectionCounts.inchirieriLeads +
+        remoteSectionCounts.inchirieriCereri +
+        remoteSectionCounts.inchirieriProprietati +
+        remoteSectionCounts.vanzariLeads +
+        remoteSectionCounts.vanzariCereri +
+        remoteSectionCounts.vanzariProprietati
+      : 0;
+    const localLeadTotal =
+      localCounts.inchirieriLeads +
+      localCounts.inchirieriCereri +
+      localCounts.inchirieriProprietati +
+      localCounts.vanzariLeads +
+      localCounts.vanzariCereri +
+      localCounts.vanzariProprietati;
+
+    // Never allow a suspicious all-zero detailed snapshot to wipe out real counts
+    if (detailedLeadTotal === 0 && (remoteLeadTotal > 0 || localLeadTotal > 0)) {
+      return null;
+    }
+    return detailedCounts;
+  }, [detailedCounts, remoteSectionCounts, localCounts]);
+
   const counts = useMemo(() => {
-    const localCounts = computeWorkspaceCounts(
-      leadsCollection.items,
-      contactsCollection.items.length,
-      personal.length
-    );
-    if (!remoteSectionCounts) {
+    const authoritative = safeDetailedCounts ?? remoteSectionCounts;
+    if (!authoritative) {
       return localCounts;
     }
+    const authLeadTotal =
+      authoritative.inchirieriLeads +
+      authoritative.inchirieriCereri +
+      authoritative.inchirieriProprietati +
+      authoritative.vanzariLeads +
+      authoritative.vanzariCereri +
+      authoritative.vanzariProprietati;
+    const localLeadTotal =
+      localCounts.inchirieriLeads +
+      localCounts.inchirieriCereri +
+      localCounts.inchirieriProprietati +
+      localCounts.vanzariLeads +
+      localCounts.vanzariCereri +
+      localCounts.vanzariProprietati;
+
+    if (authLeadTotal === 0 && localLeadTotal > 0) {
+      return localCounts;
+    }
+
     return {
-      inchirieriLeads:
-        activeEntityKind === "lead" && activeTxFilter === "Închiriere"
-          ? Math.max(remoteSectionCounts.inchirieriLeads, localCounts.inchirieriLeads)
-          : remoteSectionCounts.inchirieriLeads,
-      inchirieriCereri:
-        activeEntityKind === "cerere" && activeTxFilter === "Închiriere"
-          ? Math.max(remoteSectionCounts.inchirieriCereri, localCounts.inchirieriCereri)
-          : remoteSectionCounts.inchirieriCereri,
-      inchirieriProprietati:
-        activeEntityKind === "property" && activeTxFilter === "Închiriere"
-          ? Math.max(remoteSectionCounts.inchirieriProprietati, localCounts.inchirieriProprietati)
-          : remoteSectionCounts.inchirieriProprietati,
-      vanzariLeads:
-        activeEntityKind === "lead" && activeTxFilter === "Vânzare"
-          ? Math.max(remoteSectionCounts.vanzariLeads, localCounts.vanzariLeads)
-          : remoteSectionCounts.vanzariLeads,
-      vanzariCereri:
-        activeEntityKind === "cerere" && activeTxFilter === "Vânzare"
-          ? Math.max(remoteSectionCounts.vanzariCereri, localCounts.vanzariCereri)
-          : remoteSectionCounts.vanzariCereri,
-      vanzariProprietati:
-        activeEntityKind === "property" && activeTxFilter === "Vânzare"
-          ? Math.max(remoteSectionCounts.vanzariProprietati, localCounts.vanzariProprietati)
-          : remoteSectionCounts.vanzariProprietati,
-      clienti: Math.max(remoteSectionCounts.contacts, localCounts.clienti),
+      inchirieriLeads: authoritative.inchirieriLeads,
+      inchirieriCereri: authoritative.inchirieriCereri,
+      inchirieriProprietati: authoritative.inchirieriProprietati,
+      vanzariLeads: authoritative.vanzariLeads,
+      vanzariCereri: authoritative.vanzariCereri,
+      vanzariProprietati: authoritative.vanzariProprietati,
+      clienti: Math.max(authoritative.contacts, contactsCollection.items.length),
       personal: personal.length,
     };
   }, [
-    leadsCollection.items,
+    localCounts,
     contactsCollection.items.length,
     personal.length,
+    safeDetailedCounts,
     remoteSectionCounts,
-    activeEntityKind,
-    activeTxFilter,
   ]);
+
+  const contractTemplatesTotalCount =
+    safeDetailedCounts != null
+      ? Math.max(safeDetailedCounts.contractTemplates, templatesCollection.items.length)
+      : templatesCollection.items.length;
+  const generatedContractsTotalCount =
+    safeDetailedCounts != null
+      ? Math.max(safeDetailedCounts.generatedContracts, generatedContractsCollection.items.length)
+      : generatedContractsCollection.items.length;
 
   const calendarCounts = useMemo<CalendarPeriodCounts>(() => {
     if (!needsCalendarCounts) {
@@ -615,6 +695,9 @@ export function useHomeWorkspaceData(params: UseHomeWorkspaceDataParams) {
     leadAgentOptions,
     extraAgentNames,
     counts,
+    detailedCounts: safeDetailedCounts,
+    contractTemplatesTotalCount,
+    generatedContractsTotalCount,
     matchingCounts,
     calendarCounts,
     academyCount,
