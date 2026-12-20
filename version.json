@@ -2,10 +2,23 @@
   "scheme": "option-b-weighted-semantic-3level",
   "major": 0,
   "minor": 57,
-  "patch": 329,
-  "aiInputsCount": 502,
-  "builtAt": "2026-12-20T13:11:57.861Z",
+  "patch": 412,
+  "aiInputsCount": 503,
+  "builtAt": "2026-12-20T13:14:08.310Z",
   "history": [
+    {
+      "version": "0.57.412",
+      "aiInputsCount": 503,
+      "builtAt": "2026-12-20T13:14:08.310Z",
+      "bumpType": "patch",
+      "updateType": "removal",
+      "pointsAdded": 83,
+      "filesAdded": 0,
+      "filesModified": 7,
+      "filesDeleted": 0,
+      "linesChanged": 1640,
+      "summary": "Eliminare câmp Comision din secțiunea Preț și condiții în formularul și pagina de detalii Cereri (Închirieri/Vânzări)"
+    },
     {
       "version": "0.57.329",
       "aiInputsCount": 502,
@@ -382,19 +395,6 @@
       "filesDeleted": 0,
       "linesChanged": 2352,
       "summary": "Buget lunar AI implicit 10 USD, clarificare plafon CRM vs cote Google și detaliu diagnostic 429 în Jurnal Erori"
-    },
-    {
-      "version": "0.56.210",
-      "aiInputsCount": 473,
-      "builtAt": "2026-12-19T14:26:19.636Z",
-      "bumpType": "minor",
-      "updateType": "addition",
-      "pointsAdded": 210,
-      "filesAdded": 3,
-      "filesModified": 9,
-      "filesDeleted": 0,
-      "linesChanged": 5688,
-      "summary": "Jurnal Erori AI (Agenție > Agent), monitorizare live tokeni/buget CRM, alerte proactive și link-uri rapide plăți Gemini în Super Admin"
     }
   ]
 }

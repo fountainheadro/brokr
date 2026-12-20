@@ -19,6 +19,7 @@ export interface DetailPretConditiiSectionProps {
   isInchirieri: boolean;
   isOwnerVariant: boolean;
   isLeadOrCerere?: boolean;
+  hideComision?: boolean;
   cardShellClass: string;
   cardHeaderClass: string;
   iconBoxClass: string;
@@ -41,6 +42,7 @@ export const DetailPretConditiiSection: React.FC<DetailPretConditiiSectionProps>
     isInchirieri,
     isOwnerVariant,
     isLeadOrCerere = false,
+    hideComision = false,
     cardShellClass,
     cardHeaderClass,
     iconBoxClass,
@@ -125,15 +127,17 @@ export const DetailPretConditiiSection: React.FC<DetailPretConditiiSectionProps>
                 editValue={draft.chiriasDoritDurataMinima}
                 onChange={(v) => setField("chiriasDoritDurataMinima", v)}
               />
-              <InlineDetailField
-                label="Comision"
-                type="text"
-                isEditing={isEditing}
-                value={activeState.comision || "-"}
-                editValue={draft.comision}
-                placeholder="ex. 50% + TVA"
-                onChange={(v) => setField("comision", v)}
-              />
+              {!hideComision && (
+                <InlineDetailField
+                  label="Comision"
+                  type="text"
+                  isEditing={isEditing}
+                  value={activeState.comision || "-"}
+                  editValue={draft.comision}
+                  placeholder="ex. 50% + TVA"
+                  onChange={(v) => setField("comision", v)}
+                />
+              )}
             </div>
           </>
         ) : isOwnerVariant ? (
@@ -147,15 +151,17 @@ export const DetailPretConditiiSection: React.FC<DetailPretConditiiSectionProps>
               placeholder="ex. Nu se aplică / + TVA"
               onChange={(v) => setField("tva", v)}
             />
-            <InlineDetailField
-              label="Comision"
-              type="text"
-              isEditing={isEditing}
-              value={activeState.comision || "-"}
-              editValue={draft.comision}
-              placeholder="ex. 2% + TVA"
-              onChange={(v) => setField("comision", v)}
-            />
+            {!hideComision && (
+              <InlineDetailField
+                label="Comision"
+                type="text"
+                isEditing={isEditing}
+                value={activeState.comision || "-"}
+                editValue={draft.comision}
+                placeholder="ex. 2% + TVA"
+                onChange={(v) => setField("comision", v)}
+              />
+            )}
           </div>
         ) : (
           <>
@@ -179,17 +185,19 @@ export const DetailPretConditiiSection: React.FC<DetailPretConditiiSectionProps>
                 onChange={(v) => setField("modalitateAchizitie", v)}
               />
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <InlineDetailField
-                label="Comision"
-                type="text"
-                isEditing={isEditing}
-                value={activeState.comision || "-"}
-                editValue={draft.comision}
-                placeholder="ex. 2% + TVA"
-                onChange={(v) => setField("comision", v)}
-              />
-            </div>
+            {!hideComision && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <InlineDetailField
+                  label="Comision"
+                  type="text"
+                  isEditing={isEditing}
+                  value={activeState.comision || "-"}
+                  editValue={draft.comision}
+                  placeholder="ex. 2% + TVA"
+                  onChange={(v) => setField("comision", v)}
+                />
+              </div>
+            )}
           </>
         )}
       </div>

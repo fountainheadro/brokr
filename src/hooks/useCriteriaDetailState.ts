@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
-import { leadsService, type Lead } from "../services/leadsService";
+import { isCerereRecord, leadsService, type Lead } from "../services/leadsService";
 import {
   contactsService,
   type Contact,
@@ -132,14 +132,17 @@ export function useCriteriaDetailState({
     onBuildingTypeDisplayChange?.(activeState.buildingType);
   }, [activeState.buildingType, onBuildingTypeDisplayChange]);
 
+  const isCerere = isCerereRecord(lead);
+
   const sectionCompletion = useMemo(
     () =>
       computeCriteriaSectionCompletion(activeState, {
         isOwnerVariant,
         isInchirieri,
         isLeadOrCerere: mode === "lead",
+        hideComision: isCerere,
       }),
-    [activeState, isOwnerVariant, isInchirieri, mode]
+    [activeState, isOwnerVariant, isInchirieri, mode, isCerere]
   );
 
   const lastCompletionSignatureRef = useRef<string>("");

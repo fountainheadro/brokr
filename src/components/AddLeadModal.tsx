@@ -965,6 +965,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                           role={manualAccordionRole}
                           mode="property"
                           formVariant={propertyOnly ? "propertyInternal" : "ownerLead"}
+                          hideComision={!propertyOnly && entityKind === "cerere"}
                           state={formState}
                           onChange={setFormState}
                           contacts={contacts}
@@ -984,6 +985,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                       mode="lead"
                       formVariant="client"
                       mergeImobilAdvanced={entityKind === "lead" && effectiveLeadRole === "Chirias"}
+                      hideComision={entityKind === "cerere"}
                       state={formState}
                       onChange={setFormState}
                       contacts={contacts}

@@ -84,6 +84,7 @@ interface PropertyCriteriaAccordionFormProps {
   hidePersonAdvanced?: boolean;
   showAdditionalSections?: boolean;
   mergeImobilAdvanced?: boolean;
+  hideComision?: boolean;
 }
 
 const SELECT_CLASS =
@@ -105,6 +106,7 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
   hideInteresati = false,
   hidePersonAdvanced = false,
   mergeImobilAdvanced = false,
+  hideComision = false,
 }) => {
   const resolvedVariant: FormLayoutVariant =
     formVariant || (mode === "property" ? "propertyInternal" : "client");
@@ -181,6 +183,7 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
         isChirias={isChirias}
         isOwnerVariant={isOwnerVariant}
         isPropertyInternal={isPropertyInternal}
+        hideComision={hideComision}
         inputClass={INPUT_CLASS}
         selectClass={SELECT_CLASS}
         isSectionOpen={handlers.isSectionOpen}

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo } from "react";
-import type { Lead } from "../services/leadsService";
+import { isCerereRecord, type Lead } from "../services/leadsService";
 import type { Contact } from "../services/contactsService";
 import type { StaffMember } from "../services/staffService";
 import type { DescriptionPatternConfig } from "../core/automation/typ_title-automation";
@@ -200,6 +200,7 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
           isInchirieri={ctx.isInchirieri}
           isOwnerVariant={ctx.isOwnerVariant}
           isLeadOrCerere={mode === "lead"}
+          hideComision={isCerereRecord(lead)}
           cardShellClass={CARD_SHELL_CLASS}
           cardHeaderClass={CARD_HEADER_CLASS}
           iconBoxClass={ICON_BOX_CLASS}

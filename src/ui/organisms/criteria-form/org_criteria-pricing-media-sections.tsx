@@ -12,6 +12,7 @@ export interface CriteriaPricingIntroSectionsProps {
   isChirias: boolean;
   isOwnerVariant: boolean;
   isPropertyInternal: boolean;
+  hideComision?: boolean;
   inputClass: string;
   selectClass: string;
   isSectionOpen: (key: string) => boolean;
@@ -29,6 +30,7 @@ export const CriteriaPricingIntroSections: React.FC<CriteriaPricingIntroSections
     isChirias,
     isOwnerVariant,
     isPropertyInternal,
+    hideComision = false,
     inputClass,
     selectClass,
     isSectionOpen,
@@ -118,18 +120,20 @@ export const CriteriaPricingIntroSections: React.FC<CriteriaPricingIntroSections
                 </select>
               </div>
 
-              <div>
-                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                  Comision
-                </label>
-                <input
-                  type="text"
-                  value={state.comision}
-                  onChange={(e) => setField("comision", e.target.value)}
-                  placeholder="ex. 50% + TVA"
-                  className={inputClass}
-                />
-              </div>
+              {!hideComision && (
+                <div>
+                  <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                    Comision
+                  </label>
+                  <input
+                    type="text"
+                    value={state.comision}
+                    onChange={(e) => setField("comision", e.target.value)}
+                    placeholder="ex. 50% + TVA"
+                    className={inputClass}
+                  />
+                </div>
+              )}
             </div>
           </>
         ) : isOwnerVariant ? (
@@ -145,18 +149,20 @@ export const CriteriaPricingIntroSections: React.FC<CriteriaPricingIntroSections
               />
             </div>
 
-            <div>
-              <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                Comision
-              </label>
-              <input
-                type="text"
-                value={state.comision}
-                onChange={(e) => setField("comision", e.target.value)}
-                placeholder="ex. 2% + TVA"
-                className={inputClass}
-              />
-            </div>
+            {!hideComision && (
+              <div>
+                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                  Comision
+                </label>
+                <input
+                  type="text"
+                  value={state.comision}
+                  onChange={(e) => setField("comision", e.target.value)}
+                  placeholder="ex. 2% + TVA"
+                  className={inputClass}
+                />
+              </div>
+            )}
           </div>
         ) : (
           <>
@@ -186,18 +192,20 @@ export const CriteriaPricingIntroSections: React.FC<CriteriaPricingIntroSections
               </div>
             </div>
 
-            <div>
-              <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                Comision
-              </label>
-              <input
-                type="text"
-                value={state.comision}
-                onChange={(e) => setField("comision", e.target.value)}
-                placeholder="ex. 2% + TVA"
-                className={inputClass}
-              />
-            </div>
+            {!hideComision && (
+              <div>
+                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                  Comision
+                </label>
+                <input
+                  type="text"
+                  value={state.comision}
+                  onChange={(e) => setField("comision", e.target.value)}
+                  placeholder="ex. 2% + TVA"
+                  className={inputClass}
+                />
+              </div>
+            )}
           </>
         )}
       </AccordionSection>

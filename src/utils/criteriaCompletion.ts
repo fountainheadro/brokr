@@ -45,9 +45,14 @@ const pct = (checks: boolean[]): number => {
 
 export function computeCriteriaSectionCompletion(
   activeState: PropertyCriteriaFormState,
-  options: { isOwnerVariant: boolean; isInchirieri: boolean; isLeadOrCerere?: boolean }
+  options: {
+    isOwnerVariant: boolean;
+    isInchirieri: boolean;
+    isLeadOrCerere?: boolean;
+    hideComision?: boolean;
+  }
 ): Record<string, number> {
-  const { isOwnerVariant, isInchirieri, isLeadOrCerere = false } = options;
+  const { isOwnerVariant, isInchirieri, isLeadOrCerere = false, hideComision = false } = options;
 
   return {
     "sec-persoana": pct([isFilled(activeState.selectedContacts)]),
@@ -96,13 +101,13 @@ export function computeCriteriaSectionCompletion(
             isFilled(activeState.avans),
             isFilled(activeState.garantie),
             isFilled(activeState.chiriasDoritDurataMinima),
-            isFilled(activeState.comision),
+            ...(!hideComision ? [isFilled(activeState.comision)] : []),
           ]
         : [
             isFilled(activeState.pret),
             isFilled(activeState.disponibilitate),
             isFilled(activeState.tva),
-            isFilled(activeState.comision),
+            ...(!hideComision ? [isFilled(activeState.comision)] : []),
           ]
     ),
     "sec-imobil": pct(
