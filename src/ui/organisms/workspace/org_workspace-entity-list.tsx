@@ -11,7 +11,6 @@ import {
   type CererePipelineStatus,
   type PropertyStageTab,
   type TransactionSection,
-  getLeadRole,
   getRecordTransactionSection,
   isPropertyRecord,
   isClientLeadRecord,
@@ -235,7 +234,7 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
         if (getRecordTransactionSection(l) !== activeTransactionSection) return false;
         if (currentFilterSection === "Lead-uri") return isClientLeadRecord(l);
         if (currentFilterSection === "Cereri") {
-          return isCerereRecord(l) && getLeadRole(l) !== "Proprietar";
+          return isCerereRecord(l);
         }
         return isPropertyRecord(l);
       });

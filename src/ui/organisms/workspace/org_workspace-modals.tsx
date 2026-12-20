@@ -5,7 +5,6 @@ import {
   leadsService,
   type Lead,
   type TransactionSection,
-  getLeadRole,
   getRecordTransactionSection,
   isPropertyRecord,
   isClientLeadRecord,
@@ -273,7 +272,7 @@ export const OrgWorkspaceModals: React.FC<OrgWorkspaceModalsProps> = React.memo(
         const targetTx = getRecordTransactionSection(existingLead);
         const targetSection: CrmEntityNavItem = isClientLeadRecord(existingLead)
           ? "Lead-uri"
-          : isCerereRecord(existingLead) && getLeadRole(existingLead) !== "Proprietar"
+          : isCerereRecord(existingLead)
             ? "Cereri"
             : "Proprietati";
         onSelectExistingLeadFromModal(existingLead, targetTx, targetSection);

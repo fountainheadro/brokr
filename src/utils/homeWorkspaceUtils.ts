@@ -7,7 +7,6 @@ import {
   CERERE_PIPELINE_STATUSES,
   type PropertyStageTab,
   type TransactionSection,
-  getLeadRole,
   getRecordTransactionSection,
   isPropertyRecord,
   isDeletedPropertyRecord,
@@ -171,7 +170,7 @@ export function computeWorkspaceCounts(
     if (isClientLeadRecord(record)) {
       if (tx === "Inchiriere") inchirieriLeads++;
       else vanzariLeads++;
-    } else if (isCerereRecord(record) && getLeadRole(record) !== "Proprietar") {
+    } else if (isCerereRecord(record)) {
       if (tx === "Inchiriere") inchirieriCereri++;
       else vanzariCereri++;
     } else if (isPropertyRecord(record)) {
@@ -265,7 +264,7 @@ export function computeCerereStatusTabItems(params: {
   const hasNewByStatus: Record<string, boolean> = {};
 
   for (const lead of leads) {
-    if (!isCerereRecord(lead) || getLeadRole(lead) === "Proprietar") continue;
+    if (!isCerereRecord(lead)) continue;
     if (!matchesMultiLeadAgentFilter(lead, agentSelection, leadAgentOptions)) continue;
     if (getRecordTransactionSection(lead) !== activeTransactionSection) continue;
 
@@ -398,7 +397,7 @@ export function groupAndSortWorkspaceLeads(params: {
         return getLeadPipelineStatus(lead) === activeLeadStatusTab;
       }
       if (section === "Cereri") {
-        if (!isCerereRecord(lead) || getLeadRole(lead) === "Proprietar") return false;
+        if (!isCerereRecord(lead)) return false;
         return getCererePipelineStatus(lead) === activeCerereStatusTab;
       }
       if (isDeletedPropertiesView) {

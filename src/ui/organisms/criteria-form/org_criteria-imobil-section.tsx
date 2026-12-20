@@ -19,6 +19,7 @@ import {
   AccordionSection,
   MultiSelectDropdown,
 } from "../../molecules/common/mol_criteria-form-controls";
+import { DashedAccordionDivider } from "../../../components/EntityTagPickers";
 import { CriteriaImobilAddressFields } from "./org_criteria-imobil-address-fields";
 
 const FORM_FIELD_LABEL_CLASS =
@@ -28,6 +29,7 @@ export interface CriteriaImobilSectionProps {
   state: PropertyCriteriaFormState;
   disabled: boolean;
   isPropertyMode: boolean;
+  mergeImobilAdvanced?: boolean;
   propertyAccordionTitle: string;
   detectedCity: string | null;
   cityProfile: CityGeoProfile | null;
@@ -49,6 +51,7 @@ export const CriteriaImobilSection: React.FC<CriteriaImobilSectionProps> = React
     state,
     disabled,
     isPropertyMode,
+    mergeImobilAdvanced = false,
     propertyAccordionTitle,
     detectedCity,
     cityProfile,
@@ -69,6 +72,146 @@ export const CriteriaImobilSection: React.FC<CriteriaImobilSectionProps> = React
       setOpenMultiDropdown(null);
       onBuildingTypeChange(nextType);
     };
+
+    const advancedApartmentFields = (
+      <>
+        <div className="grid grid-cols-1 gap-3">
+          <div>
+            <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+              Suprafață utilă minimă (mp)
+            </label>
+            <input
+              type="number"
+              min={0}
+              value={state.suprafataUtilaMin}
+              onChange={(e) => setField("suprafataUtilaMin", e.target.value)}
+              placeholder="ex. 50"
+              className={inputClass}
+            />
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+              Suprafață utilă maximă (mp)
+            </label>
+            <input
+              type="number"
+              min={0}
+              value={state.suprafataUtilaMax}
+              onChange={(e) => setField("suprafataUtilaMax", e.target.value)}
+              placeholder="ex. 90"
+              className={inputClass}
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3">
+          <div>
+            <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+              Suprafață construită minimă (mp)
+            </label>
+            <input
+              type="number"
+              min={0}
+              value={state.suprafataConstruitaMin}
+              onChange={(e) => setField("suprafataConstruitaMin", e.target.value)}
+              placeholder="ex. 60"
+              className={inputClass}
+            />
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+              Suprafață construită maximă (mp)
+            </label>
+            <input
+              type="number"
+              min={0}
+              value={state.suprafataConstruitaMax}
+              onChange={(e) => setField("suprafataConstruitaMax", e.target.value)}
+              placeholder="ex. 110"
+              className={inputClass}
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3">
+          <div>
+            <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+              Sursă încălzire
+            </label>
+            <select
+              value={state.sistemIncalzire}
+              onChange={(e) => setField("sistemIncalzire", e.target.value)}
+              className={selectClass}
+            >
+              <option value="">Selectează...</option>
+              {SISTEM_INCALZIRE_OPTIONS.map((opt) => (
+                <option key={opt} value={opt}>
+                  {opt}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+              Metodă încălzire
+            </label>
+            <select
+              value={state.metodaIncalzire}
+              onChange={(e) => setField("metodaIncalzire", e.target.value)}
+              className={selectClass}
+            >
+              <option value="">Selectează...</option>
+              {METODA_INCALZIRE_OPTIONS.map((opt) => (
+                <option key={opt} value={opt}>
+                  {opt}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3">
+          <div>
+            <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+              Sursă răcire
+            </label>
+            <select
+              value={state.sursaRacire}
+              onChange={(e) => setField("sursaRacire", e.target.value)}
+              className={selectClass}
+            >
+              <option value="">Selectează...</option>
+              {SURSA_RACIRE_OPTIONS.map((opt) => (
+                <option key={opt} value={opt}>
+                  {opt}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+              Metodă răcire
+            </label>
+            <select
+              value={state.metodaRacire}
+              onChange={(e) => setField("metodaRacire", e.target.value)}
+              className={selectClass}
+            >
+              <option value="">Selectează...</option>
+              {METODA_RACIRE_OPTIONS.map((opt) => (
+                <option key={opt} value={opt}>
+                  {opt}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+      </>
+    );
 
     return (
       <>
@@ -266,149 +409,22 @@ export const CriteriaImobilSection: React.FC<CriteriaImobilSectionProps> = React
             onPropertyCityChange={onPropertyCityChange}
             onZonesChange={onZonesChange}
           />
+
+          {!isPropertyMode && mergeImobilAdvanced && (
+            <>
+              <DashedAccordionDivider className="-mx-3.5 w-[calc(100%+1.75rem)] my-1" />
+              {advancedApartmentFields}
+            </>
+          )}
         </AccordionSection>
 
-        {!isPropertyMode && (
+        {!isPropertyMode && !mergeImobilAdvanced && (
           <AccordionSection
             title="Apartament Avansate"
             isOpen={isSectionOpen("imobilAvansat")}
             onToggle={() => toggleSection("imobilAvansat")}
           >
-            <div className="grid grid-cols-1 gap-3">
-              <div>
-                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                  Suprafață utilă minimă (mp)
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  value={state.suprafataUtilaMin}
-                  onChange={(e) => setField("suprafataUtilaMin", e.target.value)}
-                  placeholder="ex. 50"
-                  className={inputClass}
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                  Suprafață utilă maximă (mp)
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  value={state.suprafataUtilaMax}
-                  onChange={(e) => setField("suprafataUtilaMax", e.target.value)}
-                  placeholder="ex. 90"
-                  className={inputClass}
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-3">
-              <div>
-                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                  Suprafață construită minimă (mp)
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  value={state.suprafataConstruitaMin}
-                  onChange={(e) => setField("suprafataConstruitaMin", e.target.value)}
-                  placeholder="ex. 60"
-                  className={inputClass}
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                  Suprafață construită maximă (mp)
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  value={state.suprafataConstruitaMax}
-                  onChange={(e) => setField("suprafataConstruitaMax", e.target.value)}
-                  placeholder="ex. 110"
-                  className={inputClass}
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-3">
-              <div>
-                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                  Sursă încălzire
-                </label>
-                <select
-                  value={state.sistemIncalzire}
-                  onChange={(e) => setField("sistemIncalzire", e.target.value)}
-                  className={selectClass}
-                >
-                  <option value="">Selectează...</option>
-                  {SISTEM_INCALZIRE_OPTIONS.map((opt) => (
-                    <option key={opt} value={opt}>
-                      {opt}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                  Metodă încălzire
-                </label>
-                <select
-                  value={state.metodaIncalzire}
-                  onChange={(e) => setField("metodaIncalzire", e.target.value)}
-                  className={selectClass}
-                >
-                  <option value="">Selectează...</option>
-                  {METODA_INCALZIRE_OPTIONS.map((opt) => (
-                    <option key={opt} value={opt}>
-                      {opt}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-3">
-              <div>
-                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                  Sursă răcire
-                </label>
-                <select
-                  value={state.sursaRacire}
-                  onChange={(e) => setField("sursaRacire", e.target.value)}
-                  className={selectClass}
-                >
-                  <option value="">Selectează...</option>
-                  {SURSA_RACIRE_OPTIONS.map((opt) => (
-                    <option key={opt} value={opt}>
-                      {opt}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                  Metodă răcire
-                </label>
-                <select
-                  value={state.metodaRacire}
-                  onChange={(e) => setField("metodaRacire", e.target.value)}
-                  className={selectClass}
-                >
-                  <option value="">Selectează...</option>
-                  {METODA_RACIRE_OPTIONS.map((opt) => (
-                    <option key={opt} value={opt}>
-                      {opt}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
+            {advancedApartmentFields}
           </AccordionSection>
         )}
       </>

@@ -983,6 +983,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                       role={effectiveLeadRole === "Cumparator" ? "Cumparator" : "Chirias"}
                       mode="lead"
                       formVariant="client"
+                      mergeImobilAdvanced={entityKind === "lead" && effectiveLeadRole === "Chirias"}
                       state={formState}
                       onChange={setFormState}
                       contacts={contacts}

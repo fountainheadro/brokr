@@ -26,7 +26,6 @@ import {
   isClientLeadRecord,
   isCerereRecord,
   isPropertyRecord,
-  getLeadRole,
   getRecordTransactionSection,
 } from "../services/leadsService";
 import { Contact } from "../services/contactsService";
@@ -250,7 +249,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         if (isClientLeadRecord(record)) {
           if (tx === "Inchiriere") inchirieriLeads++;
           else vanzariLeads++;
-        } else if (isCerereRecord(record) && getLeadRole(record) !== "Proprietar") {
+        } else if (isCerereRecord(record)) {
           if (tx === "Inchiriere") inchirieriCereri++;
           else vanzariCereri++;
         } else if (isPropertyRecord(record)) {

@@ -3,7 +3,6 @@ import {
   isClientLeadRecord,
   isCerereRecord,
   isPropertyRecord,
-  getLeadRole,
   getPropertyStage,
 } from "../services/leadsService";
 import { matchesLeadSearchQuery } from "../core/crm/svc_lead-projection";
@@ -85,12 +84,7 @@ export function filterHeaderSearchResults(params: {
     .slice(0, 5);
 
   const matchedCereri = allLeads
-    .filter(
-      (l) =>
-        isCerereRecord(l) &&
-        getLeadRole(l) !== "Proprietar" &&
-        matchesLeadSearchQuery(l, q)
-    )
+    .filter((l) => isCerereRecord(l) && matchesLeadSearchQuery(l, q))
     .slice(0, 5);
 
   const matchedProperties = allLeads

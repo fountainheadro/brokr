@@ -10,7 +10,7 @@ import { MolErrorRecoveryBanner } from "./ui/molecules/common/mol_error-recovery
 import { MolLoadingScreen } from "./ui/molecules/common/mol_loading-screen";
 import { useDataHubSyncState } from "./core/crm/hooks_crm-hub";
 import { clientDataHub } from "./core/crm/svc_client-data-hub";
-import { lazyWithRetry } from "./utils/lazyWithRetry";
+import { isDynamicImportError, lazyWithRetry } from "./utils/lazyWithRetry";
 import { reportClientError } from "./core/observability/svc_client-error-tracker";
 import { OrgAppPinGate } from "./ui/organisms/auth/org_app-pin-gate";
 
@@ -61,6 +61,19 @@ interface RouteErrorBoundaryState {
   hasError: boolean;
 }
 
+const STALE_BUNDLE_RELOAD_KEY = "brokr_stale_bundle_reload_ts";
+
+function isStaleReactBundleError(error: Error): boolean {
+  if (isDynamicImportError(error)) return true;
+  const msg = String(error?.message || "");
+  const stack = String(error?.stack || "");
+  const isNullDispatcherHookError =
+    /Cannot read properties of null \(reading '(?:useState|useEffect|useContext|useRef|useMemo|useCallback|useReducer|useLayoutEffect)'\)/.test(
+      msg
+    ) || msg.includes("Invalid hook call");
+  return isNullDispatcherHookError && (stack.includes(".vite/deps/") || import.meta.env.DEV);
+}
+
 class RouteErrorBoundary extends Component<{ children: React.ReactNode }, RouteErrorBoundaryState> {
   state: RouteErrorBoundaryState = { hasError: false };
 
@@ -69,6 +82,20 @@ class RouteErrorBoundary extends Component<{ children: React.ReactNode }, RouteE
   }
 
   componentDidCatch(error: Error, info: React.ErrorInfo) {
+    if (typeof window !== "undefined" && isStaleReactBundleError(error)) {
+      try {
+        const lastReload = Number(window.sessionStorage.getItem(STALE_BUNDLE_RELOAD_KEY) || "0");
+        const now = Date.now();
+        if (!lastReload || now - lastReload > 15_000) {
+          window.sessionStorage.setItem(STALE_BUNDLE_RELOAD_KEY, String(now));
+          window.location.reload();
+          return;
+        }
+      } catch {
+        // Ignore sessionStorage restrictions
+      }
+    }
+
     console.error("[App] Route rendering / module load error:", error);
     reportClientError({
       name: error?.name || "ReactBoundaryError",

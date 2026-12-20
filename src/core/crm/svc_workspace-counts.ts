@@ -593,7 +593,7 @@ export function buildWorkspaceCountsRawSnapshot(params: {
 
     if (isDeleted) continue;
 
-    if (isCerereRecord(raw, status) && getLeadRole(raw) !== "Proprietar") {
+    if (isCerereRecord(raw, status)) {
       leadTuples.push({
         kind: "cerere",
         tx,

@@ -8,6 +8,7 @@ export default defineConfig(({mode}) => {
   return {
     plugins: [react(), tailwindcss()],
     resolve: {
+      dedupe: ['react', 'react-dom'],
       alias: {
         '@': path.resolve(__dirname, 'src'),
         '@design': path.resolve(__dirname, 'design'),
@@ -48,6 +49,26 @@ export default defineConfig(({mode}) => {
     },
     optimizeDeps: {
       entries: ['index.html'],
+      include: [
+        'react',
+        'react-dom',
+        'react-dom/client',
+        'react/jsx-runtime',
+        'react/jsx-dev-runtime',
+        'react-router-dom',
+        'react-hot-toast',
+        'lucide-react',
+        'motion/react',
+        'date-fns',
+        'date-fns/locale',
+        'axios',
+        'firebase/app',
+        'firebase/auth',
+        'firebase/firestore',
+        'firebase/messaging',
+        'leaflet',
+        'pdfjs-dist',
+      ],
     },
     server: {
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
