@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-19T20:33:09.648Z",
+  "updatedAt": "2026-12-19T23:14:12.561Z",
   "files": {
     "src/App.tsx": {
       "hash": "efee04ae052730f1",
@@ -15708,16 +15708,16 @@
       ]
     },
     "src/ui/atoms/common/atm_jump-nav-item.tsx": {
-      "hash": "5dac28f0d2537a7b",
-      "lines": 69,
+      "hash": "6d6c479548666298",
+      "lines": 70,
       "blockHashes": [
-        "1f13579f",
-        "60f1b511",
+        "90cdfa76",
+        "421786cd",
         "f6499a01",
         "3e5a9002",
-        "993eead1",
-        "8419e763",
-        "4275e305"
+        "987018a6",
+        "4ed1ae18",
+        "bf5e7a85"
       ]
     },
     "src/ui/atoms/common/atm_label.tsx": {
@@ -16854,14 +16854,14 @@
       ]
     },
     "src/ui/molecules/common/mol_section-jump-nav.tsx": {
-      "hash": "047513570e220b2b",
+      "hash": "8f8aa5b02f1734ad",
       "lines": 54,
       "blockHashes": [
         "e0f6fecb",
         "b731d66d",
-        "68195b97",
-        "b8b7cd82",
-        "7d398e57",
+        "4377e24a",
+        "41a17566",
+        "1663bd57",
         "32c7ff17"
       ]
     },

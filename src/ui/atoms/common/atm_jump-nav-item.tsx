@@ -3,8 +3,8 @@ import React from "react";
 export interface AtmJumpNavItemProps {
   /** Section heading label */
   label: string;
-  /** Secondary helper text displayed underneath (e.g., "75% completat") */
-  sublabel: string;
+  /** Inline completion metadata displayed right after the title (e.g., "(100%)") */
+  sublabel?: string;
   /** Whether this section is currently in view */
   active: boolean;
   /** Whether to draw the 1px vertical connector line down to the next item's dot */
@@ -16,7 +16,7 @@ export interface AtmJumpNavItemProps {
 /**
  * Single vertical jump-link navigation item atom with a 7x7 active fill indicator dot,
  * optional 1px vertical connector line uniting consecutive dots, primary section title,
- * and completion metadata underneath.
+ * and inline completion percentage on the same row.
  */
 export const AtmJumpNavItem: React.FC<AtmJumpNavItemProps> = React.memo(
   ({ label, sublabel, active, showConnector = false, onClick }) => (
@@ -41,25 +41,26 @@ export const AtmJumpNavItem: React.FC<AtmJumpNavItemProps> = React.memo(
             : "bg-transparent border-gray-300 group-hover:border-brand-navy/60"
         }`}
       />
-      <span className="min-w-0 flex flex-col">
-        <span
-          className={`text-xs leading-tight transition-colors font-sans ${
-            active
-              ? "text-brand-navy font-semibold"
-              : "text-gray-600 font-medium group-hover:text-brand-navy"
-          }`}
-        >
-          {label}
-        </span>
-        <span
-          className={`text-[11px] leading-tight mt-0.5 tabular-nums transition-colors font-sans ${
-            active
-              ? "text-brand-navy font-medium"
-              : "text-gray-400 group-hover:text-gray-500"
-          }`}
-        >
-          {sublabel}
-        </span>
+      <span
+        className={`min-w-0 text-xs leading-tight transition-colors font-sans ${
+          active
+            ? "text-brand-navy font-semibold"
+            : "text-gray-600 font-medium group-hover:text-brand-navy"
+        }`}
+      >
+        {label}
+        {sublabel ? (
+          <span
+            className={`tabular-nums transition-colors ${
+              active
+                ? "text-brand-navy font-medium"
+                : "text-gray-400 font-normal group-hover:text-gray-500"
+            }`}
+          >
+            {" "}
+            {sublabel}
+          </span>
+        ) : null}
       </span>
     </button>
   )

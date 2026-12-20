@@ -2,10 +2,23 @@
   "scheme": "option-b-weighted-semantic-3level",
   "major": 0,
   "minor": 57,
-  "patch": 191,
-  "aiInputsCount": 493,
-  "builtAt": "2026-12-19T20:33:09.648Z",
+  "patch": 196,
+  "aiInputsCount": 494,
+  "builtAt": "2026-12-19T23:14:12.561Z",
   "history": [
+    {
+      "version": "0.57.196",
+      "aiInputsCount": 494,
+      "builtAt": "2026-12-19T23:14:12.561Z",
+      "bumpType": "patch",
+      "updateType": "modification",
+      "pointsAdded": 5,
+      "filesAdded": 0,
+      "filesModified": 2,
+      "filesDeleted": 0,
+      "linesChanged": 64,
+      "summary": "Afișare procent completat inline lângă titlu în navigația laterală din dreapta (ex: Agent (100%))"
+    },
     {
       "version": "0.57.191",
       "aiInputsCount": 493,
@@ -382,19 +395,6 @@
       "filesDeleted": 0,
       "linesChanged": 0,
       "summary": "Întrebare privind tier-urile Gemini (rezoluție imagine și billing/rate limits)"
-    },
-    {
-      "version": "0.53.920",
-      "aiInputsCount": 464,
-      "builtAt": "2026-12-18T22:39:01.859Z",
-      "bumpType": "input",
-      "updateType": "query",
-      "pointsAdded": 0,
-      "filesAdded": 0,
-      "filesModified": 0,
-      "filesDeleted": 0,
-      "linesChanged": 0,
-      "summary": "Estimare cost și calitate pentru rezoluție 1024px latura lungă cu Gemini Flash Image"
     }
   ]
 }
