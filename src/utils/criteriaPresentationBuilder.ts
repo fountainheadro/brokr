@@ -105,6 +105,11 @@ export function buildPresentationSectionsFromCriteria(input: CriteriaPresentatio
       "Oraș": state.propertyCity || "",
       "Sector": sectorVal || "",
       "Zonă": realZoneStr || "",
+      "Sursă încălzire": state.sistemIncalzire || "",
+      "Sistem încălzire": state.sistemIncalzire || "",
+      "Metodă încălzire": state.metodaIncalzire || "",
+      "Sursă răcire": state.sursaRacire || "",
+      "Metodă răcire": state.metodaRacire || "",
       ...(isProperty
         ? {
             "Anul construcției": anulConstructiei || "",

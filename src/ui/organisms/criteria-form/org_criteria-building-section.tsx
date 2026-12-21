@@ -20,7 +20,7 @@ import {
   MultiSelectDropdown,
 } from "../../molecules/common/mol_criteria-form-controls";
 import { DashedAccordionDivider } from "../../../components/EntityTagPickers";
-import { CriteriaImobilAddressFields } from "./org_criteria-imobil-address-fields";
+import { CriteriaImobilAddressFields } from "./org_criteria-building-address-fields";
 
 const FORM_FIELD_LABEL_CLASS =
   "block text-[11px] leading-4 font-semibold text-gray-700 mb-1 select-none";
@@ -29,7 +29,6 @@ export interface CriteriaImobilSectionProps {
   state: PropertyCriteriaFormState;
   disabled: boolean;
   isPropertyMode: boolean;
-  mergeImobilAdvanced?: boolean;
   propertyAccordionTitle: string;
   detectedCity: string | null;
   cityProfile: CityGeoProfile | null;
@@ -51,7 +50,6 @@ export const CriteriaImobilSection: React.FC<CriteriaImobilSectionProps> = React
     state,
     disabled,
     isPropertyMode,
-    mergeImobilAdvanced = false,
     propertyAccordionTitle,
     detectedCity,
     cityProfile,
@@ -73,7 +71,7 @@ export const CriteriaImobilSection: React.FC<CriteriaImobilSectionProps> = React
       onBuildingTypeChange(nextType);
     };
 
-    const advancedApartmentFields = (
+    const advancedSurfaceFields = (
       <>
         <div className="grid grid-cols-1 gap-3">
           <div>
@@ -134,7 +132,11 @@ export const CriteriaImobilSection: React.FC<CriteriaImobilSectionProps> = React
             />
           </div>
         </div>
+      </>
+    );
 
+    const heatingCoolingFields = (
+      <>
         <div className="grid grid-cols-1 gap-3">
           <div>
             <label className="block text-[11px] font-semibold text-gray-700 mb-1">
@@ -410,23 +412,16 @@ export const CriteriaImobilSection: React.FC<CriteriaImobilSectionProps> = React
             onZonesChange={onZonesChange}
           />
 
-          {!isPropertyMode && mergeImobilAdvanced && (
+          {isPropertyMode ? (
+            heatingCoolingFields
+          ) : (
             <>
               <DashedAccordionDivider className="-mx-3.5 w-[calc(100%+1.75rem)] my-1" />
-              {advancedApartmentFields}
+              {advancedSurfaceFields}
+              {heatingCoolingFields}
             </>
           )}
         </AccordionSection>
-
-        {!isPropertyMode && !mergeImobilAdvanced && (
-          <AccordionSection
-            title="Apartament Avansate"
-            isOpen={isSectionOpen("imobilAvansat")}
-            onToggle={() => toggleSection("imobilAvansat")}
-          >
-            {advancedApartmentFields}
-          </AccordionSection>
-        )}
       </>
     );
   }

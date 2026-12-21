@@ -254,7 +254,9 @@ service cloud.firestore {
               'compartimentare', 'floor', 'constructieBuckets', 'olxCategoryId',
               'coverThumbUrl', 'ownerName', 'ownerPhone', 'agent', 'agentUid', 'author',
               'source', 'isSharedLead', 'publishedAt', 'createdAt', 'updatedAt',
-              'lastMovedAt', 'deletedAt', 'docVersion', 'searchTokens', 'isSummary'
+              'lastMovedAt', 'lat', 'lng', 'approxLat', 'approxLng', 'approxRadius',
+              'locationPublishMode', 'strada', 'numar', 'bloc', 'deletedAt', 'docVersion',
+              'searchTokens', 'isSummary'
             ]) &&
             data.id == docId &&
             data.isSummary == true &&
@@ -270,7 +272,16 @@ service cloud.firestore {
             data.searchTokens is list && data.searchTokens.size() <= 30 &&
             data.title is string && data.title.size() <= 220 &&
             data.url is string && data.url.size() <= 512 &&
-            data.coverThumbUrl is string && data.coverThumbUrl.size() <= 512;
+            data.coverThumbUrl is string && data.coverThumbUrl.size() <= 512 &&
+            (!('lat' in data) || data.lat is number) &&
+            (!('lng' in data) || data.lng is number) &&
+            (!('approxLat' in data) || data.approxLat is number) &&
+            (!('approxLng' in data) || data.approxLng is number) &&
+            (!('approxRadius' in data) || (data.approxRadius is number && data.approxRadius > 0)) &&
+            (!('locationPublishMode' in data) || data.locationPublishMode in ['none', 'approximate', 'exact']) &&
+            (!('strada' in data) || (data.strada is string && data.strada.size() <= 80)) &&
+            (!('numar' in data) || (data.numar is string && data.numar.size() <= 24)) &&
+            (!('bloc' in data) || (data.bloc is string && data.bloc.size() <= 24));
         }
 
         allow get, list: if isValidId(tenantId) && (isPlatformAdmin() || isActiveTenantMember(tenantId));
@@ -760,9 +771,10 @@ service cloud.firestore {
         return data.keys().hasAll(['shareCode', 'entityKind', 'title', 'isPublicSnapshot', 'updatedAt']) &&
           data.keys().hasOnly([
             'shareCode', 'entityKind', 'tenantId', 'propertyId', 'sourceDocId',
-            'title', 'zone', 'price', 'transactionType', 'categoria', 'status',
+            'title', 'zone', 'locationPublishMode', 'publicLocation',
+            'price', 'transactionType', 'categoria', 'status',
             'leadType', 'mobilare', 'parcare', 'sursaIncalzire', 'modIncalzire',
-            'coverImage', 'images', 'extractedData', 'author', 'agent',
+            'coverImage', 'images', 'extractedData', 'author', 'agent', 'agentCode',
             'isPublicSnapshot', 'createdAt', 'updatedAt'
           ]) &&
           data.shareCode is string && data.shareCode.size() >= 1 && data.shareCode.size() <= 64 &&
@@ -776,6 +788,19 @@ service cloud.firestore {
           (!('tenantId' in data) || (data.tenantId is string && data.tenantId.size() <= 128)) &&
           (!('sourceDocId' in data) || (data.sourceDocId is string && data.sourceDocId.size() <= 128)) &&
           (!('zone' in data) || (data.zone is string && data.zone.size() <= 200)) &&
+          (!('locationPublishMode' in data) || data.locationPublishMode in ['none', 'approximate', 'exact']) &&
+          (!('publicLocation' in data) || (
+            data.publicLocation is map &&
+            data.publicLocation.keys().hasOnly(['mode', 'lat', 'lng', 'radiusMeters', 'strada', 'numar', 'h3CenterCell', 'h3KRings']) &&
+            (!('mode' in data.publicLocation) || data.publicLocation.mode in ['none', 'approximate', 'exact']) &&
+            (!('lat' in data.publicLocation) || data.publicLocation.lat is number) &&
+            (!('lng' in data.publicLocation) || data.publicLocation.lng is number) &&
+            (!('radiusMeters' in data.publicLocation) || data.publicLocation.radiusMeters is number) &&
+            (!('strada' in data.publicLocation) || (data.publicLocation.strada is string && data.publicLocation.strada.size() <= 160)) &&
+            (!('numar' in data.publicLocation) || (data.publicLocation.numar is string && data.publicLocation.numar.size() <= 40)) &&
+            (!('h3CenterCell' in data.publicLocation) || (data.publicLocation.h3CenterCell is string && data.publicLocation.h3CenterCell.size() >= 10 && data.publicLocation.h3CenterCell.size() <= 32)) &&
+            (!('h3KRings' in data.publicLocation) || (data.publicLocation.h3KRings is number && data.publicLocation.h3KRings >= 1 && data.publicLocation.h3KRings <= 6))
+          )) &&
           (!('price' in data) || (data.price is string && data.price.size() <= 100)) &&
           (!('transactionType' in data) || (data.transactionType is string && data.transactionType.size() <= 64)) &&
           (!('categoria' in data) || (data.categoria is string && data.categoria.size() <= 100)) &&
@@ -787,6 +812,7 @@ service cloud.firestore {
           (!('modIncalzire' in data) || (data.modIncalzire is string && data.modIncalzire.size() <= 200)) &&
           (!('author' in data) || (data.author is string && data.author.size() <= 200)) &&
           (!('agent' in data) || (data.agent is string && data.agent.size() <= 200)) &&
+          (!('agentCode' in data) || (data.agentCode is string && data.agentCode.size() <= 64)) &&
           (!('coverImage' in data) || (data.coverImage is string && data.coverImage.size() <= 2048)) &&
           (!('images' in data) || (data.images is list && data.images.size() <= 100 && (data.images.size() == 0 || data.images[0] is string || data.images[0] is map)));
       }
@@ -950,7 +976,9 @@ service cloud.firestore {
             'compartimentare', 'floor', 'constructieBuckets', 'olxCategoryId',
             'coverThumbUrl', 'ownerName', 'ownerPhone', 'agent', 'agentUid', 'author',
             'source', 'isSharedLead', 'publishedAt', 'createdAt', 'updatedAt',
-            'lastMovedAt', 'deletedAt', 'docVersion', 'searchTokens', 'isSummary'
+            'lastMovedAt', 'lat', 'lng', 'approxLat', 'approxLng', 'approxRadius',
+            'locationPublishMode', 'strada', 'numar', 'bloc', 'deletedAt', 'docVersion',
+            'searchTokens', 'isSummary'
           ]) &&
           data.id == docId &&
           data.isSummary == true &&
@@ -966,7 +994,16 @@ service cloud.firestore {
           data.searchTokens is list && data.searchTokens.size() <= 30 &&
           data.title is string && data.title.size() <= 220 &&
           data.url is string && data.url.size() <= 512 &&
-          data.coverThumbUrl is string && data.coverThumbUrl.size() <= 512;
+          data.coverThumbUrl is string && data.coverThumbUrl.size() <= 512 &&
+          (!('lat' in data) || data.lat is number) &&
+          (!('lng' in data) || data.lng is number) &&
+          (!('approxLat' in data) || data.approxLat is number) &&
+          (!('approxLng' in data) || data.approxLng is number) &&
+          (!('approxRadius' in data) || (data.approxRadius is number && data.approxRadius > 0)) &&
+          (!('locationPublishMode' in data) || data.locationPublishMode in ['none', 'approximate', 'exact']) &&
+          (!('strada' in data) || (data.strada is string && data.strada.size() <= 80)) &&
+          (!('numar' in data) || (data.numar is string && data.numar.size() <= 24)) &&
+          (!('bloc' in data) || (data.bloc is string && data.bloc.size() <= 24));
       }
 
       allow get: if isSignedIn() && isValidId(leadId);
@@ -1306,6 +1343,164 @@ service cloud.firestore {
       allow delete: if isSignedIn() &&
         isValidSubdomainSlug(subdomain) &&
         (isPlatformAdmin() || isOwningTenantAdmin(resource.data.tenantId));
+    }
+
+    // --- Unified H3 Resolution-10 City Neighborhood & Environment Base Grid (Super Admin Managed) ---
+    match /geo_h3_cities/{citySlug} {
+      function isValidCitySlug(slug) {
+        return slug is string &&
+          slug.size() >= 2 &&
+          slug.size() <= 64 &&
+          slug.matches('^[a-z0-9]+(?:-[a-z0-9]+)*$');
+      }
+
+      function isValidGeoH3CityGrid(data, docId) {
+        return data.keys().hasAll([
+            'citySlug', 'cityName', 'resolution', 'centerLat', 'centerLng',
+            'zones', 'cellZones', 'cellFeatures', 'updatedBy', 'updatedAt'
+          ]) &&
+          data.keys().hasOnly([
+            'citySlug', 'cityName', 'resolution', 'centerLat', 'centerLng',
+            'zones', 'cellZones', 'cellFeatures', 'updatedBy', 'updatedAt'
+          ]) &&
+          data.citySlug == docId &&
+          isValidCitySlug(data.citySlug) &&
+          data.cityName is string && data.cityName.size() >= 1 && data.cityName.size() <= 100 &&
+          data.resolution == 10 &&
+          data.centerLat is number && data.centerLat >= -90 && data.centerLat <= 90 &&
+          data.centerLng is number && data.centerLng >= -180 && data.centerLng <= 180 &&
+          data.zones is list && data.zones.size() <= 250 &&
+          (data.zones.size() == 0 || data.zones[0] is map) &&
+          data.cellZones is map && data.cellZones.size() <= 25000 &&
+          data.cellFeatures is map && data.cellFeatures.size() <= 25000 &&
+          data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 160 &&
+          data.updatedAt is string && data.updatedAt.size() >= 10 && data.updatedAt.size() <= 64;
+      }
+
+      allow get: if isValidCitySlug(citySlug) && isSignedIn();
+      allow list: if isPlatformAdmin();
+      allow create, update: if isPlatformAdmin() &&
+        isValidCitySlug(citySlug) &&
+        isValidGeoH3CityGrid(request.resource.data, citySlug);
+      allow delete: if isPlatformAdmin() && isValidCitySlug(citySlug);
+    }
+
+    // --- Unified H3 Resolution-10 City POIs & Transport Catalog (Super Admin Managed) ---
+    match /geo_h3_city_pois/{citySlug} {
+      function isValidPoiCitySlug(slug) {
+        return slug is string &&
+          slug.size() >= 2 &&
+          slug.size() <= 64 &&
+          slug.matches('^[a-z0-9]+(?:-[a-z0-9]+)*$');
+      }
+
+      function isValidGeoH3CityPois(data, docId) {
+        return data.keys().hasAll([
+            'citySlug', 'cityName', 'resolution', 'pois', 'updatedBy', 'updatedAt'
+          ]) &&
+          data.keys().hasOnly([
+            'citySlug', 'cityName', 'resolution', 'pois',
+            'shardCount', 'totalCount', 'transportCount', 'poiCount', 'totalBytes',
+            'updatedBy', 'updatedAt'
+          ]) &&
+          data.citySlug == docId &&
+          isValidPoiCitySlug(data.citySlug) &&
+          data.cityName is string && data.cityName.size() >= 1 && data.cityName.size() <= 100 &&
+          data.resolution == 10 &&
+          data.pois is list && data.pois.size() <= 3500 &&
+          (data.pois.size() == 0 || data.pois[0] is map) &&
+          (!('shardCount' in data) || (data.shardCount is int && data.shardCount >= 0 && data.shardCount <= 35)) &&
+          (!('totalCount' in data) || (data.totalCount is int && data.totalCount >= 0 && data.totalCount <= 35000)) &&
+          (!('transportCount' in data) || (data.transportCount is int && data.transportCount >= 0 && data.transportCount <= 35000)) &&
+          (!('poiCount' in data) || (data.poiCount is int && data.poiCount >= 0 && data.poiCount <= 35000)) &&
+          (!('totalBytes' in data) || (data.totalBytes is int && data.totalBytes >= 0 && data.totalBytes <= 50000000)) &&
+          data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 160 &&
+          data.updatedAt is string && data.updatedAt.size() >= 10 && data.updatedAt.size() <= 64;
+      }
+
+      allow get: if isValidPoiCitySlug(citySlug) && isSignedIn();
+      allow list: if isPlatformAdmin();
+      allow create, update: if isPlatformAdmin() &&
+        isValidPoiCitySlug(citySlug) &&
+        isValidGeoH3CityPois(request.resource.data, citySlug);
+      allow delete: if isPlatformAdmin() && isValidPoiCitySlug(citySlug);
+
+      // Overflow POI & Transport shard chunks (each safely under Firestore's 1 MiB document limit)
+      match /shards/{shardId} {
+        function isValidPoiShardId(id) {
+          return id is string &&
+            id.size() >= 1 &&
+            id.size() <= 2 &&
+            id.matches('^[0-9]{1,2}$');
+        }
+
+        function isValidGeoH3CityPoiShard(data, slug, sId) {
+          return data.keys().hasAll([
+              'citySlug', 'shardIndex', 'resolution', 'pois', 'updatedBy', 'updatedAt'
+            ]) &&
+            data.keys().hasOnly([
+              'citySlug', 'shardIndex', 'resolution', 'pois', 'updatedBy', 'updatedAt'
+            ]) &&
+            data.citySlug == slug &&
+            isValidPoiCitySlug(data.citySlug) &&
+            data.shardIndex is int && data.shardIndex >= 0 && data.shardIndex <= 35 &&
+            string(data.shardIndex) == sId &&
+            data.resolution == 10 &&
+            data.pois is list && data.pois.size() <= 1500 &&
+            (data.pois.size() == 0 || data.pois[0] is map) &&
+            data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 160 &&
+            data.updatedAt is string && data.updatedAt.size() >= 10 && data.updatedAt.size() <= 64;
+        }
+
+        allow get: if isValidPoiCitySlug(citySlug) && isValidPoiShardId(shardId) && isSignedIn();
+        allow list: if isPlatformAdmin() && isValidPoiCitySlug(citySlug);
+        allow create, update: if isPlatformAdmin() &&
+          isValidPoiCitySlug(citySlug) &&
+          isValidPoiShardId(shardId) &&
+          isValidGeoH3CityPoiShard(request.resource.data, citySlug, shardId);
+        allow delete: if isPlatformAdmin() &&
+          isValidPoiCitySlug(citySlug) &&
+          isValidPoiShardId(shardId);
+      }
+    }
+
+    // --- Unified H3 Resolution-10 Extra Administrative Layers (Oraș, Sector, Zonă — Super Admin Managed) ---
+    match /geo_h3_admin_layers/{layerDocId} {
+      function isValidAdminLayerDocId(id) {
+        return id is string &&
+          id.size() >= 6 &&
+          id.size() <= 80 &&
+          id.matches('^[a-z0-9]+(?:-[a-z0-9]+)*__(?:oras|sector|zona)$');
+      }
+
+      function isValidGeoH3AdminLayer(data, docId) {
+        return data.keys().hasAll([
+            'citySlug', 'cityName', 'layerType', 'resolution',
+            'zones', 'cellZones', 'updatedBy', 'updatedAt'
+          ]) &&
+          data.keys().hasOnly([
+            'citySlug', 'cityName', 'layerType', 'resolution',
+            'zones', 'cellZones', 'updatedBy', 'updatedAt'
+          ]) &&
+          data.citySlug is string && data.citySlug.size() >= 2 && data.citySlug.size() <= 64 &&
+          data.citySlug.matches('^[a-z0-9]+(?:-[a-z0-9]+)*$') &&
+          data.layerType in ['oras', 'sector', 'zona'] &&
+          docId == (data.citySlug + '__' + data.layerType) &&
+          data.cityName is string && data.cityName.size() >= 1 && data.cityName.size() <= 100 &&
+          data.resolution == 10 &&
+          data.zones is list && data.zones.size() <= 250 &&
+          (data.zones.size() == 0 || data.zones[0] is map) &&
+          data.cellZones is map && data.cellZones.size() <= 25000 &&
+          data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 160 &&
+          data.updatedAt is string && data.updatedAt.size() >= 10 && data.updatedAt.size() <= 64;
+      }
+
+      allow get: if isValidAdminLayerDocId(layerDocId) && isSignedIn();
+      allow list: if isPlatformAdmin();
+      allow create, update: if isPlatformAdmin() &&
+        isValidAdminLayerDocId(layerDocId) &&
+        isValidGeoH3AdminLayer(request.resource.data, layerDocId);
+      allow delete: if isPlatformAdmin() && isValidAdminLayerDocId(layerDocId);
     }
   }
 }

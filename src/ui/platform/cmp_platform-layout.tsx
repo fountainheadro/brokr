@@ -29,6 +29,7 @@ import {
   Newspaper,
   Send,
   AlertTriangle,
+  Hexagon,
 } from "lucide-react";
 import { TplPlatformDashboard } from "../templates/platform/tpl_platform-dashboard";
 import { NavGroup } from "../organisms/common/org_navigation-sidebar";
@@ -331,6 +332,13 @@ export const CmpPlatformLayout: React.FC<PlatformLayoutProps> = ({
           onClick: () => navigate("/platform/matching"),
           icon: <GitCompareArrows size={17} />,
           active: location.pathname === "/platform/matching",
+        },
+        {
+          id: "geo-grid",
+          label: "Hartă Zone & H3",
+          onClick: () => navigate("/platform/harta-zone"),
+          icon: <Hexagon size={17} />,
+          active: location.pathname === "/platform/harta-zone",
         },
         {
           id: "news",

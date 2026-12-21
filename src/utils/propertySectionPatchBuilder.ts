@@ -149,17 +149,43 @@ export function buildPresentationSectionUpdate({
     if (updatedSec["Garanție"] !== undefined) updates["extractedData.crmData.pret.detalii.garantie"] = updatedSec["Garanție"];
     if (updatedSec["Disponibilitate"] !== undefined) updates["extractedData.crmData.pret.detalii.disponibilitate"] = updatedSec["Disponibilitate"];
 
-    if (lead.criteriiFormular && typeof lead.criteriiFormular === "object") {
-      if (updatedSec["TVA"] !== undefined) updates["criteriiFormular.tva"] = updatedSec["TVA"];
-      if (updatedSec["Comision"] !== undefined) updates["criteriiFormular.comision"] = updatedSec["Comision"];
-      if (updatedSec["Situație juridică"] !== undefined) updates["criteriiFormular.situatieJuridica"] = updatedSec["Situație juridică"];
-      if (updatedSec["Disponibilitate"] !== undefined) updates["criteriiFormular.disponibilitate"] = updatedSec["Disponibilitate"];
-      if (updatedSec["Avans"] !== undefined) updates["criteriiFormular.avans"] = updatedSec["Avans"];
-      if (updatedSec["Garanție"] !== undefined) updates["criteriiFormular.garantie"] = updatedSec["Garanție"];
-      if (updatedSec["Durată minimă contract"] !== undefined) {
-        updates["criteriiFormular.chiriasDoritDurataMinima"] = updatedSec["Durată minimă contract"];
-        updates["criteriiFormular.contractDurata"] = updatedSec["Durată minimă contract"];
-      }
+    if (normalizedPrice) {
+      updates["criteriiFormular.pret"] = normalizedPrice;
+      updates["extractedData.crmData.criteriiFormular.pret"] = normalizedPrice;
+    }
+    if (updatedSec["TVA"] !== undefined) {
+      updates["criteriiFormular.tva"] = updatedSec["TVA"];
+      updates["extractedData.crmData.criteriiFormular.tva"] = updatedSec["TVA"];
+    }
+    if (updatedSec["Comision"] !== undefined) {
+      updates["criteriiFormular.comision"] = updatedSec["Comision"];
+      updates["extractedData.crmData.criteriiFormular.comision"] = updatedSec["Comision"];
+    }
+    if (updatedSec["Situație juridică"] !== undefined) {
+      updates["criteriiFormular.situatieJuridica"] = updatedSec["Situație juridică"];
+      updates["extractedData.crmData.criteriiFormular.situatieJuridica"] = updatedSec["Situație juridică"];
+    }
+    if (updatedSec["Disponibilitate"] !== undefined) {
+      updates["criteriiFormular.disponibilitate"] = updatedSec["Disponibilitate"];
+      updates["extractedData.crmData.criteriiFormular.disponibilitate"] = updatedSec["Disponibilitate"];
+    }
+    if (updatedSec["Finanțare"] !== undefined) {
+      updates["criteriiFormular.modalitateAchizitie"] = updatedSec["Finanțare"];
+      updates["extractedData.crmData.criteriiFormular.modalitateAchizitie"] = updatedSec["Finanțare"];
+    }
+    if (updatedSec["Avans"] !== undefined) {
+      updates["criteriiFormular.avans"] = updatedSec["Avans"];
+      updates["extractedData.crmData.criteriiFormular.avans"] = updatedSec["Avans"];
+    }
+    if (updatedSec["Garanție"] !== undefined) {
+      updates["criteriiFormular.garantie"] = updatedSec["Garanție"];
+      updates["extractedData.crmData.criteriiFormular.garantie"] = updatedSec["Garanție"];
+    }
+    if (updatedSec["Durată minimă contract"] !== undefined) {
+      updates["criteriiFormular.chiriasDoritDurataMinima"] = updatedSec["Durată minimă contract"];
+      updates["criteriiFormular.contractDurata"] = updatedSec["Durată minimă contract"];
+      updates["extractedData.crmData.criteriiFormular.chiriasDoritDurataMinima"] = updatedSec["Durată minimă contract"];
+      updates["extractedData.crmData.criteriiFormular.contractDurata"] = updatedSec["Durată minimă contract"];
     }
   } else if (sectionId === "introducere") {
     const trimmedTitle = (updatedSec["titlu"] || "").trim();
@@ -372,32 +398,47 @@ export function buildPresentationLocalPatch(params: {
         },
       },
     }) as any;
+    const mergedCriteriiFormular = {
+      ...(lead.criteriiFormular && typeof lead.criteriiFormular === "object"
+        ? lead.criteriiFormular
+        : {}),
+      ...(nextPrice ? { pret: nextPrice } : {}),
+      ...(autoRebuiltTitle ? { propertyTitle: autoRebuiltTitle } : {}),
+      ...(autoSyncedDescription !== null ? { requirements: autoSyncedDescription } : {}),
+      ...(updatedSec["TVA"] !== undefined ? { tva: updatedSec["TVA"] } : {}),
+      ...(updatedSec["Comision"] !== undefined ? { comision: updatedSec["Comision"] } : {}),
+      ...(updatedSec["Situație juridică"] !== undefined
+        ? { situatieJuridica: updatedSec["Situație juridică"] }
+        : {}),
+      ...(updatedSec["Disponibilitate"] !== undefined
+        ? { disponibilitate: updatedSec["Disponibilitate"] }
+        : {}),
+      ...(updatedSec["Finanțare"] !== undefined
+        ? { modalitateAchizitie: updatedSec["Finanțare"] }
+        : {}),
+      ...(updatedSec["Avans"] !== undefined ? { avans: updatedSec["Avans"] } : {}),
+      ...(updatedSec["Garanție"] !== undefined ? { garantie: updatedSec["Garanție"] } : {}),
+      ...(updatedSec["Durată minimă contract"] !== undefined
+        ? {
+            chiriasDoritDurataMinima: updatedSec["Durată minimă contract"],
+            contractDurata: updatedSec["Durată minimă contract"],
+          }
+        : {}),
+    };
+    if (patchedExtracted?.crmData && typeof patchedExtracted.crmData === "object") {
+      patchedExtracted.crmData = {
+        ...patchedExtracted.crmData,
+        criteriiFormular: {
+          ...((patchedExtracted.crmData as any).criteriiFormular || {}),
+          ...mergedCriteriiFormular,
+        },
+      };
+    }
     return {
       ...(nextPrice ? { price: nextPrice } : {}),
       ...(autoRebuiltTitle ? { title: autoRebuiltTitle } : {}),
       ...(autoSyncedDescription !== null ? { requirements: autoSyncedDescription } : {}),
-      ...(lead.criteriiFormular && typeof lead.criteriiFormular === "object"
-        ? {
-            criteriiFormular: {
-              ...lead.criteriiFormular,
-              ...(autoRebuiltTitle ? { propertyTitle: autoRebuiltTitle } : {}),
-              ...(autoSyncedDescription !== null ? { requirements: autoSyncedDescription } : {}),
-              ...(updatedSec["TVA"] !== undefined ? { tva: updatedSec["TVA"] } : {}),
-              ...(updatedSec["Comision"] !== undefined ? { comision: updatedSec["Comision"] } : {}),
-              ...(updatedSec["Situație juridică"] !== undefined
-                ? { situatieJuridica: updatedSec["Situație juridică"] }
-                : {}),
-              ...(updatedSec["Disponibilitate"] !== undefined
-                ? { disponibilitate: updatedSec["Disponibilitate"] }
-                : {}),
-              ...(updatedSec["Finanțare"] !== undefined
-                ? { modalitateAchizitie: updatedSec["Finanțare"] }
-                : {}),
-              ...(updatedSec["Avans"] !== undefined ? { avans: updatedSec["Avans"] } : {}),
-              ...(updatedSec["Garanție"] !== undefined ? { garantie: updatedSec["Garanție"] } : {}),
-            },
-          }
-        : {}),
+      criteriiFormular: mergedCriteriiFormular as Lead["criteriiFormular"],
       extractedData: patchedExtracted,
       ...(persisted?.updatedAt ? { updatedAt: persisted.updatedAt } : {}),
     };

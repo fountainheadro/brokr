@@ -345,6 +345,7 @@ export function useCriteriaDetailState({
         Number.isFinite(prevALat) &&
         Number.isFinite(prevALng) &&
         (Math.abs(prevALat - resolved.lat) > 0.025 || Math.abs(prevALng - resolved.lng) > 0.035);
+      const h3 = resolved.h3Resolution;
       return {
         ...prev,
         latitude: String(resolved.lat),
@@ -361,6 +362,43 @@ export function useCriteriaDetailState({
           ? {
               zoneList: nextZones,
               zona: nextZones.join(", "),
+            }
+          : {}),
+        ...(h3
+          ? {
+              ...(!prev.imprejurimiEducatie.trim() && h3.cartierFields.educatie
+                ? { imprejurimiEducatie: h3.cartierFields.educatie }
+                : {}),
+              ...(!prev.imprejurimiComert.trim() && h3.cartierFields.comert
+                ? { imprejurimiComert: h3.cartierFields.comert }
+                : {}),
+              ...(!prev.imprejurimiBenzinarii.trim() && h3.cartierFields.benzinarii
+                ? { imprejurimiBenzinarii: h3.cartierFields.benzinarii }
+                : {}),
+              ...(!prev.imprejurimiSanatate.trim() && h3.cartierFields.sanatate
+                ? { imprejurimiSanatate: h3.cartierFields.sanatate }
+                : {}),
+              ...(!prev.imprejurimiRelaxare.trim() && h3.cartierFields.relaxare
+                ? { imprejurimiRelaxare: h3.cartierFields.relaxare }
+                : {}),
+              ...(!prev.imprejurimiDivertisment.trim() && h3.cartierFields.divertisment
+                ? { imprejurimiDivertisment: h3.cartierFields.divertisment }
+                : {}),
+              ...(!prev.imprejurimiObiective.trim() && h3.cartierFields.obiective
+                ? { imprejurimiObiective: h3.cartierFields.obiective }
+                : {}),
+              ...(prev.transportMetrou.length === 0 && h3.transportFields.metrou.length > 0
+                ? { transportMetrou: h3.transportFields.metrou }
+                : {}),
+              ...(prev.transportTramvaie.length === 0 && h3.transportFields.tramvaie.length > 0
+                ? { transportTramvaie: h3.transportFields.tramvaie }
+                : {}),
+              ...(prev.transportAutobuze.length === 0 && h3.transportFields.autobuze.length > 0
+                ? { transportAutobuze: h3.transportFields.autobuze }
+                : {}),
+              ...(prev.transportTroleibuze.length === 0 && h3.transportFields.troleibuze.length > 0
+                ? { transportTroleibuze: h3.transportFields.troleibuze }
+                : {}),
             }
           : {}),
       };

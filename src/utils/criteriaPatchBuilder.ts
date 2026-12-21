@@ -80,8 +80,11 @@ export function buildLeadUpdatePatch(params: {
     : formatRange(constrMin, constrMax, " mp");
   const parsedUsefulArea = parseFloat(isOwnerRecord ? suprafataUtilaVal : utilaMin || utilaMax);
 
+  const cleanBlocDotariList = state.blocDotariList.filter(
+    (item) => item.trim().toLowerCase() !== "lift"
+  );
   const blocSpatiiStr = state.blocSpatiiList.join(", ");
-  const blocDotariStr = state.blocDotariList.join(", ");
+  const blocDotariStr = cleanBlocDotariList.join(", ");
   const blocServiciiStr = state.blocServiciiList.join(", ");
 
   const agentDisplay = state.selectedAgent
@@ -126,6 +129,7 @@ export function buildLeadUpdatePatch(params: {
     buildingType: state.buildingType,
     pret: state.pret.trim(),
     tva: state.tva.trim(),
+    situatieJuridica: state.situatieJuridica.trim(),
     modalitateAchizitie: state.modalitateAchizitie.trim(),
     disponibilitate: state.disponibilitate.trim(),
     avans: state.avans.trim(),
@@ -220,7 +224,7 @@ export function buildLeadUpdatePatch(params: {
     blocSpatii: blocSpatiiStr,
     blocSpatiiList: [...state.blocSpatiiList],
     blocDotari: blocDotariStr,
-    blocDotariList: [...state.blocDotariList],
+    blocDotariList: [...cleanBlocDotariList],
     blocServicii: blocServiciiStr,
     blocServiciiList: [...state.blocServiciiList],
     imprejurimiEducatie: state.imprejurimiEducatie.trim(),
@@ -248,6 +252,13 @@ export function buildLeadUpdatePatch(params: {
   const nextPresentationSections = {
     ...existingPresentation,
     agent: { ...(existingPresentation.agent || {}), "ID și nume agent": agentDisplay },
+    intermediere: {
+      ...(existingPresentation.intermediere || {}),
+      "Tip intermediere": state.intermediereTip.trim() || "",
+      "Comision intermediere": state.intermediereComision.trim() || "",
+      "Contract reprezentare": state.intermediereContract.trim() || "",
+      "Observații intermediere": state.intermediereObservatii.trim() || "",
+    },
     configuratie: {
       ...(existingPresentation.configuratie || {}),
       "Categorie": categoryDisplay,
@@ -268,6 +279,11 @@ export function buildLeadUpdatePatch(params: {
       "Oraș": state.propertyCity || "",
       "Sector": sectorVal || "",
       "Zonă": realZoneStr || "",
+      "Sursă încălzire": state.sistemIncalzire || "",
+      "Sistem încălzire": state.sistemIncalzire || "",
+      "Metodă încălzire": state.metodaIncalzire || "",
+      "Sursă răcire": state.sursaRacire || "",
+      "Metodă răcire": state.metodaRacire || "",
       ...(isOwnerRecord
         ? {
             "Anul construcției": anulConstructiei || "",

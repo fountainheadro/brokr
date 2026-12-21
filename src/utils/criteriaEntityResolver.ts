@@ -30,7 +30,9 @@ export function resolveSelectedEntities(
   allStaff: StaffMember[],
   allProperties: Lead[]
 ) {
-  const cf = lead.criteriiFormular;
+  const cf =
+    lead.criteriiFormular ||
+    ((lead.extractedData?.crmData as any)?.criteriiFormular as Lead["criteriiFormular"]);
 
   const resolveContactByIdOrCode = (key: string): SelectedContactItem | null => {
     const trimmed = key.trim();
@@ -195,8 +197,9 @@ export function resolveSelectedEntities(
 }
 
 export function deriveDomainExtraCriteriaFields(lead: Lead) {
-  const cf = lead.criteriiFormular;
   const crm = lead.extractedData?.crmData;
+  const cf =
+    lead.criteriiFormular || ((crm as any)?.criteriiFormular as Lead["criteriiFormular"]);
   const rawNotesCandidate = cf?.notes !== undefined ? cf.notes : lead.notes;
   const trimmedNotesCandidate = String(rawNotesCandidate || "").trim();
   const knownDescriptionNorm = String(
@@ -237,15 +240,22 @@ export function deriveDomainExtraCriteriaFields(lead: Lead) {
 
   const savedPretCondSec = (lead.extractedData as any)?.presentationSections?.pret_conditii;
   const savedActeSec = (lead.extractedData as any)?.presentationSections?.acte;
+  const savedIntermediereSec = (lead.extractedData as any)?.presentationSections?.intermediere;
   const cumparatorDoritPlata = Array.isArray(cf?.cumparatorDoritPlata)
     ? cf.cumparatorDoritPlata.map((v) => String(v).trim()).filter(Boolean)
     : [];
 
   return {
     notes: looksLikeLegacyAutoDescription ? "" : trimmedNotesCandidate,
-    intermediereTip: String(cf?.intermediereTip ?? "").trim(),
-    intermediereComision: String(cf?.intermediereComision ?? "").trim(),
-    intermediereContract: String(cf?.intermediereContract ?? "").trim(),
+    intermediereTip: String(
+      cf?.intermediereTip || savedIntermediereSec?.["Tip intermediere"] || ""
+    ).trim(),
+    intermediereComision: String(
+      cf?.intermediereComision || savedIntermediereSec?.["Comision intermediere"] || ""
+    ).trim(),
+    intermediereContract: String(
+      cf?.intermediereContract || savedIntermediereSec?.["Contract reprezentare"] || ""
+    ).trim(),
     intermediereContractFileUrl: String(cf?.intermediereContractFileUrl ?? "").trim(),
     intermediereContractFileKey: String(cf?.intermediereContractFileKey ?? "").trim(),
     intermediereContractFileName: String(cf?.intermediereContractFileName ?? "").trim(),
@@ -260,7 +270,9 @@ export function deriveDomainExtraCriteriaFields(lead: Lead) {
             status: item.status ? String(item.status).trim() : "",
           }))
       : [],
-    intermediereObservatii: String(cf?.intermediereObservatii ?? "").trim(),
+    intermediereObservatii: String(
+      cf?.intermediereObservatii || savedIntermediereSec?.["Observații intermediere"] || ""
+    ).trim(),
     chiriasDoritProfil: Array.isArray(cf?.chiriasDoritProfil)
       ? cf.chiriasDoritProfil.map((v) => String(v).trim()).filter(Boolean)
       : legacyProfilTokens,

@@ -126,8 +126,17 @@ export function buildLeadPayloadFromCriteria(params: {
   const anConstructieValue = isProperty ? anulConstructiei : formatRange(anMin, anMax);
   const parsedUsefulArea = parseFloat(isProperty ? suprafataUtilaVal : utilaMin || utilaMax);
 
+  const cleanBlocDotariList = state.blocDotariList.filter(
+    (item) => item.trim().toLowerCase() !== "lift"
+  );
   const blocSpatiiStr = state.blocSpatiiList.join(", ") || state.blocSpatii.trim();
-  const blocDotariStr = state.blocDotariList.join(", ") || state.blocDotari.trim();
+  const blocDotariStr =
+    cleanBlocDotariList.join(", ") ||
+    state.blocDotari
+      .split(",")
+      .map((s) => s.trim())
+      .filter((s) => s && s.toLowerCase() !== "lift")
+      .join(", ");
   const blocServiciiStr = state.blocServiciiList.join(", ") || state.blocServicii.trim();
 
   const agentDisplay = state.selectedAgent
@@ -243,7 +252,7 @@ export function buildLeadPayloadFromCriteria(params: {
     blocSpatii: blocSpatiiStr,
     blocSpatiiList: [...state.blocSpatiiList],
     blocDotari: blocDotariStr,
-    blocDotariList: [...state.blocDotariList],
+    blocDotariList: [...cleanBlocDotariList],
     blocServicii: blocServiciiStr,
     blocServiciiList: [...state.blocServiciiList],
     imprejurimiEducatie: state.imprejurimiEducatie.trim(),
@@ -260,6 +269,7 @@ export function buildLeadPayloadFromCriteria(params: {
     transportTroleibuze: [...state.transportTroleibuze],
     transportMetrou: [...state.transportMetrou],
     tva: state.tva.trim(),
+    situatieJuridica: state.situatieJuridica.trim(),
     intermediereTip: state.intermediereTip,
     intermediereComision: state.intermediereComision.trim(),
     intermediereContract: state.intermediereContract,

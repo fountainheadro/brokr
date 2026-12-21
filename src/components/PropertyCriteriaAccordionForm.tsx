@@ -18,7 +18,7 @@ import {
   CriteriaPricingIntroSections,
   CriteriaNotesMediaSections,
 } from "../ui/organisms/criteria-form/org_criteria-pricing-media-sections";
-import { CriteriaImobilSection } from "../ui/organisms/criteria-form/org_criteria-imobil-section";
+import { CriteriaImobilSection } from "../ui/organisms/criteria-form/org_criteria-building-section";
 import { CriteriaLocalizareSection } from "../ui/organisms/criteria-form/org_criteria-localizare-section";
 import { CriteriaLocationSections } from "../ui/organisms/criteria-form/org_criteria-location-sections";
 
@@ -83,7 +83,6 @@ interface PropertyCriteriaAccordionFormProps {
   hidePropuse?: boolean;
   hidePersonAdvanced?: boolean;
   showAdditionalSections?: boolean;
-  mergeImobilAdvanced?: boolean;
   hideComision?: boolean;
 }
 
@@ -105,7 +104,6 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
   firstInputRef,
   hideInteresati = false,
   hidePersonAdvanced = false,
-  mergeImobilAdvanced = false,
   hideComision = false,
 }) => {
   const resolvedVariant: FormLayoutVariant =
@@ -195,7 +193,6 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
         state={state}
         disabled={disabled}
         isPropertyMode={isPropertyMode}
-        mergeImobilAdvanced={mergeImobilAdvanced}
         propertyAccordionTitle={propertyAccordionTitle}
         detectedCity={detectedCity}
         cityProfile={cityProfile}

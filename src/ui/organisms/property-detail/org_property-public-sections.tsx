@@ -1,4 +1,4 @@
-import React from "react";
+import React, { Suspense } from "react";
 import {
   BadgePercent,
   Briefcase,
@@ -7,6 +7,7 @@ import {
   Compass,
   FileText,
   Home,
+  MapPin,
   UserCheck,
 } from "lucide-react";
 import type { Lead } from "../../../services/leadsService";
@@ -15,6 +16,12 @@ import {
   type PropertyCriteriaFormState,
 } from "../../../core/crm/cfg_property-criteria";
 import { DashedAccordionDivider, ReadOnlyEntityTags } from "../../../components/EntityTagPickers";
+import { lazyWithRetry } from "../../../utils/lazyWithRetry";
+import type { PublicShareLocationPayload } from "./org_property-public-map";
+
+const OrgPropertyPublicMap = lazyWithRetry(() =>
+  import("./org_property-public-map").then((m) => ({ default: m.OrgPropertyPublicMap }))
+);
 
 export interface OrgPropertyPublicSectionsProps {
   lead: Lead;
@@ -313,6 +320,51 @@ export const OrgPropertyPublicSections: React.FC<OrgPropertyPublicSectionsProps>
             <PublicTags label="Servicii" items={syncedCriteria.blocServiciiList} />
           </div>
         </div>
+
+        {/* 6.5. LOCALIZARE PE HARTĂ (exact sau cluster hex H3 Res 10) */}
+        {(() => {
+          const pubLoc = (lead as any)?.publicLocation as PublicShareLocationPayload | undefined;
+          const hasValidPubMap =
+            pubLoc &&
+            pubLoc.mode !== "none" &&
+            typeof pubLoc.lat === "number" &&
+            typeof pubLoc.lng === "number" &&
+            Number.isFinite(pubLoc.lat) &&
+            Number.isFinite(pubLoc.lng) &&
+            (pubLoc.lat !== 0 || pubLoc.lng !== 0);
+          if (!hasValidPubMap) return null;
+          return (
+            <div
+              id="localizare-harta"
+              className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[6.5rem] font-sans"
+            >
+              <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center gap-3 select-none">
+                <div className="w-8 h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center font-semibold">
+                  <MapPin size={16} />
+                </div>
+                <h2 className="font-title text-[12px] font-semibold text-brand-navy">Localizare</h2>
+              </div>
+              <div className="p-5">
+                <Suspense
+                  fallback={
+                    <div className="h-[290px] rounded-lg border border-gray-200 bg-gray-50 flex items-center justify-center text-xs text-gray-500">
+                      Se încarcă harta...
+                    </div>
+                  }
+                >
+                  <OrgPropertyPublicMap
+                    publicLocation={pubLoc}
+                    zoneLabel={
+                      syncedCriteria.zoneList.join(", ") ||
+                      syncedCriteria.zona ||
+                      syncedCriteria.propertyCity
+                    }
+                  />
+                </Suspense>
+              </div>
+            </div>
+          );
+        })()}
 
         {/* 7. CARTIER */}
         <div

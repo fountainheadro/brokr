@@ -3,6 +3,7 @@ import { getCityGeoProfile } from "../data/geoCityProfiles";
 import { ZONA_OPTIONS } from "../constants";
 import { SECTOR_OPTIONS } from "../core/crm/cfg_property-criteria";
 import { buildMapsAuthHeaders } from "./propertyFormHelpers";
+import type { H3PinResolutionResult } from "../core/geo/typ_h3-grid";
 
 export interface OsmGeocodeResult {
   label: string;
@@ -29,6 +30,7 @@ export interface OsmResolvedLocation {
   scara?: string;
   zona?: string;
   formattedAddress?: string;
+  h3Resolution?: H3PinResolutionResult;
 }
 
 const stripDiacritics = (value: string): string =>
@@ -183,6 +185,30 @@ export async function geocodeOsmAddress(
   }
 }
 
+/**
+ * Enriches an OSM-resolved pin with the Super Admin Unified H3 Res 10 city grid
+ * (authoritative Neighborhood, Sector, Micro-zones, Water/Barrier warning, Priveliște,
+ * and barrier-aware nearby Cartier + Transport). Lazy-loads `h3-js` on demand.
+ */
+export async function enrichLocationWithH3(
+  loc: OsmResolvedLocation
+): Promise<OsmResolvedLocation> {
+  if (!Number.isFinite(loc.lat) || !Number.isFinite(loc.lng)) return loc;
+  try {
+    const { resolveH3PinForCoords } = await import("../core/geo/svc_geo-grid-store");
+    const h3Res = await resolveH3PinForCoords(loc.lat, loc.lng, loc.city);
+    if (!h3Res) return loc;
+    return {
+      ...loc,
+      ...(h3Res.zoneName ? { zona: h3Res.zoneName } : {}),
+      ...(h3Res.sector ? { sector: matchSectorOption(h3Res.sector, loc.city || h3Res.cityName) } : {}),
+      h3Resolution: h3Res,
+    };
+  } catch {
+    return loc;
+  }
+}
+
 export async function reverseGeocodeOsmCoords(
   lat: number,
   lng: number,
@@ -211,13 +237,15 @@ export async function reverseGeocodeOsmCoords(
       zona: data?.zona,
       formattedAddress: data?.formattedAddress,
     });
-    return {
+    const baseResult: OsmResolvedLocation = {
       ...normalized,
       strada: normalized.strada ?? "",
       numar: normalized.numar ?? "",
       bloc: normalized.bloc ?? "",
       scara: normalized.scara ?? "",
     };
+    if (signal?.aborted) return baseResult;
+    return await enrichLocationWithH3(baseResult);
   } catch (err: any) {
     if (signal?.aborted || err?.name === "AbortError") return null;
     throw err;

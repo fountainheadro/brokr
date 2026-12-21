@@ -36,7 +36,7 @@ export default defineConfig(({mode}) => {
               return 'vendor-pdf';
             }
             if (id.includes('mammoth') || id.includes('jszip')) return 'vendor-docx';
-            if (id.includes('/leaflet/')) return 'vendor-maps';
+            if (id.includes('/leaflet/') || id.includes('/h3-js/')) return 'vendor-maps';
             if (id.includes('@google/genai')) return 'vendor-ai';
             if (id.includes('motion')) return 'vendor-motion';
             if (id.includes('lucide-react')) return 'vendor-icons';

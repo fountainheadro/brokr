@@ -85,7 +85,41 @@ const PRIVATE_CRITERII_KEYS = new Set([
   "acteCertificatEnergetic",
   "acteSarciniIpoteci",
   "acteObservatii",
+  "strada",
+  "numar",
+  "bloc",
+  "scara",
+  "adresaEtaj",
+  "apartament",
+  "latitude",
+  "longitude",
+  "approxLatitude",
+  "approxLongitude",
+  "approxRadius",
 ]);
+
+function stripLiftFromDotariString(raw: string): string {
+  return raw
+    .split(",")
+    .map((s) => s.trim())
+    .filter((s) => s && s.toLowerCase() !== "lift")
+    .join(", ");
+}
+
+function sanitizeCriteriiFormularMap(rawObj: Record<string, any>): Record<string, any> {
+  const critCopy: Record<string, any> = {};
+  for (const [ck, cv] of Object.entries(rawObj)) {
+    if (PRIVATE_CRITERII_KEYS.has(ck) || PRIVATE_LOCATION_KEYS.has(ck)) continue;
+    if (ck === "blocDotariList" && Array.isArray(cv)) {
+      critCopy[ck] = cv.filter((item) => String(item ?? "").trim().toLowerCase() !== "lift");
+    } else if (ck === "blocDotari" && typeof cv === "string") {
+      critCopy[ck] = stripLiftFromDotariString(cv);
+    } else {
+      critCopy[ck] = cv;
+    }
+  }
+  return critCopy;
+}
 
 export interface SanitizePublicOptions {
   tokenizeImageUrl?: (rawUrl: string) => string;
@@ -129,6 +163,10 @@ export function sanitizePublicProperty<T extends Record<string, any>>(
     }
   }
 
+  if (cleaned.criteriiFormular && typeof cleaned.criteriiFormular === "object") {
+    cleaned.criteriiFormular = sanitizeCriteriiFormularMap(cleaned.criteriiFormular);
+  }
+
   if (cleaned.extractedData && typeof cleaned.extractedData === "object") {
     const extCopy: Record<string, any> = {};
     for (const [k, v] of Object.entries(cleaned.extractedData)) {
@@ -157,12 +195,7 @@ export function sanitizePublicProperty<T extends Record<string, any>>(
       }
 
       if (crmCopy.criteriiFormular && typeof crmCopy.criteriiFormular === "object") {
-        const critCopy: Record<string, any> = {};
-        for (const [ck, cv] of Object.entries(crmCopy.criteriiFormular)) {
-          if (PRIVATE_CRITERII_KEYS.has(ck)) continue;
-          critCopy[ck] = cv;
-        }
-        crmCopy.criteriiFormular = critCopy;
+        crmCopy.criteriiFormular = sanitizeCriteriiFormularMap(crmCopy.criteriiFormular);
       }
 
       if (tokenize && crmCopy.imagini && typeof crmCopy.imagini === "object") {
@@ -184,6 +217,20 @@ export function sanitizePublicProperty<T extends Record<string, any>>(
       }
 
       extCopy.crmData = crmCopy;
+    }
+
+    if (
+      extCopy.presentationSections?.bloc &&
+      typeof extCopy.presentationSections.bloc === "object" &&
+      typeof extCopy.presentationSections.bloc["Dotări"] === "string"
+    ) {
+      extCopy.presentationSections = {
+        ...extCopy.presentationSections,
+        bloc: {
+          ...extCopy.presentationSections.bloc,
+          "Dotări": stripLiftFromDotariString(extCopy.presentationSections.bloc["Dotări"]),
+        },
+      };
     }
 
     cleaned.extractedData = extCopy;

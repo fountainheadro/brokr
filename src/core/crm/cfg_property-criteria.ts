@@ -164,7 +164,6 @@ export const BLOC_DOTARI_OPTIONS = [
   "Interfon",
   "Videointerfon",
   "Supraveghere video",
-  "Lift",
   "Generator curent",
   "Adăpost ALA",
   "Barieră acces auto",

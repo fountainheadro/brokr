@@ -1,10 +1,9 @@
 import fs from "fs";
 import path from "path";
 import crypto from "crypto";
-import mammoth from "mammoth";
 import * as cheerio from "cheerio";
-import { PDFDocument, rgb, StandardFonts, PDFFont, PDFPage } from "pdf-lib";
-import fontkit from "@pdf-lib/fontkit";
+import type { PDFFont, PDFPage } from "pdf-lib";
+import { loadMammoth, loadPdfLib } from "../utils/utl_lazy-native";
 import type {
   ContractBlock,
   ContractBlockRun,
@@ -114,6 +113,7 @@ export async function parseDocxBufferToBlocks(buffer: Buffer): Promise<ContractB
     throw new Error("Fișierul încărcat nu este un document .docx valid.");
   }
 
+  const mammoth = await loadMammoth();
   const result = await mammoth.convertToHtml({ buffer });
   const html = result.value || "";
   const $ = cheerio.load(html);
@@ -222,16 +222,16 @@ function wrapTextLines(text: string, font: PDFFont, fontSize: number, maxWidth: 
   return result;
 }
 
-function parseHexColorRgb(hex: string) {
+function parseHexColorParts(hex: string): [number, number, number] {
   const clean = hex.replace("#", "");
   const r = parseInt(clean.slice(0, 2), 16) / 255;
   const g = parseInt(clean.slice(2, 4), 16) / 255;
   const b = parseInt(clean.slice(4, 6), 16) / 255;
-  return rgb(
+  return [
     Number.isFinite(r) ? r : 0.02,
     Number.isFinite(g) ? g : 0.11,
-    Number.isFinite(b) ? b : 0.21
-  );
+    Number.isFinite(b) ? b : 0.21,
+  ];
 }
 
 const SLOT_HEX_MAP: Record<SignerSlotIndex, string> = {
@@ -362,6 +362,13 @@ function extractInlineSigSlots(text: string): SignerSlotIndex[] {
 }
 
 export async function buildContractPdf(options: BuildContractPdfOptions): Promise<BuildContractPdfResult> {
+  const { pdfLib, fontkit } = await loadPdfLib();
+  const { PDFDocument, rgb, StandardFonts } = pdfLib;
+  const parseHexColorRgb = (hex: string) => {
+    const [r, g, b] = parseHexColorParts(hex);
+    return rgb(r, g, b);
+  };
+
   const pdfDoc = await PDFDocument.create();
   pdfDoc.registerFontkit(fontkit);
 

@@ -90,6 +90,18 @@ function sanitizeExtractedDataForPublicShare(
   delete cloned.ownerPhone;
   delete cloned.ownerName;
 
+  if (lead?.criteriiFormular && typeof lead.criteriiFormular === "object") {
+    if (!cloned.crmData || typeof cloned.crmData !== "object") {
+      cloned.crmData = {};
+    }
+    cloned.crmData.criteriiFormular = {
+      ...JSON.parse(JSON.stringify(lead.criteriiFormular)),
+      ...(cloned.crmData.criteriiFormular && typeof cloned.crmData.criteriiFormular === "object"
+        ? cloned.crmData.criteriiFormular
+        : {}),
+    };
+  }
+
   if (cloned.crmData && typeof cloned.crmData === "object") {
     const dg = cloned.crmData.detaliiGenerale;
     if (dg && typeof dg === "object") {
@@ -157,7 +169,35 @@ function sanitizeExtractedDataForPublicShare(
       delete cloned.crmData.criteriiFormular.approxLatitude;
       delete cloned.crmData.criteriiFormular.approxLongitude;
       delete cloned.crmData.criteriiFormular.approxRadius;
+      if (Array.isArray(cloned.crmData.criteriiFormular.blocDotariList)) {
+        cloned.crmData.criteriiFormular.blocDotariList =
+          cloned.crmData.criteriiFormular.blocDotariList.filter(
+            (item: unknown) => String(item ?? "").trim().toLowerCase() !== "lift"
+          );
+      }
+      if (typeof cloned.crmData.criteriiFormular.blocDotari === "string") {
+        cloned.crmData.criteriiFormular.blocDotari = cloned.crmData.criteriiFormular.blocDotari
+          .split(",")
+          .map((s: string) => s.trim())
+          .filter((s: string) => s && s.toLowerCase() !== "lift")
+          .join(", ");
+      }
     }
+  }
+
+  if (
+    cloned.presentationSections?.bloc &&
+    typeof cloned.presentationSections.bloc === "object" &&
+    typeof cloned.presentationSections.bloc["Dotări"] === "string"
+  ) {
+    cloned.presentationSections.bloc = {
+      ...cloned.presentationSections.bloc,
+      "Dotări": cloned.presentationSections.bloc["Dotări"]
+        .split(",")
+        .map((s: string) => s.trim())
+        .filter((s: string) => s && s.toLowerCase() !== "lift")
+        .join(", "),
+    };
   }
 
   // Ensure title, description and price are synchronized on the public snapshot for OpenGraph & shared page rendering
@@ -580,7 +620,18 @@ export async function publishPublicShareSnapshot(
     seed: lead.propertyId || lead.id || shareCode,
   });
 
-  const fingerprint = `${docId}|${title}|${effectiveCoverImage}|${gallerySignature}|${descSignature}|${lead.price || ""}|${lead.zone || ""}|${locationPublishMode}|${publishableLoc.lat ?? ""}|${publishableLoc.lng ?? ""}|${publishableLoc.approximateRadiusMeters ?? ""}|${lead.transactionType || ""}|${lead.categoria || ""}|${lead.mobilare || ""}|${lead.parcare || ""}|${lead.sursaIncalzire || ""}|${lead.modIncalzire || ""}|${lead.agent || ""}|${lead.agentCode || ""}|${lead.status || ""}|${updatedAt}|${sectionsSignature}`;
+  const sanitizedExtractedData = sanitizeExtractedDataForPublicShare(lead.extractedData, lead);
+  let criteriaSignature = "";
+  try {
+    const publicCf = sanitizedExtractedData?.crmData?.criteriiFormular;
+    if (publicCf && typeof publicCf === "object") {
+      criteriaSignature = JSON.stringify(publicCf).slice(0, 6000);
+    }
+  } catch {
+    criteriaSignature = "";
+  }
+
+  const fingerprint = `${docId}|${title}|${effectiveCoverImage}|${gallerySignature}|${descSignature}|${lead.price || ""}|${lead.zone || ""}|${locationPublishMode}|${publishableLoc.lat ?? ""}|${publishableLoc.lng ?? ""}|${publishableLoc.approximateRadiusMeters ?? ""}|${lead.transactionType || ""}|${lead.categoria || ""}|${lead.mobilare || ""}|${lead.parcare || ""}|${lead.sursaIncalzire || ""}|${lead.modIncalzire || ""}|${lead.agent || ""}|${lead.agentCode || ""}|${lead.status || ""}|${updatedAt}|${sectionsSignature}|${criteriaSignature}`;
   const warmImages = (sanitizedImages ?? orderedPublicImages).slice(0, 5);
   if (!options?.force && publishedFingerprintCache.get(docId) === fingerprint) {
     // Even if snapshot content didn't change (e.g., agent clicked Copy Share Link),
@@ -589,6 +640,28 @@ export async function publishPublicShareSnapshot(
       void triggerServerPublicSharePrewarm(shareCode, warmImages);
     }
     return true;
+  }
+
+  let approxH3Cluster: { h3CenterCell: string; h3KRings: number } | undefined;
+  if (
+    locationPublishMode === "approximate" &&
+    typeof publishableLoc.lat === "number" &&
+    typeof publishableLoc.lng === "number"
+  ) {
+    try {
+      const { buildPublicH3PrivacyCluster } = await import("../core/geo/utl_h3-engine");
+      const cluster = buildPublicH3PrivacyCluster(
+        publishableLoc.lat,
+        publishableLoc.lng,
+        publishableLoc.approximateRadiusMeters ?? 260
+      );
+      approxH3Cluster = {
+        h3CenterCell: cluster.centerCell,
+        h3KRings: cluster.kRings,
+      };
+    } catch {
+      // Non-fatal fallback: client public map can also derive from approx lat/lng
+    }
   }
 
   const payload = stripUndefinedDeep({
@@ -610,6 +683,7 @@ export async function publishPublicShareSnapshot(
             ...(publishableLoc.approximateRadiusMeters
               ? { radiusMeters: publishableLoc.approximateRadiusMeters }
               : {}),
+            ...(approxH3Cluster ? approxH3Cluster : {}),
             ...(locationPublishMode === "exact"
               ? {
                   strada: clampStr(lead.strada || lead.criteriiFormular?.strada || rawLoc?.strada, 160),
@@ -628,7 +702,7 @@ export async function publishPublicShareSnapshot(
     modIncalzire: clampStr(lead.modIncalzire, 200),
     coverImage: effectiveCoverImage.slice(0, 2048),
     images: sanitizedImages ?? orderedPublicImages.slice(0, 100),
-    extractedData: sanitizeExtractedDataForPublicShare(lead.extractedData, lead),
+    extractedData: sanitizedExtractedData,
     author: clampStr(lead.author, 200),
     agent: clampStr(lead.agent, 200),
     agentCode: clampStr(lead.agentCode, 64),

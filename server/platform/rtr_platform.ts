@@ -65,6 +65,8 @@ import { platformBillingRouter } from "./rtr_platform-billing";
 import { platformMatchingRouter } from "./rtr_platform-matching";
 import { platformPortalsRouter } from "./rtr_platform-portals";
 import { platformNewsAdminRouter } from "../news/rtr_news";
+import { handleOverpassGeoGridImport } from "../maps/hdl_overpass-import";
+import { handleAlignReferenceImage } from "../maps/hdl_align-reference-image";
 
 export const platformRouter = Router();
 
@@ -96,6 +98,8 @@ platformRouter.use("/", platformBillingRouter);
 platformRouter.use("/matching", platformMatchingRouter);
 platformRouter.use("/portals", platformPortalsRouter);
 platformRouter.use("/news", platformNewsAdminRouter);
+platformRouter.post("/geo-grid/overpass-import", handleOverpassGeoGridImport);
+platformRouter.post("/geo-grid/align-reference-image", handleAlignReferenceImage);
 
 /**
  * GET /api/platform/me

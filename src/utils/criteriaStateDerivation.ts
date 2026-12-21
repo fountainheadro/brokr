@@ -53,8 +53,8 @@ export function derivePropertyCriteriaStateFromLead(
   }
 ): PropertyCriteriaFormState {
   const base = createInitialPropertyCriteriaState();
-  const cf = lead.criteriiFormular;
   const crm = lead.extractedData?.crmData;
+  const cf = lead.criteriiFormular || ((crm as any)?.criteriiFormular as Lead["criteriiFormular"]);
   const detalii = crm?.caracteristici?.detalii as any;
   const suprafete = crm?.caracteristici?.suprafete as any;
   const alteDetalii = crm?.caracteristici?.alteDetalii as any;
@@ -206,7 +206,7 @@ export function derivePropertyCriteriaStateFromLead(
   const blocDotariList = splitCleanTagList(
     cf?.blocDotariList,
     cf?.blocDotari ?? savedPresentation?.bloc?.["Dotări"]
-  );
+  ).filter((item) => item.trim().toLowerCase() !== "lift");
   const blocServiciiList = splitCleanTagList(
     cf?.blocServiciiList,
     cf?.blocServicii ?? savedPresentation?.bloc?.["Servicii"]
@@ -231,15 +231,39 @@ export function derivePropertyCriteriaStateFromLead(
       entities.selectedContacts.length > 0
         ? entities.selectedContacts.map((c) => c.phone).filter(Boolean).join(", ")
         : cleanVal(lead.ownerPhone),
-    pret: String(cf?.pret ?? rawLeadPrice ?? "").trim(),
-    tva: String(cf?.tva ?? cleanVal(pretDetaliiCrm?.tva) ?? "").trim(),
-    modalitateAchizitie: String(cf?.modalitateAchizitie ?? "").trim(),
-    disponibilitate: String(
-      cf?.disponibilitate ?? cleanVal(pretDetaliiCrm?.disponibilitate) ?? ""
-    ).trim(),
-    avans: String(cf?.avans ?? cleanVal(pretDetaliiCrm?.avans) ?? "").trim(),
-    garantie: String(cf?.garantie ?? cleanVal(pretDetaliiCrm?.garantie) ?? "").trim(),
-    comision: String(cf?.comision ?? cleanVal(pretDetaliiCrm?.comision) ?? "").trim(),
+    pret:
+      cleanVal(cf?.pret) ||
+      rawLeadPrice ||
+      cleanVal(savedPresentation?.pret_conditii?.["Preț"]) ||
+      cleanVal(pretDetaliiCrm?.pret),
+    tva:
+      cleanVal(cf?.tva) ||
+      cleanVal(savedPresentation?.pret_conditii?.["TVA"]) ||
+      cleanVal(pretDetaliiCrm?.tva),
+    situatieJuridica:
+      cleanVal((cf as any)?.situatieJuridica) ||
+      cleanVal(savedPresentation?.pret_conditii?.["Situație juridică"]) ||
+      cleanVal(savedPresentation?.acte?.["Situație juridică"]) ||
+      base.situatieJuridica,
+    modalitateAchizitie:
+      cleanVal(cf?.modalitateAchizitie) ||
+      cleanVal(savedPresentation?.pret_conditii?.["Finanțare"]),
+    disponibilitate:
+      cleanVal(cf?.disponibilitate) ||
+      cleanVal(savedPresentation?.pret_conditii?.["Disponibilitate"]) ||
+      cleanVal(pretDetaliiCrm?.disponibilitate),
+    avans:
+      cleanVal(cf?.avans) ||
+      cleanVal(savedPresentation?.pret_conditii?.["Avans"]) ||
+      cleanVal(pretDetaliiCrm?.avans),
+    garantie:
+      cleanVal(cf?.garantie) ||
+      cleanVal(savedPresentation?.pret_conditii?.["Garanție"]) ||
+      cleanVal(pretDetaliiCrm?.garantie),
+    comision:
+      cleanVal(cf?.comision) ||
+      cleanVal(savedPresentation?.pret_conditii?.["Comision"]) ||
+      cleanVal(pretDetaliiCrm?.comision),
     ...domainExtras,
     buildingType,
     compartimentare: matchOptionInsensitive(
@@ -417,18 +441,33 @@ export function derivePropertyCriteriaStateFromLead(
         fallbackConstrMax ??
         ""
     ).trim(),
-    sistemIncalzire:
-      matchOptionInsensitive(cf?.sistemIncalzire || lead.sursaIncalzire || "", SISTEM_INCALZIRE_OPTIONS) ||
-      cleanVal(cf?.sistemIncalzire || lead.sursaIncalzire),
-    metodaIncalzire:
-      matchOptionInsensitive(cf?.metodaIncalzire || lead.modIncalzire || "", METODA_INCALZIRE_OPTIONS) ||
-      cleanVal(cf?.metodaIncalzire || lead.modIncalzire),
-    sursaRacire:
-      matchOptionInsensitive(cf?.sursaRacire || "", SURSA_RACIRE_OPTIONS) ||
-      cleanVal(cf?.sursaRacire),
-    metodaRacire:
-      matchOptionInsensitive(cf?.metodaRacire || "", METODA_RACIRE_OPTIONS) ||
-      cleanVal(cf?.metodaRacire),
+    sistemIncalzire: (() => {
+      const raw =
+        cleanVal(cf?.sistemIncalzire) ||
+        cleanVal(lead.sursaIncalzire) ||
+        cleanVal(savedPresentation?.configuratie?.["Sursă încălzire"]) ||
+        cleanVal(savedPresentation?.configuratie?.["Sistem încălzire"]);
+      return matchOptionInsensitive(raw, SISTEM_INCALZIRE_OPTIONS) || raw;
+    })(),
+    metodaIncalzire: (() => {
+      const raw =
+        cleanVal(cf?.metodaIncalzire) ||
+        cleanVal(lead.modIncalzire) ||
+        cleanVal(savedPresentation?.configuratie?.["Metodă încălzire"]);
+      return matchOptionInsensitive(raw, METODA_INCALZIRE_OPTIONS) || raw;
+    })(),
+    sursaRacire: (() => {
+      const raw =
+        cleanVal(cf?.sursaRacire) ||
+        cleanVal(savedPresentation?.configuratie?.["Sursă răcire"]);
+      return matchOptionInsensitive(raw, SURSA_RACIRE_OPTIONS) || raw;
+    })(),
+    metodaRacire: (() => {
+      const raw =
+        cleanVal(cf?.metodaRacire) ||
+        cleanVal(savedPresentation?.configuratie?.["Metodă răcire"]);
+      return matchOptionInsensitive(raw, METODA_RACIRE_OPTIONS) || raw;
+    })(),
     lift: matchOptionInsensitive(
       cf?.lift || lead.lift || savedPresentation?.bloc?.["Lift"] || alteDetalii?.lift,
       LIFT_OPTIONS

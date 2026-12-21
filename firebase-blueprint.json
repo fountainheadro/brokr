@@ -153,6 +153,15 @@
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" },
         "lastMovedAt": { "type": "string", "format": "date-time" },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "approxLat": { "type": "number" },
+        "approxLng": { "type": "number" },
+        "approxRadius": { "type": "number" },
+        "locationPublishMode": { "type": "string", "enum": ["none", "approximate", "exact"] },
+        "strada": { "type": "string", "maxLength": 80 },
+        "numar": { "type": "string", "maxLength": 24 },
+        "bloc": { "type": "string", "maxLength": 24 },
         "deletedAt": { "type": "string", "format": "date-time" },
         "docVersion": { "type": "number" },
         "isSummary": { "type": "boolean" },
@@ -497,6 +506,15 @@
         "publishedAt": { "type": "string", "format": "date-time" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "approxLat": { "type": "number" },
+        "approxLng": { "type": "number" },
+        "approxRadius": { "type": "number" },
+        "locationPublishMode": { "type": "string", "enum": ["none", "approximate", "exact"] },
+        "strada": { "type": "string", "maxLength": 80 },
+        "numar": { "type": "string", "maxLength": 24 },
+        "bloc": { "type": "string", "maxLength": 24 },
         "docVersion": { "type": "number" },
         "isSummary": { "type": "boolean" },
         "searchTokens": { "type": "array" }
@@ -526,7 +544,10 @@
         "tenantId": { "type": "string", "maxLength": 128 },
         "propertyId": { "type": "string", "maxLength": 64 },
         "title": { "type": "string", "maxLength": 500 },
+        "locationPublishMode": { "type": "string", "enum": ["none", "approximate", "exact"] },
+        "publicLocation": { "type": "object" },
         "price": { "type": "string", "maxLength": 100 },
+        "agentCode": { "type": "string", "maxLength": 64 },
         "isPublicSnapshot": { "type": "boolean" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
@@ -1091,6 +1112,73 @@
         "updatedAt": { "type": "string", "format": "date-time", "maxLength": 64 }
       },
       "required": ["id", "subdomain", "tenantId", "agencyName", "status", "updatedAt"]
+    },
+    "GeoH3CityGrid": {
+      "title": "Unified H3 Resolution-10 City Zone & Environment Grid",
+      "description": "Super Admin managed city neighborhood definitions, micro-zones, H3 Res 10 cell-to-zone mapping, and H3 Res 10 environment/urban feature tags (single base grid across all layers)",
+      "type": "object",
+      "properties": {
+        "citySlug": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+        "cityName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "resolution": { "type": "number" },
+        "centerLat": { "type": "number" },
+        "centerLng": { "type": "number" },
+        "zones": { "type": "array" },
+        "cellZones": { "type": "object" },
+        "cellFeatures": { "type": "object" },
+        "updatedBy": { "type": "string", "maxLength": 160 },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": ["citySlug", "cityName", "resolution", "centerLat", "centerLng", "zones", "cellZones", "cellFeatures", "updatedBy", "updatedAt"]
+    },
+    "GeoH3AdminLayer": {
+      "title": "Unified H3 Resolution-10 Extra Administrative Layer",
+      "description": "Super Admin managed H3 Resolution-10 polygons for Oraș, Sector (Bucharest), and Zonă (micro-zone) stored independently per city so each layer has a full 1 MiB budget without colliding with Cartier cells",
+      "type": "object",
+      "properties": {
+        "citySlug": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+        "cityName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "layerType": { "type": "string", "enum": ["oras", "sector", "zona"] },
+        "resolution": { "type": "number" },
+        "zones": { "type": "array" },
+        "cellZones": { "type": "object" },
+        "updatedBy": { "type": "string", "maxLength": 160 },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": ["citySlug", "cityName", "layerType", "resolution", "zones", "cellZones", "updatedBy", "updatedAt"]
+    },
+    "GeoH3CityPois": {
+      "title": "Unified H3 Resolution-10 City POI & Transport Catalog",
+      "description": "Super Admin and OSM-imported Puncte de interes and Transport stations indexed strictly to H3 Resolution 10 cells with exact lat/lng coordinates and optional overflow shard metadata",
+      "type": "object",
+      "properties": {
+        "citySlug": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+        "cityName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "resolution": { "type": "number" },
+        "pois": { "type": "array" },
+        "shardCount": { "type": "number" },
+        "totalCount": { "type": "number" },
+        "transportCount": { "type": "number" },
+        "poiCount": { "type": "number" },
+        "totalBytes": { "type": "number" },
+        "updatedBy": { "type": "string", "maxLength": 160 },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": ["citySlug", "cityName", "resolution", "pois", "updatedBy", "updatedAt"]
+    },
+    "GeoH3CityPoiShard": {
+      "title": "Unified H3 Resolution-10 City POI & Transport Overflow Shard",
+      "description": "Overflow shard chunk for large cities so Transport and Puncte de interes stay safely under Firestore's 1 MiB document limit without truncation",
+      "type": "object",
+      "properties": {
+        "citySlug": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+        "shardIndex": { "type": "number" },
+        "resolution": { "type": "number" },
+        "pois": { "type": "array" },
+        "updatedBy": { "type": "string", "maxLength": 160 },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": ["citySlug", "shardIndex", "resolution", "pois", "updatedBy", "updatedAt"]
     }
   },
   "firestore": {
@@ -1301,6 +1389,22 @@
     "tenant_subdomains/{subdomain}": {
       "schema": { "$ref": "TenantSubdomainClaim" },
       "description": "O(1) unique agency subdomain registry enforcing cross-agency uniqueness and cold-start public routing without exposing PII"
+    },
+    "geo_h3_cities/{citySlug}": {
+      "schema": { "$ref": "GeoH3CityGrid" },
+      "description": "Super Admin managed H3 Resolution-10 Cartier neighborhood base grid per city (readable by verified agency users, writable strictly by Platform Super Admins)"
+    },
+    "geo_h3_admin_layers/{layerDocId}": {
+      "schema": { "$ref": "GeoH3AdminLayer" },
+      "description": "Super Admin managed H3 Resolution-10 Oraș, Sector, and Zonă layers per city keyed by {citySlug}__{layerType}"
+    },
+    "geo_h3_city_pois/{citySlug}": {
+      "schema": { "$ref": "GeoH3CityPois" },
+      "description": "Super Admin and OSM-imported Puncte de interes & Transport stations indexed on the unified H3 Resolution-10 base grid per city"
+    },
+    "geo_h3_city_pois/{citySlug}/shards/{shardId}": {
+      "schema": { "$ref": "GeoH3CityPoiShard" },
+      "description": "Overflow shard chunks for large city POI & Transport catalogs (keyed by numeric shard index 0..34)"
     }
   }
 }

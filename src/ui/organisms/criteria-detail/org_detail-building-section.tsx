@@ -20,7 +20,7 @@ import type { CriteriaSectionKey } from "../../../utils/criteriaValueParsers";
 import { MultiSelectDropdown } from "../../molecules/common/mol_criteria-form-controls";
 import { SectionActionButtons } from "../../molecules/common/mol_detail-section-controls";
 import { InlineDetailField } from "../../../components/InlineDetailField";
-import { DetailImobilLocationSpecs } from "./org_detail-imobil-location-specs";
+import { DetailImobilLocationSpecs } from "./org_detail-building-location-specs";
 import type { PortalFieldIssuesMap } from "../../../core/portals/cfg_portal-field-targets";
 import { AtmFieldValidationMessage } from "../../atoms/common/atm_field-validation-message";
 

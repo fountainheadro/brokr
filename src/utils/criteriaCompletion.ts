@@ -127,6 +127,10 @@ export function computeCriteriaSectionCompletion(
             isFilled(activeState.anulUltimeiRenovari),
             isFilled(activeState.suprafataUtila),
             isFilled(activeState.suprafataConstruita),
+            isFilled(activeState.sistemIncalzire),
+            isFilled(activeState.metodaIncalzire),
+            isFilled(activeState.sursaRacire),
+            isFilled(activeState.metodaRacire),
           ]
         : [
             isFilled(activeState.buildingType),
@@ -139,6 +143,7 @@ export function computeCriteriaSectionCompletion(
             isFilled(activeState.utilare),
             isFilled(activeState.tipParcare),
             isFilled(activeState.numarLocuriParcare),
+            isFilled(activeState.propertyCity),
             isFilled(activeState.zoneList),
             isFilled(activeState.anConstructieMin),
             isFilled(activeState.anConstructieMax),
@@ -146,6 +151,10 @@ export function computeCriteriaSectionCompletion(
             isFilled(activeState.suprafataUtilaMax),
             isFilled(activeState.suprafataConstruitaMin),
             isFilled(activeState.suprafataConstruitaMax),
+            isFilled(activeState.sistemIncalzire),
+            isFilled(activeState.metodaIncalzire),
+            isFilled(activeState.sursaRacire),
+            isFilled(activeState.metodaRacire),
           ]
     ),
     "sec-localizare": pct([

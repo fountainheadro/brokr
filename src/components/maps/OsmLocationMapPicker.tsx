@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  AlertTriangle,
   Crosshair,
   EyeOff,
   Globe,
+  Hexagon,
   Loader2,
   LocateFixed,
   Map as MapIcon,
@@ -18,6 +20,7 @@ import type * as LeafletNS from "leaflet";
 import { DEFAULT_MAP_CENTER } from "../../utils/propertyFormHelpers";
 import { getActiveBrandColors } from "../../core/tenancy/svc_brand-theme";
 import {
+  enrichLocationWithH3,
   geocodeOsmAddress,
   normalizeOsmAddressToCrm,
   reverseGeocodeOsmCoords,
@@ -25,6 +28,7 @@ import {
   type OsmGeocodeResult,
   type OsmResolvedLocation,
 } from "../../utils/osmMapsClient";
+import type { H3PinResolutionResult } from "../../core/geo/typ_h3-grid";
 import {
   APPROXIMATE_LOCATION_RADIUS_METERS,
   clampApproximateRadius,
@@ -173,6 +177,7 @@ export const OsmLocationMapPicker: React.FC<OsmLocationMapPickerProps> = React.m
     const [showSuggestions, setShowSuggestions] = useState(false);
     const [isResolvingPin, setIsResolvingPin] = useState(false);
     const [statusNote, setStatusNote] = useState<string>("");
+    const [lastH3Resolution, setLastH3Resolution] = useState<H3PinResolutionResult | null>(null);
 
     useEffect(() => {
       onPinResolvedRef.current = onPinResolved;
@@ -289,6 +294,7 @@ export const OsmLocationMapPicker: React.FC<OsmLocationMapPickerProps> = React.m
           zona: payload.zona,
         });
 
+        setLastH3Resolution(payload.h3Resolution || null);
         onPinResolvedRef.current?.(payload);
         setStatusNote(
           payload.formattedAddress
@@ -845,10 +851,11 @@ export const OsmLocationMapPicker: React.FC<OsmLocationMapPickerProps> = React.m
       };
     }, [searchQuery, addressContext?.city, readOnly]);
 
-    const handleSelectSuggestion = (item: OsmGeocodeResult) => {
+    const handleSelectSuggestion = async (item: OsmGeocodeResult) => {
       setShowSuggestions(false);
       setSearchQuery(item.label);
-      const normalized = normalizeOsmAddressToCrm(item);
+      const baseNormalized = normalizeOsmAddressToCrm(item);
+      const normalized = await enrichLocationWithH3(baseNormalized);
       lastReverseAddressSigRef.current = buildAddressQuery({
         city: normalized.city,
         sector: normalized.sector,
@@ -862,6 +869,7 @@ export const OsmLocationMapPicker: React.FC<OsmLocationMapPickerProps> = React.m
         zoom: item.strada || item.bloc ? 17 : 15,
         triggerReverse: !normalized.bloc && !normalized.scara,
       });
+      setLastH3Resolution(normalized.h3Resolution || null);
       onPinResolvedRef.current?.(normalized);
       setStatusNote(`Adresă selectată: ${item.label}`);
     };
@@ -871,14 +879,16 @@ export const OsmLocationMapPicker: React.FC<OsmLocationMapPickerProps> = React.m
       setIsResolvingPin(true);
       setStatusNote("Se caută adresa introdusă pe hartă...");
       try {
-        const found = await geocodeOsmAddress(addressQuery);
-        if (found) {
+        const rawFound = await geocodeOsmAddress(addressQuery);
+        if (rawFound) {
+          const found = await enrichLocationWithH3(rawFound);
           lastReverseAddressSigRef.current = addressQuery;
           placeOrMoveMarker(found.lat, found.lng, {
             pan: true,
             zoom: addressContext?.strada?.trim() || addressContext?.bloc?.trim() ? 17 : 15,
             triggerReverse: false,
           });
+          setLastH3Resolution(found.h3Resolution || null);
           // Only save coordinates + fill missing fields without wiping user's manual entries
           onPinResolvedRef.current?.({
             lat: found.lat,
@@ -889,8 +899,11 @@ export const OsmLocationMapPicker: React.FC<OsmLocationMapPickerProps> = React.m
             ...(!addressContext?.numar?.trim() && found.numar ? { numar: found.numar } : {}),
             ...(!addressContext?.bloc?.trim() && found.bloc ? { bloc: found.bloc } : {}),
             ...(!addressContext?.scara?.trim() && found.scara ? { scara: found.scara } : {}),
-            ...(!addressContext?.zona?.trim() && found.zona ? { zona: found.zona } : {}),
+            ...((!addressContext?.zona?.trim() || found.h3Resolution?.zoneName) && found.zona
+              ? { zona: found.zona }
+              : {}),
             formattedAddress: found.formattedAddress,
+            ...(found.h3Resolution ? { h3Resolution: found.h3Resolution } : {}),
           });
           setStatusNote("Pin poziționat pe baza adresei introduse.");
         } else {
@@ -919,6 +932,7 @@ export const OsmLocationMapPicker: React.FC<OsmLocationMapPickerProps> = React.m
       }
       setLiveApproxRadius(APPROXIMATE_LOCATION_RADIUS_METERS);
       setStatusNote("");
+      setLastH3Resolution(null);
       onClearPin?.();
     };
 
@@ -1185,6 +1199,45 @@ export const OsmLocationMapPicker: React.FC<OsmLocationMapPickerProps> = React.m
                 <Trash2 size={11} />
                 <span>Șterge pin</span>
               </button>
+            )}
+          </div>
+        )}
+
+        {!readOnly && lastH3Resolution && (
+          <div className="space-y-1.5 shrink-0">
+            {lastH3Resolution.pinWarning && (
+              <div className="flex items-start gap-2 rounded-md bg-amber-50 border border-amber-200 px-2.5 py-1.5 text-[11px] text-amber-900">
+                <AlertTriangle size={13} className="text-amber-600 shrink-0 mt-0.5" />
+                <span>{lastH3Resolution.pinWarning}</span>
+              </div>
+            )}
+            {(lastH3Resolution.zoneName ||
+              lastH3Resolution.totalMatchedPois > 0 ||
+              lastH3Resolution.suggestedViews.length > 0) && (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md bg-brand-navy/5 border border-brand-navy/15 px-2.5 py-1.5 text-[11px] text-brand-navy">
+                <span className="inline-flex items-center gap-1 font-semibold">
+                  <Hexagon size={12} className="text-brand-gold" />
+                  H3 Res 10:
+                </span>
+                {lastH3Resolution.zoneName && (
+                  <span>
+                    Cartier <strong>{lastH3Resolution.zoneName}</strong>
+                    {lastH3Resolution.microZones.length > 0
+                      ? ` (${lastH3Resolution.microZones.slice(0, 2).join(", ")})`
+                      : ""}
+                  </span>
+                )}
+                {lastH3Resolution.totalMatchedPois > 0 && (
+                  <span className="text-emerald-700 font-medium">
+                    +{lastH3Resolution.totalMatchedPois} repere Cartier &amp; Transport detectate
+                  </span>
+                )}
+                {lastH3Resolution.suggestedViews.length > 0 && (
+                  <span className="text-sky-700 font-medium">
+                    Priveliște sugerată: {lastH3Resolution.suggestedViews.join(", ")}
+                  </span>
+                )}
+              </div>
             )}
           </div>
         )}

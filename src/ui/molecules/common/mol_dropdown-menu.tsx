@@ -48,12 +48,26 @@ export const MolDropdownMenu: React.FC<MolDropdownMenuProps> = ({
 
   return (
     <div ref={containerRef} className={`relative inline-block ${className}`}>
-      <div onClick={() => setIsOpen(!isOpen)} className="cursor-pointer">
+      <div
+        role="button"
+        tabIndex={0}
+        aria-haspopup="menu"
+        aria-expanded={isOpen}
+        onClick={() => setIsOpen(!isOpen)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            setIsOpen((v) => !v);
+          }
+        }}
+        className="cursor-pointer"
+      >
         {trigger}
       </div>
 
       {isOpen && (
         <div
+          role="menu"
           className={`absolute mt-2 min-w-[160px] bg-white border border-gray-200 py-1 shadow-lg z-[1000] focus:outline-none ${
             align === "right" ? "right-0" : "left-0"
           }`}
@@ -62,6 +76,8 @@ export const MolDropdownMenu: React.FC<MolDropdownMenuProps> = ({
           {items.map((item) => (
             <button
               key={item.id}
+              type="button"
+              role="menuitem"
               disabled={item.disabled}
               onClick={() => {
                 if (!item.disabled) {

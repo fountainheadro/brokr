@@ -1002,6 +1002,15 @@ export class ClientDataHub {
                     // is partially populated (not only when completely empty), so historical
                     // and previously unsynced leads/cereri/properties appear live via onSnapshot.
                     const syncPromise = triggerBestEffortSummaryBackfill(params.tenantId!);
+                    void syncPromise.then((syncResult) => {
+                      if (
+                        active &&
+                        syncResult?.ok &&
+                        (syncResult.written > 0 || syncResult.orphansRemoved > 0)
+                      ) {
+                        this.emitCountsInvalidated();
+                      }
+                    });
                     if (snapshot.empty) {
                       void syncPromise.then(async (syncResult) => {
                         if (!active) return;

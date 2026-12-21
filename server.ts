@@ -314,6 +314,7 @@ async function startServer() {
     }
     if (
       req.path === "/api/tenant/branding/logo" ||
+      req.path === "/api/platform/geo-grid/align-reference-image" ||
       req.path.startsWith("/api/contracts/") ||
       req.path.startsWith("/api/crm/contract_templates") ||
       req.path.startsWith("/api/crm/generated_contracts")

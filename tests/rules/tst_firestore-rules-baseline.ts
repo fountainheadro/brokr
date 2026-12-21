@@ -360,6 +360,23 @@ async function main() {
     "matching_decisions rule missing tenant isolation, actor UID binding, or strict schema validation"
   );
 
+  // Unified H3 Resolution-10 Geo Grid & POIs: Platform Admin managed, verified signed-in O(1) city read
+  const geoCitiesBlock = extractMatchBlock(rulesSource, "match /geo_h3_cities/{citySlug}");
+  const geoPoisBlock = extractMatchBlock(rulesSource, "match /geo_h3_city_pois/{citySlug}");
+  assertCheck(
+    geoCitiesBlock.includes("data.resolution == 10") &&
+      geoCitiesBlock.includes("data.keys().hasOnly") &&
+      geoCitiesBlock.includes("allow get: if isValidCitySlug(citySlug) && isSignedIn()") &&
+      geoCitiesBlock.includes("allow list: if isPlatformAdmin()") &&
+      geoCitiesBlock.includes("isPlatformAdmin()") &&
+      geoPoisBlock.includes("data.resolution == 10") &&
+      geoPoisBlock.includes("data.keys().hasOnly") &&
+      geoPoisBlock.includes("allow get: if isValidPoiCitySlug(citySlug) && isSignedIn()") &&
+      geoPoisBlock.includes("allow list: if isPlatformAdmin()"),
+    "/geo_h3_cities & /geo_h3_city_pois enforce Resolution 10, strict keys allowlist, verified O(1) reads, and Super Admin write/list gates",
+    "geo_h3_cities or geo_h3_city_pois rule missing resolution==10, keys().hasOnly, signed-in get, or platform-admin guard"
+  );
+
   // 4. Lookup-Cost Audit Baseline (informational + baseline capture for Phase 3 optimization)
   const isTenantMemberBody = extractFunctionBody(rulesSource, "isTenantMember");
   const isTenantActiveBody = extractFunctionBody(rulesSource, "isTenantActive");

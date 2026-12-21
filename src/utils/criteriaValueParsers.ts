@@ -18,7 +18,6 @@ export type CriteriaSectionKey =
   | "alteInformatii"
   | "imobil"
   | "localizare"
-  | "imobilAvansat"
   | "bloc"
   | "imprejurimi"
   | "transport";

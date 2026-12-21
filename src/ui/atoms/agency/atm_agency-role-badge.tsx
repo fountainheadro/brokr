@@ -1,12 +1,12 @@
 import React from "react";
-import type { TransactionSection } from "../../../services/leadsService";
 import { getRoleTagClasses } from "../../../utils/leadPresentationUtils";
 
 export type AgencyRoleType = "Proprietar" | "Chirias" | "Cumparator" | "Agent" | "Manager";
+export type AgencyTransactionSection = "Inchiriere" | "Vanzare";
 
 export interface AtmAgencyRoleBadgeProps {
   role: AgencyRoleType | string;
-  transactionSection?: TransactionSection;
+  transactionSection?: AgencyTransactionSection;
   className?: string;
 }
 

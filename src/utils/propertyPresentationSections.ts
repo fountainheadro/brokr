@@ -108,7 +108,7 @@ export function buildInitialPresentationSections(params: {
   const { lead, displayTitle, summaryDescription, formattedPrice, defaultCommission, chars } =
     params;
   const crmData = lead?.extractedData?.crmData;
-  const cfGeneral = (lead.criteriiFormular || {}) as any;
+  const cfGeneral = (lead.criteriiFormular || (crmData as any)?.criteriiFormular || {}) as any;
   const saved = (lead as any)?.extractedData?.presentationSections || {};
   const pretDetalii = (crmData?.pret?.detalii || {}) as Record<string, any>;
   const savedPretCond = (saved.pret_conditii || {}) as Record<string, string | undefined>;
@@ -263,11 +263,20 @@ export function buildInitialPresentationSections(params: {
       "Servicii imobil": saved.bloc?.["Servicii imobil"] ?? chars.serviciiImobilGeneral,
       "Acces": saved.bloc?.["Acces"] ?? (cfGeneral?.blocAcces || "Tag magnetic, interfon"),
       "Spații": saved.bloc?.["Spații"] ?? (cfGeneral?.blocSpatii || "-"),
-      "Dotări": saved.bloc?.["Dotări"] ?? (cfGeneral?.blocDotari || "Lift, supraveghere video"),
       "Servicii":
         saved.bloc?.["Servicii"] ??
         (cfGeneral?.blocServicii || "Administrație, curățenie spații comune"),
       ...(saved.bloc || {}),
+      "Dotări": (() => {
+        const rawDotari = String(
+          saved.bloc?.["Dotări"] ?? (cfGeneral?.blocDotari || "Supraveghere video")
+        );
+        const filtered = rawDotari
+          .split(",")
+          .map((s) => s.trim())
+          .filter((s) => s && s.toLowerCase() !== "lift");
+        return filtered.join(", ");
+      })(),
     },
     imprejurimi: {
       "Educație":

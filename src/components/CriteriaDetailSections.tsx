@@ -21,7 +21,7 @@ import {
   DetailPretConditiiSection,
   DetailAlteInformatiiSection,
 } from "../ui/organisms/criteria-detail/org_detail-pricing-info-sections";
-import { DetailImobilSection } from "../ui/organisms/criteria-detail/org_detail-imobil-section";
+import { DetailImobilSection } from "../ui/organisms/criteria-detail/org_detail-building-section";
 import { DetailLocalizareSection } from "../ui/organisms/criteria-detail/org_detail-localizare-section";
 import { DetailLocationSections } from "../ui/organisms/criteria-detail/org_detail-location-sections";
 import type { SelectedGeneratedContractItem } from "../ui/molecules/common/mol_generated-contracts-picker";

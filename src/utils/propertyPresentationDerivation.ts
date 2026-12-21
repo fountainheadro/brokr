@@ -318,7 +318,7 @@ export function derivePropertyCharacteristics(
   const balcoaneRaw = leadBalcoaneRaw || balcoaneFromText;
   const balcoane = balcoaneRaw ? String(balcoaneRaw) : "-";
 
-  const cfGeneral = (lead.criteriiFormular || {}) as any;
+  const cfGeneral = (lead.criteriiFormular || (crmData as any)?.criteriiFormular || {}) as any;
   const leadStareRaw =
     cfGeneral?.stareInterior ||
     (lead as any)?.stareInterior ||

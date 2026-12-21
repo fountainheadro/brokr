@@ -43,6 +43,7 @@ const PgPlatformAutomation = lazyWithRetry(() => import("./pages/platform/pg_pla
 const PgPlatformMatching = lazyWithRetry(() => import("./pages/platform/pg_platform-matching").then((m) => ({ default: m.PgPlatformMatching })));
 const PgPlatformAutoCrawl = lazyWithRetry(() => import("./pages/platform/pg_platform-auto-crawl").then((m) => ({ default: m.PgPlatformAutoCrawl })));
 const PgPlatformPublishing = lazyWithRetry(() => import("./pages/platform/pg_platform-publishing").then((m) => ({ default: m.PgPlatformPublishing })));
+const PgPlatformGeoGrid = lazyWithRetry(() => import("./pages/platform/pg_platform-geo-grid").then((m) => ({ default: m.PgPlatformGeoGrid })));
 const PgPlatformNews = lazyWithRetry(() => import("./pages/platform/pg_platform-news").then((m) => ({ default: m.PgPlatformNews })));
 const PgPlatformNewsArticle = lazyWithRetry(() => import("./pages/pg_platform-news-article").then((m) => ({ default: m.PgPlatformNewsArticle })));
 const PgAgencyAdminBoundary = lazyWithRetry(() => import("./pages/platform/pg_agency-admin-boundary").then((m) => ({ default: m.PgAgencyAdminBoundary })));
@@ -290,6 +291,7 @@ const AppShellRouter: React.FC = () => {
                   <Route path="/platform/auto-crawl" element={<PgPlatformAutoCrawl />} />
                   <Route path="/platform/publicare" element={<PgPlatformPublishing />} />
                   <Route path="/platform/news" element={<PgPlatformNews />} />
+                  <Route path="/platform/harta-zone" element={<PgPlatformGeoGrid />} />
 
                   {/* Agency Administration Boundaries */}
                   <Route path="/agency/admin" element={<PgAgencyAdminBoundary />} />
