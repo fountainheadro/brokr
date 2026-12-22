@@ -127,10 +127,10 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
   }) => {
     const [isOlxFilterOpen, setIsOlxFilterOpen] = useState(false);
     const [sortOption, setSortOption] = useState<SortOption>("newest");
-    const [deletedProperties, setDeletedProperties] = useState<Lead[]>([]);
+    const [deletedRecords, setDeletedRecords] = useState<Lead[]>([]);
     const [agentFilteredCounts, setAgentFilteredCounts] =
       useState<WorkspaceDetailedCountsSnapshot | null>(null);
-    const [isLoadingDeletedProperties, setIsLoadingDeletedProperties] = useState(false);
+    const [isLoadingDeletedRecords, setIsLoadingDeletedRecords] = useState(false);
     const [isRestoringDeleted, setIsRestoringDeleted] = useState(false);
     const [sectionViewModes, setSectionViewModes] = useState<
       Record<PropertyFilterSection, WorkspaceEntityViewMode>
@@ -159,28 +159,26 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
           ? "Cereri"
           : "Proprietati";
 
-    // Load soft-deleted properties for the active Proprietăți section (for Șterse tab count + restore view)
+    // Load soft-deleted ("Șterse") records for the active section (Lead-uri, Cereri, or Proprietăți)
     useEffect(() => {
-      if (currentFilterSection !== "Proprietati") {
-        setDeletedProperties([]);
-        return;
-      }
-
       let cancelled = false;
       const loadDeleted = async () => {
-        setIsLoadingDeletedProperties(true);
+        setIsLoadingDeletedRecords(true);
         try {
-          const items = await leadsService.fetchDeletedProperties(activeTransactionSection);
+          const items = await leadsService.fetchDeletedRecords(
+            currentFilterSection,
+            activeTransactionSection
+          );
           if (!cancelled) {
-            setDeletedProperties(items);
+            setDeletedRecords(items);
           }
         } catch {
           if (!cancelled) {
-            setDeletedProperties([]);
+            setDeletedRecords([]);
           }
         } finally {
           if (!cancelled) {
-            setIsLoadingDeletedProperties(false);
+            setIsLoadingDeletedRecords(false);
           }
         }
       };
@@ -306,8 +304,15 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
             title: "Niciun lead inactiv momentan",
             description: `Lead-urile ${txContext} inactive sau puse pe pauză vor apărea aici.`,
           },
+          Sterse: {
+            title: "Niciun lead șters",
+            description: `Lead-urile ${txContext} mutate în Șterse vor apărea aici și pot fi restaurate sau șterse definitiv din pagina de detalii.`,
+          },
         };
-        return { icon: <Inbox size={20} />, ...leadMeta[activeLeadStatusTab] };
+        return {
+          icon: activeLeadStatusTab === "Sterse" ? <Trash2 size={20} /> : <Inbox size={20} />,
+          ...leadMeta[activeLeadStatusTab],
+        };
       }
 
       if (activeSidebarItem === "Cereri") {
@@ -347,8 +352,16 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
             title: "Nicio cerere inactivă",
             description: `Cererile ${txContext} inactive sau suspendate temporar vor apărea aici.`,
           },
+          Sterse: {
+            title: "Nicio cerere ștearsă",
+            description: `Cererile ${txContext} mutate în Șterse vor apărea aici și pot fi restaurate sau șterse definitiv din pagina de detalii.`,
+          },
         };
-        return { icon: <ClipboardList size={20} />, ...cerereMeta[activeCerereStatusTab] };
+        return {
+          icon:
+            activeCerereStatusTab === "Sterse" ? <Trash2 size={20} /> : <ClipboardList size={20} />,
+          ...cerereMeta[activeCerereStatusTab],
+        };
       }
 
       if (hasSearchOrFilter) {
@@ -383,13 +396,9 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
           title: "Nicio proprietate pierdută",
           description: `Proprietățile ${txContext} retrase sau pierdute vor fi păstrate în această secțiune.`,
         },
-        Arhivate: {
-          title: "Nicio proprietate arhivată",
-          description: `Proprietățile ${txContext} arhivate de agenție vor apărea în această secțiune.`,
-        },
         Sterse: {
           title: "Nicio proprietate ștearsă",
-          description: `Proprietățile ${txContext} mutate în Șterse vor apărea aici și pot fi restaurate oricând în Disponibile.`,
+          description: `Proprietățile ${txContext} mutate în Șterse vor apărea aici și pot fi restaurate sau șterse definitiv din pagina de detalii.`,
         },
       };
       return {
@@ -454,6 +463,7 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
       () =>
         computeLeadStatusTabItems({
           leads,
+          deletedRecords: currentFilterSection === "Lead-uri" ? deletedRecords : [],
           agentSelection: sectionFilters["Lead-uri"].agents,
           leadAgentOptions,
           activeTransactionSection,
@@ -466,6 +476,7 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
         }),
       [
         leads,
+        deletedRecords,
         sectionFilters,
         leadAgentOptions,
         activeTransactionSection,
@@ -481,6 +492,7 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
       () =>
         computeCerereStatusTabItems({
           leads,
+          deletedRecords: currentFilterSection === "Cereri" ? deletedRecords : [],
           agentSelection: sectionFilters.Cereri.agents,
           leadAgentOptions,
           activeTransactionSection,
@@ -493,6 +505,7 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
         }),
       [
         leads,
+        deletedRecords,
         sectionFilters,
         leadAgentOptions,
         activeTransactionSection,
@@ -508,7 +521,7 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
       () =>
         computePropertyStageTabItems({
           leads,
-          deletedProperties,
+          deletedProperties: currentFilterSection === "Proprietati" ? deletedRecords : [],
           agentSelection: sectionFilters.Proprietati.agents,
           leadAgentOptions,
           activeTransactionSection,
@@ -521,7 +534,7 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
         }),
       [
         leads,
-        deletedProperties,
+        deletedRecords,
         sectionFilters,
         leadAgentOptions,
         activeTransactionSection,
@@ -537,7 +550,7 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
       () =>
         groupAndSortWorkspaceLeads({
           leads,
-          deletedProperties,
+          deletedRecords,
           remoteSearchLeads,
           section: currentFilterSection,
           activeTransactionSection,
@@ -551,7 +564,7 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
         }),
       [
         leads,
-        deletedProperties,
+        deletedRecords,
         remoteSearchLeads,
         currentFilterSection,
         activeTransactionSection,
@@ -576,9 +589,14 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
     const isDeletedPropertiesTab =
       currentFilterSection === "Proprietati" && activePropertyStageTab === "Sterse";
 
+    const isDeletedTab =
+      isDeletedPropertiesTab ||
+      (currentFilterSection === "Lead-uri" && activeLeadStatusTab === "Sterse") ||
+      (currentFilterSection === "Cereri" && activeCerereStatusTab === "Sterse");
+
     const latestDeletedProperty = useMemo(
-      () => (deletedProperties.length > 0 ? deletedProperties[0] : null),
-      [deletedProperties]
+      () => (isDeletedPropertiesTab && deletedRecords.length > 0 ? deletedRecords[0] : null),
+      [isDeletedPropertiesTab, deletedRecords]
     );
 
     const handleRestoreLatestDeleted = useCallback(
@@ -587,7 +605,7 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
         setIsRestoringDeleted(true);
         try {
           await onRestoreProperty(lead);
-          setDeletedProperties((prev) => prev.filter((item) => item.id !== lead.id));
+          setDeletedRecords((prev) => prev.filter((item) => item.id !== lead.id));
         } finally {
           setIsRestoringDeleted(false);
         }
@@ -668,7 +686,11 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
             />
           )}
 
-          <div className="flex items-center justify-end gap-2 flex-1 min-w-0">
+          <div
+            className={`flex items-center justify-end gap-2 ${
+              activeFilterTags.length > 0 ? "flex-1 min-w-0" : "shrink-0"
+            }`}
+          >
             <ActiveFilterTagsBar
               tags={activeFilterTags}
               onRemoveTag={(tag) => setActiveFilters((prev) => tag.remove(prev))}
@@ -761,8 +783,8 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
           {isDeletedPropertiesTab && (
             <MolDeletedPropertiesBar
               latestDeleted={latestDeletedProperty}
-              totalCount={deletedProperties.length}
-              isLoading={isLoadingDeletedProperties}
+              totalCount={deletedRecords.length}
+              isLoading={isLoadingDeletedRecords}
               isRestoring={isRestoringDeleted}
               onRestoreLatest={handleRestoreLatestDeleted}
               onInspectLatest={onLeadClick}
@@ -790,7 +812,7 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
                     properties={filteredFlatLeads}
                     onLeadClick={onLeadClick}
                     onQuickViewClick={onQuickViewClick}
-                    hasMoreLeads={!isDeletedPropertiesTab && hasMoreLeads}
+                    hasMoreLeads={!isDeletedTab && hasMoreLeads}
                     isLoadingMoreLeads={isLoadingMoreLeads}
                     canLoadMore={Boolean(activeLeadsCursor)}
                     onLoadMore={handleLoadMoreClick}
@@ -826,7 +848,7 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
                 emptyTitle={emptyStateMeta.title}
                 emptyDescription={emptyStateMeta.description}
                 footer={
-                  !isDeletedPropertiesTab && (leads.length > 0 || hasMoreLeads) ? (
+                  !isDeletedTab && (leads.length > 0 || hasMoreLeads) ? (
                     <AtmLoadMoreButton
                       hasMore={hasMoreLeads}
                       isLoading={isLoadingMoreLeads}

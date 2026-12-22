@@ -213,6 +213,7 @@ export const DEFAULT_PLANS: SubscriptionPlanRecord[] = [
       "mod_agency_website",
       "mod_ai_extraction",
       "mod_ai_voice",
+      "mod_ai_assistant",
     ],
     quotas: {
       maxAgents: 1,

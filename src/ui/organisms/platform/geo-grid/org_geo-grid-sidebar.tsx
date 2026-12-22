@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import {
   CARTIER_CATEGORY_META,
+  getAdminLayerData,
   isBucharestCity,
   TRANSPORT_CATEGORY_META,
   type CityH3Bundle,
@@ -26,10 +27,9 @@ import {
   type GeoTransportCategory,
   type H3TestPinAreaSummary,
 } from "../../../../core/geo/typ_h3-grid";
-import {
-  getAdminLayerData,
-  type GeoStudioLayerVisibility,
-  type GeoStudioTool,
+import type {
+  GeoStudioLayerVisibility,
+  GeoStudioTool,
 } from "../../../../hooks/useGeoGridStudio";
 import {
   AtmButton,
@@ -455,7 +455,7 @@ export const OrgGeoGridSidebar: React.FC<OrgGeoGridSidebarProps> = React.memo(
             />
           )}
 
-          {/* TRANSPORT (6 types) & PUNCTE DE INTERES (8 types) */}
+          {/* TRANSPORT (6 types) & PUNCTE DE INTERES (9 types) */}
           {(activeGroup === "transport" || activeGroup === "poi") && (
             <>
               {/* Category breakdown pills (clickable quick filter) */}

@@ -114,6 +114,7 @@ export function getVisibleBaseCells(
   }
 }
 
+/** Computes great-circle distance in meters between two WGS84 coordinates using the Haversine formula. */
 export function haversineDistanceMeters(
   lat1: number,
   lng1: number,
@@ -186,7 +187,8 @@ function formatDistanceCompact(meters: number): string {
   return `${rounded} m`;
 }
 
-function normalizeNameKey(val: string): string {
+/** Normalizes Romanian/Latin geo names (trimmed, lowercased, diacritics stripped) for stable deduplication. */
+export function normalizeGeoTextKey(val: string): string {
   return String(val || "")
     .trim()
     .toLowerCase()
@@ -208,10 +210,14 @@ function evaluatePoiProximity(
   let minDist = haversineDistanceMeters(pinLat, pinLng, poi.lat, poi.lng);
   let bestSteps: number | undefined = poi.h3Index ? ringMap.get(poi.h3Index) : undefined;
 
-  const liveCenterCell = latLngToBaseCell(poi.lat, poi.lng);
-  const liveCenterSteps = ringMap.get(liveCenterCell);
-  if (liveCenterSteps !== undefined && (bestSteps === undefined || liveCenterSteps < bestSteps)) {
-    bestSteps = liveCenterSteps;
+  // Only recompute live H3 cell when stored h3Index is absent or outside ringMap yet close enough to be a candidate
+  const nearThreshold = (approxRadiusMeters ?? 1600) + 220;
+  if (bestSteps === undefined && (!poi.h3Index || minDist <= nearThreshold)) {
+    const liveCenterCell = latLngToBaseCell(poi.lat, poi.lng);
+    const liveCenterSteps = ringMap.get(liveCenterCell);
+    if (liveCenterSteps !== undefined) {
+      bestSteps = liveCenterSteps;
+    }
   }
 
   let matched =
@@ -223,16 +229,18 @@ function evaluatePoiProximity(
       if (!pt || !Number.isFinite(pt.lat) || !Number.isFinite(pt.lng)) continue;
       const d = haversineDistanceMeters(pinLat, pinLng, pt.lat, pt.lng);
       if (d < minDist) minDist = d;
-      const pCell = latLngToBaseCell(pt.lat, pt.lng);
-      const pSteps = ringMap.get(pCell);
-      if (pSteps !== undefined && (bestSteps === undefined || pSteps < bestSteps)) {
-        bestSteps = pSteps;
-      }
-      if (
-        pSteps !== undefined ||
-        (approxRadiusMeters !== undefined && d <= approxRadiusMeters)
-      ) {
-        matched = true;
+      if (d <= nearThreshold) {
+        const pCell = latLngToBaseCell(pt.lat, pt.lng);
+        const pSteps = ringMap.get(pCell);
+        if (pSteps !== undefined && (bestSteps === undefined || pSteps < bestSteps)) {
+          bestSteps = pSteps;
+        }
+        if (
+          pSteps !== undefined ||
+          (approxRadiusMeters !== undefined && d <= approxRadiusMeters)
+        ) {
+          matched = true;
+        }
       }
     }
   }
@@ -246,7 +254,7 @@ function evaluatePoiProximity(
  * - Exact cell lookup for Neighborhood (`zoneName`), `sector`, `microZones`, and `cellFeatures`
  * - Pin placement warning when pin lands on a `water` or `barrier` cell
  * - Adjacent (`k=1`) detection for `suggestedViews` (`Lac`, `Parc`)
- * - Barrier-aware BFS radial lookup for all 7 `Cartier` categories and 4 `Transport` categories,
+ * - Barrier-aware BFS radial lookup for all 9 `Puncte de interes` categories and 6 `Transport` categories,
  *   sorted by real Haversine distance from the exact pin `(lat, lng)` and capped to Top-N to avoid noise.
  */
 export function resolveH3PinContext(
@@ -293,11 +301,23 @@ export function resolveH3PinContext(
 
   const ringMap = computeBarrierAwareRingMap(h3Index, maxRing, grid.cellFeatures);
 
-  // Index POIs inside reachable cells (evaluating both center and large-polygon perimeter anchors)
+  // Index POIs inside reachable cells (fast lat/lng pre-filter for point POIs, full check for large polygons)
   const poisList: GeoPoiItem[] = poisDoc?.pois || [];
   const byCategory = new Map<string, ResolvedNearbyPoi[]>();
+  const maxRingMeters = Math.round(66 + maxRing * 125) + 250;
+  const latMarginDeg = maxRingMeters / 111_000;
+  const lngMarginDeg = latMarginDeg / Math.max(0.2, Math.cos((lat * Math.PI) / 180));
 
   for (const poi of poisList) {
+    if (!Number.isFinite(poi.lat) || !Number.isFinite(poi.lng)) continue;
+    const hasPerimeter = Array.isArray(poi.perimeterPoints) && poi.perimeterPoints.length > 0;
+    if (
+      !hasPerimeter &&
+      !ringMap.has(poi.h3Index) &&
+      (Math.abs(poi.lat - lat) > latMarginDeg || Math.abs(poi.lng - lng) > lngMarginDeg)
+    ) {
+      continue;
+    }
     const prox = evaluatePoiProximity(lat, lng, poi, ringMap);
     if (!prox.matched || prox.ringSteps === undefined) continue;
     const list = byCategory.get(poi.category) || [];
@@ -323,7 +343,7 @@ export function resolveH3PinContext(
     const deduped: ResolvedNearbyPoi[] = [];
     const seenNames = new Set<string>();
     for (const entry of raw) {
-      const key = normalizeNameKey(entry.item.name);
+      const key = normalizeGeoTextKey(entry.item.name);
       if (!key || seenNames.has(key)) continue;
       seenNames.add(key);
       deduped.push(entry);
@@ -352,14 +372,14 @@ export function resolveH3PinContext(
     const seenFieldKeys = new Set<string>();
 
     for (const entry of raw) {
-      const stKey = normalizeNameKey(entry.item.name);
+      const stKey = normalizeGeoTextKey(entry.item.name);
       if (!stKey || seenStationKeys.has(stKey)) continue;
       seenStationKeys.add(stKey);
       dedupedItems.push(entry);
 
       if (meta.id === "metrou") {
         const cleanName = entry.item.name.trim();
-        const k = normalizeNameKey(cleanName);
+        const k = normalizeGeoTextKey(cleanName);
         if (k && !seenFieldKeys.has(k)) {
           seenFieldKeys.add(k);
           fieldValues.push(cleanName);
@@ -367,7 +387,7 @@ export function resolveH3PinContext(
       } else if (Array.isArray(entry.item.lines) && entry.item.lines.length > 0) {
         for (const line of entry.item.lines) {
           const cleanLine = String(line || "").trim();
-          const k = normalizeNameKey(cleanLine);
+          const k = normalizeGeoTextKey(cleanLine);
           if (cleanLine && !seenFieldKeys.has(k)) {
             seenFieldKeys.add(k);
             fieldValues.push(cleanLine);
@@ -375,7 +395,7 @@ export function resolveH3PinContext(
         }
       } else {
         const cleanName = entry.item.name.trim();
-        const k = normalizeNameKey(cleanName);
+        const k = normalizeGeoTextKey(cleanName);
         if (k && !seenFieldKeys.has(k)) {
           seenFieldKeys.add(k);
           fieldValues.push(cleanName);
@@ -487,15 +507,27 @@ export function buildH3TestPinAreaSummary(
   }
   const approxRadiusMeters = Math.round(66 + maxRingDepth * 114);
 
-  // 2. Partition all POIs inside the highlighted area (evaluating center + perimeterPoints)
+  // 2. Partition all POIs inside the highlighted area (fast lat/lng pre-filter for point POIs; airports & perimeters always evaluated)
   const inAreaByCat = new Map<string, Array<{ poi: GeoPoiItem; distanceMeters: number }>>();
   const cityAirports: Array<{ poi: GeoPoiItem; distanceMeters: number }> = [];
+  const latMarginDeg = (approxRadiusMeters + 300) / 111_000;
+  const lngMarginDeg = latMarginDeg / Math.max(0.2, Math.cos((lat * Math.PI) / 180));
 
   for (const poi of bundle.pois.pois) {
     if (!Number.isFinite(poi.lat) || !Number.isFinite(poi.lng)) continue;
-    const prox = evaluatePoiProximity(lat, lng, poi, ringMap, approxRadiusMeters);
     const normalizedKind = poi.kind === "transport" ? "transport" : "cartier";
-    if (normalizedKind === "transport" && poi.category === "aeroport") {
+    const isAirport = normalizedKind === "transport" && poi.category === "aeroport";
+    const hasPerimeter = Array.isArray(poi.perimeterPoints) && poi.perimeterPoints.length > 0;
+    if (
+      !isAirport &&
+      !hasPerimeter &&
+      !ringMap.has(poi.h3Index) &&
+      (Math.abs(poi.lat - lat) > latMarginDeg || Math.abs(poi.lng - lng) > lngMarginDeg)
+    ) {
+      continue;
+    }
+    const prox = evaluatePoiProximity(lat, lng, poi, ringMap, approxRadiusMeters);
+    if (isAirport) {
       cityAirports.push({ poi, distanceMeters: prox.distanceMeters });
     }
     if (!prox.matched) continue;
@@ -523,7 +555,7 @@ export function buildH3TestPinAreaSummary(
       >();
       for (const { poi, distanceMeters } of raw) {
         const cleanName = poi.name.trim();
-        const k = normalizeNameKey(cleanName);
+        const k = normalizeGeoTextKey(cleanName);
         if (!k) continue;
         const existing = byStation.get(k);
         if (!existing) {
@@ -564,7 +596,7 @@ export function buildH3TestPinAreaSummary(
     const byAirport = new Map<string, { name: string; distanceMeters: number }>();
     for (const { poi, distanceMeters } of raw) {
       const cleanName = poi.name.trim();
-      const k = normalizeNameKey(cleanName);
+      const k = normalizeGeoTextKey(cleanName);
       if (!k) continue;
       const existing = byAirport.get(k);
       if (!existing || distanceMeters < existing.distanceMeters) {
@@ -602,7 +634,7 @@ export function buildH3TestPinAreaSummary(
     });
   }
 
-  // 4. Build Puncte de interes rows (all 8 categories, comma-separated with distances)
+  // 4. Build Puncte de interes rows (all 9 categories, comma-separated with distances)
   const poiRows: H3TestPinCategoryRow[] = [];
   let totalPoiEntries = 0;
 
@@ -611,7 +643,7 @@ export function buildH3TestPinAreaSummary(
     const byName = new Map<string, { name: string; distanceMeters: number }>();
     for (const { poi, distanceMeters } of raw) {
       const cleanName = poi.name.trim();
-      const k = normalizeNameKey(cleanName);
+      const k = normalizeGeoTextKey(cleanName);
       if (!k) continue;
       const existing = byName.get(k);
       if (!existing || distanceMeters < existing.distanceMeters) {

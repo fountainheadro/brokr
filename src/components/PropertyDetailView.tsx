@@ -1,6 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUp } from "lucide-react";
-import { getPropertyStage, type Lead } from "../services/leadsService";
+import { ArrowUp, Trash2 } from "lucide-react";
+import {
+  getPropertyStage,
+  isRecordInSterseStatus,
+  type Lead,
+} from "../services/leadsService";
 import type { Contact } from "../services/contactsService";
 import type { StaffMember } from "../services/staffService";
 import { useTenantContext } from "../core/tenancy/ctx_tenant";
@@ -25,6 +29,7 @@ import { OrgPropertyPhotoGallery } from "../ui/organisms/property-detail/org_pro
 import { OrgPropertyPhotoLightbox } from "../ui/organisms/property-detail/org_property-photo-lightbox";
 import { OrgPropertyPublicSections } from "../ui/organisms/property-detail/org_property-public-sections";
 import { OrgPropertyPublishingSection } from "../ui/organisms/portals/org_property-publishing-section";
+import { MolMapEditorAiBanner } from "../ui/molecules/property-detail/mol_map-editor-ai-banner";
 import type { SelectedGeneratedContractItem } from "../ui/molecules/common/mol_generated-contracts-picker";
 import type { PortalValidationIssue } from "../core/portals/typ_portal-provider";
 import {
@@ -43,7 +48,7 @@ export interface PropertyDetailViewProps {
   allLeads?: Lead[];
   onOpenEditForm?: () => void;
   showTopNavbar?: boolean;
-  onDelete?: () => void;
+  onDelete?: () => void | Promise<void>;
   onAddActivity?: () => void;
   onUpdateLead?: (updatedData: Partial<Lead>) => void;
   onRefreshPublicProperty?: () => void;
@@ -127,6 +132,8 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
 
   const [portalIssues, setPortalIssues] = useState<PortalValidationIssue[]>([]);
   const [validationRefreshKey, setValidationRefreshKey] = useState<number>(0);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [criteriaEditRequest, setCriteriaEditRequest] = useState<{
     section: CriteriaSectionKey;
     nonce: number;
@@ -144,7 +151,12 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
   useEffect(() => {
     setPortalIssues([]);
     setCriteriaEditRequest(null);
+    setConfirmDelete(false);
   }, [lead?.id]);
+
+  useEffect(() => {
+    setConfirmDelete(false);
+  }, [lead?.status]);
 
   const photos = usePropertyPhotos({
     lead,
@@ -280,8 +292,6 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
         onSelectSection={nav.scrollToSection}
         onNativeShare={() => void nav.handleNativeShare()}
         onPrint={nav.handlePrint}
-        onDelete={onDelete}
-        isAlreadyDeleted={lead?.status === "Sterse"}
         onAddActivity={onAddActivity}
         publicShareUrl={nav.publicShareUrl}
         sourceUrl={lead?.url}
@@ -295,6 +305,15 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
         >
           <div className="max-w-6xl mx-auto p-4 sm:p-6 flex items-start gap-8 text-xs">
             <div className="flex-1 min-w-0 space-y-4">
+              <MolMapEditorAiBanner
+                lead={lead}
+                syncedCriteria={syncedCriteria}
+                contacts={allContacts || contacts}
+                staffMembers={staffMembers}
+                allProperties={allProperties}
+                onUpdateLead={onUpdateLead || handleNoopUpdate}
+                onCompleted={triggerValidationRefresh}
+              />
               <CriteriaDetailSections
                 lead={lead}
                 role={isRent ? "Chirias" : "Cumparator"}
@@ -353,7 +372,7 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
                 mode="live"
                 propertyId={lead.id}
                 isInPortfolioStage={
-                  lead?.status !== "Sterse" && getPropertyStage(lead) === "Portofoliu"
+                  !isRecordInSterseStatus(lead) && getPropertyStage(lead) === "Portofoliu"
                 }
                 propertyDocVersion={lead?.docVersion ?? null}
                 propertyUpdatedAt={typeof lead?.updatedAt === "string" ? lead.updatedAt : null}
@@ -403,6 +422,47 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
                 onKeepEnhancedCoverAi={() => void photos.handleKeepEnhancedCoverAi()}
                 validationIssues={portalFieldIssues.pictures}
               />
+
+              {/* Footer Actions — permanent deletion available only when property is in Șterse status */}
+              {onDelete && lead?.id && isRecordInSterseStatus(lead) && (
+                <div className="px-4 py-3 bg-white border border-gray-200 rounded-xl flex flex-wrap items-center justify-end gap-2 shadow-2xs">
+                  {!confirmDelete ? (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDelete(true)}
+                      className="h-8 px-3 rounded-md bg-red-600 hover:bg-red-700 text-white text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1.5 shadow-2xs"
+                    >
+                      <Trash2 size={12} />
+                      <span>Șterge definitiv</span>
+                    </button>
+                  ) : (
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={deleting}
+                        onClick={async () => {
+                          setDeleting(true);
+                          try {
+                            await onDelete();
+                          } finally {
+                            setDeleting(false);
+                          }
+                        }}
+                        className="h-8 px-3 rounded-md bg-red-600 hover:bg-red-700 text-white text-xs font-semibold transition-colors cursor-pointer"
+                      >
+                        {deleting ? "Se șterge..." : "Confirmă ștergerea"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDelete(false)}
+                        className="h-8 px-3 rounded-md border border-gray-200 bg-white text-gray-600 text-xs font-semibold hover:bg-gray-50 cursor-pointer"
+                      >
+                        Anulează
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
 
               <div className="h-[16vh] min-h-[120px] pointer-events-none" aria-hidden="true" />
             </div>

@@ -9,6 +9,10 @@ import {
   type GeoPoiItem,
   type GeoTransportCategory,
 } from "../../src/core/geo/typ_h3-grid";
+import {
+  haversineDistanceMeters as haversineMeters,
+  normalizeGeoTextKey as normalizeTextKey,
+} from "../../src/core/geo/utl_h3-engine";
 
 const OVERPASS_ENDPOINTS = [
   "https://overpass.openstreetmap.fr/api/interpreter",
@@ -58,26 +62,8 @@ interface OverpassElement {
   tags?: Record<string, string>;
 }
 
+const MAX_CITY_BOUNDARY_CACHE = 50;
 const cityBoundaryCache = new Map<string, ResolvedCityAdminBoundary>();
-
-function normalizeTextKey(val: string): string {
-  return String(val || "")
-    .trim()
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "");
-}
-
-function haversineMeters(lat1: number, lng1: number, lat2: number, lng2: number): number {
-  const R = 6371000;
-  const toRad = (deg: number) => (deg * Math.PI) / 180;
-  const dLat = toRad(lat2 - lat1);
-  const dLng = toRad(lng2 - lng1);
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
-  return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-}
 
 function pointInRing(lng: number, lat: number, ring: Array<[number, number]>): boolean {
   let inside = false;
@@ -188,6 +174,10 @@ async function resolveCityAdminBoundary(
         geojson: picked.geojson,
         cachedAt: Date.now(),
       };
+      if (cityBoundaryCache.size >= MAX_CITY_BOUNDARY_CACHE) {
+        const oldestKey = cityBoundaryCache.keys().next().value;
+        if (oldestKey) cityBoundaryCache.delete(oldestKey);
+      }
       cityBoundaryCache.set(slug, resolved);
       return resolved;
     } catch {
@@ -1219,8 +1209,14 @@ export async function handleOverpassGeoGridImport(req: Request, res: Response): 
         const elKey = `${el.type}/${el.id}`;
         const mLines = memberRouteLines.get(elKey)?.get("metrou");
         if (!mLines || mLines.size === 0) continue;
-        const sLat = el.lat ?? el.center?.lat;
-        const sLon = el.lon ?? el.center?.lon;
+        const sLat =
+          el.lat ??
+          el.center?.lat ??
+          (el.bounds ? (el.bounds.minlat + el.bounds.maxlat) / 2 : undefined);
+        const sLon =
+          el.lon ??
+          el.center?.lon ??
+          (el.bounds ? (el.bounds.minlon + el.bounds.maxlon) / 2 : undefined);
         if (!Number.isFinite(sLat) || !Number.isFinite(sLon)) continue;
         let closest: MetroStationCenterRef | null = null;
         let closestDist = 180;

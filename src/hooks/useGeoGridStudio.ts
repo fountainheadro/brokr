@@ -5,6 +5,7 @@ import {
   CARTIER_CATEGORY_META,
   createEmptyCityH3Bundle,
   DEFAULT_ZONE_COLORS,
+  getAdminLayerData,
   getCityCenterCoords,
   isBucharestCity,
   TRANSPORT_CATEGORY_META,
@@ -20,14 +21,13 @@ import {
   type GeoPoiKind,
   type GeoTransportCategory,
   type GeoZoneDefinition,
-  type H3PinResolutionResult,
   type H3TestPinAreaSummary,
 } from "../core/geo/typ_h3-grid";
 import {
   buildH3TestPinAreaSummary,
   computeBarrierAwareRingMap,
   latLngToBaseCell,
-  resolveH3PinContext,
+  normalizeGeoTextKey,
 } from "../core/geo/utl_h3-engine";
 import {
   createCityH3Entry,
@@ -66,19 +66,7 @@ interface GridUndoSnapshot {
 
 const MAX_UNDO_STEPS = 20;
 
-export function getAdminLayerData(
-  bundle: CityH3Bundle,
-  layer: GeoAdminLayerType
-): { zones: GeoZoneDefinition[]; cellZones: Record<string, string> } {
-  if (layer === "cartier") {
-    return { zones: bundle.grid.zones, cellZones: bundle.grid.cellZones };
-  }
-  const extra = bundle.adminLayers[layer];
-  return {
-    zones: extra?.zones || [],
-    cellZones: extra?.cellZones || {},
-  };
-}
+export { getAdminLayerData };
 
 export function useGeoGridStudio() {
   /** `null` = City Cards overview; non-null = City Map Studio detail view */
@@ -784,15 +772,8 @@ export function useGeoGridStudio() {
         const importedPois: GeoPoiItem[] = Array.isArray(json.data?.pois) ? json.data.pois : [];
         const stats = json.data?.stats || {};
 
-        const normalizePoiKey = (val: string) =>
-          String(val || "")
-            .trim()
-            .toLowerCase()
-            .normalize("NFD")
-            .replace(/[\u0300-\u036f]/g, "");
-
         const makeCompositeKey = (p: GeoPoiItem) =>
-          `${p.kind}|${p.category}|${normalizePoiKey(p.name)}|${p.h3Index}`;
+          `${p.kind}|${p.category}|${normalizeGeoTextKey(p.name)}|${p.h3Index}`;
 
         const currentBundle = bundleRef.current;
         const nextFeatures: Record<string, GeoCellFeatureTag[]> = {
@@ -1002,10 +983,10 @@ export function useGeoGridStudio() {
     }
   }, [refreshConfiguredCities]);
 
-  const testResult: H3PinResolutionResult | null = useMemo(() => {
-    if (!testPin) return null;
-    return resolveH3PinContext(testPin.lat, testPin.lng, bundle.grid, bundle.pois);
-  }, [testPin, bundle]);
+  const clearMessages = useCallback(() => {
+    setStatusMessage(null);
+    setErrorMessage(null);
+  }, []);
 
   const testRingMap: Map<string, number> | null = useMemo(() => {
     if (!testPin) return null;
@@ -1114,10 +1095,7 @@ export function useGeoGridStudio() {
     isDirty,
     statusMessage,
     errorMessage,
-    clearMessages: () => {
-      setStatusMessage(null);
-      setErrorMessage(null);
-    },
+    clearMessages,
     activeGroup,
     selectGroup,
     activeAdminLayer,
@@ -1155,7 +1133,6 @@ export function useGeoGridStudio() {
     saveBundle,
     testPin,
     setTestPin,
-    testResult,
     testRingMap,
     testAreaSummary,
     selectedPoiPoint,

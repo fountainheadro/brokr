@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback, Suspense } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "motion/react";
-import { Loader2, ShieldAlert } from "lucide-react";
+import { Loader2, Radar, ShieldAlert } from "lucide-react";
 import { toast } from "react-hot-toast";
 import { lazyWithRetry } from "../utils/lazyWithRetry";
 import { Header } from "../components/Header";
@@ -93,9 +93,19 @@ export const Home: React.FC = () => {
   const [selectedViewing] = useState<Viewing | null>(null);
   const [isViewingDetailsOpen, setIsViewingDetailsOpen] = useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isExtractionRulesOpen, setIsExtractionRulesOpen] = useState(false);
   const [activeUseTemplate, setActiveUseTemplate] = useState<ContractTemplate | null>(null);
   const [activeDraftContract, setActiveDraftContract] = useState<GeneratedContract | null>(null);
+  const [focusedCalendarTarget, setFocusedCalendarTarget] = useState<{
+    activityId?: string;
+    date?: string;
+    hour?: string;
+  } | null>(null);
+  const [focusedAcademyTarget, setFocusedAcademyTarget] = useState<{
+    guideId: string;
+    chapterId?: string;
+  } | null>(null);
 
   const lastOptimisticUpdateRef = useRef<{ id: string; time: number } | null>(null);
 
@@ -242,6 +252,56 @@ export const Home: React.FC = () => {
 
   const handleHeaderSelectActivity = useCallback(
     () => nav.handleSelectSidebarItem("Calendar"),
+    [nav.handleSelectSidebarItem]
+  );
+
+  const handleOpenMatchingNotification = useCallback(
+    (scope: "rent" | "sale", cerereId?: string) => {
+      const tx: TransactionSection = scope === "sale" ? "Vanzare" : "Inchiriere";
+      nav.handleSelectMatching(tx);
+      if (cerereId) {
+        nav.setActiveMatchingDetailsCerereId(cerereId);
+        navigate(`/matching/${scope}/${encodeURIComponent(cerereId)}`);
+      }
+    },
+    [nav.handleSelectMatching, nav.setActiveMatchingDetailsCerereId, navigate]
+  );
+
+  const handleOpenCalendarNotification = useCallback(
+    (target: { activityId?: string; date?: string; hour?: string }) => {
+      nav.handleSelectSidebarItem("Calendar");
+      setFocusedCalendarTarget(target);
+    },
+    [nav.handleSelectSidebarItem]
+  );
+
+  const handleOpenContractNotification = useCallback(
+    (contractId?: string) => {
+      nav.handleSelectContractSubTab("Documente generate");
+      if (!contractId) return;
+      const found = data.generatedContracts.find(
+        (c) => c.id === contractId || c.contractCode === contractId
+      );
+      if (found) {
+        nav.handleContractClick({
+          id: found.id,
+          contractCode: found.contractCode,
+          templateName: found.templateName,
+          documentType: found.documentType,
+          status: found.status,
+        });
+      }
+    },
+    [nav.handleSelectContractSubTab, nav.handleContractClick, data.generatedContracts]
+  );
+
+  const handleOpenAcademyNotification = useCallback(
+    (target: { guideId?: string; chapterId?: string }) => {
+      nav.handleSelectSidebarItem("Academie");
+      if (target.guideId) {
+        setFocusedAcademyTarget({ guideId: target.guideId, chapterId: target.chapterId });
+      }
+    },
     [nav.handleSelectSidebarItem]
   );
 
@@ -800,11 +860,13 @@ export const Home: React.FC = () => {
       <Sidebar
         activeTransactionSection={nav.activeTransactionSection}
         activeMatchingSection={nav.activeMatchingSection}
+        activeMarketRadarSection={nav.activeMarketRadarSection}
         activeCalendarViewMode={nav.activeCalendarViewMode}
         activeSubItem={nav.activeSidebarItem}
         activeContractSubTab={nav.activeContractSubTab}
         onSelectSection={nav.handleSelectSection}
         onSelectMatching={nav.handleSelectMatching}
+        onSelectMarketRadar={nav.handleSelectMarketRadar}
         onSelectCalendarView={nav.handleSelectCalendarView}
         onSelectItem={nav.handleSelectSidebarItem}
         onSelectContractSubTab={nav.handleSelectContractSubTab}
@@ -819,10 +881,13 @@ export const Home: React.FC = () => {
         generatedContractsCount={data.generatedContractsTotalCount}
         academyCount={data.academyCount}
         unseenIndicators={sidebarUnseenIndicators}
+        isMobileOpen={isMobileMenuOpen}
+        onCloseMobile={() => setIsMobileMenuOpen(false)}
       />
 
       <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden relative">
         <Header
+          onOpenMobileMenu={() => setIsMobileMenuOpen(true)}
           onAddClick={handleOpenAddModal}
           onAddLeadClick={handleOpenAddLeadModal}
           onAddContactClick={handleOpenContactModal}
@@ -856,7 +921,9 @@ export const Home: React.FC = () => {
               nav.activeSidebarItem,
               nav.activeSidebarItem === "Matching"
                 ? nav.activeMatchingSection
-                : nav.activeTransactionSection
+                : nav.activeSidebarItem === "Radar piata"
+                  ? nav.activeMarketRadarSection
+                  : nav.activeTransactionSection
             ) ? (
               <MolModuleLockedState
                 moduleId={
@@ -864,7 +931,9 @@ export const Home: React.FC = () => {
                     nav.activeSidebarItem,
                     nav.activeSidebarItem === "Matching"
                       ? nav.activeMatchingSection
-                      : nav.activeTransactionSection
+                      : nav.activeSidebarItem === "Radar piata"
+                        ? nav.activeMarketRadarSection
+                        : nav.activeTransactionSection
                   ) || "mod_rentals"
                 }
                 onBack={() => nav.handleSelectSidebarItem("Contacte")}
@@ -897,6 +966,32 @@ export const Home: React.FC = () => {
                 onSelectContact={handleMatchingContactSelect}
                 onSelectAgentByName={handleMatchingAgentSelect}
               />
+            ) : nav.activeSidebarItem === "Radar piata" ? (
+              <div className="flex-1 flex flex-col min-h-0 bg-gray-50">
+                <div className="h-14 shrink-0 bg-white border-b border-gray-200 px-6 flex items-center justify-between">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <Radar size={18} className="text-brand-gold shrink-0" />
+                    <h1 className="text-[15px] font-semibold text-brand-navy truncate">
+                      Radar piata —{" "}
+                      {nav.activeMarketRadarSection === "Vanzare" ? "Vânzări" : "Închirieri"}
+                    </h1>
+                  </div>
+                </div>
+                <div className="flex-1 flex items-center justify-center p-8">
+                  <div className="max-w-md w-full bg-white border border-gray-200 rounded-xl p-8 text-center shadow-xs">
+                    <div className="w-11 h-11 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center mx-auto mb-3">
+                      <Radar size={22} className="text-brand-gold" />
+                    </div>
+                    <h2 className="text-[15px] font-semibold text-brand-navy mb-1">
+                      Radar piata ({nav.activeMarketRadarSection === "Vanzare" ? "Vânzări" : "Închirieri"})
+                    </h2>
+                    <p className="text-[13px] text-gray-500">
+                      Secțiunea pentru monitorizarea pieței pe segmentul{" "}
+                      {nav.activeMarketRadarSection === "Vanzare" ? "Vânzări" : "Închirieri"} este pregătită pentru configurare.
+                    </p>
+                  </div>
+                </div>
+              </div>
             ) : nav.activeSidebarItem === "Clienți" || nav.activeSidebarItem === "Contacte" ? (
               <Suspense fallback={null}>
                 <ContactsView
@@ -926,6 +1021,8 @@ export const Home: React.FC = () => {
                   activeViewMode={nav.activeCalendarViewMode}
                   onViewModeChange={nav.setActiveCalendarViewMode}
                   calendarResetSignal={nav.calendarResetSignal}
+                  focusedTarget={focusedCalendarTarget}
+                  onConsumeFocusedTarget={() => setFocusedCalendarTarget(null)}
                   onAddActivityClick={handleCalendarAddActivity}
                 />
               </Suspense>
@@ -955,6 +1052,8 @@ export const Home: React.FC = () => {
                 <OrgWorkspaceAcademySection
                   tenantId={tenant?.id || tenantContext?.tenantId}
                   staffMembers={data.personal}
+                  focusedTarget={focusedAcademyTarget}
+                  onConsumeFocusedTarget={() => setFocusedAcademyTarget(null)}
                 />
               </Suspense>
             ) : (
@@ -1069,6 +1168,10 @@ export const Home: React.FC = () => {
           onNavigateToLead={nav.navigateToLeadRecord}
           onSelectExistingLeadFromModal={handleSelectExistingLeadFromModal}
           onSelectContact={nav.handleContactClick}
+          onOpenMatchingNotification={handleOpenMatchingNotification}
+          onOpenCalendarNotification={handleOpenCalendarNotification}
+          onOpenContractNotification={handleOpenContractNotification}
+          onOpenAcademyNotification={handleOpenAcademyNotification}
           onOpenAddContactFromQuickView={handleOpenAddContactFromQuickView}
         />
       </div>

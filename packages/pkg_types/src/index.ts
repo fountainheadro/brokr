@@ -15,6 +15,7 @@ export type ModuleId =
   | "mod_agency_website"
   | "mod_ai_extraction"
   | "mod_ai_voice"
+  | "mod_ai_assistant"
   | "mod_public_share";
 
 export interface TenantBranding {

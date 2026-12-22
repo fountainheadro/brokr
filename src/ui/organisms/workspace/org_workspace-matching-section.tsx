@@ -531,7 +531,11 @@ export const OrgWorkspaceMatchingSection: React.FC<OrgWorkspaceMatchingSectionPr
               tabs={tabs}
             />
 
-            <div className="flex items-center justify-end gap-2 flex-1 min-w-0">
+            <div
+              className={`flex items-center justify-end gap-2 ${
+                activeFilterTags.length > 0 ? "flex-1 min-w-0" : "shrink-0"
+              }`}
+            >
               <ActiveFilterTagsBar
                 tags={activeFilterTags}
                 onRemoveTag={(tag) => setActiveFilters((prev) => tag.remove(prev))}

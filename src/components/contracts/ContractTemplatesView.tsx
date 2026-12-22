@@ -243,15 +243,18 @@ export const ContractTemplatesView: React.FC<ContractTemplatesViewProps> = ({
     return (
       <div className="flex-1 flex flex-col h-full bg-gray-50 overflow-hidden">
         {/* Detail Header */}
-        <div className="h-14 shrink-0 bg-white border-b border-gray-200 px-6 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 min-w-0">
+        <div className="h-14 shrink-0 bg-white border-b border-gray-200 pl-0 pr-4 md:px-6 flex items-center justify-between gap-3 md:gap-4">
+          <div className="flex items-center gap-3 h-full min-w-0">
             <button
               type="button"
               onClick={() => setSelectedDetailTemplate(null)}
-              className="h-8 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+              title="Înapoi la Șabloane"
+              aria-label="Înapoi la Șabloane"
+              className="h-full w-14 md:h-8 md:w-auto md:px-2.5 rounded-none md:rounded-md border-r border-gray-200 md:border bg-white hover:bg-gray-50 text-gray-700 text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0"
             >
-              <ArrowLeft size={14} />
-              <span>Înapoi la Șabloane</span>
+              <ArrowLeft size={16} className="md:hidden text-gray-500" />
+              <ArrowLeft size={14} className="hidden md:block" />
+              <span className="hidden md:inline">Înapoi la Șabloane</span>
             </button>
 
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-brand-navy/5 text-brand-navy border border-brand-navy/15 text-[11px] font-semibold shrink-0 tabular-nums">

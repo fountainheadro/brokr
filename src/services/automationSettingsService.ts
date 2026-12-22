@@ -12,9 +12,16 @@ import {
   createDefaultPhotoEnhancementConfig,
   normalizePhotoEnhancementConfig,
 } from "../core/automation/typ_photo-automation";
+import {
+  AgencyAiAssistConfigRecord,
+  AgencyAiAssistConfig,
+  createDefaultAiAssistConfig,
+  normalizeAiAssistConfig,
+} from "../core/automation/typ_ai-assist-automation";
 
 const STORAGE_KEY_PREFIX = "brokr_title_automation_rule";
 const PHOTO_STORAGE_KEY_PREFIX = "brokr_photo_automation_config";
+const AI_ASSIST_STORAGE_KEY_PREFIX = "brokr_ai_assist_automation_config";
 
 function getCacheKey(tenantId?: string): string {
   return tenantId ? `${STORAGE_KEY_PREFIX}_${tenantId}` : STORAGE_KEY_PREFIX;
@@ -22,6 +29,39 @@ function getCacheKey(tenantId?: string): string {
 
 function getPhotoCacheKey(tenantId?: string): string {
   return tenantId ? `${PHOTO_STORAGE_KEY_PREFIX}_${tenantId}` : PHOTO_STORAGE_KEY_PREFIX;
+}
+
+function getAiAssistCacheKey(tenantId?: string): string {
+  return tenantId ? `${AI_ASSIST_STORAGE_KEY_PREFIX}_${tenantId}` : AI_ASSIST_STORAGE_KEY_PREFIX;
+}
+
+export function getCachedAiAssistConfig(tenantId?: string): AgencyAiAssistConfig {
+  if (typeof window !== "undefined") {
+    try {
+      const raw =
+        window.localStorage.getItem(getAiAssistCacheKey(tenantId)) ||
+        window.localStorage.getItem(AI_ASSIST_STORAGE_KEY_PREFIX);
+      if (raw) {
+        return normalizeAiAssistConfig(JSON.parse(raw));
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }
+  return createDefaultAiAssistConfig();
+}
+
+function setCachedAiAssistConfig(config: AgencyAiAssistConfig, tenantId?: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    const serialized = JSON.stringify(config);
+    window.localStorage.setItem(AI_ASSIST_STORAGE_KEY_PREFIX, serialized);
+    if (tenantId) {
+      window.localStorage.setItem(getAiAssistCacheKey(tenantId), serialized);
+    }
+  } catch {
+    // ignore storage errors
+  }
 }
 
 export function getCachedPhotoConfig(tenantId?: string): PhotoEnhancementConfig {
@@ -285,6 +325,64 @@ export const automationSettingsService = {
     };
   },
 
+  async fetchAiAssistConfig(tenantId?: string): Promise<AgencyAiAssistConfigRecord | null> {
+    if (!auth.currentUser) {
+      return {
+        id: `auto_${tenantId || "default"}`,
+        tenantId: tenantId || "ten_brokr_default",
+        aiAssistConfig: getCachedAiAssistConfig(tenantId),
+        version: 1,
+        updatedBy: "local",
+        updatedAt: new Date().toISOString(),
+      };
+    }
+
+    const headers = await getApiAuthHeaders();
+    const res = await fetch("/api/tenant/automation/ai-assist-config", { headers });
+    const json = await res.json();
+    if (!res.ok || !json?.success) {
+      throw new Error(
+        json?.error?.message || "Eroare la încărcarea setărilor de asistență AI."
+      );
+    }
+    const record = json.data as AgencyAiAssistConfigRecord;
+    const normalized = normalizeAiAssistConfig(record.aiAssistConfig);
+    setCachedAiAssistConfig(normalized, record.tenantId || tenantId);
+    return {
+      ...record,
+      aiAssistConfig: normalized,
+    };
+  },
+
+  async saveAiAssistConfig(
+    aiAssistConfig: AgencyAiAssistConfig,
+    tenantId?: string
+  ): Promise<AgencyAiAssistConfigRecord> {
+    const normalized = normalizeAiAssistConfig(aiAssistConfig);
+    setCachedAiAssistConfig(normalized, tenantId);
+
+    const headers = await getApiAuthHeaders({ "Content-Type": "application/json" });
+    const res = await fetch("/api/tenant/automation/ai-assist-config", {
+      method: "PUT",
+      headers,
+      body: JSON.stringify({ aiAssistConfig: normalized }),
+    });
+    const json = await res.json();
+    if (!res.ok || !json?.success) {
+      throw new Error(
+        json?.error?.message || "Eroare la salvarea setărilor de asistență AI."
+      );
+    }
+    const record = json.data as AgencyAiAssistConfigRecord;
+    const saved = normalizeAiAssistConfig(record.aiAssistConfig);
+    setCachedAiAssistConfig(saved, record.tenantId || tenantId);
+    return {
+      ...record,
+      aiAssistConfig: saved,
+    };
+  },
+
   getCachedTitleRule,
   getCachedPhotoConfig,
+  getCachedAiAssistConfig,
 };

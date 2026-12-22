@@ -259,8 +259,8 @@ export const MolMatchingCerereCard: React.FC<MolMatchingCerereCardProps> = React
             )}
           </div>
 
-          {/* Right Thumbnail (exact classic LeadCard thumbnail geometry) */}
-          <div className="w-1/3 max-w-[33%] shrink-0 self-stretch relative rounded-lg overflow-hidden bg-gray-100 border border-gray-200 flex items-center justify-center shadow-2xs min-h-[96px]">
+          {/* Right Thumbnail (exact classic LeadCard thumbnail geometry; hidden on mobile) */}
+          <div className="hidden md:flex w-1/3 max-w-[33%] shrink-0 self-stretch relative rounded-lg overflow-hidden bg-gray-100 border border-gray-200 items-center justify-center shadow-2xs min-h-[96px]">
             {hasThumb ? (
               <img
                 src={getThumbnailImageUrl(safeThumbUrl, 640)}

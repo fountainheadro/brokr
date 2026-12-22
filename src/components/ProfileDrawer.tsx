@@ -56,8 +56,6 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
     };
   }, [isOpen, currentUser]);
 
-  if (!isOpen) return null;
-
   const syncedProfile = resolveSyncedCurrentUserProfile({
     user: currentUser,
     tenantContext,
@@ -85,24 +83,25 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-[300]">
-        {/* Backdrop */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          onClick={onClose}
-          className="fixed inset-0 bg-black/30 backdrop-blur-xs"
-        />
+      {isOpen && (
+        <div className="fixed inset-0 z-[300]">
+          {/* Backdrop */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={onClose}
+            className="fixed inset-0 bg-black/30 backdrop-blur-xs"
+          />
 
-        {/* Right Profile Menu (matching Sidebar main menu look & feel) */}
-        <motion.aside
-          initial={{ x: "100%" }}
-          animate={{ x: 0 }}
-          exit={{ x: "100%" }}
-          transition={{ type: "tween", ease: "easeInOut", duration: 0.25 }}
-          className="fixed inset-y-0 right-0 w-[260px] max-w-[85vw] bg-white border-l border-gray-200 shadow-2xl z-[301] flex flex-col select-none font-sans"
-        >
+          {/* Right Profile Menu (matching Sidebar main menu look & feel) */}
+          <motion.aside
+            initial={{ x: "100%" }}
+            animate={{ x: 0 }}
+            exit={{ x: "100%" }}
+            transition={{ type: "tween", ease: "easeInOut", duration: 0.25 }}
+            className="fixed inset-y-0 right-0 w-[calc(100vw-3.5rem)] md:w-[260px] md:max-w-[85vw] bg-white border-l border-gray-200 shadow-2xl z-[301] flex flex-col select-none font-sans"
+          >
           {/* Top Header Box (matches main header & sidebar top bar: h-14 / 56px) */}
           <div className="h-14 shrink-0 border-b border-gray-200 bg-white flex items-center justify-between px-4">
             <h3 className="text-[13px] font-semibold text-brand-navy truncate">
@@ -229,8 +228,9 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
               </span>
             </button>
           </div>
-        </motion.aside>
-      </div>
+          </motion.aside>
+        </div>
+      )}
     </AnimatePresence>
   );
 };

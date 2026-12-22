@@ -4,7 +4,6 @@ import { X, Calendar, Clock, User, Check, Loader2, AlertCircle } from 'lucide-re
 import { Contact, isOwnerContactType } from '../services/contactsService';
 import { viewingsService } from '../services/viewingsService';
 import { toast } from 'react-hot-toast';
-import { notificationsService } from '../services/notificationsService';
 
 interface AddViewingModalProps {
   isOpen: boolean;
@@ -77,14 +76,6 @@ export const AddViewingModal: React.FC<AddViewingModalProps> = ({
         agentName: agent ? `${agent.firstName} ${agent.lastName}` : undefined,
         date,
         hour
-      });
-
-      await notificationsService.addNotification({
-        title: 'Vizionare Programată',
-        message: `Vizionare nouă cu ${contact ? `${contact.firstName} ${contact.lastName}` : 'un client'} pe data de ${date} la ora ${hour}.`,
-        type: 'activitati',
-        targetType: 'activity',
-        propertyId,
       });
 
       toast.success('Vizionare programată cu succes!');

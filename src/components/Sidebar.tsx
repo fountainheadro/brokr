@@ -1,5 +1,6 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
+import { motion, AnimatePresence } from "motion/react";
 import {
   Building2,
   Calendar,
@@ -15,10 +16,12 @@ import {
   LayoutDashboard,
   NotepadTextDashed,
   PanelLeftClose,
+  Radar,
   Rows4,
   Signature,
   Tag,
   Users,
+  X,
 } from "lucide-react";
 import {
   Lead,
@@ -44,6 +47,7 @@ export type NavSubItem =
   | "Imobile"
   | "Proprietăți"
   | "Matching"
+  | "Radar piata"
   | "Calendar"
   | "Contacte"
   | "Clienți"
@@ -60,11 +64,13 @@ interface SidebarProps {
   activeType?: NavTransactionType | "Toate";
   activeTransactionSection?: TransactionSection;
   activeMatchingSection?: TransactionSection;
+  activeMarketRadarSection?: TransactionSection;
   activeCalendarViewMode?: CalendarNavViewMode;
   activeSubItem?: NavSubItem;
   activeContractSubTab?: ContractSubTab;
   onSelectSection?: (tx: TransactionSection, subItem: CrmEntityNavItem) => void;
   onSelectMatching?: (tx: TransactionSection) => void;
+  onSelectMarketRadar?: (tx: TransactionSection) => void;
   onSelectCalendarView?: (mode: CalendarNavViewMode) => void;
   onSelectItem?: (subItem: NavSubItem) => void;
   onSelectContractSubTab?: (subTab: ContractSubTab) => void;
@@ -82,16 +88,20 @@ interface SidebarProps {
   unseenIndicators?: SidebarUnseenIndicators;
   isCollapsed?: boolean;
   onToggleCollapse?: () => void;
+  isMobileOpen?: boolean;
+  onCloseMobile?: () => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
   activeTransactionSection = "Inchiriere",
   activeMatchingSection = "Inchiriere",
+  activeMarketRadarSection = "Inchiriere",
   activeCalendarViewMode = "month",
   activeSubItem,
   activeContractSubTab = "Toate",
   onSelectSection,
   onSelectMatching,
+  onSelectMarketRadar,
   onSelectCalendarView,
   onSelectItem,
   onSelectContractSubTab,
@@ -108,6 +118,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   unseenIndicators,
   isCollapsed: controlledCollapsed,
   onToggleCollapse: controlledToggle,
+  isMobileOpen = false,
+  onCloseMobile,
 }) => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -125,6 +137,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
     canAccessCrmSection(currentRole, "Matching") &&
     hasModule("mod_matching") &&
     (canSeeMatchingRentals || canSeeMatchingSales);
+  const canSeeRadarPiata =
+    canAccessCrmSection(currentRole, "Radar piata") &&
+    (canSeeMatchingRentals || canSeeMatchingSales);
   const canSeeCalendar = canAccessCrmSection(currentRole, "Calendar") && hasModule("mod_calendar");
   const canSeeContracte = canAccessCrmSection(currentRole, "Contracte") && hasModule("mod_documents");
   const canSeeContacte = canAccessCrmSection(currentRole, "Contacte");
@@ -138,22 +153,78 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const defaultMatchingTx: TransactionSection = canSeeMatchingRentals ? "Inchiriere" : "Vanzare";
 
+  const collapsedGroupsStorageKey = tenantContext?.userId
+    ? `brokr_sidebar_collapsed_groups::${tenantContext.userId}`
+    : "brokr_sidebar_collapsed_groups";
+
   const [internalCollapsed, setInternalCollapsed] = useState(() => {
-    return localStorage.getItem("brokr_sidebar_collapsed") === "true";
+    try {
+      return localStorage.getItem("brokr_sidebar_collapsed") === "true";
+    } catch {
+      return false;
+    }
   });
-  const [collapsedGroups, setCollapsedGroups] = useState<{
+
+  type SidebarCollapsedGroups = {
     inchirieri: boolean;
     vanzari: boolean;
     matching: boolean;
+    radarPiata: boolean;
     calendar: boolean;
     contracte: boolean;
-  }>({
-    inchirieri: false,
-    vanzari: false,
-    matching: false,
-    calendar: false,
-    contracte: false,
-  });
+  };
+
+  const readSavedCollapsedGroups = (storageKey: string): SidebarCollapsedGroups => {
+    const defaults: SidebarCollapsedGroups = {
+      inchirieri: false,
+      vanzari: false,
+      matching: false,
+      radarPiata: false,
+      calendar: false,
+      contracte: false,
+    };
+    try {
+      const raw =
+        localStorage.getItem(storageKey) ||
+        localStorage.getItem("brokr_sidebar_collapsed_groups");
+      if (!raw) return defaults;
+      const parsed = JSON.parse(raw) as Partial<SidebarCollapsedGroups>;
+      return {
+        inchirieri: Boolean(parsed.inchirieri),
+        vanzari: Boolean(parsed.vanzari),
+        matching: Boolean(parsed.matching),
+        radarPiata: Boolean(parsed.radarPiata),
+        calendar: Boolean(parsed.calendar),
+        contracte: Boolean(parsed.contracte),
+      };
+    } catch {
+      return defaults;
+    }
+  };
+
+  const [collapsedGroups, setCollapsedGroups] = useState<SidebarCollapsedGroups>(() =>
+    readSavedCollapsedGroups(collapsedGroupsStorageKey)
+  );
+
+  useEffect(() => {
+    setCollapsedGroups(readSavedCollapsedGroups(collapsedGroupsStorageKey));
+  }, [collapsedGroupsStorageKey]);
+
+  const updateCollapsedGroups = (
+    updater: (prev: SidebarCollapsedGroups) => SidebarCollapsedGroups
+  ) => {
+    setCollapsedGroups((prev) => {
+      const next = updater(prev);
+      try {
+        const serialized = JSON.stringify(next);
+        localStorage.setItem(collapsedGroupsStorageKey, serialized);
+        localStorage.setItem("brokr_sidebar_collapsed_groups", serialized);
+      } catch {
+        // Ignore storage quota / private mode restrictions
+      }
+      return next;
+    });
+  };
 
   const isCollapsed = controlledCollapsed !== undefined ? controlledCollapsed : internalCollapsed;
 
@@ -167,7 +238,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
     }
   };
 
+  useEffect(() => {
+    if (!isMobileOpen || !onCloseMobile) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        onCloseMobile();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isMobileOpen, onCloseMobile]);
+
+  const closeMobileIfOpen = () => {
+    if (isMobileOpen && onCloseMobile) {
+      onCloseMobile();
+    }
+  };
+
   const handleItemClick = (subItem: NavSubItem) => {
+    closeMobileIfOpen();
     if (location.pathname !== "/") {
       navigate("/");
     }
@@ -185,6 +274,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   };
 
   const handleSectionClick = (tx: TransactionSection, subItem: CrmEntityNavItem) => {
+    closeMobileIfOpen();
     if (location.pathname !== "/") {
       navigate("/");
     }
@@ -196,6 +286,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   };
 
   const handleContractSubTabClick = (subTab: ContractSubTab) => {
+    closeMobileIfOpen();
     if (location.pathname !== "/") {
       navigate("/");
     }
@@ -207,6 +298,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   };
 
   const handleMatchingClick = (tx: TransactionSection) => {
+    closeMobileIfOpen();
     if (location.pathname !== "/") {
       navigate("/");
     }
@@ -217,7 +309,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
     }
   };
 
+  const handleMarketRadarClick = (tx: TransactionSection) => {
+    closeMobileIfOpen();
+    if (location.pathname !== "/") {
+      navigate("/");
+    }
+    if (onSelectMarketRadar) {
+      onSelectMarketRadar(tx);
+    } else {
+      handleItemClick("Radar piata");
+    }
+  };
+
   const handleCalendarViewClick = (mode: CalendarNavViewMode) => {
+    closeMobileIfOpen();
     if (location.pathname !== "/") {
       navigate("/");
     }
@@ -300,6 +405,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const isVanzariActive =
     normalizedActiveEntity !== null && activeTransactionSection === "Vanzare";
   const isMatchingActive = activeSubItem === "Matching" && location.pathname !== "/calendar";
+  const isRadarPiataActive = activeSubItem === "Radar piata" && location.pathname !== "/calendar";
   const isCalendarActive = activeSubItem === "Calendar" || location.pathname === "/calendar";
   const isContacteActive =
     (activeSubItem === "Contacte" || activeSubItem === "Clienți") &&
@@ -365,6 +471,26 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const matchingTotal =
     (canSeeMatchingRentals ? matchingRentCount : 0) +
     (canSeeMatchingSales ? matchingSaleCount : 0);
+
+  const radarPiataSubItems: Array<{
+    tx: TransactionSection;
+    label: string;
+    icon: React.ReactNode;
+    visible: boolean;
+  }> = [
+    {
+      tx: "Inchiriere" as TransactionSection,
+      label: "Închirieri",
+      icon: <KeyRound size={14} />,
+      visible: canSeeMatchingRentals,
+    },
+    {
+      tx: "Vanzare" as TransactionSection,
+      label: "Vânzări",
+      icon: <Tag size={14} />,
+      visible: canSeeMatchingSales,
+    },
+  ].filter((item) => item.visible);
 
   const buildEntitySubItems = (
     tx: TransactionSection
@@ -449,7 +575,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             type="button"
             onClick={() => {
               if (isGroupCollapsed) {
-                setCollapsedGroups((prev) => ({ ...prev, [config.groupKey]: false }));
+                updateCollapsedGroups((prev) => ({ ...prev, [config.groupKey]: false }));
               }
               handleSectionClick(config.tx, targetSubItem);
             }}
@@ -465,7 +591,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <button
             type="button"
             onClick={() =>
-              setCollapsedGroups((prev) => ({
+              updateCollapsedGroups((prev) => ({
                 ...prev,
                 [config.groupKey]: !prev[config.groupKey],
               }))
@@ -519,59 +645,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
     );
   };
 
-  return (
-    <aside
-      className={`shrink-0 h-full bg-white border-r border-gray-200 flex flex-col select-none transition-[width] duration-200 ease-in-out relative z-30 ${
-        isCollapsed ? "w-12 min-w-12 overflow-x-hidden" : "w-[230px]"
-      }`}
-    >
-      {/* Top Header Box (Height matches the main top header: exact h-14) */}
-      <div
-        className={`h-14 shrink-0 border-b border-gray-200 bg-white flex items-center ${
-          isCollapsed ? "justify-center px-0" : "justify-between px-4"
-        }`}
-      >
-        {!isCollapsed ? (
-          <>
-            <div
-              onClick={() => navigate("/")}
-              className="h-full flex items-center cursor-pointer select-none group"
-              title="Acasă - brokr"
-            >
-              <span className="font-title text-[22px] font-extrabold tracking-tight text-brand-navy leading-none inline-flex items-baseline">
-                brokr<span className="text-brand-gold">.</span>
-              </span>
-            </div>
-
-            <button
-              type="button"
-              onClick={handleToggleCollapse}
-              className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-md transition-colors cursor-pointer focus:outline-none shrink-0"
-              title="Restrânge meniul"
-            >
-              <PanelLeftClose size={16} className="shrink-0 block" />
-            </button>
-          </>
-        ) : (
-          <div className="w-full h-full flex items-center justify-center">
-            <button
-              type="button"
-              onClick={handleToggleCollapse}
-              className="w-8 h-8 rounded-md flex items-center justify-center bg-white hover:bg-gray-100 transition-all cursor-pointer focus:outline-none"
-              title="Extinde meniul (brokr)"
-            >
-              <span className="font-title text-[20px] font-extrabold tracking-tight text-brand-navy leading-none inline-flex items-baseline">
-                b<span className="text-brand-gold">.</span>
-              </span>
-            </button>
-          </div>
-        )}
-      </div>
-
-      {/* Main navigation container: Închirieri, Vânzări, Calendar, Documente, Contacte */}
-      <div className="flex-1 overflow-y-auto no-scrollbar p-0 divide-y divide-gray-100 font-sans">
-        {!isCollapsed ? (
-          <>
+  const expandedMenuItems = (
+    <>
             {/* Dashboard (First Main Menu Section) */}
             <button
               type="button"
@@ -629,7 +704,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     type="button"
                     onClick={() => {
                       if (collapsedGroups.matching) {
-                        setCollapsedGroups((prev) => ({ ...prev, matching: false }));
+                        updateCollapsedGroups((prev) => ({ ...prev, matching: false }));
                       }
                       const targetTx = matchingSubItems.some((s) => s.tx === activeMatchingSection)
                         ? activeMatchingSection
@@ -656,7 +731,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <button
                     type="button"
                     onClick={() =>
-                      setCollapsedGroups((prev) => ({
+                      updateCollapsedGroups((prev) => ({
                         ...prev,
                         matching: !prev.matching,
                       }))
@@ -725,6 +800,96 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </div>
             )}
 
+            {/* Radar piata (Închirieri, Vânzări) */}
+            {canSeeRadarPiata && (
+              <div>
+                <div
+                  className={`w-full h-12 rounded-none flex items-center transition-colors select-none font-sans ${
+                    isRadarPiataActive
+                      ? "bg-gray-100/70 text-brand-navy font-semibold border-l-4 border-l-transparent"
+                      : "text-gray-700 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent"
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (collapsedGroups.radarPiata) {
+                        updateCollapsedGroups((prev) => ({ ...prev, radarPiata: false }));
+                      }
+                      const targetTx = radarPiataSubItems.some(
+                        (s) => s.tx === activeMarketRadarSection
+                      )
+                        ? activeMarketRadarSection
+                        : defaultMatchingTx;
+                      handleMarketRadarClick(targetTx);
+                    }}
+                    className="flex-1 h-full pl-5 pr-1 flex items-center justify-between gap-2 min-w-0 cursor-pointer text-left focus:outline-none"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className={isRadarPiataActive ? "text-brand-gold" : "text-gray-500"}>
+                        <Radar size={18} />
+                      </span>
+                      <span className="text-[13px] font-sans font-medium truncate">
+                        Radar piata
+                      </span>
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateCollapsedGroups((prev) => ({
+                        ...prev,
+                        radarPiata: !prev.radarPiata,
+                      }))
+                    }
+                    className="w-6 h-6 mr-3 flex items-center justify-center rounded text-gray-400 hover:text-gray-700 hover:bg-gray-200/70 transition-colors cursor-pointer shrink-0 focus:outline-none"
+                    title={
+                      collapsedGroups.radarPiata ? "Extinde Radar piata" : "Restrânge Radar piata"
+                    }
+                    aria-label={
+                      collapsedGroups.radarPiata ? "Extinde Radar piata" : "Restrânge Radar piata"
+                    }
+                    aria-expanded={!collapsedGroups.radarPiata}
+                  >
+                    <ChevronDown
+                      size={14}
+                      className={`transition-transform duration-150 ${
+                        collapsedGroups.radarPiata ? "-rotate-90" : ""
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                {!collapsedGroups.radarPiata && (
+                  <div className="bg-gray-50/40 border-t border-gray-100/80">
+                    {radarPiataSubItems.map((sub) => {
+                      const isSubActive =
+                        isRadarPiataActive && activeMarketRadarSection === sub.tx;
+                      return (
+                        <button
+                          key={`radar-piata-${sub.tx}`}
+                          type="button"
+                          onClick={() => handleMarketRadarClick(sub.tx)}
+                          className={`w-full h-9 pl-10 pr-[40px] flex items-center justify-between transition-colors cursor-pointer select-none text-left font-sans focus:outline-none ${
+                            isSubActive
+                              ? "bg-white text-brand-navy font-semibold border-l-4 border-l-brand-gold"
+                              : "text-gray-600 hover:bg-gray-100/70 hover:text-brand-navy border-l-4 border-l-transparent font-normal"
+                          }`}
+                        >
+                          <span className="flex items-center gap-2 min-w-0">
+                            <span className={isSubActive ? "text-brand-gold" : "text-gray-400"}>
+                              {sub.icon}
+                            </span>
+                            <span className="text-[12px] truncate">{sub.label}</span>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Calendar (Azi, Săptămână, Lună) */}
             {canSeeCalendar && (
               <div>
@@ -739,7 +904,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     type="button"
                     onClick={() => {
                       if (collapsedGroups.calendar) {
-                        setCollapsedGroups((prev) => ({ ...prev, calendar: false }));
+                        updateCollapsedGroups((prev) => ({ ...prev, calendar: false }));
                       }
                       handleCalendarViewClick(activeCalendarViewMode);
                     }}
@@ -755,7 +920,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <button
                     type="button"
                     onClick={() =>
-                      setCollapsedGroups((prev) => ({
+                      updateCollapsedGroups((prev) => ({
                         ...prev,
                         calendar: !prev.calendar,
                       }))
@@ -846,7 +1011,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <button
                     type="button"
                     onClick={() =>
-                      setCollapsedGroups((prev) => ({ ...prev, contracte: !prev.contracte }))
+                      updateCollapsedGroups((prev) => ({ ...prev, contracte: !prev.contracte }))
                     }
                     className="w-6 h-6 mr-3 flex items-center justify-center rounded text-gray-400 hover:text-gray-700 hover:bg-gray-200/70 transition-colors cursor-pointer shrink-0 focus:outline-none"
                     title={collapsedGroups.contracte ? "Extinde Documente" : "Restrânge Documente"}
@@ -959,10 +1124,66 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </div>
               </button>
             )}
-          </>
-        ) : (
-          /* Collapsed View: exact square icon buttons (width = height = h-12) */
-          <div className="flex flex-col w-full font-sans">
+    </>
+  );
+
+  return (
+    <>
+      <aside
+        className={`hidden md:flex shrink-0 h-full bg-white border-r border-gray-200 flex-col select-none transition-[width] duration-200 ease-in-out relative z-30 ${
+          isCollapsed ? "w-12 min-w-12 overflow-x-hidden" : "w-[230px]"
+        }`}
+      >
+        {/* Top Header Box (Height matches the main top header: exact h-14) */}
+        <div
+          className={`h-14 shrink-0 border-b border-gray-200 bg-white flex items-center ${
+            isCollapsed ? "justify-center px-0" : "justify-between px-4"
+          }`}
+        >
+          {!isCollapsed ? (
+            <>
+              <div
+                onClick={() => navigate("/")}
+                className="h-full flex items-center cursor-pointer select-none group"
+                title="Acasă - brokr"
+              >
+                <span className="font-title text-[22px] font-extrabold tracking-tight text-brand-navy leading-none inline-flex items-baseline">
+                  brokr<span className="text-brand-gold">.</span>
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleToggleCollapse}
+                className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-md transition-colors cursor-pointer focus:outline-none shrink-0"
+                title="Restrânge meniul"
+              >
+                <PanelLeftClose size={16} className="shrink-0 block" />
+              </button>
+            </>
+          ) : (
+            <div className="w-full h-full flex items-center justify-center">
+              <button
+                type="button"
+                onClick={handleToggleCollapse}
+                className="w-8 h-8 rounded-md flex items-center justify-center bg-white hover:bg-gray-100 transition-all cursor-pointer focus:outline-none"
+                title="Extinde meniul (brokr)"
+              >
+                <span className="font-title text-[20px] font-extrabold tracking-tight text-brand-navy leading-none inline-flex items-baseline">
+                  b<span className="text-brand-gold">.</span>
+                </span>
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Main navigation container: Închirieri, Vânzări, Matching, Radar piata, Calendar, Documente, Contacte, Academie */}
+        <div className="flex-1 overflow-y-auto no-scrollbar p-0 divide-y divide-gray-100 font-sans">
+          {!isCollapsed ? (
+            expandedMenuItems
+          ) : (
+            /* Collapsed View: exact square icon buttons (width = height = h-12) */
+            <div className="flex flex-col w-full font-sans">
             <button
               type="button"
               onClick={() => handleItemClick("Dashboard")}
@@ -1029,6 +1250,27 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 )}
               </button>
             )}
+            {canSeeRadarPiata && (
+              <button
+                type="button"
+                onClick={() => {
+                  const targetTx = radarPiataSubItems.some(
+                    (s) => s.tx === activeMarketRadarSection
+                  )
+                    ? activeMarketRadarSection
+                    : defaultMatchingTx;
+                  handleMarketRadarClick(targetTx);
+                }}
+                className={`w-full h-12 border-b border-gray-100 pr-[4px] flex items-center justify-center transition-colors cursor-pointer select-none ${
+                  isRadarPiataActive
+                    ? "bg-gray-100 text-brand-navy border-l-4 border-l-brand-gold"
+                    : "text-gray-500 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent"
+                }`}
+                title="Radar piata"
+              >
+                <Radar size={18} />
+              </button>
+            )}
             {canSeeCalendar && (
               <button
                 type="button"
@@ -1092,10 +1334,67 @@ export const Sidebar: React.FC<SidebarProps> = ({
         )}
       </div>
 
-      {/* Bottom Footer: Automated Version & Update Info */}
-      <div className="h-12 shrink-0 border-t border-gray-200 bg-gray-50/80 select-none">
-        <VersionFooterBadge isCollapsed={isCollapsed} />
-      </div>
-    </aside>
+        {/* Bottom Footer: Automated Version & Update Info */}
+        <div className="h-12 shrink-0 border-t border-gray-200 bg-gray-50/80 select-none">
+          <VersionFooterBadge isCollapsed={isCollapsed} />
+        </div>
+      </aside>
+
+      {/* Mobile Main Menu Drawer (slides in from left, full viewport minus button width) */}
+      <AnimatePresence>
+        {isMobileOpen && (
+          <div className="fixed inset-0 z-[300] md:hidden">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={onCloseMobile}
+              className="fixed inset-0 bg-black/30 backdrop-blur-xs"
+            />
+
+            <motion.aside
+              initial={{ x: "-100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "-100%" }}
+              transition={{ type: "tween", ease: "easeInOut", duration: 0.25 }}
+              className="fixed inset-y-0 left-0 w-[calc(100vw-3.5rem)] bg-white border-r border-gray-200 shadow-2xl z-[301] flex flex-col select-none font-sans"
+            >
+              {/* Top Header Box: full-size logo + close button (h-14 / 56px) */}
+              <div className="h-14 shrink-0 border-b border-gray-200 bg-white flex items-center justify-between px-4">
+                <div
+                  onClick={() => {
+                    closeMobileIfOpen();
+                    navigate("/");
+                  }}
+                  className="h-full flex items-center cursor-pointer select-none"
+                  title="Acasă - brokr"
+                >
+                  <span className="font-title text-[22px] font-extrabold tracking-tight text-brand-navy leading-none inline-flex items-baseline">
+                    brokr<span className="text-brand-gold">.</span>
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={onCloseMobile}
+                  className="p-2 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-md transition-colors cursor-pointer shrink-0 focus:outline-none"
+                  title="Închide meniul"
+                  aria-label="Închide meniul"
+                >
+                  <X size={15} />
+                </button>
+              </div>
+
+              <div className="flex-1 overflow-y-auto no-scrollbar p-0 divide-y divide-gray-100 font-sans">
+                {expandedMenuItems}
+              </div>
+
+              <div className="h-12 shrink-0 border-t border-gray-200 bg-gray-50/80 select-none">
+                <VersionFooterBadge isCollapsed={false} />
+              </div>
+            </motion.aside>
+          </div>
+        )}
+      </AnimatePresence>
+    </>
   );
 };

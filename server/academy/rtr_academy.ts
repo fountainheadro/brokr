@@ -9,8 +9,71 @@ import {
   type AcademyGuideDraftInput,
 } from "../../src/core/academy/typ_academy";
 import { AcademyStoreService } from "./svc_academy-store";
+import { CrmTenantStoreService } from "../../src/core/crm/svc_crm-tenant-store";
+import { TenantMembershipService } from "../../src/core/tenancy/svc_tenant-membership";
+import { buildAcademyNewMaterialNotificationContent } from "../../src/core/notifications/cfg_notifications";
 
 const SAFE_ID_REGEX = /^[a-zA-Z0-9_-]{1,128}$/;
+
+async function emitAcademyNewMaterialNotification(params: {
+  tenantId: string;
+  guideId: string;
+  guideTitle: string;
+  chapterId?: string;
+  actorUid: string;
+}): Promise<void> {
+  try {
+    const recipientUids = new Set<string>();
+    const [members, staff] = await Promise.all([
+      TenantMembershipService.listTenantMembersAsync(params.tenantId).catch(() => []),
+      CrmTenantStoreService.list(params.tenantId, "staff", { limit: 200 }).catch(() => []),
+    ]);
+    for (const m of members) {
+      if (m.status === "active" && m.userId) {
+        recipientUids.add(m.userId);
+      }
+    }
+    for (const s of staff) {
+      const uid = typeof (s as any)?.userId === "string" ? (s as any).userId.trim() : "";
+      if (uid && String((s as any)?.status || "").toLowerCase() !== "inactiv") {
+        recipientUids.add(uid);
+      }
+    }
+    if (params.actorUid) {
+      recipientUids.add(params.actorUid);
+    }
+
+    const content = buildAcademyNewMaterialNotificationContent({
+      guideTitle: params.guideTitle,
+    });
+
+    for (const uid of recipientUids) {
+      try {
+        await CrmTenantStoreService.create(
+          params.tenantId,
+          "notifications",
+          {
+            title: content.title,
+            message: content.message,
+            type: content.category,
+            subtype: content.subtype,
+            targetType: "academie",
+            entityId: params.guideId,
+            guideId: params.guideId,
+            ...(params.chapterId ? { chapterId: params.chapterId } : {}),
+            read: false,
+            userId: uid,
+          },
+          params.actorUid
+        );
+      } catch {
+        // ignore individual recipient write errors
+      }
+    }
+  } catch {
+    // never block guide persistence
+  }
+}
 
 export const academyRouter = Router();
 academyRouter.use(...requireTenantContext);
@@ -143,6 +206,15 @@ academyRouter.post("/guides", async (req: Request, res: Response) => {
       authorUid: req.authUser!.uid,
       authorName: req.authUser?.name || req.authUser?.email || "Administrator",
     });
+    if (created.status === "published") {
+      void emitAcademyNewMaterialNotification({
+        tenantId: req.tenantContext!.tenantId,
+        guideId: created.id,
+        guideTitle: created.title,
+        chapterId: created.chapters[0]?.id,
+        actorUid: req.authUser!.uid,
+      });
+    }
     res.status(201).json(createSuccessResponse(created));
   } catch (err: any) {
     console.error("[academyRouter] POST /guides error:", err);
@@ -184,6 +256,10 @@ academyRouter.put("/guides/:id", async (req: Request, res: Response) => {
   }
 
   try {
+    const previousGuide = await AcademyStoreService.getGuideById(
+      req.tenantContext!.tenantId,
+      guideId
+    ).catch(() => null);
     const updated = await AcademyStoreService.updateGuide(
       req.tenantContext!.tenantId,
       guideId,
@@ -193,6 +269,26 @@ academyRouter.put("/guides/:id", async (req: Request, res: Response) => {
       res.status(404).json(createErrorResponse("NOT_FOUND", "Ghidul nu a fost găsit."));
       return;
     }
+
+    if (updated.status === "published") {
+      const prevChapterIds = new Set((previousGuide?.chapters || []).map((ch) => ch.id));
+      const newlyAddedChapters = (updated.chapters || []).filter(
+        (ch) => !prevChapterIds.has(ch.id)
+      );
+      const justPublished = previousGuide?.status === "draft";
+      if (justPublished || newlyAddedChapters.length > 0) {
+        const targetChapter =
+          newlyAddedChapters[newlyAddedChapters.length - 1] || updated.chapters[0];
+        void emitAcademyNewMaterialNotification({
+          tenantId: req.tenantContext!.tenantId,
+          guideId: updated.id,
+          guideTitle: updated.title,
+          chapterId: targetChapter?.id,
+          actorUid: req.authUser!.uid,
+        });
+      }
+    }
+
     res.json(createSuccessResponse(updated));
   } catch (err: any) {
     console.error("[academyRouter] PUT /guides/:id error:", err);

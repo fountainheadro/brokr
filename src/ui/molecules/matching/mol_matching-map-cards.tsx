@@ -248,7 +248,7 @@ export const MolMatchingMapPropertyCard: React.FC<MolMatchingMapPropertyCardProp
 
         {/* Property Body */}
         <div className="flex gap-2.5 p-2.5">
-          <div className="w-[72px] h-[72px] rounded-lg bg-brand-navy/5 border border-gray-100 shrink-0 overflow-hidden flex items-center justify-center">
+          <div className="hidden md:flex w-[72px] h-[72px] rounded-lg bg-brand-navy/5 border border-gray-100 shrink-0 overflow-hidden items-center justify-center">
             {safeThumb && !thumbFailed ? (
               <img
                 src={safeThumb}

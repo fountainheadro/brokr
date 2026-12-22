@@ -167,10 +167,12 @@ export const PgPlatformAgencyDetail: React.FC = () => {
       rightSlot={
         <Link
           to="/platform/agencies"
-          className="h-7 px-2.5 bg-white hover:bg-gray-50 text-gray-600 hover:text-brand-navy border border-gray-200 rounded-md text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
+          title="Înapoi la Agenții"
+          aria-label="Înapoi la Agenții"
+          className="h-7 w-14 md:w-auto px-0 md:px-2.5 bg-white hover:bg-gray-50 text-gray-600 hover:text-brand-navy border border-gray-200 rounded-md text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors shrink-0"
         >
           <ArrowLeft size={12} className="text-brand-gold" />
-          <span>Înapoi la Agenții</span>
+          <span className="hidden md:inline">Înapoi la Agenții</span>
         </Link>
       }
     />

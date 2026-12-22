@@ -92,8 +92,8 @@ export type PropertyStage =
   | 'Antecontract'
   | 'Convertite'
   | 'Pierdute'
-  | 'Arhivate';
-export type PropertyStageTab = PropertyStage | 'Sterse';
+  | 'Sterse';
+export type PropertyStageTab = PropertyStage;
 export type TransactionSection = 'Inchiriere' | 'Vanzare';
 export type PropertyCategory = 'Inchiriere' | 'Vanzare';
 export type LeadCategory = 'Proprietari' | 'Inchiriere' | 'Cumparare';
@@ -104,7 +104,8 @@ export type LeadPipelineStatus =
   | 'Calificat'
   | 'Convertit'
   | 'Pierdut'
-  | 'Inactiv';
+  | 'Inactiv'
+  | 'Sterse';
 
 export type CererePipelineStatus =
   | 'Nou'
@@ -113,7 +114,8 @@ export type CererePipelineStatus =
   | 'Vizionare'
   | 'Convertit'
   | 'Pierdut'
-  | 'Inactiv';
+  | 'Inactiv'
+  | 'Sterse';
 
 export const PROPRIETATI_STATUSES: PropertyStage[] = [
   'Disponibile',
@@ -122,7 +124,7 @@ export const PROPRIETATI_STATUSES: PropertyStage[] = [
   'Antecontract',
   'Convertite',
   'Pierdute',
-  'Arhivate',
+  'Sterse',
 ];
 
 export const LEAD_PIPELINE_STATUSES: Array<{ id: LeadPipelineStatus; label: string }> = [
@@ -132,6 +134,7 @@ export const LEAD_PIPELINE_STATUSES: Array<{ id: LeadPipelineStatus; label: stri
   { id: 'Convertit', label: 'Convertite' },
   { id: 'Pierdut', label: 'Pierdute' },
   { id: 'Inactiv', label: 'Inactive' },
+  { id: 'Sterse', label: 'Șterse' },
 ];
 
 export const CERERE_PIPELINE_STATUSES: Array<{ id: CererePipelineStatus; label: string }> = [
@@ -142,9 +145,12 @@ export const CERERE_PIPELINE_STATUSES: Array<{ id: CererePipelineStatus; label: 
   { id: 'Convertit', label: 'Convertite' },
   { id: 'Pierdut', label: 'Pierdute' },
   { id: 'Inactiv', label: 'Inactive' },
+  { id: 'Sterse', label: 'Șterse' },
 ];
 
-const LEAD_PIPELINE_STATUS_SET = new Set<string>(LEAD_PIPELINE_STATUSES.map((s) => s.id));
+const LEAD_PIPELINE_STATUS_SET = new Set<string>(
+  LEAD_PIPELINE_STATUSES.map((s) => s.id).filter((id) => id !== 'Sterse')
+);
 
 const LEGACY_PROPERTY_PORTFOLIO_STATUSES = new Set<string>([
   'Portofoliu',
@@ -165,6 +171,7 @@ const LEGACY_PROPERTY_AVAILABLE_STATUSES = new Set<string>([
 const LEGACY_PROPERTY_ARCHIVED_STATUSES = new Set<string>([
   'Arhivate',
   'Arhiva',
+  'archived_property',
 ]);
 
 const LEGACY_REMOVED_CERERE_STATUSES = new Set<string>([
@@ -173,9 +180,20 @@ const LEGACY_REMOVED_CERERE_STATUSES = new Set<string>([
   'Matching',
 ]);
 
+export const isRecordInSterseStatus = (l?: Partial<Lead> | null): boolean => {
+  if (!l) return false;
+  const rawStatus = String(l.status || '').trim();
+  return (
+    rawStatus === 'Sterse' ||
+    rawStatus === 'deleted' ||
+    LEGACY_PROPERTY_ARCHIVED_STATUSES.has(rawStatus) ||
+    Boolean(l.deletedAt)
+  );
+};
+
 export const isCerereRecord = (l?: Partial<Lead> | null): boolean => {
   if (!l) return false;
-  if (l.status === 'Sterse' || l.isSharedLead) return false;
+  if (isRecordInSterseStatus(l) || l.isSharedLead) return false;
   if (l.entityKind === 'cerere') return true;
   const code = String(l.propertyId || '').trim().toUpperCase();
   if (isAgencyCerereId(code)) return true;
@@ -190,7 +208,9 @@ export const mapStatus = (status: string): LeadStatus => {
   if (status === 'Antecontract') return 'Antecontract';
   if (status === 'Convertite') return 'Convertite';
   if (status === 'Pierdute') return 'Pierdute';
-  if (status === 'Arhivate') return 'Arhivate';
+  if (status === 'Arhivate' || status === 'Arhiva' || status === 'archived_property' || status === 'Sterse' || status === 'deleted') {
+    return 'Sterse';
+  }
   if (status === 'Vizionare' || status === 'Vizionari' || status === 'Vizionări') return 'Vizionare';
   if (status === 'Nou' || status === 'Calificat' || status === 'InLucru' || status === 'Convertit' || status === 'Pierdut' || status === 'Inactiv') {
     return status;
@@ -237,7 +257,7 @@ export const getLeadRole = (lead: Partial<Lead> | null | undefined): LeadRole =>
 
 export const isPropertyRecord = (l?: Partial<Lead> | null): boolean => {
   if (!l) return false;
-  if (l.status === 'Sterse' || l.isSharedLead) return false;
+  if (isRecordInSterseStatus(l) || l.isSharedLead) return false;
   if (isCerereRecord(l)) return false;
   if (l.entityKind === 'lead') return false;
   if (l.entityKind === 'property') return true;
@@ -262,8 +282,7 @@ export const isPropertyRecord = (l?: Partial<Lead> | null): boolean => {
     status === 'Antecontract' ||
     status === 'Convertite' ||
     LEGACY_PROPERTY_PORTFOLIO_STATUSES.has(status) ||
-    LEGACY_PROPERTY_AVAILABLE_STATUSES.has(status) ||
-    LEGACY_PROPERTY_ARCHIVED_STATUSES.has(status)
+    LEGACY_PROPERTY_AVAILABLE_STATUSES.has(status)
   ) {
     return true;
   }
@@ -275,21 +294,31 @@ export const isPropertyRecord = (l?: Partial<Lead> | null): boolean => {
 
 export const isClientLeadRecord = (l?: Partial<Lead> | null): boolean => {
   if (!l) return false;
-  if (l.status === 'Sterse' || l.isSharedLead) return false;
+  if (isRecordInSterseStatus(l) || l.isSharedLead) return false;
   if (isCerereRecord(l)) return false;
   return !isPropertyRecord(l);
 };
 
 /**
- * Matches soft-deleted property records (`status === 'Sterse'` or `deletedAt != null`)
+ * Matches soft-deleted/archived cerere records (`status === 'Sterse' | 'Arhivate'` or `deletedAt != null`).
+ */
+export const isDeletedCerereRecord = (l?: Partial<Lead> | null): boolean => {
+  if (!l || l.isSharedLead) return false;
+  if (!isRecordInSterseStatus(l)) return false;
+  if (l.entityKind === 'cerere') return true;
+  const code = String(l.propertyId || '').trim().toUpperCase();
+  return isAgencyCerereId(code);
+};
+
+/**
+ * Matches soft-deleted/archived property records (`status === 'Sterse' | 'Arhivate'` or `deletedAt != null`)
  * while excluding client leads, cereri, and global shared pool items.
  */
 export const isDeletedPropertyRecord = (l?: Partial<Lead> | null): boolean => {
   if (!l || l.isSharedLead) return false;
-  const rawStatus = String(l.status || '');
-  const isDeleted = rawStatus === 'Sterse' || rawStatus === 'deleted' || Boolean(l.deletedAt);
-  if (!isDeleted) return false;
-  if (l.entityKind === 'cerere' || l.entityKind === 'lead') return false;
+  if (!isRecordInSterseStatus(l)) return false;
+  if (isDeletedCerereRecord(l)) return false;
+  if (l.entityKind === 'lead') return false;
 
   const code = String(l.propertyId || '').trim().toUpperCase();
   if (isAgencyCerereId(code) || isAgencyLeadId(code)) return false;
@@ -303,14 +332,25 @@ export const isDeletedPropertyRecord = (l?: Partial<Lead> | null): boolean => {
     return false;
   }
 
+  if (isDailyLeadId(code)) return false;
   return getLeadRole(l) === 'Proprietar';
 };
 
+/**
+ * Matches soft-deleted/archived client lead records (`status === 'Sterse' | 'Arhivate'` or `deletedAt != null`).
+ */
+export const isDeletedLeadRecord = (l?: Partial<Lead> | null): boolean => {
+  if (!l || l.isSharedLead) return false;
+  if (!isRecordInSterseStatus(l)) return false;
+  if (isDeletedCerereRecord(l)) return false;
+  return !isDeletedPropertyRecord(l);
+};
+
 export const getPropertyStage = (l?: Partial<Lead> | null): PropertyStage => {
+  if (isRecordInSterseStatus(l)) return 'Sterse';
   const status = String(l?.status || '');
   if (status === 'Convertite' || status === 'Convertit') return 'Convertite';
   if (status === 'Pierdute' || status === 'Pierdut') return 'Pierdute';
-  if (LEGACY_PROPERTY_ARCHIVED_STATUSES.has(status)) return 'Arhivate';
   if (status === 'Prospectare') return 'Prospectare';
   if (status === 'Antecontract') return 'Antecontract';
   if (LEGACY_PROPERTY_PORTFOLIO_STATUSES.has(status)) return 'Portofoliu';
@@ -367,12 +407,13 @@ export const getCerereCategory = (l?: Partial<Lead> | null): CerereCategory => {
 };
 
 export const getLeadPipelineStatus = (l?: Partial<Lead> | null): LeadPipelineStatus => {
+  if (isRecordInSterseStatus(l)) return 'Sterse';
   const status = String(l?.status || '').trim();
   if (status === 'Calificat' || status === 'Calificata' || status === 'Calificate') return 'Calificat';
   if (status === 'InLucru' || status === 'În lucru' || status === 'In lucru') return 'InLucru';
   if (status === 'Convertit' || status === 'Convertite') return 'Convertit';
   if (status === 'Pierdut' || status === 'Pierdute') return 'Pierdut';
-  if (status === 'Inactiv' || status === 'Inactive' || status === 'Arhiva' || status === 'Arhivate') return 'Inactiv';
+  if (status === 'Inactiv' || status === 'Inactive') return 'Inactiv';
   return 'Nou';
 };
 
@@ -381,6 +422,7 @@ export const getLeadPipelineStatusLabel = (status: LeadPipelineStatus): string =
 };
 
 export const getCererePipelineStatus = (l?: Partial<Lead> | null): CererePipelineStatus => {
+  if (isRecordInSterseStatus(l)) return 'Sterse';
   const status = String(l?.status || '').trim();
   if (status === 'Vizionare' || status === 'Vizionari' || status === 'Vizionări') return 'Vizionare';
   return getLeadPipelineStatus(l);
@@ -1066,11 +1108,18 @@ export const leadsService = {
     };
   },
 
-  fetchDeletedProperties: async (
+  fetchDeletedRecords: async (
+    section: 'Lead-uri' | 'Cereri' | 'Proprietati',
     transactionSection?: TransactionSection
   ): Promise<Lead[]> => {
     const tenantId = getActiveCrmTenantId();
     const collectedById = new Map<string, Lead>();
+
+    const matchesSection = (mapped: Lead): boolean => {
+      if (section === 'Lead-uri') return isDeletedLeadRecord(mapped);
+      if (section === 'Cereri') return isDeletedCerereRecord(mapped);
+      return isDeletedPropertyRecord(mapped);
+    };
 
     const ingestRecord = (raw: Record<string, any>, isSummaryDoc: boolean) => {
       if (!raw) return;
@@ -1082,7 +1131,7 @@ export const leadsService = {
         ...hydrated,
         status: mapStatus(hydrated.status || 'Sterse'),
       };
-      if (!isDeletedPropertyRecord(mapped)) return;
+      if (!matchesSection(mapped)) return;
       if (transactionSection && getRecordTransactionSection(mapped) !== transactionSection) {
         return;
       }
@@ -1096,21 +1145,30 @@ export const leadsService = {
     try {
       if (tenantId && auth.currentUser) {
         const summaryRef = collection(db, 'tenants', tenantId, 'leads_summary');
-        const summarySnap = await getDocs(
-          query(summaryRef, where('status', '==', 'Sterse'), limit(150))
-        );
-        summarySnap.docs.forEach((docSnap) => {
+        const [deletedSnap, archivedSnap] = await Promise.all([
+          getDocs(query(summaryRef, where('status', '==', 'Sterse'), limit(150))).catch(() => null),
+          getDocs(query(summaryRef, where('status', '==', 'Arhivate'), limit(150))).catch(
+            () => null
+          ),
+        ]);
+        deletedSnap?.docs.forEach((docSnap) => {
+          ingestRecord({ id: docSnap.id, ...docSnap.data() }, true);
+        });
+        archivedSnap?.docs.forEach((docSnap) => {
           ingestRecord({ id: docSnap.id, ...docSnap.data() }, true);
         });
 
-        // Also check canonical `leads` when summary projection is empty or has legacy `deleted` status
+        // Also check canonical `leads` when summary projection is empty or has legacy statuses
         if (collectedById.size === 0) {
           const canonicalRef = collection(db, 'tenants', tenantId, LEADS_COLLECTION);
-          const [roSnap, enSnap] = await Promise.all([
+          const [roSnap, enSnap, archSnap] = await Promise.all([
             getDocs(query(canonicalRef, where('status', '==', 'Sterse'), limit(100))).catch(
               () => null
             ),
             getDocs(query(canonicalRef, where('status', '==', 'deleted'), limit(100))).catch(
+              () => null
+            ),
+            getDocs(query(canonicalRef, where('status', '==', 'Arhivate'), limit(100))).catch(
               () => null
             ),
           ]);
@@ -1120,21 +1178,29 @@ export const leadsService = {
           enSnap?.docs.forEach((docSnap) => {
             ingestRecord({ id: docSnap.id, ...docSnap.data() }, false);
           });
+          archSnap?.docs.forEach((docSnap) => {
+            ingestRecord({ id: docSnap.id, ...docSnap.data() }, false);
+          });
         }
       }
     } catch (directErr) {
-      console.warn('[leadsService] Direct Firestore fetchDeletedProperties failed, using API:', directErr);
+      console.warn('[leadsService] Direct Firestore fetchDeletedRecords failed, using API:', directErr);
     }
 
     if (collectedById.size === 0) {
       try {
-        const apiSummaries = await crmApiClient.list<Record<string, any>>('leads_summary', {
-          status: 'Sterse',
-          limit: 200,
-        });
-        apiSummaries.forEach((item) => ingestRecord(item, true));
+        const [apiDeleted, apiArchived] = await Promise.all([
+          crmApiClient
+            .list<Record<string, any>>('leads_summary', { status: 'Sterse', limit: 200 })
+            .catch(() => []),
+          crmApiClient
+            .list<Record<string, any>>('leads_summary', { status: 'Arhivate', limit: 200 })
+            .catch(() => []),
+        ]);
+        apiDeleted.forEach((item) => ingestRecord(item, true));
+        apiArchived.forEach((item) => ingestRecord(item, true));
       } catch (apiErr) {
-        console.warn('[leadsService] API fetchDeletedProperties fallback failed:', apiErr);
+        console.warn('[leadsService] API fetchDeletedRecords fallback failed:', apiErr);
       }
     }
 
@@ -1149,6 +1215,12 @@ export const leadsService = {
     return Array.from(collectedById.values()).sort(
       (a, b) => getDeletedSortMs(b) - getDeletedSortMs(a)
     );
+  },
+
+  fetchDeletedProperties: async (
+    transactionSection?: TransactionSection
+  ): Promise<Lead[]> => {
+    return leadsService.fetchDeletedRecords('Proprietati', transactionSection);
   },
 
   searchLeads: async (
@@ -1304,10 +1376,15 @@ export const leadsService = {
       .getById<Lead>(LEADS_COLLECTION, leadId)
       .catch(() => null);
 
-    // If this agency record was imported from Global Pool, soft-delete it inside THIS agency ONLY
-    // (`status: "Sterse"`). Global Pool & other agencies remain 100% untouched, and auto-import
-    // sees the agency tombstone so it will never re-import a listing the agency deliberately deleted.
-    if (existingBeforeDelete && (existingBeforeDelete.sourceGlobalId || existingBeforeDelete.sharedLeadId)) {
+    // If this agency record was imported from Global Pool and is NOT yet in Sterse,
+    // soft-delete it first inside THIS agency ONLY (`status: "Sterse"`).
+    // Once already in `Sterse` / `Arhivate`, calling `deleteLead` permanently removes the agency's copy
+    // while leaving Global Pool & other agencies 100% untouched.
+    if (
+      existingBeforeDelete &&
+      (existingBeforeDelete.sourceGlobalId || existingBeforeDelete.sharedLeadId) &&
+      !isRecordInSterseStatus(existingBeforeDelete)
+    ) {
       await crmApiClient.update<Lead>(LEADS_COLLECTION, leadId, {
         status: 'Sterse',
         deletedAt: new Date().toISOString(),

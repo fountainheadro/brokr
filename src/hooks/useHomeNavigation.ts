@@ -83,6 +83,7 @@ function resolveAllowedFallbackTarget(
 export interface WorkspaceNavigationSnapshot {
   activeTransactionSection: TransactionSection;
   activeMatchingSection: TransactionSection;
+  activeMarketRadarSection: TransactionSection;
   activeMatchingTab: MatchingStatusTab;
   activeMatchingDetailsCerereId: string | null;
   activeSidebarItem: NavSubItem;
@@ -105,6 +106,8 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
   const [activeTransactionSection, setActiveTransactionSection] =
     useState<TransactionSection>("Inchiriere");
   const [activeMatchingSection, setActiveMatchingSection] =
+    useState<TransactionSection>("Inchiriere");
+  const [activeMarketRadarSection, setActiveMarketRadarSection] =
     useState<TransactionSection>("Inchiriere");
   const [activeMatchingTab, setActiveMatchingTab] = useState<MatchingStatusTab>("Noi");
   const [activeMatchingDetailsCerereId, setActiveMatchingDetailsCerereId] = useState<string | null>(
@@ -151,6 +154,8 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
   activeTransactionSectionRef.current = activeTransactionSection;
   const activeMatchingSectionRef = useRef(activeMatchingSection);
   activeMatchingSectionRef.current = activeMatchingSection;
+  const activeMarketRadarSectionRef = useRef(activeMarketRadarSection);
+  activeMarketRadarSectionRef.current = activeMarketRadarSection;
   const activeMatchingTabRef = useRef(activeMatchingTab);
   activeMatchingTabRef.current = activeMatchingTab;
   const activeMatchingDetailsCerereIdRef = useRef(activeMatchingDetailsCerereId);
@@ -178,6 +183,7 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
     return {
       activeTransactionSection: activeTransactionSectionRef.current,
       activeMatchingSection: activeMatchingSectionRef.current,
+      activeMarketRadarSection: activeMarketRadarSectionRef.current,
       activeMatchingTab: activeMatchingTabRef.current,
       activeMatchingDetailsCerereId: activeMatchingDetailsCerereIdRef.current,
       activeSidebarItem: activeSidebarItemRef.current,
@@ -207,6 +213,7 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
       setIsEditingDetails(false);
       setActiveTransactionSection(snapshot.activeTransactionSection);
       setActiveMatchingSection(snapshot.activeMatchingSection);
+      setActiveMarketRadarSection(snapshot.activeMarketRadarSection ?? "Inchiriere");
       setActiveMatchingTab(snapshot.activeMatchingTab);
       setActiveMatchingDetailsCerereId(snapshot.activeMatchingDetailsCerereId ?? null);
       setActiveSidebarItem(snapshot.activeSidebarItem);
@@ -355,6 +362,24 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
       clearDetailViewForNavigation();
       setActiveMatchingSection(tx);
       setActiveSidebarItem("Matching");
+    },
+    [tenantRole, effectiveModules, clearDetailViewForNavigation]
+  );
+
+  const handleSelectMarketRadar = useCallback(
+    (tx: TransactionSection) => {
+      if (!canAccessCrmSection(tenantRole, "Radar piata")) {
+        toast.error("Rolul dumneavoastră nu are acces la secțiunea Radar piata.");
+        return;
+      }
+      if (!hasTransactionVerticalAccess(effectiveModules, tx)) {
+        const modName = getModuleDisplayName(tx === "Vanzare" ? "mod_sales" : "mod_rentals");
+        toast.error(`Modulul „${modName}” nu este activat în abonamentul agenției.`);
+        return;
+      }
+      clearDetailViewForNavigation();
+      setActiveMarketRadarSection(tx);
+      setActiveSidebarItem("Radar piata");
     },
     [tenantRole, effectiveModules, clearDetailViewForNavigation]
   );
@@ -565,11 +590,18 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
   // Sync sidebar navigation requests passed via react-router location.state
   useEffect(() => {
     if (location.state && (location.state as any).sidebarNav) {
-      const { transactionSection, matchingSection, calendarViewMode, subItem, contractSubTab } = (
-        location.state as any
-      ).sidebarNav;
+      const {
+        transactionSection,
+        matchingSection,
+        marketRadarSection,
+        calendarViewMode,
+        subItem,
+        contractSubTab,
+      } = (location.state as any).sidebarNav;
       if (matchingSection === "Inchiriere" || matchingSection === "Vanzare") {
         handleSelectMatching(matchingSection);
+      } else if (marketRadarSection === "Inchiriere" || marketRadarSection === "Vanzare") {
+        handleSelectMarketRadar(marketRadarSection);
       } else if (
         calendarViewMode === "day" ||
         calendarViewMode === "week" ||
@@ -591,6 +623,7 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
   }, [
     location.state,
     handleSelectMatching,
+    handleSelectMarketRadar,
     handleSelectCalendarView,
     handleSelectSection,
     handleSelectContractSubTab,
@@ -600,7 +633,11 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
   // Enforce RBAC and subscription module entitlements whenever role, modules, or active section change
   useEffect(() => {
     const effectiveTx =
-      activeSidebarItem === "Matching" ? activeMatchingSection : activeTransactionSection;
+      activeSidebarItem === "Matching"
+        ? activeMatchingSection
+        : activeSidebarItem === "Radar piata"
+          ? activeMarketRadarSection
+          : activeTransactionSection;
     const rbacBlocked = Boolean(tenantRole) && !canAccessCrmSection(tenantRole, activeSidebarItem);
     const moduleBlocked =
       Array.isArray(effectiveModules) &&
@@ -629,6 +666,7 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
     activeSidebarItem,
     activeTransactionSection,
     activeMatchingSection,
+    activeMarketRadarSection,
     location.pathname,
     navigate,
   ]);
@@ -660,6 +698,8 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
     setActiveTransactionSection,
     activeMatchingSection,
     setActiveMatchingSection,
+    activeMarketRadarSection,
+    setActiveMarketRadarSection,
     activeMatchingTab,
     setActiveMatchingTab,
     activeMatchingDetailsCerereId,
@@ -709,6 +749,7 @@ export function useHomeNavigation(params: UseHomeNavigationParams) {
     restoreSnapshot,
     handleSelectSection,
     handleSelectMatching,
+    handleSelectMarketRadar,
     handleSelectCalendarView,
     handleSelectSidebarItem,
     handleSelectContractSubTab,

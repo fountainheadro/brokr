@@ -19,24 +19,40 @@ import { sanitizeAcademyHtml } from "../../../core/academy/utl_html-sanitizer";
 
 export interface OrgAcademyReaderProps {
   guide: AcademyGuide;
+  initialChapterId?: string;
   onBack: () => void;
 }
 
-export const OrgAcademyReader: React.FC<OrgAcademyReaderProps> = ({ guide, onBack }) => {
+export const OrgAcademyReader: React.FC<OrgAcademyReaderProps> = ({
+  guide,
+  initialChapterId,
+  onBack,
+}) => {
   const chapters = useMemo(() => normalizeChapterDepths(guide.chapters || []), [guide.chapters]);
   const chapterNumbers = useMemo(() => computeChapterNumbers(chapters), [chapters]);
 
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [visitedIds, setVisitedIds] = useState<Set<string>>(() =>
-    new Set(chapters[0]?.id ? [chapters[0].id] : [])
-  );
+  const resolveInitialIndex = () => {
+    if (initialChapterId) {
+      const idx = chapters.findIndex((c) => c.id === initialChapterId);
+      if (idx >= 0) return idx;
+    }
+    return 0;
+  };
+
+  const [activeIndex, setActiveIndex] = useState<number>(resolveInitialIndex);
+  const [visitedIds, setVisitedIds] = useState<Set<string>>(() => {
+    const startIdx = resolveInitialIndex();
+    return new Set(chapters[startIdx]?.id ? [chapters[startIdx].id] : []);
+  });
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
-  // Reset when switching guides
+  // Reset when switching guides or deep-linking to a specific chapter
   useEffect(() => {
-    setActiveIndex(0);
-    setVisitedIds(new Set(chapters[0]?.id ? [chapters[0].id] : []));
-  }, [guide.id, chapters]);
+    const targetIdx =
+      initialChapterId ? Math.max(0, chapters.findIndex((c) => c.id === initialChapterId)) : 0;
+    setActiveIndex(targetIdx);
+    setVisitedIds(new Set(chapters[targetIdx]?.id ? [chapters[targetIdx].id] : []));
+  }, [guide.id, initialChapterId, chapters]);
 
   // Mark visited & scroll reader cleanly to top on chapter navigation
   useEffect(() => {
@@ -89,17 +105,20 @@ export const OrgAcademyReader: React.FC<OrgAcademyReaderProps> = ({ guide, onBac
   return (
     <div className="h-full flex flex-col bg-gray-50 overflow-hidden">
       {/* Top Reader Bar */}
-      <div className="bg-white border-b border-gray-200 px-5 h-12 shrink-0 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3 min-w-0">
+      <div className="bg-white border-b border-gray-200 pl-0 pr-4 md:px-5 h-12 shrink-0 flex items-center justify-between gap-3 md:gap-4">
+        <div className="flex items-center gap-3 h-full min-w-0">
           <button
             type="button"
             onClick={onBack}
-            className="h-7 px-2.5 inline-flex items-center gap-1.5 rounded-md border border-gray-200 bg-gray-50 hover:bg-gray-100 text-xs font-medium text-gray-700 hover:text-brand-navy cursor-pointer transition-colors shrink-0"
+            title="Înapoi la Academie"
+            aria-label="Înapoi la Academie"
+            className="h-full w-14 md:h-7 md:w-auto md:px-2.5 inline-flex items-center justify-center gap-1.5 rounded-none md:rounded-md border-r border-gray-200 md:border bg-white md:bg-gray-50 hover:bg-gray-50 md:hover:bg-gray-100 text-xs font-medium text-gray-700 hover:text-brand-navy cursor-pointer transition-colors shrink-0"
           >
-            <ArrowLeft size={13} className="text-brand-gold" />
-            <span>Înapoi la Academie</span>
+            <ArrowLeft size={16} className="md:hidden text-gray-500" />
+            <ArrowLeft size={13} className="hidden md:block text-brand-gold" />
+            <span className="hidden md:inline">Înapoi la Academie</span>
           </button>
-          <span className="h-4 w-px bg-gray-200 shrink-0" />
+          <span className="hidden md:block h-4 w-px bg-gray-200 shrink-0" />
           <div className="flex items-center gap-2 min-w-0">
             <GraduationCap size={16} className="text-brand-gold shrink-0" />
             <h2 className="font-title text-sm font-semibold text-brand-navy truncate">

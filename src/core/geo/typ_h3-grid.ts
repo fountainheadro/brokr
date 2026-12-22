@@ -317,7 +317,7 @@ export interface ConfiguredH3CitySummary {
   adminCount: number;
   /** Total items in Transport (Tramvai, Troleibuz, Autobuz, Metrou, Tren, Aeroport) */
   transportCount: number;
-  /** Total items in Puncte de interes (Educație, Benzinării, Relaxare, Comerț, Sănătate, Sport, Divertisment, Obiective) */
+  /** Total items in Puncte de interes (9 categories including Lăcașuri de cult) */
   poiCount: number;
   /** Legacy compatibility counts */
   zoneCount: number;
@@ -348,7 +348,7 @@ export interface H3PinResolutionResult {
   pinWarning?: string;
   /** Suggested Priveliște values derived from adjacent (k=1) water/park cells */
   suggestedViews: string[];
-  /** Formatted comma-separated strings for the 8 Puncte de interes fields */
+  /** Formatted comma-separated strings for the 9 Puncte de interes fields */
   cartierFields: Record<GeoCartierCategory, string>;
   /** Detailed sorted Top-N POIs per Puncte de interes category */
   cartierItems: Record<GeoCartierCategory, ResolvedNearbyPoi[]>;
@@ -389,7 +389,7 @@ export interface H3TestPinAreaSummary {
   /** Airport presence summary ("Da — ..." / "Nu (...)" / "Nu") */
   airportPresentInArea: boolean;
   airportSummary: string;
-  /** Puncte de interes rows in canonical order (all 8 categories) */
+  /** Puncte de interes rows in canonical order (all 9 categories) */
   poiRows: H3TestPinCategoryRow[];
   totalTransportEntries: number;
   totalPoiEntries: number;
@@ -595,5 +595,23 @@ export function createEmptyCityH3Bundle(cityName: string, updatedBy = ""): CityH
       updatedBy,
       updatedAt: now,
     },
+  };
+}
+
+/**
+ * Resolves the zones and H3 cell-to-zone mapping for a given Administrative layer
+ * (`cartier` lives on `bundle.grid`; `oras`, `sector`, and `zona` live on `bundle.adminLayers`).
+ */
+export function getAdminLayerData(
+  bundle: CityH3Bundle,
+  layer: GeoAdminLayerType
+): { zones: GeoZoneDefinition[]; cellZones: Record<string, string> } {
+  if (layer === "cartier") {
+    return { zones: bundle.grid.zones, cellZones: bundle.grid.cellZones };
+  }
+  const extra = bundle.adminLayers[layer];
+  return {
+    zones: extra?.zones || [],
+    cellZones: extra?.cellZones || {},
   };
 }

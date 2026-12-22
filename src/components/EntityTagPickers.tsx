@@ -407,6 +407,7 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
   const [editingContact, setEditingContact] = useState<{
     id: string;
     code: string;
+    originalName: string;
     isCompany: boolean;
     firstName: string;
     lastName: string;
@@ -588,9 +589,13 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
     const found = findMatchingContact(item);
     const isCompany = found?.personType === "juridica";
     const nameParts = item.name.trim().split(/\s+/);
+    const rawPhone = found ? getContactPhone(found) : item.phone || "";
+    const cleanInitialPhone =
+      /^(nespecificat|n\/a|-)$/i.test(rawPhone.trim()) ? "" : rawPhone.trim();
     setEditingContact({
       id: found?.id || item.id || "",
       code: item.code,
+      originalName: item.name,
       isCompany: Boolean(isCompany),
       firstName: found?.firstName ?? nameParts[0] ?? "",
       lastName: found?.lastName ?? nameParts.slice(1).join(" ") ?? "",
@@ -598,7 +603,7 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
         found?.companyDetails?.denumireSocietate ||
         found?.company ||
         (isCompany ? item.name : ""),
-      phone: found ? getContactPhone(found) : item.phone || "",
+      phone: cleanInitialPhone,
       email: found ? getContactEmail(found) : item.email || "",
     });
     setCreatingContact(null);
@@ -634,13 +639,96 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
 
     const found = findMatchingContact(editingContact);
     const resolvedId = (editingContact.id || found?.id || "").trim();
-    if (!resolvedId) {
-      toast.error("Contactul nu a putut fi identificat pentru salvare.");
-      return;
-    }
 
     setIsSavingEdit(true);
     try {
+      if (!resolvedId) {
+        if (cleanPhone) {
+          const duplicateByPhone = findExistingContactByPhone(resolvedContacts, cleanPhone);
+          if (duplicateByPhone) {
+            toast.error(
+              `Există deja un contact cu acest număr de telefon (${duplicateByPhone.item.name}). Folosește contactul existent.`
+            );
+            return;
+          }
+        }
+        const contactType: ContactType = resolvedFixedContactType || "Landlord";
+        const created = await contactsService.addContact(
+          editingContact.isCompany
+            ? {
+                personType: "juridica",
+                firstName: "",
+                lastName: cleanCompany,
+                company: cleanCompany,
+                type: contactType,
+                phone: cleanPhone,
+                email: cleanEmail,
+                status: getDefaultContactStatus(contactType),
+                propertyId: "",
+                addedDate: new Date().toISOString().split("T")[0],
+                companyDetails: {
+                  denumireSocietate: cleanCompany,
+                  cuiCif: "",
+                  nrRegCom: "",
+                  tipSocietate: "",
+                  taraInregistrare: "România",
+                  telefonCompanie: cleanPhone,
+                  emailCompanie: cleanEmail,
+                  website: "",
+                  dataInfiintarii: "",
+                  codCaenPrincipal: "",
+                },
+              }
+            : {
+                personType: "fizica",
+                firstName: cleanFirst || cleanLast,
+                lastName: cleanFirst ? cleanLast : "",
+                type: contactType,
+                phone: cleanPhone,
+                email: cleanEmail,
+                status: getDefaultContactStatus(contactType),
+                propertyId: "",
+                addedDate: new Date().toISOString().split("T")[0],
+              }
+        );
+
+        const createdId = created.id || "";
+        const createdCode = (
+          resolveContactDisplayCode(created.contactId) ||
+          created.contactId ||
+          ""
+        ).trim();
+
+        if (createdId) {
+          setLocalUpdatedContacts((prev) => ({
+            ...prev,
+            [createdId]: created,
+          }));
+        }
+
+        onChange(
+          selected.map((item) => {
+            const isTarget =
+              (!item.id && !item.code && item.name === editingContact.originalName) ||
+              (editingContact.code &&
+                item.code &&
+                areContactCodesEquivalent(item.code, editingContact.code));
+            if (!isTarget) return item;
+            return {
+              ...item,
+              id: createdId,
+              code: createdCode,
+              name: updatedName,
+              phone: cleanPhone,
+              email: cleanEmail,
+            };
+          })
+        );
+        setEditingContact(null);
+        toast.success("Contactul a fost creat și actualizat!");
+        return;
+      }
+
       const updates: Partial<Contact> = editingContact.isCompany
         ? {
             firstName: "",
@@ -695,6 +783,13 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
         [resolvedId]: mergedContact,
       }));
 
+      const resolvedCode = (
+        resolveContactDisplayCode(mergedContact.contactId) ||
+        mergedContact.contactId ||
+        editingContact.code ||
+        ""
+      ).trim();
+
       onChange(
         selected.map((item) => {
           const isTarget =
@@ -707,6 +802,7 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
           return {
             ...item,
             id: resolvedId,
+            code: resolvedCode || item.code,
             name: updatedName,
             phone: cleanPhone,
             email: cleanEmail,

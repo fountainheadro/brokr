@@ -62,6 +62,11 @@ export interface Activity {
   createdByUid?: string;
   createdByName?: string;
   reminders?: string[];
+  customReminderAt?: string;
+  customReminderMessage?: string;
+  address?: string;
+  ownerName?: string;
+  ownerCode?: string;
   date: string;
   hour: string;
   status?: ActivityStatus;

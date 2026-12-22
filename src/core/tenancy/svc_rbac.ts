@@ -35,6 +35,7 @@ export type CrmSectionKey =
   | "Cereri"
   | "Proprietati"
   | "Matching"
+  | "Radar piata"
   | "Calendar"
   | "Contracte"
   | "Contacte"
@@ -195,6 +196,7 @@ export function normalizeCrmSectionKey(section: string): CrmSectionKey {
   }
   if (section === "Cereri") return "Cereri";
   if (section === "Matching") return "Matching";
+  if (section === "Radar piata" || section === "Radar piață") return "Radar piata";
   if (section === "Calendar") return "Calendar";
   if (section === "Personal") return "Personal";
   if (section === "Academie") return "Academie";

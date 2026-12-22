@@ -1,6 +1,15 @@
 import React, { Suspense, useMemo, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { Building2, Check, ClipboardList, Inbox, RotateCcw, Share2, X } from "lucide-react";
+import {
+  Building2,
+  Check,
+  ClipboardList,
+  Inbox,
+  Plus,
+  RadioTower,
+  Share2,
+  X,
+} from "lucide-react";
 import { toast } from "react-hot-toast";
 import { lazyWithRetry } from "../../../utils/lazyWithRetry";
 import {
@@ -14,6 +23,9 @@ import {
   isPropertyRecord,
   isClientLeadRecord,
   isCerereRecord,
+  isDeletedLeadRecord,
+  isDeletedCerereRecord,
+  isRecordInSterseStatus,
   getPropertyStage,
   getLeadPipelineStatus,
   getCererePipelineStatus,
@@ -31,6 +43,11 @@ import type { BasicDetailsDraft } from "../../../utils/homeLeadPatchUtils";
 import { MolDetailHeaderBar } from "../../molecules/common/mol_detail-header-bar";
 import { MolPageSubmenuBar } from "../../molecules/common/mol_page-submenu-bar";
 import { MolStatusRadioGroup } from "../../molecules/common/mol_status-radio-group";
+import {
+  MolSubmenuOverflowMenu,
+  type SubmenuOverflowMenuItem,
+} from "../../molecules/common/mol_submenu-overflow-menu";
+import { sanitizeExternalHttpUrl } from "../../../utils/urlUtils";
 const OrgPropertyEditForm = lazyWithRetry(() =>
   import("./org_property-edit-form").then((m) => ({ default: m.OrgPropertyEditForm }))
 );
@@ -164,25 +181,14 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
 
     const handleDeleteCurrentProperty = useCallback(async () => {
       if (!selectedLead?.id) return;
-      if (selectedLead.status === "Sterse") {
-        try {
-          await onDeleteRecordById(selectedLead.id);
-          toast.success("Proprietatea a fost ștearsă definitiv.");
-          onCloseLeadDetails();
-        } catch {
-          toast.error("Eroare la ștergerea definitivă a proprietății.");
-        }
-      } else {
-        await onUpdateStatus(selectedLead.id, "Sterse");
-        toast.success("Proprietate mutată în Șterse");
+      try {
+        await onDeleteRecordById(selectedLead.id);
+        toast.success("Proprietatea a fost ștearsă definitiv.");
+        onCloseLeadDetails();
+      } catch {
+        toast.error("Eroare la ștergerea definitivă a proprietății.");
       }
-    }, [
-      selectedLead?.id,
-      selectedLead?.status,
-      onDeleteRecordById,
-      onCloseLeadDetails,
-      onUpdateStatus,
-    ]);
+    }, [selectedLead?.id, onDeleteRecordById, onCloseLeadDetails]);
 
     const handleContactSelectLead = useCallback(
       (lead: Lead) => {
@@ -191,8 +197,12 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
       [onSelectLead]
     );
 
-    const isClientLead = selectedLead ? isClientLeadRecord(selectedLead) : false;
-    const isCerere = selectedLead ? isCerereRecord(selectedLead) : false;
+    const isClientLead = selectedLead
+      ? isClientLeadRecord(selectedLead) || isDeletedLeadRecord(selectedLead)
+      : false;
+    const isCerere = selectedLead
+      ? isCerereRecord(selectedLead) || isDeletedCerereRecord(selectedLead)
+      : false;
     const isLeadOrCerere = isClientLead || isCerere;
     const internalId = selectedLead
       ? selectedLead.propertyId || (selectedLead.id ? selectedLead.id.slice(0, 5) : "")
@@ -218,6 +228,22 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
       }
       return selectedLead.title;
     }, [selectedLead, isEditingDetails, isLeadOrCerere, selectedLeadPresentation]);
+
+    const leadOrCerereOverflowItems = useMemo<SubmenuOverflowMenuItem[]>(() => {
+      if (!selectedLead || !isLeadOrCerere) return [];
+      const items: SubmenuOverflowMenuItem[] = [];
+      const safeExternalUrl = sanitizeExternalHttpUrl(selectedLead.url);
+      if (safeExternalUrl) {
+        items.push({
+          id: "external-source",
+          label: "Anunț sursă extern",
+          title: "Deschide anunțul sursă extern",
+          icon: <RadioTower size={14} />,
+          href: safeExternalUrl,
+        });
+      }
+      return items;
+    }, [selectedLead, isLeadOrCerere]);
 
     const hasLayer3Overlay = Boolean(selectedContact || selectedStaff || selectedContract);
 
@@ -375,6 +401,27 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
                         }
                       }}
                     />
+                    <div className="flex items-center gap-2 shrink-0">
+                      <MolSubmenuOverflowMenu items={leadOrCerereOverflowItems} />
+                      <button
+                        type="button"
+                        onClick={onOpenAddActivityModal}
+                        aria-label={
+                          isCerere
+                            ? "Adaugă activitate pentru această cerere"
+                            : "Adaugă activitate pentru acest lead"
+                        }
+                        className="h-7 w-7 sm:w-auto px-0 sm:px-3 inline-flex items-center justify-center sm:gap-2 text-xs font-medium bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md transition-colors cursor-pointer shrink-0 shadow-xs group"
+                        title={
+                          isCerere
+                            ? "Adaugă activitate pentru această cerere"
+                            : "Adaugă activitate pentru acest lead"
+                        }
+                      >
+                        <Plus size={13} className="text-brand-gold" />
+                        <span className="hidden sm:inline">Activitate</span>
+                      </button>
+                    </div>
                   </MolPageSubmenuBar>
                   <Suspense fallback={null}>
                     <LeadDetailPage
@@ -408,49 +455,31 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
                     allProperties={allPropertyRecords}
                     allLeads={leads}
                     submenuLeftContent={
-                      <div className="flex items-center gap-4 shrink-0">
-                        {selectedLead.status === "Sterse" && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (selectedLead.id) {
-                                void onUpdateStatus(selectedLead.id, "Disponibile");
-                                toast.success("Proprietatea a fost restaurată în Disponibile");
-                              }
-                            }}
-                            className="h-8 px-3 rounded-lg bg-brand-navy hover:bg-[#0B2D4F] text-white text-[12px] font-semibold inline-flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer"
-                            title="Restaurează proprietatea din Șterse în Disponibile"
-                          >
-                            <RotateCcw size={13} />
-                            <span>Restaurează în Disponibile</span>
-                          </button>
-                        )}
-                        <MolStatusRadioGroup
-                          ariaLabel="Status proprietate"
-                          className="flex items-center gap-5 shrink-0"
-                          value={
-                            selectedLead.status === "Sterse"
-                              ? null
-                              : getPropertyStage(selectedLead)
-                          }
-                          options={PROPRIETATI_STATUSES.map((stage) => ({
+                      <MolStatusRadioGroup
+                        ariaLabel="Status proprietate"
+                        value={getPropertyStage(selectedLead)}
+                        options={PROPRIETATI_STATUSES.map((stage) => {
+                          const label = stage === "Sterse" ? "Șterse" : stage;
+                          return {
                             value: stage,
-                            label: stage,
-                            title: `Setează statusul proprietății la ${stage}`,
-                          }))}
-                          onChange={(nextStage) => {
-                            if (selectedLead.id) {
-                              const wasDeleted = selectedLead.status === "Sterse";
-                              void onUpdateStatus(selectedLead.id, nextStage);
-                              toast.success(
-                                wasDeleted
-                                  ? `Proprietatea a fost restaurată în ${nextStage}`
-                                  : `Etapa proprietății a fost actualizată în ${nextStage}`
-                              );
-                            }
-                          }}
-                        />
-                      </div>
+                            label,
+                            title: `Setează statusul proprietății la ${label}`,
+                          };
+                        })}
+                        onChange={(nextStage, option) => {
+                          if (selectedLead.id) {
+                            const wasDeleted = isRecordInSterseStatus(selectedLead);
+                            void onUpdateStatus(selectedLead.id, nextStage);
+                            toast.success(
+                              nextStage === "Sterse"
+                                ? "Proprietate mutată în Șterse"
+                                : wasDeleted
+                                  ? `Proprietatea a fost restaurată în ${option.label}`
+                                  : `Etapa proprietății a fost actualizată în ${option.label}`
+                            );
+                          }
+                        }}
+                      />
                     }
                     onUpdateLead={handleUpdateSelectedLead}
                     onOpenEditForm={handleOpenEditForm}

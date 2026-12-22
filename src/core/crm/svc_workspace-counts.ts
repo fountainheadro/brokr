@@ -58,7 +58,7 @@ export interface WorkspaceDetailedCounts {
 }
 
 export interface CachedLeadTuple {
-  kind: "property" | "cerere" | "lead" | "deleted_property";
+  kind: "property" | "cerere" | "lead" | "deleted_property" | "deleted_cerere" | "deleted_lead";
   tx: TransactionSectionKey;
   bucket: string;
   agentUid: string;
@@ -147,7 +147,7 @@ function mapStatus(rawStatus: string): string {
   if (status === "Antecontract") return "Antecontract";
   if (status === "Convertite") return "Convertite";
   if (status === "Pierdute") return "Pierdute";
-  if (status === "Arhivate") return "Arhivate";
+  if (status === "Arhivate" || status === "Arhiva" || status === "Sterse") return "Sterse";
   if (status === "Vizionare" || status === "Vizionari" || status === "Vizionări") return "Vizionare";
   if (
     status === "Nou" ||
@@ -208,8 +208,20 @@ function getLeadRole(lead: Record<string, any>): "Proprietar" | "Chirias" | "Cum
   return "Proprietar";
 }
 
+function isRecordDeletedStatus(l: Record<string, any>, status: string): boolean {
+  const rawStatus = String(l.status || "").trim();
+  return (
+    status === "Sterse" ||
+    rawStatus === "Sterse" ||
+    rawStatus === "deleted" ||
+    LEGACY_PROPERTY_ARCHIVED_STATUSES.has(status) ||
+    LEGACY_PROPERTY_ARCHIVED_STATUSES.has(rawStatus) ||
+    Boolean(l.deletedAt)
+  );
+}
+
 function isCerereRecord(l: Record<string, any>, status: string): boolean {
-  if (status === "Sterse" || l.isSharedLead) return false;
+  if (isRecordDeletedStatus(l, status) || l.isSharedLead) return false;
   if (l.entityKind === "cerere") return true;
   const code = String(l.propertyId || "").trim().toUpperCase();
   if (isAgencyCerereId(code)) return true;
@@ -218,7 +230,7 @@ function isCerereRecord(l: Record<string, any>, status: string): boolean {
 }
 
 function isPropertyRecord(l: Record<string, any>, status: string): boolean {
-  if (status === "Sterse" || l.isSharedLead) return false;
+  if (isRecordDeletedStatus(l, status) || l.isSharedLead) return false;
   if (isCerereRecord(l, status)) return false;
   if (l.entityKind === "lead") return false;
   if (l.entityKind === "property") return true;
@@ -238,8 +250,7 @@ function isPropertyRecord(l: Record<string, any>, status: string): boolean {
     status === "Antecontract" ||
     status === "Convertite" ||
     LEGACY_PROPERTY_PORTFOLIO_STATUSES.has(status) ||
-    LEGACY_PROPERTY_AVAILABLE_STATUSES.has(status) ||
-    LEGACY_PROPERTY_ARCHIVED_STATUSES.has(status)
+    LEGACY_PROPERTY_AVAILABLE_STATUSES.has(status)
   ) {
     return true;
   }
@@ -248,13 +259,19 @@ function isPropertyRecord(l: Record<string, any>, status: string): boolean {
   return getLeadRole(l) === "Proprietar";
 }
 
+function isDeletedCerereRecord(l: Record<string, any>, status: string): boolean {
+  if (l.isSharedLead) return false;
+  if (!isRecordDeletedStatus(l, status)) return false;
+  if (l.entityKind === "cerere") return true;
+  const code = String(l.propertyId || "").trim().toUpperCase();
+  return isAgencyCerereId(code);
+}
+
 function isDeletedPropertyRecord(l: Record<string, any>, status: string): boolean {
   if (l.isSharedLead) return false;
-  const rawStatus = String(l.status || "");
-  const isDeleted =
-    status === "Sterse" || rawStatus === "Sterse" || rawStatus === "deleted" || Boolean(l.deletedAt);
-  if (!isDeleted) return false;
-  if (l.entityKind === "cerere" || l.entityKind === "lead") return false;
+  if (!isRecordDeletedStatus(l, status)) return false;
+  if (isDeletedCerereRecord(l, status)) return false;
+  if (l.entityKind === "lead") return false;
 
   const code = String(l.propertyId || "").trim().toUpperCase();
   if (isAgencyCerereId(code) || isAgencyLeadId(code)) return false;
@@ -262,6 +279,7 @@ function isDeletedPropertyRecord(l: Record<string, any>, status: string): boolea
 
   const explicitType = normalizeText(l.leadType || "");
   if (explicitType.includes("chirias") || explicitType.includes("cumparator")) return false;
+  if (isDailyLeadId(code)) return false;
   return getLeadRole(l) === "Proprietar";
 }
 
@@ -287,9 +305,11 @@ function getRecordTransactionSection(l: Record<string, any>): TransactionSection
 }
 
 function getPropertyStage(status: string): string {
+  if (status === "Sterse" || status === "deleted" || LEGACY_PROPERTY_ARCHIVED_STATUSES.has(status)) {
+    return "Sterse";
+  }
   if (status === "Convertite" || status === "Convertit") return "Convertite";
   if (status === "Pierdute" || status === "Pierdut") return "Pierdute";
-  if (LEGACY_PROPERTY_ARCHIVED_STATUSES.has(status)) return "Arhivate";
   if (status === "Prospectare") return "Prospectare";
   if (status === "Antecontract") return "Antecontract";
   if (LEGACY_PROPERTY_PORTFOLIO_STATUSES.has(status)) return "Portofoliu";
@@ -298,11 +318,12 @@ function getPropertyStage(status: string): string {
 
 function getLeadPipelineStatus(status: string): string {
   const s = status.trim();
+  if (s === "Sterse" || s === "deleted" || s === "Arhiva" || s === "Arhivate") return "Sterse";
   if (s === "Calificat" || s === "Calificata" || s === "Calificate") return "Calificat";
   if (s === "InLucru" || s === "În lucru" || s === "In lucru") return "InLucru";
   if (s === "Convertit" || s === "Convertite") return "Convertit";
   if (s === "Pierdut" || s === "Pierdute") return "Pierdut";
-  if (s === "Inactiv" || s === "Inactive" || s === "Arhiva" || s === "Arhivate") return "Inactiv";
+  if (s === "Inactiv" || s === "Inactive") return "Inactiv";
   return "Nou";
 }
 
@@ -480,7 +501,6 @@ function emptyPropertyStageRecord(): Record<string, number> {
     Antecontract: 0,
     Convertite: 0,
     Pierdute: 0,
-    Arhivate: 0,
     Sterse: 0,
   };
 }
@@ -494,6 +514,7 @@ function emptyCerereStatusRecord(): Record<string, number> {
     Convertit: 0,
     Pierdut: 0,
     Inactiv: 0,
+    Sterse: 0,
   };
 }
 
@@ -505,6 +526,7 @@ function emptyLeadStatusRecord(): Record<string, number> {
     Convertit: 0,
     Pierdut: 0,
     Inactiv: 0,
+    Sterse: 0,
   };
 }
 
@@ -562,8 +584,7 @@ export function buildWorkspaceCountsRawSnapshot(params: {
         agentNameNorm === "fara agent" ||
         agentNameNorm === "-");
 
-    const isDeleted =
-      status === "Sterse" || String(raw.status || "") === "deleted" || Boolean(raw.deletedAt);
+    const isDeleted = isRecordDeletedStatus(raw, status);
     if (!isDeleted) {
       const marketOriginKey =
         String(raw.sourceGlobalId || raw.sharedLeadId || "").trim() ||
@@ -578,20 +599,40 @@ export function buildWorkspaceCountsRawSnapshot(params: {
       }
     }
 
-    if (isDeletedPropertyRecord(raw, status)) {
-      leadTuples.push({
-        kind: "deleted_property",
-        tx,
-        bucket: "Sterse",
-        agentUid,
-        agentNameNorm,
-        agentCodeNorm,
-        isUnassigned,
-      });
+    if (isDeleted) {
+      if (isDeletedCerereRecord(raw, status)) {
+        leadTuples.push({
+          kind: "deleted_cerere",
+          tx,
+          bucket: "Sterse",
+          agentUid,
+          agentNameNorm,
+          agentCodeNorm,
+          isUnassigned,
+        });
+      } else if (isDeletedPropertyRecord(raw, status)) {
+        leadTuples.push({
+          kind: "deleted_property",
+          tx,
+          bucket: "Sterse",
+          agentUid,
+          agentNameNorm,
+          agentCodeNorm,
+          isUnassigned,
+        });
+      } else {
+        leadTuples.push({
+          kind: "deleted_lead",
+          tx,
+          bucket: "Sterse",
+          agentUid,
+          agentNameNorm,
+          agentCodeNorm,
+          isUnassigned,
+        });
+      }
       continue;
     }
-
-    if (isDeleted) continue;
 
     if (isCerereRecord(raw, status)) {
       leadTuples.push({
@@ -695,6 +736,14 @@ export function aggregateWorkspaceDetailedCounts(
 
     if (tuple.kind === "deleted_property") {
       propertyStages[tuple.tx].Sterse = (propertyStages[tuple.tx].Sterse || 0) + 1;
+      continue;
+    }
+    if (tuple.kind === "deleted_cerere") {
+      cerereStatuses[tuple.tx].Sterse = (cerereStatuses[tuple.tx].Sterse || 0) + 1;
+      continue;
+    }
+    if (tuple.kind === "deleted_lead") {
+      leadStatuses[tuple.tx].Sterse = (leadStatuses[tuple.tx].Sterse || 0) + 1;
       continue;
     }
 

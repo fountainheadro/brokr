@@ -196,3 +196,70 @@ automationRouter.post(
     }
   }
 );
+
+/**
+ * GET /api/tenant/automation/ai-assist-config
+ * Retrieves the agency's AI assistance toggles (titlu, descriere, caracteristici, fotografii).
+ */
+automationRouter.get("/ai-assist-config", async (req: Request, res: Response) => {
+  try {
+    const tenantContext = req.tenantContext!;
+    const record = await AutomationConfigRepository.getAiAssistConfigByTenantIdAsync(
+      tenantContext.tenantId
+    );
+    res.json(createSuccessResponse(record));
+  } catch (err: any) {
+    const status =
+      err instanceof AppError
+        ? err.statusCode
+        : typeof err?.statusCode === "number" && err.statusCode >= 400 && err.statusCode < 600
+        ? err.statusCode
+        : 500;
+    const code = err instanceof AppError ? err.code : err?.code || "INTERNAL_ERROR";
+    res
+      .status(status)
+      .json(
+        createErrorResponse(
+          code,
+          err?.message || "Eroare la încărcarea setărilor de asistență AI."
+        )
+      );
+  }
+});
+
+/**
+ * PUT /api/tenant/automation/ai-assist-config
+ * Updates the agency's AI assistance toggles permanently in Firestore (Admin Ops roles).
+ */
+automationRouter.put(
+  "/ai-assist-config",
+  requireRole(ADMIN_OPS_ROLES),
+  async (req: Request, res: Response) => {
+    try {
+      const tenantContext = req.tenantContext!;
+      const payload = req.body?.aiAssistConfig || req.body;
+      const updated = await AutomationConfigRepository.saveAiAssistConfigAsync(
+        tenantContext.tenantId,
+        payload,
+        tenantContext.userEmail
+      );
+      res.json(createSuccessResponse(updated));
+    } catch (err: any) {
+      const status =
+        err instanceof AppError
+          ? err.statusCode
+          : typeof err?.statusCode === "number" && err.statusCode >= 400 && err.statusCode < 600
+          ? err.statusCode
+          : 500;
+      const code = err instanceof AppError ? err.code : err?.code || "INTERNAL_ERROR";
+      res
+        .status(status)
+        .json(
+          createErrorResponse(
+            code,
+            err?.message || "Eroare la salvarea setărilor de asistență AI."
+          )
+        );
+    }
+  }
+);

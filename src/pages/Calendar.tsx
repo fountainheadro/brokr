@@ -40,6 +40,7 @@ export const Calendar: React.FC = () => {
   const [isViewingDetailsOpen, setIsViewingDetailsOpen] = useState(false);
   const [notifications, setNotifications] = useState<CrmNotification[]>([]);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const navigate = useNavigate();
   const todayRef = React.useRef<HTMLDivElement>(null);
   const [user, setUser] = useState<any>(null);
@@ -342,6 +343,9 @@ export const Calendar: React.FC = () => {
         onSelectMatching={(matchingSection) => {
           navigate('/', { state: { sidebarNav: { matchingSection } } });
         }}
+        onSelectMarketRadar={(marketRadarSection) => {
+          navigate('/', { state: { sidebarNav: { marketRadarSection } } });
+        }}
         onSelectCalendarView={(calendarViewMode) => {
           navigate('/', { state: { sidebarNav: { calendarViewMode } } });
         }}
@@ -351,9 +355,12 @@ export const Calendar: React.FC = () => {
         onSelectContractSubTab={(contractSubTab) => {
           navigate('/', { state: { sidebarNav: { contractSubTab } } });
         }}
+        isMobileOpen={isMobileMenuOpen}
+        onCloseMobile={() => setIsMobileMenuOpen(false)}
       />
       <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
         <Header 
+          onOpenMobileMenu={() => setIsMobileMenuOpen(true)}
           onAddClick={() => navigate('/')} 
           onAddLeadClick={() => navigate('/')}
           onAddContactClick={() => navigate('/')}
@@ -380,6 +387,36 @@ export const Calendar: React.FC = () => {
         isOpen={isNotificationsOpen} 
         onClose={() => setIsNotificationsOpen(false)} 
         notifications={notifications}
+        onSelectNotification={(notif) => {
+          if (notif.type === "calendar") {
+            const matched = viewings.find(
+              (v) =>
+                (notif.activityId && (v.id === notif.activityId || v.id === `view_${notif.activityId}`)) ||
+                (notif.entityId && v.id === notif.entityId)
+            );
+            if (matched) {
+              setSelectedViewing(matched);
+              setIsViewingDetailsOpen(true);
+            }
+            return;
+          }
+          if (notif.type === "matching" && (notif.cerereId || notif.entityId)) {
+            const scope = notif.matchingScope === "sale" || notif.subtype === "matching_vanzari" ? "sale" : "rent";
+            navigate(`/matching/${scope}/${encodeURIComponent(notif.cerereId || notif.entityId || "")}`);
+            return;
+          }
+          if ((notif.type === "inchirieri" || notif.type === "vanzari") && notif.entityId) {
+            const prefix =
+              notif.targetType === "cerere"
+                ? "/cereri"
+                : notif.targetType === "proprietate"
+                  ? "/proprietati"
+                  : "/leads";
+            navigate(`${prefix}/${encodeURIComponent(notif.entityId)}`);
+            return;
+          }
+          navigate("/");
+        }}
       />
 
       <ViewingDetailsModal 

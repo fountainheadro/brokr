@@ -1,4 +1,4 @@
-import React, { Suspense, useMemo, useCallback } from "react";
+import React, { Suspense, useEffect, useMemo, useCallback } from "react";
 import { lazyWithRetry } from "../../../utils/lazyWithRetry";
 import type { NavSubItem, CrmEntityNavItem } from "../../../components/Sidebar";
 import {
@@ -10,7 +10,7 @@ import {
   isClientLeadRecord,
   isCerereRecord,
 } from "../../../services/leadsService";
-import type { Contact } from "../../../services/contactsService";
+import { contactsService, type Contact } from "../../../services/contactsService";
 import type { StaffMember } from "../../../services/staffService";
 import type { Viewing } from "../../../services/viewingsService";
 import type { Notification as AppNotification } from "../../../services/notificationsService";
@@ -18,7 +18,11 @@ import type { ContractTemplate, GeneratedContract } from "../../../types/contrac
 import { resolveStaffDisplayCode } from "../../../utils/entityIdFormat";
 import { findMatchingLeadForNotification } from "../../../utils/homeWorkspaceUtils";
 import { useHasOpened } from "../../../hooks/usePaginatedSubscription";
-import { normalizeNotificationCategory } from "../../../core/notifications/cfg_notifications";
+import {
+  resolveNotificationCategory,
+  resolveNotificationSubtype,
+} from "../../../core/notifications/cfg_notifications";
+import { OPEN_NOTIFICATION_EVENT } from "../../../components/NotificationProvider";
 
 const AddLeadModal = lazyWithRetry(() =>
   import("../../../components/AddLeadModal").then((m) => ({ default: m.AddLeadModal }))
@@ -110,6 +114,10 @@ export interface OrgWorkspaceModalsProps {
     targetSection: CrmEntityNavItem
   ) => void;
   onSelectContact: (contact: Contact) => void;
+  onOpenMatchingNotification?: (scope: "rent" | "sale", cerereId?: string) => void;
+  onOpenCalendarNotification?: (target: { activityId?: string; date?: string; hour?: string }) => void;
+  onOpenContractNotification?: (contractId?: string) => void;
+  onOpenAcademyNotification?: (target: { guideId?: string; chapterId?: string }) => void;
   onOpenAddContactFromQuickView: () => void;
 }
 
@@ -160,6 +168,10 @@ export const OrgWorkspaceModals: React.FC<OrgWorkspaceModalsProps> = React.memo(
     onNavigateToLead,
     onSelectExistingLeadFromModal,
     onSelectContact,
+    onOpenMatchingNotification,
+    onOpenCalendarNotification,
+    onOpenContractNotification,
+    onOpenAcademyNotification,
     onOpenAddContactFromQuickView,
   }) => {
     const notificationsModalReady = useHasOpened(isNotificationsOpen);
@@ -216,22 +228,89 @@ export const OrgWorkspaceModals: React.FC<OrgWorkspaceModalsProps> = React.memo(
 
     const handleSelectNotification = useCallback(
       (notification: AppNotification) => {
-        const category = normalizeNotificationCategory(notification);
+        const category = resolveNotificationCategory(notification);
+        const subtype = resolveNotificationSubtype(notification);
 
-        if (category === "activitati") {
-          onSelectSidebarItem("Calendar");
+        if (category === "sistem") {
+          return;
+        }
+
+        if (category === "calendar") {
+          if (onOpenCalendarNotification) {
+            onOpenCalendarNotification({
+              activityId: notification.activityId || notification.entityId,
+              date: notification.activityDate,
+              hour: notification.activityHour,
+            });
+          } else {
+            onSelectSidebarItem("Calendar");
+          }
           return;
         }
 
         if (category === "documente") {
-          onSelectSidebarItem("Contracte");
+          const contractId = notification.contractId || notification.entityId;
+          if (onOpenContractNotification) {
+            onOpenContractNotification(contractId);
+          } else {
+            onSelectSidebarItem("Contracte");
+          }
           return;
         }
 
-        if (category === "platforma" || category === "agentie") {
+        if (category === "matching") {
+          const scope: "rent" | "sale" =
+            notification.matchingScope === "sale" || subtype === "matching_vanzari"
+              ? "sale"
+              : "rent";
+          const cerereId = notification.cerereId || notification.entityId;
+          if (onOpenMatchingNotification) {
+            onOpenMatchingNotification(scope, cerereId);
+          } else {
+            onSelectSidebarItem("Matching");
+          }
           return;
         }
 
+        if (category === "contacte") {
+          const targetContactId = (notification.contactId || notification.entityId || "").trim();
+          const localMatch = targetContactId
+            ? contacts.find((c) => c.id === targetContactId || c.contactId === targetContactId)
+            : undefined;
+          if (localMatch) {
+            onSelectContact(localMatch);
+            return;
+          }
+          if (targetContactId) {
+            void contactsService
+              .getContact(targetContactId)
+              .then((fetched) => {
+                if (fetched) {
+                  onSelectContact(fetched);
+                } else {
+                  onSelectSidebarItem("Contacte");
+                }
+              })
+              .catch(() => onSelectSidebarItem("Contacte"));
+            return;
+          }
+          onSelectSidebarItem("Contacte");
+          return;
+        }
+
+        if (category === "academie") {
+          if (onOpenAcademyNotification) {
+            onOpenAcademyNotification({
+              guideId: notification.guideId || notification.entityId,
+              chapterId: notification.chapterId,
+            });
+          } else {
+            onSelectSidebarItem("Academie");
+          }
+          return;
+        }
+
+        // Închirieri / Vânzări -> Lead, Cerere, Proprietate
         const targetLead = findMatchingLeadForNotification(notification, leads);
         if (targetLead) {
           onNavigateToLead(targetLead);
@@ -241,7 +320,7 @@ export const OrgWorkspaceModals: React.FC<OrgWorkspaceModalsProps> = React.memo(
         const fallbackToSection = () => {
           if (notification.targetType === "cerere") {
             onSelectSidebarItem("Cereri");
-          } else if (notification.targetType === "property") {
+          } else if (notification.targetType === "proprietate") {
             onSelectSidebarItem("Proprietati");
           } else {
             onSelectSidebarItem("Lead-uri");
@@ -264,8 +343,30 @@ export const OrgWorkspaceModals: React.FC<OrgWorkspaceModalsProps> = React.memo(
 
         fallbackToSection();
       },
-      [leads, onSelectSidebarItem, onNavigateToLead]
+      [
+        leads,
+        contacts,
+        onSelectSidebarItem,
+        onNavigateToLead,
+        onSelectContact,
+        onOpenMatchingNotification,
+        onOpenCalendarNotification,
+        onOpenContractNotification,
+        onOpenAcademyNotification,
+      ]
     );
+
+    // Also route clicks from floating in-app toast notifications directly to the exact record
+    useEffect(() => {
+      const onOpenNotification = (ev: Event) => {
+        const detail = (ev as CustomEvent<AppNotification>).detail;
+        if (detail) {
+          handleSelectNotification(detail);
+        }
+      };
+      window.addEventListener(OPEN_NOTIFICATION_EVENT, onOpenNotification);
+      return () => window.removeEventListener(OPEN_NOTIFICATION_EVENT, onOpenNotification);
+    }, [handleSelectNotification]);
 
     const handleSelectExistingLead = useCallback(
       (existingLead: Lead) => {

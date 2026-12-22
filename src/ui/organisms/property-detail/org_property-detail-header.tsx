@@ -5,10 +5,13 @@ import {
   Printer,
   RadioTower,
   Share2,
-  Trash2,
 } from "lucide-react";
 import type { PropertyNavSection } from "../../../hooks/usePropertyDetailNavigation";
 import { MolPageSubmenuBar } from "../../molecules/common/mol_page-submenu-bar";
+import {
+  MolSubmenuOverflowMenu,
+  type SubmenuOverflowMenuItem,
+} from "../../molecules/common/mol_submenu-overflow-menu";
 import { sanitizeExternalHttpUrl } from "../../../utils/urlUtils";
 
 export interface OrgPropertyDetailHeaderProps {
@@ -19,8 +22,6 @@ export interface OrgPropertyDetailHeaderProps {
   onSelectSection: (sectionId: string) => void;
   onNativeShare: () => void;
   onPrint: () => void;
-  onDelete?: () => void;
-  isAlreadyDeleted?: boolean;
   onAddActivity?: () => void;
   publicShareUrl: string;
   sourceUrl?: string;
@@ -36,18 +37,11 @@ export const OrgPropertyDetailHeader: React.FC<OrgPropertyDetailHeaderProps> = R
     onSelectSection,
     onNativeShare,
     onPrint,
-    onDelete,
-    isAlreadyDeleted = false,
     onAddActivity,
     publicShareUrl,
     sourceUrl,
     submenuLeftContent,
   }) => {
-    const [confirmingPermanentDelete, setConfirmingPermanentDelete] = React.useState(false);
-
-    React.useEffect(() => {
-      setConfirmingPermanentDelete(false);
-    }, [isAlreadyDeleted]);
 
     if (isPublicShared) {
       return (
@@ -125,6 +119,49 @@ export const OrgPropertyDetailHeader: React.FC<OrgPropertyDetailHeaderProps> = R
 
     const safeExternalUrl = sanitizeExternalHttpUrl(sourceUrl);
 
+    const overflowItems: SubmenuOverflowMenuItem[] = [
+      {
+        id: "print",
+        label: "Tipărește oferta",
+        title: "Tipărește oferta",
+        icon: <Printer size={14} />,
+        onClick: onPrint,
+      },
+      {
+        id: "share",
+        label: "Distribuie proprietatea",
+        title: "Distribuie proprietatea prin aplicația nativă a dispozitivului",
+        icon: <Share2 size={14} />,
+        onClick: onNativeShare,
+      },
+      ...(publicShareUrl
+        ? [
+            {
+              id: "public-page",
+              label: "Pagina publică",
+              title: "Deschide pagina publică a leadului",
+              icon: <Presentation size={14} />,
+              href: publicShareUrl,
+            } satisfies SubmenuOverflowMenuItem,
+          ]
+        : []),
+      safeExternalUrl
+        ? {
+            id: "external-source",
+            label: "Anunț sursă extern",
+            title: "Deschide anunțul sursă extern",
+            icon: <RadioTower size={14} />,
+            href: safeExternalUrl,
+          }
+        : {
+            id: "external-source-disabled",
+            label: "Fără link sursă extern",
+            title: "Fără link sursă extern",
+            icon: <RadioTower size={14} />,
+            disabled: true,
+          },
+    ];
+
     return (
       <>
         {showTopNavbar && (
@@ -166,115 +203,11 @@ export const OrgPropertyDetailHeader: React.FC<OrgPropertyDetailHeaderProps> = R
         )}
 
         <MolPageSubmenuBar surface="muted" className="select-none z-20">
-          <div className="flex items-center gap-2.5 min-w-0 overflow-x-auto no-scrollbar">
+          <div className="flex items-center gap-2.5 flex-1 min-w-0 overflow-x-auto no-scrollbar">
             {submenuLeftContent}
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            {onDelete &&
-              (isAlreadyDeleted && confirmingPermanentDelete ? (
-                <div className="flex items-center gap-1 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setConfirmingPermanentDelete(false);
-                      onDelete();
-                    }}
-                    className="h-7 px-2.5 rounded-md bg-red-600 hover:bg-red-700 text-white text-[11px] font-semibold transition-colors cursor-pointer shadow-2xs"
-                    title="Confirmă ștergerea definitivă"
-                  >
-                    Șterge definitiv
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setConfirmingPermanentDelete(false)}
-                    className="h-7 px-2 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 text-[11px] font-medium transition-colors cursor-pointer"
-                  >
-                    Anulează
-                  </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (isAlreadyDeleted) {
-                      setConfirmingPermanentDelete(true);
-                    } else {
-                      onDelete();
-                    }
-                  }}
-                  className="h-7 w-7 flex items-center justify-center rounded-md border border-gray-200 bg-white hover:bg-red-50 hover:border-red-200 text-gray-500 hover:text-red-600 transition-colors shrink-0 cursor-pointer shadow-2xs group"
-                  title={isAlreadyDeleted ? "Șterge definitiv proprietatea" : "Mută în Șterse"}
-                  aria-label={isAlreadyDeleted ? "Șterge definitiv proprietatea" : "Mută în Șterse"}
-                >
-                  <Trash2
-                    size={14}
-                    className="text-gray-500 group-hover:text-red-600 transition-colors"
-                  />
-                </button>
-              ))}
-
-            <button
-              type="button"
-              onClick={onPrint}
-              className="h-7 w-7 flex items-center justify-center rounded-md border border-gray-200 bg-white hover:bg-gray-50 hover:border-gray-300 text-gray-600 hover:text-brand-navy transition-colors shrink-0 cursor-pointer shadow-2xs group"
-              title="Tipărește oferta"
-            >
-              <Printer
-                size={14}
-                className="text-gray-500 group-hover:text-brand-navy transition-colors"
-              />
-            </button>
-
-            <button
-              type="button"
-              onClick={onNativeShare}
-              className="h-7 w-7 flex items-center justify-center rounded-md border border-gray-200 bg-white hover:bg-gray-50 hover:border-gray-300 text-gray-600 hover:text-brand-navy transition-colors shrink-0 cursor-pointer shadow-2xs group"
-              title="Distribuie proprietatea prin aplicația nativă a dispozitivului"
-            >
-              <Share2
-                size={14}
-                className="text-gray-500 group-hover:text-brand-navy transition-colors"
-              />
-            </button>
-
-            {publicShareUrl && (
-              <a
-                href={publicShareUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="h-7 w-7 flex items-center justify-center rounded-md border border-gray-200 bg-white hover:bg-gray-50 hover:border-gray-300 text-gray-600 hover:text-brand-navy transition-colors shrink-0 cursor-pointer shadow-2xs group"
-                title="Deschide pagina publică a leadului"
-              >
-                <Presentation
-                  size={14}
-                  className="text-gray-500 group-hover:text-brand-navy transition-colors"
-                />
-              </a>
-            )}
-
-            {safeExternalUrl ? (
-              <a
-                href={safeExternalUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="h-7 w-7 flex items-center justify-center rounded-md border border-gray-200 bg-white hover:bg-gray-50 hover:border-gray-300 text-gray-600 hover:text-brand-navy transition-colors shrink-0 cursor-pointer shadow-2xs group"
-                title="Deschide anunțul sursă extern"
-              >
-                <RadioTower
-                  size={14}
-                  className="text-gray-500 group-hover:text-brand-navy transition-colors"
-                />
-              </a>
-            ) : (
-              <button
-                type="button"
-                disabled
-                className="h-7 w-7 flex items-center justify-center rounded-md border border-gray-200 bg-gray-50 text-gray-300 cursor-not-allowed shrink-0"
-                title="Fără link sursă extern"
-              >
-                <RadioTower size={14} className="text-gray-300" />
-              </button>
-            )}
+            <MolSubmenuOverflowMenu items={overflowItems} />
 
             {onAddActivity && (
               <button

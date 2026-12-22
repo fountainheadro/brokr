@@ -1,6 +1,14 @@
-import { leadsService } from "../services/leadsService";
+import { leadsService, type Lead } from "../services/leadsService";
+import {
+  contactsService,
+  getDefaultContactStatus,
+  type Contact,
+  type ContactType,
+} from "../services/contactsService";
 import { entityIdService } from "../services/entityIdService";
 import { applyLeadTitleAndDescriptionRules } from "./applyLeadContentRules";
+import { isPlaceholderText } from "./criteriaValueParsers";
+import { resolveContactDisplayCode } from "./entityIdFormat";
 import { auth } from "../lib/firebase";
 import { getApiAuthHeaders } from "../lib/apiAuth";
 
@@ -85,6 +93,164 @@ function sanitizePastedImportUrl(rawUrl?: string): string {
     // Keep original trimmed URL for server validation
   }
   return cleaned;
+}
+
+const GENERIC_NON_PERSON_OWNER_NAMES = new Set([
+  "necunoscut",
+  "anonim",
+  "proprietar",
+  "vanzator",
+  "locator",
+  "persoana fizica",
+  "particular",
+  "client",
+  "utilizator",
+  "olx",
+  "storia",
+  "publi24",
+  "imobiliare",
+]);
+
+function extractValidCrawledOwnerName(raw: unknown): string {
+  const trimmed = String(raw || "").trim();
+  if (!trimmed || isPlaceholderText(trimmed)) return "";
+  const normalized = trimmed
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\s+/g, " ");
+  if (GENERIC_NON_PERSON_OWNER_NAMES.has(normalized)) return "";
+  return trimmed;
+}
+
+function normalizePhoneDigits(raw: unknown): string {
+  const digits = String(raw || "").replace(/\D/g, "");
+  if (digits.startsWith("40") && digits.length === 11) {
+    return `0${digits.slice(2)}`;
+  }
+  return digits;
+}
+
+function extractValidCrawledOwnerPhone(raw: unknown): string {
+  const trimmed = String(raw || "").trim();
+  if (!trimmed || isPlaceholderText(trimmed)) return "";
+  const normalized = trimmed
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+  if (/suna\s*vanzator|arata\s*numar|xxx/i.test(normalized)) return "";
+  const digits = normalizePhoneDigits(trimmed);
+  if (digits.length < 7) return "";
+  return trimmed;
+}
+
+async function ensureCrawledOwnerContact(params: {
+  ownerName: unknown;
+  ownerPhone: unknown;
+  propertyId: string;
+  contactType: ContactType;
+  sourceLabel: string;
+  responsible: string;
+}): Promise<{
+  id: string;
+  code: string;
+  name: string;
+  phone: string;
+  email: string;
+} | null> {
+  const cleanName = extractValidCrawledOwnerName(params.ownerName);
+  const cleanPhone = extractValidCrawledOwnerPhone(params.ownerPhone);
+  if (!cleanName && !cleanPhone) return null;
+
+  try {
+    // If a valid phone number was extracted, reuse an existing contact with the same phone
+    if (cleanPhone) {
+      const targetDigits = normalizePhoneDigits(cleanPhone);
+      const { items: existingContacts } = await contactsService.fetchContactsPage({
+        pageSize: 200,
+      });
+      const existingMatch = existingContacts.find((c: Contact) => {
+        const candidatePhone =
+          c.phone ||
+          c.advancedContact?.telefon ||
+          c.companyDetails?.telefonCompanie ||
+          "";
+        const candidateDigits = normalizePhoneDigits(candidatePhone);
+        return candidateDigits.length >= 7 && candidateDigits === targetDigits;
+      });
+      if (existingMatch?.id) {
+        if (!existingMatch.propertyId && params.propertyId) {
+          void contactsService
+            .updateContact(existingMatch.id, { propertyId: params.propertyId })
+            .catch(() => {});
+        }
+        const matchedName =
+          existingMatch.personType === "juridica"
+            ? (
+                existingMatch.companyDetails?.denumireSocietate ||
+                existingMatch.company ||
+                existingMatch.lastName ||
+                cleanName
+              ).trim()
+            : `${existingMatch.firstName || ""} ${existingMatch.lastName || ""}`.trim() ||
+              cleanName;
+        const matchedPhone =
+          existingMatch.phone ||
+          existingMatch.advancedContact?.telefon ||
+          existingMatch.companyDetails?.telefonCompanie ||
+          cleanPhone;
+        return {
+          id: existingMatch.id,
+          code:
+            resolveContactDisplayCode(existingMatch.contactId) ||
+            existingMatch.contactId ||
+            "",
+          name: matchedName || cleanName || "Proprietar",
+          phone: matchedPhone,
+          email:
+            existingMatch.email ||
+            existingMatch.advancedContact?.email ||
+            existingMatch.companyDetails?.emailCompanie ||
+            "",
+        };
+      }
+    }
+
+    const nameParts = cleanName ? cleanName.split(/\s+/).filter(Boolean) : [];
+    const firstName = nameParts[0] || "Proprietar";
+    const lastName = nameParts.length > 1 ? nameParts.slice(1).join(" ") : "";
+
+    const createdContact = await contactsService.addContact({
+      personType: "fizica",
+      firstName,
+      lastName,
+      type: params.contactType,
+      phone: cleanPhone,
+      email: "",
+      status: getDefaultContactStatus(params.contactType),
+      propertyId: params.propertyId,
+      source: params.sourceLabel,
+      responsible: params.responsible,
+      addedDate: new Date().toISOString().split("T")[0],
+    });
+
+    const createdCode =
+      resolveContactDisplayCode(createdContact.contactId) ||
+      createdContact.contactId ||
+      "";
+    const fullName = `${firstName} ${lastName}`.trim() || cleanName || "Proprietar";
+
+    return {
+      id: createdContact.id || "",
+      code: createdCode,
+      name: fullName,
+      phone: cleanPhone,
+      email: createdContact.email || "",
+    };
+  } catch (err) {
+    console.warn("[importPropertyFromCrawl] Failed to auto-create owner contact:", err);
+    return null;
+  }
 }
 
 export async function importPropertyFromCrawl({
@@ -338,6 +504,17 @@ export async function importPropertyFromCrawl({
   const resolvedTitle = processed.formattedTitle || finalTitle;
 
   const resolvedStatus = targetEntityKind === "property" ? "Disponibile" : "Nou";
+  const cleanOwnerName = extractValidCrawledOwnerName(ownerName);
+  const cleanOwnerPhone = extractValidCrawledOwnerPhone(ownerPhone);
+
+  const linkedContactItem = await ensureCrawledOwnerContact({
+    ownerName: cleanOwnerName,
+    ownerPhone: cleanOwnerPhone,
+    propertyId,
+    contactType: isRentProperty ? "Landlord" : "Seller",
+    sourceLabel: resolvedSourceUrl ? "Import URL" : "Import HTML",
+    responsible: creatorName,
+  });
 
   const createdLead = await leadsService.addLead({
     propertyId,
@@ -349,8 +526,17 @@ export async function importPropertyFromCrawl({
     description: processed.formattedDescription || originalDescription,
     zone: zone || "Nespecificat",
     price: resolvedPrice,
-    ownerName: ownerName || "Nespecificat",
-    ownerPhone: ownerPhone || "Nespecificat",
+    ownerName: linkedContactItem?.name || cleanOwnerName || "Nespecificat",
+    ownerPhone: linkedContactItem?.phone || cleanOwnerPhone || "Nespecificat",
+    ...(linkedContactItem
+      ? {
+          contactId: linkedContactItem.code || linkedContactItem.id,
+          contactIds: [linkedContactItem.code || linkedContactItem.id].filter(Boolean),
+          criteriiFormular: {
+            selectedContacts: [linkedContactItem],
+          } as unknown as Lead["criteriiFormular"],
+        }
+      : {}),
     transactionType: effectiveTransactionType,
     categoria: crawledCat || "Apartament",
     status: resolvedStatus,

@@ -29,7 +29,8 @@ const STATUS_LABELS: Record<string, string> = {
   Antecontract: "Antecontract",
   Convertite: "Convertite",
   Pierdute: "Pierdute",
-  Arhivate: "Arhivate",
+  Arhivate: "Șterse",
+  Sterse: "Șterse",
 };
 
 function getStatusBadgeClass(status: string): string {

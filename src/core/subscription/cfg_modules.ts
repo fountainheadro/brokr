@@ -24,6 +24,7 @@ export const PRIMARY_SELLABLE_MODULE_IDS: readonly ModuleId[] = [
   "mod_agency_website",
   "mod_ai_extraction",
   "mod_ai_voice",
+  "mod_ai_assistant",
 ];
 
 /**
@@ -195,6 +196,18 @@ export const DEFAULT_MODULE_DEFINITIONS: readonly ModuleDefinition[] = [
     addonPriceMonthly: 5,
     currency: "EUR",
     displayOrder: 12,
+  },
+  {
+    id: "mod_ai_assistant",
+    name: "Asistență AI",
+    description: "Asistență AI integrată pentru automatizarea titlurilor, descrierilor, caracteristicilor (auto-completare din Map Editor) și fotografiilor.",
+    category: "ai",
+    isActive: true,
+    isCoreFree: false,
+    canBePurchasedAsAddon: true,
+    addonPriceMonthly: 4,
+    currency: "EUR",
+    displayOrder: 13,
   },
   // Legacy granular modules retained for backwards compatibility with older plans/guards
   {
@@ -380,6 +393,7 @@ export function getRequiredModuleForCrmSection(
     case "Proprietati":
     case "Proprietăți":
     case "Imobile":
+    case "Radar piata":
       if (tx === "Vanzare") return "mod_sales";
       if (tx === "Inchiriere") return "mod_rentals";
       return "mod_rentals";
@@ -411,7 +425,8 @@ export function hasCrmSectionModuleAccess(
     section === "Cereri" ||
     section === "Proprietati" ||
     section === "Proprietăți" ||
-    section === "Imobile"
+    section === "Imobile" ||
+    section === "Radar piata"
   ) {
     if (tx) {
       return hasTransactionVerticalAccess(effectiveModules, tx);

@@ -19,6 +19,7 @@ import {
 import {
   ADMIN_LAYER_META,
   CARTIER_CATEGORY_META,
+  getAdminLayerData,
   H3_BASE_RESOLUTION,
   TRANSPORT_CATEGORY_META,
   type CityH3Bundle,
@@ -36,11 +37,10 @@ import {
   polygonToBaseCells,
 } from "../../../../core/geo/utl_h3-engine";
 import { searchOsmAddresses, type OsmGeocodeResult } from "../../../../utils/osmMapsClient";
-import {
-  getAdminLayerData,
-  type GeoStudioBounds,
-  type GeoStudioLayerVisibility,
-  type GeoStudioTool,
+import type {
+  GeoStudioBounds,
+  GeoStudioLayerVisibility,
+  GeoStudioTool,
 } from "../../../../hooks/useGeoGridStudio";
 import {
   clampRefImageWidth,
@@ -99,6 +99,15 @@ const POI_COLOR_MAP: Record<string, string> = Object.fromEntries([
   ...CARTIER_CATEGORY_META.map((c) => [c.id, c.color]),
   ...TRANSPORT_CATEGORY_META.map((t) => [t.id, t.color]),
 ]);
+
+function escapeTooltipHtml(value: string): string {
+  return String(value || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
 
 export const OrgGeoGridMapCanvas: React.FC<OrgGeoGridMapCanvasProps> = React.memo(
   ({
@@ -221,6 +230,11 @@ export const OrgGeoGridMapCanvas: React.FC<OrgGeoGridMapCanvasProps> = React.mem
     useEffect(() => {
       let cancelled = false;
       let resizeObserver: ResizeObserver | null = null;
+      let invalidateTimerId: number | null = null;
+      const endStroke = () => {
+        isDraggingPaintRef.current = false;
+        strokeSeenCellsRef.current = new Set();
+      };
       async function initMap() {
         const [LModule] = await Promise.all([
           import("leaflet"),
@@ -300,10 +314,6 @@ export const OrgGeoGridMapCanvas: React.FC<OrgGeoGridMapCanvasProps> = React.mem
           }
         });
 
-        const endStroke = () => {
-          isDraggingPaintRef.current = false;
-          strokeSeenCellsRef.current = new Set();
-        };
         map.on("mouseup", endStroke);
         window.addEventListener("mouseup", endStroke);
 
@@ -360,7 +370,7 @@ export const OrgGeoGridMapCanvas: React.FC<OrgGeoGridMapCanvasProps> = React.mem
           });
           resizeObserver.observe(mapContainerRef.current);
         }
-        setTimeout(() => {
+        invalidateTimerId = window.setTimeout(() => {
           if (!cancelled && mapRef.current) {
             mapRef.current.invalidateSize({ animate: false });
             syncViewport();
@@ -368,15 +378,16 @@ export const OrgGeoGridMapCanvas: React.FC<OrgGeoGridMapCanvasProps> = React.mem
         }, 120);
 
         setMapReady(true);
-
-        return () => {
-          window.removeEventListener("mouseup", endStroke);
-        };
       }
 
       initMap();
       return () => {
         cancelled = true;
+        window.removeEventListener("mouseup", endStroke);
+        if (invalidateTimerId !== null) {
+          window.clearTimeout(invalidateTimerId);
+          invalidateTimerId = null;
+        }
         if (resizeObserver) {
           resizeObserver.disconnect();
           resizeObserver = null;
@@ -540,8 +551,11 @@ export const OrgGeoGridMapCanvas: React.FC<OrgGeoGridMapCanvasProps> = React.mem
             interactive: activeTool === "pan",
           });
           if (activeTool === "pan") {
+            const safeName = escapeTooltipHtml(z.name);
+            const safeSector = z.sector ? ` · ${escapeTooltipHtml(z.sector)}` : "";
+            const safeLayer = escapeTooltipHtml(ADMIN_LABEL_MAP[layerKey]);
             poly.bindTooltip(
-              `<div class="text-[11px] font-semibold">${z.name}${z.sector ? ` · ${z.sector}` : ""}</div><div class="text-[10px] opacity-80">${ADMIN_LABEL_MAP[layerKey]} · Click pt. selectare · ${cellId}</div>`,
+              `<div class="text-[11px] font-semibold">${safeName}${safeSector}</div><div class="text-[10px] opacity-80">${safeLayer} · Click pt. selectare · ${escapeTooltipHtml(cellId)}</div>`,
               { sticky: true }
             );
           }
@@ -650,9 +664,11 @@ export const OrgGeoGridMapCanvas: React.FC<OrgGeoGridMapCanvasProps> = React.mem
           interactive: activeTool === "pan",
         });
         if (activeTool === "pan") {
-          const linesBadge = poi.lines?.length ? ` · Linii: ${poi.lines.join(", ")}` : "";
+          const linesBadge = poi.lines?.length
+            ? ` · Linii: ${escapeTooltipHtml(poi.lines.join(", "))}`
+            : "";
           marker.bindTooltip(
-            `<div class="text-[11px] font-semibold">${poi.name}</div><div class="text-[10px] opacity-80">${poi.category}${linesBadge} · Click pt. selectare & editare</div>`
+            `<div class="text-[11px] font-semibold">${escapeTooltipHtml(poi.name)}</div><div class="text-[10px] opacity-80">${escapeTooltipHtml(poi.category)}${linesBadge} · Click pt. selectare & editare</div>`
           );
           marker.on("click", (ev: any) => {
             if (ev?.originalEvent) {
@@ -1020,6 +1036,8 @@ export const OrgGeoGridMapCanvas: React.FC<OrgGeoGridMapCanvasProps> = React.mem
               <button
                 key={tool.id}
                 type="button"
+                aria-label={tool.label}
+                aria-pressed={activeTool === tool.id}
                 onClick={() => onToolChange(tool.id)}
                 className={`h-7 px-2.5 rounded-md text-[11px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
                   activeTool === tool.id
@@ -1040,6 +1058,7 @@ export const OrgGeoGridMapCanvas: React.FC<OrgGeoGridMapCanvasProps> = React.mem
                     <button
                       key={k}
                       type="button"
+                      aria-pressed={brushRadius === k}
                       onClick={() => onBrushRadiusChange(k)}
                       title={`Rază ${activeTool === "eraser" ? "radieră" : "pensulă"} k=${k}`}
                       className={`h-6 px-1.5 rounded text-[10px] font-semibold cursor-pointer ${
@@ -1059,6 +1078,7 @@ export const OrgGeoGridMapCanvas: React.FC<OrgGeoGridMapCanvasProps> = React.mem
               disabled={!canUndo}
               onClick={onUndo}
               title="Anulează ultima acțiune (Undo)"
+              aria-label="Anulează ultima acțiune"
               className="h-7 px-2 ml-1 border-l border-gray-200 text-gray-600 hover:text-brand-navy disabled:opacity-35 cursor-pointer"
             >
               <Undo2 size={14} />
@@ -1071,6 +1091,7 @@ export const OrgGeoGridMapCanvas: React.FC<OrgGeoGridMapCanvasProps> = React.mem
               <div className="flex items-center bg-white/95 backdrop-blur-xs border border-gray-200 rounded-lg shadow-sm overflow-hidden">
                 <input
                   type="text"
+                  aria-label="Caută stradă sau cartier pe hartă"
                   value={searchText}
                   onChange={(e) => setSearchText(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && handleSearch()}
@@ -1079,6 +1100,7 @@ export const OrgGeoGridMapCanvas: React.FC<OrgGeoGridMapCanvasProps> = React.mem
                 />
                 <button
                   type="button"
+                  aria-label="Caută pe hartă"
                   onClick={handleSearch}
                   className="h-8 px-2.5 text-gray-500 hover:text-brand-navy cursor-pointer"
                 >
@@ -1199,6 +1221,7 @@ export const OrgGeoGridMapCanvas: React.FC<OrgGeoGridMapCanvasProps> = React.mem
 
             <button
               type="button"
+              aria-label={mapStyle === "street" ? "Comută la vedere satelit" : "Comută la vedere hartă"}
               onClick={() => setMapStyle((s) => (s === "street" ? "satellite" : "street"))}
               className="h-8 px-2.5 bg-white/95 backdrop-blur-xs border border-gray-200 rounded-lg shadow-sm text-[11px] font-semibold text-gray-700 hover:text-brand-navy flex items-center gap-1.5 cursor-pointer"
             >
@@ -1247,3 +1270,5 @@ export const OrgGeoGridMapCanvas: React.FC<OrgGeoGridMapCanvasProps> = React.mem
     );
   }
 );
+
+OrgGeoGridMapCanvas.displayName = "OrgGeoGridMapCanvas";

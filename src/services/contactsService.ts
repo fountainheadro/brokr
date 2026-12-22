@@ -215,6 +215,7 @@ export interface Contact {
   fiscalBanking?: ContactFiscalBanking;
   attachedDocuments?: ContactAttachedDocument[];
   advancedNotes?: string;
+  createdByUid?: string;
   createdAt: any;
   updatedAt: any;
 }
@@ -224,9 +225,11 @@ const CONTACTS_COLLECTION = 'contacts';
 export const contactsService = {
   addContact: async (contactData: Omit<Contact, 'id' | 'createdAt' | 'updatedAt'>) => {
     const contactId = contactData.contactId || (await entityIdService.getNextId('client'));
+    const currentUid = typeof window !== 'undefined' ? (await import('../lib/firebase')).auth.currentUser?.uid : undefined;
     return crmApiClient.create<Contact>(CONTACTS_COLLECTION, {
       ...contactData,
       contactId,
+      ...(currentUid && !contactData.createdByUid ? { createdByUid: currentUid } : {}),
     });
   },
 

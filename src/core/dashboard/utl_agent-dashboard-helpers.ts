@@ -51,6 +51,7 @@ export const LEAD_STATUS_META: Record<string, { label: string; color: string }> 
   Convertit: { label: "Convertit", color: "#16A34A" },
   Pierdut: { label: "Pierdut", color: "#DC2626" },
   Inactiv: { label: "Inactiv", color: "#94A3B8" },
+  Sterse: { label: "Șterse", color: "#64748B" },
 };
 
 export const CERERE_STATUS_META: Record<string, { label: string; color: string }> = {
@@ -61,6 +62,7 @@ export const CERERE_STATUS_META: Record<string, { label: string; color: string }
   Convertit: { label: "Convertit", color: "#16A34A" },
   Pierdut: { label: "Pierdut", color: "#DC2626" },
   Inactiv: { label: "Inactiv", color: "#94A3B8" },
+  Sterse: { label: "Șterse", color: "#64748B" },
 };
 
 export const PROPERTY_STATUS_META: Record<string, { label: string; color: string }> = {
@@ -70,7 +72,7 @@ export const PROPERTY_STATUS_META: Record<string, { label: string; color: string
   Antecontract: { label: "Antecontract", color: "#2EC065" },
   Convertite: { label: "Convertite", color: "#16A34A" },
   Pierdute: { label: "Pierdute", color: "#DC2626" },
-  Arhivate: { label: "Arhivate", color: "#94A3B8" },
+  Sterse: { label: "Șterse", color: "#94A3B8" },
 };
 
 export function normalizeText(value: unknown): string {
@@ -323,8 +325,11 @@ export function normalizeLeadPipelineStatus(rawStatus: unknown): string {
   if (norm === "calificat" || norm === "calificate") return "Calificat";
   if (norm === "convertit" || norm === "convertite") return "Convertit";
   if (norm === "pierdut" || norm === "pierdute") return "Pierdut";
-  if (norm === "inactiv" || norm === "inactive" || norm === "arhiva" || norm === "arhivate") {
+  if (norm === "inactiv" || norm === "inactive") {
     return "Inactiv";
+  }
+  if (norm === "sterse" || norm === "deleted" || norm === "arhiva" || norm === "arhivate") {
+    return "Sterse";
   }
   return LEAD_STATUS_IDS.find((s) => normalizeText(s) === norm) || "Nou";
 }
@@ -337,8 +342,11 @@ export function normalizeCererePipelineStatus(rawStatus: unknown): string {
   if (norm === "vizionare" || norm === "vizionari") return "Vizionare";
   if (norm === "convertit" || norm === "convertite") return "Convertit";
   if (norm === "pierdut" || norm === "pierdute") return "Pierdut";
-  if (norm === "inactiv" || norm === "inactive" || norm === "arhiva" || norm === "arhivate") {
+  if (norm === "inactiv" || norm === "inactive") {
     return "Inactiv";
+  }
+  if (norm === "sterse" || norm === "deleted" || norm === "arhiva" || norm === "arhivate") {
+    return "Sterse";
   }
   return CERERE_STATUS_IDS.find((s) => normalizeText(s) === norm) || "Nou";
 }
@@ -357,7 +365,9 @@ export function normalizePropertyPipelineStatus(rawStatus: unknown): string {
     return "Convertite";
   }
   if (norm === "pierdute" || norm === "pierdut") return "Pierdute";
-  if (norm === "arhivate" || norm === "arhiva" || norm === "inactiv") return "Arhivate";
+  if (norm === "sterse" || norm === "deleted" || norm === "arhivate" || norm === "arhiva" || norm === "inactiv") {
+    return "Sterse";
+  }
   return PROPERTY_STATUS_IDS.find((s) => normalizeText(s) === norm) || "Disponibile";
 }
 

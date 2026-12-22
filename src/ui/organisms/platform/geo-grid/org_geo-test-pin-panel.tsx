@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { AlertTriangle, ArrowLeft, Check, Copy, MapPin } from "lucide-react";
 import {
   isBucharestCity,
@@ -16,7 +16,17 @@ export interface OrgGeoTestPinPanelProps {
 export const OrgGeoTestPinPanel: React.FC<OrgGeoTestPinPanelProps> = React.memo(
   ({ cityName, testPin, summary, onExitTestPin }) => {
     const [copied, setCopied] = useState(false);
+    const copiedTimerRef = useRef<number | null>(null);
     const showSectorRow = isBucharestCity(cityName) || Boolean(summary?.sectorName);
+
+    useEffect(() => {
+      return () => {
+        if (copiedTimerRef.current !== null) {
+          window.clearTimeout(copiedTimerRef.current);
+          copiedTimerRef.current = null;
+        }
+      };
+    }, []);
 
     const handleCopyPlainText = useCallback(() => {
       if (!summary) return;
@@ -36,10 +46,21 @@ export const OrgGeoTestPinPanel: React.FC<OrgGeoTestPinPanelProps> = React.memo(
           (row) => `${row.label}: ${row.formattedText || "—"}`
         ),
       ];
-      navigator.clipboard?.writeText(lines.join("\n")).then(() => {
-        setCopied(true);
-        window.setTimeout(() => setCopied(false), 1800);
-      });
+      navigator.clipboard
+        ?.writeText(lines.join("\n"))
+        .then(() => {
+          setCopied(true);
+          if (copiedTimerRef.current !== null) {
+            window.clearTimeout(copiedTimerRef.current);
+          }
+          copiedTimerRef.current = window.setTimeout(() => {
+            setCopied(false);
+            copiedTimerRef.current = null;
+          }, 1800);
+        })
+        .catch(() => {
+          // Clipboard API may be unavailable in restricted iframe contexts
+        });
     }, [summary, showSectorRow]);
 
     return (

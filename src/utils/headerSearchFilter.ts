@@ -27,7 +27,7 @@ const STAGE_ORDER: Record<string, number> = {
   Antecontract: 4,
   Convertite: 5,
   Pierdute: 6,
-  Arhivate: 7,
+  Sterse: 7,
 };
 
 export interface HeaderSearchResults {

@@ -1,37 +1,40 @@
-import React, { useState, useMemo, useRef, useEffect } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
   X,
   Bell,
-  Clock,
-  CheckCircle2,
   CheckCheck,
-  Settings,
+  Clock,
   Trash2,
+  Sliders,
   Search,
-  Building2,
-  ShieldCheck,
-  Calendar,
-  FileSignature,
-  KeyRound,
-  Tag,
   Send,
   Loader2,
+  ShieldAlert,
+  ChevronRight,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { Notification, notificationsService } from "../services/notificationsService";
-import {
-  NOTIFICATION_CATEGORY_META,
-  NOTIFICATION_CATEGORY_ORDER,
-  normalizeNotificationCategory,
-  type NotificationCategory,
-} from "../core/notifications/cfg_notifications";
+import { formatDistanceToNow } from "date-fns";
+import { ro } from "date-fns/locale";
 import { useNotifications } from "./NotificationProvider";
-import { VirtualizedStack } from "./VirtualizedList";
-import { useTenantContext } from "../core/tenancy/ctx_tenant";
-import { isFullAgencyAdminRole } from "../core/tenancy/svc_rbac";
 import { auth } from "../lib/firebase";
 import { getApiAuthHeaders } from "../lib/apiAuth";
+import {
+  NOTIFICATION_CATEGORIES,
+  NOTIFICATION_CATEGORY_ORDER,
+  NOTIFICATION_SUBTYPE_MAP,
+  SYSTEM_NOTIFICATION_SUBTYPES,
+  isCanonicalNotification,
+  isNotificationEnabledInPreferences,
+  resolveNotificationCategory,
+  resolveNotificationSubtype,
+  type NotificationCategory,
+} from "../core/notifications/cfg_notifications";
+import {
+  NotificationCategoryIcon,
+  NotificationMessageText,
+} from "../ui/atoms/notifications/atm_notification-visuals";
 
 interface NotificationsModalProps {
   isOpen: boolean;
@@ -40,26 +43,38 @@ interface NotificationsModalProps {
   onSelectNotification?: (notification: Notification) => void;
 }
 
-type FilterType = "toate" | "necitite" | NotificationCategory;
+type FilterKey = "all" | "unread" | NotificationCategory;
 
-export function renderNotificationCategoryIcon(
-  category: NotificationCategory,
-  size: number = 15,
-  className?: string
-): React.ReactNode {
-  switch (category) {
-    case "platforma":
-      return <ShieldCheck size={size} className={className} />;
-    case "agentie":
-      return <Building2 size={size} className={className} />;
-    case "activitati":
-      return <Calendar size={size} className={className} />;
-    case "documente":
-      return <FileSignature size={size} className={className} />;
-    case "inchirieri":
-      return <KeyRound size={size} className={className} />;
-    case "vanzari":
-      return <Tag size={size} className={className} />;
+type SystemSubtypeId =
+  | "sistem_termeni"
+  | "sistem_mentenanta"
+  | "sistem_eroare"
+  | "sistem_avertisment"
+  | "sistem_informativ";
+
+const SYSTEM_SUBTYPE_BADGE: Record<SystemSubtypeId, string> = {
+  sistem_termeni: "bg-slate-100 text-slate-800 border-slate-300",
+  sistem_mentenanta: "bg-amber-50 text-amber-800 border-amber-200",
+  sistem_eroare: "bg-red-50 text-red-700 border-red-200",
+  sistem_avertisment: "bg-orange-50 text-orange-800 border-orange-200",
+  sistem_informativ: "bg-sky-50 text-sky-700 border-sky-200",
+};
+
+function formatNotificationTime(createdAt: any): string {
+  if (!createdAt) return "Acum";
+  try {
+    let date: Date;
+    if (typeof createdAt?.toDate === "function") {
+      date = createdAt.toDate();
+    } else if (typeof createdAt?.seconds === "number") {
+      date = new Date(createdAt.seconds * 1000);
+    } else {
+      date = new Date(createdAt);
+    }
+    if (Number.isNaN(date.getTime())) return "Recent";
+    return formatDistanceToNow(date, { addSuffix: true, locale: ro });
+  } catch {
+    return "Recent";
   }
 }
 
@@ -69,33 +84,22 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
   notifications,
   onSelectNotification,
 }) => {
-  const { openSettings } = useNotifications();
-  const { tenantContext } = useTenantContext();
-  const [activeFilter, setActiveFilter] = useState<FilterType>("toate");
-  const [searchQuery, setSearchQuery] = useState("");
-  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
-
-  const [isPlatformSuperAdmin, setIsPlatformSuperAdmin] = useState(false);
-  const isAgencyAdmin = isFullAgencyAdminRole(tenantContext?.role);
-
-  const [composeTarget, setComposeTarget] = useState<"platforma" | "agentie" | null>(null);
-  const [composeTitle, setComposeTitle] = useState("");
-  const [composeMessage, setComposeMessage] = useState("");
-  const [isSendingBroadcast, setIsSendingBroadcast] = useState(false);
+  const { openSettings, preferences } = useNotifications();
+  const [isPlatformAdmin, setIsPlatformAdmin] = useState(false);
 
   useEffect(() => {
     let active = true;
     async function verifySuperAdmin() {
       if (!isOpen || !auth.currentUser) {
-        if (active) setIsPlatformSuperAdmin(false);
+        if (active) setIsPlatformAdmin(false);
         return;
       }
       try {
         const headers = await getApiAuthHeaders();
         const res = await fetch("/api/platform/me", { headers });
-        if (active) setIsPlatformSuperAdmin(res.ok);
+        if (active) setIsPlatformAdmin(res.ok);
       } catch {
-        if (active) setIsPlatformSuperAdmin(false);
+        if (active) setIsPlatformAdmin(false);
       }
     }
     void verifySuperAdmin();
@@ -104,500 +108,476 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
     };
   }, [isOpen]);
 
-  // Normalized categories & counts for all 6 filters
-  const counts = useMemo(() => {
-    const base: Record<FilterType, number> = {
-      toate: notifications.length,
-      necitite: 0,
-      platforma: 0,
-      agentie: 0,
-      activitati: 0,
-      documente: 0,
-      inchirieri: 0,
-      vanzari: 0,
+  const [activeFilter, setActiveFilter] = useState<FilterKey>("all");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [showSystemComposer, setShowSystemComposer] = useState(false);
+  const [systemSubtype, setSystemSubtype] = useState<SystemSubtypeId>("sistem_informativ");
+  const [broadcastTitle, setBroadcastTitle] = useState("");
+  const [broadcastMessage, setBroadcastMessage] = useState("");
+  const [isSendingBroadcast, setIsSendingBroadcast] = useState(false);
+
+  // Escape key closes drawer
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
     };
-    for (const n of notifications) {
-      if (!n.read) base.necitite++;
-      const cat = normalizeNotificationCategory(n);
-      base[cat]++;
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, onClose]);
+
+  // Keep strictly canonical notifications enabled by the agent's preferences
+  const visibleNotifications = useMemo(() => {
+    return notifications.filter(
+      (n) => isCanonicalNotification(n) && isNotificationEnabledInPreferences(preferences, n)
+    );
+  }, [notifications, preferences]);
+
+  const unreadCount = useMemo(
+    () => visibleNotifications.filter((n) => !n.read).length,
+    [visibleNotifications]
+  );
+
+  const countsByCategory = useMemo(() => {
+    const map: Record<NotificationCategory, { total: number; unread: number }> = {
+      sistem: { total: 0, unread: 0 },
+      inchirieri: { total: 0, unread: 0 },
+      vanzari: { total: 0, unread: 0 },
+      matching: { total: 0, unread: 0 },
+      calendar: { total: 0, unread: 0 },
+      documente: { total: 0, unread: 0 },
+      contacte: { total: 0, unread: 0 },
+      academie: { total: 0, unread: 0 },
+    };
+    for (const n of visibleNotifications) {
+      const cat = resolveNotificationCategory(n);
+      if (!cat) continue;
+      map[cat].total += 1;
+      if (!n.read) map[cat].unread += 1;
     }
-    return base;
-  }, [notifications]);
+    return map;
+  }, [visibleNotifications]);
 
-  // Filtered notifications
   const filteredNotifications = useMemo(() => {
-    return notifications.filter((item) => {
-      if (activeFilter === "necitite" && item.read) return false;
-      if (activeFilter !== "toate" && activeFilter !== "necitite") {
-        if (normalizeNotificationCategory(item) !== activeFilter) return false;
+    const q = searchQuery.trim().toLowerCase();
+    return visibleNotifications.filter((n) => {
+      const cat = resolveNotificationCategory(n);
+      if (!cat) return false;
+      if (activeFilter === "unread" && n.read) return false;
+      if (activeFilter !== "all" && activeFilter !== "unread" && cat !== activeFilter) {
+        return false;
       }
-
-      if (searchQuery.trim()) {
-        const query = searchQuery.toLowerCase();
-        const titleMatch = item.title?.toLowerCase().includes(query);
-        const msgMatch = item.message?.toLowerCase().includes(query);
-        return Boolean(titleMatch || msgMatch);
+      if (q) {
+        const sub = resolveNotificationSubtype(n);
+        const subLabel = sub ? NOTIFICATION_SUBTYPE_MAP[sub].label : "";
+        const hay = `${n.title || ""} ${n.message || ""} ${subLabel} ${
+          NOTIFICATION_CATEGORIES[cat].label
+        }`.toLowerCase();
+        if (!hay.includes(q)) return false;
       }
-
       return true;
     });
-  }, [notifications, activeFilter, searchQuery]);
+  }, [visibleNotifications, activeFilter, searchQuery]);
 
-  const handleMarkAsRead = (notification: Notification) => {
-    if (!notification.read && notification.id) {
-      notificationsService.markAsRead(notification.id);
+  const handleNotificationClick = (notification: Notification) => {
+    if (!notification.read) {
+      void notificationsService.markAsRead(notification.id);
     }
+    onSelectNotification?.(notification);
+    onClose();
   };
 
   const handleMarkAllAsRead = async () => {
-    await notificationsService.markAllAsRead(notifications);
+    await notificationsService.markAllAsRead(visibleNotifications);
+    toast.success("Toate notificările au fost marcate ca citite.");
   };
 
-  const handleDelete = async (e: React.MouseEvent, notificationId?: string) => {
+  const handleDeleteNotification = async (e: React.MouseEvent, id: string) => {
     e.stopPropagation();
-    if (notificationId) {
-      await notificationsService.deleteNotification(notificationId);
-    }
+    await notificationsService.deleteNotification(id);
   };
 
-  const handleSendBroadcast = async (e: React.FormEvent) => {
+  const handleSendSystemBroadcast = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!composeTarget) return;
-    const cleanTitle = composeTitle.trim();
-    const cleanMessage = composeMessage.trim();
-    if (!cleanTitle || !cleanMessage) {
-      toast.error("Completează titlul și mesajul notificării.");
+    const title = broadcastTitle.trim();
+    const message = broadcastMessage.trim();
+    if (!title || !message) {
+      toast.error("Completează titlul și mesajul notificării de sistem.");
       return;
     }
-
     setIsSendingBroadcast(true);
     try {
-      if (composeTarget === "platforma") {
-        const res = await notificationsService.sendPlatformBroadcast({
-          title: cleanTitle,
-          message: cleanMessage,
-        });
-        toast.success(`Mesaj Platformă trimis către ${res.sentCount} utilizatori.`);
-      } else {
-        const res = await notificationsService.sendAgencyBroadcast({
-          title: cleanTitle,
-          message: cleanMessage,
-        });
-        toast.success(`Mesaj Agenție trimis către ${res.sentCount} membri.`);
-      }
-      setComposeTitle("");
-      setComposeMessage("");
-      setComposeTarget(null);
+      const res = await notificationsService.sendSystemBroadcast({
+        subtype: systemSubtype,
+        title,
+        message,
+      });
+      toast.success(`Notificare Sistem trimisă către ${res.sentCount} utilizatori.`);
+      setBroadcastTitle("");
+      setBroadcastMessage("");
+      setShowSystemComposer(false);
     } catch (err: any) {
-      toast.error(err?.message || "Eroare la trimiterea mesajului.");
+      toast.error(err?.message || "Eroare la trimiterea notificării de sistem.");
     } finally {
       setIsSendingBroadcast(false);
     }
   };
 
-  const formatDate = (timestamp: any) => {
-    if (!timestamp) return "";
-    const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
-    return date.toLocaleString("ro-RO", {
-      day: "numeric",
-      month: "short",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  };
-
-  const filterTabs: Array<{
-    id: FilterType;
-    label: string;
-    count: number;
-    icon?: React.ReactNode;
-  }> = [
-    { id: "toate", label: "Toate", count: counts.toate },
-    { id: "necitite", label: "Necitite", count: counts.necitite },
-    ...NOTIFICATION_CATEGORY_ORDER.map((cat) => ({
-      id: cat as FilterType,
-      label: NOTIFICATION_CATEGORY_META[cat].label,
-      count: counts[cat],
-      icon: renderNotificationCategoryIcon(cat, 12),
-    })),
-  ];
-
   return (
     <AnimatePresence>
       {isOpen && (
-        <>
-          {/* Backdrop */}
+        <div className="fixed inset-0 z-[400] flex justify-end">
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/30 backdrop-blur-xs z-[999]"
+            className="fixed inset-0 bg-brand-navy/35 backdrop-blur-[2px]"
           />
 
-          {/* Full-Height Drawer Menu from the Right */}
           <motion.div
             initial={{ x: "100%" }}
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
-            transition={{ type: "tween", ease: "easeInOut", duration: 0.25 }}
-            className="fixed inset-y-0 right-0 w-[30%] min-w-[320px] max-w-[30%] h-full bg-white z-[1000] flex flex-col border-l border-gray-200 shadow-2xl overflow-hidden"
+            transition={{ type: "spring", damping: 32, stiffness: 320 }}
+            className="relative w-full max-w-[460px] h-full bg-white shadow-2xl border-l border-gray-200 flex flex-col z-[401]"
           >
-            {/* 1. Drawer Header */}
-            <div className="h-12 px-5 border-b border-gray-100 flex items-center justify-between shrink-0 bg-white">
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="w-7 h-7 rounded-md bg-brand-navy/5 border border-brand-navy/15 flex items-center justify-center text-brand-navy shrink-0">
-                  <Bell size={14} />
-                </span>
-                <h3 className="text-[13px] font-semibold text-brand-navy truncate">
-                  Notificări
-                </h3>
-                {counts.necitite > 0 && (
-                  <span className="text-[11px] font-normal px-2 py-0.5 rounded bg-brand-navy/10 text-brand-navy tabular-nums shrink-0">
-                    {counts.necitite}
-                  </span>
-                )}
+            {/* Header */}
+            <div className="px-5 py-4 border-b border-gray-200 bg-white flex items-center justify-between gap-3 shrink-0">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-9 h-9 rounded-lg bg-brand-navy text-brand-gold flex items-center justify-center shrink-0">
+                  <Bell size={18} />
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <h2 className="font-title text-[16px] font-semibold text-brand-navy">
+                      Notificări
+                    </h2>
+                    {unreadCount > 0 && (
+                      <span className="px-1.5 py-0.5 text-[11px] font-semibold rounded-md bg-brand-gold text-white tabular-nums">
+                        {unreadCount}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-gray-500">
+                    Click pe o notificare pentru a deschide detaliul direct
+                  </p>
+                </div>
               </div>
 
-              <button
-                type="button"
-                onClick={onClose}
-                className="p-2 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-md transition-colors cursor-pointer shrink-0"
-                title="Închide meniul"
-              >
-                <X size={16} />
-              </button>
+              <div className="flex items-center gap-1 shrink-0">
+                {isPlatformAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => setShowSystemComposer((prev) => !prev)}
+                    className={`p-2 rounded-lg transition-colors cursor-pointer ${
+                      showSystemComposer
+                        ? "bg-brand-navy text-white"
+                        : "text-gray-500 hover:text-brand-navy hover:bg-gray-100"
+                    }`}
+                    title="Trimite notificare Sistem"
+                  >
+                    <ShieldAlert size={16} />
+                  </button>
+                )}
+                {unreadCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => void handleMarkAllAsRead()}
+                    className="p-2 rounded-lg text-gray-500 hover:text-brand-navy hover:bg-gray-100 transition-colors cursor-pointer"
+                    title="Marchează toate ca citite"
+                  >
+                    <CheckCheck size={16} />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={openSettings}
+                  className="p-2 rounded-lg text-gray-500 hover:text-brand-navy hover:bg-gray-100 transition-colors cursor-pointer"
+                  title="Setări notificări"
+                >
+                  <Sliders size={16} />
+                </button>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="p-2 rounded-lg text-gray-400 hover:text-brand-navy hover:bg-gray-100 transition-colors cursor-pointer"
+                  aria-label="Închide notificările"
+                >
+                  <X size={18} />
+                </button>
+              </div>
             </div>
 
-            {/* 2. Top Filter Menu & Admin Broadcast Shortcuts */}
-            <div className="px-5 py-3 border-b border-gray-200 bg-white shrink-0 space-y-2.5">
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
-                {filterTabs.map((tab) => {
-                  const isActive = activeFilter === tab.id;
+            {/* Super Admin System Notification Composer */}
+            {isPlatformAdmin && showSystemComposer && (
+              <form
+                onSubmit={handleSendSystemBroadcast}
+                className="px-5 py-3.5 bg-slate-50 border-b border-gray-200 space-y-2.5 shrink-0"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+                    <ShieldAlert size={13} />
+                    Notificare Sistem (Super Admin)
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowSystemComposer(false)}
+                    className="text-[11px] text-gray-500 hover:text-gray-800 cursor-pointer"
+                  >
+                    Anulează
+                  </button>
+                </div>
+
+                <div>
+                  <select
+                    value={systemSubtype}
+                    onChange={(e) => setSystemSubtype(e.target.value as SystemSubtypeId)}
+                    className="w-full h-8 px-2.5 text-[12px] bg-white border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold"
+                    aria-label="Tip notificare sistem"
+                  >
+                    {SYSTEM_NOTIFICATION_SUBTYPES.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <input
+                  type="text"
+                  value={broadcastTitle}
+                  onChange={(e) => setBroadcastTitle(e.target.value)}
+                  placeholder="Titlu notificare sistem..."
+                  maxLength={140}
+                  className="w-full h-8 px-2.5 text-[12px] bg-white border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold"
+                />
+
+                <textarea
+                  rows={2}
+                  value={broadcastMessage}
+                  onChange={(e) => setBroadcastMessage(e.target.value)}
+                  placeholder="Mesaj pentru utilizatori..."
+                  maxLength={1000}
+                  className="w-full p-2.5 text-[12px] bg-white border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold resize-none"
+                />
+
+                <div className="flex justify-end">
+                  <button
+                    type="submit"
+                    disabled={isSendingBroadcast}
+                    className="h-8 px-3.5 rounded-md bg-brand-navy text-white text-[12px] font-semibold hover:bg-brand-navy-hover transition-colors flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                  >
+                    {isSendingBroadcast ? (
+                      <Loader2 size={13} className="animate-spin" />
+                    ) : (
+                      <Send size={13} />
+                    )}
+                    <span>Trimite notificare Sistem</span>
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {/* Search + Category Filters */}
+            <div className="px-4 py-3 border-b border-gray-200 bg-gray-50/60 space-y-2.5 shrink-0">
+              <div className="relative">
+                <Search
+                  size={14}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+                />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Caută după ID, categorie sau mesaj..."
+                  className="w-full h-8 pl-8 pr-3 text-[12px] bg-white border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold"
+                />
+              </div>
+
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+                <button
+                  type="button"
+                  onClick={() => setActiveFilter("all")}
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium whitespace-nowrap transition-colors cursor-pointer border ${
+                    activeFilter === "all"
+                      ? "bg-brand-navy text-white border-brand-navy"
+                      : "bg-white text-gray-600 border-gray-200 hover:bg-gray-100"
+                  }`}
+                >
+                  Toate ({visibleNotifications.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveFilter("unread")}
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium whitespace-nowrap transition-colors cursor-pointer border ${
+                    activeFilter === "unread"
+                      ? "bg-brand-navy text-white border-brand-navy"
+                      : "bg-white text-gray-600 border-gray-200 hover:bg-gray-100"
+                  }`}
+                >
+                  Necitite ({unreadCount})
+                </button>
+                {NOTIFICATION_CATEGORY_ORDER.map((catId) => {
+                  const catMeta = NOTIFICATION_CATEGORIES[catId];
+                  const stats = countsByCategory[catId];
+                  const isActive = activeFilter === catId;
                   return (
                     <button
-                      key={tab.id}
+                      key={catId}
                       type="button"
-                      onClick={() => setActiveFilter(tab.id)}
-                      className={`h-7 px-2.5 rounded-md text-xs font-semibold flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer select-none ${
+                      onClick={() => setActiveFilter(catId)}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium whitespace-nowrap transition-colors cursor-pointer border ${
                         isActive
-                          ? "bg-brand-navy text-white shadow-xs"
-                          : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                          ? "bg-brand-navy text-white border-brand-navy"
+                          : "bg-white text-gray-600 border-gray-200 hover:bg-gray-100"
                       }`}
                     >
-                      {tab.icon && (
-                        <span className={isActive ? "text-brand-gold" : "text-gray-500"}>
-                          {tab.icon}
+                      <NotificationCategoryIcon
+                        category={catId}
+                        size={12}
+                        className={isActive ? "text-brand-gold" : "text-gray-500"}
+                      />
+                      <span>{catMeta.shortLabel}</span>
+                      {stats.unread > 0 && (
+                        <span
+                          className={`px-1 rounded text-[10px] font-semibold tabular-nums ${
+                            isActive
+                              ? "bg-brand-gold text-white"
+                              : "bg-brand-navy/10 text-brand-navy"
+                          }`}
+                        >
+                          {stats.unread}
                         </span>
                       )}
-                      <span>{tab.label}</span>
-                      <span
-                        className={`text-[10px] font-sans font-normal tabular-nums px-1 py-0 rounded ${
-                          isActive
-                            ? "bg-brand-gold text-white"
-                            : "bg-gray-100 text-gray-600"
-                        }`}
-                      >
-                        {tab.count}
-                      </span>
                     </button>
                   );
                 })}
               </div>
-
-              {/* Admin Broadcast Triggers (Super Admin -> Platformă, Agency Admin -> Agenție) */}
-              {(isPlatformSuperAdmin || isAgencyAdmin) && (
-                <div className="flex flex-wrap items-center gap-2">
-                  {isPlatformSuperAdmin && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setComposeTarget((prev) => (prev === "platforma" ? null : "platforma"))
-                      }
-                      className={`h-7 px-2.5 rounded-md border text-[11px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
-                        composeTarget === "platforma"
-                          ? "bg-brand-navy text-white border-brand-navy"
-                          : "bg-white text-brand-navy border-brand-navy/20 hover:bg-brand-navy/5"
-                      }`}
-                    >
-                      <ShieldCheck size={12} />
-                      <span>Trimite mesaj Platformă</span>
-                    </button>
-                  )}
-                  {isAgencyAdmin && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setComposeTarget((prev) => (prev === "agentie" ? null : "agentie"))
-                      }
-                      className={`h-7 px-2.5 rounded-md border text-[11px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
-                        composeTarget === "agentie"
-                          ? "bg-brand-navy text-white border-brand-navy"
-                          : "bg-white text-indigo-700 border-indigo-200 hover:bg-indigo-50"
-                      }`}
-                    >
-                      <Building2 size={12} />
-                      <span>Trimite mesaj Agenție</span>
-                    </button>
-                  )}
-                </div>
-              )}
-
-              {/* Inline Single-Column Broadcast Composer */}
-              {composeTarget && (
-                <form
-                  onSubmit={handleSendBroadcast}
-                  className="p-3 rounded-lg border border-gray-200 bg-gray-50/70 space-y-2.5"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-semibold text-brand-navy flex items-center gap-1.5">
-                      {renderNotificationCategoryIcon(composeTarget, 13, "text-brand-gold")}
-                      <span>
-                        {composeTarget === "platforma"
-                          ? "Mesaj nou Platformă (Super Admin)"
-                          : "Mesaj nou Agenție (Admin Agenție)"}
-                      </span>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setComposeTarget(null)}
-                      className="text-gray-400 hover:text-gray-700 cursor-pointer"
-                    >
-                      <X size={13} />
-                    </button>
-                  </div>
-
-                  <input
-                    type="text"
-                    required
-                    maxLength={140}
-                    placeholder="Titlu notificare..."
-                    value={composeTitle}
-                    onChange={(e) => setComposeTitle(e.target.value)}
-                    className="w-full h-8 px-2.5 text-xs bg-white border border-gray-200 rounded-md focus:outline-none focus:border-brand-navy"
-                  />
-
-                  <textarea
-                    rows={2}
-                    required
-                    maxLength={1000}
-                    placeholder="Scrie mesajul..."
-                    value={composeMessage}
-                    onChange={(e) => setComposeMessage(e.target.value)}
-                    className="w-full p-2.5 text-xs bg-white border border-gray-200 rounded-md focus:outline-none focus:border-brand-navy resize-none"
-                  />
-
-                  <div className="flex items-center justify-end gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setComposeTarget(null)}
-                      className="h-7 px-2.5 text-[11px] text-gray-600 hover:bg-gray-200/70 rounded-md cursor-pointer"
-                    >
-                      Anulează
-                    </button>
-                    <button
-                      type="submit"
-                      disabled={isSendingBroadcast}
-                      className="h-7 px-3 text-[11px] font-semibold bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
-                    >
-                      {isSendingBroadcast ? (
-                        <Loader2 size={12} className="animate-spin" />
-                      ) : (
-                        <Send size={12} className="text-brand-gold" />
-                      )}
-                      <span>Trimite</span>
-                    </button>
-                  </div>
-                </form>
-              )}
-
-              {/* Quick Search in notifications */}
-              {notifications.length > 5 && (
-                <div className="relative">
-                  <Search
-                    size={13}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-                  />
-                  <input
-                    type="text"
-                    placeholder="Filtrează în notificări..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full h-7 pl-8 pr-8 text-[12px] font-normal bg-gray-50/70 border border-gray-200 rounded-md focus:bg-white focus:outline-none focus:border-brand-navy transition-colors"
-                  />
-                  {searchQuery && (
-                    <button
-                      type="button"
-                      onClick={() => setSearchQuery("")}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
-                    >
-                      <X size={12} />
-                    </button>
-                  )}
-                </div>
-              )}
             </div>
 
-            {/* 3. Notifications List Area */}
-            <div ref={scrollContainerRef} className="flex-1 overflow-y-auto custom-scrollbar">
-              {filteredNotifications.length > 0 ? (
-                <VirtualizedStack
-                  items={filteredNotifications}
-                  scrollContainerRef={scrollContainerRef}
-                  getItemKey={(notification, idx) => notification.id || `notif-${idx}`}
-                  estimateItemHeight={90}
-                  overscanRatio={0.5}
-                  className="divide-y divide-gray-100"
-                  renderItem={(notification, _idx, itemRef) => {
-                    const category = normalizeNotificationCategory(notification);
-                    const meta = NOTIFICATION_CATEGORY_META[category];
-                    return (
-                      <div
-                        ref={itemRef}
-                        onClick={() => {
-                          handleMarkAsRead(notification);
-                          onSelectNotification?.(notification);
-                          onClose();
-                        }}
-                        className={`group w-full px-4 py-3 flex items-start justify-between transition-colors cursor-pointer select-none text-left relative ${
-                          notification.read
-                            ? "bg-white hover:bg-gray-50/70 opacity-75"
-                            : "bg-brand-navy/[0.02] hover:bg-brand-navy/[0.05]"
-                        }`}
-                      >
-                        {/* Unread Left Border / Indicator */}
+            {/* Notification List */}
+            <div className="flex-1 overflow-y-auto custom-scrollbar divide-y divide-gray-100">
+              {preferences.muteAll ? (
+                <div className="p-10 text-center space-y-2">
+                  <Bell size={28} className="mx-auto text-gray-300" />
+                  <p className="text-[13px] font-semibold text-gray-700">
+                    Notificările sunt oprite temporar
+                  </p>
+                  <p className="text-[12px] text-gray-500">
+                    Reactivează-le oricând din Setări Notificări.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={openSettings}
+                    className="mt-2 px-3 py-1.5 rounded-md bg-brand-navy text-white text-[12px] font-semibold cursor-pointer"
+                  >
+                    Deschide Setări
+                  </button>
+                </div>
+              ) : filteredNotifications.length === 0 ? (
+                <div className="p-12 text-center space-y-2">
+                  <Bell size={28} className="mx-auto text-gray-300" />
+                  <p className="text-[13px] font-semibold text-gray-700">
+                    Nu există notificări în această selecție
+                  </p>
+                  <p className="text-[12px] text-gray-500">
+                    Alertele noi vor apărea aici în timp real.
+                  </p>
+                </div>
+              ) : (
+                filteredNotifications.map((notification) => {
+                  const category = resolveNotificationCategory(notification) || "sistem";
+                  const subtype = resolveNotificationSubtype(notification);
+                  const catMeta = NOTIFICATION_CATEGORIES[category];
+                  const subMeta = subtype ? NOTIFICATION_SUBTYPE_MAP[subtype] : null;
+                  const systemBadgeClass =
+                    subtype && subtype in SYSTEM_SUBTYPE_BADGE
+                      ? SYSTEM_SUBTYPE_BADGE[subtype as SystemSubtypeId]
+                      : null;
+
+                  return (
+                    <div
+                      key={notification.id}
+                      onClick={() => handleNotificationClick(notification)}
+                      className={`group px-4 py-3.5 flex items-start gap-3 transition-colors cursor-pointer ${
+                        notification.read
+                          ? "bg-white hover:bg-gray-50"
+                          : "bg-brand-gold/[0.05] hover:bg-brand-gold/[0.09]"
+                      }`}
+                    >
+                      {/* Exact main-menu category icon */}
+                      <div className="relative shrink-0 mt-0.5">
+                        <div
+                          className={`w-9 h-9 rounded-lg flex items-center justify-center border ${
+                            systemBadgeClass || catMeta.badgeClass
+                          }`}
+                        >
+                          <NotificationCategoryIcon category={category} size={17} />
+                        </div>
                         {!notification.read && (
-                          <div className="absolute left-0 top-0 bottom-0 w-1 bg-brand-gold" />
+                          <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-brand-gold ring-2 ring-white" />
                         )}
+                      </div>
 
-                        <div className="flex items-start gap-3 min-w-0 pr-3">
-                          {/* Category Icon Box */}
-                          <div
-                            className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-1 ${meta.boxStyle}`}
-                          >
-                            {renderNotificationCategoryIcon(category, 15, meta.iconColorClass)}
-                          </div>
-
-                          {/* Title, message & timestamp */}
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-2">
-                              <h4
-                                className={`font-title text-xs font-semibold leading-tight truncate ${
-                                  notification.read ? "text-gray-800" : "text-gray-900"
-                                }`}
-                              >
-                                {notification.title}
-                              </h4>
-                              {!notification.read && (
-                                <span className="w-2 h-2 rounded-full bg-brand-gold shrink-0" />
-                              )}
-                            </div>
-
-                            <p
-                              className={`text-[12px] leading-snug mt-1 ${
-                                notification.read ? "text-gray-500" : "text-gray-700"
+                      {/* Content */}
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between gap-2 mb-1">
+                          <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                            <span
+                              className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border ${
+                                systemBadgeClass || catMeta.badgeClass
                               }`}
                             >
-                              {notification.message}
-                            </p>
-
-                            <div className="flex items-center gap-2 text-[10px] text-gray-400 mt-2 font-normal">
-                              <Clock size={11} className="text-gray-400 shrink-0" />
-                              <span>{formatDate(notification.createdAt)}</span>
-                              {notification.senderName && (
-                                <>
-                                  <span>•</span>
-                                  <span className="truncate">{notification.senderName}</span>
-                                </>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Right Badge & Quick Actions */}
-                        <div className="flex flex-col items-end gap-2 shrink-0 pt-1">
-                          <span
-                            className={`text-[10px] font-semibold px-2 py-1 rounded border shrink-0 flex items-center gap-1 ${meta.badgeStyle}`}
-                          >
-                            {renderNotificationCategoryIcon(category, 10)}
-                            <span>{meta.label}</span>
-                          </span>
-
-                          <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                            {!notification.read && (
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleMarkAsRead(notification);
-                                }}
-                                className="p-1 text-gray-400 hover:text-emerald-600 hover:bg-gray-100 rounded cursor-pointer"
-                                title="Marchează citită"
-                              >
-                                <CheckCircle2 size={13} />
-                              </button>
+                              {catMeta.label}
+                            </span>
+                            {subMeta && (
+                              <span className="text-[11px] font-medium text-gray-500 truncate">
+                                {subMeta.group ? `${subMeta.group} • ` : ""}
+                                {subMeta.label}
+                              </span>
                             )}
+                          </div>
+
+                          <div className="flex items-center gap-1 shrink-0">
                             <button
                               type="button"
-                              onClick={(e) => handleDelete(e, notification.id)}
-                              className="p-1 text-gray-400 hover:text-rose-600 hover:bg-gray-100 rounded cursor-pointer"
+                              onClick={(e) => void handleDeleteNotification(e, notification.id)}
+                              className="opacity-0 group-hover:opacity-100 p-1 rounded text-gray-400 hover:text-red-600 hover:bg-red-50 transition-all cursor-pointer"
                               title="Șterge notificarea"
+                              aria-label="Șterge notificarea"
                             >
                               <Trash2 size={13} />
                             </button>
+                            <ChevronRight
+                              size={14}
+                              className="text-gray-300 group-hover:text-brand-navy transition-colors"
+                            />
                           </div>
                         </div>
+
+                        <p
+                          className={`text-[12.5px] leading-relaxed break-words ${
+                            notification.read
+                              ? "text-gray-600 font-normal"
+                              : "text-gray-900 font-medium"
+                          }`}
+                        >
+                          <NotificationMessageText message={notification.message} />
+                        </p>
+
+                        <div className="mt-1.5 flex items-center gap-1.5 text-[11px] text-gray-400">
+                          <Clock size={11} />
+                          <span>{formatNotificationTime(notification.createdAt)}</span>
+                        </div>
                       </div>
-                    );
-                  }}
-                />
-              ) : (
-                <div className="flex flex-col items-center justify-center py-20 px-6 text-center">
-                  <div className="w-14 h-14 rounded-full bg-gray-50 border border-dashed border-gray-200 flex items-center justify-center mb-3 text-gray-300">
-                    <Bell size={24} />
-                  </div>
-                  <p className="text-xs font-semibold text-gray-800">
-                    Nicio notificare găsită
-                  </p>
-                  <p className="text-[11px] text-gray-400 mt-1 max-w-[240px]">
-                    {activeFilter === "toate"
-                      ? "Vei primi aici alerte pentru Platformă, Agenție, Activități, Documente, Închirieri și Vânzări."
-                      : `Nu există notificări în categoria "${filterTabs.find((t) => t.id === activeFilter)?.label}".`}
-                  </p>
-                </div>
+                    </div>
+                  );
+                })
               )}
             </div>
-
-            {/* 4. Fixed Action Buttons at Base */}
-            <div className="p-4 border-t border-gray-200 bg-gray-50/80 shrink-0 flex items-center justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  openSettings();
-                }}
-                className="h-8 px-3 text-[12px] font-normal text-gray-600 hover:text-brand-navy bg-white border border-gray-200 hover:bg-gray-100 rounded-md transition-colors cursor-pointer flex items-center gap-1.5 shrink-0"
-                title="Configurare Alerte Push"
-              >
-                <Settings size={13} />
-                <span>Setări Alerte</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleMarkAllAsRead}
-                disabled={counts.necitite === 0}
-                className="h-8 px-4 text-[12px] font-semibold bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md transition-colors flex items-center gap-2 disabled:opacity-50 cursor-pointer shadow-xs"
-              >
-                <CheckCheck size={14} className="text-brand-gold" />
-                <span>
-                  Marchează citite{counts.necitite > 0 ? ` (${counts.necitite})` : ""}
-                </span>
-              </button>
-            </div>
           </motion.div>
-        </>
+        </div>
       )}
     </AnimatePresence>
   );

@@ -38,22 +38,16 @@ export function useCriteriaFormHandlers(
   onChange: React.Dispatch<React.SetStateAction<PropertyCriteriaFormState>>,
   firstInputRef?: React.RefObject<HTMLInputElement | null>
 ) {
-  const [openAccordion, setOpenAccordion] = useState<string>("persoana");
-  const [openSections, setOpenSections] = useState<Record<string, boolean>>({
-    persoana: true,
-    agent: true,
-    pretConditii: true,
-  });
+  const [openAccordion, setOpenAccordion] = useState<string | null>("persoana");
   const [pendingAutoEditKey, setPendingAutoEditKey] = useState<string | null>(null);
 
   const isSectionOpen = useCallback(
-    (key: string): boolean => Boolean(openSections[key]),
-    [openSections]
+    (key: string): boolean => openAccordion === key,
+    [openAccordion]
   );
 
   const toggleSection = useCallback((key: string) => {
-    setOpenAccordion(key);
-    setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
+    setOpenAccordion((prev) => (prev === key ? null : key));
   }, []);
 
   const setField = useCallback(

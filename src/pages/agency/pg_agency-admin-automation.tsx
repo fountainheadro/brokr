@@ -12,26 +12,35 @@ import {
   createDefaultPhotoEnhancementConfig,
   normalizePhotoEnhancementConfig,
 } from "../../core/automation/typ_photo-automation";
+import {
+  AgencyAiAssistConfig,
+  AutomationAiSectionId,
+  createDefaultAiAssistConfig,
+  normalizeAiAssistConfig,
+} from "../../core/automation/typ_ai-assist-automation";
 import { automationSettingsService } from "../../services/automationSettingsService";
 import { CmpTitleAutomationEditor } from "../../ui/automation/cmp_title-automation-editor";
 import { CmpDescriptionAutomationEditor } from "../../ui/automation/cmp_description-automation-editor";
 import { CmpPhotoAutomationEditor } from "../../ui/automation/cmp_photo-automation-editor";
+import { CmpAutomationAiCard } from "../../ui/automation/cmp_automation-ai-card";
 import { MolPageSubmenuBar } from "../../ui/molecules/common/mol_page-submenu-bar";
 import { MolSubmenuTabs, type SubmenuTabItem } from "../../ui/molecules/common/mol_submenu-tabs";
-import { Camera, FileText, Type } from "lucide-react";
+import { Camera, FileText, SlidersHorizontal, Type } from "lucide-react";
 import toast from "react-hot-toast";
 
-type AutomationTabId = "titlu" | "descriere" | "fotografii";
+type AutomationTabId = AutomationAiSectionId;
 
 const AUTOMATION_TABS: ReadonlyArray<SubmenuTabItem<AutomationTabId>> = [
   { id: "titlu", label: "Titlu", icon: <Type size={13} /> },
   { id: "descriere", label: "Descriere", icon: <FileText size={13} /> },
+  { id: "caracteristici", label: "Caracteristici", icon: <SlidersHorizontal size={13} /> },
   { id: "fotografii", label: "Fotografii", icon: <Camera size={13} /> },
 ];
 
 export const PgAgencyAdminAutomation: React.FC = () => {
-  const { tenant } = useTenantContext();
+  const { tenant, hasModule } = useTenantContext();
   const { user } = useAuth();
+  const hasAiAssistantModule = hasModule("mod_ai_assistant");
 
   const [activeTab, setActiveTab] = useState<AutomationTabId>("titlu");
   const [rule, setRule] = useState<TitleAutomationRule>(() =>
@@ -55,17 +64,26 @@ export const PgAgencyAdminAutomation: React.FC = () => {
   const [photoSaveSuccess, setPhotoSaveSuccess] = useState<boolean>(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
 
+  // Per-section AI assistance toggles (Titlu, Descriere, Caracteristici, Fotografii)
+  const [aiAssistConfig, setAiAssistConfig] = useState<AgencyAiAssistConfig>(() =>
+    createDefaultAiAssistConfig()
+  );
+  const [isAiAssistLoading, setIsAiAssistLoading] = useState<boolean>(true);
+  const [savingAiSection, setSavingAiSection] = useState<AutomationAiSectionId | null>(null);
+
   useEffect(() => {
     let active = true;
     const load = async () => {
       setIsLoading(true);
       setIsPhotoLoading(true);
+      setIsAiAssistLoading(true);
       setError(null);
       setPhotoError(null);
 
-      const [titleRes, photoRes] = await Promise.allSettled([
+      const [titleRes, photoRes, aiAssistRes] = await Promise.allSettled([
         automationSettingsService.fetchTitleRule(tenant?.id),
         automationSettingsService.fetchPhotoConfig(tenant?.id),
+        automationSettingsService.fetchAiAssistConfig(tenant?.id),
       ]);
 
       if (!active) return;
@@ -94,6 +112,13 @@ export const PgAgencyAdminAutomation: React.FC = () => {
         );
       }
       setIsPhotoLoading(false);
+
+      if (aiAssistRes.status === "fulfilled" && aiAssistRes.value?.aiAssistConfig) {
+        setAiAssistConfig(normalizeAiAssistConfig(aiAssistRes.value.aiAssistConfig));
+      } else {
+        setAiAssistConfig(automationSettingsService.getCachedAiAssistConfig(tenant?.id));
+      }
+      setIsAiAssistLoading(false);
     };
     void load();
     return () => {
@@ -105,6 +130,30 @@ export const PgAgencyAdminAutomation: React.FC = () => {
     () => JSON.stringify(photoConfig.toggles) !== savedPhotoConfigSnapshot,
     [photoConfig.toggles, savedPhotoConfigSnapshot]
   );
+
+  const handleToggleAiAssist = async (section: AutomationAiSectionId, nextValue: boolean) => {
+    const previous = aiAssistConfig;
+    const optimistic: AgencyAiAssistConfig = {
+      ...aiAssistConfig,
+      [section]: nextValue,
+    };
+    setAiAssistConfig(optimistic);
+    setSavingAiSection(section);
+    try {
+      const saved = await automationSettingsService.saveAiAssistConfig(optimistic, tenant?.id);
+      setAiAssistConfig(normalizeAiAssistConfig(saved.aiAssistConfig));
+      toast.success(
+        nextValue
+          ? "Opțiunea Asistență AI a fost activată și salvată."
+          : "Opțiunea Asistență AI a fost dezactivată."
+      );
+    } catch (err: any) {
+      setAiAssistConfig(previous);
+      toast.error(err?.message || "Eroare la salvarea setării de asistență AI.");
+    } finally {
+      setSavingAiSection(null);
+    }
+  };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -196,45 +245,56 @@ export const PgAgencyAdminAutomation: React.FC = () => {
 
   return (
     <CmpAgencyAdminLayout title="Automatizare" subHeader={tabsBar}>
-      {activeTab === "titlu" ? (
-        <CmpTitleAutomationEditor
-          mode="agency"
-          rule={rule}
-          onChangeRule={setRule}
-          isCustomOverride={isCustomOverride}
-          isLoading={isLoading}
-          isSaving={isSaving}
-          saveSuccess={saveSuccess}
-          error={error}
-          onSave={handleSave}
-          onReset={handleReset}
+      <div className="space-y-5">
+        <CmpAutomationAiCard
+          section={activeTab}
+          checked={aiAssistConfig[activeTab]}
+          hasAiModule={hasAiAssistantModule}
+          isLoading={isAiAssistLoading}
+          isSaving={savingAiSection === activeTab}
+          onToggle={(next) => void handleToggleAiAssist(activeTab, next)}
         />
-      ) : activeTab === "descriere" ? (
-        <CmpDescriptionAutomationEditor
-          mode="agency"
-          rule={rule}
-          onChangeRule={setRule}
-          isCustomOverride={isCustomOverride}
-          isLoading={isLoading}
-          isSaving={isSaving}
-          saveSuccess={saveSuccess}
-          error={error}
-          onSave={handleSave}
-          onReset={handleReset}
-        />
-      ) : (
-        <CmpPhotoAutomationEditor
-          config={photoConfig}
-          onChangeConfig={setPhotoConfig}
-          isDirty={isPhotoDirty}
-          isLoading={isPhotoLoading}
-          isSaving={isPhotoSaving}
-          saveSuccess={photoSaveSuccess}
-          error={photoError}
-          onSave={handleSavePhotoConfig}
-          onReset={handleResetPhotoConfig}
-        />
-      )}
+
+        {activeTab === "titlu" ? (
+          <CmpTitleAutomationEditor
+            mode="agency"
+            rule={rule}
+            onChangeRule={setRule}
+            isCustomOverride={isCustomOverride}
+            isLoading={isLoading}
+            isSaving={isSaving}
+            saveSuccess={saveSuccess}
+            error={error}
+            onSave={handleSave}
+            onReset={handleReset}
+          />
+        ) : activeTab === "descriere" ? (
+          <CmpDescriptionAutomationEditor
+            mode="agency"
+            rule={rule}
+            onChangeRule={setRule}
+            isCustomOverride={isCustomOverride}
+            isLoading={isLoading}
+            isSaving={isSaving}
+            saveSuccess={saveSuccess}
+            error={error}
+            onSave={handleSave}
+            onReset={handleReset}
+          />
+        ) : activeTab === "caracteristici" ? null : (
+          <CmpPhotoAutomationEditor
+            config={photoConfig}
+            onChangeConfig={setPhotoConfig}
+            isDirty={isPhotoDirty}
+            isLoading={isPhotoLoading}
+            isSaving={isPhotoSaving}
+            saveSuccess={photoSaveSuccess}
+            error={photoError}
+            onSave={handleSavePhotoConfig}
+            onReset={handleResetPhotoConfig}
+          />
+        )}
+      </div>
     </CmpAgencyAdminLayout>
   );
 };

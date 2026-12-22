@@ -35,6 +35,7 @@ interface HeaderProps {
   onAddTourClick?: () => void;
   onAddActivityClick?: () => void;
   onNotificationsClick: () => void;
+  onOpenMobileMenu?: () => void;
   onExtractionRulesClick?: () => void;
   onSelectLead?: (lead: Lead) => void;
   onSelectContact?: (contact: Contact) => void;
@@ -49,6 +50,7 @@ interface HeaderProps {
 export const Header: React.FC<HeaderProps> = React.memo(
   ({
     onNotificationsClick,
+    onOpenMobileMenu,
     onSelectLead,
     onSelectContact,
     onSelectPersonal,
@@ -94,6 +96,20 @@ export const Header: React.FC<HeaderProps> = React.memo(
       <>
         <header className="shrink-0 bg-white border-b border-gray-200 shadow-none relative z-40 h-14">
           <div className="h-full flex justify-between items-center">
+            {onOpenMobileMenu && (
+              <button
+                type="button"
+                onClick={onOpenMobileMenu}
+                className="flex md:hidden h-full w-14 items-center justify-center border-r border-gray-200 bg-white hover:bg-gray-50 transition-colors cursor-pointer select-none shrink-0 focus:outline-none"
+                title="Deschide meniul principal"
+                aria-label="Deschide meniul principal"
+              >
+                <span className="font-title text-[22px] font-extrabold tracking-tight text-brand-navy leading-none inline-flex items-baseline">
+                  b<span className="text-brand-gold">.</span>
+                </span>
+              </button>
+            )}
+
             <OrgHeaderGlobalSearch
               searchQuery={searchQuery}
               onSearchChange={onSearchChange}
@@ -121,7 +137,7 @@ export const Header: React.FC<HeaderProps> = React.memo(
               <button
                 type="button"
                 onClick={openProfileDrawer}
-                className="h-full w-14 sm:w-auto sm:min-w-[192px] flex items-center border-l border-gray-200 pr-0 sm:pr-3 hover:bg-gray-50 transition-colors text-left focus:outline-none cursor-pointer select-none shrink-0 group"
+                className="h-full w-14 md:w-auto md:min-w-[192px] flex items-center border-l border-gray-200 pr-0 md:pr-3 hover:bg-gray-50 transition-colors text-left focus:outline-none cursor-pointer select-none shrink-0 group"
                 title="Deschide meniul de profil"
                 aria-label={`${userName} - ${userRole}`}
               >
@@ -135,7 +151,7 @@ export const Header: React.FC<HeaderProps> = React.memo(
                   )}
                 </div>
 
-                <div className="hidden sm:flex flex-col justify-center gap-0.5 min-w-0 flex-1 pl-3 pr-2">
+                <div className="hidden md:flex flex-col justify-center gap-0.5 min-w-0 flex-1 pl-3 pr-2">
                   <span className="text-[13px] font-semibold tracking-tight text-gray-900 group-hover:text-brand-navy leading-tight truncate">
                     {userName}
                   </span>
@@ -146,7 +162,7 @@ export const Header: React.FC<HeaderProps> = React.memo(
 
                 <ChevronDown
                   size={14}
-                  className={`hidden sm:block shrink-0 self-center text-gray-500 group-hover:text-gray-900 transition-transform duration-200 ${
+                  className={`hidden md:block shrink-0 self-center text-gray-500 group-hover:text-gray-900 transition-transform duration-200 ${
                     isProfileDrawerOpen ? "rotate-180 text-brand-navy" : ""
                   }`}
                 />

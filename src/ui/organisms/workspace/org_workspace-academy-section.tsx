@@ -37,9 +37,16 @@ const ACADEMY_VIEW_MODE_STORAGE_KEY = "brokr_academy_view_mode";
 
 type AcademySortKey = "title" | "chapters" | "authorName" | "updatedAt";
 
+export interface AcademyDeepLinkTarget {
+  guideId: string;
+  chapterId?: string;
+}
+
 export interface OrgWorkspaceAcademySectionProps {
   tenantId?: string;
   staffMembers?: StaffMember[];
+  focusedTarget?: AcademyDeepLinkTarget | null;
+  onConsumeFocusedTarget?: () => void;
 }
 
 function formatDateRo(iso: string): string {
@@ -77,12 +84,15 @@ function getGuideExcerpt(guide: AcademyGuide): string {
 export const OrgWorkspaceAcademySection: React.FC<OrgWorkspaceAcademySectionProps> = ({
   tenantId,
   staffMembers = [],
+  focusedTarget = null,
+  onConsumeFocusedTarget,
 }) => {
   const [guides, setGuides] = useState<AcademyGuide[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [filters, setFilters] = useState<AcademyFilters>({ ...DEFAULT_ACADEMY_FILTERS });
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [selectedGuide, setSelectedGuide] = useState<AcademyGuide | null>(null);
+  const [selectedChapterId, setSelectedChapterId] = useState<string | undefined>(undefined);
   const [sortState, setSortState] = useState<TableSortState<AcademySortKey>>({
     key: "updatedAt",
     direction: "desc",
@@ -135,6 +145,17 @@ export const OrgWorkspaceAcademySection: React.FC<OrgWorkspaceAcademySectionProp
     });
     return () => unsub();
   }, [fetchGuides]);
+
+  // Open target guide & chapter automatically when navigated from an Academy notification
+  useEffect(() => {
+    if (!focusedTarget?.guideId || guides.length === 0) return;
+    const matched = guides.find((g) => g.id === focusedTarget.guideId);
+    if (matched) {
+      setSelectedGuide(matched);
+      setSelectedChapterId(focusedTarget.chapterId);
+      onConsumeFocusedTarget?.();
+    }
+  }, [focusedTarget, guides, onConsumeFocusedTarget]);
 
   const handleSort = (key: AcademySortKey) => {
     setSortState((prev) => toggleTableSort(prev, key));
@@ -218,7 +239,11 @@ export const OrgWorkspaceAcademySection: React.FC<OrgWorkspaceAcademySectionProp
     return (
       <OrgAcademyReader
         guide={selectedGuide}
-        onBack={() => setSelectedGuide(null)}
+        initialChapterId={selectedChapterId}
+        onBack={() => {
+          setSelectedGuide(null);
+          setSelectedChapterId(undefined);
+        }}
       />
     );
   }

@@ -506,9 +506,9 @@ export function useHomeWorkspaceData(params: UseHomeWorkspaceDataParams) {
     void (async () => {
       for (const lead of toArchive) {
         try {
-          await leadsService.updateLeadStatus(lead.id!, "Arhivate");
+          await leadsService.updateLeadStatus(lead.id!, "Sterse");
           toast.success(
-            `Proprietatea "${lead.title}" a fost mutată automat în Arhivate după 31 de zile.`
+            `Proprietatea "${lead.title}" a fost mutată automat în Șterse după 31 de zile.`
           );
         } catch (e) {
           console.error("Auto-archive failed for", lead.id, e);

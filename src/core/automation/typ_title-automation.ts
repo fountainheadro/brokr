@@ -1,4 +1,5 @@
 import type { PhotoEnhancementConfig } from "./typ_photo-automation";
+import type { AgencyAiAssistConfig } from "./typ_ai-assist-automation";
 
 export type TitleCategoryId =
   | "fillers"
@@ -488,6 +489,7 @@ export interface AgencyAutomationConfigRecord {
   tenantId: string;
   titleRule: TitleAutomationRule;
   photoConfig?: PhotoEnhancementConfig;
+  aiAssistConfig?: AgencyAiAssistConfig;
   isCustomOverride?: boolean;
   version: number;
   updatedBy: string;

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { contractsService } from "../../services/contractsService";
 import { notificationsService } from "../../services/notificationsService";
+import { buildContractSignedNotificationContent } from "../../core/notifications/cfg_notifications";
 import type { GeneratedContract } from "../../types/contracts";
 
 export const CONTRACT_SIGNED_BROADCAST_CHANNEL = "brokr_contracts_status_sync";
@@ -78,20 +79,19 @@ export function useLiveContractStatusSync(contracts: GeneratedContract[]) {
           if (sentKeys.has(key)) continue;
           sentKeys.add(key);
           mutated = true;
-          const roleHint =
-            ev.signerLabel && ev.signerLabel.toLowerCase() !== ev.signerName.toLowerCase()
-              ? ` (${ev.signerLabel})`
-              : "";
-          const codeSuffix = ev.contractCode ? ` #${ev.contractCode}` : "";
-          const allSignedNote =
-            ev.overallStatus === "Semnat" ? " Toate părțile au semnat documentul." : "";
+          const content = buildContractSignedNotificationContent({
+            contractCode: ev.contractCode || ev.contractId,
+            signerName: ev.signerName || ev.signerLabel || `Semnatar ${ev.signerIndex}`,
+          });
           void notificationsService
             .addNotification({
-              title: `Document semnat: ${ev.templateName || "Document"}`,
-              message: `${ev.signerName || ev.signerLabel}${roleHint} a semnat documentul${codeSuffix}.${allSignedNote}`,
-              type: "documente",
+              title: content.title,
+              message: content.message,
+              type: content.category,
+              subtype: content.subtype,
               targetType: "document",
               entityId: ev.contractId,
+              contractId: ev.contractId,
               dedupeKey: `doc_signed__${ev.contractId}__s${ev.signerIndex}`,
             })
             .catch(() => {});

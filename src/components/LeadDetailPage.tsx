@@ -7,6 +7,7 @@ import {
   Lead,
   getLeadRole,
   getRecordTransactionSection,
+  isRecordInSterseStatus,
 } from "../services/leadsService";
 import type { BuildingCategoryType } from "../core/crm/cfg_property-criteria";
 import {
@@ -81,6 +82,10 @@ export const LeadDetailPage: React.FC<LeadDetailPageProps> = ({
       mainScrollRef.current.scrollTop = 0;
     }
   }, [lead.id, lead.propertyId]);
+
+  useEffect(() => {
+    setConfirmDelete(false);
+  }, [lead.status]);
 
   const sectionTitles = useMemo(
     () =>
@@ -212,8 +217,8 @@ export const LeadDetailPage: React.FC<LeadDetailPageProps> = ({
             onContractClick={onContractClick}
           />
 
-          {/* Footer Actions */}
-          {onDeleteLead && lead.id && (
+          {/* Footer Actions — permanent deletion available only when record is in Șterse status */}
+          {onDeleteLead && lead.id && isRecordInSterseStatus(lead) && (
             <div className="px-4 py-3 bg-white border border-gray-200 rounded-xl flex flex-wrap items-center justify-end gap-2 shadow-2xs">
               {!confirmDelete ? (
                 <button
@@ -222,7 +227,7 @@ export const LeadDetailPage: React.FC<LeadDetailPageProps> = ({
                   className="h-8 px-3 rounded-md bg-red-600 hover:bg-red-700 text-white text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1.5 shadow-2xs"
                 >
                   <Trash2 size={12} />
-                  <span>Șterge</span>
+                  <span>Șterge definitiv</span>
                 </button>
               ) : (
                 <div className="flex items-center gap-2">
@@ -233,7 +238,7 @@ export const LeadDetailPage: React.FC<LeadDetailPageProps> = ({
                       setDeleting(true);
                       try {
                         await onDeleteLead(lead.id!);
-                        toast.success("Înregistrare ștearsă!");
+                        toast.success("Înregistrare ștearsă definitiv!");
                         onBack();
                       } finally {
                         setDeleting(false);

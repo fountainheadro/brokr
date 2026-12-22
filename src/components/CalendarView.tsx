@@ -66,6 +66,12 @@ const ViewingDetailsModal = lazyWithRetry(() =>
 
 export type CalendarViewMode = "month" | "week" | "day";
 
+export interface CalendarDeepLinkTarget {
+  activityId?: string;
+  date?: string;
+  hour?: string;
+}
+
 interface CalendarViewProps {
   leads?: Lead[];
   contacts?: Contact[];
@@ -73,6 +79,8 @@ interface CalendarViewProps {
   activeViewMode?: CalendarViewMode;
   onViewModeChange?: (mode: CalendarViewMode) => void;
   calendarResetSignal?: number;
+  focusedTarget?: CalendarDeepLinkTarget | null;
+  onConsumeFocusedTarget?: () => void;
   onAddActivityClick?: (defaultDate?: string, defaultHour?: string) => void;
 }
 
@@ -83,6 +91,8 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   activeViewMode,
   onViewModeChange,
   calendarResetSignal,
+  focusedTarget = null,
+  onConsumeFocusedTarget,
   onAddActivityClick,
 }) => {
   const { tenant, membership, tenantContext } = useTenantContext();
@@ -254,6 +264,69 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
       active = false;
     };
   }, [visibleDateWindow.start, visibleDateWindow.end, tenant?.id, refreshTick]);
+
+  // Deep-link from Calendar notification: jump to date and open matching activity/viewing modal
+  useEffect(() => {
+    if (!focusedTarget) return;
+    if (focusedTarget.date) {
+      const parsed = parseISO(focusedTarget.date);
+      if (!Number.isNaN(parsed.getTime()) && !isSameDay(parsed, currentDate)) {
+        setCurrentDate(parsed);
+        setViewMode("day");
+        return;
+      }
+    }
+    if (isLoadingEvents) return;
+
+    const targetId = (focusedTarget.activityId || "").trim();
+    const matchedViewing =
+      viewings.find(
+        (v) =>
+          (targetId && (v.id === targetId || v.id === `view_${targetId}`)) ||
+          (focusedTarget.date &&
+            focusedTarget.hour &&
+            v.date === focusedTarget.date &&
+            v.hour === focusedTarget.hour)
+      ) || null;
+
+    if (matchedViewing) {
+      setSelectedViewing(matchedViewing);
+      setViewingDetailsReady(true);
+      setIsViewingDetailsOpen(true);
+      onConsumeFocusedTarget?.();
+      return;
+    }
+
+    const matchedActivity =
+      activities.find(
+        (a) =>
+          (targetId && (a.id === targetId || a.activityId === targetId)) ||
+          (focusedTarget.date &&
+            focusedTarget.hour &&
+            a.date === focusedTarget.date &&
+            a.hour === focusedTarget.hour)
+      ) || null;
+
+    if (matchedActivity) {
+      const synthesized: Viewing = {
+        id: matchedActivity.id || targetId,
+        activityId: matchedActivity.activityId,
+        propertyId: matchedActivity.propertyId || matchedActivity.propertyIds?.[0] || "",
+        contactId: matchedActivity.clientId || matchedActivity.contacts?.[0]?.id || "",
+        contactName: matchedActivity.clientName || matchedActivity.contacts?.[0]?.name || "Client",
+        agentId: matchedActivity.staffId || matchedActivity.assignedUserId,
+        agentName: matchedActivity.staffName,
+        date: matchedActivity.date,
+        hour: matchedActivity.hour,
+        createdAt: matchedActivity.createdAt ?? null,
+        updatedAt: matchedActivity.updatedAt ?? null,
+      };
+      setSelectedViewing(synthesized);
+      setViewingDetailsReady(true);
+      setIsViewingDetailsOpen(true);
+    }
+    onConsumeFocusedTarget?.();
+  }, [focusedTarget, currentDate, isLoadingEvents, viewings, activities, onConsumeFocusedTarget]);
 
   // Navigation handlers
   const handlePrev = () => {

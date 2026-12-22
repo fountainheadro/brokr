@@ -106,6 +106,20 @@ export const PgPlatformGeoGrid: React.FC = () => {
     ]
   );
 
+  const handleImportOverlayCellsAsUnnamed = useCallback(
+    (cells: string[], sourceLabel: string) => {
+      const created = studio.importCellsAsUnnamedZone(cells, sourceLabel);
+      if (created) {
+        setScrollToZoneNonce((n) => n + 1);
+      }
+    },
+    [studio.importCellsAsUnnamedZone]
+  );
+
+  const handleBoundsChange = useCallback((b: GeoStudioBounds) => {
+    boundsRef.current = b;
+  }, []);
+
   const groupTabs: HorizontalGroupTab[] = [
     { id: "all", label: "Toate", count: studio.stats.totalElements },
     { id: "administrativ", label: "Administrativ", count: studio.stats.adminTotalCount },
@@ -278,19 +292,12 @@ export const PgPlatformGeoGrid: React.FC = () => {
                       onUndo={studio.undo}
                       onPushUndo={studio.pushUndoSnapshot}
                       onApplyCells={studio.applyCellsAction}
-                      onImportOverlayCellsAsUnnamed={(cells, sourceLabel) => {
-                        const created = studio.importCellsAsUnnamedZone(cells, sourceLabel);
-                        if (created) {
-                          setScrollToZoneNonce((n) => n + 1);
-                        }
-                      }}
+                      onImportOverlayCellsAsUnnamed={handleImportOverlayCellsAsUnnamed}
                       onSetTestPin={studio.setTestPin}
                       onSelectPoiPoint={studio.setSelectedPoiPoint}
                       onSelectPoiFromMap={handleSelectPoiFromMap}
                       onSelectZoneFromCell={handleSelectZoneFromCell}
-                      onBoundsChange={(b) => {
-                        boundsRef.current = b;
-                      }}
+                      onBoundsChange={handleBoundsChange}
                     />
                   </div>
 

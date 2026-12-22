@@ -214,7 +214,7 @@ export function sanitizeAdminLayerForWrite(
  * Splits a sanitized POI array into Firestore-safe chunks that stay strictly below both
  * the per-document item cap and Firestore's 1 MiB document size limit.
  */
-function splitPoisIntoShards(pois: GeoPoiItem[]): GeoPoiItem[][] {
+export function splitPoisIntoShards(pois: GeoPoiItem[]): GeoPoiItem[][] {
   if (pois.length === 0) return [[]];
   const chunks: GeoPoiItem[][] = [];
   let current: GeoPoiItem[] = [];

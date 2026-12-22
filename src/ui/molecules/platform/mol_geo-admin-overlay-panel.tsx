@@ -2,10 +2,10 @@ import React from "react";
 import { CopyPlus, Eye, EyeOff, Layers, Trash2, X } from "lucide-react";
 import {
   ADMIN_LAYER_META,
+  getAdminLayerData,
   type CityH3Bundle,
   type GeoAdminLayerType,
 } from "../../../core/geo/typ_h3-grid";
-import { getAdminLayerData } from "../../../hooks/useGeoGridStudio";
 import { REFERENCE_IMAGE_OPACITY_STEPS } from "../../../core/geo/utl_leaflet-reference-image-overlay";
 
 export interface GeoAdminOverlayState {
@@ -192,6 +192,7 @@ export const MolGeoAdminOverlayPanel: React.FC<MolGeoAdminOverlayPanelProps> = R
                   Regiune din {selectedLayerMeta?.label}
                 </label>
                 <select
+                  aria-label={`Regiune din ${selectedLayerMeta?.label || "strat"}`}
                   value={overlayState.sourceZoneId || "__ALL__"}
                   onChange={(e) =>
                     onPatch({
@@ -219,6 +220,7 @@ export const MolGeoAdminOverlayPanel: React.FC<MolGeoAdminOverlayPanelProps> = R
             <div className="flex items-center gap-2 bg-white border border-gray-300 rounded-lg px-2.5 h-8">
               <span className="text-[11px] font-semibold text-gray-600 shrink-0">Opacitate</span>
               <select
+                aria-label="Opacitate suprapunere regiuni"
                 value={overlayState.opacityPct}
                 onChange={(e) => onPatch({ opacityPct: Number(e.target.value) })}
                 className="flex-1 bg-transparent text-[11px] font-semibold text-brand-navy focus:outline-none cursor-pointer text-right"

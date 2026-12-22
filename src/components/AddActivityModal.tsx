@@ -17,7 +17,6 @@ import {
 import type { Contact } from "../services/contactsService";
 import type { StaffMember } from "../services/staffService";
 import { isPropertyRecord, type Lead } from "../services/leadsService";
-import { TagMultiSelect } from "./TagMultiSelect";
 import {
   ContactTagsPicker,
   PropertyTagsPicker,
@@ -33,7 +32,7 @@ import {
 import { resolveContactDisplayCode } from "../utils/entityIdFormat";
 import { normalizeRoText } from "../utils/olxFilterUtils";
 import {
-  ACTIVITY_REMINDER_LABELS,
+  MANDATORY_CALENDAR_REMINDER_LABEL,
   getDefaultActivityReminders,
 } from "../core/notifications/cfg_notifications";
 import toast from "react-hot-toast";
@@ -157,10 +156,10 @@ export const AddActivityModal: React.FC<AddActivityModalProps> = ({
   );
   const timePickerRef = useRef<HTMLDivElement>(null);
   const currentTimeSlotRef = useRef<HTMLButtonElement | null>(null);
-  const [reminders, setReminders] = useState<string[]>(() =>
-    getDefaultActivityReminders(DEFAULT_ACTIVITY_TYPE)
-  );
-  const [remindersCustomized, setRemindersCustomized] = useState(false);
+  const [enableCustomReminder, setEnableCustomReminder] = useState(false);
+  const [customReminderDate, setCustomReminderDate] = useState("");
+  const [customReminderHour, setCustomReminderHour] = useState("09:00");
+  const [customReminderMessage, setCustomReminderMessage] = useState("");
   const [notes, setNotes] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -195,8 +194,10 @@ export const AddActivityModal: React.FC<AddActivityModalProps> = ({
     setIsTypeDropdownOpen(false);
     setIsTimeDropdownOpen(false);
     setType(DEFAULT_ACTIVITY_TYPE);
-    setReminders(getDefaultActivityReminders(DEFAULT_ACTIVITY_TYPE));
-    setRemindersCustomized(false);
+    setEnableCustomReminder(false);
+    setCustomReminderDate(defaultDate || new Date().toISOString().split("T")[0]);
+    setCustomReminderHour("09:00");
+    setCustomReminderMessage("");
     setDate(defaultDate || new Date().toISOString().split("T")[0]);
     setHour(defaultHour || liveSlot);
     setSelectedAgent(defaultAgent);
@@ -311,9 +312,6 @@ export const AddActivityModal: React.FC<AddActivityModalProps> = ({
   const handleSelectActivityType = (nextType: ActivityType) => {
     setType(nextType);
     setIsTypeDropdownOpen(false);
-    if (!remindersCustomized) {
-      setReminders(getDefaultActivityReminders(nextType));
-    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -374,6 +372,11 @@ export const AddActivityModal: React.FC<AddActivityModalProps> = ({
       .map((p) => (p.code || p.id || "").trim())
       .filter(Boolean);
 
+    const customReminderAt =
+      enableCustomReminder && customReminderDate && customReminderHour && customReminderMessage.trim()
+        ? `${customReminderDate}T${customReminderHour}:00`
+        : undefined;
+
     setIsSubmitting(true);
     try {
       await activityService.addActivity({
@@ -395,7 +398,9 @@ export const AddActivityModal: React.FC<AddActivityModalProps> = ({
         assignedUserId: assignedUserId || undefined,
         createdByUid: currentUser?.uid || undefined,
         createdByName: currentUser?.displayName || currentUser?.email || undefined,
-        reminders: [...reminders],
+        reminders: getDefaultActivityReminders(type),
+        customReminderAt,
+        customReminderMessage: customReminderAt ? customReminderMessage.trim() : undefined,
         date,
         hour,
         notes: notes.trim() || undefined,
@@ -408,8 +413,8 @@ export const AddActivityModal: React.FC<AddActivityModalProps> = ({
       setSelectedAgent(defaultAgent);
       setNotes("");
       setType(DEFAULT_ACTIVITY_TYPE);
-      setReminders(getDefaultActivityReminders(DEFAULT_ACTIVITY_TYPE));
-      setRemindersCustomized(false);
+      setEnableCustomReminder(false);
+      setCustomReminderMessage("");
       onClose();
     } catch (error) {
       console.error(error);
@@ -628,38 +633,68 @@ export const AddActivityModal: React.FC<AddActivityModalProps> = ({
                     )}
                   </div>
 
-                  {/* Notificări activitate */}
-                  <div>
-                    <div className="flex items-center justify-between mb-1">
+                  {/* Reamintiri Calendar: obligatorie (1h înainte) + opțională personalizată */}
+                  <div className="space-y-2 rounded-md border border-gray-200 bg-gray-50/70 p-3">
+                    <div className="flex items-center justify-between gap-2">
                       <span className="text-[11px] leading-4 font-semibold text-gray-700 select-none">
-                        Notificări activitate
+                        Reamintiri Calendar
                       </span>
-                      {remindersCustomized && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setReminders(getDefaultActivityReminders(type));
-                            setRemindersCustomized(false);
-                          }}
-                          className="text-[11px] font-medium text-brand-gold hover:text-brand-navy transition-colors cursor-pointer"
-                        >
-                          Resetează implicit
-                        </button>
-                      )}
+                      <span className="inline-flex items-center px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-[10px] font-semibold text-amber-800">
+                        {MANDATORY_CALENDAR_REMINDER_LABEL}
+                      </span>
                     </div>
-                    <TagMultiSelect
-                      label=""
-                      labelClassName="sr-only"
-                      options={ACTIVITY_REMINDER_LABELS}
-                      selected={reminders}
-                      onChange={(next) => {
-                        setReminders(next);
-                        setRemindersCustomized(true);
-                      }}
-                      placeholder="Caută notificare..."
-                      size="sm"
-                      allowCustom={false}
-                    />
+
+                    <label className="flex items-center gap-2 text-[11.5px] font-medium text-gray-700 cursor-pointer select-none pt-0.5">
+                      <input
+                        type="checkbox"
+                        checked={enableCustomReminder}
+                        onChange={(e) => setEnableCustomReminder(e.target.checked)}
+                        className="rounded border-gray-300 text-brand-navy focus:ring-brand-gold"
+                      />
+                      <span>Adaugă reamintire personalizată</span>
+                    </label>
+
+                    {enableCustomReminder && (
+                      <div className="space-y-2 pt-1">
+                        <div className="grid grid-cols-2 gap-2">
+                          <div>
+                            <label className="block text-[10px] font-semibold text-gray-500 mb-0.5">
+                              Data reamintirii
+                            </label>
+                            <input
+                              type="date"
+                              value={customReminderDate}
+                              onChange={(e) => setCustomReminderDate(e.target.value)}
+                              className="w-full h-8 px-2 text-xs border border-gray-200 rounded-md bg-white text-gray-900 focus:outline-none focus:border-brand-gold"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[10px] font-semibold text-gray-500 mb-0.5">
+                              Ora reamintirii
+                            </label>
+                            <input
+                              type="time"
+                              value={customReminderHour}
+                              onChange={(e) => setCustomReminderHour(e.target.value)}
+                              className="w-full h-8 px-2 text-xs border border-gray-200 rounded-md bg-white text-gray-900 focus:outline-none focus:border-brand-gold"
+                            />
+                          </div>
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-semibold text-gray-500 mb-0.5">
+                            Mesaj reamintire personalizată
+                          </label>
+                          <input
+                            type="text"
+                            value={customReminderMessage}
+                            onChange={(e) => setCustomReminderMessage(e.target.value)}
+                            placeholder="Ex: Mâine nu uita să suni înainte de vizionare proprietarul."
+                            maxLength={240}
+                            className="w-full h-8 px-2.5 text-xs border border-gray-200 rounded-md bg-white text-gray-900 focus:outline-none focus:border-brand-gold"
+                          />
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   {/* Observații / Detalii */}

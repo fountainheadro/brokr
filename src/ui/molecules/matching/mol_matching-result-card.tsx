@@ -371,7 +371,7 @@ export const MolMatchingResultCard: React.FC<MolMatchingResultCardProps> = React
           </div>
 
           {/* Right: Property Identity (subgrid aligns Title, Owner, and Agent row-for-row with Cerere) */}
-          <div className="col-start-3 row-start-1 row-span-3 grid grid-rows-subgrid grid-cols-[minmax(0,1fr)_auto] gap-x-2 sm:gap-x-3 px-2.5 sm:px-4 min-w-0">
+          <div className="col-start-3 row-start-1 row-span-3 grid grid-rows-subgrid grid-cols-1 md:grid-cols-[minmax(0,1fr)_auto] md:gap-x-3 px-2.5 sm:px-4 min-w-0">
             {/* Right Row 1: Property Title */}
             <div className="col-start-1 row-start-1 pt-3 pb-1.5 min-w-0 flex items-start">
               <button
@@ -441,8 +441,8 @@ export const MolMatchingResultCard: React.FC<MolMatchingResultCardProps> = React
               </button>
             </div>
 
-            {/* Right Thumbnail (spans Title + Owner + Agent rows cleanly) */}
-            <div className="col-start-2 row-start-1 row-span-3 py-3 flex items-stretch">
+            {/* Right Thumbnail (spans Title + Owner + Agent rows cleanly; hidden on mobile) */}
+            <div className="hidden md:flex col-start-2 row-start-1 row-span-3 py-3 items-stretch">
               <button
                 type="button"
                 onClick={() => onOpenRecord?.(property.id)}

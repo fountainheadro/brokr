@@ -1,939 +1,1031 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useRef,
+  useCallback,
+  useMemo,
+} from "react";
+import { AnimatePresence, motion } from "motion/react";
 import {
   Bell,
-  Check,
-  Sparkles,
-  AlertTriangle,
-  Info,
-  Copy,
-  X,
+  BellOff,
+  CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  Settings2,
   Volume2,
-  VolumeX,
-  ShieldCheck,
-  Building2,
-  Calendar,
-  FileSignature,
-  KeyRound,
-  Tag,
-} from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
-import toast from 'react-hot-toast';
-import { getFCM, auth, isCrossOriginIframeContext } from '../lib/firebase';
-import { nativeNotificationService, NotificationPreferences } from '../services/nativeNotificationService';
-import { notificationsService, Notification } from '../services/notificationsService';
-import { activityService, type Activity } from '../services/activityService';
-import { copyTextToClipboard } from '../utils/clipboardUtils';
+  X,
+} from "lucide-react";
+import toast from "react-hot-toast";
+import { auth } from "../lib/firebase";
+import { onAuthStateChanged, User } from "firebase/auth";
+import { apiFetchJson } from "../lib/apiAuth";
 import {
-  NOTIFICATION_CATEGORY_META,
+  nativeNotificationService,
+  type NotificationPreferences,
+} from "../services/nativeNotificationService";
+import { notificationsService, type Notification } from "../services/notificationsService";
+import { activityService, type Activity } from "../services/activityService";
+import { viewingsService, type Viewing } from "../services/viewingsService";
+import { leadsService } from "../services/leadsService";
+import { contactsService, isOwnerContactType } from "../services/contactsService";
+import { useTenantContext } from "../core/tenancy/ctx_tenant";
+import {
+  NOTIFICATION_CATEGORIES,
   NOTIFICATION_CATEGORY_ORDER,
-  getDefaultActivityReminders,
-  resolveActivityReminderOption,
+  NOTIFICATION_SUBTYPES,
+  NOTIFICATION_SUBTYPE_MAP,
+  MANDATORY_CALENDAR_REMINDER_MINUTES,
+  buildCalendarCustomReminderContent,
+  buildCalendarMandatoryReminderContent,
+  createDefaultNotificationPreferences,
+  getSubtypesForCategory,
+  isCanonicalNotification,
+  isNotificationEnabledInPreferences,
+  resolveNotificationCategory,
+  resolveNotificationSubtype,
   type NotificationCategory,
-} from '../core/notifications/cfg_notifications';
+  type NotificationSubtype,
+} from "../core/notifications/cfg_notifications";
+import {
+  NotificationCategoryIcon,
+  NotificationMessageText,
+} from "../ui/atoms/notifications/atm_notification-visuals";
 
-// Context definition for notifications controller
+export const OPEN_NOTIFICATION_EVENT = "brokr:open-notification";
+
+interface InAppAlert {
+  id: string;
+  notification: Notification;
+  category: NotificationCategory;
+  subtype: NotificationSubtype;
+}
+
 interface NotificationContextType {
-  preferences: NotificationPreferences;
   permission: NotificationPermission;
-  fcmToken: string | null;
-  registrationError: string | null;
+  isSupported: boolean;
+  preferences: NotificationPreferences;
   unreadCount: number;
-  notificationsList: Notification[];
   isSettingsOpen: boolean;
   openSettings: () => void;
   closeSettings: () => void;
-  togglePreference: (category: keyof NotificationPreferences) => void;
-  requestSystemPermission: () => Promise<void>;
-  triggerTestPush: (category: NotificationCategory) => void;
-  markRead: (id: string) => Promise<void>;
+  requestSystemPermission: () => Promise<NotificationPermission>;
+  updatePreferences: (next: NotificationPreferences) => void;
+  toggleMuteAll: () => void;
+  toggleCategory: (category: NotificationCategory) => void;
+  toggleSubtype: (subtype: NotificationSubtype) => void;
+  enableAllNotifications: () => void;
+  markAsRead: (id: string) => Promise<void>;
 }
 
 const NotificationContext = createContext<NotificationContextType | undefined>(undefined);
 
-let lastGlobalActivitiesSyncSignature = '';
-let lastGlobalRegisteredTokenKey = '';
+const SENT_CALENDAR_REMINDERS_KEY = "brokr_sent_calendar_reminders_v2";
+const TOAST_TTL_MS = 9000;
 
-const FIRED_ACTIVITY_REMINDERS_KEY = 'brokr_fired_activity_reminders_v1';
-
-function loadFiredReminderKeys(): Set<string> {
+function loadSentCalendarKeys(): Set<string> {
   try {
-    const raw = localStorage.getItem(FIRED_ACTIVITY_REMINDERS_KEY);
+    const raw = localStorage.getItem(SENT_CALENDAR_REMINDERS_KEY);
     if (!raw) return new Set();
     const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed)) {
-      return new Set(parsed.filter((v): v is string => typeof v === 'string'));
-    }
+    return Array.isArray(parsed)
+      ? new Set(parsed.filter((v): v is string => typeof v === "string"))
+      : new Set();
   } catch {
-    // ignore storage errors
+    return new Set();
   }
-  return new Set();
 }
 
-function saveFiredReminderKeys(keys: Set<string>): void {
+function saveSentCalendarKeys(keys: Set<string>): void {
   try {
-    const arr = Array.from(keys);
-    const trimmed = arr.length > 500 ? arr.slice(arr.length - 500) : arr;
-    localStorage.setItem(FIRED_ACTIVITY_REMINDERS_KEY, JSON.stringify(trimmed));
+    localStorage.setItem(
+      SENT_CALENDAR_REMINDERS_KEY,
+      JSON.stringify(Array.from(keys).slice(-400))
+    );
   } catch {
-    // ignore storage errors
+    // ignore quota errors
   }
 }
 
-function renderSettingsCategoryIcon(category: NotificationCategory, size = 15): React.ReactNode {
-  switch (category) {
-    case 'platforma':
-      return <ShieldCheck size={size} />;
-    case 'agentie':
-      return <Building2 size={size} />;
-    case 'activitati':
-      return <Calendar size={size} />;
-    case 'documente':
-      return <FileSignature size={size} />;
-    case 'inchirieri':
-      return <KeyRound size={size} />;
-    case 'vanzari':
-      return <Tag size={size} />;
-  }
+function normalizeText(value?: string): string {
+  return String(value || "")
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
 }
 
-function isActivityRelevantToUser(
-  activity: Activity,
-  user: { uid: string; email?: string | null; displayName?: string | null }
-): boolean {
-  if (!activity || activity.status === 'Anulată') return false;
-  const uid = user.uid;
-  if (activity.createdByUid && activity.createdByUid === uid) return true;
-  if (activity.assignedUserId && activity.assignedUserId === uid) return true;
-  if (activity.staffId && activity.staffId === uid) return true;
-
-  const userNameNorm = String(user.displayName || '').trim().toLowerCase();
-  const userEmailNorm = String(user.email || '').trim().toLowerCase();
-  const staffNameNorm = String(activity.staffName || '').trim().toLowerCase();
-  if (staffNameNorm && userNameNorm && staffNameNorm === userNameNorm) return true;
-  if (staffNameNorm && userEmailNorm && staffNameNorm === userEmailNorm) return true;
-
-  // Legacy activities created before createdByUid/assignedUserId existed without an assigned staff
-  if (!activity.createdByUid && !activity.assignedUserId && !activity.staffName) {
-    return true;
+function resolveNotificationTimestamp(createdAt: any): number {
+  if (!createdAt) return 0;
+  if (typeof createdAt === "number") return createdAt;
+  if (typeof createdAt === "string") {
+    const ms = Date.parse(createdAt);
+    return Number.isFinite(ms) ? ms : 0;
   }
-
-  return false;
+  if (typeof createdAt?.toDate === "function") {
+    return createdAt.toDate().getTime();
+  }
+  if (typeof createdAt?.seconds === "number") {
+    return createdAt.seconds * 1000;
+  }
+  return 0;
 }
 
 export const useNotifications = () => {
-  const context = useContext(NotificationContext);
-  if (!context) {
-    throw new Error('useNotifications must be used within a NotificationProvider');
+  const ctx = useContext(NotificationContext);
+  if (!ctx) {
+    throw new Error("useNotifications must be used within a NotificationProvider");
   }
-  return context;
+  return ctx;
 };
 
 export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { tenant } = useTenantContext();
+  const [user, setUser] = useState<User | null>(auth.currentUser);
+  const [permission, setPermission] = useState<NotificationPermission>(
+    nativeNotificationService.getPermission()
+  );
+  const [isSupported] = useState<boolean>(nativeNotificationService.isSupported());
   const [preferences, setPreferences] = useState<NotificationPreferences>(() =>
-    nativeNotificationService.getPreferences()
+    nativeNotificationService.getPreferences(auth.currentUser?.uid)
   );
-  const [permission, setPermission] = useState<NotificationPermission>(() =>
-    nativeNotificationService.getNotificationPermission()
-  );
-  const [fcmToken, setFcmToken] = useState<string | null>(null);
-  const [registrationError, setRegistrationError] = useState<string | null>(null);
-  const [unreadCount, setUnreadCount] = useState<number>(0);
-  const [notificationsList, setNotificationsList] = useState<Notification[]>([]);
+  const [rawNotifications, setRawNotifications] = useState<Notification[]>([]);
   const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
-  const [inAppToasts, setInAppToasts] = useState<Array<{ id: string; title: string; body: string }>>([]);
-  const swRegistrationRef = useRef<ServiceWorkerRegistration | null>(null);
-  const unsubOnMessageRef = useRef<(() => void) | null>(null);
-  const toastTimersRef = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
-  const upcomingActivitiesRef = useRef<Activity[]>([]);
+  const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>(() => {
+    const initial: Record<string, boolean> = {};
+    for (const cat of NOTIFICATION_CATEGORY_ORDER) {
+      initial[cat] = true;
+    }
+    return initial;
+  });
+  const [activeAlerts, setActiveAlerts] = useState<InAppAlert[]>([]);
 
-  // Ensure any pending toast auto-dismiss timers are cleared on unmount
+  const seenNotifIdsRef = useRef<Set<string>>(new Set());
+  const isFirstSnapshotRef = useRef<boolean>(true);
+  const preferencesRef = useRef<NotificationPreferences>(preferences);
+  preferencesRef.current = preferences;
+  const userRef = useRef<User | null>(user);
+  userRef.current = user;
+
+  // Track authenticated user & load per-agent notification preferences
   useEffect(() => {
-    const timers = toastTimersRef.current;
-    return () => {
-      timers.forEach((timerId) => clearTimeout(timerId));
-      timers.clear();
-    };
-  }, []);
-
-  const pushInAppToast = useCallback((title: string, body: string) => {
-    const toastId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`;
-    setInAppToasts((prev) => [...prev, { id: toastId, title, body }]);
-    const timerId = setTimeout(() => {
-      toastTimersRef.current.delete(timerId);
-      setInAppToasts((prev) => prev.filter((t) => t.id !== toastId));
-    }, 5000);
-    toastTimersRef.current.add(timerId);
-  }, []);
-
-  const openSettings = useCallback(() => setIsSettingsOpen(true), []);
-  const closeSettings = useCallback(() => setIsSettingsOpen(false), []);
-
-  // Toggle categories permissions using functional state update to avoid stale closures
-  const togglePreference = useCallback((category: keyof NotificationPreferences) => {
-    setPreferences((prev) => {
-      const nextPrefs = { ...prev, [category]: !prev[category] };
-      nativeNotificationService.savePreferences(nextPrefs);
-      return nextPrefs;
+    const unsub = onAuthStateChanged(auth, (currentUser) => {
+      setUser(currentUser);
+      nativeNotificationService.setActiveUser(currentUser?.uid);
+      setPreferences(nativeNotificationService.getPreferences(currentUser?.uid));
+      seenNotifIdsRef.current.clear();
+      isFirstSnapshotRef.current = true;
     });
+    return () => unsub();
   }, []);
 
-  // Mark in-app notification as read
-  const markRead = useCallback(async (id: string) => {
+  const updatePreferences = useCallback((next: NotificationPreferences) => {
+    const uid = userRef.current?.uid;
+    setPreferences(next);
+    nativeNotificationService.savePreferences(next, uid);
+  }, []);
+
+  const toggleMuteAll = useCallback(() => {
+    const prev = preferencesRef.current;
+    updatePreferences({
+      ...prev,
+      muteAll: !prev.muteAll,
+    });
+  }, [updatePreferences]);
+
+  const toggleCategory = useCallback(
+    (category: NotificationCategory) => {
+      const prev = preferencesRef.current;
+      const nextValue = !prev.categories[category];
+      const nextSubtypes = { ...prev.subtypes };
+      for (const sub of getSubtypesForCategory(category)) {
+        nextSubtypes[sub.id] = nextValue;
+      }
+      updatePreferences({
+        ...prev,
+        categories: {
+          ...prev.categories,
+          [category]: nextValue,
+        },
+        subtypes: nextSubtypes,
+      });
+    },
+    [updatePreferences]
+  );
+
+  const toggleSubtype = useCallback(
+    (subtype: NotificationSubtype) => {
+      const prev = preferencesRef.current;
+      const meta = NOTIFICATION_SUBTYPE_MAP[subtype];
+      const nextSubValue = !prev.subtypes[subtype];
+      const nextSubtypes = {
+        ...prev.subtypes,
+        [subtype]: nextSubValue,
+      };
+      const siblings = getSubtypesForCategory(meta.category);
+      const anySiblingEnabled = siblings.some((s) => nextSubtypes[s.id]);
+      updatePreferences({
+        ...prev,
+        categories: {
+          ...prev.categories,
+          [meta.category]: anySiblingEnabled,
+        },
+        subtypes: nextSubtypes,
+      });
+    },
+    [updatePreferences]
+  );
+
+  const enableAllNotifications = useCallback(() => {
+    updatePreferences(createDefaultNotificationPreferences());
+    toast.success("Toate categoriile de notificări au fost activate.");
+  }, [updatePreferences]);
+
+  const dismissAlert = useCallback((alertId: string) => {
+    setActiveAlerts((prev) => prev.filter((a) => a.id !== alertId));
+  }, []);
+
+  const pushInAppAlert = useCallback(
+    (notification: Notification) => {
+      const category = resolveNotificationCategory(notification);
+      const subtype = resolveNotificationSubtype(notification);
+      if (!category || !subtype) return;
+      if (!isNotificationEnabledInPreferences(preferencesRef.current, notification)) return;
+
+      const alertId = `${notification.id || Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      setActiveAlerts((prev) => [{ id: alertId, notification, category, subtype }, ...prev].slice(0, 4));
+
+      nativeNotificationService.playAlertSound();
+      if (nativeNotificationService.getPermission() === "granted") {
+        void nativeNotificationService.triggerNativeNotification(
+          notification.title,
+          notification.message,
+          {
+            type: category,
+            subtype,
+            tag: notification.dedupeKey || notification.id,
+            url: notification.url || "/",
+          }
+        );
+      }
+
+      window.setTimeout(() => {
+        setActiveAlerts((prev) => prev.filter((a) => a.id !== alertId));
+      }, TOAST_TTL_MS);
+    },
+    []
+  );
+
+  const requestSystemPermission = useCallback(async () => {
+    const res = await nativeNotificationService.requestPermission();
+    setPermission(res);
+    if (res === "granted") {
+      toast.success("Notificările native ale sistemului au fost activate!");
+      if (auth.currentUser) {
+        void nativeNotificationService.registerFCMToken(
+          auth.currentUser.uid,
+          auth.currentUser.email
+        );
+      }
+    } else if (res === "denied") {
+      toast.error(
+        "Accesul la notificări a fost refuzat din browser. Le poți reactiva din setările site-ului."
+      );
+    }
+    return res;
+  }, []);
+
+  const markAsRead = useCallback(async (id: string) => {
     await notificationsService.markAsRead(id);
   }, []);
 
-  // Handle active inbound notification trigger (determines visible state vs hidden native alerts)
-  const handleInboundNotification = useCallback(
-    (title: string, body: string, urlPath: string = '/', category?: NotificationCategory) => {
-      const isFocused = document.visibilityState === 'visible';
-      const prefs = nativeNotificationService.getPreferences();
-
-      if (prefs.muteAll) return;
-      if (category && prefs[category] === false) return;
-
-      if (isFocused) {
-        pushInAppToast(title, body);
-      }
-
-      nativeNotificationService.showNativeOSNotification(title, body, urlPath);
-    },
-    [pushInAppToast]
-  );
-
-  // Unified Auth listener: syncs in-app notifications, PWA dock badge, and upcoming activity reminders
+  // Register FCM token & foreground listener when authenticated
   useEffect(() => {
-    let unsubNotifications: (() => void) | null = null;
-    let reminderCheckTimer: ReturnType<typeof setInterval> | null = null;
-    let lastSyncedSignature = '';
-    let activeUser: { uid: string; email?: string | null; displayName?: string | null; getIdToken: () => Promise<string> } | null = null;
-
-    const cleanupSubscriptions = () => {
-      if (unsubNotifications) {
-        unsubNotifications();
-        unsubNotifications = null;
+    if (!user || permission !== "granted") return;
+    void nativeNotificationService.registerFCMToken(user.uid, user.email);
+    const unsubFg = nativeNotificationService.listenToForegroundFCM((payload) => {
+      const title = payload?.notification?.title || "Notificare nouă";
+      const body = payload?.notification?.body || "";
+      if (body && !preferencesRef.current.muteAll) {
+        toast(body, { duration: 6000 });
+        nativeNotificationService.playAlertSound();
+      } else if (title && !preferencesRef.current.muteAll) {
+        toast(title, { duration: 5000 });
       }
-      if (reminderCheckTimer) {
-        clearInterval(reminderCheckTimer);
-        reminderCheckTimer = null;
-      }
-      upcomingActivitiesRef.current = [];
-      lastSyncedSignature = '';
-    };
-
-    const evaluateDueActivityReminders = async () => {
-      const user = activeUser;
-      if (!user || upcomingActivitiesRef.current.length === 0) return;
-
-      const nowMs = Date.now();
-      const firedSet = loadFiredReminderKeys();
-      let changed = false;
-
-      for (const act of upcomingActivitiesRef.current) {
-        if (!act.id || !act.date || !act.hour) continue;
-        if (!isActivityRelevantToUser(act, user)) continue;
-
-        const actDateTime = new Date(`${act.date}T${act.hour}:00`);
-        const actMs = actDateTime.getTime();
-        if (Number.isNaN(actMs)) continue;
-
-        // Skip activities already finished more than 15 minutes ago
-        if (nowMs > actMs + 15 * 60_000) continue;
-
-        const configuredReminders =
-          Array.isArray(act.reminders) && act.reminders.length > 0
-            ? act.reminders
-            : getDefaultActivityReminders(act.type);
-
-        for (const rawRem of configuredReminders) {
-          const opt = resolveActivityReminderOption(rawRem);
-          if (!opt) continue;
-
-          const triggerMs = actMs - opt.offsetMinutes * 60_000;
-          // Fire once when current time reaches the reminder window (up to 15 min past activity start)
-          if (nowMs >= triggerMs && nowMs <= actMs + 15 * 60_000) {
-            // Avoid firing stale long-term reminders (e.g. "1 month before") if the activity was just created today for tomorrow
-            const createdMs =
-              typeof act.createdAt?.toMillis === 'function'
-                ? act.createdAt.toMillis()
-                : typeof act.createdAt === 'string'
-                  ? Date.parse(act.createdAt)
-                  : NaN;
-            if (
-              opt.offsetMinutes > 0 &&
-              Number.isFinite(createdMs) &&
-              createdMs > triggerMs + 2 * 60_000
-            ) {
-              continue;
-            }
-
-            const dedupeKey = `${user.uid}::${act.id}::${act.date}::${act.hour}::${opt.key}`;
-            if (firedSet.has(dedupeKey)) continue;
-
-            firedSet.add(dedupeKey);
-            changed = true;
-
-            const actTypeLabel = act.type || 'Activitate';
-            const clientLabel = act.clientName ? ` cu ${act.clientName}` : '';
-            const propLabel = act.propertyId ? ` (#${act.propertyId})` : '';
-            const title =
-              opt.offsetMinutes === 0
-                ? `${actTypeLabel} — Începe acum`
-                : `${actTypeLabel} ${opt.phraseBefore}`;
-            const message =
-              opt.offsetMinutes === 0
-                ? `${actTypeLabel}${clientLabel}${propLabel} începe acum (${act.date}, ora ${act.hour}).`
-                : `${actTypeLabel}${clientLabel}${propLabel} este programată ${opt.phraseBefore} (${act.date}, ora ${act.hour}).`;
-
-            try {
-              await notificationsService.addNotification({
-                title,
-                message,
-                type: 'activitati',
-                entityId: act.id,
-                propertyId: act.propertyId,
-                targetType: 'activity',
-                dedupeKey,
-                targetUserId: user.uid,
-              });
-              handleInboundNotification(title, message, '/calendar', 'activitati');
-            } catch (err) {
-              console.warn('[ActivityReminders] Failed creating reminder notification:', err);
-            }
-          }
-        }
-      }
-
-      if (changed) {
-        saveFiredReminderKeys(firedSet);
-      }
-    };
-
-    const loadAndSyncUpcomingActivities = async () => {
-      const user = activeUser;
-      if (!user) return;
-
-      const yesterdayIso = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-      const in35DaysIso = new Date(Date.now() + 35 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-
-      try {
-        const list = await activityService.fetchActivitiesInDateRange(yesterdayIso, in35DaysIso, {
-          limit: 100,
-        });
-        if (!activeUser || activeUser.uid !== user.uid) return;
-
-        const relevant = list.filter((act) => isActivityRelevantToUser(act, user));
-        upcomingActivitiesRef.current = relevant;
-        void evaluateDueActivityReminders();
-
-        // Sync upcoming activities + their selected reminders to server push mirror
-        const dedupedById = new Map<
-          string,
-          {
-            id: string;
-            date: string;
-            hour: string;
-            agentId: string;
-            createdByUid?: string;
-            assignedUserId?: string;
-            contactName: string;
-            activityType: string;
-            reminders: string[];
-          }
-        >();
-        for (const a of relevant) {
-          if (!a?.id || !a.date || !a.hour) continue;
-          dedupedById.set(String(a.id), {
-            id: String(a.id),
-            date: String(a.date),
-            hour: String(a.hour),
-            agentId: a.assignedUserId || user.uid,
-            createdByUid: a.createdByUid || user.uid,
-            assignedUserId: a.assignedUserId || undefined,
-            contactName: a.clientName || 'clientul',
-            activityType: a.type || 'Vizionare',
-            reminders:
-              Array.isArray(a.reminders) && a.reminders.length > 0
-                ? a.reminders
-                : getDefaultActivityReminders(a.type),
-          });
-        }
-
-        const normalizedActivities = Array.from(dedupedById.values()).sort((a, b) =>
-          a.id.localeCompare(b.id)
-        );
-        if (normalizedActivities.length === 0) return;
-
-        const signature = JSON.stringify({ userId: user.uid, viewings: normalizedActivities });
-        if (signature === lastSyncedSignature || signature === lastGlobalActivitiesSyncSignature) {
-          return;
-        }
-        lastSyncedSignature = signature;
-        lastGlobalActivitiesSyncSignature = signature;
-
-        const idToken = await user.getIdToken();
-        const pToken = localStorage.getItem('brokr_preview_token');
-        const res = await fetch('/api/notifications/sync-viewings', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${idToken}`,
-            ...(pToken ? { 'x-preview-token': pToken } : {}),
-          },
-          body: JSON.stringify({
-            userId: user.uid,
-            viewings: normalizedActivities,
-          }),
-        });
-        if (!res.ok) {
-          lastSyncedSignature = '';
-          lastGlobalActivitiesSyncSignature = '';
-        }
-      } catch (err) {
-        lastSyncedSignature = '';
-        lastGlobalActivitiesSyncSignature = '';
-        console.warn('[PWA Sync] Failed to synchronize upcoming activities:', err);
-      }
-    };
-
-    const handleActivitiesChanged = () => {
-      void loadAndSyncUpcomingActivities();
-    };
-
-    if (typeof window !== 'undefined') {
-      window.addEventListener('brokr:activities-changed', handleActivitiesChanged);
-      window.addEventListener('brokr:crm-tenant-context-ready', handleActivitiesChanged);
-    }
-
-    const unsubAuth = auth.onAuthStateChanged((user) => {
-      cleanupSubscriptions();
-      activeUser = user;
-
-      if (!user) {
-        setNotificationsList([]);
-        setUnreadCount(0);
-        return;
-      }
-
-      unsubNotifications = notificationsService.getNotifications((list) => {
-        setNotificationsList(list);
-        const unread = list.filter((n) => !n.read).length;
-        setUnreadCount(unread);
-
-        if ('setAppBadge' in navigator) {
-          if (unread > 0) {
-            navigator.setAppBadge(unread).catch((e) => console.warn('[PWA Badge] Failed to set badge:', e));
-          } else {
-            navigator.clearAppBadge().catch((e) => console.warn('[PWA Badge] Failed to clear badge:', e));
-          }
-        }
-      });
-
-      void loadAndSyncUpcomingActivities();
-
-      // Zero-Firestore-read in-memory reminder evaluation every 60s
-      reminderCheckTimer = setInterval(() => {
-        void evaluateDueActivityReminders();
-      }, 60_000);
     });
+    return () => unsubFg();
+  }, [user, permission]);
 
-    return () => {
-      unsubAuth();
-      cleanupSubscriptions();
-      if (typeof window !== 'undefined') {
-        window.removeEventListener('brokr:activities-changed', handleActivitiesChanged);
-        window.removeEventListener('brokr:crm-tenant-context-ready', handleActivitiesChanged);
-      }
-    };
-  }, [handleInboundNotification]);
-
-  // Safe service worker registration and FCM initialization
+  // Subscribe to canonical tenant-scoped notifications for the current agent
   useEffect(() => {
-    if (!('serviceWorker' in navigator) || isCrossOriginIframeContext()) {
+    if (!user || !tenant?.id) {
+      setRawNotifications([]);
       return;
     }
 
-    let cancelled = false;
+    const unsub = notificationsService.getNotifications((list) => {
+      const canonical = list.filter((n) => isCanonicalNotification(n));
+      setRawNotifications(canonical);
 
-    const registerSWAndFCM = async () => {
-      try {
-        const registration = await nativeNotificationService.ensureMessagingServiceWorker();
-        if (cancelled) return;
-        swRegistrationRef.current = registration;
-
-        const perm = nativeNotificationService.getNotificationPermission();
-        setPermission(perm);
-
-        if (perm === 'granted' && registration) {
-          await initializeFCM(registration);
+      if (isFirstSnapshotRef.current) {
+        for (const item of canonical) {
+          seenNotifIdsRef.current.add(item.id);
         }
-      } catch (err: any) {
-        if (cancelled) return;
-        console.warn('[PWA Notification] SW Registration unavailable:', err?.message || err);
-        setRegistrationError(err?.message || String(err));
+        isFirstSnapshotRef.current = false;
+        return;
       }
-    };
 
-    void registerSWAndFCM();
-
-    return () => {
-      cancelled = true;
-      if (unsubOnMessageRef.current) {
-        unsubOnMessageRef.current();
-        unsubOnMessageRef.current = null;
-      }
-    };
-  }, []);
-
-  // Fetch the FCM device registration token
-  const initializeFCM = async (swRegistration?: ServiceWorkerRegistration | null) => {
-    try {
-      setRegistrationError(null);
-      const token = await nativeNotificationService.registerFCMToken(
-        swRegistration ?? swRegistrationRef.current
-      );
-      if (token) {
-        setFcmToken(token);
-
-        const messaging = await getFCM();
-        if (messaging) {
-          const { onMessage } = await import('firebase/messaging');
-          if (unsubOnMessageRef.current) {
-            unsubOnMessageRef.current();
-            unsubOnMessageRef.current = null;
-          }
-          unsubOnMessageRef.current = onMessage(messaging, (payload) => {
-            handleInboundNotification(
-              payload.notification?.title || payload.data?.title || 'Alertă',
-              payload.notification?.body || payload.data?.body || '',
-              payload.data?.clickAction || '/'
-            );
-          });
+      const nowMs = Date.now();
+      for (const item of canonical) {
+        if (seenNotifIdsRef.current.has(item.id)) continue;
+        seenNotifIdsRef.current.add(item.id);
+        const createdMs = resolveNotificationTimestamp(item.createdAt);
+        const isFresh = createdMs === 0 || nowMs - createdMs < 5 * 60 * 1000;
+        if (!item.read && isFresh) {
+          pushInAppAlert(item);
         }
-      }
-    } catch (err: any) {
-      console.warn('[NotificationProvider] Failed to activate FCM stream:', err?.message || err);
-      setRegistrationError(err?.message || 'Eroare la obținerea tokenului de trimitere.');
-    }
-  };
-
-  // Register automatic token synchronization upon user availability (deduplicated per user+token)
-  useEffect(() => {
-    if (!fcmToken) return;
-
-    const unsubAuth = auth.onAuthStateChanged((user) => {
-      if (user) {
-        const regKey = `${user.uid}::${fcmToken}`;
-        if (lastGlobalRegisteredTokenKey === regKey) {
-          return;
-        }
-        lastGlobalRegisteredTokenKey = regKey;
-
-        user
-          .getIdToken()
-          .then((idToken) => {
-            const pToken = localStorage.getItem('brokr_preview_token');
-            return fetch('/api/notifications/register-token', {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                Authorization: `Bearer ${idToken}`,
-                ...(pToken ? { 'x-preview-token': pToken } : {}),
-              },
-              body: JSON.stringify({
-                token: fcmToken,
-                userId: user.uid,
-                email: user.email || '',
-              }),
-            });
-          })
-          .then((res) => {
-            if (!res.ok) {
-              lastGlobalRegisteredTokenKey = '';
-            }
-          })
-          .catch((err) => {
-            lastGlobalRegisteredTokenKey = '';
-            console.warn('[PWA Notification] Failed to register token with server cache:', err);
-          });
       }
     });
 
-    return () => unsubAuth();
-  }, [fcmToken]);
+    return () => {
+      unsub();
+    };
+  }, [user, tenant?.id, pushInAppAlert]);
 
-  // Trigger permission flows dynamically
-  const requestSystemPermission = useCallback(async () => {
-    const response = await nativeNotificationService.requestPermission();
-    setPermission(response);
-    if (response === 'granted') {
-      await initializeFCM();
-    }
-  }, []);
+  // Unread count strictly reflects canonical + enabled notifications for this agent
+  const unreadCount = useMemo(() => {
+    return rawNotifications.filter(
+      (n) => !n.read && isNotificationEnabledInPreferences(preferences, n)
+    ).length;
+  }, [rawNotifications, preferences]);
 
-  // Simulate a delayed native operating-system push alert for any of the 6 categories
-  const triggerTestPush = useCallback(
-    (category: NotificationCategory) => {
-      const samples: Record<NotificationCategory, { title: string; body: string; link: string }> = {
-        platforma: {
-          title: 'Anunț Platformă',
-          body: 'Mesaj trimis de Super Admin către toți utilizatorii platformei.',
-          link: '/',
-        },
-        agentie: {
-          title: 'Mesaj Agenție',
-          body: 'Mesaj trimis de administratorul agenției către echipă.',
-          link: '/',
-        },
-        activitati: {
-          title: 'Vizionare peste 3 ore',
-          body: 'Activitate programată în calendar: Vizionare Apartament 3 Camere - Ora 17:30.',
-          link: '/calendar',
-        },
-        documente: {
-          title: 'Document semnat',
-          body: 'Andrei Popescu (Beneficiar) a semnat Contractul de Intermediere #CTR-001.',
-          link: '/',
-        },
-        inchirieri: {
-          title: 'Proprietate Închiriere atribuită',
-          body: 'Ți-a fost atribuită proprietatea de închiriere Apartament 2 camere, Timpuri Noi.',
-          link: '/',
-        },
-        vanzari: {
-          title: 'Lead Vânzare atribuit',
-          body: 'Ți-a fost atribuit un lead nou de vânzare pentru Apartament 3 camere.',
-          link: '/',
-        },
-      };
+  // Calendar reminders evaluator:
+  // Fires ONLY:
+  // 1) Reamintire personalizată (customReminderAt + customReminderMessage)
+  // 2) Reamintire obligatorie (exactly 1 hour before scheduled activity/viewing)
+  useEffect(() => {
+    if (!user || !tenant?.id) return;
 
-      const sample = samples[category];
-      if (permission !== 'granted') {
-        pushInAppToast(`[Simulare] ${sample.title}`, sample.body);
-      } else {
-        nativeNotificationService.simulateNotification(
-          sample.title,
-          sample.body,
-          category,
-          3,
-          sample.link
-        );
+    let cancelled = false;
+
+    const evaluateDueCalendarReminders = async () => {
+      if (cancelled || document.visibilityState === "hidden") return;
+      const now = new Date();
+      const todayIso = now.toISOString().split("T")[0];
+      const tomorrow = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+      const tomorrowIso = tomorrow.toISOString().split("T")[0];
+
+      try {
+        const [activities, viewings] = await Promise.all([
+          activityService
+            .fetchActivitiesInDateRange(todayIso, tomorrowIso, {
+              limit: 60,
+              tenantId: tenant.id,
+            })
+            .catch(() => [] as Activity[]),
+          viewingsService
+            .fetchViewingsInDateRange(todayIso, tomorrowIso, {
+              limit: 60,
+              tenantId: tenant.id,
+            })
+            .catch(() => [] as Viewing[]),
+        ]);
+        if (cancelled) return;
+
+        // Sync upcoming calendar items to server background scheduler (for offline push)
+        const syncPayload = [
+          ...activities
+            .filter((a) => a.status !== "Anulată" && a.status !== "Realizată" && a.date && a.hour)
+            .map((a) => ({
+              id: a.id || a.activityId || `${a.date}_${a.hour}`,
+              date: a.date,
+              hour: a.hour,
+              activityType: a.type || "Vizionare",
+              contactName: a.clientName || a.contacts?.[0]?.name || "",
+              contactCode: a.contacts?.[0]?.code || "",
+              propertyId: a.propertyId || a.propertyIds?.[0] || "",
+              address: a.address || "",
+              ownerName: a.ownerName || "",
+              ownerCode: a.ownerCode || "",
+              customReminderAt: a.customReminderAt || "",
+              customReminderMessage: a.customReminderMessage || "",
+              agentId: a.assignedUserId || a.createdByUid || user.uid,
+              createdByUid: a.createdByUid || user.uid,
+              assignedUserId: a.assignedUserId || user.uid,
+            })),
+          ...viewings
+            .filter((v) => Boolean(v.date && v.hour))
+            .map((v) => ({
+              id: v.id || `v_${v.date}_${v.hour}`,
+              date: v.date,
+              hour: v.hour,
+              activityType: "Vizionare",
+              contactName: v.contactName || "",
+              propertyId: v.propertyId || "",
+              agentId: v.agentId || user.uid,
+              createdByUid: user.uid,
+              assignedUserId: user.uid,
+            })),
+        ];
+
+        if (syncPayload.length > 0) {
+          void apiFetchJson("/api/notifications/sync-viewings", {
+            method: "POST",
+            body: { userId: user.uid, viewings: syncPayload },
+          }).catch(() => {});
+        }
+
+        const sentKeys = loadSentCalendarKeys();
+        let keysMutated = false;
+
+        const isMine = (a: {
+          assignedUserId?: string;
+          createdByUid?: string;
+          staffName?: string;
+        }) => {
+          const uid = user.uid;
+          if (a.assignedUserId && a.assignedUserId === uid) return true;
+          if (a.createdByUid && a.createdByUid === uid) return true;
+          if (!a.assignedUserId && !a.createdByUid) return true;
+          const myNameNorm = normalizeText(user.displayName || user.email || "");
+          if (myNameNorm && a.staffName && normalizeText(a.staffName) === myNameNorm) return true;
+          return false;
+        };
+
+        for (const act of activities) {
+          if (act.status === "Anulată" || act.status === "Realizată") continue;
+          if (!isMine(act)) continue;
+          const actId = act.id || act.activityId || `${act.date}_${act.hour}`;
+
+          // 1) Reamintire personalizată (manuală)
+          if (act.customReminderAt && act.customReminderMessage?.trim()) {
+            const customTarget = new Date(act.customReminderAt);
+            if (!Number.isNaN(customTarget.getTime())) {
+              const diffCustomMin = (customTarget.getTime() - now.getTime()) / 60_000;
+              if (diffCustomMin <= 0 && diffCustomMin > -15) {
+                const customKey = `cal_custom__${actId}__${act.customReminderAt}`;
+                if (!sentKeys.has(customKey)) {
+                  sentKeys.add(customKey);
+                  keysMutated = true;
+                  const content = buildCalendarCustomReminderContent({
+                    activityType: act.type || "Vizionare",
+                    customMessage: act.customReminderMessage,
+                  });
+                  await notificationsService.addNotification({
+                    title: content.title,
+                    message: content.message,
+                    type: content.category,
+                    subtype: content.subtype,
+                    targetType: "calendar",
+                    entityId: act.id || actId,
+                    activityId: act.id || actId,
+                    activityDate: act.date,
+                    activityHour: act.hour,
+                    ...(act.propertyId ? { propertyId: act.propertyId } : {}),
+                    dedupeKey: customKey,
+                    url: "/calendar",
+                  });
+                }
+              }
+            }
+          }
+
+          // 2) Reamintire obligatorie (cu 1 oră înainte)
+          if (!act.date || !act.hour) continue;
+          const eventDateTime = new Date(`${act.date}T${act.hour}:00`);
+          if (Number.isNaN(eventDateTime.getTime())) continue;
+          const diffMinutes = Math.round((eventDateTime.getTime() - now.getTime()) / 60_000);
+
+          if (
+            diffMinutes <= MANDATORY_CALENDAR_REMINDER_MINUTES &&
+            diffMinutes > MANDATORY_CALENDAR_REMINDER_MINUTES - 5
+          ) {
+            const mandatoryKey = `cal_mandatory_1h__${actId}__${act.date}_${act.hour}`;
+            if (sentKeys.has(mandatoryKey)) continue;
+            sentKeys.add(mandatoryKey);
+            keysMutated = true;
+
+            // Enrich address, owner & client details when propertyId is linked
+            let address = act.address || "";
+            let ownerName = act.ownerName || "";
+            let ownerCode = act.ownerCode || "";
+            let clientName = act.clientName || act.contacts?.[0]?.name || "";
+            let clientCode = act.contacts?.[0]?.code || "";
+            let clientRoleLabel = "Chiriaș";
+
+            const propId = act.propertyId || act.propertyIds?.[0];
+            if (propId) {
+              try {
+                const prop = await leadsService.getLead(propId);
+                if (prop) {
+                  const crmLoc = (prop as any)?.extractedData?.crmData?.localizare || {};
+                  const streetParts = [
+                    crmLoc.strada || (prop as any).strada,
+                    crmLoc.numar || (prop as any).numar
+                      ? `Nr. ${crmLoc.numar || (prop as any).numar}`
+                      : "",
+                  ].filter(Boolean);
+                  if (!address) {
+                    address = streetParts.join(", ") || prop.zone || "";
+                  }
+                  if (!ownerName && prop.ownerName && prop.ownerName !== "Nespecificat") {
+                    ownerName = prop.ownerName;
+                  }
+                  const txNorm = normalizeText(prop.transactionType);
+                  if (txNorm.includes("vanz")) {
+                    clientRoleLabel = "Cumpărător";
+                  }
+                }
+              } catch {
+                // fallback to activity fields
+              }
+
+              if (!ownerCode || !clientCode) {
+                try {
+                  const propContacts = await new Promise<any[]>((resolve) => {
+                    const u = contactsService.subscribeToPropertyContacts(propId, (list) => {
+                      u();
+                      resolve(list);
+                    });
+                    window.setTimeout(() => {
+                      try {
+                        u();
+                      } catch {
+                        // ignore
+                      }
+                      resolve([]);
+                    }, 1500);
+                  });
+                  const ownerContact = propContacts.find((c) => isOwnerContactType(c.type));
+                  if (ownerContact) {
+                    if (!ownerName) {
+                      ownerName = `${ownerContact.firstName || ""} ${ownerContact.lastName || ""}`.trim();
+                    }
+                    if (!ownerCode && ownerContact.contactId) {
+                      ownerCode = ownerContact.contactId;
+                    }
+                  }
+                  const clientContact = propContacts.find(
+                    (c) => !isOwnerContactType(c.type) && c.type !== "Agent"
+                  );
+                  if (clientContact) {
+                    if (!clientName) {
+                      clientName = `${clientContact.firstName || ""} ${clientContact.lastName || ""}`.trim();
+                    }
+                    if (!clientCode && clientContact.contactId) {
+                      clientCode = clientContact.contactId;
+                    }
+                  }
+                } catch {
+                  // ignore enrichment failure
+                }
+              }
+            }
+
+            const content = buildCalendarMandatoryReminderContent({
+              activityType: act.type || "Vizionare",
+              hour: act.hour,
+              address,
+              ownerName,
+              ownerCode,
+              clientName,
+              clientCode,
+              clientRoleLabel,
+            });
+
+            await notificationsService.addNotification({
+              title: content.title,
+              message: content.message,
+              type: content.category,
+              subtype: content.subtype,
+              targetType: "calendar",
+              entityId: act.id || actId,
+              activityId: act.id || actId,
+              activityDate: act.date,
+              activityHour: act.hour,
+              ...(propId ? { propertyId: propId } : {}),
+              dedupeKey: mandatoryKey,
+              url: "/calendar",
+            });
+          }
+        }
+
+        if (keysMutated) {
+          saveSentCalendarKeys(sentKeys);
+        }
+      } catch {
+        // Silent retry on next tick
       }
+    };
+
+    void evaluateDueCalendarReminders();
+    const intervalId = window.setInterval(() => {
+      void evaluateDueCalendarReminders();
+    }, 60_000);
+
+    const onActivitiesChanged = () => {
+      void evaluateDueCalendarReminders();
+    };
+    window.addEventListener("brokr:activities-changed", onActivitiesChanged);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(intervalId);
+      window.removeEventListener("brokr:activities-changed", onActivitiesChanged);
+    };
+  }, [user, tenant?.id]);
+
+  const handleAlertClick = useCallback(
+    (alert: InAppAlert) => {
+      dismissAlert(alert.id);
+      if (alert.notification.id && !alert.notification.read) {
+        void notificationsService.markAsRead(alert.notification.id);
+      }
+      window.dispatchEvent(
+        new CustomEvent<Notification>(OPEN_NOTIFICATION_EVENT, {
+          detail: alert.notification,
+        })
+      );
     },
-    [permission, pushInAppToast]
+    [dismissAlert]
   );
 
-  const contextValue = useMemo<NotificationContextType>(
-    () => ({
-      preferences,
-      permission,
-      fcmToken,
-      registrationError,
-      unreadCount,
-      notificationsList,
-      isSettingsOpen,
-      openSettings,
-      closeSettings,
-      togglePreference,
-      requestSystemPermission,
-      triggerTestPush,
-      markRead,
-    }),
-    [
-      preferences,
-      permission,
-      fcmToken,
-      registrationError,
-      unreadCount,
-      notificationsList,
-      isSettingsOpen,
-      openSettings,
-      closeSettings,
-      togglePreference,
-      requestSystemPermission,
-      triggerTestPush,
-      markRead,
-    ]
+  const enabledSubtypesTotal = useMemo(
+    () =>
+      NOTIFICATION_SUBTYPES.filter(
+        (s) =>
+          !preferences.muteAll &&
+          preferences.categories[s.category] !== false &&
+          preferences.subtypes[s.id] !== false
+      ).length,
+    [preferences]
   );
 
   return (
-    <NotificationContext.Provider value={contextValue}>
+    <NotificationContext.Provider
+      value={{
+        permission,
+        isSupported,
+        preferences,
+        unreadCount,
+        isSettingsOpen,
+        openSettings: () => setIsSettingsOpen(true),
+        closeSettings: () => setIsSettingsOpen(false),
+        requestSystemPermission,
+        updatePreferences,
+        toggleMuteAll,
+        toggleCategory,
+        toggleSubtype,
+        enableAllNotifications,
+        markAsRead,
+      }}
+    >
       {children}
 
-      {/* 1. Slide-in In-App Notifications Queue and Banner Layout */}
-      <div className="fixed bottom-5 right-5 z-[500] pointer-events-none flex flex-col gap-4 max-w-sm w-full font-sans">
+      {/* Floating In-App Notification Alerts (bottom-right) */}
+      <div className="fixed bottom-4 right-4 z-[490] flex flex-col gap-2.5 w-[380px] max-w-[calc(100vw-2rem)] pointer-events-none">
         <AnimatePresence>
-          {inAppToasts.map((toastItem) => (
-            <motion.div
-              key={toastItem.id}
-              initial={{ opacity: 0, y: 20, scale: 0.95 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.2 } }}
-              className="pointer-events-auto bg-white border border-gray-200 text-gray-900 p-4 rounded-lg shadow-xl flex items-start gap-3 relative overflow-hidden"
-            >
-              <div className="w-8 h-8 shrink-0 rounded-lg bg-brand-navy/5 border border-brand-navy/15 flex items-center justify-center text-brand-gold mt-1">
-                <Sparkles size={16} />
-              </div>
-              <div className="flex-1 min-w-0 pr-4">
-                <h4 className="font-title text-[10px] font-semibold uppercase tracking-wider text-brand-gold">
-                  Notificare Nouă
-                </h4>
-                <p className="text-xs font-semibold text-gray-900 mt-1 leading-snug">{toastItem.title}</p>
-                <p className="text-[11px] text-gray-500 mt-1 font-normal leading-relaxed">{toastItem.body}</p>
-              </div>
-              <button
-                onClick={() => setInAppToasts((prev) => prev.filter((t) => t.id !== toastItem.id))}
-                className="w-6 h-6 rounded-md hover:bg-gray-100 flex items-center justify-center text-gray-400 hover:text-gray-900 cursor-pointer transition-colors"
+          {activeAlerts.map((alert) => {
+            const catMeta = NOTIFICATION_CATEGORIES[alert.category];
+            const subMeta = NOTIFICATION_SUBTYPE_MAP[alert.subtype];
+            return (
+              <motion.div
+                key={alert.id}
+                initial={{ opacity: 0, x: 40, scale: 0.96 }}
+                animate={{ opacity: 1, x: 0, scale: 1 }}
+                exit={{ opacity: 0, x: 40, scale: 0.96 }}
+                transition={{ duration: 0.2 }}
+                className="pointer-events-auto bg-white rounded-xl border border-gray-200 shadow-xl overflow-hidden"
               >
-                <X size={13} />
-              </button>
-            </motion.div>
-          ))}
+                <div className="p-3.5 flex items-start gap-3">
+                  <button
+                    type="button"
+                    onClick={() => handleAlertClick(alert)}
+                    className="flex-1 flex items-start gap-3 text-left min-w-0 cursor-pointer group"
+                  >
+                    <div
+                      className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 border ${catMeta.badgeClass}`}
+                    >
+                      <NotificationCategoryIcon category={alert.category} size={17} />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-1.5 mb-0.5 flex-wrap">
+                        <span
+                          className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border ${catMeta.badgeClass}`}
+                        >
+                          {catMeta.label}
+                        </span>
+                        <span className="text-[11px] font-medium text-gray-500 truncate">
+                          {subMeta.label}
+                        </span>
+                      </div>
+                      <p className="text-[12.5px] leading-relaxed text-gray-800 group-hover:text-brand-navy transition-colors break-words">
+                        <NotificationMessageText message={alert.notification.message} />
+                      </p>
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => dismissAlert(alert.id)}
+                    className="p-1 text-gray-400 hover:text-gray-700 rounded-md hover:bg-gray-100 transition-colors cursor-pointer shrink-0"
+                    title="Închide"
+                    aria-label="Închide notificarea"
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+              </motion.div>
+            );
+          })}
         </AnimatePresence>
       </div>
 
-      {/* 2. Notification Preferences Modal */}
+      {/* Per-Agent Notification Settings Modal (Setări Notificări) */}
       <AnimatePresence>
         {isSettingsOpen && (
-          <div className="fixed inset-0 z-[490] overflow-y-auto" id="notification-preferences-overlay">
-            <div
-              className="fixed inset-0 bg-black/40 backdrop-blur-xs transition-opacity"
-              onClick={closeSettings}
+          <div className="fixed inset-0 z-[520] flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setIsSettingsOpen(false)}
+              className="fixed inset-0 bg-brand-navy/45 backdrop-blur-xs"
             />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 12 }}
+              transition={{ duration: 0.18 }}
+              className="relative w-full max-w-2xl max-h-[88vh] bg-white rounded-xl border border-gray-200 shadow-2xl flex flex-col overflow-hidden z-[521]"
+            >
+              {/* Modal Header */}
+              <div className="px-5 py-4 border-b border-gray-200 bg-white flex items-center justify-between gap-3 shrink-0">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-lg bg-brand-navy text-brand-gold flex items-center justify-center shrink-0">
+                    <Settings2 size={18} />
+                  </div>
+                  <div className="min-w-0">
+                    <h2 className="font-title text-[16px] font-semibold text-brand-navy truncate">
+                      Setări Notificări
+                    </h2>
+                    <p className="text-[12px] text-gray-500">
+                      Activează sau dezactivează individual fiecare categorie și tip de mesaj ({enabledSubtypesTotal}/{NOTIFICATION_SUBTYPES.length} active)
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsSettingsOpen(false)}
+                  className="p-2 rounded-lg text-gray-400 hover:text-brand-navy hover:bg-gray-100 transition-colors cursor-pointer"
+                  aria-label="Închide setări notificări"
+                >
+                  <X size={18} />
+                </button>
+              </div>
 
-            <div className="flex min-h-screen items-center justify-center p-4">
-              <motion.div
-                initial={{ opacity: 0, scale: 0.95, y: 15 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.95, y: 15 }}
-                className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto custom-scrollbar rounded-lg bg-white p-5 shadow-2xl border border-gray-200 flex flex-col font-sans text-gray-900"
-              >
-                {/* Header */}
-                <div className="flex items-center justify-between pb-4 border-b border-gray-100 mb-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-brand-navy/5 border border-brand-navy/15 text-brand-navy flex items-center justify-center">
-                      <Bell size={16} className="text-brand-gold" />
+              {/* Modal Body */}
+              <div className="flex-1 overflow-y-auto p-5 space-y-4 custom-scrollbar bg-gray-50/50">
+                {/* Browser Push Permission Banner */}
+                {isSupported && (
+                  <div className="p-3.5 rounded-lg bg-white border border-gray-200 flex items-center justify-between gap-3 flex-wrap">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div
+                        className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                          permission === "granted"
+                            ? "bg-emerald-50 text-emerald-700"
+                            : "bg-amber-50 text-amber-700"
+                        }`}
+                      >
+                        {permission === "granted" ? (
+                          <CheckCircle2 size={16} />
+                        ) : (
+                          <Volume2 size={16} />
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-[12.5px] font-semibold text-gray-900">
+                          {permission === "granted"
+                            ? "Notificări browser / sistem active"
+                            : "Activează notificările native în browser"}
+                        </p>
+                        <p className="text-[11px] text-gray-500">
+                          {permission === "granted"
+                            ? "Vei primi alerte desktop și cu aplicația în fundal."
+                            : "Permite primirea alertelor instant chiar și când tab-ul nu este activ."}
+                        </p>
+                      </div>
+                    </div>
+                    {permission !== "granted" && (
+                      <button
+                        type="button"
+                        onClick={() => void requestSystemPermission()}
+                        className="px-3 py-1.5 rounded-md bg-brand-navy text-white text-[12px] font-semibold hover:bg-brand-navy-hover transition-colors cursor-pointer shrink-0"
+                      >
+                        Activează alerte browser
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {/* Master Mute Switch */}
+                <div className="p-3.5 rounded-lg bg-white border border-gray-200 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <div
+                      className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                        preferences.muteAll
+                          ? "bg-rose-50 text-rose-600"
+                          : "bg-brand-navy/8 text-brand-navy"
+                      }`}
+                    >
+                      {preferences.muteAll ? <BellOff size={16} /> : <Bell size={16} />}
                     </div>
                     <div>
-                      <h3 className="font-title text-sm font-semibold text-gray-900">Setări Alerte Push</h3>
-                      <p className="text-[11px] text-gray-500 font-normal leading-none mt-1">
-                        Notificări native la nivel de sistem operativ (PWA)
+                      <p className="text-[13px] font-semibold text-gray-900">
+                        Oprește temporar toate notificările
+                      </p>
+                      <p className="text-[11px] text-gray-500">
+                        Dezactivează toate categoriile și mesajele din contul tău
                       </p>
                     </div>
                   </div>
                   <button
-                    onClick={closeSettings}
-                    className="w-7 h-7 rounded-md bg-white hover:bg-gray-100 border border-gray-200 flex items-center justify-center text-gray-400 hover:text-gray-900 transition-colors cursor-pointer"
+                    type="button"
+                    role="switch"
+                    aria-checked={preferences.muteAll}
+                    onClick={toggleMuteAll}
+                    className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer shrink-0 ${
+                      preferences.muteAll ? "bg-rose-600" : "bg-gray-200"
+                    }`}
                   >
-                    <X size={15} />
+                    <span
+                      className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
+                        preferences.muteAll ? "translate-x-6" : "translate-x-1"
+                      }`}
+                    />
                   </button>
                 </div>
 
-                {/* Main panel body */}
-                <div className="space-y-4">
-                  {/* Status checklist section */}
-                  <div className="p-3 bg-gray-50 rounded-md space-y-2 border border-gray-200">
-                    <span className="block text-[10px] font-semibold uppercase text-gray-400 tracking-wider">
-                      Stare Conexiune Sistem
-                    </span>
+                {/* Hierarchical Categories & Subtypes */}
+                <div className={`space-y-2.5 ${preferences.muteAll ? "opacity-55 pointer-events-none" : ""}`}>
+                  {NOTIFICATION_CATEGORY_ORDER.map((catId) => {
+                    const catMeta = NOTIFICATION_CATEGORIES[catId];
+                    const subtypes = getSubtypesForCategory(catId);
+                    const isCatEnabled = preferences.categories[catId] !== false;
+                    const activeSubCount = subtypes.filter(
+                      (s) => isCatEnabled && preferences.subtypes[s.id] !== false
+                    ).length;
+                    const isExpanded = expandedCategories[catId] !== false;
 
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-semibold text-gray-600 flex items-center gap-1">
-                        Autentificare OS:
-                      </span>
-                      {permission === 'granted' ? (
-                        <span className="font-normal text-emerald-600 bg-emerald-50 px-2 py-1 rounded-md flex items-center gap-1 leading-none">
-                          <Check size={12} strokeWidth={3} /> Permis
-                        </span>
-                      ) : permission === 'denied' ? (
-                        <span className="font-normal text-rose-600 bg-rose-50 px-2 py-1 rounded-md flex items-center gap-1 leading-none">
-                          Refuzat / Blocant
-                        </span>
-                      ) : (
-                        <button
-                          onClick={requestSystemPermission}
-                          className="px-3 py-1 font-semibold text-[--color-brand-navy] bg-[--color-brand-gold-light] hover:bg-[--color-brand-gold-border] rounded-lg cursor-pointer transition-colors"
-                        >
-                          Solicită Permisiune
-                        </button>
-                      )}
-                    </div>
+                    // Group subtypes by optional `.group` label (e.g. Lead-uri / Cereri / Proprietăți)
+                    const grouped: Array<{ groupName?: string; items: typeof subtypes }> = [];
+                    for (const sub of subtypes) {
+                      const existing = grouped.find((g) => g.groupName === sub.group);
+                      if (existing) {
+                        existing.items.push(sub);
+                      } else {
+                        grouped.push({ groupName: sub.group, items: [sub] });
+                      }
+                    }
 
-                    <div className="flex items-center justify-between text-xs border-t border-gray-200/50 pt-2">
-                      <span className="font-semibold text-gray-600 flex items-center gap-1">
-                        Sincronizare Push FCM:
-                      </span>
-                      {fcmToken ? (
-                        <span className="font-normal text-[--color-brand-navy] bg-[--color-brand-gold-light] border border-[--color-brand-gold-border] px-2 py-1 rounded-md flex items-center gap-1 leading-none">
-                          <Check size={12} strokeWidth={3} /> Sincronizat
-                        </span>
-                      ) : registrationError ? (
-                        <span
-                          className="font-normal text-amber-600 bg-amber-50 px-3 py-1 rounded-md max-w-[200px] truncate leading-none text-[10px]"
-                          title={registrationError}
-                        >
-                          Eroare SW
-                        </span>
-                      ) : (
-                        <span className="text-gray-400 font-normal italic">În curs de înregistrare...</span>
-                      )}
-                    </div>
-                  </div>
-
-                  {permission === 'denied' && (
-                    <div className="p-3 bg-rose-50 border border-rose-100 rounded-xl flex gap-3 text-xs text-rose-800 leading-relaxed">
-                      <AlertTriangle size={16} className="shrink-0 text-rose-500 mt-0.5" />
-                      <div>
-                        Resetează permisiunea de Notificări în bara de adrese a browserului pentru a primi alerte native.
-                      </div>
-                    </div>
-                  )}
-
-                  {!fcmToken && !registrationError && (
-                    <div className="p-3 bg-[--color-brand-gold-light]/30 border border-[--color-brand-gold-border] rounded-xl flex gap-2 text-[11px] text-gray-700 leading-normal">
-                      <Info size={15} className="shrink-0 text-[--color-brand-gold] mt-0.5" />
-                      <div>
-                        Notă: În iframe-urile sandbox sau modurile private, Service Workers pot fi limitați de browser. Poți testa alertele folosind simulatorul de mai jos.
-                      </div>
-                    </div>
-                  )}
-
-                  {/* 6 Canonical Notification Categories */}
-                  <div className="space-y-2.5">
-                    <span className="block text-[10px] font-semibold uppercase text-gray-400 tracking-wider">
-                      Categorii Alerte Active
-                    </span>
-
-                    {NOTIFICATION_CATEGORY_ORDER.map((cat) => {
-                      const meta = NOTIFICATION_CATEGORY_META[cat];
-                      const enabled = preferences[cat];
-                      return (
-                        <div
-                          key={cat}
-                          className={`flex items-center justify-between gap-3 p-3 border rounded-xl transition-all ${
-                            enabled ? 'border-brand-navy/15 bg-brand-navy/[0.02]' : 'border-gray-100 bg-white'
-                          }`}
-                        >
-                          <div className="flex items-center gap-3 min-w-0">
-                            <div
-                              className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${meta.boxStyle}`}
-                            >
-                              {renderSettingsCategoryIcon(cat, 15)}
-                            </div>
-                            <div className="min-w-0">
-                              <span className="block text-xs font-semibold text-gray-900 leading-snug">
-                                {meta.label}
-                              </span>
-                              <span className="block text-[10px] text-gray-500 mt-0.5 font-normal leading-snug">
-                                {meta.description}
-                              </span>
-                            </div>
-                          </div>
+                    return (
+                      <div
+                        key={catId}
+                        className="rounded-lg bg-white border border-gray-200 overflow-hidden"
+                      >
+                        {/* Category Header Row */}
+                        <div className="px-4 py-3 flex items-center justify-between gap-3 bg-white">
                           <button
                             type="button"
-                            onClick={() => togglePreference(cat)}
-                            className={`w-11 h-6 rounded-full p-1 transition-colors duration-200 cursor-pointer flex items-center shrink-0 ${
-                              enabled ? 'bg-[--color-accent] justify-end' : 'bg-gray-200 justify-start'
+                            onClick={() =>
+                              setExpandedCategories((prev) => ({
+                                ...prev,
+                                [catId]: !isExpanded,
+                              }))
+                            }
+                            className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer"
+                          >
+                            <span className="text-gray-400 shrink-0">
+                              {isExpanded ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+                            </span>
+                            <div
+                              className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border ${catMeta.badgeClass}`}
+                            >
+                              <NotificationCategoryIcon category={catId} size={16} />
+                            </div>
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2">
+                                <span className="text-[13px] font-semibold text-gray-900">
+                                  {catMeta.label}
+                                </span>
+                                <span className="text-[11px] font-medium text-gray-500 tabular-nums">
+                                  {activeSubCount}/{subtypes.length}
+                                </span>
+                              </div>
+                              <p className="text-[11px] text-gray-500 truncate">
+                                {catMeta.description}
+                              </p>
+                            </div>
+                          </button>
+
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-label={`Activează categoria ${catMeta.label}`}
+                            aria-checked={isCatEnabled && activeSubCount > 0}
+                            onClick={() => toggleCategory(catId)}
+                            className={`relative inline-flex h-5 w-10 items-center rounded-full transition-colors cursor-pointer shrink-0 ${
+                              isCatEnabled && activeSubCount > 0
+                                ? "bg-brand-navy"
+                                : "bg-gray-200"
                             }`}
                           >
-                            <motion.div layout className="w-4 h-4 rounded-full bg-white shadow" />
+                            <span
+                              className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${
+                                isCatEnabled && activeSubCount > 0
+                                  ? "translate-x-5.5"
+                                  : "translate-x-1"
+                              }`}
+                            />
                           </button>
                         </div>
-                      );
-                    })}
 
-                    {/* Mute everything option */}
-                    <div className="flex items-center justify-between p-3 bg-gray-50 rounded-xl mt-1 border border-gray-100">
-                      <div className="flex items-center gap-2 text-xs font-semibold text-gray-700">
-                        {preferences.muteAll ? (
-                          <VolumeX size={16} className="text-rose-500" />
-                        ) : (
-                          <Volume2 size={16} className="text-emerald-500" />
+                        {/* Subtypes List */}
+                        {isExpanded && (
+                          <div className="border-t border-gray-100 bg-gray-50/60 px-4 py-2.5 space-y-2.5">
+                            {grouped.map((groupBlock, gIdx) => (
+                              <div key={groupBlock.groupName || `g-${gIdx}`} className="space-y-1.5">
+                                {groupBlock.groupName && (
+                                  <div className="text-[10px] font-semibold uppercase tracking-wider text-gray-400 px-1 pt-0.5">
+                                    {groupBlock.groupName}
+                                  </div>
+                                )}
+                                <div className="space-y-1">
+                                  {groupBlock.items.map((sub) => {
+                                    const subOn =
+                                      isCatEnabled && preferences.subtypes[sub.id] !== false;
+                                    return (
+                                      <div
+                                        key={sub.id}
+                                        className="flex items-center justify-between gap-3 px-2.5 py-2 rounded-md bg-white border border-gray-100 hover:border-gray-200 transition-colors"
+                                      >
+                                        <div className="min-w-0 flex-1">
+                                          <p className="text-[12px] font-medium text-gray-800">
+                                            {sub.label}
+                                          </p>
+                                          <p className="text-[11px] text-gray-500 truncate">
+                                            {sub.description}
+                                          </p>
+                                        </div>
+                                        <button
+                                          type="button"
+                                          role="switch"
+                                          aria-label={`Activează notificarea ${sub.label}`}
+                                          aria-checked={subOn}
+                                          onClick={() => toggleSubtype(sub.id)}
+                                          className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors cursor-pointer shrink-0 ${
+                                            subOn ? "bg-brand-gold" : "bg-gray-200"
+                                          }`}
+                                        >
+                                          <span
+                                            className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${
+                                              subOn ? "translate-x-4.5" : "translate-x-0.5"
+                                            }`}
+                                          />
+                                        </button>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
                         )}
-                        <span>Dezactivează Sunete și Toast (Mute)</span>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => togglePreference('muteAll')}
-                        className={`w-10 h-5 rounded-full p-1 transition-colors duration-200 cursor-pointer flex items-center ${
-                          preferences.muteAll ? 'bg-rose-500 justify-end' : 'bg-gray-200 justify-start'
-                        }`}
-                      >
-                        <motion.div layout className="w-3 h-3 rounded-full bg-white shadow" />
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* FCM Token Copy details panel */}
-                  {fcmToken && (
-                    <div className="p-3 bg-gray-50 border border-gray-100 rounded-xl space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-semibold uppercase text-gray-400 tracking-wider">
-                          Identificator Unic Dispozitiv Push (FCM Token)
-                        </span>
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            const copied = await copyTextToClipboard(fcmToken);
-                            if (copied) {
-                              toast.success('Token copiat în clipboard!');
-                            } else {
-                              toast.error('Nu s-a putut copia tokenul.');
-                            }
-                          }}
-                          className="text-[10px] text-[--color-accent] hover:underline font-semibold flex items-center gap-1 cursor-pointer"
-                        >
-                          <Copy size={11} /> Copiază
-                        </button>
-                      </div>
-                      <div className="text-[10px] font-sans tabular-nums font-normal text-gray-500 break-all select-all leading-normal bg-white p-2 rounded-lg max-h-16 overflow-y-auto">
-                        {fcmToken}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Diagnostic Test Controls */}
-                  <div className="pt-3 border-t border-gray-100">
-                    <div className="p-3.5 bg-gray-50 border border-gray-200 rounded-xl">
-                      <div className="flex items-center gap-2 mb-2">
-                        <Sparkles size={14} className="text-brand-gold" />
-                        <span className="text-xs font-semibold uppercase tracking-wider text-brand-navy">
-                          Test Alerte pe Categorii
-                        </span>
-                      </div>
-                      <div className="grid grid-cols-3 gap-2 mt-2">
-                        {NOTIFICATION_CATEGORY_ORDER.map((cat) => {
-                          const meta = NOTIFICATION_CATEGORY_META[cat];
-                          return (
-                            <button
-                              key={cat}
-                              type="button"
-                              onClick={() => triggerTestPush(cat)}
-                              className="bg-white hover:bg-gray-100 border border-gray-200 text-brand-navy py-2 px-2 rounded-lg text-[10px] font-semibold flex flex-col items-center justify-center gap-1 cursor-pointer transition-all"
-                            >
-                              <span className={meta.iconColorClass}>
-                                {renderSettingsCategoryIcon(cat, 14)}
-                              </span>
-                              <span>{meta.label}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </div>
+                    );
+                  })}
                 </div>
+              </div>
 
-                {/* Footer buttons */}
-                <div className="mt-5 pt-4 border-t border-gray-100 flex justify-end">
-                  <button
-                    type="button"
-                    onClick={closeSettings}
-                    className="h-8 px-4 bg-brand-navy border border-brand-navy hover:bg-brand-navy-hover text-white text-xs font-semibold rounded-md cursor-pointer shadow-xs transition-all"
-                  >
-                    Salvează Setările
-                  </button>
-                </div>
-              </motion.div>
-            </div>
+              {/* Modal Footer */}
+              <div className="px-5 py-3.5 border-t border-gray-200 bg-white flex items-center justify-between gap-3 shrink-0">
+                <button
+                  type="button"
+                  onClick={enableAllNotifications}
+                  className="text-[12px] font-medium text-brand-navy hover:text-brand-gold transition-colors cursor-pointer"
+                >
+                  Activează toate notificările
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsSettingsOpen(false)}
+                  className="px-4 py-1.5 rounded-md bg-brand-navy text-white text-[12px] font-semibold hover:bg-brand-navy-hover transition-colors cursor-pointer"
+                >
+                  Salvează și închide
+                </button>
+              </div>
+            </motion.div>
           </div>
         )}
       </AnimatePresence>

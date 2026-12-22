@@ -16,11 +16,22 @@ import { PlatformAdminService } from "../src/core/platform/svc_platform-admin";
 import { TenantMembershipService } from "../src/core/tenancy/svc_tenant-membership";
 import { TenantResolutionService } from "../src/core/tenancy/svc_tenant-resolution";
 import {
+  MANDATORY_CALENDAR_REMINDER_MINUTES,
+  buildCalendarCustomReminderContent,
+  buildCalendarMandatoryReminderContent,
   getDefaultActivityReminders,
-  resolveActivityReminderOption,
+  stripNotificationTagBrackets,
 } from "../src/core/notifications/cfg_notifications";
 
 export const FCM_MESSAGING_SCOPE = "https://www.googleapis.com/auth/firebase.messaging";
+
+const ALLOWED_SYSTEM_SUBTYPES = new Set([
+  "sistem_termeni",
+  "sistem_mentenanta",
+  "sistem_eroare",
+  "sistem_avertisment",
+  "sistem_informativ",
+]);
 
 interface CachedViewing {
   id: string;
@@ -31,6 +42,12 @@ interface CachedViewing {
   createdByUid?: string;
   assignedUserId?: string;
   contactName?: string;
+  contactCode?: string;
+  ownerName?: string;
+  ownerCode?: string;
+  address?: string;
+  customReminderAt?: string;
+  customReminderMessage?: string;
   activityType?: string;
   reminders?: string[];
   syncedAt: number;
@@ -210,7 +227,14 @@ export function registerNotificationRoutes(app: Express) {
             agentId: userId,
             createdByUid: typeof v.createdByUid === "string" ? v.createdByUid : userId,
             assignedUserId: typeof v.assignedUserId === "string" ? v.assignedUserId : userId,
-            contactName: v.contactName || "clientul",
+            contactName: typeof v.contactName === "string" ? v.contactName : "",
+            contactCode: typeof v.contactCode === "string" ? v.contactCode : "",
+            ownerName: typeof v.ownerName === "string" ? v.ownerName : "",
+            ownerCode: typeof v.ownerCode === "string" ? v.ownerCode : "",
+            address: typeof v.address === "string" ? v.address : "",
+            customReminderAt: typeof v.customReminderAt === "string" ? v.customReminderAt : "",
+            customReminderMessage:
+              typeof v.customReminderMessage === "string" ? v.customReminderMessage : "",
             activityType,
             reminders,
             syncedAt: Date.now(),
@@ -350,111 +374,8 @@ export function registerNotificationRoutes(app: Express) {
     }
   });
 
-  // Agency Admin broadcast -> category "agentie"
-  app.post("/api/notifications/broadcast/agency", ...requireTenantContext, async (req, res) => {
-    try {
-      const ctx = req.tenantContext!;
-      const isAllowed =
-        isFullAgencyAdminRole(ctx.role) ||
-        PlatformAdminService.isPlatformAdmin(ctx.userId, ctx.userEmail);
-      if (!isAllowed) {
-        return res
-          .status(403)
-          .json(
-            createErrorResponse(
-              "FORBIDDEN",
-              "Doar administratorul agenției poate trimite mesaje din categoria Agenție."
-            )
-          );
-      }
-
-      const title = typeof req.body?.title === "string" ? req.body.title.trim().slice(0, 140) : "";
-      const message =
-        typeof req.body?.message === "string" ? req.body.message.trim().slice(0, 1000) : "";
-      if (!title || !message) {
-        return res
-          .status(400)
-          .json(createErrorResponse("VALIDATION_ERROR", "Titlul și mesajul sunt obligatorii."));
-      }
-
-      const explicitTargetIds = Array.isArray(req.body?.targetUserIds)
-        ? req.body.targetUserIds
-            .map((id: unknown) => String(id || "").trim())
-            .filter(Boolean)
-            .slice(0, 200)
-        : [];
-
-      const allowedTenantUids = new Set<string>();
-      const members = await TenantMembershipService.listTenantMembersAsync(ctx.tenantId).catch(
-        () => []
-      );
-      for (const m of members) {
-        if (m.status === "active" && m.userId) {
-          allowedTenantUids.add(m.userId);
-        }
-      }
-      const staffList = await CrmTenantStoreService.list(ctx.tenantId, "staff", {
-        limit: 200,
-      }).catch(() => []);
-      for (const s of staffList) {
-        const uid = typeof (s as any)?.userId === "string" ? (s as any).userId.trim() : "";
-        if (uid && String((s as any)?.status || "").toLowerCase() !== "inactiv") {
-          allowedTenantUids.add(uid);
-        }
-      }
-      if (ctx.userId) allowedTenantUids.add(ctx.userId);
-
-      const recipientUids = new Set<string>();
-      if (explicitTargetIds.length > 0) {
-        for (const uid of explicitTargetIds) {
-          if (allowedTenantUids.has(uid)) {
-            recipientUids.add(uid);
-          }
-        }
-      } else {
-        for (const uid of allowedTenantUids) {
-          recipientUids.add(uid);
-        }
-      }
-
-      const senderName =
-        ctx.userEmail || req.authUser?.email || "Administrator Agenție";
-
-      let sentCount = 0;
-      for (const uid of recipientUids) {
-        await CrmTenantStoreService.create(
-          ctx.tenantId,
-          "notifications",
-          {
-            title,
-            message,
-            type: "agentie",
-            senderName,
-            senderRole: "agency_admin",
-            read: false,
-            userId: uid,
-          },
-          ctx.userId
-        );
-        sentCount++;
-      }
-
-      return res.status(201).json(createSuccessResponse({ sentCount, tenantId: ctx.tenantId }));
-    } catch (err: any) {
-      const status =
-        err instanceof AppError
-          ? err.statusCode
-          : typeof err?.statusCode === "number" && err.statusCode >= 400 && err.statusCode < 600
-            ? err.statusCode
-            : 500;
-      return res
-        .status(status)
-        .json(createErrorResponse("INTERNAL_ERROR", err?.message || "Eroare la trimiterea mesajului."));
-    }
-  });
-
-  // Super Admin broadcast -> category "platforma"
-  app.post("/api/notifications/broadcast/platform", ...requireTenantContext, async (req, res) => {
+  // Super Admin broadcast -> category "sistem" with one of the 5 canonical subtypes
+  const handleSystemBroadcast = async (req: any, res: any) => {
     try {
       const ctx = req.tenantContext!;
       if (!PlatformAdminService.isPlatformAdmin(ctx.userId, ctx.userEmail)) {
@@ -463,10 +384,14 @@ export function registerNotificationRoutes(app: Express) {
           .json(
             createErrorResponse(
               "FORBIDDEN",
-              "Doar Super Admin poate trimite mesaje din categoria Platformă."
+              "Doar Super Admin poate trimite notificări din categoria Sistem."
             )
           );
       }
+
+      const rawSubtype =
+        typeof req.body?.subtype === "string" ? req.body.subtype.trim() : "sistem_informativ";
+      const subtype = ALLOWED_SYSTEM_SUBTYPES.has(rawSubtype) ? rawSubtype : "sistem_informativ";
 
       const title = typeof req.body?.title === "string" ? req.body.title.trim().slice(0, 140) : "";
       const message =
@@ -503,7 +428,7 @@ export function registerNotificationRoutes(app: Express) {
         if (ctx.tenantId) targetTenantIds.add(ctx.tenantId);
       }
 
-      const senderName = ctx.userEmail || req.authUser?.email || "Super Admin Platformă";
+      const senderName = ctx.userEmail || req.authUser?.email || "Super Admin";
       let sentCount = 0;
 
       for (const tId of targetTenantIds) {
@@ -526,7 +451,9 @@ export function registerNotificationRoutes(app: Express) {
               {
                 title,
                 message,
-                type: "platforma",
+                type: "sistem",
+                subtype,
+                targetType: "system",
                 senderName,
                 senderRole: "super_admin",
                 read: false,
@@ -553,9 +480,14 @@ export function registerNotificationRoutes(app: Express) {
             : 500;
       return res
         .status(status)
-        .json(createErrorResponse("INTERNAL_ERROR", err?.message || "Eroare la trimiterea mesajului."));
+        .json(
+          createErrorResponse("INTERNAL_ERROR", err?.message || "Eroare la trimiterea notificării.")
+        );
     }
-  });
+  };
+
+  app.post("/api/notifications/broadcast/system", ...requireTenantContext, handleSystemBroadcast);
+  app.post("/api/notifications/broadcast/platform", ...requireTenantContext, handleSystemBroadcast);
 }
 
 export const COL_NOTIFICATION_DISPATCHES = "notification_dispatches";
@@ -741,38 +673,51 @@ export async function runViewingRemindersTick(options?: {
       if (targetTokens.length === 0) continue;
 
       const activityType = viewing.activityType || "Vizionare";
-      const configuredReminders =
-        Array.isArray(viewing.reminders) && viewing.reminders.length > 0
-          ? viewing.reminders
-          : getDefaultActivityReminders(activityType);
 
-      for (const rawRem of configuredReminders) {
-        const opt = resolveActivityReminderOption(rawRem);
-        if (!opt) continue;
-
-        if (opt.offsetMinutes === 0) {
-          if (diffMinutes <= 0 && diffMinutes > -5) {
+      // 1) Reamintire personalizată (dacă agentul a setat manual dată/oră + mesaj)
+      if (viewing.customReminderAt && viewing.customReminderMessage?.trim()) {
+        const customDt = new Date(viewing.customReminderAt);
+        if (!isNaN(customDt.getTime())) {
+          const diffCustomMin = Math.round((customDt.getTime() - now.getTime()) / (60 * 1000));
+          if (diffCustomMin <= 0 && diffCustomMin > -5) {
+            const customContent = buildCalendarCustomReminderContent({
+              activityType,
+              customMessage: viewing.customReminderMessage,
+            });
             await dispatchOnce(
               viewingTenant,
               viewing,
-              "now",
+              "custom",
               targetTokens,
-              `${activityType} Programată (Brokr)`,
-              `${activityType} cu ${viewing.contactName || "clientul"} începe ACUM!`
-            );
-          }
-        } else {
-          if (diffMinutes <= opt.offsetMinutes && diffMinutes > opt.offsetMinutes - 2) {
-            await dispatchOnce(
-              viewingTenant,
-              viewing,
-              `${opt.offsetMinutes}m`,
-              targetTokens,
-              `${activityType} Programată (Brokr)`,
-              `${activityType} cu ${viewing.contactName || "clientul"} este ${opt.phraseBefore}.`
+              customContent.title,
+              stripNotificationTagBrackets(customContent.message)
             );
           }
         }
+      }
+
+      // 2) Reamintire obligatorie (cu 1 oră înainte)
+      if (
+        diffMinutes <= MANDATORY_CALENDAR_REMINDER_MINUTES &&
+        diffMinutes > MANDATORY_CALENDAR_REMINDER_MINUTES - 2
+      ) {
+        const mandatoryContent = buildCalendarMandatoryReminderContent({
+          activityType,
+          hour: viewing.hour,
+          address: viewing.address,
+          ownerName: viewing.ownerName,
+          ownerCode: viewing.ownerCode,
+          clientName: viewing.contactName,
+          clientCode: viewing.contactCode,
+        });
+        await dispatchOnce(
+          viewingTenant,
+          viewing,
+          "60m",
+          targetTokens,
+          mandatoryContent.title,
+          stripNotificationTagBrackets(mandatoryContent.message)
+        );
       }
     }
 

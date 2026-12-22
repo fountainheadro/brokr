@@ -35,7 +35,7 @@ export function MolSubmenuTabs<T extends string = string>({
   activeId,
   onSelect,
   weight = "semibold",
-  className = "flex items-center gap-2 shrink-0 overflow-x-auto no-scrollbar max-w-[65%]",
+  className = "flex items-center gap-2 flex-1 min-w-0 overflow-x-auto no-scrollbar",
 }: MolSubmenuTabsProps<T>) {
   return (
     <div className={className}>

@@ -10,6 +10,12 @@ import {
   normalizePhotoEnhancementConfig,
   type PhotoEnhancementConfig,
 } from "./typ_photo-automation";
+import {
+  AgencyAiAssistConfigRecord,
+  createDefaultAiAssistConfig,
+  normalizeAiAssistConfig,
+  type AgencyAiAssistConfig,
+} from "./typ_ai-assist-automation";
 import { PersistentStoreService } from "../database/svc_persistent-store";
 
 const COL_AUTOMATION_CONFIGS = "automation_configs";
@@ -198,6 +204,7 @@ export class AutomationConfigRepository {
       tenantId,
       titleRule: normalized,
       ...(existing?.photoConfig ? { photoConfig: existing.photoConfig } : {}),
+      ...(existing?.aiAssistConfig ? { aiAssistConfig: existing.aiAssistConfig } : {}),
       isCustomOverride: true,
       version: (existing?.version || 1) + 1,
       updatedBy: updatedBy || "agency_admin",
@@ -222,6 +229,9 @@ export class AutomationConfigRepository {
       ...(existingRaw?.photoConfig
         ? { photoConfig: normalizePhotoEnhancementConfig(existingRaw.photoConfig) }
         : {}),
+      ...(existingRaw?.aiAssistConfig
+        ? { aiAssistConfig: normalizeAiAssistConfig(existingRaw.aiAssistConfig) }
+        : {}),
       isCustomOverride: true,
       version: (existingRaw?.version || existing?.version || 1) + 1,
       updatedBy: updatedBy || "agency_admin",
@@ -245,6 +255,7 @@ export class AutomationConfigRepository {
       tenantId,
       titleRule: normalizeTitleAutomationRule(platformDefault.titleRule),
       ...(existing?.photoConfig ? { photoConfig: existing.photoConfig } : {}),
+      ...(existing?.aiAssistConfig ? { aiAssistConfig: existing.aiAssistConfig } : {}),
       isCustomOverride: false,
       version: (existing?.version || 1) + 1,
       updatedBy: updatedBy || "agency_admin",
@@ -267,6 +278,9 @@ export class AutomationConfigRepository {
       titleRule: normalizeTitleAutomationRule(platformDefault.titleRule),
       ...(existingRaw?.photoConfig
         ? { photoConfig: normalizePhotoEnhancementConfig(existingRaw.photoConfig) }
+        : {}),
+      ...(existingRaw?.aiAssistConfig
+        ? { aiAssistConfig: normalizeAiAssistConfig(existingRaw.aiAssistConfig) }
         : {}),
       isCustomOverride: false,
       version: (existingRaw?.version || existing?.version || 1) + 1,
@@ -341,6 +355,9 @@ export class AutomationConfigRepository {
       tenantId,
       titleRule: normalizeTitleAutomationRule(effectiveBase.titleRule),
       photoConfig: normalizedPhoto,
+      ...(existingRaw?.aiAssistConfig
+        ? { aiAssistConfig: normalizeAiAssistConfig(existingRaw.aiAssistConfig) }
+        : {}),
       isCustomOverride: Boolean(existingRaw?.isCustomOverride),
       version: nextVersion,
       updatedBy: actor,
@@ -365,6 +382,68 @@ export class AutomationConfigRepository {
   ): Promise<AgencyPhotoEnhancementConfigRecord> {
     return this.savePhotoConfigAsync(tenantId, createDefaultPhotoEnhancementConfig(), updatedBy);
   }
+
+  public static async getAiAssistConfigByTenantIdAsync(
+    tenantId: string
+  ): Promise<AgencyAiAssistConfigRecord> {
+    const rawDoc = await this.getRawTenantDocumentAsync(tenantId);
+    const normalized = rawDoc?.aiAssistConfig
+      ? normalizeAiAssistConfig(rawDoc.aiAssistConfig)
+      : createDefaultAiAssistConfig();
+
+    return {
+      id: rawDoc?.id || `auto_${tenantId}`,
+      tenantId,
+      aiAssistConfig: normalized,
+      version: rawDoc?.version || 1,
+      updatedBy: normalized.updatedBy || rawDoc?.updatedBy || "system",
+      updatedAt: normalized.updatedAt || rawDoc?.updatedAt || new Date().toISOString(),
+    };
+  }
+
+  public static async saveAiAssistConfigAsync(
+    tenantId: string,
+    rawConfig: unknown,
+    updatedBy: string
+  ): Promise<AgencyAiAssistConfigRecord> {
+    const existingRaw = await this.getRawTenantDocumentAsync(tenantId);
+    const effectiveBase = existingRaw?.titleRule
+      ? existingRaw
+      : await this.getByTenantIdAsync(tenantId);
+    const nowIso = new Date().toISOString();
+    const actor = updatedBy || "agency_admin";
+    const normalizedAi: AgencyAiAssistConfig = {
+      ...normalizeAiAssistConfig(rawConfig),
+      updatedAt: nowIso,
+      updatedBy: actor,
+    };
+
+    const nextVersion = (existingRaw?.version || effectiveBase.version || 1) + 1;
+    const updatedDoc: AgencyAutomationConfigRecord = {
+      id: existingRaw?.id || `auto_${tenantId}`,
+      tenantId,
+      titleRule: normalizeTitleAutomationRule(effectiveBase.titleRule),
+      ...(existingRaw?.photoConfig
+        ? { photoConfig: normalizePhotoEnhancementConfig(existingRaw.photoConfig) }
+        : {}),
+      aiAssistConfig: normalizedAi,
+      isCustomOverride: Boolean(existingRaw?.isCustomOverride),
+      version: nextVersion,
+      updatedBy: actor,
+      updatedAt: nowIso,
+    };
+
+    await PersistentStoreService.setAsync(COL_AUTOMATION_CONFIGS, tenantId, updatedDoc);
+
+    return {
+      id: updatedDoc.id,
+      tenantId,
+      aiAssistConfig: normalizedAi,
+      version: nextVersion,
+      updatedBy: actor,
+      updatedAt: nowIso,
+    };
+  }
 }
 
-export type { TitleAutomationRule, PhotoEnhancementConfig };
+export type { TitleAutomationRule, PhotoEnhancementConfig, AgencyAiAssistConfig };

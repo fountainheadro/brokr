@@ -24,9 +24,12 @@ import { TenantMembershipService } from "../../src/core/tenancy/svc_tenant-membe
 import { matchesLeadSearchQuery } from "../../src/core/crm/svc_lead-projection";
 import { matchesCollectionRecordSearch } from "../../src/utils/crmSearchMatcher";
 import {
-  resolveRecordEntityKindLabel,
+  buildContactModifiedNotificationContent,
+  buildLeadAssignmentNotificationSpec,
+  buildMatchingNotificationContent,
   resolveRecordNotificationCategory,
 } from "../../src/core/notifications/cfg_notifications";
+import { MatchingWorkspaceService } from "../../src/core/matching/svc_matching-workspace";
 import { computeTenantWorkspaceCounts, invalidateTenantCountsCache } from "./svc_crm-counts";
 
 export const crmRouter = Router();
@@ -168,6 +171,8 @@ async function resolveAssignedAgentUid(
   return null;
 }
 
+const emittedMatchingNotificationKeys = new Set<string>();
+
 async function emitLeadAssignmentNotification(
   tenantId: string,
   record: Record<string, any>,
@@ -177,41 +182,16 @@ async function emitLeadAssignmentNotification(
   if (!targetUid || !record || record.deletedAt || record.status === "Sterse") return;
 
   try {
-    const category = resolveRecordNotificationCategory(record);
-    const entityInfo = resolveRecordEntityKindLabel(record);
-    const targetType: "lead" | "cerere" | "proprietate" =
-      entityInfo.kind === "cerere"
-        ? "cerere"
-        : entityInfo.kind === "property"
-          ? "proprietate"
-          : "lead";
-    const txLabel = category === "inchirieri" ? "Închirieri" : "Vânzări";
-    const codePart = record.propertyId ? `#${record.propertyId} ` : "";
-    const subjectTitle =
-      String(record.title || record.ownerName || record.zone || "Fără titlu").trim().slice(0, 120);
-    const zonePart =
-      record.zone && String(record.zone).trim().toLowerCase() !== "nespecificat"
-        ? ` • ${String(record.zone).trim()}`
-        : "";
-    const pricePart = record.price ? ` (${String(record.price).trim()})` : "";
-
-    const title =
-      entityInfo.kind === "cerere"
-        ? `Cerere atribuită (${txLabel})`
-        : entityInfo.kind === "property"
-          ? `Proprietate atribuită (${txLabel})`
-          : `Lead atribuit (${txLabel})`;
-
-    const message = `${entityInfo.label} ${codePart}${subjectTitle}${zonePart}${pricePart} ${entityInfo.assignedArticle}.`;
-
+    const spec = buildLeadAssignmentNotificationSpec(record);
     await CrmTenantStoreService.create(
       tenantId,
       "notifications",
       {
-        title,
-        message,
-        type: category,
-        targetType,
+        title: spec.title,
+        message: spec.message,
+        type: spec.category,
+        subtype: spec.subtype,
+        targetType: spec.targetType,
         entityId: record.id,
         ...(record.propertyId ? { propertyId: record.propertyId } : {}),
         ...(record.transactionType ? { transactionType: record.transactionType } : {}),
@@ -222,6 +202,141 @@ async function emitLeadAssignmentNotification(
     );
   } catch {
     // Never block lead/cerere/property persistence on notification failure
+  }
+}
+
+async function emitContactModifiedNotification(
+  tenantId: string,
+  previousContact: Record<string, any> | null,
+  updatedContact: Record<string, any>,
+  actorUid: string
+): Promise<void> {
+  if (!previousContact || !updatedContact || updatedContact.deletedAt) return;
+  try {
+    const creatorUid = String(
+      previousContact.createdByUid || previousContact.createdBy || previousContact.userId || ""
+    ).trim();
+    if (!creatorUid) return;
+
+    const fullName =
+      `${updatedContact.firstName || ""} ${updatedContact.lastName || ""}`.trim() ||
+      updatedContact.company ||
+      updatedContact.phone ||
+      "Contact";
+    const contactCode = String(updatedContact.contactId || updatedContact.id || "").trim();
+    const content = buildContactModifiedNotificationContent({
+      contactName: fullName,
+      contactCode,
+    });
+
+    await CrmTenantStoreService.create(
+      tenantId,
+      "notifications",
+      {
+        title: content.title,
+        message: content.message,
+        type: content.category,
+        subtype: content.subtype,
+        targetType: "contact",
+        entityId: updatedContact.id,
+        contactId: updatedContact.id,
+        read: false,
+        userId: creatorUid,
+      },
+      actorUid
+    );
+  } catch {
+    // Never block contact updates on notification failure
+  }
+}
+
+async function emitNewMatchingNotificationsForRecord(
+  tenantId: string,
+  record: Record<string, any>,
+  actorUid: string,
+  actorEmail?: string
+): Promise<void> {
+  if (!record || record.deletedAt || record.status === "Sterse") return;
+  const rawKind = String(record.entityKind || "").toLowerCase();
+  if (rawKind !== "cerere" && rawKind !== "property" && rawKind !== "proprietate") {
+    return;
+  }
+
+  try {
+    const category = resolveRecordNotificationCategory(record);
+    const scope = category === "vanzari" ? "sale" : "rent";
+    const payload = await MatchingWorkspaceService.getWorkspacePayloadAsync(tenantId, scope);
+    if (!payload?.matches?.length) return;
+
+    const recordId = String(record.id || "").trim();
+    const relevantMatches = payload.matches.filter(
+      (m) =>
+        m.workflowStatus === "Noi" &&
+        (m.cerereId === recordId || m.propertyId === recordId)
+    );
+    if (relevantMatches.length === 0) return;
+
+    for (const match of relevantMatches.slice(0, 15)) {
+      const dedupeKey = `match_new__${tenantId}__${scope}__${match.cerereId}__${match.propertyId}`;
+      if (emittedMatchingNotificationKeys.has(dedupeKey)) continue;
+
+      const recipientUids = new Set<string>();
+      const cerereAgentName = match.cerere?.agentName || "";
+      const propAgentName = match.property?.agentName || "";
+      for (const agentName of [cerereAgentName, propAgentName]) {
+        if (!agentName) continue;
+        const uid = await resolveAssignedAgentUid(
+          tenantId,
+          { uid: "", staffId: "", email: "", name: agentName },
+          { userId: actorUid, userEmail: actorEmail }
+        );
+        if (uid) recipientUids.add(uid);
+      }
+      if (recipientUids.size === 0 && actorUid) {
+        recipientUids.add(actorUid);
+      }
+
+      const content = buildMatchingNotificationContent({
+        scope,
+        score: match.evaluation?.overallScore ?? 0,
+        cerereCode: match.cerere?.code || match.cerereId,
+        propertyCode: match.property?.code || match.propertyId,
+      });
+
+      for (const uid of recipientUids) {
+        try {
+          await CrmTenantStoreService.create(
+            tenantId,
+            "notifications",
+            {
+              title: content.title,
+              message: content.message,
+              type: content.category,
+              subtype: content.subtype,
+              targetType: "matching",
+              entityId: match.cerereId,
+              cerereId: match.cerereId,
+              propertyId: match.propertyId,
+              matchingScope: scope,
+              dedupeKey,
+              read: false,
+              userId: uid,
+            },
+            actorUid
+          );
+        } catch {
+          // ignore individual notification write errors
+        }
+      }
+
+      if (emittedMatchingNotificationKeys.size >= 4000) {
+        const first = emittedMatchingNotificationKeys.values().next().value;
+        if (first) emittedMatchingNotificationKeys.delete(first);
+      }
+      emittedMatchingNotificationKeys.add(dedupeKey);
+    }
+  } catch {
+    // Never block CRM writes on matching notification evaluation
   }
 }
 
@@ -931,6 +1046,12 @@ crmRouter.post("/:collection", async (req: Request, res: Response) => {
           void emitLeadAssignmentNotification(ctx.tenantId, created as any, assignedUid, ctx.userId);
         }
       }
+      void emitNewMatchingNotificationsForRecord(
+        ctx.tenantId,
+        created as any,
+        ctx.userId,
+        ctx.userEmail
+      );
     }
     res.status(201).json(createSuccessResponse(created));
   } catch (err: any) {
@@ -960,20 +1081,13 @@ crmRouter.patch("/:collection/:id", async (req: Request, res: Response) => {
         !modCheck.effectiveModules.includes("mod_sales"));
     const previousRecord = needsExistingLead
       ? await CrmTenantStoreService.getById(ctx.tenantId, "leads", req.params.id).catch(() => null)
-      : null;
+      : col === "contacts"
+        ? await CrmTenantStoreService.getById(ctx.tenantId, "contacts", req.params.id).catch(
+            () => null
+          )
+        : null;
 
     if (col === "leads") {
-      if (patchBody?.status === "Sterse" && !canDeleteCrmRecordsRole(ctx.role)) {
-        res
-          .status(403)
-          .json(
-            createErrorResponse(
-              "FORBIDDEN",
-              "Doar administratorii și managerii pot șterge proprietăți, cereri sau lead-uri."
-            )
-          );
-        return;
-      }
       const targetVertical =
         resolveLeadRecordVerticalModule(patchBody) ||
         resolveLeadRecordVerticalModule(previousRecord as any);
@@ -1037,6 +1151,19 @@ crmRouter.patch("/:collection/:id", async (req: Request, res: Response) => {
           }
         }
       }
+      void emitNewMatchingNotificationsForRecord(
+        ctx.tenantId,
+        updated as any,
+        ctx.userId,
+        ctx.userEmail
+      );
+    } else if (col === "contacts") {
+      void emitContactModifiedNotification(
+        ctx.tenantId,
+        previousRecord as any,
+        updated as any,
+        ctx.userId
+      );
     }
     res.json(createSuccessResponse(updated));
   } catch (err: any) {

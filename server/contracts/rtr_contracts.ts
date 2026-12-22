@@ -43,12 +43,126 @@ import {
   normalizeContactCode,
   normalizeStaffCode,
 } from "../../src/utils/entityIdFormat";
+import {
+  buildContractSignedNotificationContent,
+  buildContractViewedNotificationContent,
+} from "../../src/core/notifications/cfg_notifications";
 
 const TOKEN_PATTERN = /^[a-zA-Z0-9_-]{32,128}$/;
 const MAX_DOCX_BASE64_BYTES = 11 * 1024 * 1024; // ~8MB binary
 const MAX_SIGNATURE_DATA_URL_LEN = 420_000;
 
 const notifiedContractSignatures = new Set<string>();
+const notifiedContractViews = new Set<string>();
+
+async function resolveContractNotificationRecipients(params: {
+  tenantId: string;
+  creatorUid?: string;
+  agentName?: string;
+  actorUserId?: string;
+}): Promise<Set<string>> {
+  const recipientUids = new Set<string>();
+  if (params.creatorUid && params.creatorUid.trim()) {
+    recipientUids.add(params.creatorUid.trim());
+  }
+
+  const agentNameNorm = String(params.agentName || "").trim().toLowerCase();
+  if (agentNameNorm) {
+    const staff = await CrmTenantStoreService.list(params.tenantId, "staff").catch(() => []);
+    for (const s of staff) {
+      const sName = String((s as any)?.name || "").trim().toLowerCase();
+      const sUid = typeof (s as any)?.userId === "string" ? (s as any).userId.trim() : "";
+      if (sUid && sName && sName === agentNameNorm) {
+        recipientUids.add(sUid);
+      }
+    }
+  }
+
+  if (recipientUids.size === 0) {
+    const members = await TenantMembershipService.listTenantMembersAsync(params.tenantId).catch(
+      () => []
+    );
+    for (const m of members) {
+      if (m.status === "active" && m.userId && isFullAgencyAdminRole(m.role)) {
+        recipientUids.add(m.userId);
+      }
+    }
+  }
+
+  if (recipientUids.size === 0 && params.actorUserId && params.actorUserId.trim()) {
+    recipientUids.add(params.actorUserId.trim());
+  }
+
+  return recipientUids;
+}
+
+async function emitContractViewedNotification(params: {
+  tenantId: string;
+  contractId: string;
+  contractCode: string;
+  signerIndex: number;
+  signerName: string;
+  signerCode?: string;
+  creatorUid?: string;
+  agentName?: string;
+}): Promise<boolean> {
+  const dedupeKey = `doc_viewed__${params.tenantId}__${params.contractId}__s${params.signerIndex}`;
+  if (notifiedContractViews.has(dedupeKey)) {
+    return true;
+  }
+
+  try {
+    const recipientUids = await resolveContractNotificationRecipients({
+      tenantId: params.tenantId,
+      creatorUid: params.creatorUid,
+      agentName: params.agentName,
+    });
+    if (recipientUids.size === 0) return false;
+
+    const content = buildContractViewedNotificationContent({
+      contractCode: params.contractCode || params.contractId,
+      signerName: params.signerName || `Semnatar ${params.signerIndex}`,
+      signerCode: params.signerCode,
+    });
+
+    let wroteAny = false;
+    for (const uid of recipientUids) {
+      try {
+        await CrmTenantStoreService.create(
+          params.tenantId,
+          "notifications",
+          {
+            title: content.title,
+            message: content.message,
+            type: content.category,
+            subtype: content.subtype,
+            targetType: "document",
+            entityId: params.contractId,
+            contractId: params.contractId,
+            read: false,
+            userId: uid,
+            dedupeKey,
+          },
+          "system-contract-view"
+        );
+        wroteAny = true;
+      } catch {
+        // ignore individual write failures
+      }
+    }
+
+    if (wroteAny) {
+      if (notifiedContractViews.size >= 2000) {
+        const first = notifiedContractViews.values().next().value;
+        if (first) notifiedContractViews.delete(first);
+      }
+      notifiedContractViews.add(dedupeKey);
+    }
+    return wroteAny;
+  } catch {
+    return false;
+  }
+}
 
 async function emitContractSignedNotification(params: {
   tenantId: string;
@@ -58,6 +172,7 @@ async function emitContractSignedNotification(params: {
   signerIndex: number;
   signerName: string;
   signerLabel: string;
+  signerCode?: string;
   overallStatus: GeneratedContractStatus | string;
   creatorUid?: string;
   agentName?: string;
@@ -69,54 +184,22 @@ async function emitContractSignedNotification(params: {
   }
 
   try {
-    const recipientUids = new Set<string>();
-    if (params.creatorUid && params.creatorUid.trim()) {
-      recipientUids.add(params.creatorUid.trim());
-    }
-
-    const agentNameNorm = String(params.agentName || "").trim().toLowerCase();
-    if (agentNameNorm) {
-      const staff = await CrmTenantStoreService.list(params.tenantId, "staff").catch(() => []);
-      for (const s of staff) {
-        const sName = String((s as any)?.name || "").trim().toLowerCase();
-        const sUid = typeof (s as any)?.userId === "string" ? (s as any).userId.trim() : "";
-        if (sUid && sName && sName === agentNameNorm) {
-          recipientUids.add(sUid);
-        }
-      }
-    }
-
-    if (recipientUids.size === 0) {
-      const members = await TenantMembershipService.listTenantMembersAsync(params.tenantId).catch(
-        () => []
-      );
-      for (const m of members) {
-        if (m.status === "active" && m.userId && isFullAgencyAdminRole(m.role)) {
-          recipientUids.add(m.userId);
-        }
-      }
-    }
-
-    if (recipientUids.size === 0 && params.actorUserId && params.actorUserId.trim()) {
-      recipientUids.add(params.actorUserId.trim());
-    }
-
+    const recipientUids = await resolveContractNotificationRecipients({
+      tenantId: params.tenantId,
+      creatorUid: params.creatorUid,
+      agentName: params.agentName,
+      actorUserId: params.actorUserId,
+    });
     if (recipientUids.size === 0) {
       return false;
     }
 
-    const docLabel = params.templateName || "Document";
-    const codeSuffix = params.contractCode ? ` #${params.contractCode}` : "";
     const signerDisplay = params.signerName || params.signerLabel || `Semnatar ${params.signerIndex}`;
-    const roleHint =
-      params.signerLabel && params.signerLabel.toLowerCase() !== signerDisplay.toLowerCase()
-        ? ` (${params.signerLabel})`
-        : "";
-    const allSignedNote =
-      params.overallStatus === "Semnat" ? " Toate părțile au semnat documentul." : "";
-
-    const title = `Document semnat: ${docLabel}`;
-    const message = `${signerDisplay}${roleHint} a semnat documentul${codeSuffix}.${allSignedNote}`;
+    const content = buildContractSignedNotificationContent({
+      contractCode: params.contractCode || params.contractId,
+      signerName: signerDisplay,
+      signerCode: params.signerCode,
+    });
 
     let wroteAny = false;
     for (const uid of recipientUids) {
@@ -125,11 +208,13 @@ async function emitContractSignedNotification(params: {
           params.tenantId,
           "notifications",
           {
-            title,
-            message,
-            type: "documente",
+            title: content.title,
+            message: content.message,
+            type: content.category,
+            subtype: content.subtype,
             targetType: "document",
             entityId: params.contractId,
+            contractId: params.contractId,
             read: false,
             userId: uid,
             dedupeKey,
@@ -1722,6 +1807,18 @@ contractsPublicRouter.get("/sign/:token", async (req: Request, res: Response) =>
       "#BE9662"
     ).trim();
 
+    const currentSignerMeta = mergedSigners.find((s) => s.signerIndex === session.signerIndex);
+    void emitContractViewedNotification({
+      tenantId: session.tenantId,
+      contractId: session.contractId,
+      contractCode: session.contractCode,
+      signerIndex: session.signerIndex,
+      signerName: currentSignerMeta?.fullName || session.signerName || session.signerLabel,
+      signerCode: currentSignerMeta?.contactDisplayId,
+      creatorUid: session.creatorAudit?.creatorUid,
+      agentName: session.agentName,
+    }).catch(() => {});
+
     res.setHeader("Cache-Control", "no-store");
     res.json(
       createSuccessResponse({
@@ -2101,6 +2198,7 @@ contractsPublicRouter.post("/sign/:token", async (req: Request, res: Response) =
       signerIndex: session.signerIndex,
       signerName: resolvedSignerName,
       signerLabel: session.signerLabel,
+      signerCode: ensuredContactDisplayId || undefined,
       overallStatus,
       creatorUid: session.creatorAudit?.creatorUid,
       agentName: session.agentName,

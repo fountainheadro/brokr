@@ -655,7 +655,9 @@ export const PgAgencyAdminSubscription: React.FC = () => {
                               <span className="font-medium text-gray-500">Neactivat</span>
                             )}
                             {!mod.isCoreFree && !isActive && (
-                              mod.id === "mod_ai_extraction" || mod.id === "mod_ai_voice" ? (
+                              mod.id === "mod_ai_extraction" ||
+                              mod.id === "mod_ai_voice" ||
+                              mod.id === "mod_ai_assistant" ? (
                                 <span className="font-semibold text-brand-navy bg-brand-gold/15 px-1.5 py-0.5 rounded">
                                   Inclus în EXPERT
                                 </span>

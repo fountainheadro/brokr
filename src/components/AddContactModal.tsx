@@ -75,8 +75,11 @@ export const AddContactModal: React.FC<AddContactModalProps> = ({
     normalizeInitialContactType(defaultContactType)
   );
   const [openAccordion, setOpenAccordion] = useState<
-    "basic" | "advanced" | "pjAdvanced" | "representatives"
+    "basic" | "advanced" | "pjAdvanced" | "representatives" | null
   >("basic");
+  const toggleAccordion = (key: "basic" | "advanced" | "pjAdvanced" | "representatives") => {
+    setOpenAccordion((prev) => (prev === key ? null : key));
+  };
   const [loading, setLoading] = useState(false);
   const firstInputRef = useRef<HTMLInputElement>(null);
 
@@ -188,7 +191,7 @@ export const AddContactModal: React.FC<AddContactModalProps> = ({
                   <ContactAccordionSection
                     title="Contact"
                     isOpen={openAccordion === "basic"}
-                    onToggle={() => setOpenAccordion("basic")}
+                    onToggle={() => toggleAccordion("basic")}
                   >
                     <div>
                       <label className="block text-[11px] font-semibold text-gray-700 mb-1">
@@ -222,7 +225,7 @@ export const AddContactModal: React.FC<AddContactModalProps> = ({
                       <ContactAccordionSection
                         title="PJ avansate"
                         isOpen={openAccordion === "pjAdvanced"}
-                        onToggle={() => setOpenAccordion("pjAdvanced")}
+                        onToggle={() => toggleAccordion("pjAdvanced")}
                       >
                         <ManualContactPJAdvancedFields
                           data={form}
@@ -235,7 +238,7 @@ export const AddContactModal: React.FC<AddContactModalProps> = ({
                       <ContactAccordionSection
                         title="Reprezentant"
                         isOpen={openAccordion === "representatives"}
-                        onToggle={() => setOpenAccordion("representatives")}
+                        onToggle={() => toggleAccordion("representatives")}
                       >
                         <ManualContactRepresentativesFields
                           data={form}
@@ -249,7 +252,7 @@ export const AddContactModal: React.FC<AddContactModalProps> = ({
                     <ContactAccordionSection
                       title="Contact avansate"
                       isOpen={openAccordion === "advanced"}
-                      onToggle={() => setOpenAccordion("advanced")}
+                      onToggle={() => toggleAccordion("advanced")}
                     >
                       <ManualContactAdvancedFields
                         data={form}

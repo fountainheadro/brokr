@@ -1,16 +1,26 @@
 import assert from "node:assert/strict";
 import {
   H3_BASE_RESOLUTION,
+  POI_SHARD_MAX_BYTES,
+  POI_SHARD_MAX_ITEMS,
   createEmptyCityH3Bundle,
+  estimateJsonByteSize,
+  getAdminLayerData,
   type GeoPoiItem,
 } from "../../src/core/geo/typ_h3-grid";
 import {
+  buildH3TestPinAreaSummary,
+  computeBarrierAwareRingMap,
   getBaseCellBoundary,
   getBrushCells,
   isValidBaseCell,
   latLngToBaseCell,
   resolveH3PinContext,
 } from "../../src/core/geo/utl_h3-engine";
+import {
+  sanitizePoisForWrite,
+  splitPoisIntoShards,
+} from "../../src/core/geo/svc_geo-grid-store";
 import {
   buildCoordinateGridSvg,
   computeAlignedImageBounds,
@@ -163,6 +173,109 @@ test("Rotation normalization and SVG coordinate grid generation produce valid ou
   assert.equal(normalizeRotationDeg(-180), 180);
   const svg = buildCoordinateGridSvg(800, 600).toString("utf8");
   assert.ok(svg.includes("<svg") && svg.includes(">500</text>"));
+});
+
+test("Large park perimeterPoints match both Test Pin summary and CRM pin resolution near park edge", () => {
+  const bundle = createEmptyCityH3Bundle("București");
+  // Pin right next to the south edge of a large park whose center is ~1.6 km north
+  const pinLat = 44.462;
+  const pinLng = 26.085;
+  const parkCenterLat = 44.4765;
+  const parkCenterLng = 26.085;
+  const parkEdgeLat = 44.4627; // ~78m north of pin
+  const parkEdgeLng = 26.085;
+
+  bundle.pois.pois.push({
+    id: "osm_way_park_herastrau",
+    h3Index: latLngToBaseCell(parkCenterLat, parkCenterLng),
+    kind: "cartier",
+    category: "relaxare",
+    name: "Parcul Regele Mihai I",
+    lat: parkCenterLat,
+    lng: parkCenterLng,
+    perimeterPoints: [
+      { lat: parkEdgeLat, lng: parkEdgeLng },
+      { lat: 44.485, lng: 26.085 },
+    ],
+    source: "osm",
+  });
+
+  const pinCell = latLngToBaseCell(pinLat, pinLng);
+  const ringMap = computeBarrierAwareRingMap(pinCell, 6, {});
+  const areaSummary = buildH3TestPinAreaSummary(pinLat, pinLng, bundle, ringMap);
+  const relaxRow = areaSummary.poiRows.find((r) => r.id === "relaxare");
+  assert.ok(relaxRow, "Relaxare row must exist");
+  assert.equal(relaxRow!.count, 1, "Large park must match via perimeterPoints");
+  assert.ok(relaxRow!.formattedText.includes("Parcul Regele Mihai I"));
+  assert.ok(!relaxRow!.formattedText.includes("1.6km"), "Distance must use nearest perimeter point, not far center");
+
+  const pinCtx = resolveH3PinContext(pinLat, pinLng, bundle.grid, bundle.pois);
+  assert.equal(pinCtx.cartierItems.relaxare.length, 1);
+  assert.ok(pinCtx.cartierItems.relaxare[0].distanceMeters < 150);
+});
+
+test("getBrushCells supports eraser radii up to k=18 and clamps out-of-range values", () => {
+  const cell = latLngToBaseCell(44.4355, 26.1025);
+  assert.equal(getBrushCells(cell, -5).length, 1, "Negative k clamps to 0 (1 cell)");
+  assert.equal(getBrushCells(cell, 0).length, 1);
+  assert.equal(getBrushCells(cell, 1).length, 7);
+  assert.equal(getBrushCells(cell, 3).length, 37);
+  assert.equal(getBrushCells(cell, 9).length, 271); // 1 + 3*9*10
+  assert.equal(getBrushCells(cell, 18).length, 1027); // 1 + 3*18*19
+  assert.equal(getBrushCells(cell, 99).length, 1027, "k > 18 clamps safely to 18");
+});
+
+test("getAdminLayerData resolves cartier from grid and extra layers from adminLayers", () => {
+  const bundle = createEmptyCityH3Bundle("București");
+  bundle.grid.zones.push({ id: "ca_1", name: "Floreasca", color: "#2563eb", microZones: [] });
+  bundle.adminLayers.sector.zones.push({ id: "se_1", name: "Sector 1", color: "#7c3aed", microZones: [] });
+  assert.equal(getAdminLayerData(bundle, "cartier").zones[0].name, "Floreasca");
+  assert.equal(getAdminLayerData(bundle, "sector").zones[0].name, "Sector 1");
+});
+
+test("sanitizePoisForWrite & splitPoisIntoShards preserve >3,500 POIs within Firestore 1 MiB bounds", () => {
+  const bundle = createEmptyCityH3Bundle("București");
+  const baseLat = 44.43;
+  const baseLng = 26.1;
+  const syntheticPois: GeoPoiItem[] = Array.from({ length: 4200 }, (_, i) => ({
+    id: `osm_node_${i}`,
+    // Deliberately omit h3Index on every 10th POI to test automatic coordinate recovery
+    h3Index: i % 10 === 0 ? "" : latLngToBaseCell(baseLat + (i % 50) * 0.0005, baseLng + Math.floor(i / 50) * 0.0005),
+    kind: i % 3 === 0 ? "transport" : "cartier",
+    category: i % 3 === 0 ? "autobuze" : "lacasuri_cult",
+    name: `Punct Test #${i}`,
+    lat: baseLat + (i % 50) * 0.0005,
+    lng: baseLng + Math.floor(i / 50) * 0.0005,
+    ...(i % 3 === 0 ? { lines: ["131", "335"] } : {}),
+    ...(i === 1
+      ? {
+          perimeterPoints: Array.from({ length: 24 }, (_, j) => ({
+            lat: baseLat + j * 0.0001,
+            lng: baseLng + j * 0.0001,
+          })),
+        }
+      : {}),
+    source: "osm",
+  }));
+
+  bundle.pois.pois = syntheticPois;
+  const sanitized = sanitizePoisForWrite(bundle.pois, "admin@brokr.ro");
+  assert.equal(sanitized.pois.length, 4200, "Must retain all 4,200 POIs without 3,500 truncation");
+  assert.equal(isValidBaseCell(sanitized.pois[0].h3Index), true, "Missing h3Index must be recomputed");
+  assert.equal(sanitized.pois[1].perimeterPoints?.length, 16, "perimeterPoints must be clamped to 16");
+
+  const shards = splitPoisIntoShards(sanitized.pois);
+  assert.ok(shards.length >= 5, `Expected >= 5 shards for 4,200 POIs, got ${shards.length}`);
+  assert.equal(
+    shards.reduce((sum, s) => sum + s.length, 0),
+    4200,
+    "Sharding must preserve 100% of POIs with zero drops"
+  );
+  for (const shard of shards) {
+    assert.ok(shard.length <= POI_SHARD_MAX_ITEMS, `Shard exceeded max items: ${shard.length}`);
+    const bytes = estimateJsonByteSize(shard);
+    assert.ok(bytes <= POI_SHARD_MAX_BYTES + 1024, `Shard exceeded safe byte cap: ${bytes}`);
+  }
 });
 
 console.log(`🎉 ALL ${passed} GEO & ALIGNMENT MATH TESTS PASSED!`);

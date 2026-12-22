@@ -31,7 +31,7 @@ export function MolStatusRadioGroup<T extends string = string>({
   options,
   value,
   onChange,
-  className = "flex items-center gap-5 min-w-0 overflow-x-auto no-scrollbar",
+  className = "flex items-center gap-5 flex-1 w-full min-w-0 overflow-x-auto no-scrollbar",
 }: MolStatusRadioGroupProps<T>) {
   return (
     <div role="radiogroup" aria-label={ariaLabel} className={className}>

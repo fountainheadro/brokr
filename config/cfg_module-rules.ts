@@ -74,6 +74,13 @@ export const MODULE_CATALOG: Record<ModuleId, ModuleDefinition> = {
     description: "Asistent telefonic vocal pentru calificare automată",
     required_dependencies: ["mod_leads", "mod_ai_extraction"],
   },
+  mod_ai_assistant: {
+    id: "mod_ai_assistant",
+    name: "Asistență AI",
+    description:
+      "Asistență AI integrată pentru automatizarea titlurilor, descrierilor, caracteristicilor (Map Editor) și fotografiilor",
+    required_dependencies: [],
+  },
   mod_public_share: {
     id: "mod_public_share",
     name: "Prezentări Publice & OpenGraph",

@@ -66,3 +66,49 @@
 ## Phase 10: English Code Comments & Documentation — COMPLETED
 - Added concise English JSDoc documentation on updated geospatial/UI modules (`MolGeoReferenceImagePanel`, `utl_h3-engine.ts`, `utl_geo-image-align-math.ts`, `hdl_align-reference-image.ts`).
 - Recorded complete 10-phase maintenance summary in `AGENT_LOG.md`.
+
+---
+
+# Cleaning Pass #2 — Full 10-Phase Maintenance (H3 Map Studio v2 + Core Audit)
+
+## Phase 1: Baseline, Secrets & Dependency Audit — COMPLETED
+- **Security & Rules Baseline**: `test:rules` 30/30 PASS (`@firebase/eslint-plugin-security-rules`: 0 errors, 0 warnings), `test:security` 10/10 PASS, `test:platform` 10/10 PASS, `test:hub` 9/9 PASS, `test:phase2` 6/6 PASS, `test:matching` 13/13 PASS, `tst_gemini-area-and-guards` PASS.
+- **Secrets & Dependencies**: 0 hardcoded secrets/keys across `src/`, `server/`, `scripts/`; 0 unused runtime packages in `package.json`; 0 eager native heavy imports (`puppeteer`, `sharp`, `jimp`, `pdf-lib`, `mammoth`) on server startup.
+
+## Phase 2: Bug Fixes, Defensive Hardening & Tests — COMPLETED
+- **XSS Hardening on Map Tooltips (`src/ui/organisms/platform/geo-grid/org_geo-grid-map-canvas.tsx`)**: Added `escapeTooltipHtml()` around zone names, sector labels, POI names, categories, and transit lines rendered inside Leaflet `bindTooltip(...)`.
+- **Overpass Pass 3A Coordinate Fallback (`server/maps/hdl_overpass-import.ts`)**: Added `el.bounds` center fallback for underground metro `stop_position` elements matching Pass 2.
+- **Clipboard Rejection & Timer Guard (`src/ui/organisms/platform/geo-grid/org_geo-test-pin-panel.tsx`)**: Guarded `navigator.clipboard.writeText(...)` with `.catch()` and cleared the feedback timeout on unmount.
+- **Expanded Geo Test Suite (`tests/geo/tst_h3-and-align-math.ts`)**: Expanded from 5/5 to **9/9 PASS**, adding unit tests for large-park `perimeterPoints` proximity (Test Pin + CRM resolver), `getBrushCells` up to `k=18` with clamping, `getAdminLayerData`, `sanitizePoisForWrite` (>3,500 POIs + missing `h3Index` recovery), and `splitPoisIntoShards` (<=1,000 items & <=520 KB/shard).
+
+## Phase 3: English Naming Consistency — COMPLETED
+- Audited `src/` and `server/` filenames and internal comments; updated outdated docstrings (`8 categories` → `9 categories`, `7 Cartier / 4 Transport` → `9 Puncte de interes / 6 Transport`) while strictly preserving all Romanian UI strings, CRM schema keys, Firestore layer enums, and architectural prefixes.
+
+## Phase 4: Atomic Design Hierarchy Enforcement — COMPLETED
+- Moved pure helper `getAdminLayerData(bundle, layer)` from `src/hooks/useGeoGridStudio.ts` → `src/core/geo/typ_h3-grid.ts` and updated `mol_geo-admin-overlay-panel.tsx`, `org_geo-grid-map-canvas.tsx`, `org_geo-grid-sidebar.tsx`, and `useGeoGridStudio.ts`.
+- Exported `MolGeoAdminOverlayPanel` in `src/ui/molecules/platform/index.ts`.
+- Verified **0 runtime upward imports** across all `src/ui/atoms/` and `src/ui/molecules/`.
+
+## Phase 5: Dead-Code Removal & Deduplication — COMPLETED
+- Deleted confirmed zero-reference dead file `src/ui/molecules/matching/mol_matching-radar-panel.tsx` (-819 lines).
+- Removed unused `testResult` memoized calculation from `src/hooks/useGeoGridStudio.ts` (eliminating an unused 12-ring BFS + full city POI scan on every test pin render).
+- Deduplicated text normalization (`normalizeGeoTextKey`) and Haversine math (`haversineDistanceMeters`) into `src/core/geo/utl_h3-engine.ts`, removing duplicate local implementations in `src/hooks/useGeoGridStudio.ts` and `server/maps/hdl_overpass-import.ts`.
+
+## Phase 6: Runtime Speed & Latency Optimization — COMPLETED
+- Added fast lat/lng degree bounding-box pre-filtering and conditional live H3 re-indexing in `resolveH3PinContext`, `buildH3TestPinAreaSummary`, and `evaluatePoiProximity` (`src/core/geo/utl_h3-engine.ts`), cutting CPU work on 10k–30k POI cities while preserving `perimeterPoints` and nearest-airport lookups.
+- Memoized `clearMessages` (`useGeoGridStudio.ts`) and `handleImportOverlayCellsAsUnnamed` / `handleBoundsChange` (`pg_platform-geo-grid.tsx`) so `React.memo` on `OrgGeoGridMapCanvas` avoids redundant re-renders.
+
+## Phase 7: Memory, CPU & Resource Hygiene — COMPLETED
+- **Fixed Real Event Listener & Timer Leak (`org_geo-grid-map-canvas.tsx`)**: Moved `window.removeEventListener("mouseup", endStroke)` and `invalidateTimerId` cleanup out of the ignored async `initMap()` return value into the synchronous `useEffect` cleanup function.
+- **Bounded Server Cache (`server/maps/hdl_overpass-import.ts`)**: Capped `cityBoundaryCache` at `MAX_CITY_BOUNDARY_CACHE = 50` entries with oldest-entry eviction.
+
+## Phase 8: Bundle Size, Asset & Network Optimization — COMPLETED
+- Verified `vite.config.ts` manual chunk isolation (`vendor-maps`, `vendor-firebase`, `vendor-pdf`, `vendor-docx`, `vendor-ai`, `data-geo`) and clean production build output.
+
+## Phase 9: Strict Linting, Type Safety & Accessibility — COMPLETED
+- Added `aria-label` and `aria-pressed` attributes to Map Studio toolbar controls (`org_geo-grid-map-canvas.tsx`) and `aria-label` attributes to select dropdowns (`mol_geo-admin-overlay-panel.tsx`), plus `OrgGeoGridMapCanvas.displayName`.
+- Verified `npm run lint` (`tsc --noEmit`) passes with 0 errors.
+
+## Phase 10: English Code Comments & Documentation — COMPLETED
+- Added concise English JSDoc to exported geospatial helpers (`getAdminLayerData`, `normalizeGeoTextKey`, `haversineDistanceMeters`, `splitPoisIntoShards`) and recorded full Pass #2 results in `AGENT_LOG.md`.
+
