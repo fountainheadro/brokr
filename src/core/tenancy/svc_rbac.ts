@@ -166,7 +166,9 @@ export function resolveAgencyAdminPageFromPath(pathname: string): AgencyAdminPag
   const path = String(pathname || "").toLowerCase().replace(/\/+$/, "");
   if (path === "/agency/admin") return "overview";
   if (path === "/agency/admin/piata-imobiliara") return "piata-imobiliara";
-  if (path === "/agency/admin/publicare") return "publicare";
+  if (path === "/agency/admin/publicare" || path === "/agency/admin/configurare/publicare") {
+    return "publicare";
+  }
   if (path === "/agency/admin/settings") return "settings";
   if (path === "/agency/admin/members" || path.startsWith("/agency/admin/members/")) return "members";
   if (path === "/agency/admin/subscription") return "subscription";

@@ -38,6 +38,18 @@ function buildInitialFormValues(
       init[f.key] = "";
     } else if (savedSettings[f.key] !== undefined && savedSettings[f.key] !== null) {
       init[f.key] = String(savedSettings[f.key]);
+    } else if (
+      f.key === "username" &&
+      savedSettings.accountEmail !== undefined &&
+      savedSettings.accountEmail !== null
+    ) {
+      init[f.key] = String(savedSettings.accountEmail);
+    } else if (
+      f.key === "username" &&
+      state?.accountLabel &&
+      state.accountLabel !== entry.displayName
+    ) {
+      init[f.key] = state.accountLabel;
     } else if (f.key === "accountEmail" && state?.accountLabel?.includes("@")) {
       init[f.key] = state.accountLabel;
     } else if (f.type === "select" && f.options?.[0]?.value) {
@@ -78,9 +90,19 @@ export const MolPortalConfigCard: React.FC<MolPortalConfigCardProps> = React.mem
           const savedVal =
             savedSettings[f.key] !== undefined && savedSettings[f.key] !== null
               ? String(savedSettings[f.key])
-              : f.key === "accountEmail" && state?.accountLabel?.includes("@")
-                ? state.accountLabel
-                : "";
+              : f.key === "username" &&
+                  savedSettings.accountEmail !== undefined &&
+                  savedSettings.accountEmail !== null
+                ? String(savedSettings.accountEmail)
+                : f.key === "username" &&
+                    state?.accountLabel &&
+                    state.accountLabel !== entry.displayName
+                  ? state.accountLabel
+                  : f.key === "accountEmail" && state?.accountLabel?.includes("@")
+                    ? state.accountLabel
+                    : f.type === "select" && f.options?.[0]?.value
+                      ? f.options[0].value
+                      : "";
           if (next[f.key] !== savedVal) {
             next[f.key] = savedVal;
             changed = true;
@@ -170,6 +192,7 @@ export const MolPortalConfigCard: React.FC<MolPortalConfigCardProps> = React.mem
                 <button
                   type="button"
                   onClick={() => setExpanded((v) => !v)}
+                  aria-expanded={expanded}
                   className="h-8 px-3 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-xs font-medium text-brand-navy inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <KeyRound size={13} />

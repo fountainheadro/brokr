@@ -291,6 +291,7 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
           onPropertyCityChange={ctx.handlePropertyCityChange}
           onZonesChange={ctx.handleZonesChange}
           onLocationPinResolved={ctx.handleLocationPinResolved}
+          onApplyH3Data={ctx.handleApplyH3ToListing}
           onApproxAreaChange={ctx.handleApproxAreaChange}
           onClearLocationPin={ctx.handleClearLocationPin}
         />

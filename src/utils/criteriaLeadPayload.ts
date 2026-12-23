@@ -73,6 +73,7 @@ export function buildLeadPayloadFromCriteria(params: {
   const anulUltimeiRenovari = state.anulUltimeiRenovari.trim();
   const suprafataUtilaVal = state.suprafataUtila.trim();
   const suprafataConstruitaVal = state.suprafataConstruita.trim();
+  const suprafataTerenVal = state.suprafataTeren.trim();
   const sectorVal = state.sector.trim();
   const stradaVal = state.strada.trim();
   const numarVal = state.numar.trim();
@@ -155,6 +156,7 @@ export function buildLeadPayloadFromCriteria(params: {
       ? `${suprafataConstruitaVal} mp`
       : ""
     : formatRange(constrMin, constrMax, " mp");
+  const terenDisplay = isProperty && suprafataTerenVal ? `${suprafataTerenVal} mp` : "";
 
   const criteriiFormular = {
     buildingType: state.buildingType,
@@ -217,6 +219,7 @@ export function buildLeadPayloadFromCriteria(params: {
     anConstructieMax: anMax,
     suprafataUtila: suprafataUtilaVal,
     suprafataConstruita: suprafataConstruitaVal,
+    suprafataTeren: suprafataTerenVal,
     suprafataUtilaMin: utilaMin,
     suprafataUtilaMax: utilaMax,
     suprafataConstruitaMin: constrMin,
@@ -326,6 +329,7 @@ export function buildLeadPayloadFromCriteria(params: {
     constrMin,
     constrMax,
     constrDisplay,
+    terenDisplay,
     agentDisplay,
     blocSpatiiStr,
     blocDotariStr,
@@ -419,6 +423,7 @@ export function buildLeadPayloadFromCriteria(params: {
     ...(anConstructieValue ? { constructionYear: anConstructieValue } : {}),
     ...(suprafataUtilaVal ? { suprafataUtila: suprafataUtilaVal } : {}),
     ...(suprafataConstruitaVal ? { suprafataConstruita: suprafataConstruitaVal } : {}),
+    ...(suprafataTerenVal ? { suprafataTeren: suprafataTerenVal } : {}),
     ...(utilaMin ? { suprafataUtilaMin: utilaMin } : {}),
     ...(utilaMax ? { suprafataUtilaMax: utilaMax } : {}),
     ...(constrMin ? { suprafataConstruitaMin: constrMin } : {}),
@@ -475,6 +480,7 @@ export function buildLeadPayloadFromCriteria(params: {
           suprafete: {
             utila: isProperty ? suprafataUtilaVal : formatRange(utilaMin, utilaMax),
             construita: isProperty ? suprafataConstruitaVal : formatRange(constrMin, constrMax),
+            ...(isProperty && suprafataTerenVal ? { teren: suprafataTerenVal } : {}),
           },
           alteDetalii: {
             ...(anConstructieValue ? { anConstructie: anConstructieValue } : {}),

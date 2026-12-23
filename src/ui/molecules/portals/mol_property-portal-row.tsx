@@ -232,7 +232,7 @@ export const MolPropertyPortalRow: React.FC<MolPropertyPortalRowProps> = React.m
                   title={
                     isReadyForAgency
                       ? "Publică automat pe această platformă la salvarea proprietății"
-                      : "Activați și configurați platforma din Administrare → Publicare"
+                      : "Activați și configurați platforma din Administrativ → Configurare → Publicare"
                   }
                 />
               )

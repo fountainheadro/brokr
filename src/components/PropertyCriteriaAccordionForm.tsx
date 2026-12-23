@@ -242,6 +242,7 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
               onPropertyCityChange={handlers.handlePropertyCityChange}
               onZonesChange={handlers.handleZonesChange}
               onLocationPinResolved={handlers.handleLocationPinResolved}
+              onApplyH3Data={handlers.handleApplyH3ToListing}
               onApproxAreaChange={handlers.handleApproxAreaChange}
               onClearLocationPin={handlers.handleClearLocationPin}
             />

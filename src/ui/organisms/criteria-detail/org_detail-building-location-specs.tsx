@@ -217,6 +217,20 @@ export const DetailImobilLocationSpecs: React.FC<DetailImobilLocationSpecsProps>
             onChange={(v) => setField("suprafataConstruita", v)}
           />
         </div>
+
+        {(isEditing ? draft.buildingType : activeState.buildingType) === "Casa/Vila" && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <InlineDetailField
+              label="Suprafață teren (mp)"
+              type="text"
+              isEditing={isEditing}
+              value={formatMpView(activeState.suprafataTeren)}
+              editValue={draft.suprafataTeren}
+              placeholder="ex. 350"
+              onChange={(v) => setField("suprafataTeren", v)}
+            />
+          </div>
+        )}
       </>
     );
   }

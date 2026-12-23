@@ -289,6 +289,12 @@ export const OrgPropertyPublicSections: React.FC<OrgPropertyPublicSectionsProps>
                 label="Suprafață construită (mp)"
                 value={formatMp(syncedCriteria.suprafataConstruita)}
               />
+              {syncedCriteria.buildingType === "Casa/Vila" && (
+                <PublicField
+                  label="Suprafață teren (mp)"
+                  value={formatMp(syncedCriteria.suprafataTeren)}
+                />
+              )}
               <PublicField label="Sursă încălzire" value={syncedCriteria.sistemIncalzire} />
               <PublicField label="Metodă încălzire" value={syncedCriteria.metodaIncalzire} />
               <PublicField label="Sursă răcire" value={syncedCriteria.sursaRacire} />

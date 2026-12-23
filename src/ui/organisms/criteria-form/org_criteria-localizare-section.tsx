@@ -6,6 +6,7 @@ import {
   type PropertyCriteriaFormState,
 } from "../../../core/crm/cfg_property-criteria";
 import { parseCoordValue, type OsmResolvedLocation } from "../../../utils/osmMapsClient";
+import type { H3PinResolutionResult } from "../../../core/geo/typ_h3-grid";
 import { AccordionSection } from "../../molecules/common/mol_criteria-form-controls";
 import { TagMultiSelect } from "../../../components/TagMultiSelect";
 import { DashedAccordionDivider } from "../../../components/EntityTagPickers";
@@ -31,6 +32,7 @@ export interface CriteriaLocalizareSectionProps {
   onPropertyCityChange: (nextCity: string) => void;
   onZonesChange: (next: string[], syncZonaString: boolean) => void;
   onLocationPinResolved: (resolved: OsmResolvedLocation) => void;
+  onApplyH3Data?: (h3: H3PinResolutionResult) => void | Promise<void>;
   onApproxAreaChange: (area: { lat: number; lng: number; radiusMeters: number }) => void;
   onClearLocationPin: () => void;
 }
@@ -49,6 +51,7 @@ export const CriteriaLocalizareSection: React.FC<CriteriaLocalizareSectionProps>
     onPropertyCityChange,
     onZonesChange,
     onLocationPinResolved,
+    onApplyH3Data,
     onApproxAreaChange,
     onClearLocationPin,
   }) => {
@@ -234,6 +237,7 @@ export const CriteriaLocalizareSection: React.FC<CriteriaLocalizareSectionProps>
             zona: state.zoneList[0] || state.zona,
           }}
           onPinResolved={onLocationPinResolved}
+          onApplyH3Data={onApplyH3Data}
           onApproxAreaChange={onApproxAreaChange}
           onClearPin={onClearLocationPin}
         />

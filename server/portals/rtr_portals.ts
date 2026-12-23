@@ -460,7 +460,7 @@ portalsRouter.put("/connections/:providerId", async (req, res) => {
         .json(
           createErrorResponse(
             "VALIDATION_ERROR",
-            "Cheia API este obligatorie. Introduceți cheia API înainte de a salva conexiunea."
+            "Credențialele secrete obligatorii (cheie API / parolă) lipsesc. Completați-le înainte de a salva conexiunea."
           )
         );
       return;
@@ -473,9 +473,11 @@ portalsRouter.put("/connections/:providerId", async (req, res) => {
       credentials,
     });
     const derivedLabel =
-      typeof credentials?.accountEmail === "string" && credentials.accountEmail.trim()
-        ? credentials.accountEmail.trim()
-        : existingConnection?.accountLabel || provider.displayName;
+      typeof credentials?.username === "string" && credentials.username.trim()
+        ? credentials.username.trim()
+        : typeof credentials?.accountEmail === "string" && credentials.accountEmail.trim()
+          ? credentials.accountEmail.trim()
+          : existingConnection?.accountLabel || provider.displayName;
     const accountLabel =
       typeof req.body?.accountLabel === "string" && req.body.accountLabel.trim()
         ? req.body.accountLabel.trim()
@@ -561,6 +563,7 @@ portalsRouter.post("/connections/:providerId/test", async (req, res) => {
       });
       const accountLabel =
         testResult.accountLabel ||
+        (typeof credentials.username === "string" && credentials.username.trim()) ||
         (typeof credentials.accountEmail === "string" && credentials.accountEmail.trim()) ||
         existingConnection?.accountLabel ||
         provider.displayName;

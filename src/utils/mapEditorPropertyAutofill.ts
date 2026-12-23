@@ -16,6 +16,7 @@ import {
   parseCoordValue,
   searchOsmAddresses,
 } from "./osmMapsClient";
+import type { H3PinResolutionResult } from "../core/geo/typ_h3-grid";
 
 export interface ExtractedAddressParts {
   strada: string;
@@ -169,6 +170,165 @@ function dedupeStrings(items: Array<string | undefined | null>): string[] {
     out.push(cleaned);
   }
   return out;
+}
+
+/**
+ * Applies H3 Res-10 resolved neighborhood, transport, surroundings, and view data
+ * onto a `PropertyCriteriaFormState`. When `overwrite` is true (e.g. explicit
+ * "Aplică în anunț" click), every non-empty H3-detected field replaces stale values;
+ * when false (passive pin move), only empty fields are populated.
+ */
+export function applyH3ResolutionToCriteriaState(
+  current: PropertyCriteriaFormState,
+  h3: H3PinResolutionResult,
+  options: { overwrite?: boolean } = {}
+): { nextState: PropertyCriteriaFormState; filledCategories: string[] } {
+  const overwrite = Boolean(options.overwrite);
+  const resolvedCity =
+    matchRomanianCityOption(h3.cityName || current.propertyCity) || current.propertyCity;
+  const matchedSector = h3.sector ? matchSectorOption(h3.sector, resolvedCity) : "";
+
+  const h3Zones = dedupeStrings([
+    h3.zoneName ? matchZoneOption(h3.zoneName, resolvedCity) : "",
+    ...h3.microZones.map((mz) => matchZoneOption(mz, resolvedCity)),
+  ]);
+
+  const shouldApplyText = (prevVal: string, nextVal: string | undefined): string => {
+    const cleanNext = (nextVal || "").trim();
+    if (!cleanNext) return prevVal;
+    if (overwrite || !prevVal.trim()) return cleanNext;
+    return prevVal;
+  };
+
+  const shouldApplyList = (prevList: string[], nextList: string[]): string[] => {
+    if (!nextList || nextList.length === 0) return prevList;
+    if (overwrite || prevList.length === 0) return nextList;
+    return prevList;
+  };
+
+  const h3Relaxare = mergeCommaSeparatedValues(h3.cartierFields.relaxare, h3.cartierFields.sport);
+  const h3Obiective = mergeCommaSeparatedValues(
+    h3.cartierFields.obiective,
+    h3.cartierFields.lacasuri_cult
+  );
+
+  const nextZoneList =
+    h3Zones.length > 0 && (overwrite || current.zoneList.length === 0)
+      ? h3Zones
+      : current.zoneList;
+  const nextZonaStr = nextZoneList.join(", ") || current.zona;
+
+  const filledCategories: string[] = [];
+  if (h3.cityName) filledCategories.push("Oraș");
+  if (matchedSector) filledCategories.push("Sector");
+  if (h3Zones.length > 0) filledCategories.push("Cartier / Zonă");
+  if (
+    h3.transportFields.metrou.length > 0 ||
+    h3.transportFields.tramvaie.length > 0 ||
+    h3.transportFields.autobuze.length > 0 ||
+    h3.transportFields.troleibuze.length > 0 ||
+    h3.transportFields.tren.length > 0 ||
+    h3.transportFields.aeroport.length > 0
+  ) {
+    filledCategories.push("Transport public");
+  }
+  if (
+    h3.cartierFields.educatie ||
+    h3.cartierFields.comert ||
+    h3.cartierFields.benzinarii ||
+    h3.cartierFields.sanatate ||
+    h3Relaxare ||
+    h3.cartierFields.divertisment ||
+    h3Obiective
+  ) {
+    filledCategories.push("Împrejurimi & Puncte de interes");
+  }
+  if (h3.suggestedViews.length > 0) {
+    filledCategories.push("Priveliște");
+  }
+
+  const nextState: PropertyCriteriaFormState = {
+    ...current,
+    ...(resolvedCity && (overwrite || !current.propertyCity.trim())
+      ? { propertyCity: resolvedCity }
+      : {}),
+    ...(matchedSector && (overwrite || !current.sector.trim()) ? { sector: matchedSector } : {}),
+    ...(h3Zones.length > 0 && (overwrite || current.zoneList.length === 0)
+      ? { zoneList: nextZoneList, zona: nextZonaStr }
+      : {}),
+    imprejurimiEducatie: shouldApplyText(current.imprejurimiEducatie, h3.cartierFields.educatie),
+    imprejurimiComert: shouldApplyText(current.imprejurimiComert, h3.cartierFields.comert),
+    imprejurimiBenzinarii: shouldApplyText(
+      current.imprejurimiBenzinarii,
+      h3.cartierFields.benzinarii
+    ),
+    imprejurimiSanatate: shouldApplyText(current.imprejurimiSanatate, h3.cartierFields.sanatate),
+    imprejurimiRelaxare: shouldApplyText(current.imprejurimiRelaxare, h3Relaxare),
+    imprejurimiDivertisment: shouldApplyText(
+      current.imprejurimiDivertisment,
+      h3.cartierFields.divertisment
+    ),
+    imprejurimiObiective: shouldApplyText(current.imprejurimiObiective, h3Obiective),
+    transportMetrou: shouldApplyList(current.transportMetrou, h3.transportFields.metrou),
+    transportTramvaie: shouldApplyList(current.transportTramvaie, h3.transportFields.tramvaie),
+    transportAutobuze: shouldApplyList(current.transportAutobuze, h3.transportFields.autobuze),
+    transportTroleibuze: shouldApplyList(
+      current.transportTroleibuze,
+      h3.transportFields.troleibuze
+    ),
+  };
+
+  return { nextState, filledCategories };
+}
+
+/**
+ * Merges extra Map Editor H3 fields (Tren, Aeroport, Priveliște) into a lead update patch's
+ * `extractedData` without losing existing nested properties.
+ */
+export function applyH3ExtrasToLeadPatch(
+  rawPatch: Partial<Lead>,
+  h3: H3PinResolutionResult
+): Partial<Lead> {
+  if (
+    h3.transportFields.tren.length === 0 &&
+    h3.transportFields.aeroport.length === 0 &&
+    h3.suggestedViews.length === 0
+  ) {
+    return rawPatch;
+  }
+
+  const nextExtracted: any = rawPatch.extractedData ? { ...rawPatch.extractedData } : {};
+  if (h3.transportFields.tren.length > 0 || h3.transportFields.aeroport.length > 0) {
+    nextExtracted.presentationSections = {
+      ...(nextExtracted.presentationSections || {}),
+      transport: {
+        ...(nextExtracted.presentationSections?.transport || {}),
+        ...(h3.transportFields.tren.length > 0
+          ? { Tren: h3.transportFields.tren.join(", ") }
+          : {}),
+        ...(h3.transportFields.aeroport.length > 0
+          ? { Aeroport: h3.transportFields.aeroport.join(", ") }
+          : {}),
+      },
+    };
+  }
+  if (h3.suggestedViews.length > 0) {
+    const existingViews: string[] = Array.isArray(nextExtracted.crmData?.dotari?.priveliste)
+      ? nextExtracted.crmData.dotari.priveliste
+      : [];
+    nextExtracted.crmData = {
+      ...(nextExtracted.crmData || {}),
+      dotari: {
+        ...(nextExtracted.crmData?.dotari || {}),
+        priveliste: dedupeStrings([...existingViews, ...h3.suggestedViews]),
+      },
+    };
+  }
+
+  return {
+    ...rawPatch,
+    extractedData: nextExtracted,
+  };
 }
 
 /**

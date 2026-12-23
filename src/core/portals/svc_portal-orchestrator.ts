@@ -13,6 +13,7 @@ import {
   resolveTenantAgentContact,
   RomimoPubli24PortalProvider,
 } from "./adapters/adp_romimo-publi24-portal";
+import { ImobiliarePortalProvider } from "./adapters/adp_imobiliare-portal";
 import { StoriaPortalProvider } from "./adapters/adp_storia-portal";
 import { resolveRomimoContact } from "./mappers/map_romimo-publi24-taxonomy";
 import { normalizeLeadToCanonicalSpecs } from "./svc_canonical-normalizer";
@@ -83,6 +84,7 @@ export class PortalPublishingOrchestrator {
   private static defaultMockProvider = new MockPortalProvider();
   private static defaultRomimoPubli24Provider = new RomimoPubli24PortalProvider();
   private static defaultStoriaProvider = new StoriaPortalProvider();
+  private static defaultImobiliareProvider = new ImobiliarePortalProvider();
   private static outboxHandlersRegistered = false;
   private static hydratedPublicationTenants = new Map<string, number>();
 
@@ -107,6 +109,12 @@ export class PortalPublishingOrchestrator {
     if (!this.providers.has(this.defaultStoriaProvider.providerId)) {
       this.providers.set(this.defaultStoriaProvider.providerId, this.defaultStoriaProvider);
     }
+    if (!this.providers.has(this.defaultImobiliareProvider.providerId)) {
+      this.providers.set(
+        this.defaultImobiliareProvider.providerId,
+        this.defaultImobiliareProvider
+      );
+    }
   }
 
   public static getMockProviderForTests(): MockPortalProvider {
@@ -124,6 +132,11 @@ export class PortalPublishingOrchestrator {
     return this.defaultStoriaProvider;
   }
 
+  public static getImobiliareProviderForTests(): ImobiliarePortalProvider {
+    this.ensureDefaultProviders();
+    return this.defaultImobiliareProvider;
+  }
+
   public static registerProvider(provider: ExternalPortalProvider): void {
     this.ensureDefaultProviders();
     this.providers.set(provider.providerId, provider);
@@ -133,7 +146,8 @@ export class PortalPublishingOrchestrator {
     if (
       providerId === this.defaultMockProvider.providerId ||
       providerId === this.defaultRomimoPubli24Provider.providerId ||
-      providerId === this.defaultStoriaProvider.providerId
+      providerId === this.defaultStoriaProvider.providerId ||
+      providerId === this.defaultImobiliareProvider.providerId
     ) {
       return;
     }
@@ -1189,6 +1203,8 @@ export class PortalPublishingOrchestrator {
     this.defaultRomimoPubli24Provider.clearRuntimeCachesForTests();
     this.defaultStoriaProvider.setTestEndpointsForTests(null);
     this.defaultStoriaProvider.clearRuntimeCachesForTests();
+    this.defaultImobiliareProvider.setTestBaseOriginForTests(null);
+    this.defaultImobiliareProvider.clearRuntimeCachesForTests();
     if (tenantIds && tenantIds.length > 0) {
       for (const tid of tenantIds) {
         PersistentStoreService.clearCollection(publicationStoreKey(tid));

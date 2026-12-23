@@ -45,7 +45,7 @@ import * as cheerio from "cheerio";
 import { safeFetchExternal, validateSafeExternalUrl } from "../security/sec_url-validator";
 import { logger } from "../../src/core/logger/logger";
 import { ScrapeWorkerService } from "../scraping/svc_scrape-worker";
-import { loadPuppeteer } from "./utl_lazy-native";
+import { launchHeadlessBrowser } from "./utl_puppeteer-launcher";
 
 export const OLX_PHONE_BUTTON_SELECTORS = [
   'button[data-cy="ad-contact-phone"]',
@@ -323,20 +323,11 @@ async function getSharedBrowser(): Promise<any | null> {
 
   sharedBrowserPromise = (async () => {
     try {
-      const puppeteer: any = await loadPuppeteer();
-      const browser = await puppeteer.launch({
-        headless: true,
-        timeout: 10_000,
-        args: [
-          "--no-sandbox",
-          "--disable-setuid-sandbox",
-          "--disable-dev-shm-usage",
-          "--disable-gpu",
-          "--disable-blink-features=AutomationControlled",
-          "--no-first-run",
-          "--no-zygote",
-        ],
-      });
+      const browser = await launchHeadlessBrowser({ timeout: 10_000 });
+      if (!browser) {
+        sharedBrowserInstance = null;
+        return null;
+      }
       sharedBrowserInstance = browser;
       browser.on("disconnected", () => {
         if (sharedBrowserInstance === browser) {

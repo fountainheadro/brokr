@@ -307,6 +307,7 @@ export interface PropertyCriteriaFormState {
   anConstructieMax: string;
   suprafataUtila: string;
   suprafataConstruita: string;
+  suprafataTeren: string;
   suprafataUtilaMin: string;
   suprafataUtilaMax: string;
   suprafataConstruitaMin: string;
@@ -451,6 +452,7 @@ export function createInitialPropertyCriteriaState(): PropertyCriteriaFormState 
     anConstructieMax: "",
     suprafataUtila: "",
     suprafataConstruita: "",
+    suprafataTeren: "",
     suprafataUtilaMin: "",
     suprafataUtilaMax: "",
     suprafataConstruitaMin: "",

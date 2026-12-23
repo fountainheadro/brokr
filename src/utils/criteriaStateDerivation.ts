@@ -411,6 +411,15 @@ export function derivePropertyCriteriaStateFromLead(
           undefined) ??
         ""
     ).trim(),
+    suprafataTeren: String(
+      cf?.suprafataTeren ??
+        lead.suprafataTeren ??
+        (singleMpCandidate((suprafete as any)?.teren) || undefined) ??
+        (singleMpCandidate((suprafete as any)?.suprafataTeren) || undefined) ??
+        (singleMpCandidate(savedPresentation?.configuratie?.["Suprafață teren"]) || undefined) ??
+        (singleMpCandidate(savedPresentation?.configuratie?.["Suprafata teren"]) || undefined) ??
+        ""
+    ).trim(),
     suprafataUtilaMin: String(
       cf?.suprafataUtilaMin ??
         lead.suprafataUtilaMin ??

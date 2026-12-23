@@ -25,6 +25,11 @@ import type {
 import { derivePropertyCriteriaStateFromLead } from "../utils/criteriaStateDerivation";
 import { buildLeadUpdatePatch } from "../utils/criteriaPatchBuilder";
 import type { OsmResolvedLocation } from "../utils/osmMapsClient";
+import type { H3PinResolutionResult } from "../core/geo/typ_h3-grid";
+import {
+  applyH3ExtrasToLeadPatch,
+  applyH3ResolutionToCriteriaState,
+} from "../utils/mapEditorPropertyAutofill";
 import {
   computeCriteriaSectionCompletion,
   resolveLeadClientDisplay,
@@ -346,7 +351,7 @@ export function useCriteriaDetailState({
         Number.isFinite(prevALng) &&
         (Math.abs(prevALat - resolved.lat) > 0.025 || Math.abs(prevALng - resolved.lng) > 0.035);
       const h3 = resolved.h3Resolution;
-      return {
+      const baseNext: PropertyCriteriaFormState = {
         ...prev,
         latitude: String(resolved.lat),
         longitude: String(resolved.lng),
@@ -364,46 +369,86 @@ export function useCriteriaDetailState({
               zona: nextZones.join(", "),
             }
           : {}),
-        ...(h3
-          ? {
-              ...(!prev.imprejurimiEducatie.trim() && h3.cartierFields.educatie
-                ? { imprejurimiEducatie: h3.cartierFields.educatie }
-                : {}),
-              ...(!prev.imprejurimiComert.trim() && h3.cartierFields.comert
-                ? { imprejurimiComert: h3.cartierFields.comert }
-                : {}),
-              ...(!prev.imprejurimiBenzinarii.trim() && h3.cartierFields.benzinarii
-                ? { imprejurimiBenzinarii: h3.cartierFields.benzinarii }
-                : {}),
-              ...(!prev.imprejurimiSanatate.trim() && h3.cartierFields.sanatate
-                ? { imprejurimiSanatate: h3.cartierFields.sanatate }
-                : {}),
-              ...(!prev.imprejurimiRelaxare.trim() && h3.cartierFields.relaxare
-                ? { imprejurimiRelaxare: h3.cartierFields.relaxare }
-                : {}),
-              ...(!prev.imprejurimiDivertisment.trim() && h3.cartierFields.divertisment
-                ? { imprejurimiDivertisment: h3.cartierFields.divertisment }
-                : {}),
-              ...(!prev.imprejurimiObiective.trim() && h3.cartierFields.obiective
-                ? { imprejurimiObiective: h3.cartierFields.obiective }
-                : {}),
-              ...(prev.transportMetrou.length === 0 && h3.transportFields.metrou.length > 0
-                ? { transportMetrou: h3.transportFields.metrou }
-                : {}),
-              ...(prev.transportTramvaie.length === 0 && h3.transportFields.tramvaie.length > 0
-                ? { transportTramvaie: h3.transportFields.tramvaie }
-                : {}),
-              ...(prev.transportAutobuze.length === 0 && h3.transportFields.autobuze.length > 0
-                ? { transportAutobuze: h3.transportFields.autobuze }
-                : {}),
-              ...(prev.transportTroleibuze.length === 0 && h3.transportFields.troleibuze.length > 0
-                ? { transportTroleibuze: h3.transportFields.troleibuze }
-                : {}),
-            }
-          : {}),
       };
+      if (!h3) return baseNext;
+      return applyH3ResolutionToCriteriaState(baseNext, h3, { overwrite: false }).nextState;
     });
   }, []);
+
+  const handleApplyH3ToListing = useCallback(
+    async (h3: H3PinResolutionResult) => {
+      const { nextState, filledCategories } = applyH3ResolutionToCriteriaState(draft, h3, {
+        overwrite: true,
+      });
+      setDraft(nextState);
+
+      if (!lead.id) {
+        toast.success(
+          filledCategories.length > 0
+            ? `Date aplicate: ${filledCategories.join(", ")}.`
+            : "Datele H3 au fost aplicate în formular."
+        );
+        return;
+      }
+
+      setSavingSection("localizare");
+      try {
+        const basePatch = buildLeadUpdatePatch({
+          lead,
+          state: nextState,
+          mode,
+          isOwnerVariant,
+        });
+        const patchWithExtras = applyH3ExtrasToLeadPatch(basePatch, h3);
+        const finalPatch = isPropertyMode
+          ? applySyncedTitleAndDescriptionToPatch({
+              prevLead: lead,
+              patch: patchWithExtras,
+              titleRule: automationSettingsService.getCachedTitleRule(tenant?.id),
+            })
+          : patchWithExtras;
+
+        const persisted = await leadsService.updateLeadData(lead.id, finalPatch);
+        const mergedPatch: Partial<Lead> = {
+          ...finalPatch,
+          ...(persisted?.title ? { title: persisted.title } : {}),
+          ...(persisted?.requirements !== undefined
+            ? { requirements: persisted.requirements }
+            : {}),
+          ...(persisted?.criteriiFormular ? { criteriiFormular: persisted.criteriiFormular } : {}),
+          ...(persisted?.extractedData ? { extractedData: persisted.extractedData } : {}),
+          ...(persisted?.propertyId ? { propertyId: persisted.propertyId } : {}),
+          ...(persisted?.sourcePropertyId ? { sourcePropertyId: persisted.sourcePropertyId } : {}),
+          ...(persisted?.isSharedLead === false ? { isSharedLead: false } : {}),
+          ...(persisted?.docVersion !== undefined ? { docVersion: persisted.docVersion } : {}),
+          ...(persisted?.updatedAt ? { updatedAt: persisted.updatedAt } : {}),
+        };
+        onUpdateLead(mergedPatch);
+        try {
+          await publishPublicShareSnapshot(
+            { ...lead, ...(persisted || {}), ...mergedPatch, isSummary: false },
+            { tenantId: (persisted as any)?.tenantId || tenant?.id, force: true }
+          );
+        } catch {
+          // Non-fatal public share refresh
+        }
+
+        const countLabel =
+          h3.totalMatchedPois > 0 ? ` (${h3.totalMatchedPois} repere & transport)` : "";
+        toast.success(
+          filledCategories.length > 0
+            ? `Date aplicate în anunț${countLabel}: ${filledCategories.join(", ")}.`
+            : "Datele detectate H3 au fost aplicate în anunț."
+        );
+      } catch (err: any) {
+        console.error("[CriteriaDetailSections] Failed to apply H3 data to listing:", err);
+        toast.error(err?.message || "Eroare la aplicarea datelor H3 în anunț.");
+      } finally {
+        setSavingSection(null);
+      }
+    },
+    [draft, isOwnerVariant, isPropertyMode, lead, mode, onUpdateLead, tenant?.id]
+  );
 
   const handleApproxAreaChange = useCallback(
     (area: { lat: number; lng: number; radiusMeters: number }) => {
@@ -695,6 +740,7 @@ export function useCriteriaDetailState({
     handlePropertyCityChange,
     handleZonesChange,
     handleLocationPinResolved,
+    handleApplyH3ToListing,
     handleApproxAreaChange,
     handleClearLocationPin,
     handleAutoEditHandled,

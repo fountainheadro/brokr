@@ -1,4 +1,5 @@
 import { useState, useCallback } from "react";
+import toast from "react-hot-toast";
 import type { ContactPersonType } from "../services/contactsService";
 import type {
   MatchedExistingContact,
@@ -16,6 +17,8 @@ import type {
   PropertyCriteriaFormState,
 } from "../core/crm/cfg_property-criteria";
 import type { OsmResolvedLocation } from "../utils/osmMapsClient";
+import type { H3PinResolutionResult } from "../core/geo/typ_h3-grid";
+import { applyH3ResolutionToCriteriaState } from "../utils/mapEditorPropertyAutofill";
 
 export const syncPrimaryContactFields = (
   nextList: SelectedContactItem[],
@@ -297,7 +300,7 @@ export function useCriteriaFormHandlers(
           Number.isFinite(prevALng) &&
           (Math.abs(prevALat - resolved.lat) > 0.025 || Math.abs(prevALng - resolved.lng) > 0.035);
         const h3 = resolved.h3Resolution;
-        return {
+        const baseNext: PropertyCriteriaFormState = {
           ...prev,
           latitude: String(resolved.lat),
           longitude: String(resolved.lng),
@@ -315,45 +318,51 @@ export function useCriteriaFormHandlers(
                 zona: nextZones.join(", "),
               }
             : {}),
-          ...(h3
-            ? {
-                ...(!prev.imprejurimiEducatie.trim() && h3.cartierFields.educatie
-                  ? { imprejurimiEducatie: h3.cartierFields.educatie }
-                  : {}),
-                ...(!prev.imprejurimiComert.trim() && h3.cartierFields.comert
-                  ? { imprejurimiComert: h3.cartierFields.comert }
-                  : {}),
-                ...(!prev.imprejurimiBenzinarii.trim() && h3.cartierFields.benzinarii
-                  ? { imprejurimiBenzinarii: h3.cartierFields.benzinarii }
-                  : {}),
-                ...(!prev.imprejurimiSanatate.trim() && h3.cartierFields.sanatate
-                  ? { imprejurimiSanatate: h3.cartierFields.sanatate }
-                  : {}),
-                ...(!prev.imprejurimiRelaxare.trim() && h3.cartierFields.relaxare
-                  ? { imprejurimiRelaxare: h3.cartierFields.relaxare }
-                  : {}),
-                ...(!prev.imprejurimiDivertisment.trim() && h3.cartierFields.divertisment
-                  ? { imprejurimiDivertisment: h3.cartierFields.divertisment }
-                  : {}),
-                ...(!prev.imprejurimiObiective.trim() && h3.cartierFields.obiective
-                  ? { imprejurimiObiective: h3.cartierFields.obiective }
-                  : {}),
-                ...(prev.transportMetrou.length === 0 && h3.transportFields.metrou.length > 0
-                  ? { transportMetrou: h3.transportFields.metrou }
-                  : {}),
-                ...(prev.transportTramvaie.length === 0 && h3.transportFields.tramvaie.length > 0
-                  ? { transportTramvaie: h3.transportFields.tramvaie }
-                  : {}),
-                ...(prev.transportAutobuze.length === 0 && h3.transportFields.autobuze.length > 0
-                  ? { transportAutobuze: h3.transportFields.autobuze }
-                  : {}),
-                ...(prev.transportTroleibuze.length === 0 && h3.transportFields.troleibuze.length > 0
-                  ? { transportTroleibuze: h3.transportFields.troleibuze }
-                  : {}),
-              }
-            : {}),
         };
+        if (!h3) return baseNext;
+        return applyH3ResolutionToCriteriaState(baseNext, h3, { overwrite: false }).nextState;
       });
+    },
+    [onChange]
+  );
+
+  const handleApplyH3ToListing = useCallback(
+    (h3: H3PinResolutionResult) => {
+      onChange((prev) => applyH3ResolutionToCriteriaState(prev, h3, { overwrite: true }).nextState);
+      const appliedCategories: string[] = [];
+      if (h3.zoneName || h3.microZones.length > 0) appliedCategories.push("Cartier / Zonă");
+      if (
+        h3.transportFields.metrou.length > 0 ||
+        h3.transportFields.tramvaie.length > 0 ||
+        h3.transportFields.autobuze.length > 0 ||
+        h3.transportFields.troleibuze.length > 0 ||
+        h3.transportFields.tren.length > 0 ||
+        h3.transportFields.aeroport.length > 0
+      ) {
+        appliedCategories.push("Transport public");
+      }
+      if (
+        h3.cartierFields.educatie ||
+        h3.cartierFields.comert ||
+        h3.cartierFields.benzinarii ||
+        h3.cartierFields.sanatate ||
+        h3.cartierFields.relaxare ||
+        h3.cartierFields.sport ||
+        h3.cartierFields.divertisment ||
+        h3.cartierFields.obiective ||
+        h3.cartierFields.lacasuri_cult
+      ) {
+        appliedCategories.push("Împrejurimi & Puncte de interes");
+      }
+      if (h3.suggestedViews.length > 0) appliedCategories.push("Priveliște");
+
+      const countLabel =
+        h3.totalMatchedPois > 0 ? ` (${h3.totalMatchedPois} repere & transport)` : "";
+      toast.success(
+        appliedCategories.length > 0
+          ? `Date aplicate în formular${countLabel}: ${appliedCategories.join(", ")}.`
+          : `Datele detectate H3${countLabel} au fost aplicate în formular.`
+      );
     },
     [onChange]
   );
@@ -424,6 +433,7 @@ export function useCriteriaFormHandlers(
     handlePropertyCityChange,
     handleZonesChange,
     handleLocationPinResolved,
+    handleApplyH3ToListing,
     handleApproxAreaChange,
     handleClearLocationPin,
     handleBlocListChange,

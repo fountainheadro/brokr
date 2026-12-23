@@ -23,6 +23,7 @@ export interface CriteriaPresentationInput {
   constrMin: string;
   constrMax: string;
   constrDisplay: string;
+  terenDisplay?: string;
   agentDisplay: string;
   blocSpatiiStr: string;
   blocDotariStr: string;
@@ -53,6 +54,7 @@ export function buildPresentationSectionsFromCriteria(input: CriteriaPresentatio
     constrMin,
     constrMax,
     constrDisplay,
+    terenDisplay,
     agentDisplay,
     blocSpatiiStr,
     blocDotariStr,
@@ -117,6 +119,9 @@ export function buildPresentationSectionsFromCriteria(input: CriteriaPresentatio
             "An construcție": anulConstructiei || "",
             "Suprafață utilă": utilaDisplay || "",
             "Suprafață construită": constrDisplay || "",
+            ...(state.buildingType === "Casa/Vila"
+              ? { "Suprafață teren": terenDisplay || "" }
+              : {}),
           }
         : {
             "Țară": "România",

@@ -159,6 +159,24 @@ export const CriteriaImobilAddressFields: React.FC<CriteriaImobilAddressFieldsPr
             />
           </div>
         </div>
+
+        {state.buildingType === "Casa/Vila" && (
+          <div className="grid grid-cols-1 gap-3">
+            <div>
+              <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                Suprafață teren (mp)
+              </label>
+              <input
+                type="number"
+                min={0}
+                value={state.suprafataTeren}
+                onChange={(e) => setField("suprafataTeren", e.target.value)}
+                placeholder="ex. 350"
+                className={inputClass}
+              />
+            </div>
+          </div>
+        )}
       </>
     );
   }

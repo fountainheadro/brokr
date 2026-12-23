@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
+  Check,
   Crosshair,
   EyeOff,
   Globe,
@@ -13,6 +14,7 @@ import {
   Minimize2,
   Satellite,
   Search,
+  Sparkles,
   Trash2,
   X,
 } from "lucide-react";
@@ -68,6 +70,7 @@ export interface OsmLocationMapPickerProps {
   compact?: boolean;
   heightClassName?: string;
   onPinResolved?: (resolved: OsmResolvedLocation) => void;
+  onApplyH3Data?: (h3: H3PinResolutionResult) => void | Promise<void>;
   onApproxAreaChange?: (area: ApproxAreaValue) => void;
   onClearPin?: () => void;
 }
@@ -142,6 +145,7 @@ export const OsmLocationMapPicker: React.FC<OsmLocationMapPickerProps> = React.m
     compact = false,
     heightClassName,
     onPinResolved,
+    onApplyH3Data,
     onApproxAreaChange,
     onClearPin,
   }) => {
@@ -178,6 +182,9 @@ export const OsmLocationMapPicker: React.FC<OsmLocationMapPickerProps> = React.m
     const [isResolvingPin, setIsResolvingPin] = useState(false);
     const [statusNote, setStatusNote] = useState<string>("");
     const [lastH3Resolution, setLastH3Resolution] = useState<H3PinResolutionResult | null>(null);
+    const [isApplyingH3, setIsApplyingH3] = useState(false);
+    const [appliedH3Index, setAppliedH3Index] = useState<string | null>(null);
+    const autoEnrichedCoordsRef = useRef<string>("");
 
     useEffect(() => {
       onPinResolvedRef.current = onPinResolved;
@@ -196,6 +203,56 @@ export const OsmLocationMapPicker: React.FC<OsmLocationMapPickerProps> = React.m
       typeof lng === "number" &&
       Number.isFinite(lat) &&
       Number.isFinite(lng);
+
+    // When entering edit mode on a property that already has coordinates, automatically
+    // inspect H3 Res 10 data for the existing pin so the user can apply detected POIs/Transport.
+    useEffect(() => {
+      if (readOnly || !hasExactPin) return;
+      const coordKey = `${(lat as number).toFixed(5)},${(lng as number).toFixed(5)}|${addressContext?.city || ""}`;
+      if (autoEnrichedCoordsRef.current === coordKey && lastH3Resolution) return;
+      autoEnrichedCoordsRef.current = coordKey;
+
+      let active = true;
+      enrichLocationWithH3({
+        lat: lat as number,
+        lng: lng as number,
+        city: addressContext?.city,
+        sector: addressContext?.sector,
+        zona: addressContext?.zona,
+      })
+        .then((enriched) => {
+          if (!active) return;
+          if (enriched.h3Resolution) {
+            setLastH3Resolution(enriched.h3Resolution);
+          }
+        })
+        .catch(() => {
+          // Non-fatal; H3 grid may not exist for this city
+        });
+
+      return () => {
+        active = false;
+      };
+    }, [readOnly, hasExactPin, lat, lng, addressContext?.city, addressContext?.sector, addressContext?.zona]);
+
+    useEffect(() => {
+      if (!lastH3Resolution) {
+        setAppliedH3Index(null);
+      } else if (appliedH3Index && appliedH3Index !== lastH3Resolution.h3Index) {
+        setAppliedH3Index(null);
+      }
+    }, [lastH3Resolution, appliedH3Index]);
+
+    const handleApplyH3Click = useCallback(async () => {
+      if (!lastH3Resolution || !onApplyH3Data || isApplyingH3) return;
+      setIsApplyingH3(true);
+      try {
+        await onApplyH3Data(lastH3Resolution);
+        setAppliedH3Index(lastH3Resolution.h3Index);
+      } finally {
+        setIsApplyingH3(false);
+      }
+    }, [isApplyingH3, lastH3Resolution, onApplyH3Data]);
 
     const addressQuery = useMemo(
       () => buildAddressQuery(addressContext),
@@ -1214,28 +1271,61 @@ export const OsmLocationMapPicker: React.FC<OsmLocationMapPickerProps> = React.m
             {(lastH3Resolution.zoneName ||
               lastH3Resolution.totalMatchedPois > 0 ||
               lastH3Resolution.suggestedViews.length > 0) && (
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md bg-brand-navy/5 border border-brand-navy/15 px-2.5 py-1.5 text-[11px] text-brand-navy">
-                <span className="inline-flex items-center gap-1 font-semibold">
-                  <Hexagon size={12} className="text-brand-gold" />
-                  H3 Res 10:
-                </span>
-                {lastH3Resolution.zoneName && (
-                  <span>
-                    Cartier <strong>{lastH3Resolution.zoneName}</strong>
-                    {lastH3Resolution.microZones.length > 0
-                      ? ` (${lastH3Resolution.microZones.slice(0, 2).join(", ")})`
-                      : ""}
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-brand-navy/5 border border-brand-navy/15 px-2.5 py-1.5 text-[11px] text-brand-navy">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
+                  <span className="inline-flex items-center gap-1 font-semibold">
+                    <Hexagon size={12} className="text-brand-gold" />
+                    H3 Res 10:
                   </span>
-                )}
-                {lastH3Resolution.totalMatchedPois > 0 && (
-                  <span className="text-emerald-700 font-medium">
-                    +{lastH3Resolution.totalMatchedPois} repere Cartier &amp; Transport detectate
-                  </span>
-                )}
-                {lastH3Resolution.suggestedViews.length > 0 && (
-                  <span className="text-sky-700 font-medium">
-                    Priveliște sugerată: {lastH3Resolution.suggestedViews.join(", ")}
-                  </span>
+                  {lastH3Resolution.zoneName && (
+                    <span>
+                      Cartier <strong>{lastH3Resolution.zoneName}</strong>
+                      {lastH3Resolution.microZones.length > 0
+                        ? ` (${lastH3Resolution.microZones.slice(0, 2).join(", ")})`
+                        : ""}
+                    </span>
+                  )}
+                  {lastH3Resolution.totalMatchedPois > 0 && (
+                    <span className="text-emerald-700 font-medium">
+                      +{lastH3Resolution.totalMatchedPois} repere Cartier &amp; Transport detectate
+                    </span>
+                  )}
+                  {lastH3Resolution.suggestedViews.length > 0 && (
+                    <span className="text-sky-700 font-medium">
+                      Priveliște sugerată: {lastH3Resolution.suggestedViews.join(", ")}
+                    </span>
+                  )}
+                </div>
+
+                {onApplyH3Data && (
+                  <button
+                    type="button"
+                    disabled={isApplyingH3}
+                    onClick={() => void handleApplyH3Click()}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer shrink-0 shadow-2xs disabled:opacity-60 disabled:cursor-not-allowed ${
+                      appliedH3Index === lastH3Resolution.h3Index
+                        ? "bg-emerald-600 hover:bg-emerald-700 text-white"
+                        : "bg-brand-navy hover:bg-[#0b2b4d] text-white"
+                    }`}
+                    title="Aplică datele detectate (cartier, transport, puncte de interes și priveliște) în anunț"
+                  >
+                    {isApplyingH3 ? (
+                      <>
+                        <Loader2 size={11} className="animate-spin text-brand-gold" />
+                        <span>Se aplică...</span>
+                      </>
+                    ) : appliedH3Index === lastH3Resolution.h3Index ? (
+                      <>
+                        <Check size={11} />
+                        <span>Aplicat în anunț</span>
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles size={11} className="text-brand-gold" />
+                        <span>Aplică în anunț</span>
+                      </>
+                    )}
+                  </button>
                 )}
               </div>
             )}

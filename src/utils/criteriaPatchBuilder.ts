@@ -59,6 +59,7 @@ export function buildLeadUpdatePatch(params: {
   const anulUltimeiRenovari = state.anulUltimeiRenovari.trim();
   const suprafataUtilaVal = state.suprafataUtila.trim();
   const suprafataConstruitaVal = state.suprafataConstruita.trim();
+  const suprafataTerenVal = state.suprafataTeren.trim();
 
   const anMin = isOwnerRecord ? "" : state.anConstructieMin.trim();
   const anMax = isOwnerRecord ? "" : state.anConstructieMax.trim();
@@ -78,6 +79,7 @@ export function buildLeadUpdatePatch(params: {
       ? `${suprafataConstruitaVal} mp`
       : ""
     : formatRange(constrMin, constrMax, " mp");
+  const terenRange = isOwnerRecord && suprafataTerenVal ? `${suprafataTerenVal} mp` : "";
   const parsedUsefulArea = parseFloat(isOwnerRecord ? suprafataUtilaVal : utilaMin || utilaMax);
 
   const cleanBlocDotariList = state.blocDotariList.filter(
@@ -199,6 +201,7 @@ export function buildLeadUpdatePatch(params: {
     anConstructieMax: anMax,
     suprafataUtila: suprafataUtilaVal,
     suprafataConstruita: suprafataConstruitaVal,
+    suprafataTeren: suprafataTerenVal,
     suprafataUtilaMin: utilaMin,
     suprafataUtilaMax: utilaMax,
     suprafataConstruitaMin: constrMin,
@@ -291,6 +294,9 @@ export function buildLeadUpdatePatch(params: {
             "An construcție": anulConstructiei || "",
             "Suprafață utilă": utilaRange || "",
             "Suprafață construită": constrRange || "",
+            ...(state.buildingType === "Casa/Vila"
+              ? { "Suprafață teren": terenRange || "" }
+              : {}),
           }
         : {
             "Țară": "România",
@@ -385,6 +391,7 @@ export function buildLeadUpdatePatch(params: {
           ...(existingCrm.caracteristici?.suprafete || {}),
           utila: isOwnerRecord ? suprafataUtilaVal : formatRange(utilaMin, utilaMax),
           construita: isOwnerRecord ? suprafataConstruitaVal : formatRange(constrMin, constrMax),
+          ...(isOwnerRecord ? { teren: suprafataTerenVal } : {}),
         },
         alteDetalii: {
           ...(existingCrm.caracteristici?.alteDetalii || {}),
@@ -471,6 +478,7 @@ export function buildLeadUpdatePatch(params: {
     constructionYear: anConstructieValue,
     suprafataUtila: suprafataUtilaVal,
     suprafataConstruita: suprafataConstruitaVal,
+    suprafataTeren: suprafataTerenVal,
     suprafataUtilaMin: utilaMin,
     suprafataUtilaMax: utilaMax,
     ...(Number.isFinite(parsedUsefulArea) && parsedUsefulArea > 0

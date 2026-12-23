@@ -43,6 +43,11 @@ const PgAgencyAdminContracts = lazyWithRetry(() =>
 const PgAgencyAdminSettings = lazyWithRetry(() =>
   import("./pg_agency-admin-settings").then((m) => ({ default: m.PgAgencyAdminSettings }))
 );
+const OrgAgencyPortalsManager = lazyWithRetry(() =>
+  import("../../ui/organisms/portals/org_agency-portals-manager").then((m) => ({
+    default: m.OrgAgencyPortalsManager,
+  }))
+);
 
 export const PgAgencyAdministrativ: React.FC = () => {
   const navigate = useNavigate();
@@ -497,6 +502,21 @@ export const PgAgencyAdministrativ: React.FC = () => {
               </Suspense>
             ) : activeRoute.id === "configurare-module" ? (
               <OrgAdministrativModulesConfig />
+            ) : activeRoute.id === "configurare-publicare" ? (
+              <main className="flex-1 overflow-y-auto p-6 custom-scrollbar bg-gray-50">
+                <div className="max-w-5xl mx-auto">
+                  <Suspense
+                    fallback={
+                      <div className="bg-white border border-gray-200 rounded-xl p-8 flex items-center justify-center gap-2 text-xs text-gray-500">
+                        <Loader2 size={14} className="animate-spin text-brand-gold" />
+                        <span>Se încarcă platformele de publicare...</span>
+                      </div>
+                    }
+                  >
+                    <OrgAgencyPortalsManager />
+                  </Suspense>
+                </div>
+              </main>
             ) : (
               /* Clean new Administrativ Content Canvas */
               <main className="flex-1 overflow-y-auto p-6 custom-scrollbar bg-gray-50">

@@ -503,6 +503,7 @@ export interface PropertyCriteriaData {
   anConstructieMax: string;
   suprafataUtila?: string;
   suprafataConstruita?: string;
+  suprafataTeren?: string;
   suprafataUtilaMin: string;
   suprafataUtilaMax: string;
   suprafataConstruitaMin: string;
@@ -683,6 +684,7 @@ export interface Lead {
   constructionYear?: string;
   suprafataUtila?: string;
   suprafataConstruita?: string;
+  suprafataTeren?: string;
   suprafataUtilaMin?: string;
   suprafataUtilaMax?: string;
   suprafataConstruitaMin?: string;

@@ -164,10 +164,60 @@ export const PORTAL_CATALOG: readonly PortalCatalogEntry[] = [
     accentTextClass: "text-emerald-800",
     accentBorderClass: "border-emerald-200",
     websiteUrl: "https://www.imobiliare.ro",
-    tagline: "Imobiliare.ro XML / Partner Sync",
-    description: "Integrare planificată pentru sincronizarea ofertelor cu Imobiliare.ro.",
-    status: "coming_soon",
-    credentialFields: [],
+    tagline: "Publicare directă pe Imobiliare.ro (Publishing API v3)",
+    description:
+      "Publică, actualizează, pune pe pauză (draft), retrage și sincronizează statusul anunțurilor direct prin API-ul oficial Imobiliare.ro v3.",
+    partnerNetworkNote:
+      "Atenție la activarea contului live Imobiliare.ro: activarea legăturii API necesită ștergerea tuturor ofertelor și agenților existenți din ImoPro (nu există import invers). Asigurați-vă că aveți agenții și anunțurile deja în CRM înainte de confirmarea golirii contului; agenții din CRM sunt creați automat în Imobiliare.ro la publicare.",
+    status: "active",
+    credentialFields: [
+      {
+        key: "username",
+        label: "Username / Cod cont API Imobiliare.ro",
+        type: "text",
+        required: true,
+        placeholder: "ex. X36V",
+        helperText:
+          "Codul de cont / username-ul API furnizat de Imobiliare.ro (ex. X36V) pentru autentificarea POST /api/v1/auth/oauth/token.",
+      },
+      {
+        key: "password",
+        label: "Parolă API Imobiliare.ro",
+        type: "password",
+        required: true,
+        secret: true,
+        placeholder: "Introduceți parola contului API Imobiliare.ro",
+        helperText: "Stocată criptat AES-256-GCM în seiful backend; nu este afișată niciodată în interfață.",
+      },
+      {
+        key: "defaultAgentId",
+        label: "ID Agent implicit Imobiliare.ro (opțional)",
+        type: "text",
+        required: false,
+        placeholder: "ex. 121 (lăsați gol pentru potrivire / creare automată)",
+        helperText:
+          "Dacă rămâne gol, CRM-ul caută automat agentul proprietății după email în Imobiliare.ro și îl creează automat prin API dacă lipsește.",
+      },
+      {
+        key: "environment",
+        label: "Mediu API",
+        type: "select",
+        required: false,
+        options: [
+          { value: "production", label: "Producție / Test live (www.imobiliare.ro)" },
+          { value: "staging", label: "Staging (imo-prop-staging-web.ringier.tech)" },
+        ],
+      },
+    ],
+    publishOptions: [
+      {
+        key: "publishAsDraft",
+        label: "Salvează ca ciornă (Draft)",
+        description:
+          "Trimite anunțul și fotografiile pe Imobiliare.ro în starea «draft» (nepublicat) pentru revizuire înainte de activare.",
+        defaultValue: false,
+      },
+    ],
   },
   {
     providerId: "olx_ro",

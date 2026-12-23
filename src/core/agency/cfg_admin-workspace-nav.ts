@@ -150,6 +150,13 @@ export const ADMINISTRATIV_NAV_TREE: AdministrativNavGroup[] = [
         description:
           "Activarea sau dezactivarea vizibilității modulelor în zona Operațional pentru toți utilizatorii agenției.",
       },
+      {
+        id: "configurare-publicare",
+        label: "Publicare",
+        path: "/agency/admin/configurare/publicare",
+        description:
+          "Configurarea conturilor API ale agenției pentru portalurile imobiliare (Publi24, Storia, Imobiliare.ro).",
+      },
     ],
   },
   {
@@ -197,7 +204,7 @@ const LEGACY_ADMIN_PATH_REDIRECTS: Record<string, string> = {
   "/agency/admin/subscription": "/agency/admin/abonament/configurare",
   "/agency/admin/automatizare": "/agency/admin/configurare/module",
   "/agency/admin/piata-imobiliara": "/agency/admin/configurare/module",
-  "/agency/admin/publicare": "/agency/admin/configurare/module",
+  "/agency/admin/publicare": "/agency/admin/configurare/publicare",
   "/agency/admin/contracte-electronice": "/agency/admin/documente",
   "/agency/admin/academie": "/agency/admin/comunicare/academie",
   "/agency/admin/configurare": "/agency/admin/configurare/identitate/date-generale",

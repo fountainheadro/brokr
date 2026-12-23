@@ -36,6 +36,7 @@
     "test:phase6": "NODE_ENV=test tsx tests/jobs/tst_phase6-workers-and-outbox.ts",
     "test:phase7:portals": "NODE_ENV=test tsx tests/portals/tst_phase7-portal-foundation.ts",
     "test:phase8:storia": "NODE_ENV=test tsx tests/portals/tst_storia-adapter.ts",
+    "test:portals:imobiliare": "NODE_ENV=test tsx tests/portals/tst_imobiliare-adapter.ts",
     "test:phase9:telemetry": "NODE_ENV=test tsx tests/telemetry/tst_phase9-telemetry.ts",
     "test:phase10:scale": "NODE_ENV=test tsx tests/scale/tst_phase10-scale-and-chaos.ts",
     "test:observability": "NODE_ENV=test ALLOW_LOCAL_PERSISTENCE=true tsx tests/monitoring/tst_production-observability.ts",

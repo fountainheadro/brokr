@@ -8,6 +8,7 @@ import {
 } from "../../../core/crm/cfg_property-criteria";
 import type { CriteriaSectionKey } from "../../../utils/criteriaValueParsers";
 import { parseCoordValue, type OsmResolvedLocation } from "../../../utils/osmMapsClient";
+import type { H3PinResolutionResult } from "../../../core/geo/typ_h3-grid";
 import {
   ReadOnlyTagsField,
   SectionActionButtons,
@@ -42,6 +43,7 @@ export interface DetailLocalizareSectionProps {
   onPropertyCityChange: (nextCity: string) => void;
   onZonesChange: (next: string[], syncZonaString: boolean) => void;
   onLocationPinResolved: (resolved: OsmResolvedLocation) => void;
+  onApplyH3Data?: (h3: H3PinResolutionResult) => void | Promise<void>;
   onApproxAreaChange: (area: { lat: number; lng: number; radiusMeters: number }) => void;
   onClearLocationPin: () => void;
 }
@@ -66,6 +68,7 @@ export const DetailLocalizareSection: React.FC<DetailLocalizareSectionProps> = R
     onPropertyCityChange,
     onZonesChange,
     onLocationPinResolved,
+    onApplyH3Data,
     onApproxAreaChange,
     onClearLocationPin,
   }) => {
@@ -243,6 +246,7 @@ export const DetailLocalizareSection: React.FC<DetailLocalizareSectionProps> = R
               zona: viewState.zoneList[0] || viewState.zona,
             }}
             onPinResolved={onLocationPinResolved}
+            onApplyH3Data={onApplyH3Data}
             onApproxAreaChange={onApproxAreaChange}
             onClearPin={onClearLocationPin}
           />

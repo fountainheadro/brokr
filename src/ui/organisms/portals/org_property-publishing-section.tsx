@@ -74,11 +74,11 @@ const DraftPublishingContent: React.FC<OrgPropertyPublishingSectionDraftProps> =
           <div className="rounded-lg border border-dashed border-gray-200 bg-gray-50/70 px-3.5 py-4 flex flex-wrap items-center justify-between gap-2 text-xs text-gray-500">
             <span>Nicio platformă de publicare activă pentru agenție.</span>
             <Link
-              to="/agency/admin/publicare"
+              to="/agency/admin/configurare/publicare"
               className="inline-flex items-center gap-1 text-[11px] font-medium text-brand-navy hover:underline"
             >
               <Settings2 size={12} />
-              <span>Configurează în Administrare</span>
+              <span>Configurează în Administrativ</span>
             </Link>
           </div>
         ) : (
@@ -225,7 +225,7 @@ const LivePublishingContent: React.FC<OrgPropertyPublishingSectionLiveProps> = R
           {isInPortfolioStage && (
             <div className="flex items-center gap-2">
               <Link
-                to="/agency/admin/publicare"
+                to="/agency/admin/configurare/publicare"
                 className="h-8 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-xs text-gray-700 inline-flex items-center gap-1.5"
               >
                 <Settings2 size={13} />
@@ -279,11 +279,11 @@ const LivePublishingContent: React.FC<OrgPropertyPublishingSectionLiveProps> = R
                 <div className="rounded-lg border border-dashed border-gray-200 bg-gray-50/70 px-4 py-5 flex flex-wrap items-center justify-between gap-2 text-xs text-gray-500">
                   <span>Nicio platformă de publicare activă pentru agenție.</span>
                   <Link
-                    to="/agency/admin/publicare"
+                    to="/agency/admin/configurare/publicare"
                     className="inline-flex items-center gap-1 text-[11px] font-medium text-brand-navy hover:underline"
                   >
                     <Settings2 size={12} />
-                    <span>Configurează platforme în Administrare</span>
+                    <span>Configurează platforme în Administrativ</span>
                   </Link>
                 </div>
               ) : (

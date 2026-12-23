@@ -20,7 +20,9 @@ import {
   EMPTY_STRING_ARRAY,
   isCommercialCategory,
 } from "../../../utils/propertyFormHelpers";
+import toast from "react-hot-toast";
 import { parseCoordValue, type OsmResolvedLocation } from "../../../utils/osmMapsClient";
+import type { H3PinResolutionResult } from "../../../core/geo/typ_h3-grid";
 import { MolEditableTextArea } from "../../molecules/common/mol_editable-textarea";
 import { OsmLocationMapPicker } from "../../../components/maps/OsmLocationMapPicker";
 
@@ -67,6 +69,80 @@ export const DetaliiGeneraleSection: React.FC<DetaliiGeneraleSectionProps> = Rea
     const handleClearPin = () => {
       onUpdate?.("crmData.detaliiGenerale.localizare.lat", null);
       onUpdate?.("crmData.detaliiGenerale.localizare.lng", null);
+    };
+
+    const handleApplyH3Data = (h3: H3PinResolutionResult) => {
+      if (h3.cityName) {
+        onUpdate?.("crmData.detaliiGenerale.localizare.oras", h3.cityName);
+      }
+      if (h3.sector) {
+        onUpdate?.("crmData.detaliiGenerale.localizare.sector", h3.sector);
+      }
+      const nextZones = Array.from(
+        new Set([h3.zoneName, ...h3.microZones].filter((z): z is string => Boolean(z && z.trim())))
+      );
+      if (nextZones.length > 0) {
+        onUpdate?.("crmData.detaliiGenerale.localizare.zona", nextZones);
+      }
+
+      const detectedPoints: string[] = [];
+      const addCommaItems = (raw?: string) => {
+        if (!raw) return;
+        for (const item of raw.split(",")) {
+          const clean = item.trim();
+          if (clean && !detectedPoints.includes(clean)) detectedPoints.push(clean);
+        }
+      };
+      addCommaItems(h3.cartierFields.educatie);
+      addCommaItems(h3.cartierFields.comert);
+      addCommaItems(h3.cartierFields.relaxare);
+      addCommaItems(h3.cartierFields.sport);
+      addCommaItems(h3.cartierFields.sanatate);
+      addCommaItems(h3.cartierFields.divertisment);
+      addCommaItems(h3.cartierFields.obiective);
+      addCommaItems(h3.cartierFields.benzinarii);
+      addCommaItems(h3.cartierFields.lacasuri_cult);
+      [
+        ...h3.transportFields.metrou,
+        ...h3.transportFields.tramvaie,
+        ...h3.transportFields.autobuze,
+        ...h3.transportFields.troleibuze,
+        ...h3.transportFields.tren,
+        ...h3.transportFields.aeroport,
+      ].forEach((t) => {
+        const clean = t.trim();
+        if (clean && !detectedPoints.includes(clean)) detectedPoints.push(clean);
+      });
+      if (detectedPoints.length > 0) {
+        onUpdate?.("crmData.detaliiGenerale.localizare.puncteInteres", detectedPoints);
+      }
+
+      const detectedImprejurimi = new Set<string>(
+        Array.isArray(localizare.imprejurimi) ? localizare.imprejurimi : []
+      );
+      if (h3.transportFields.metrou.length > 0) detectedImprejurimi.add("Metrou");
+      if (
+        h3.transportFields.autobuze.length > 0 ||
+        h3.transportFields.tramvaie.length > 0 ||
+        h3.transportFields.troleibuze.length > 0
+      ) {
+        detectedImprejurimi.add("RATB");
+      }
+      if (h3.cartierFields.educatie) detectedImprejurimi.add("Școli");
+      if (h3.cartierFields.comert) detectedImprejurimi.add("Supermarket");
+      if (h3.cartierFields.relaxare) detectedImprejurimi.add("Parc");
+      if (h3.cartierFields.sanatate) detectedImprejurimi.add("Spital");
+      if (detectedImprejurimi.size > 0) {
+        onUpdate?.("crmData.detaliiGenerale.localizare.imprejurimi", Array.from(detectedImprejurimi));
+      }
+
+      if (h3.suggestedViews.length > 0) {
+        onUpdate?.("crmData.dotari.priveliste", h3.suggestedViews);
+      }
+
+      toast.success(
+        `Datele H3${h3.totalMatchedPois > 0 ? ` (${h3.totalMatchedPois} repere & transport)` : ""} au fost aplicate în anunț.`
+      );
     };
 
     return (
@@ -231,6 +307,7 @@ export const DetaliiGeneraleSection: React.FC<DetaliiGeneraleSectionProps> = Rea
               zona: Array.isArray(localizare.zona) ? localizare.zona[0] : localizare.zona,
             }}
             onPinResolved={handlePinResolved}
+            onApplyH3Data={handleApplyH3Data}
             onClearPin={handleClearPin}
           />
         </div>
