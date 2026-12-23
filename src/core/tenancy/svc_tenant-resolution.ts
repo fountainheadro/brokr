@@ -683,6 +683,7 @@ export class TenantResolutionService {
     updates: {
       name?: string;
       branding?: Partial<TenantRecord["branding"]>;
+      agencyDisabledModules?: string[];
     }
   ): Promise<TenantRecord> {
     let base: TenantRecord | null = null;
@@ -726,10 +727,24 @@ export class TenantResolutionService {
       delete nextBranding.watermarkLogoUrl;
     }
 
+    const nextAgencyDisabledModules =
+      updates.agencyDisabledModules !== undefined
+        ? Array.from(
+            new Set(
+              updates.agencyDisabledModules
+                .map((m) => String(m || "").trim())
+                .filter(Boolean)
+            )
+          )
+        : base.agencyDisabledModules;
+
     const updated: TenantRecord = {
       ...base,
       name: nextName,
       branding: nextBranding,
+      ...(nextAgencyDisabledModules !== undefined
+        ? { agencyDisabledModules: nextAgencyDisabledModules }
+        : {}),
       updatedAt: new Date().toISOString(),
     };
 

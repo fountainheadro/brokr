@@ -13,7 +13,12 @@ import { clientDataHub } from "../crm/svc_client-data-hub";
 import { isMemberEndDateExpired, splitMemberFullName } from "../../utils/userProfileSync";
 import { normalizeUserRole } from "./svc_rbac";
 import type { ModuleId } from "../subscription/typ_subscription";
-import { normalizeEffectiveModules, hasModuleAccess } from "../subscription/cfg_modules";
+import {
+  normalizeEffectiveModules,
+  applyAgencyModuleVisibility,
+  hasModuleAccess,
+  isValidModuleId,
+} from "../subscription/cfg_modules";
 import {
   DEFAULT_BRAND_PRIMARY,
   DEFAULT_BRAND_ACCENT,
@@ -62,8 +67,10 @@ export interface TenantContextState {
   platformRootDomain: string;
   previewSession: ActivePreviewInfo | null;
   effectiveModules: ModuleId[];
+  subscriptionModules: ModuleId[];
+  agencyDisabledModules: ModuleId[];
   hasModule: (moduleId: ModuleId) => boolean;
-  refreshTenant: () => Promise<void>;
+  refreshTenant: (options?: { silent?: boolean }) => Promise<void>;
   startPreview: (tenantId: string, simulatedRole?: UserRole) => Promise<ActivePreviewInfo>;
   switchSimulatedRole: (newRole: UserRole) => Promise<void>;
   exitPreview: () => Promise<void>;
@@ -90,6 +97,8 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
   });
   const [previewSession, setPreviewSession] = useState<ActivePreviewInfo | null>(null);
   const [resolvedModules, setResolvedModules] = useState<ModuleId[] | null>(null);
+  const [resolvedSubscriptionModules, setResolvedSubscriptionModules] = useState<ModuleId[] | null>(null);
+  const [resolvedAgencyDisabledModules, setResolvedAgencyDisabledModules] = useState<ModuleId[]>([]);
   const [subscriptionSummary, setSubscriptionSummary] = useState<TenantSubscriptionSummary | null>(null);
   const latestProfileUpdatedMsRef = useRef<number>(0);
 
@@ -144,6 +153,8 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
             const normalizedPreviewModules = normalizeEffectiveModules(s.effectiveModules, {
               exactOverride: true,
             });
+            setResolvedSubscriptionModules(normalizedPreviewModules);
+            setResolvedAgencyDisabledModules([]);
             setResolvedModules(normalizedPreviewModules);
 
             const simTenant: TenantRecord = {
@@ -234,12 +245,25 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
           setTenant(null);
           setTenantContext(null);
           setResolvedModules(null);
+          setResolvedSubscriptionModules(null);
+          setResolvedAgencyDisabledModules([]);
         } else if (resolvedData.tenantId) {
           setIsPlatformAdminHost(false);
-          const resolvedMods = normalizeEffectiveModules(
-            resolvedData.effectiveModules || resolvedData.enabledModules || DEFAULT_DEV_TENANT.enabledModules,
+          const resolvedSubMods = normalizeEffectiveModules(
+            resolvedData.subscriptionModules ||
+              resolvedData.effectiveModules ||
+              resolvedData.enabledModules ||
+              DEFAULT_DEV_TENANT.enabledModules,
             { exactOverride: true }
           );
+          const resolvedDisabled: ModuleId[] = Array.isArray(resolvedData.agencyDisabledModules)
+            ? resolvedData.agencyDisabledModules.filter((m: unknown): m is ModuleId =>
+                isValidModuleId(m)
+              )
+            : [];
+          const resolvedMods = applyAgencyModuleVisibility(resolvedSubMods, resolvedDisabled);
+          setResolvedSubscriptionModules(resolvedSubMods);
+          setResolvedAgencyDisabledModules(resolvedDisabled);
           setResolvedModules(resolvedMods);
           const loadedTenant: TenantRecord = {
             id: resolvedData.tenantId,
@@ -249,6 +273,7 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
             planId: "plan_enterprise",
             branding: resolvedData.branding || DEFAULT_DEV_TENANT.branding,
             enabledModules: resolvedMods,
+            agencyDisabledModules: resolvedDisabled,
             createdAt: new Date().toISOString(),
             updatedAt: new Date().toISOString(),
           };
@@ -263,16 +288,22 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
         } else {
           setIsPlatformAdminHost(false);
           setTenant(DEFAULT_DEV_TENANT);
-          setResolvedModules(
-            normalizeEffectiveModules(DEFAULT_DEV_TENANT.enabledModules, { exactOverride: true })
-          );
+          const devMods = normalizeEffectiveModules(DEFAULT_DEV_TENANT.enabledModules, {
+            exactOverride: true,
+          });
+          setResolvedSubscriptionModules(devMods);
+          setResolvedAgencyDisabledModules([]);
+          setResolvedModules(devMods);
         }
       } else {
         setIsPlatformAdminHost(false);
         setTenant(DEFAULT_DEV_TENANT);
-        setResolvedModules(
-          normalizeEffectiveModules(DEFAULT_DEV_TENANT.enabledModules, { exactOverride: true })
-        );
+        const devMods = normalizeEffectiveModules(DEFAULT_DEV_TENANT.enabledModules, {
+          exactOverride: true,
+        });
+        setResolvedSubscriptionModules(devMods);
+        setResolvedAgencyDisabledModules([]);
+        setResolvedModules(devMods);
       }
 
       if (user && !resolvedPlatformAdmin) {
@@ -305,6 +336,8 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
                 tenant: hydratedTenant,
                 membership: hydratedMembership,
                 effectiveModules: meEffectiveModules,
+                subscriptionModules: meSubscriptionModules,
+                agencyDisabledModules: meAgencyDisabledModules,
                 subscriptionSummary: meSubscriptionSummary,
                 ...verifiedContext
               } = meJson.data;
@@ -353,21 +386,41 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
                 }
                 return incomingMem;
               });
-              const liveModulesSource = Array.isArray(meEffectiveModules)
-                ? meEffectiveModules
-                : Array.isArray(hydratedTenant?.enabledModules)
-                  ? hydratedTenant.enabledModules
-                  : null;
-              const liveModules = liveModulesSource
-                ? normalizeEffectiveModules(liveModulesSource, { exactOverride: true })
+              const liveSubSource = Array.isArray(meSubscriptionModules)
+                ? meSubscriptionModules
+                : Array.isArray(meEffectiveModules)
+                  ? meEffectiveModules
+                  : Array.isArray(hydratedTenant?.enabledModules)
+                    ? hydratedTenant.enabledModules
+                    : null;
+              const liveSubModules = liveSubSource
+                ? normalizeEffectiveModules(liveSubSource, { exactOverride: true })
                 : null;
+              const liveDisabledModules: ModuleId[] = Array.isArray(meAgencyDisabledModules)
+                ? meAgencyDisabledModules.filter((m: unknown): m is ModuleId => isValidModuleId(m))
+                : Array.isArray(hydratedTenant?.agencyDisabledModules)
+                  ? hydratedTenant.agencyDisabledModules.filter((m: unknown): m is ModuleId =>
+                      isValidModuleId(m)
+                    )
+                  : [];
+              const liveModules = liveSubModules
+                ? applyAgencyModuleVisibility(liveSubModules, liveDisabledModules)
+                : null;
+              if (liveSubModules) {
+                setResolvedSubscriptionModules(liveSubModules);
+              }
+              setResolvedAgencyDisabledModules(liveDisabledModules);
               if (liveModules) {
                 setResolvedModules(liveModules);
               }
               if (hydratedTenant && typeof hydratedTenant === "object" && hydratedTenant.id) {
                 setTenant(
                   liveModules
-                    ? { ...hydratedTenant, enabledModules: liveModules }
+                    ? {
+                        ...hydratedTenant,
+                        enabledModules: liveModules,
+                        agencyDisabledModules: liveDisabledModules,
+                      }
                     : hydratedTenant
                 );
               }
@@ -791,23 +844,95 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
     };
   }, [user, tenantContext?.tenantId, tenantContext?.role, tenantContext?.userAuthVersion, previewSession, isPlatformAdminHost, resolveTenant]);
 
-  const effectiveModules = useMemo<ModuleId[]>(() => {
-    if (resolvedModules) return resolvedModules;
+  // Live single-document listener on `/tenants/{tenantId}` so agency-level module toggles
+  // (`agencyDisabledModules`) propagate immediately in Operational for all users of the agency.
+  useEffect(() => {
+    const activeTenantId = tenantContext?.tenantId;
+    if (!user?.uid || !activeTenantId || previewSession || isPlatformAdminHost) {
+      return;
+    }
+
+    const tenantDocRef = doc(db, "tenants", activeTenantId);
+    let unsub: (() => void) | null = null;
+    unsub = onSnapshot(
+      tenantDocRef,
+      (snap) => {
+        if (!snap.exists()) return;
+        const data = snap.data() as Partial<TenantRecord>;
+        if (!Array.isArray(data.agencyDisabledModules)) return;
+        const nextDisabled: ModuleId[] = data.agencyDisabledModules.filter((m): m is ModuleId =>
+          isValidModuleId(m)
+        );
+        setResolvedAgencyDisabledModules((prev) => {
+          if (
+            prev.length === nextDisabled.length &&
+            prev.every((id, idx) => id === nextDisabled[idx])
+          ) {
+            return prev;
+          }
+          return nextDisabled;
+        });
+        setTenant((prev) =>
+          prev ? { ...prev, agencyDisabledModules: nextDisabled } : prev
+        );
+      },
+      () => {
+        unsub = null;
+      }
+    );
+
+    return () => {
+      const fn = unsub;
+      unsub = null;
+      if (fn) {
+        try {
+          fn();
+        } catch {
+          // ignore cleanup errors
+        }
+      }
+    };
+  }, [user?.uid, tenantContext?.tenantId, previewSession, isPlatformAdminHost]);
+
+  const subscriptionModules = useMemo<ModuleId[]>(() => {
+    if (resolvedSubscriptionModules) return resolvedSubscriptionModules;
     if (previewSession?.effectiveModules) {
       return normalizeEffectiveModules(previewSession.effectiveModules, { exactOverride: true });
     }
+    if (resolvedModules) return resolvedModules;
     if (tenant?.enabledModules) {
       return normalizeEffectiveModules(tenant.enabledModules, { exactOverride: true });
     }
     return normalizeEffectiveModules(DEFAULT_DEV_TENANT.enabledModules, { exactOverride: true });
-  }, [resolvedModules, previewSession?.effectiveModules, tenant?.enabledModules]);
+  }, [resolvedSubscriptionModules, previewSession?.effectiveModules, resolvedModules, tenant?.enabledModules]);
+
+  const agencyDisabledModules = useMemo<ModuleId[]>(() => {
+    return resolvedAgencyDisabledModules;
+  }, [resolvedAgencyDisabledModules]);
+
+  const effectiveModules = useMemo<ModuleId[]>(() => {
+    return applyAgencyModuleVisibility(subscriptionModules, agencyDisabledModules);
+  }, [subscriptionModules, agencyDisabledModules]);
 
   const hasModule = useCallback(
     (moduleId: ModuleId): boolean => {
-      const source = resolvedModules ?? previewSession?.effectiveModules ?? tenant?.enabledModules ?? null;
-      return hasModuleAccess(source, moduleId);
+      if (agencyDisabledModules.includes(moduleId)) {
+        return false;
+      }
+      const source =
+        resolvedSubscriptionModules !== null || resolvedModules !== null
+          ? effectiveModules
+          : previewSession?.effectiveModules ?? tenant?.enabledModules ?? null;
+      return hasModuleAccess(source, moduleId, agencyDisabledModules);
     },
-    [resolvedModules, previewSession?.effectiveModules, tenant?.enabledModules]
+    [
+      agencyDisabledModules,
+      resolvedSubscriptionModules,
+      resolvedModules,
+      effectiveModules,
+      previewSession?.effectiveModules,
+      tenant?.enabledModules,
+    ]
   );
 
   useEffect(() => {
@@ -846,6 +971,8 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
       platformRootDomain,
       previewSession,
       effectiveModules,
+      subscriptionModules,
+      agencyDisabledModules,
       hasModule,
       refreshTenant: resolveTenant,
       startPreview,
@@ -865,6 +992,8 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
       platformRootDomain,
       previewSession,
       effectiveModules,
+      subscriptionModules,
+      agencyDisabledModules,
       hasModule,
       resolveTenant,
       startPreview,
@@ -902,6 +1031,8 @@ export function PublicShareTenantProvider({ children }: { children: React.ReactN
       platformRootDomain: detectedRoot,
       previewSession: null,
       effectiveModules: publicModules,
+      subscriptionModules: publicModules,
+      agencyDisabledModules: [],
       hasModule: (moduleId: ModuleId) => hasModuleAccess(publicModules, moduleId),
       refreshTenant: async () => {},
       startPreview: async () => {

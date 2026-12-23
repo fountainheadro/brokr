@@ -46,23 +46,43 @@ export interface TenantRecord {
   branding: TenantBrandingInfo;
   billingProfile?: TenantBillingProfile;
   enabledModules: string[];
+  /** Modules toggled OFF at the agency level (hides them in Operational for all users of this agency). */
+  agencyDisabledModules?: string[];
   /** Additive numeric revocation epoch (default 1 when absent on legacy docs). Bumped on suspension. */
   authVersion?: number;
   createdAt: string;
   updatedAt: string;
 }
 
+export interface TenantMemberContractRef {
+  id: string;
+  contractCode: string;
+  templateName?: string;
+  documentType?: string;
+  status?: string;
+}
+
 export interface TenantMembershipRecord {
   id: string;
   tenantId: string;
   userId: string;
+  staffId?: string;
   email: string;
   name: string;
   firstName?: string;
   lastName?: string;
   phone?: string;
+  photoURL?: string;
   startDate?: string;
   endDate?: string;
+  contractType?: string;
+  contractFileUrl?: string;
+  contractFileKey?: string;
+  contractFileName?: string;
+  contractIds?: TenantMemberContractRef[];
+  commissionType?: string;
+  commissionValue?: string;
+  commissionNotes?: string;
   role: UserRole;
   status: TenantMembershipStatus;
   permissions: string[];

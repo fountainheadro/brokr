@@ -98,6 +98,7 @@ ReadOnlyTagsField.displayName = "ReadOnlyTagsField";
 export interface SectionEditButtonProps {
   isEditing: boolean;
   isDirty: boolean;
+  isSaving?: boolean;
   onStartEdit: () => void;
   onCancel: () => void;
   onSave: () => void;
@@ -105,7 +106,21 @@ export interface SectionEditButtonProps {
 }
 
 export const SectionEditButton: React.FC<SectionEditButtonProps> = React.memo(
-  ({ isEditing, isDirty, onStartEdit, onCancel, onSave, disabled = false }) => {
+  ({ isEditing, isDirty, isSaving = false, onStartEdit, onCancel, onSave, disabled = false }) => {
+    if (isSaving) {
+      return (
+        <button
+          type="button"
+          disabled
+          className="h-8 px-3 rounded-md text-[11px] font-semibold bg-brand-navy/85 text-white border border-brand-navy/85 flex items-center gap-2 shadow-xs cursor-wait font-sans"
+          title="Se salvează modificările..."
+        >
+          <Loader2 size={12} className="animate-spin text-brand-gold" />
+          <span>Se salvează...</span>
+        </button>
+      );
+    }
+
     if (disabled) return null;
 
     if (!isEditing) {

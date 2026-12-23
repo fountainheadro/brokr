@@ -25,6 +25,7 @@ export interface OrgNavigationSidebarProps {
   isCollapsed?: boolean;
   onToggleCollapse?: () => void;
   onBrandClick?: () => void;
+  headerRightSlot?: React.ReactNode;
   footerContent?: React.ReactNode;
   className?: string;
 }
@@ -41,6 +42,7 @@ export const OrgNavigationSidebar: React.FC<OrgNavigationSidebarProps> = ({
   isCollapsed: controlledCollapsed,
   onToggleCollapse: controlledToggle,
   onBrandClick,
+  headerRightSlot,
   footerContent,
   className = "",
 }) => {
@@ -71,7 +73,7 @@ export const OrgNavigationSidebar: React.FC<OrgNavigationSidebarProps> = ({
       {/* Top Header Box (Matches main CRM Sidebar & Top Header: exact h-14) */}
       <div
         className={`h-14 shrink-0 border-b border-gray-200 bg-white flex items-center ${
-          isCollapsed ? "justify-center px-0" : "justify-between px-4"
+          isCollapsed ? "justify-center px-0" : "justify-between gap-1 px-2.5"
         }`}
       >
         {!isCollapsed ? (
@@ -92,26 +94,29 @@ export const OrgNavigationSidebar: React.FC<OrgNavigationSidebarProps> = ({
                 />
               ) : null}
               {isDefaultBrokr ? (
-                <span className="font-title text-[22px] font-extrabold tracking-tight text-brand-navy leading-none inline-flex items-baseline">
+                <span className="font-title text-[18px] font-extrabold tracking-tight text-brand-navy leading-none inline-flex items-baseline">
                   brokr<span className="text-brand-gold">.</span>
                 </span>
               ) : (
-                <span className="font-title text-[16px] font-extrabold tracking-tight text-brand-navy leading-none truncate">
+                <span className="font-title text-[14px] font-extrabold tracking-tight text-brand-navy leading-none truncate">
                   {agencyName}
                   <span className="text-brand-gold">.</span>
                 </span>
               )}
             </div>
 
-            <button
-              type="button"
-              onClick={handleToggleCollapse}
-              className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-md transition-colors cursor-pointer focus:outline-none shrink-0"
-              title="Restrânge meniul"
-              aria-label="Restrânge meniul"
-            >
-              <PanelLeftClose size={16} className="shrink-0 block" />
-            </button>
+            <div className="flex items-center gap-1 shrink-0">
+              {headerRightSlot}
+              <button
+                type="button"
+                onClick={handleToggleCollapse}
+                className="w-7 h-7 flex items-center justify-center text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-md transition-colors cursor-pointer focus:outline-none shrink-0"
+                title="Restrânge meniul"
+                aria-label="Restrânge meniul"
+              >
+                <PanelLeftClose size={16} className="shrink-0 block" />
+              </button>
+            </div>
           </>
         ) : (
           <div className="w-full h-full flex items-center justify-center">

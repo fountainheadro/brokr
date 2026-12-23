@@ -1,8 +1,11 @@
 import React from "react";
 import {
   Camera,
+  Check,
   ChevronLeft,
   ChevronRight,
+  Eraser,
+  Loader2,
   Plus,
   Upload,
   X,
@@ -38,6 +41,8 @@ export interface OrgPropertyPhotoGalleryInternalProps {
   setIsEditingPhotos: React.Dispatch<React.SetStateAction<boolean>>;
   isPhotosDirty: boolean;
   isSavingPhotos: boolean;
+  isRemovingWatermarks: boolean;
+  photoSaveNotice?: string | null;
   isDraggingOverCard: boolean;
   setIsDraggingOverCard: React.Dispatch<React.SetStateAction<boolean>>;
   draggedSlotIndex: number | null;
@@ -47,8 +52,9 @@ export interface OrgPropertyPhotoGalleryInternalProps {
   photoFileInputRef: React.RefObject<HTMLInputElement | null>;
   onOpenLightbox: (index: number) => void;
   onSavePhotos: () => void;
+  onRemoveWatermarks: () => void;
   onCancelPhotos: () => void;
-  onAddPhotoFiles: (files: FileList | File[]) => void;
+  onAddPhotoFiles: (files: FileList | File[]) => void | Promise<void>;
   onDeletePhotoAt: (index: number) => void;
   onReorderPhoto: (fromIdx: number, toIdx: number) => void;
   isEnhancingCoverAi: boolean;
@@ -229,6 +235,8 @@ export const OrgPropertyPhotoGallery: React.FC<OrgPropertyPhotoGalleryProps> = R
     setIsEditingPhotos,
     isPhotosDirty,
     isSavingPhotos,
+    isRemovingWatermarks,
+    photoSaveNotice,
     isDraggingOverCard,
     setIsDraggingOverCard,
     draggedSlotIndex,
@@ -238,6 +246,7 @@ export const OrgPropertyPhotoGallery: React.FC<OrgPropertyPhotoGalleryProps> = R
     photoFileInputRef,
     onOpenLightbox,
     onSavePhotos,
+    onRemoveWatermarks,
     onCancelPhotos,
     onAddPhotoFiles,
     onDeletePhotoAt,
@@ -303,14 +312,23 @@ export const OrgPropertyPhotoGallery: React.FC<OrgPropertyPhotoGalleryProps> = R
               </span>
             </div>
           </div>
-          <SectionEditButton
-            isEditing={isEditingPhotos}
-            isDirty={isPhotosDirty}
-            onStartEdit={() => setIsEditingPhotos(true)}
-            onCancel={onCancelPhotos}
-            onSave={onSavePhotos}
-            disabled={isSavingPhotos}
-          />
+          <div className="flex items-center gap-2">
+            {photoSaveNotice && !isSavingPhotos && !isPhotosDirty && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-medium font-sans">
+                <Check size={11} />
+                <span>{photoSaveNotice}</span>
+              </span>
+            )}
+            <SectionEditButton
+              isEditing={isEditingPhotos}
+              isDirty={isPhotosDirty}
+              isSaving={isSavingPhotos}
+              disabled={isRemovingWatermarks}
+              onStartEdit={() => setIsEditingPhotos(true)}
+              onCancel={onCancelPhotos}
+              onSave={onSavePhotos}
+            />
+          </div>
         </div>
         {validationIssues && validationIssues.length > 0 && (
           <div className="px-5 pt-3">
@@ -340,10 +358,10 @@ export const OrgPropertyPhotoGallery: React.FC<OrgPropertyPhotoGalleryProps> = R
           onDrop={(e) => {
             const external = isExternalFileDrag(e);
             setIsDraggingOverCard(false);
-            if (!external) return;
+            if (!external || isSavingPhotos || isRemovingWatermarks) return;
             e.preventDefault();
             if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-              onAddPhotoFiles(e.dataTransfer.files);
+              void onAddPhotoFiles(e.dataTransfer.files);
             }
           }}
         >
@@ -366,8 +384,16 @@ export const OrgPropertyPhotoGallery: React.FC<OrgPropertyPhotoGalleryProps> = R
             type="file"
             multiple
             accept="image/*"
+            disabled={isSavingPhotos || isRemovingWatermarks}
             onChange={(e) => {
-              if (e.target.files) onAddPhotoFiles(e.target.files);
+              if (
+                !isSavingPhotos &&
+                !isRemovingWatermarks &&
+                e.target.files &&
+                e.target.files.length > 0
+              ) {
+                void onAddPhotoFiles(e.target.files);
+              }
               e.target.value = "";
             }}
             className="hidden"
@@ -409,7 +435,7 @@ export const OrgPropertyPhotoGallery: React.FC<OrgPropertyPhotoGalleryProps> = R
                     isCheckingCoverBatch={isCheckingCoverBatch}
                     isRevertingCoverAi={isRevertingCoverAi}
                     isAcceptingCoverAi={isAcceptingCoverAi}
-                    isBusyGlobal={isSavingPhotos}
+                    isBusyGlobal={isSavingPhotos || isRemovingWatermarks}
                     hasBeforeAfter={Boolean(coverBeforeUrl && coverAfterUrl)}
                     showCoverBeforeAfter={isBeforeAfterActive}
                     pendingBatchJob={pendingCoverBatchJob}
@@ -582,16 +608,77 @@ export const OrgPropertyPhotoGallery: React.FC<OrgPropertyPhotoGalleryProps> = R
 
               <button
                 type="button"
+                disabled={isSavingPhotos || isRemovingWatermarks}
                 onClick={() => photoFileInputRef.current?.click()}
-                className="aspect-square rounded-lg border-2 border-dashed border-gray-300 hover:border-brand-gold hover:bg-amber-50/20 text-gray-400 hover:text-brand-gold flex items-center justify-center transition-all cursor-pointer group shadow-2xs"
-                title="Încarcă fotografii de pe dispozitiv"
+                className={`aspect-square rounded-lg border-2 border-dashed flex items-center justify-center transition-all group shadow-2xs ${
+                  isSavingPhotos || isRemovingWatermarks
+                    ? "border-brand-gold/50 bg-amber-50/40 text-brand-gold cursor-wait"
+                    : "border-gray-300 hover:border-brand-gold hover:bg-amber-50/20 text-gray-400 hover:text-brand-gold cursor-pointer"
+                }`}
+                title={
+                  isRemovingWatermarks
+                    ? "Se elimină watermark-urile..."
+                    : isSavingPhotos
+                      ? "Se încarcă și se salvează fotografiile..."
+                      : "Încarcă fotografii de pe dispozitiv"
+                }
               >
-                <Plus
-                  size={20}
-                  className="group-hover:scale-125 group-hover:text-brand-gold transition-all duration-200"
-                />
+                {isSavingPhotos || isRemovingWatermarks ? (
+                  <Loader2 size={20} className="animate-spin text-brand-gold" />
+                ) : (
+                  <Plus
+                    size={20}
+                    className="group-hover:scale-125 group-hover:text-brand-gold transition-all duration-200"
+                  />
+                )}
               </button>
             </div>
+
+            {isSavingPhotos && !isRemovingWatermarks && (
+              <div className="mt-3 flex items-center gap-2 px-3.5 py-2.5 rounded-lg bg-amber-50/80 border border-amber-200/80 text-xs text-brand-navy">
+                <Loader2 size={14} className="animate-spin text-brand-gold shrink-0" />
+                <span className="font-medium">
+                  Se încarcă și se salvează fotografiile pe proprietate...
+                </span>
+              </div>
+            )}
+
+            {images.length > 0 && (
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-lg bg-gray-50/90 border border-gray-200 text-xs">
+                <div className="flex items-center gap-2 min-w-0 text-gray-600">
+                  <Eraser size={14} className="text-brand-navy shrink-0" />
+                  <span className="font-normal">
+                    Elimină watermark-urile detectate pe toate fotografiile din galerie.
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  disabled={isRemovingWatermarks || isSavingPhotos}
+                  onClick={onRemoveWatermarks}
+                  className="px-3 py-1.5 rounded-md text-[11px] font-semibold bg-brand-navy hover:bg-brand-navy/90 disabled:opacity-50 disabled:cursor-not-allowed text-white transition-colors cursor-pointer flex items-center gap-1.5 shadow-2xs shrink-0"
+                  title="Aplică eliminarea de watermark pe toate fotografiile adăugate"
+                >
+                  {isRemovingWatermarks ? (
+                    <>
+                      <Loader2 size={12} className="animate-spin" />
+                      <span>Se elimină watermark-urile...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Eraser size={12} />
+                      <span>Elimină watermark</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
+
+            {!isSavingPhotos && !isRemovingWatermarks && !isPhotosDirty && photoSaveNotice && (
+              <div className="mt-3 flex items-center gap-2 px-3.5 py-2 rounded-lg bg-emerald-50/80 border border-emerald-200 text-xs text-emerald-800">
+                <Check size={14} className="text-emerald-600 shrink-0" />
+                <span className="font-medium">{photoSaveNotice}</span>
+              </div>
+            )}
           </div>
         </div>
       </div>

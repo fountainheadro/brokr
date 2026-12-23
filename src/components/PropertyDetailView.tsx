@@ -29,7 +29,7 @@ import { OrgPropertyPhotoGallery } from "../ui/organisms/property-detail/org_pro
 import { OrgPropertyPhotoLightbox } from "../ui/organisms/property-detail/org_property-photo-lightbox";
 import { OrgPropertyPublicSections } from "../ui/organisms/property-detail/org_property-public-sections";
 import { OrgPropertyPublishingSection } from "../ui/organisms/portals/org_property-publishing-section";
-import { MolMapEditorAiBanner } from "../ui/molecules/property-detail/mol_map-editor-ai-banner";
+import { OrgMapEditorAiBanner } from "../ui/organisms/property-detail/org_map-editor-ai-banner";
 import type { SelectedGeneratedContractItem } from "../ui/molecules/common/mol_generated-contracts-picker";
 import type { PortalValidationIssue } from "../core/portals/typ_portal-provider";
 import {
@@ -305,7 +305,7 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
         >
           <div className="max-w-6xl mx-auto p-4 sm:p-6 flex items-start gap-8 text-xs">
             <div className="flex-1 min-w-0 space-y-4">
-              <MolMapEditorAiBanner
+              <OrgMapEditorAiBanner
                 lead={lead}
                 syncedCriteria={syncedCriteria}
                 contacts={allContacts || contacts}
@@ -391,6 +391,8 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
                 setIsEditingPhotos={photos.setIsEditingPhotos}
                 isPhotosDirty={photos.isPhotosDirty}
                 isSavingPhotos={photos.isSavingPhotos}
+                isRemovingWatermarks={photos.isRemovingWatermarks}
+                photoSaveNotice={photos.photoSaveNotice}
                 isDraggingOverCard={photos.isDraggingOverCard}
                 setIsDraggingOverCard={photos.setIsDraggingOverCard}
                 draggedSlotIndex={photos.draggedSlotIndex}
@@ -400,6 +402,7 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
                 photoFileInputRef={photos.photoFileInputRef}
                 onOpenLightbox={photos.openLightboxAt}
                 onSavePhotos={() => void photos.handleSavePhotos()}
+                onRemoveWatermarks={() => void photos.handleRemoveWatermarks()}
                 onCancelPhotos={photos.handleCancelPhotos}
                 onAddPhotoFiles={photos.handleAddPhotoFiles}
                 onDeletePhotoAt={photos.handleDeletePhotoAt}

@@ -1,7 +1,7 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { CmpAgencyAdminLayout } from "../../ui/agency/cmp_agency-admin-layout";
 import { useTenantContext } from "../../core/tenancy/ctx_tenant";
-import { useAuth } from "../../core/auth/ctx_auth";
+import { getApiAuthHeaders } from "../../lib/apiAuth";
 import {
   Building2,
   Save,
@@ -40,9 +40,18 @@ function readFileAsDataUrl(file: File): Promise<string> {
   });
 }
 
-export const PgAgencyAdminSettings: React.FC = () => {
+export interface PgAgencyAdminSettingsProps {
+  embedded?: boolean;
+  section?: "all" | "general" | "branding";
+}
+
+export const PgAgencyAdminSettings: React.FC<PgAgencyAdminSettingsProps> = ({
+  embedded = false,
+  section = "all",
+}) => {
   const { tenant, refreshTenant } = useTenantContext();
-  const { user } = useAuth();
+  const generalSavedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const brandSavedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Section 1: Generale
   const [agencyName, setAgencyName] = useState<string>(tenant?.name || "Brokr Real Estate");
@@ -123,21 +132,28 @@ export const PgAgencyAdminSettings: React.FC = () => {
     };
   }, [tenant?.branding?.primaryColor, tenant?.branding?.accentColor]);
 
-  const buildAuthHeaders = useCallback(async (): Promise<Record<string, string>> => {
-    const headers: Record<string, string> = {
-      "Content-Type": "application/json",
+  useEffect(() => {
+    return () => {
+      if (generalSavedTimerRef.current) clearTimeout(generalSavedTimerRef.current);
+      if (brandSavedTimerRef.current) clearTimeout(brandSavedTimerRef.current);
     };
-    if (user) {
-      const token = await user.getIdToken();
-      headers.Authorization = `Bearer ${token}`;
-    }
-    const previewToken =
-      typeof window !== "undefined" ? localStorage.getItem("brokr_preview_token") : null;
-    if (previewToken) {
-      headers["x-preview-token"] = previewToken;
-    }
-    return headers;
-  }, [user]);
+  }, []);
+
+  const flashGeneralSaved = useCallback(() => {
+    setIsGeneralSaved(true);
+    if (generalSavedTimerRef.current) clearTimeout(generalSavedTimerRef.current);
+    generalSavedTimerRef.current = setTimeout(() => setIsGeneralSaved(false), 3500);
+  }, []);
+
+  const flashBrandSaved = useCallback(() => {
+    setIsBrandSaved(true);
+    if (brandSavedTimerRef.current) clearTimeout(brandSavedTimerRef.current);
+    brandSavedTimerRef.current = setTimeout(() => setIsBrandSaved(false), 3500);
+  }, []);
+
+  const buildAuthHeaders = useCallback(async (): Promise<Record<string, string>> => {
+    return getApiAuthHeaders({ "Content-Type": "application/json" });
+  }, []);
 
   const handleSaveGeneral = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -167,9 +183,8 @@ export const PgAgencyAdminSettings: React.FC = () => {
         );
       }
 
-      await refreshTenant();
-      setIsGeneralSaved(true);
-      setTimeout(() => setIsGeneralSaved(false), 3500);
+      await refreshTenant({ silent: true });
+      flashGeneralSaved();
     } catch (err: any) {
       setGeneralError(err?.message || "Eroare la salvarea datelor generale.");
     } finally {
@@ -203,9 +218,8 @@ export const PgAgencyAdminSettings: React.FC = () => {
       } else {
         setWatermarkLogoUrl(uploadedUrl);
       }
-      await refreshTenant();
-      setIsBrandSaved(true);
-      setTimeout(() => setIsBrandSaved(false), 3500);
+      await refreshTenant({ silent: true });
+      flashBrandSaved();
     } finally {
       setUploadingLogoType(null);
     }
@@ -235,9 +249,8 @@ export const PgAgencyAdminSettings: React.FC = () => {
       } else {
         setWatermarkLogoUrl("");
       }
-      await refreshTenant();
-      setIsBrandSaved(true);
-      setTimeout(() => setIsBrandSaved(false), 3500);
+      await refreshTenant({ silent: true });
+      flashBrandSaved();
     } finally {
       setRemovingLogoType(null);
     }
@@ -273,9 +286,8 @@ export const PgAgencyAdminSettings: React.FC = () => {
       }
 
       applyAgencyBrandTheme(finalPrimary, finalAccent, { persistCache: true });
-      await refreshTenant();
-      setIsBrandSaved(true);
-      setTimeout(() => setIsBrandSaved(false), 3500);
+      await refreshTenant({ silent: true });
+      flashBrandSaved();
     } catch (err: any) {
       setBrandError(err?.message || "Eroare la salvarea setărilor de brand.");
     } finally {
@@ -294,10 +306,13 @@ export const PgAgencyAdminSettings: React.FC = () => {
     primaryColor.toUpperCase() === DEFAULT_BRAND_PRIMARY &&
     accentColor.toUpperCase() === DEFAULT_BRAND_ACCENT;
 
-  return (
-    <CmpAgencyAdminLayout title="Preferințe">
-      <div className="max-w-4xl mx-auto space-y-5">
-        {/* SECTION 1: GENERALE */}
+  const showGeneral = section === "all" || section === "general";
+  const showBranding = section === "all" || section === "branding";
+
+  const content = (
+    <div className="max-w-4xl mx-auto space-y-5">
+      {/* SECTION 1: GENERALE */}
+      {showGeneral && (
         <form
           onSubmit={handleSaveGeneral}
           className="bg-white rounded-xl border border-gray-200 shadow-xs overflow-hidden"
@@ -413,8 +428,10 @@ export const PgAgencyAdminSettings: React.FC = () => {
             </button>
           </div>
         </form>
+      )}
 
-        {/* SECTION 2: BRAND (Dedicated section separated from Generale) */}
+      {/* SECTION 2: BRAND (Dedicated section separated from Generale) */}
+      {showBranding && (
         <form
           onSubmit={handleSaveBrand}
           className="bg-white rounded-xl border border-gray-200 shadow-xs overflow-hidden"
@@ -591,10 +608,20 @@ export const PgAgencyAdminSettings: React.FC = () => {
             </button>
           </div>
         </form>
+      )}
 
-        {/* Dedicated Subdomain & Custom Domain DNS Verification Card */}
-        <OrgAgencyDomainSettingsCard />
-      </div>
-    </CmpAgencyAdminLayout>
+      {/* Dedicated Subdomain & Custom Domain DNS Verification Card */}
+      {showGeneral && <OrgAgencyDomainSettingsCard />}
+    </div>
   );
+
+  if (embedded) {
+    return (
+      <main className="flex-1 overflow-y-auto p-6 custom-scrollbar bg-gray-50">
+        {content}
+      </main>
+    );
+  }
+
+  return <CmpAgencyAdminLayout title="Preferințe">{content}</CmpAgencyAdminLayout>;
 };

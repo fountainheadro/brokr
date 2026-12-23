@@ -39,6 +39,13 @@ export const OrgAgencyDomainSettingsCard: React.FC = () => {
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const checkSeqRef = useRef<number>(0);
+  const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+    };
+  }, []);
 
   const buildHeaders = useCallback(async (): Promise<Record<string, string>> => {
     const headers: Record<string, string> = {
@@ -145,7 +152,11 @@ export const OrgAgencyDomainSettingsCard: React.FC = () => {
     try {
       await navigator.clipboard.writeText(value);
       setCopiedKey(key);
-      setTimeout(() => setCopiedKey((prev) => (prev === key ? null : prev)), 2000);
+      if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+      copiedTimerRef.current = setTimeout(
+        () => setCopiedKey((prev) => (prev === key ? null : prev)),
+        2000
+      );
     } catch {
       // Ignore clipboard failures in restricted iframes
     }

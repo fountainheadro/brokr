@@ -5,6 +5,11 @@ import { BillingManager } from "../../src/core/subscription/svc_billing-manager"
 import { PlanRepository } from "../../src/core/subscription/repo_plan";
 import { SubscriptionRepository } from "../../src/core/subscription/repo_subscription";
 import { QuotaExceededError } from "../../src/core/errors/app_error";
+import {
+  applyAgencyModuleVisibility,
+  hasCrmSectionModuleAccess,
+  hasModuleAccess,
+} from "../../src/core/subscription/cfg_modules";
 
 console.log("========================================================");
 console.log("💳 RULARE TESTE SUBSCRIPTION, ENTITLEMENTS & BILLING (FAZA 5)");
@@ -59,15 +64,16 @@ async function runTestSuite() {
 
   // TEST 2: Module entitlement resolution (Included vs Restricționat)
   try {
-    const entitlementsA = QuotaService.getEffectiveQuotas("ten_agency_a"); // On plan_professional
+    const entitlementsA = QuotaService.getEffectiveQuotas("ten_agency_a"); // On plan_pro
     const hasProperties = entitlementsA.modules.includes("mod_properties");
-    const hasMatching = entitlementsA.modules.includes("mod_matching");
-    // plan_professional includes mod_matching, but does NOT include mod_ai_voice by default
+    const hasDocuments = entitlementsA.modules.includes("mod_documents");
+    const hasKnowledgeBase = entitlementsA.modules.includes("mod_knowledge_base");
+    // plan_pro includes mod_documents & mod_knowledge_base, but does NOT include mod_ai_voice by default
     const hasVoice = entitlementsA.modules.includes("mod_ai_voice");
 
     assert(
-      hasProperties && hasMatching && !hasVoice,
-      "TEST 2: Rezolvarea modulelor efective conform planului activ (Professional include matching, exclude ai_voice)"
+      hasProperties && hasDocuments && hasKnowledgeBase && !hasVoice,
+      "TEST 2: Rezolvarea modulelor efective conform planului activ (PRO include documente/academie, exclude ai_voice)"
     );
   } catch (e: any) {
     assert(false, `TEST 2 eșuat: ${e?.message}`);
@@ -92,15 +98,15 @@ async function runTestSuite() {
 
   // TEST 4: Quota enforcement blocks operations when quota is reached
   try {
-    // Agency B has Starter plan (properties limit: 150)
-    // Let's set usage to limit
+    // Agency B is on plan_start (per-seat scaled properties limit)
+    const effectiveB = QuotaService.getEffectiveQuotas("ten_agency_b");
     const initialCheck = QuotaService.checkQuota("ten_agency_b", "properties", 1);
     assert(initialCheck.allowed === true, "TEST 4a: Verificare cotă disponibilă permisă inițial");
 
-    // Consume up to limit
+    // Consume strictly above the effective per-seat limit
     let quotaExceededCaught = false;
     try {
-      QuotaService.consumeQuota("ten_agency_b", "properties", 200); // Exceeds 150 limit
+      QuotaService.consumeQuota("ten_agency_b", "properties", effectiveB.quotas.maxProperties + 1);
     } catch (err) {
       if (err instanceof QuotaExceededError) {
         quotaExceededCaught = true;
@@ -247,6 +253,40 @@ async function runTestSuite() {
     );
   } catch (e: any) {
     assert(false, `TEST 10 eșuat: ${e?.message}`);
+  }
+
+  // TEST 11: Agency-level Operational module visibility overrides
+  try {
+    const subscribed = [
+      "mod_contacts",
+      "mod_rentals",
+      "mod_sales",
+      "mod_documents",
+      "mod_matching",
+      "mod_knowledge_base",
+    ];
+    const agencyDisabled = ["mod_contacts", "mod_documents", "mod_rentals", "mod_sales"];
+    const visible = applyAgencyModuleVisibility(subscribed, agencyDisabled);
+
+    const contactsBlocked = !hasModuleAccess(visible, "mod_contacts", agencyDisabled);
+    const docsBlocked = !hasCrmSectionModuleAccess(visible, "Contracte", undefined, agencyDisabled);
+    const legacyStripped =
+      !visible.includes("mod_leads") &&
+      !visible.includes("mod_requests") &&
+      !visible.includes("mod_properties");
+    const academyStillAllowed = hasCrmSectionModuleAccess(
+      visible,
+      "Academie",
+      undefined,
+      agencyDisabled
+    );
+
+    assert(
+      contactsBlocked && docsBlocked && legacyStripped && academyStillAllowed,
+      "TEST 11: Dezactivarea modulelor la nivel de agenție ascunde corect secțiunile în Operațional (inclusiv Contacte/Documente și entitățile verticale)"
+    );
+  } catch (e: any) {
+    assert(false, `TEST 11 eșuat: ${e?.message}`);
   }
 
   console.log("========================================================");

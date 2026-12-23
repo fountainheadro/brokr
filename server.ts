@@ -66,6 +66,7 @@ import {
   createPollCoverBatchAiHandler,
   createSubmitCoverBatchAiHandler,
 } from "./server/media/hdl_cover-ai-enhance";
+import { createRemoveGalleryWatermarksHandler } from "./server/media/hdl_remove-watermarks";
 import { createPublicShareHandlers } from "./server/public-share/hdl_public-share-routes";
 import { handleParseListingHtml } from "./server/scraping/svc_listing-parser";
 import { handleCrawl, handleCrawlBasic } from "./server/scraping/hdl_crawl-single";
@@ -309,7 +310,11 @@ async function startServer() {
   const contractUploadJsonParser = express.json({ limit: "15mb" });
   const crawlHtmlJsonParser = express.json({ limit: "20mb" });
   app.use((req, res, next) => {
-    if (req.path === "/api/upload-photo" || req.path.startsWith("/api/storage")) {
+    if (
+      req.path === "/api/upload-photo" ||
+      req.path === "/api/properties/remove-watermarks" ||
+      req.path.startsWith("/api/storage")
+    ) {
       return mediaUploadJsonParser(req, res, next);
     }
     if (
@@ -529,6 +534,13 @@ async function startServer() {
 
   // Image Proxy & AI Cover Photo Enhancement
   app.get("/api/proxy-image", proxyImageLimiter, handleProxyImage);
+  app.post(
+    "/api/properties/remove-watermarks",
+    ...requireTenantContext,
+    crawlRouteLimiter,
+    requireQuota("storage_mb", 1),
+    createRemoveGalleryWatermarksHandler(uploadsDir)
+  );
   app.post(
     "/api/properties/enhance-cover-ai",
     ...requireTenantContext,

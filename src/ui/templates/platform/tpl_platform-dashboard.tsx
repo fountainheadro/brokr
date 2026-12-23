@@ -1,6 +1,7 @@
 import React from "react";
 import { OrgNavigationSidebar, NavGroup } from "../../organisms/common/org_navigation-sidebar";
 import { OrgTopBar } from "../../organisms/common/org_top-bar";
+import { MolWorkspaceAreaSwitcher } from "../../molecules/common/mol_workspace-area-switcher";
 
 export interface TplPlatformDashboardProps {
   navGroups: NavGroup[];
@@ -56,6 +57,7 @@ export const TplPlatformDashboard: React.FC<TplPlatformDashboardProps> = ({
         isCollapsed={isSidebarCollapsed}
         onToggleCollapse={handleToggleCollapse}
         onBrandClick={onBrandClick}
+        headerRightSlot={<MolWorkspaceAreaSwitcher currentArea="sistem" />}
       />
 
       {/* Main Content Area */}

@@ -1,18 +1,13 @@
-import React, { useEffect, useState } from "react";
+import React from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
   X,
   BarChart3,
   LogOut,
-  Building2,
-  ShieldCheck,
 } from "lucide-react";
 import { auth } from "../lib/firebase";
-import { useLocation, useNavigate } from "react-router-dom";
 import { useTenantContext } from "../core/tenancy/ctx_tenant";
-import { getApiAuthHeaders } from "../lib/apiAuth";
 import { resolveSyncedCurrentUserProfile } from "../utils/userProfileSync";
-import { canAccessAnyAgencyAdminPage } from "../core/tenancy/svc_rbac";
 
 interface ProfileDrawerProps {
   isOpen: boolean;
@@ -25,36 +20,8 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
   onClose,
   onOpenStats,
 }) => {
-  const navigate = useNavigate();
-  const location = useLocation();
   const currentUser = auth.currentUser;
   const { tenant, membership, tenantContext } = useTenantContext();
-  const [isPlatformSuperAdmin, setIsPlatformSuperAdmin] = useState(false);
-
-  const canOpenAgencyAdmin = canAccessAnyAgencyAdminPage(tenantContext?.role);
-
-  useEffect(() => {
-    let active = true;
-    async function verifySuperAdmin() {
-      if (!isOpen || !currentUser) {
-        if (active) setIsPlatformSuperAdmin(false);
-        return;
-      }
-      try {
-        const headers = await getApiAuthHeaders();
-        const res = await fetch("/api/platform/me", { headers });
-        if (active) {
-          setIsPlatformSuperAdmin(res.ok);
-        }
-      } catch {
-        if (active) setIsPlatformSuperAdmin(false);
-      }
-    }
-    verifySuperAdmin();
-    return () => {
-      active = false;
-    };
-  }, [isOpen, currentUser]);
 
   const syncedProfile = resolveSyncedCurrentUserProfile({
     user: currentUser,
@@ -68,9 +35,6 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
   const userPhoto = syncedProfile.photoURL;
   const userRole = syncedProfile.roleLabel;
   const agencyName = syncedProfile.agencyName;
-
-  const isAgencyAdminActive = location.pathname.startsWith("/agency/admin");
-  const isPlatformAdminActive = location.pathname.startsWith("/platform");
 
   const handleLogout = async () => {
     try {
@@ -170,52 +134,6 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
                 Statisticile Mele
               </span>
             </button>
-
-            {canOpenAgencyAdmin && (
-              <button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  navigate("/agency/admin");
-                }}
-                className={`w-full h-12 pl-5 pr-5 rounded-none flex items-center gap-3 transition-colors cursor-pointer select-none text-left font-sans focus:outline-none ${
-                  isAgencyAdminActive
-                    ? "bg-gray-100 text-gray-900 font-semibold border-l-4 border-l-brand-gold"
-                    : "text-gray-700 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent"
-                }`}
-              >
-                <Building2
-                  size={18}
-                  className={isAgencyAdminActive ? "text-brand-gold shrink-0" : "text-gray-500 shrink-0"}
-                />
-                <span className="text-[13px] font-sans font-medium truncate">
-                  Administrare Agenție
-                </span>
-              </button>
-            )}
-
-            {isPlatformSuperAdmin && (
-              <button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  navigate("/platform/dashboard");
-                }}
-                className={`w-full h-12 pl-5 pr-5 rounded-none flex items-center gap-3 transition-colors cursor-pointer select-none text-left font-sans focus:outline-none ${
-                  isPlatformAdminActive
-                    ? "bg-gray-100 text-gray-900 font-semibold border-l-4 border-l-brand-gold"
-                    : "text-gray-700 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent"
-                }`}
-              >
-                <ShieldCheck
-                  size={18}
-                  className={isPlatformAdminActive ? "text-brand-gold shrink-0" : "text-gray-500 shrink-0"}
-                />
-                <span className="text-[13px] font-sans font-medium truncate">
-                  Super Admin Platformă
-                </span>
-              </button>
-            )}
 
             <button
               type="button"

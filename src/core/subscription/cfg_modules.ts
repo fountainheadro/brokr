@@ -341,12 +341,44 @@ export function normalizeEffectiveModules(
 }
 
 /**
+ * Applies agency-level Operational visibility overrides (`agencyDisabledModules`)
+ * on top of subscription-entitled modules (`subscriptionModules`).
+ * Unlike subscription normalization (which guarantees free core modules),
+ * agency-level visibility overrides can hide any module in Operational for all users of the agency.
+ */
+export function applyAgencyModuleVisibility(
+  subscriptionModules: readonly string[] | null | undefined,
+  agencyDisabledModules?: readonly string[] | null
+): ModuleId[] {
+  const base = normalizeEffectiveModules(subscriptionModules, { exactOverride: true });
+  if (!Array.isArray(agencyDisabledModules) || agencyDisabledModules.length === 0) {
+    return base;
+  }
+  const disabledSet = new Set<string>(agencyDisabledModules.filter((m) => isValidModuleId(m)));
+  if (disabledSet.size === 0) {
+    return base;
+  }
+  const filtered = base.filter((m) => !disabledSet.has(m));
+  if (!filtered.includes("mod_rentals") && !filtered.includes("mod_sales")) {
+    return filtered.filter(
+      (m) => m !== "mod_leads" && m !== "mod_requests" && m !== "mod_properties"
+    );
+  }
+  return filtered;
+}
+
+/**
  * Checks whether a tenant's effective modules list allows a given module.
+ * When `agencyDisabledModules` contains `moduleId`, returns `false` even for core free modules.
  */
 export function hasModuleAccess(
   effectiveModules: readonly string[] | null | undefined,
-  moduleId: ModuleId
+  moduleId: ModuleId,
+  agencyDisabledModules?: readonly string[] | null
 ): boolean {
+  if (Array.isArray(agencyDisabledModules) && agencyDisabledModules.includes(moduleId)) {
+    return false;
+  }
   if (CORE_FREE_MODULES.includes(moduleId)) {
     return true;
   }
@@ -362,11 +394,12 @@ export function hasModuleAccess(
  */
 export function hasTransactionVerticalAccess(
   effectiveModules: readonly string[] | null | undefined,
-  tx: "Inchiriere" | "Vanzare" | "Închiriere" | "Vânzare"
+  tx: "Inchiriere" | "Vanzare" | "Închiriere" | "Vânzare",
+  agencyDisabledModules?: readonly string[] | null
 ): boolean {
   const required: ModuleId =
     tx === "Vanzare" || tx === "Vânzare" ? "mod_sales" : "mod_rentals";
-  return hasModuleAccess(effectiveModules, required);
+  return hasModuleAccess(effectiveModules, required, agencyDisabledModules);
 }
 
 /**
@@ -382,6 +415,8 @@ export function getRequiredModuleForCrmSection(
     case "Contacte":
     case "Clienți":
       return "mod_contacts";
+    case "Academie":
+      return "mod_knowledge_base";
     case "Matching":
       return "mod_matching";
     case "Calendar":
@@ -406,18 +441,19 @@ export function getRequiredModuleForCrmSection(
 export function hasCrmSectionModuleAccess(
   effectiveModules: readonly string[] | null | undefined,
   section: string,
-  tx?: "Inchiriere" | "Vanzare"
+  tx?: "Inchiriere" | "Vanzare",
+  agencyDisabledModules?: readonly string[] | null
 ): boolean {
   if (section === "Matching") {
-    if (!hasModuleAccess(effectiveModules, "mod_matching")) {
+    if (!hasModuleAccess(effectiveModules, "mod_matching", agencyDisabledModules)) {
       return false;
     }
     if (tx) {
-      return hasTransactionVerticalAccess(effectiveModules, tx);
+      return hasTransactionVerticalAccess(effectiveModules, tx, agencyDisabledModules);
     }
     return (
-      hasModuleAccess(effectiveModules, "mod_rentals") ||
-      hasModuleAccess(effectiveModules, "mod_sales")
+      hasModuleAccess(effectiveModules, "mod_rentals", agencyDisabledModules) ||
+      hasModuleAccess(effectiveModules, "mod_sales", agencyDisabledModules)
     );
   }
   if (
@@ -429,16 +465,16 @@ export function hasCrmSectionModuleAccess(
     section === "Radar piata"
   ) {
     if (tx) {
-      return hasTransactionVerticalAccess(effectiveModules, tx);
+      return hasTransactionVerticalAccess(effectiveModules, tx, agencyDisabledModules);
     }
     return (
-      hasModuleAccess(effectiveModules, "mod_rentals") ||
-      hasModuleAccess(effectiveModules, "mod_sales")
+      hasModuleAccess(effectiveModules, "mod_rentals", agencyDisabledModules) ||
+      hasModuleAccess(effectiveModules, "mod_sales", agencyDisabledModules)
     );
   }
   const req = getRequiredModuleForCrmSection(section, tx);
   if (!req) return true;
-  return hasModuleAccess(effectiveModules, req);
+  return hasModuleAccess(effectiveModules, req, agencyDisabledModules);
 }
 
 /**

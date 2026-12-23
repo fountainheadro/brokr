@@ -1,5 +1,9 @@
 import { Validator, rules } from "../validation/validator";
-import { UserRole, TenantMembershipStatus } from "./typ_tenant-context";
+import {
+  UserRole,
+  TenantMembershipStatus,
+  TenantMemberContractRef,
+} from "./typ_tenant-context";
 
 export interface UpdateMembershipRoleInput {
   targetUserId: string;
@@ -27,10 +31,19 @@ export interface UpdateMembershipProfileInput {
   lastName: string;
   email: string;
   phone?: string;
+  photoURL?: string;
   role: UserRole;
   status?: TenantMembershipStatus;
   startDate?: string;
   endDate?: string;
+  contractType?: string;
+  contractFileUrl?: string;
+  contractFileKey?: string;
+  contractFileName?: string;
+  contractIds?: TenantMemberContractRef[];
+  commissionType?: string;
+  commissionValue?: string;
+  commissionNotes?: string;
 }
 
 const ALLOWED_ROLES: UserRole[] = [

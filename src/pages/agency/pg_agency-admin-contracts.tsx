@@ -113,7 +113,13 @@ const INPUT_CLASS =
 const SELECT_CLASS =
   "w-full h-9 pl-3 pr-8 rounded-lg border border-gray-200 bg-gray-50 text-xs text-gray-900 focus:bg-white focus:outline-none focus:border-brand-gold appearance-none transition-colors cursor-pointer";
 
-export const PgAgencyAdminContracts: React.FC = () => {
+export interface PgAgencyAdminContractsProps {
+  embedded?: boolean;
+}
+
+export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
+  embedded = false,
+}) => {
   const { tenant, membership, tenantContext } = useTenantContext();
   const { user } = useAuth();
 
@@ -856,9 +862,8 @@ export const PgAgencyAdminContracts: React.FC = () => {
     />
   );
 
-  return (
-    <CmpAgencyAdminLayout title="Documente" subHeader={stepsSubHeader}>
-      <div ref={wizardTopRef} className="max-w-[1440px] mx-auto space-y-6">
+  const bodyContent = (
+    <div ref={wizardTopRef} className="max-w-[1440px] mx-auto space-y-6">
         {/* Hidden shared DOCX file input */}
         <input
           ref={fileInputRef}
@@ -1899,6 +1904,22 @@ export const PgAgencyAdminContracts: React.FC = () => {
           )}
         </div>
       </div>
+  );
+
+  if (embedded) {
+    return (
+      <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-gray-50">
+        {stepsSubHeader}
+        <main className="flex-1 overflow-y-auto p-6 custom-scrollbar bg-gray-50">
+          {bodyContent}
+        </main>
+      </div>
+    );
+  }
+
+  return (
+    <CmpAgencyAdminLayout title="Documente" subHeader={stepsSubHeader}>
+      {bodyContent}
     </CmpAgencyAdminLayout>
   );
 };

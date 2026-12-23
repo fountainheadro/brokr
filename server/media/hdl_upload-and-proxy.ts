@@ -93,10 +93,10 @@ export async function handleUploadPhoto(req: Request, res: Response) {
         .json({ error: "Acces interzis: nu puteți încărca imagini pentru altă agenție." });
     }
 
-    let base64Data = raw;
-    const matches = raw.match(/^data:([A-Za-z0-9-+\/]+);base64,(.+)$/);
+    let base64Data = raw.trim();
+    const matches = base64Data.match(/^data:[^;,]+(?:;[^,]*)?;base64,([\s\S]+)$/i);
     if (matches) {
-      base64Data = matches[2];
+      base64Data = matches[1].replace(/\s+/g, "");
     }
 
     const buffer = Buffer.from(base64Data, "base64");

@@ -71,6 +71,57 @@ export function normalizeOptionalIsoDate(raw?: string | null): string {
   return trimmed;
 }
 
+export function sanitizeContractRefs(raw: unknown): Array<{
+  id: string;
+  contractCode: string;
+  templateName?: string;
+  documentType?: string;
+  status?: string;
+}> {
+  if (!Array.isArray(raw)) return [];
+  const out: Array<{
+    id: string;
+    contractCode: string;
+    templateName?: string;
+    documentType?: string;
+    status?: string;
+  }> = [];
+  const seen = new Set<string>();
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const rec = item as Record<string, unknown>;
+    const id = String(rec.id || "").trim().slice(0, 120);
+    const contractCode = String(rec.contractCode || "").trim().slice(0, 60);
+    const key = (contractCode || id).toUpperCase();
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    out.push({
+      id: id || contractCode,
+      contractCode: contractCode || id,
+      templateName: String(rec.templateName || "").trim().slice(0, 180),
+      documentType: String(rec.documentType || "").trim().slice(0, 120),
+      status: String(rec.status || "").trim().slice(0, 60),
+    });
+    if (out.length >= 25) break;
+  }
+  return out;
+}
+
+export function sanitizeSafeMemberUrl(raw?: unknown): string {
+  const trimmed = String(raw || "").trim();
+  if (!trimmed) return "";
+  if (trimmed.startsWith("/api/storage/")) return trimmed.slice(0, 1024);
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+      return trimmed.slice(0, 1024);
+    }
+  } catch {
+    // Reject invalid URLs
+  }
+  return "";
+}
+
 export function normalizeMemberProfileFields<T extends TenantMembershipRecord>(record: T): T {
   const existingFirst = String(record.firstName || "").trim();
   const existingLast = String(record.lastName || "").trim();
@@ -78,15 +129,26 @@ export function normalizeMemberProfileFields<T extends TenantMembershipRecord>(r
   const firstName = existingFirst || derivedFromName.firstName;
   const lastName = existingFirst || existingLast ? existingLast : derivedFromName.lastName;
   const name = joinFullName(firstName, lastName, record.name || record.email || "");
+  const normalizedStaffId = normalizeStaffCode(record.staffId);
   return {
     ...record,
     role: normalizeUserRole(record.role),
+    ...(normalizedStaffId ? { staffId: normalizedStaffId } : {}),
     name,
     firstName,
     lastName,
     phone: String(record.phone || "").trim(),
+    photoURL: sanitizeSafeMemberUrl(record.photoURL),
     startDate: normalizeOptionalIsoDate(record.startDate),
     endDate: normalizeOptionalIsoDate(record.endDate),
+    contractType: String(record.contractType || "").trim(),
+    contractFileUrl: sanitizeSafeMemberUrl(record.contractFileUrl),
+    contractFileKey: String(record.contractFileKey || "").trim(),
+    contractFileName: String(record.contractFileName || "").trim(),
+    contractIds: sanitizeContractRefs(record.contractIds),
+    commissionType: String(record.commissionType || "").trim(),
+    commissionValue: String(record.commissionValue || "").trim(),
+    commissionNotes: String(record.commissionNotes || "").trim(),
   };
 }
 
@@ -545,10 +607,21 @@ export class TenantMembershipService {
         lastName: normalized.lastName || "",
         role: staffRoleLabel,
         phone: normalized.phone || "",
+        photoURL: normalized.photoURL || existing?.photoURL || "",
         email: targetEmail,
         status: staffStatus,
         startDate: normalized.startDate || "",
         endDate: normalized.endDate || "",
+        contractType: normalized.contractType ?? existing?.contractType ?? "",
+        contractFileUrl: normalized.contractFileUrl ?? existing?.contractFileUrl ?? "",
+        contractFileKey: normalized.contractFileKey ?? existing?.contractFileKey ?? "",
+        contractFileName: normalized.contractFileName ?? existing?.contractFileName ?? "",
+        contractIds: Array.isArray(normalized.contractIds)
+          ? normalized.contractIds
+          : existing?.contractIds || [],
+        commissionType: normalized.commissionType ?? existing?.commissionType ?? "",
+        commissionValue: normalized.commissionValue ?? existing?.commissionValue ?? "",
+        commissionNotes: normalized.commissionNotes ?? existing?.commissionNotes ?? "",
         createdAt: existing?.createdAt || normalized.createdAt || now,
         updatedAt: now,
       };
@@ -2148,6 +2221,39 @@ export class TenantMembershipService {
     const isRemote =
       process.env.NODE_ENV !== "test" && PersistentStoreService.isRemoteFirestoreConfigured();
 
+    const cleanPhotoURL =
+      input.photoURL !== undefined ? sanitizeSafeMemberUrl(input.photoURL) : sanitizeSafeMemberUrl(target.photoURL);
+    const cleanContractType =
+      input.contractType !== undefined ? String(input.contractType || "").trim() : String(target.contractType || "").trim();
+    const cleanContractFileUrl =
+      input.contractFileUrl !== undefined
+        ? sanitizeSafeMemberUrl(input.contractFileUrl)
+        : sanitizeSafeMemberUrl(target.contractFileUrl);
+    const cleanContractFileKey =
+      input.contractFileKey !== undefined
+        ? String(input.contractFileKey || "").trim()
+        : String(target.contractFileKey || "").trim();
+    const cleanContractFileName =
+      input.contractFileName !== undefined
+        ? String(input.contractFileName || "").trim()
+        : String(target.contractFileName || "").trim();
+    const cleanContractIds =
+      input.contractIds !== undefined
+        ? sanitizeContractRefs(input.contractIds)
+        : sanitizeContractRefs(target.contractIds);
+    const cleanCommissionType =
+      input.commissionType !== undefined
+        ? String(input.commissionType || "").trim()
+        : String(target.commissionType || "").trim();
+    const cleanCommissionValue =
+      input.commissionValue !== undefined
+        ? String(input.commissionValue || "").trim()
+        : String(target.commissionValue || "").trim();
+    const cleanCommissionNotes =
+      input.commissionNotes !== undefined
+        ? String(input.commissionNotes || "").trim()
+        : String(target.commissionNotes || "").trim();
+
     // Pending invite branch ONLY applies to non-self invited users (an authenticated user
     // editing themselves always persists to their canonical `/users/{uid}` document).
     if (!isSelf && target.isPendingInvite) {
@@ -2169,8 +2275,17 @@ export class TenantMembershipService {
         firstName: cleanFirstName,
         lastName: cleanLastName,
         phone: cleanPhone,
+        photoURL: cleanPhotoURL,
         startDate: cleanStartDate,
         endDate: cleanEndDate,
+        contractType: cleanContractType,
+        contractFileUrl: cleanContractFileUrl,
+        contractFileKey: cleanContractFileKey,
+        contractFileName: cleanContractFileName,
+        contractIds: cleanContractIds,
+        commissionType: cleanCommissionType,
+        commissionValue: cleanCommissionValue,
+        commissionNotes: cleanCommissionNotes,
         role: nextRole,
         status: storedInviteStatus,
         permissions: defaultPermissionsForRole(nextRole),
@@ -2246,13 +2361,26 @@ export class TenantMembershipService {
         id: existingRemoteDoc?.id || (isSelf ? canonicalUserId : target.id || canonicalUserId),
         tenantId,
         userId: canonicalUserId,
+        staffId: existingRemoteDoc?.staffId || target.staffId,
         email: cleanEmail,
         name: fullName,
         firstName: cleanFirstName,
         lastName: cleanLastName,
         phone: cleanPhone,
+        photoURL:
+          input.photoURL !== undefined
+            ? cleanPhotoURL
+            : cleanPhotoURL || existingRemoteDoc?.photoURL || "",
         startDate: cleanStartDate,
         endDate: cleanEndDate,
+        contractType: cleanContractType,
+        contractFileUrl: cleanContractFileUrl,
+        contractFileKey: cleanContractFileKey,
+        contractFileName: cleanContractFileName,
+        contractIds: cleanContractIds,
+        commissionType: cleanCommissionType,
+        commissionValue: cleanCommissionValue,
+        commissionNotes: cleanCommissionNotes,
         role: nextRole,
         status: effectiveStatus,
         permissions:
@@ -2278,9 +2406,18 @@ export class TenantMembershipService {
         "firstName",
         "lastName",
         "phone",
+        "photoURL",
         "email",
         "startDate",
         "endDate",
+        "contractType",
+        "contractFileUrl",
+        "contractFileKey",
+        "contractFileName",
+        "contractIds",
+        "commissionType",
+        "commissionValue",
+        "commissionNotes",
         "updatedAt",
       ];
       if (seedOriginEmail) {
@@ -2793,5 +2930,127 @@ export class TenantMembershipService {
     }
 
     return PersistentStoreService.delete(COL_INVITES, getInviteKey(tenantId, normalizedEmail));
+  }
+
+  /**
+   * Permanently deletes a tenant member (or pending invite) and removes any linked CRM staff rows.
+   * Enforces strict RBAC: an actor cannot delete themselves, and only Administrators can delete Administrators.
+   */
+  public static async deleteMemberAsync(
+    actorMembership: TenantMembershipRecord,
+    targetIdentifier: string
+  ): Promise<{ deleted: true; userId: string; email: string }> {
+    if (!canManageAgencyMembersRole(actorMembership.role)) {
+      throw new ForbiddenError("Nu aveți permisiunea de a șterge membri din echipă.");
+    }
+
+    const tenantId = actorMembership.tenantId;
+    let decodedIdentifier = String(targetIdentifier || "").trim();
+    try {
+      decodedIdentifier = decodeURIComponent(decodedIdentifier).trim();
+    } catch {
+      // keep raw
+    }
+    const loweredIdentifier = decodedIdentifier.toLowerCase();
+    const actorEmailLower = (actorMembership.email || "").toLowerCase().trim();
+
+    const target = await this.getMemberByIdentifierAsync(tenantId, targetIdentifier);
+    if (!target) {
+      throw new NotFoundError("Membrul agenției", targetIdentifier);
+    }
+
+    const targetEmailLower = (target.email || "").toLowerCase().trim();
+    const isSelf =
+      target.userId === actorMembership.userId ||
+      decodedIdentifier === actorMembership.userId ||
+      (Boolean(actorEmailLower) &&
+        (targetEmailLower === actorEmailLower || loweredIdentifier === actorEmailLower));
+
+    if (isSelf) {
+      throw new ForbiddenError("Nu vă puteți șterge propriul cont de membru.");
+    }
+
+    if (!canModifyTargetMember(actorMembership.role, target.role, false)) {
+      throw new ForbiddenError("Doar un Administrator poate șterge un alt Administrator.");
+    }
+
+    const isRemote =
+      process.env.NODE_ENV !== "test" && PersistentStoreService.isRemoteFirestoreConfigured();
+
+    if (isRemote) {
+      if (!target.isPendingInvite && target.userId) {
+        await PersistentStoreService.remoteDeleteAtPath(
+          `tenants/${tenantId}/users/${target.userId}`
+        ).catch(() => {});
+        PersistentStoreService.deleteCacheOnly(
+          COL_MEMBERSHIPS,
+          getMembershipKey(tenantId, target.userId)
+        );
+        this.invalidateMembershipCache(tenantId, target.userId);
+      }
+
+      if (targetEmailLower && targetEmailLower.includes("@") && !targetEmailLower.includes("/")) {
+        await PersistentStoreService.remoteDeleteAtPath(
+          `tenants/${tenantId}/invites/${targetEmailLower}`
+        ).catch(() => {});
+        PersistentStoreService.deleteCacheOnly(
+          COL_INVITES,
+          getInviteKey(tenantId, targetEmailLower)
+        );
+      }
+
+      // Remove linked staff/personal records
+      for (const colName of ["staff", "personal"] as const) {
+        try {
+          const rows = await PersistentStoreService.remoteListAtPath<Record<string, any>>(
+            `tenants/${tenantId}/${colName}`,
+            300,
+            5,
+            { silentOnStatuses: [403, 404] }
+          );
+          for (const row of rows) {
+            const rowUid = String(row?.userId || "").trim();
+            const rowEmail = String(row?.email || "").toLowerCase().trim();
+            const matched =
+              (Boolean(target.userId) && rowUid === target.userId) ||
+              (Boolean(targetEmailLower) && rowEmail === targetEmailLower);
+            if (matched && row?.id) {
+              await PersistentStoreService.remoteDeleteAtPath(
+                `tenants/${tenantId}/${colName}/${row.id}`
+              ).catch(() => {});
+              PersistentStoreService.deleteCacheOnly(`crm:${tenantId}:${colName}`, String(row.id));
+            }
+          }
+        } catch {
+          // Non-fatal cleanup
+        }
+      }
+    } else {
+      if (target.userId) {
+        PersistentStoreService.delete(COL_MEMBERSHIPS, getMembershipKey(tenantId, target.userId));
+        this.invalidateMembershipCache(tenantId, target.userId);
+      }
+      if (targetEmailLower) {
+        PersistentStoreService.delete(COL_INVITES, getInviteKey(tenantId, targetEmailLower));
+      }
+    }
+
+    if (!target.isPendingInvite && target.userId && !isSyntheticSeedUserId(target.userId)) {
+      const tenantRec = TenantResolutionService.getTenantById(tenantId);
+      void CustomClaimsService.syncUserClaims(target.userId, {
+        tenantId,
+        role: target.role,
+        tenantStatus: tenantRec?.status || "active",
+        userAuthVersion: (target.authVersion ?? 1) + 1,
+        tenantAuthVersion: tenantRec?.authVersion ?? 1,
+        revokeRefreshTokens: true,
+      }).catch(() => {});
+    }
+
+    return {
+      deleted: true,
+      userId: target.userId,
+      email: targetEmailLower,
+    };
   }
 }

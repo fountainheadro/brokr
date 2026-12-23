@@ -76,6 +76,7 @@ export const Home: React.FC = () => {
     accessDeniedReason,
     isLoading: isTenantLoading,
     effectiveModules,
+    agencyDisabledModules,
     hasModule,
   } = useTenantContext();
 
@@ -923,7 +924,8 @@ export const Home: React.FC = () => {
                 ? nav.activeMatchingSection
                 : nav.activeSidebarItem === "Radar piata"
                   ? nav.activeMarketRadarSection
-                  : nav.activeTransactionSection
+                  : nav.activeTransactionSection,
+              agencyDisabledModules
             ) ? (
               <MolModuleLockedState
                 moduleId={
@@ -936,8 +938,10 @@ export const Home: React.FC = () => {
                         : nav.activeTransactionSection
                   ) || "mod_rentals"
                 }
-                onBack={() => nav.handleSelectSidebarItem("Contacte")}
-                backLabel="Mergi la Contacte"
+                onBack={() =>
+                  nav.handleSelectSidebarItem(hasModule("mod_contacts") ? "Contacte" : "Dashboard")
+                }
+                backLabel={hasModule("mod_contacts") ? "Mergi la Contacte" : "Mergi la Dashboard"}
               />
             ) : nav.activeSidebarItem === "Dashboard" ? (
               <Suspense fallback={null}>

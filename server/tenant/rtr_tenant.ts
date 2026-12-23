@@ -14,15 +14,19 @@ import {
   TenantMembershipService,
   normalizeMemberProfileFields,
   normalizeOptionalIsoDate,
+  sanitizeContractRefs,
+  sanitizeSafeMemberUrl,
 } from "../../src/core/tenancy/svc_tenant-membership";
 import { logger } from "../../src/core/logger/logger";
 import {
   ADMIN_OPS_ROLES,
   FULL_ADMIN_ROLES,
   canManageAgencyMembersRole,
+  canModifyTargetMember,
   normalizeUserRole,
 } from "../../src/core/tenancy/svc_rbac";
 import { CrmTenantStoreService } from "../../src/core/crm/svc_crm-tenant-store";
+import { normalizeStaffCode } from "../../src/utils/entityIdFormat";
 import { createSuccessResponse, createErrorResponse } from "../../src/core/api/api_response";
 import {
   inviteTenantMemberValidator,
@@ -40,6 +44,7 @@ import { SubscriptionRepository } from "../../src/core/subscription/repo_subscri
 import {
   CORE_FREE_MODULES,
   PRIMARY_SELLABLE_MODULE_IDS,
+  applyAgencyModuleVisibility,
   isValidModuleId,
 } from "../../src/core/subscription/cfg_modules";
 import type { BillingInterval, ModuleId } from "../../src/core/subscription/typ_subscription";
@@ -96,7 +101,14 @@ tenantRouter.get("/resolve", async (req: Request, res: Response) => {
         return;
       }
       await QuotaService.hydrateTenantStateAsync(tenant.id);
-      const { modules: effectiveModules } = QuotaService.getEffectiveQuotas(tenant.id);
+      const { modules: subscriptionModules } = QuotaService.getEffectiveQuotas(tenant.id);
+      const agencyDisabledModules = Array.isArray(tenant.agencyDisabledModules)
+        ? tenant.agencyDisabledModules.filter((m): m is ModuleId => isValidModuleId(m))
+        : [];
+      const effectiveModules = applyAgencyModuleVisibility(
+        subscriptionModules,
+        agencyDisabledModules
+      );
       res.json(
         createSuccessResponse({
           tenantId: tenant.id,
@@ -107,6 +119,8 @@ tenantRouter.get("/resolve", async (req: Request, res: Response) => {
           branding: tenant.branding,
           enabledModules: effectiveModules,
           effectiveModules,
+          subscriptionModules,
+          agencyDisabledModules,
           platformRootDomain,
         })
       );
@@ -127,7 +141,14 @@ tenantRouter.get("/resolve", async (req: Request, res: Response) => {
             await TenantResolutionService.findTenantBySubdomainAsync(slug);
           if (matchedTenant) {
             await QuotaService.hydrateTenantStateAsync(matchedTenant.id);
-            const { modules: effectiveModules } = QuotaService.getEffectiveQuotas(matchedTenant.id);
+            const { modules: subscriptionModules } = QuotaService.getEffectiveQuotas(matchedTenant.id);
+            const agencyDisabledModules = Array.isArray(matchedTenant.agencyDisabledModules)
+              ? matchedTenant.agencyDisabledModules.filter((m): m is ModuleId => isValidModuleId(m))
+              : [];
+            const effectiveModules = applyAgencyModuleVisibility(
+              subscriptionModules,
+              agencyDisabledModules
+            );
             res.json(
               createSuccessResponse({
                 tenantId: matchedTenant.id,
@@ -138,6 +159,8 @@ tenantRouter.get("/resolve", async (req: Request, res: Response) => {
                 branding: matchedTenant.branding,
                 enabledModules: effectiveModules,
                 effectiveModules,
+                subscriptionModules,
+                agencyDisabledModules,
                 platformRootDomain,
               })
             );
@@ -157,7 +180,14 @@ tenantRouter.get("/resolve", async (req: Request, res: Response) => {
         TenantResolutionService.getTenantById(resolved.tenantId);
       if (tenant) {
         await QuotaService.hydrateTenantStateAsync(tenant.id);
-        const { modules: effectiveModules } = QuotaService.getEffectiveQuotas(tenant.id);
+        const { modules: subscriptionModules } = QuotaService.getEffectiveQuotas(tenant.id);
+        const agencyDisabledModules = Array.isArray(tenant.agencyDisabledModules)
+          ? tenant.agencyDisabledModules.filter((m): m is ModuleId => isValidModuleId(m))
+          : [];
+        const effectiveModules = applyAgencyModuleVisibility(
+          subscriptionModules,
+          agencyDisabledModules
+        );
         res.json(
           createSuccessResponse({
             tenantId: tenant.id,
@@ -168,6 +198,8 @@ tenantRouter.get("/resolve", async (req: Request, res: Response) => {
             branding: tenant.branding,
             enabledModules: effectiveModules,
             effectiveModules,
+            subscriptionModules,
+            agencyDisabledModules,
             platformRootDomain,
           })
         );
@@ -195,9 +227,18 @@ tenantRouter.get("/me", requireTenantContext, async (req: Request, res: Response
   res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
   const tenantId = req.tenantContext!.tenantId;
   await QuotaService.hydrateTenantStateAsync(tenantId);
-  const { modules: effectiveModules } = QuotaService.getEffectiveQuotas(tenantId);
+  const { modules: subscriptionModules } = QuotaService.getEffectiveQuotas(tenantId);
   const baseTenant = req.resolvedTenant || TenantResolutionService.getTenantById(tenantId) || null;
-  const tenant = baseTenant ? { ...baseTenant, enabledModules: effectiveModules } : null;
+  const agencyDisabledModules = Array.isArray(baseTenant?.agencyDisabledModules)
+    ? baseTenant.agencyDisabledModules.filter((m): m is ModuleId => isValidModuleId(m))
+    : [];
+  const effectiveModules = applyAgencyModuleVisibility(
+    subscriptionModules,
+    agencyDisabledModules
+  );
+  const tenant = baseTenant
+    ? { ...baseTenant, enabledModules: effectiveModules, agencyDisabledModules }
+    : null;
   const membership = req.membership ? normalizeMemberProfileFields(req.membership) : null;
   let subscriptionSummary: {
     status: string;
@@ -228,6 +269,8 @@ tenantRouter.get("/me", requireTenantContext, async (req: Request, res: Response
     createSuccessResponse({
       ...req.tenantContext!,
       effectiveModules,
+      subscriptionModules,
+      agencyDisabledModules,
       tenant,
       membership,
       subscriptionSummary,
@@ -541,6 +584,180 @@ tenantRouter.put(
 );
 
 /**
+ * Protected: Toggles agency-level Operational visibility for modules enabled in the agency's
+ * subscription. Persisted permanently in Firestore `/tenants/{tenantId}.agencyDisabledModules`.
+ * Strictly restricted to Agency Administrators; cannot activate modules disabled by Super Admin.
+ */
+tenantRouter.put(
+  "/modules/visibility",
+  requireTenantContext,
+  requireRole(FULL_ADMIN_ROLES),
+  async (req: Request, res: Response) => {
+    try {
+      const tenantId = req.tenantContext!.tenantId;
+      const body = req.body || {};
+
+      const [, hydratedTenant] = await Promise.all([
+        QuotaService.hydrateTenantStateAsync(tenantId),
+        TenantResolutionService.hydrateSingleTenantFromFirestore(tenantId, 0).catch(() => null),
+      ]);
+      const { modules: subscriptionModules } = QuotaService.getEffectiveQuotas(tenantId);
+      const currentTenant =
+        hydratedTenant ||
+        req.resolvedTenant ||
+        TenantResolutionService.getTenantById(tenantId);
+
+      const currentDisabled = new Set<ModuleId>(
+        Array.isArray(currentTenant?.agencyDisabledModules)
+          ? currentTenant.agencyDisabledModules.filter((m): m is ModuleId => isValidModuleId(m))
+          : []
+      );
+
+      if (typeof body.moduleId === "string" && typeof body.enabled === "boolean") {
+        const modId = body.moduleId.trim();
+        if (!isValidModuleId(modId) || !PRIMARY_SELLABLE_MODULE_IDS.includes(modId)) {
+          res
+            .status(400)
+            .json(createErrorResponse("VALIDATION_ERROR", "Modulul specificat nu este valid."));
+          return;
+        }
+        if (!subscriptionModules.includes(modId)) {
+          res
+            .status(403)
+            .json(
+              createErrorResponse(
+                "FORBIDDEN",
+                "Acest modul nu este activat în abonamentul sau configurarea platformei pentru agenția dumneavoastră."
+              )
+            );
+          return;
+        }
+        if (body.enabled) {
+          currentDisabled.delete(modId);
+        } else {
+          currentDisabled.add(modId);
+        }
+      } else if (Array.isArray(body.agencyDisabledModules)) {
+        const nextSet = new Set<ModuleId>();
+        for (const raw of body.agencyDisabledModules) {
+          if (typeof raw === "string" && isValidModuleId(raw) && PRIMARY_SELLABLE_MODULE_IDS.includes(raw)) {
+            nextSet.add(raw);
+          }
+        }
+        currentDisabled.clear();
+        nextSet.forEach((m) => currentDisabled.add(m));
+      } else {
+        res
+          .status(400)
+          .json(
+            createErrorResponse(
+              "VALIDATION_ERROR",
+              "Specificați { moduleId, enabled } sau { agencyDisabledModules }."
+            )
+          );
+        return;
+      }
+
+      const nextDisabledArray = Array.from(currentDisabled);
+      await TenantResolutionService.updateTenantSettingsAsync(tenantId, {
+        agencyDisabledModules: nextDisabledArray,
+      });
+
+      const effectiveModules = applyAgencyModuleVisibility(subscriptionModules, nextDisabledArray);
+
+      res.json(
+        createSuccessResponse({
+          subscriptionModules,
+          agencyDisabledModules: nextDisabledArray,
+          effectiveModules,
+        })
+      );
+    } catch (error: any) {
+      if (error instanceof AppError) {
+        res.status(error.statusCode).json(createErrorResponse(error.code, error.message));
+        return;
+      }
+      res
+        .status(500)
+        .json(
+          createErrorResponse(
+            "INTERNAL_ERROR",
+            error?.message || "Eroare la actualizarea vizibilității modulelor agenției."
+          )
+        );
+    }
+  }
+);
+
+async function buildStaffLookupByTenantAsync(
+  tenantId: string
+): Promise<Map<string, Record<string, any>>> {
+  const lookup = new Map<string, Record<string, any>>();
+  try {
+    const staffRows = await CrmTenantStoreService.list(tenantId, "staff");
+    for (const row of staffRows) {
+      if (!row || typeof row !== "object") continue;
+      const uid = String((row as any).userId || "").trim();
+      const email = String((row as any).email || "").toLowerCase().trim();
+      if (uid) lookup.set(`uid:${uid}`, row as Record<string, any>);
+      if (email) lookup.set(`email:${email}`, row as Record<string, any>);
+    }
+  } catch {
+    // Non-fatal enrichment
+  }
+  return lookup;
+}
+
+function formatTenantMemberPayload(
+  m: any,
+  staffLookup?: Map<string, Record<string, any>>
+) {
+  const uidKey = m?.userId ? `uid:${String(m.userId).trim()}` : "";
+  const emailKey = m?.email ? `email:${String(m.email).toLowerCase().trim()}` : "";
+  const linkedStaff =
+    (uidKey ? staffLookup?.get(uidKey) : undefined) ||
+    (emailKey ? staffLookup?.get(emailKey) : undefined);
+
+  const staffId =
+    normalizeStaffCode(m?.staffId) ||
+    normalizeStaffCode(linkedStaff?.staffId) ||
+    normalizeStaffCode(linkedStaff?.personalId) ||
+    "";
+
+  return {
+    id: m.id,
+    userId: m.userId,
+    staffId,
+    name: m.name,
+    firstName: m.firstName || "",
+    lastName: m.lastName || "",
+    phone: m.phone || "",
+    photoURL: sanitizeSafeMemberUrl(m.photoURL || linkedStaff?.photoURL || ""),
+    email: m.email,
+    role: m.role,
+    status: m.status,
+    startDate: m.startDate || linkedStaff?.startDate || "",
+    endDate: m.endDate || linkedStaff?.endDate || "",
+    contractType: String(m.contractType ?? linkedStaff?.contractType ?? "").trim(),
+    contractFileUrl: sanitizeSafeMemberUrl(m.contractFileUrl ?? linkedStaff?.contractFileUrl ?? ""),
+    contractFileKey: String(m.contractFileKey ?? linkedStaff?.contractFileKey ?? "").trim(),
+    contractFileName: String(m.contractFileName ?? linkedStaff?.contractFileName ?? "").trim(),
+    contractIds: sanitizeContractRefs(
+      Array.isArray(m.contractIds) && m.contractIds.length > 0
+        ? m.contractIds
+        : linkedStaff?.contractIds
+    ),
+    commissionType: String(m.commissionType ?? linkedStaff?.commissionType ?? "").trim(),
+    commissionValue: String(m.commissionValue ?? linkedStaff?.commissionValue ?? "").trim(),
+    commissionNotes: String(m.commissionNotes ?? linkedStaff?.commissionNotes ?? "").trim(),
+    isPendingInvite: Boolean(m.isPendingInvite),
+    invitedByEmail: m.invitedByEmail,
+    createdAt: m.createdAt,
+    updatedAt: m.updatedAt,
+  };
+}
+
+/**
  * Protected: Lists members of the authenticated user's agency directly from Firestore.
  * - Default: returns active members (used by CRM agent pickers).
  * - `?includeAll=true` (Administrator / Manager / Back Office): returns all bound members AND pending invitations.
@@ -554,43 +771,22 @@ tenantRouter.get("/members", requireTenantContext, async (req: Request, res: Res
       canManageAgencyMembersRole(req.membership?.role || req.tenantContext?.role);
 
     if (includeAll) {
-      const allEntries = await TenantMembershipService.listTenantMembersWithInvitesAsync(tenantId);
-      const formatted = allEntries.map((m) => ({
-        id: m.id,
-        userId: m.userId,
-        name: m.name,
-        firstName: m.firstName || "",
-        lastName: m.lastName || "",
-        phone: m.phone || "",
-        email: m.email,
-        role: m.role,
-        status: m.status,
-        startDate: m.startDate || "",
-        endDate: m.endDate || "",
-        isPendingInvite: Boolean(m.isPendingInvite),
-        invitedByEmail: m.invitedByEmail,
-        createdAt: m.createdAt,
-        updatedAt: m.updatedAt,
-      }));
+      const [allEntries, staffLookup] = await Promise.all([
+        TenantMembershipService.listTenantMembersWithInvitesAsync(tenantId),
+        buildStaffLookupByTenantAsync(tenantId),
+      ]);
+      const formatted = allEntries.map((m) => formatTenantMemberPayload(m, staffLookup));
       res.json(createSuccessResponse(formatted));
       return;
     }
 
-    const members = (await TenantMembershipService.listTenantMembersAsync(tenantId))
+    const [activeRaw, staffLookup] = await Promise.all([
+      TenantMembershipService.listTenantMembersAsync(tenantId),
+      buildStaffLookupByTenantAsync(tenantId),
+    ]);
+    const members = activeRaw
       .filter((m) => m.status === "active")
-      .map((m) => ({
-        id: m.id,
-        userId: m.userId,
-        name: m.name,
-        firstName: m.firstName || "",
-        lastName: m.lastName || "",
-        phone: m.phone || "",
-        email: m.email,
-        role: m.role,
-        status: m.status,
-        startDate: m.startDate || "",
-        endDate: m.endDate || "",
-      }));
+      .map((m) => formatTenantMemberPayload(m, staffLookup));
     res.json(createSuccessResponse(members));
   } catch (err: any) {
     if (err instanceof AppError) {
@@ -698,7 +894,7 @@ tenantRouter.post(
 );
 
 /**
- * Protected: Fetches a single member's complete profile for the Agency Admin edit page.
+ * Protected: Fetches a single member's complete profile for the Agency Admin edit/detail page.
  */
 tenantRouter.get(
   "/members/:memberId",
@@ -708,33 +904,15 @@ tenantRouter.get(
     res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
     try {
       const tenantId = req.tenantContext!.tenantId;
-      const member = await TenantMembershipService.getMemberByIdentifierAsync(
-        tenantId,
-        req.params.memberId
-      );
+      const [member, staffLookup] = await Promise.all([
+        TenantMembershipService.getMemberByIdentifierAsync(tenantId, req.params.memberId),
+        buildStaffLookupByTenantAsync(tenantId),
+      ]);
       if (!member) {
         res.status(404).json(createErrorResponse("NOT_FOUND", "Membrul solicitat nu a fost găsit în agenție."));
         return;
       }
-      res.json(
-        createSuccessResponse({
-          id: member.id,
-          userId: member.userId,
-          name: member.name,
-          firstName: member.firstName || "",
-          lastName: member.lastName || "",
-          phone: member.phone || "",
-          email: member.email,
-          role: member.role,
-          status: member.status,
-          startDate: member.startDate || "",
-          endDate: member.endDate || "",
-          isPendingInvite: Boolean(member.isPendingInvite),
-          invitedByEmail: member.invitedByEmail,
-          createdAt: member.createdAt,
-          updatedAt: member.updatedAt,
-        })
-      );
+      res.json(createSuccessResponse(formatTenantMemberPayload(member, staffLookup)));
     } catch (error: any) {
       if (error instanceof AppError) {
         res.status(error.statusCode).json(createErrorResponse(error.code, error.message));
@@ -748,8 +926,122 @@ tenantRouter.get(
 );
 
 /**
- * Protected: Updates a member's full profile (firstName, lastName, phone, email, role,
- * status, startDate, endDate), automatically suspends past endDate, and syncs Personal/staff.
+ * Protected: Uploads and optimizes a member avatar image within the authenticated tenant.
+ */
+tenantRouter.post(
+  "/members/:memberId/photo",
+  requireTenantContext,
+  requireRole(ADMIN_OPS_ROLES),
+  async (req: Request, res: Response) => {
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+    try {
+      const ctx = req.tenantContext!;
+      const actor = req.membership!;
+      const tenantId = ctx.tenantId;
+      const target = await TenantMembershipService.getMemberByIdentifierAsync(
+        tenantId,
+        req.params.memberId
+      );
+      if (!target) {
+        res.status(404).json(createErrorResponse("NOT_FOUND", "Membrul solicitat nu a fost găsit."));
+        return;
+      }
+
+      const actorEmail = (actor.email || "").toLowerCase().trim();
+      const targetEmail = (target.email || "").toLowerCase().trim();
+      const isSelf =
+        target.userId === actor.userId || (Boolean(actorEmail) && targetEmail === actorEmail);
+      if (!isSelf && !canModifyTargetMember(actor.role, target.role, false)) {
+        res
+          .status(403)
+          .json(createErrorResponse("FORBIDDEN", "Doar un Administrator poate modifica fotografia unui Administrator."));
+        return;
+      }
+
+      const raw = req.body?.dataUrl || req.body?.base64;
+      if (!raw || typeof raw !== "string") {
+        res
+          .status(400)
+          .json(createErrorResponse("VALIDATION_ERROR", "Lipsește fișierul imagine pentru fotografie."));
+        return;
+      }
+
+      let base64Data = raw.trim();
+      const dataUrlMatch = base64Data.match(/^data:([A-Za-z0-9.+\/-]+);base64,(.+)$/);
+      if (dataUrlMatch) {
+        base64Data = dataUrlMatch[2];
+      }
+
+      const rawBuffer = Buffer.from(base64Data, "base64");
+      if (rawBuffer.length === 0 || rawBuffer.length > 8 * 1024 * 1024) {
+        res
+          .status(400)
+          .json(createErrorResponse("VALIDATION_ERROR", "Dimensiunea fotografiei trebuie să fie maxim 8 MB."));
+        return;
+      }
+
+      const detected = detectImageMagicBytes(rawBuffer);
+      if (!detected) {
+        res
+          .status(400)
+          .json(
+            createErrorResponse(
+              "VALIDATION_ERROR",
+              "Format imagine nesuportat. Încărcați un fișier PNG, WebP, JPG sau GIF valid."
+            )
+          );
+        return;
+      }
+
+      let outBuffer: Buffer = rawBuffer;
+      let outMime = detected.mime;
+      let outExt = detected.ext;
+      try {
+        const sharpMod = await import("sharp");
+        const sharpFn = sharpMod.default;
+        outBuffer = await sharpFn(rawBuffer)
+          .rotate()
+          .resize({ width: 400, height: 400, fit: "cover", position: "attention" })
+          .webp({ quality: 88 })
+          .toBuffer();
+        outMime = "image/webp";
+        outExt = "webp";
+      } catch {
+        // Keep validated original buffer if sharp fails
+      }
+
+      const contentHash = crypto.createHash("sha256").update(outBuffer).digest("hex").slice(0, 16);
+      const fileName = `member_avatar_${contentHash}.${outExt}`;
+
+      const storedMeta = await CloudStorageService.uploadObject({
+        tenantId,
+        entityType: "general",
+        entityId: "branding",
+        fileName,
+        buffer: outBuffer,
+        declaredMimeType: outMime,
+        visibility: "public_listing",
+        uploadedByUserId: ctx.userId,
+        isImageOnly: true,
+      });
+
+      const publicUrl = storedMeta.publicUrl || `/api/storage/media/${storedMeta.objectKey}`;
+      res.status(201).json(createSuccessResponse({ url: publicUrl }));
+    } catch (error: any) {
+      if (error instanceof AppError) {
+        res.status(error.statusCode).json(createErrorResponse(error.code, error.message));
+        return;
+      }
+      res
+        .status(500)
+        .json(createErrorResponse("INTERNAL_ERROR", error?.message || "Eroare la încărcarea fotografiei."));
+    }
+  }
+);
+
+/**
+ * Protected: Updates a member's full profile (firstName, lastName, phone, email, photoURL, role,
+ * status, startDate, endDate, contract, commission), automatically suspends past endDate, and syncs staff.
  */
 tenantRouter.put(
   "/members/:memberId",
@@ -759,15 +1051,25 @@ tenantRouter.put(
     res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
     try {
       const actor = req.membership!;
+      const body = req.body || {};
       const payload = {
-        firstName: String(req.body?.firstName || "").trim(),
-        lastName: String(req.body?.lastName || "").trim(),
-        email: String(req.body?.email || "").trim().toLowerCase(),
-        phone: String(req.body?.phone || "").trim(),
-        role: normalizeUserRole(req.body?.role || "agent"),
-        status: req.body?.status ? (String(req.body.status).trim() as any) : undefined,
-        startDate: normalizeOptionalIsoDate(req.body?.startDate),
-        endDate: normalizeOptionalIsoDate(req.body?.endDate),
+        firstName: String(body.firstName || "").trim(),
+        lastName: String(body.lastName || "").trim(),
+        email: String(body.email || "").trim().toLowerCase(),
+        phone: String(body.phone || "").trim(),
+        ...(body.photoURL !== undefined ? { photoURL: sanitizeSafeMemberUrl(body.photoURL) } : {}),
+        role: normalizeUserRole(body.role || "agent"),
+        status: body.status ? (String(body.status).trim() as any) : undefined,
+        startDate: normalizeOptionalIsoDate(body.startDate),
+        endDate: normalizeOptionalIsoDate(body.endDate),
+        ...(body.contractType !== undefined ? { contractType: String(body.contractType || "").trim().slice(0, 80) } : {}),
+        ...(body.contractFileUrl !== undefined ? { contractFileUrl: sanitizeSafeMemberUrl(body.contractFileUrl) } : {}),
+        ...(body.contractFileKey !== undefined ? { contractFileKey: String(body.contractFileKey || "").trim().slice(0, 500) } : {}),
+        ...(body.contractFileName !== undefined ? { contractFileName: String(body.contractFileName || "").trim().slice(0, 240) } : {}),
+        ...(body.contractIds !== undefined ? { contractIds: sanitizeContractRefs(body.contractIds) } : {}),
+        ...(body.commissionType !== undefined ? { commissionType: String(body.commissionType || "").trim().slice(0, 80) } : {}),
+        ...(body.commissionValue !== undefined ? { commissionValue: String(body.commissionValue || "").trim().slice(0, 120) } : {}),
+        ...(body.commissionNotes !== undefined ? { commissionNotes: String(body.commissionNotes || "").trim().slice(0, 2000) } : {}),
       };
 
       const validator = updateMembershipProfileValidator();
@@ -791,26 +1093,9 @@ tenantRouter.put(
         req.params.memberId,
         payload
       );
+      const staffLookup = await buildStaffLookupByTenantAsync(req.tenantContext!.tenantId);
 
-      res.json(
-        createSuccessResponse({
-          id: updated.id,
-          userId: updated.userId,
-          name: updated.name,
-          firstName: updated.firstName || "",
-          lastName: updated.lastName || "",
-          phone: updated.phone || "",
-          email: updated.email,
-          role: updated.role,
-          status: updated.status,
-          startDate: updated.startDate || "",
-          endDate: updated.endDate || "",
-          isPendingInvite: Boolean(updated.isPendingInvite),
-          invitedByEmail: updated.invitedByEmail,
-          createdAt: updated.createdAt,
-          updatedAt: updated.updatedAt,
-        })
-      );
+      res.json(createSuccessResponse(formatTenantMemberPayload(updated, staffLookup)));
     } catch (error: any) {
       logger.warn("PUT /api/tenant/members/:memberId failed", {
         module: "tenant-router",
@@ -854,6 +1139,30 @@ tenantRouter.delete(
       res
         .status(500)
         .json(createErrorResponse("INTERNAL_ERROR", error?.message || "Eroare la anularea invitației."));
+    }
+  }
+);
+
+/**
+ * Protected: Permanently deletes a tenant member (and any linked invite/staff records).
+ */
+tenantRouter.delete(
+  "/members/:memberId",
+  requireTenantContext,
+  requireRole(ADMIN_OPS_ROLES),
+  async (req: Request, res: Response) => {
+    try {
+      const actor = req.membership!;
+      const result = await TenantMembershipService.deleteMemberAsync(actor, req.params.memberId);
+      res.json(createSuccessResponse(result));
+    } catch (error: any) {
+      if (error instanceof AppError) {
+        res.status(error.statusCode).json(createErrorResponse(error.code, error.message));
+        return;
+      }
+      res
+        .status(500)
+        .json(createErrorResponse("INTERNAL_ERROR", error?.message || "Eroare la ștergerea membrului."));
     }
   }
 );

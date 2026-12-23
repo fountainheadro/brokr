@@ -46,16 +46,8 @@ const PgPlatformPublishing = lazyWithRetry(() => import("./pages/platform/pg_pla
 const PgPlatformGeoGrid = lazyWithRetry(() => import("./pages/platform/pg_platform-geo-grid").then((m) => ({ default: m.PgPlatformGeoGrid })));
 const PgPlatformNews = lazyWithRetry(() => import("./pages/platform/pg_platform-news").then((m) => ({ default: m.PgPlatformNews })));
 const PgPlatformNewsArticle = lazyWithRetry(() => import("./pages/pg_platform-news-article").then((m) => ({ default: m.PgPlatformNewsArticle })));
-const PgAgencyAdminBoundary = lazyWithRetry(() => import("./pages/platform/pg_agency-admin-boundary").then((m) => ({ default: m.PgAgencyAdminBoundary })));
-const PgAgencyAdminPropertyMarket = lazyWithRetry(() => import("./pages/agency/pg_agency-admin-property-market").then((m) => ({ default: m.PgAgencyAdminPropertyMarket })));
-const PgAgencyAdminPublishing = lazyWithRetry(() => import("./pages/agency/pg_agency-admin-publishing").then((m) => ({ default: m.PgAgencyAdminPublishing })));
-const PgAgencyAdminSettings = lazyWithRetry(() => import("./pages/agency/pg_agency-admin-settings").then((m) => ({ default: m.PgAgencyAdminSettings })));
-const PgAgencyAdminMembers = lazyWithRetry(() => import("./pages/agency/pg_agency-admin-members").then((m) => ({ default: m.PgAgencyAdminMembers })));
-const PgAgencyAdminMemberEdit = lazyWithRetry(() => import("./pages/agency/pg_agency-admin-member-edit").then((m) => ({ default: m.PgAgencyAdminMemberEdit })));
-const PgAgencyAdminSubscription = lazyWithRetry(() => import("./pages/agency/pg_agency-admin-subscription").then((m) => ({ default: m.PgAgencyAdminSubscription })));
-const PgAgencyAdminAutomation = lazyWithRetry(() => import("./pages/agency/pg_agency-admin-automation").then((m) => ({ default: m.PgAgencyAdminAutomation })));
-const PgAgencyAdminContracts = lazyWithRetry(() => import("./pages/agency/pg_agency-admin-contracts").then((m) => ({ default: m.PgAgencyAdminContracts })));
-const PgAgencyAdminAcademy = lazyWithRetry(() => import("./pages/agency/pg_agency-admin-academy").then((m) => ({ default: m.PgAgencyAdminAcademy })));
+// New Agency Admin workspace shell — legacy pg_agency-admin-* files remain deposited on disk
+const PgAgencyAdministrativ = lazyWithRetry(() => import("./pages/agency/pg_agency-admin-workspace").then((m) => ({ default: m.PgAgencyAdministrativ })));
 const PublicContractSignPage = lazyWithRetry(() => import("./pages/PublicContractSignPage").then((m) => ({ default: m.PublicContractSignPage })));
 
 interface RouteErrorBoundaryState {
@@ -293,17 +285,9 @@ const AppShellRouter: React.FC = () => {
                   <Route path="/platform/news" element={<PgPlatformNews />} />
                   <Route path="/platform/harta-zone" element={<PgPlatformGeoGrid />} />
 
-                  {/* Agency Administration Boundaries */}
-                  <Route path="/agency/admin" element={<PgAgencyAdminBoundary />} />
-                  <Route path="/agency/admin/piata-imobiliara" element={<PgAgencyAdminPropertyMarket />} />
-                  <Route path="/agency/admin/publicare" element={<PgAgencyAdminPublishing />} />
-                  <Route path="/agency/admin/settings" element={<PgAgencyAdminSettings />} />
-                  <Route path="/agency/admin/members" element={<PgAgencyAdminMembers />} />
-                  <Route path="/agency/admin/members/:memberId" element={<PgAgencyAdminMemberEdit />} />
-                  <Route path="/agency/admin/subscription" element={<PgAgencyAdminSubscription />} />
-                  <Route path="/agency/admin/automatizare" element={<PgAgencyAdminAutomation />} />
-                  <Route path="/agency/admin/contracte-electronice" element={<PgAgencyAdminContracts />} />
-                  <Route path="/agency/admin/academie" element={<PgAgencyAdminAcademy />} />
+                  {/* Agency Administrativ Workspace (reconfigured shell; legacy agency admin views deposited) */}
+                  <Route path="/agency/admin" element={<PgAgencyAdministrativ />} />
+                  <Route path="/agency/admin/*" element={<PgAgencyAdministrativ />} />
                 </Routes>
               </Suspense>
             </RouteErrorBoundary>
