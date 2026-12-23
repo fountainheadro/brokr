@@ -698,6 +698,86 @@ async function main() {
     }
   );
 
+  // 9. Production KEK derivation from Secret Manager runtime secrets, fail-closed guard & seamless upgrade
+  await runTest(
+    "9. Production mode derives HKDF-SHA256 KEK from STORAGE_SIGNING_SECRET when PORTAL_CREDENTIALS_MASTER_KEY is unset, fails closed without any secret, and migrates seamlessly when master key is added",
+    async () => {
+      const prevEnv = {
+        NODE_ENV: process.env.NODE_ENV,
+        K_SERVICE: process.env.K_SERVICE,
+        APP_URL: process.env.APP_URL,
+        PORTAL_CREDENTIALS_MASTER_KEY: process.env.PORTAL_CREDENTIALS_MASTER_KEY,
+        STORAGE_SIGNING_SECRET: process.env.STORAGE_SIGNING_SECRET,
+        SESSION_SECRET: process.env.SESSION_SECRET,
+        GEMINI_API_KEY: process.env.GEMINI_API_KEY,
+      };
+
+      try {
+        process.env.NODE_ENV = "production";
+        process.env.K_SERVICE = "brokr-core-api-prod";
+        process.env.APP_URL = "https://app.highline.ro";
+        delete process.env.PORTAL_CREDENTIALS_MASTER_KEY;
+        delete process.env.SESSION_SECRET;
+        delete process.env.GEMINI_API_KEY;
+
+        // 9a. Without ANY server secret in production -> must fail closed
+        delete process.env.STORAGE_SIGNING_SECRET;
+        assert.throws(() => {
+          PortalCredentialsService.encryptCredentials({
+            tenantId: TENANT_ALPHA,
+            providerId: "publi24_romimo",
+            credentials: { apiKey: "secret-publi24-key" },
+          });
+        }, /PORTAL_CREDENTIALS_MASTER_KEY lipsește din mediul de producție/);
+
+        // 9b. With STORAGE_SIGNING_SECRET mounted in production -> encrypts & decrypts cleanly via HKDF-SHA256
+        process.env.STORAGE_SIGNING_SECRET = "prod-storage-signing-secret-at-least-32-chars-long";
+        const envFromStorageSecret = PortalCredentialsService.encryptCredentials({
+          tenantId: TENANT_ALPHA,
+          providerId: "publi24_romimo",
+          credentials: { apiKey: "secret-publi24-key", username: "agent@highline.ro" },
+        });
+        assert.equal(envFromStorageSecret.algorithm, "aes-256-gcm");
+        assert.equal(JSON.stringify(envFromStorageSecret).includes("secret-publi24-key"), false);
+
+        const dec1 = PortalCredentialsService.decryptCredentials({
+          tenantId: TENANT_ALPHA,
+          providerId: "publi24_romimo",
+          envelope: envFromStorageSecret,
+        });
+        assert.equal(dec1.apiKey, "secret-publi24-key");
+        assert.equal(dec1.username, "agent@highline.ro");
+
+        // Cross-tenant AAD rejection still holds under derived production KEK
+        assert.throws(() => {
+          PortalCredentialsService.decryptCredentials({
+            tenantId: TENANT_BETA,
+            providerId: "publi24_romimo",
+            envelope: { ...envFromStorageSecret, tenantId: TENANT_BETA },
+          });
+        }, /Decriptarea credențialelor portalului a eșuat|Acces refuzat/);
+
+        // 9c. Upgrading to a dedicated PORTAL_CREDENTIALS_MASTER_KEY decrypts existing envelopes seamlessly
+        process.env.PORTAL_CREDENTIALS_MASTER_KEY =
+          "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210";
+        const decAfterUpgrade = PortalCredentialsService.decryptCredentials({
+          tenantId: TENANT_ALPHA,
+          providerId: "publi24_romimo",
+          envelope: envFromStorageSecret,
+        });
+        assert.equal(decAfterUpgrade.apiKey, "secret-publi24-key");
+      } finally {
+        for (const [key, value] of Object.entries(prevEnv)) {
+          if (value === undefined) {
+            delete process.env[key];
+          } else {
+            process.env[key] = value;
+          }
+        }
+      }
+    }
+  );
+
   console.log("================================================================");
   console.log(`🎉 ALL ${passed} PHASE 7 PORTAL FOUNDATION TESTS PASSED!`);
   console.log("================================================================");

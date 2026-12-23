@@ -45,7 +45,10 @@ locals {
     "brokr-${var.environment}-stripe-secret-key",
     "brokr-${var.environment}-stripe-webhook-secret",
   ]) : toset([])
-  all_secret_ids = setunion(local.core_secret_ids, local.stripe_secret_ids)
+  portal_secret_ids = var.enable_portal_credentials_master_key ? toset([
+    "brokr-${var.environment}-portal-credentials-master-key",
+  ]) : toset([])
+  all_secret_ids = setunion(local.core_secret_ids, local.stripe_secret_ids, local.portal_secret_ids)
 }
 
 # 1. Enable required Google Cloud APIs (idempotent; disable_on_destroy = false protects live project)
@@ -396,6 +399,19 @@ resource "google_cloud_run_v2_service" "core_api" {
           value_source {
             secret_key_ref {
               secret  = google_secret_manager_secret.app_secrets["brokr-${var.environment}-stripe-webhook-secret"].secret_id
+              version = "latest"
+            }
+          }
+        }
+      }
+
+      dynamic "env" {
+        for_each = var.enable_portal_credentials_master_key ? [1] : []
+        content {
+          name = "PORTAL_CREDENTIALS_MASTER_KEY"
+          value_source {
+            secret_key_ref {
+              secret  = google_secret_manager_secret.app_secrets["brokr-${var.environment}-portal-credentials-master-key"].secret_id
               version = "latest"
             }
           }

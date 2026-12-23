@@ -104,6 +104,12 @@ variable "enable_stripe_secrets" {
   default     = false
 }
 
+variable "enable_portal_credentials_master_key" {
+  description = "Mount dedicated PORTAL_CREDENTIALS_MASTER_KEY from Secret Manager into Cloud Run (otherwise derived via HKDF-SHA256 from STORAGE_SIGNING_SECRET)"
+  type        = bool
+  default     = false
+}
+
 variable "enable_daily_firestore_backup" {
   description = "Provision daily Cloud Scheduler job exporting Firestore to GCS (1 of 3 free GCP jobs)"
   type        = bool

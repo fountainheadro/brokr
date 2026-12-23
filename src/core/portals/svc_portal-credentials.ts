@@ -61,6 +61,7 @@ function secretStoreKey(tenantId: string): string {
 export class PortalCredentialsService {
   private static ephemeralDevKek: Buffer | null = null;
   private static hydratedConnectionTenants = new Map<string, number>();
+  private static loggedDerivedProductionKekWarning = false;
 
   private static isAiStudioRuntime(): boolean {
     const kService = String(process.env.K_SERVICE || "").trim();
@@ -69,13 +70,62 @@ export class PortalCredentialsService {
   }
 
   /**
+   * Derives a domain-separated 32-byte KEK via HKDF-SHA256 from an already-provisioned
+   * server-side secret (e.g., STORAGE_SIGNING_SECRET, SESSION_SECRET, or GEMINI_API_KEY
+   * mounted from Secret Manager on Cloud Run). Bound to Firebase project + database ID salt.
+   */
+  private static deriveEnvSecretVaultKek(secretValue: string | undefined, purposeTag: string): Buffer | null {
+    const trimmed = String(secretValue || "").trim();
+    if (trimmed.length < 16) return null;
+    const target = PersistentStoreService.getFirebaseTarget();
+    const salt = `brokr-vault:${target.projectId || "default"}:${target.databaseId || "default"}`;
+    return Buffer.from(
+      crypto.hkdfSync(
+        "sha256",
+        Buffer.from(trimmed, "utf8"),
+        Buffer.from(salt, "utf8"),
+        Buffer.from(purposeTag, "utf8"),
+        32
+      )
+    );
+  }
+
+  private static resolveProductionSecretDerivedKek(): { key: Buffer; source: string } | null {
+    const storageKek = this.deriveEnvSecretVaultKek(
+      process.env.STORAGE_SIGNING_SECRET,
+      "brokr-portal-credentials-storage-kek-v1"
+    );
+    if (storageKek) {
+      return { key: storageKek, source: "STORAGE_SIGNING_SECRET" };
+    }
+
+    const sessionKek = this.deriveEnvSecretVaultKek(
+      process.env.SESSION_SECRET,
+      "brokr-portal-credentials-session-kek-v1"
+    );
+    if (sessionKek) {
+      return { key: sessionKek, source: "SESSION_SECRET" };
+    }
+
+    const geminiKek = this.deriveEnvSecretVaultKek(
+      process.env.GEMINI_API_KEY,
+      "brokr-portal-credentials-gemini-kek-v1"
+    );
+    if (geminiKek) {
+      return { key: geminiKek, source: "GEMINI_API_KEY" };
+    }
+
+    return null;
+  }
+
+  /**
    * Derives a 100% deterministic, container-independent 32-byte KEK bound to the
    * provisioned Firebase project + Firestore database identity (`firebase-applet-config.json`).
    * Survives container restarts, `/tmp` & `.data` wipes, `GEMINI_API_KEY` rotations, and
    * `ais-dev-*` <-> `ais-pre-*` switches without losing any saved agency credentials.
    *
-   * Used only in dev / AI Studio preview when `PORTAL_CREDENTIALS_MASTER_KEY` is not set.
-   * Standard production deployments strictly require `PORTAL_CREDENTIALS_MASTER_KEY`.
+   * Used in dev / AI Studio preview when `PORTAL_CREDENTIALS_MASTER_KEY` is not set, and
+   * as a decrypt-only migration candidate when migrating preview-saved credentials to production.
    */
   private static deriveStableProjectVaultKek(): Buffer | null {
     const target = PersistentStoreService.getFirebaseTarget();
@@ -185,6 +235,21 @@ export class PortalCredentialsService {
     }
 
     if (process.env.NODE_ENV === "production" && !this.isAiStudioRuntime()) {
+      const derivedProd = this.resolveProductionSecretDerivedKek();
+      if (derivedProd) {
+        if (!this.loggedDerivedProductionKekWarning) {
+          this.loggedDerivedProductionKekWarning = true;
+          logger.warn(
+            "PORTAL_CREDENTIALS_MASTER_KEY nu este setată explicit; se folosește o cheie KEK derivată HKDF-SHA256 din secretul de server configurat. Recomandare: configurați PORTAL_CREDENTIALS_MASTER_KEY dedicat în Secret Manager.",
+            {
+              module: "portal-credentials",
+              derivedFromEnv: derivedProd.source,
+            }
+          );
+        }
+        return { key: derivedProd.key, version: Math.max(version, 2) };
+      }
+
       throw new AppError({
         message:
           "PORTAL_CREDENTIALS_MASTER_KEY lipsește din mediul de producție. Configurați cheia master în Secret Manager.",
@@ -213,18 +278,33 @@ export class PortalCredentialsService {
     const primary = this.resolveMasterKek().key;
     const candidates: Buffer[] = [primary];
 
-    const allowLegacyFallbacks =
-      process.env.NODE_ENV !== "test" &&
-      (!String(process.env.PORTAL_CREDENTIALS_MASTER_KEY || "").trim() || this.isAiStudioRuntime()) &&
-      (process.env.NODE_ENV !== "production" || this.isAiStudioRuntime());
-
-    if (allowLegacyFallbacks) {
-      const extras = [
+    // Allow seamless decryption & automatic re-encryption migration from prior server/preview KEKs
+    // (never in unit tests so strict wrong-key/tampering assertions stay isolated).
+    if (process.env.NODE_ENV !== "test") {
+      const extras: Array<Buffer | null> = [
+        this.deriveEnvSecretVaultKek(
+          process.env.STORAGE_SIGNING_SECRET,
+          "brokr-portal-credentials-storage-kek-v1"
+        ),
+        this.deriveEnvSecretVaultKek(
+          process.env.SESSION_SECRET,
+          "brokr-portal-credentials-session-kek-v1"
+        ),
+        this.deriveEnvSecretVaultKek(
+          process.env.GEMINI_API_KEY,
+          "brokr-portal-credentials-gemini-kek-v1"
+        ),
         this.deriveStableProjectVaultKek(),
-        this.readHexKekFile(this.getDurableDevKekPath()),
         this.deriveLegacyRuntimeFallbackKek(),
-        this.readHexKekFile(this.getLegacyTmpKekPath()),
       ];
+
+      if (process.env.NODE_ENV !== "production" || this.isAiStudioRuntime()) {
+        extras.push(
+          this.readHexKekFile(this.getDurableDevKekPath()),
+          this.readHexKekFile(this.getLegacyTmpKekPath())
+        );
+      }
+
       for (const extra of extras) {
         if (extra && !candidates.some((k) => k.equals(extra))) {
           candidates.push(extra);

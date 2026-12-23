@@ -2,10 +2,23 @@
   "scheme": "option-b-weighted-semantic-3level",
   "major": 0,
   "minor": 64,
-  "patch": 900,
-  "aiInputsCount": 572,
-  "builtAt": "2026-12-23T14:55:49.603Z",
+  "patch": 920,
+  "aiInputsCount": 573,
+  "builtAt": "2026-12-23T15:26:04.896Z",
   "history": [
+    {
+      "version": "0.64.920",
+      "aiInputsCount": 573,
+      "builtAt": "2026-12-23T15:26:04.896Z",
+      "bumpType": "patch",
+      "updateType": "bug",
+      "pointsAdded": 20,
+      "filesAdded": 0,
+      "filesModified": 1,
+      "filesDeleted": 0,
+      "linesChanged": 680,
+      "summary": "Rezolvare eroare PORTAL_CREDENTIALS_MASTER_KEY in productie (derivare HKDF-SHA256 din secretele serverului + migrare automata cheie)"
+    },
     {
       "version": "0.64.900",
       "aiInputsCount": 572,
@@ -382,19 +395,6 @@
       "filesDeleted": 0,
       "linesChanged": 10419,
       "summary": "Refacere completă sistem notificări: 8 categorii canonice, 23 subtipuri, setări per agent și deep-linking direct"
-    },
-    {
-      "version": "0.60.184",
-      "aiInputsCount": 543,
-      "builtAt": "2026-12-22T00:19:51.945Z",
-      "bumpType": "patch",
-      "updateType": "mixed",
-      "pointsAdded": 115,
-      "filesAdded": 0,
-      "filesModified": 11,
-      "filesDeleted": 1,
-      "linesChanged": 4988,
-      "summary": "CLEANING ROUTINE complet (Fazele 1-10): fix leak-uri/XSS hartă H3, Atomic Design, dedup, optimizare POI + teste"
     }
   ]
 }

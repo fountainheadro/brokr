@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-23T14:55:49.603Z",
+  "updatedAt": "2026-12-23T15:26:04.896Z",
   "files": {
     "src/App.tsx": {
       "hash": "e04ce26d41fece49",
@@ -8845,8 +8845,8 @@
       ]
     },
     "src/core/portals/svc_portal-credentials.ts": {
-      "hash": "9d43a662171e0053",
-      "lines": 826,
+      "hash": "832aa69d1b88df31",
+      "lines": 906,
       "blockHashes": [
         "38c98115",
         "5d792049",
@@ -8854,8 +8854,13 @@
         "7a89d1dd",
         "7c96350c",
         "f21dedf4",
-        "07d2ef8b",
-        "28934ba6",
+        "59219b8d",
+        "f7cf4a95",
+        "f4d81f8f",
+        "ba5efa96",
+        "8932cd29",
+        "8bfdef51",
+        "2d1719d7",
         "30d5185b",
         "a590f77c",
         "d85806b5",
@@ -8866,11 +8871,14 @@
         "34e9da32",
         "431ff8f6",
         "7f5363b8",
-        "61e01392",
-        "a0c4aeb3",
-        "5e63c08c",
-        "2c4e0d55",
-        "0b9c6f7e",
+        "0a971bf4",
+        "3a6b2208",
+        "2d2105dd",
+        "326c28cc",
+        "2e50d67a",
+        "f9529337",
+        "331c816f",
+        "af3d1dcf",
         "9ee086a2",
         "1e7cd818",
         "26d9fdd5",
