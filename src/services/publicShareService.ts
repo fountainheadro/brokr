@@ -19,6 +19,7 @@ import {
 import { isSummaryLeadRecord } from "../core/crm/svc_lead-projection";
 import { getActiveCrmTenantId } from "../core/crm/svc_crm-client";
 import {
+  clampApproximateRadius,
   normalizeLocationPublishMode,
   resolvePublishableLocation,
 } from "../utils/locationPrivacyUtils";
@@ -749,7 +750,9 @@ export async function publishPublicShareSnapshot(
             ...(typeof publishableLoc.lng === "number" ? { lng: publishableLoc.lng } : {}),
             ...(publishableLoc.approximateRadiusMeters
               ? { radiusMeters: publishableLoc.approximateRadiusMeters }
-              : {}),
+              : locationPublishMode === "exact"
+                ? { radiusMeters: clampApproximateRadius(Number.isFinite(rawApproxRadius) ? rawApproxRadius : null) }
+                : {}),
             ...(approxH3Cluster ? approxH3Cluster : {}),
             ...(locationPublishMode === "exact"
               ? {

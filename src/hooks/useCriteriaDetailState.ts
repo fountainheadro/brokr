@@ -24,8 +24,12 @@ import type {
 } from "../utils/criteriaValueParsers";
 import { derivePropertyCriteriaStateFromLead } from "../utils/criteriaStateDerivation";
 import { buildLeadUpdatePatch } from "../utils/criteriaPatchBuilder";
-import type { OsmResolvedLocation } from "../utils/osmMapsClient";
-import type { H3PinResolutionResult } from "../core/geo/typ_h3-grid";
+import { parseCoordValue, type OsmResolvedLocation } from "../utils/osmMapsClient";
+import type {
+  BuildPublicMapOverlayOptions,
+  H3PinResolutionResult,
+} from "../core/geo/typ_h3-grid";
+import { clampApproximateRadius } from "../utils/locationPrivacyUtils";
 import {
   applyH3ExtrasToLeadPatch,
   applyH3ResolutionToCriteriaState,
@@ -350,12 +354,20 @@ export function useCriteriaDetailState({
         Number.isFinite(prevALat) &&
         Number.isFinite(prevALng) &&
         (Math.abs(prevALat - resolved.lat) > 0.025 || Math.abs(prevALng - resolved.lng) > 0.035);
+      const isExactMode = prev.locationPublishMode === "exact";
       const h3 = resolved.h3Resolution;
       const baseNext: PropertyCriteriaFormState = {
         ...prev,
         latitude: String(resolved.lat),
         longitude: String(resolved.lng),
-        ...(resetFarApprox ? { approxLatitude: "", approxLongitude: "" } : {}),
+        ...(isExactMode
+          ? {
+              approxLatitude: String(Number(resolved.lat.toFixed(6))),
+              approxLongitude: String(Number(resolved.lng.toFixed(6))),
+            }
+          : resetFarApprox
+            ? { approxLatitude: "", approxLongitude: "" }
+            : {}),
         propertyCountry: "România",
         ...(nextCity ? { propertyCity: nextCity } : {}),
         ...(resolved.sector !== undefined ? { sector: resolved.sector } : {}),
@@ -371,7 +383,7 @@ export function useCriteriaDetailState({
           : {}),
       };
       if (!h3) return baseNext;
-      return applyH3ResolutionToCriteriaState(baseNext, h3, { overwrite: false }).nextState;
+      return applyH3ResolutionToCriteriaState(baseNext, h3, { overwrite: isExactMode }).nextState;
     });
   }, []);
 
@@ -399,7 +411,43 @@ export function useCriteriaDetailState({
           mode,
           isOwnerVariant,
         });
-        const patchWithExtras = applyH3ExtrasToLeadPatch(basePatch, h3);
+
+        let overlayOptions: BuildPublicMapOverlayOptions | undefined;
+        try {
+          const { loadCityH3Bundle } = await import("../core/geo/svc_geo-grid-store");
+          const { bundle } = await loadCityH3Bundle(
+            h3.cityName || nextState.propertyCity || "București"
+          );
+          const exactLat = parseCoordValue(nextState.latitude);
+          const exactLng = parseCoordValue(nextState.longitude);
+          const approxLatNum = parseCoordValue(nextState.approxLatitude);
+          const approxLngNum = parseCoordValue(nextState.approxLongitude);
+          const effectiveRadius = clampApproximateRadius(nextState.approxRadius);
+          const useApproxCenter =
+            nextState.locationPublishMode === "approximate" &&
+            approxLatNum !== null &&
+            approxLngNum !== null;
+          overlayOptions = {
+            cityPois: bundle.pois.pois,
+            areaCenterLat:
+              nextState.locationPublishMode === "none" && h3.zoneCenter
+                ? h3.zoneCenter.lat
+                : useApproxCenter
+                  ? (approxLatNum as number)
+                  : exactLat ?? undefined,
+            areaCenterLng:
+              nextState.locationPublishMode === "none" && h3.zoneCenter
+                ? h3.zoneCenter.lng
+                : useApproxCenter
+                  ? (approxLngNum as number)
+                  : exactLng ?? undefined,
+            areaRadiusMeters: effectiveRadius,
+          };
+        } catch {
+          // Non-fatal: falls back to H3 matched POIs
+        }
+
+        const patchWithExtras = applyH3ExtrasToLeadPatch(basePatch, h3, overlayOptions);
         const finalPatch = isPropertyMode
           ? applySyncedTitleAndDescriptionToPatch({
               prevLead: lead,
@@ -605,12 +653,91 @@ export function useCriteriaDetailState({
       }
 
       try {
-        const rawPatch = buildLeadUpdatePatch({
+        // When saving Localizare in "exact" mode, center area on exact pin and ALWAYS pull
+        // Map Editor data around that exact location. Also refresh public Map Editor POIs if
+        // already imported and the agent moved/resized the approximate circle.
+        let resolvedH3ForSave: H3PinResolutionResult | null = null;
+        let overlayOptionsForSave: BuildPublicMapOverlayOptions | undefined;
+
+        if (section === "localizare" && isPropertyMode) {
+          const pinLat = parseCoordValue(effectiveDraft.latitude);
+          const pinLng = parseCoordValue(effectiveDraft.longitude);
+          const isExactSave = effectiveDraft.locationPublishMode === "exact";
+          const hadImportedMapEditor =
+            (lead?.extractedData as any)?.mapEditorPublicData?.imported === true;
+
+          if (pinLat !== null && pinLng !== null) {
+            if (isExactSave) {
+              effectiveDraft = {
+                ...effectiveDraft,
+                approxLatitude: String(Number(pinLat.toFixed(6))),
+                approxLongitude: String(Number(pinLng.toFixed(6))),
+              };
+            }
+
+            if (isExactSave || hadImportedMapEditor) {
+              try {
+                const [{ loadCityH3Bundle }, { resolveH3PinContext }] = await Promise.all([
+                  import("../core/geo/svc_geo-grid-store"),
+                  import("../core/geo/utl_h3-engine"),
+                ]);
+                const { bundle, existsInDb } = await loadCityH3Bundle(
+                  effectiveDraft.propertyCity || "București"
+                );
+                const hasMapEditorCityData =
+                  existsInDb &&
+                  (Object.keys(bundle.grid.cellZones).length > 0 ||
+                    Object.keys(bundle.grid.cellFeatures).length > 0 ||
+                    bundle.pois.pois.length > 0);
+                if (hasMapEditorCityData) {
+                  const h3 = resolveH3PinContext(pinLat, pinLng, bundle.grid, bundle.pois);
+                  resolvedH3ForSave = h3;
+                  if (isExactSave) {
+                    effectiveDraft = applyH3ResolutionToCriteriaState(effectiveDraft, h3, {
+                      overwrite: true,
+                    }).nextState;
+                    setDraft(effectiveDraft);
+                  }
+                  const approxLatNum = parseCoordValue(effectiveDraft.approxLatitude);
+                  const approxLngNum = parseCoordValue(effectiveDraft.approxLongitude);
+                  const effectiveRadius = clampApproximateRadius(effectiveDraft.approxRadius);
+                  const useApproxCenter =
+                    effectiveDraft.locationPublishMode === "approximate" &&
+                    approxLatNum !== null &&
+                    approxLngNum !== null;
+                  overlayOptionsForSave = {
+                    cityPois: bundle.pois.pois,
+                    areaCenterLat:
+                      effectiveDraft.locationPublishMode === "none" && h3.zoneCenter
+                        ? h3.zoneCenter.lat
+                        : useApproxCenter
+                          ? (approxLatNum as number)
+                          : pinLat,
+                    areaCenterLng:
+                      effectiveDraft.locationPublishMode === "none" && h3.zoneCenter
+                        ? h3.zoneCenter.lng
+                        : useApproxCenter
+                          ? (approxLngNum as number)
+                          : pinLng,
+                    areaRadiusMeters: effectiveRadius,
+                  };
+                }
+              } catch {
+                // Non-fatal: keep saving location even if Map Editor bundle is unavailable
+              }
+            }
+          }
+        }
+
+        const baseRawPatch = buildLeadUpdatePatch({
           lead,
           state: effectiveDraft,
           mode,
           isOwnerVariant,
         });
+        const rawPatch = resolvedH3ForSave
+          ? applyH3ExtrasToLeadPatch(baseRawPatch, resolvedH3ForSave, overlayOptionsForSave)
+          : baseRawPatch;
         let patch = rawPatch;
         if (isPropertyMode) {
           const titleRule = automationSettingsService.getCachedTitleRule(tenant?.id);

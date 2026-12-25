@@ -1418,7 +1418,7 @@ service cloud.firestore {
           data.updatedAt is string && data.updatedAt.size() >= 10 && data.updatedAt.size() <= 64;
       }
 
-      allow get: if isValidPoiCitySlug(citySlug) && isSignedIn();
+      allow get: if isValidPoiCitySlug(citySlug);
       allow list: if isPlatformAdmin();
       allow create, update: if isPlatformAdmin() &&
         isValidPoiCitySlug(citySlug) &&
@@ -1452,7 +1452,7 @@ service cloud.firestore {
             data.updatedAt is string && data.updatedAt.size() >= 10 && data.updatedAt.size() <= 64;
         }
 
-        allow get: if isValidPoiCitySlug(citySlug) && isValidPoiShardId(shardId) && isSignedIn();
+        allow get: if isValidPoiCitySlug(citySlug) && isValidPoiShardId(shardId);
         allow list: if isPlatformAdmin() && isValidPoiCitySlug(citySlug);
         allow create, update: if isPlatformAdmin() &&
           isValidPoiCitySlug(citySlug) &&

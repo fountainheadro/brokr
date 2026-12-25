@@ -2,10 +2,23 @@
   "scheme": "option-b-weighted-semantic-3level",
   "major": 0,
   "minor": 68,
-  "patch": 509,
-  "aiInputsCount": 587,
-  "builtAt": "2026-12-25T13:30:18.742Z",
+  "patch": 673,
+  "aiInputsCount": 588,
+  "builtAt": "2026-12-25T13:54:07.304Z",
   "history": [
+    {
+      "version": "0.68.673",
+      "aiInputsCount": 588,
+      "builtAt": "2026-12-25T13:54:07.304Z",
+      "bumpType": "patch",
+      "updateType": "modification",
+      "pointsAdded": 164,
+      "filesAdded": 1,
+      "filesModified": 9,
+      "filesDeleted": 0,
+      "linesChanged": 4610,
+      "summary": "Hartă publică cu cerc ca la agent, mod exact cu date Map Editor și markere POI din editor"
+    },
     {
       "version": "0.68.509",
       "aiInputsCount": 587,
@@ -382,19 +395,6 @@
       "filesDeleted": 8,
       "linesChanged": 8773,
       "summary": "Curățare completă 10 faze (Pass #3): teste abonamente, redenumiri EN, promovare Atomic, memoizare, igienă timere și a11y"
-    },
-    {
-      "version": "0.63.308",
-      "aiInputsCount": 558,
-      "builtAt": "2026-12-22T22:57:02.237Z",
-      "bumpType": "patch",
-      "updateType": "addition",
-      "pointsAdded": 175,
-      "filesAdded": 1,
-      "filesModified": 13,
-      "filesDeleted": 0,
-      "linesChanged": 6610,
-      "summary": "Conectare Documente, Identitate și configurare Module (acordeoane cu toggle) în Administrativ"
     }
   ]
 }

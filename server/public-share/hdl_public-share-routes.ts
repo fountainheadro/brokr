@@ -24,6 +24,7 @@ import {
   resolvePublicNeighborhoodCenterIfMissing,
   resolvePublicShareTenantId,
 } from "./svc_public-share-data";
+import { enrichPublicPropertyMapEditorLayers } from "./svc_public-map-layers";
 
 export interface PublicShareRoutesDeps {
   uploadsDir: string;
@@ -100,6 +101,7 @@ export function createPublicShareHandlers(deps: PublicShareRoutesDeps) {
         similarRaw
       );
       await resolvePublicNeighborhoodCenterIfMissing(payload);
+      await enrichPublicPropertyMapEditorLayers(payload);
       warmPublicShareMosaicImages(propCode, mosaicSources);
 
       res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
@@ -314,6 +316,7 @@ export function createPublicShareHandlers(deps: PublicShareRoutesDeps) {
           similarRaw
         );
         await resolvePublicNeighborhoodCenterIfMissing(payload);
+        await enrichPublicPropertyMapEditorLayers(payload);
         warmPublicShareMosaicImages(propCode, mosaicSources);
         const safeJson = JSON.stringify({ routeId: id, data: payload })
           .replace(/</g, "\\u003c")

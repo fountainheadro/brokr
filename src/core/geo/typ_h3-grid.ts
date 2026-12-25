@@ -641,65 +641,123 @@ export function getAdminLayerData(
 const VALID_TRANSPORT_CATEGORIES = new Set<string>(TRANSPORT_CATEGORY_META.map((m) => m.id));
 const VALID_CARTIER_CATEGORIES = new Set<string>(CARTIER_CATEGORY_META.map((m) => m.id));
 
+function simpleHaversineMeters(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const R = 6371000;
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+  return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+export interface BuildPublicMapOverlayOptions {
+  /** Optional full city POI catalog so EVERY Map Editor POI inside the circle area is also included */
+  cityPois?: GeoPoiItem[];
+  /** Public-safe circle center (exact pin for `exact`, approx center for `approximate`, zone center for `none`) */
+  areaCenterLat?: number;
+  areaCenterLng?: number;
+  /** Area radius in meters (default 350m, expanded gently for nearby POIs) */
+  areaRadiusMeters?: number;
+}
+
 /**
- * Converts an `H3PinResolutionResult` into a compact, privacy-safe public map overlay snapshot.
+ * Converts an `H3PinResolutionResult` (and optional city POI catalog around the published area)
+ * into a compact, privacy-safe public map overlay snapshot.
  * Never includes exact property pin coordinates or distance-from-pin values (preventing triangulation).
  */
 export function buildPublicMapEditorOverlayData(
-  h3: H3PinResolutionResult
+  h3: H3PinResolutionResult,
+  options?: BuildPublicMapOverlayOptions
 ): PublicMapEditorOverlayData {
+  const MAX_TRANSPORT = 160;
+  const MAX_CARTIER = 200;
   const transport: PublicMapPoiPoint[] = [];
   const seenTransport = new Set<string>();
-  for (const meta of TRANSPORT_CATEGORY_META) {
-    const entries = h3.transportItems?.[meta.id] || [];
-    for (const entry of entries) {
-      const poi = entry?.item;
-      if (!poi || !Number.isFinite(poi.lat) || !Number.isFinite(poi.lng)) continue;
-      const cleanName = String(poi.name || "").trim();
-      if (!cleanName) continue;
-      const dedupeKey = `${meta.id}:${cleanName.toLowerCase()}:${poi.lat.toFixed(4)},${poi.lng.toFixed(4)}`;
-      if (seenTransport.has(dedupeKey)) continue;
+  const cartier: PublicMapPoiPoint[] = [];
+  const seenCartier = new Set<string>();
+
+  const pushPoi = (poi: GeoPoiItem | undefined | null) => {
+    if (!poi || !Number.isFinite(poi.lat) || !Number.isFinite(poi.lng)) return;
+    if (poi.lat === 0 && poi.lng === 0) return;
+    const cleanName = String(poi.name || "").trim();
+    if (!cleanName) return;
+    const isTransport = poi.kind === "transport" || VALID_TRANSPORT_CATEGORIES.has(poi.category);
+    if (isTransport) {
+      if (!VALID_TRANSPORT_CATEGORIES.has(poi.category) || transport.length >= MAX_TRANSPORT) return;
+      const dedupeKey = `${poi.category}:${cleanName.toLowerCase()}:${poi.lat.toFixed(4)},${poi.lng.toFixed(4)}`;
+      if (seenTransport.has(dedupeKey)) return;
       seenTransport.add(dedupeKey);
       const cleanLines = Array.isArray(poi.lines)
         ? Array.from(new Set(poi.lines.map((l) => String(l || "").trim()).filter(Boolean))).slice(0, 12)
         : undefined;
       transport.push({
-        id: String(poi.id || `${meta.id}_${transport.length}`).slice(0, 64),
+        id: String(poi.id || `${poi.category}_${transport.length}`).slice(0, 64),
         kind: "transport",
-        category: meta.id,
+        category: poi.category,
         name: cleanName.slice(0, 120),
         lat: Number(poi.lat.toFixed(6)),
         lng: Number(poi.lng.toFixed(6)),
         ...(cleanLines && cleanLines.length > 0 ? { lines: cleanLines } : {}),
       });
-      if (transport.length >= 48) break;
-    }
-    if (transport.length >= 48) break;
-  }
-
-  const cartier: PublicMapPoiPoint[] = [];
-  const seenCartier = new Set<string>();
-  for (const meta of CARTIER_CATEGORY_META) {
-    const entries = h3.cartierItems?.[meta.id] || [];
-    for (const entry of entries) {
-      const poi = entry?.item;
-      if (!poi || !Number.isFinite(poi.lat) || !Number.isFinite(poi.lng)) continue;
-      const cleanName = String(poi.name || "").trim();
-      if (!cleanName) continue;
-      const dedupeKey = `${meta.id}:${cleanName.toLowerCase()}:${poi.lat.toFixed(4)},${poi.lng.toFixed(4)}`;
-      if (seenCartier.has(dedupeKey)) continue;
+    } else {
+      if (!VALID_CARTIER_CATEGORIES.has(poi.category) || cartier.length >= MAX_CARTIER) return;
+      const dedupeKey = `${poi.category}:${cleanName.toLowerCase()}:${poi.lat.toFixed(4)},${poi.lng.toFixed(4)}`;
+      if (seenCartier.has(dedupeKey)) return;
       seenCartier.add(dedupeKey);
       cartier.push({
-        id: String(poi.id || `${meta.id}_${cartier.length}`).slice(0, 64),
+        id: String(poi.id || `${poi.category}_${cartier.length}`).slice(0, 64),
         kind: "cartier",
-        category: meta.id,
+        category: poi.category,
         name: cleanName.slice(0, 120),
         lat: Number(poi.lat.toFixed(6)),
         lng: Number(poi.lng.toFixed(6)),
       });
-      if (cartier.length >= 54) break;
     }
-    if (cartier.length >= 54) break;
+  };
+
+  // 1. Always include every auto-filled Transport & Cartier POI from H3 resolution
+  for (const meta of TRANSPORT_CATEGORY_META) {
+    for (const entry of h3.transportItems?.[meta.id] || []) {
+      pushPoi(entry?.item);
+    }
+  }
+  for (const meta of CARTIER_CATEGORY_META) {
+    for (const entry of h3.cartierItems?.[meta.id] || []) {
+      pushPoi(entry?.item);
+    }
+  }
+
+  // 2. Also include ALL Map Editor POIs inside the area circle around the location
+  const cLat = options?.areaCenterLat;
+  const cLng = options?.areaCenterLng;
+  if (
+    Array.isArray(options?.cityPois) &&
+    options.cityPois.length > 0 &&
+    typeof cLat === "number" &&
+    typeof cLng === "number" &&
+    Number.isFinite(cLat) &&
+    Number.isFinite(cLng) &&
+    (cLat !== 0 || cLng !== 0)
+  ) {
+    const effectiveRadius = Math.max(260, Math.min(2200, Number(options.areaRadiusMeters || 350)));
+    const latMargin = (effectiveRadius + 150) / 111_000;
+    const lngMargin = latMargin / Math.max(0.2, Math.cos((cLat * Math.PI) / 180));
+
+    const inArea: Array<{ poi: GeoPoiItem; dist: number }> = [];
+    for (const poi of options.cityPois) {
+      if (!poi || !Number.isFinite(poi.lat) || !Number.isFinite(poi.lng)) continue;
+      if (Math.abs(poi.lat - cLat) > latMargin || Math.abs(poi.lng - cLng) > lngMargin) continue;
+      const dist = simpleHaversineMeters(cLat, cLng, poi.lat, poi.lng);
+      if (dist <= effectiveRadius) {
+        inArea.push({ poi, dist });
+      }
+    }
+    inArea.sort((a, b) => a.dist - b.dist);
+    for (const { poi } of inArea) {
+      pushPoi(poi);
+    }
   }
 
   const nbCenter =
@@ -777,8 +835,8 @@ export function sanitizePublicMapEditorOverlayData(
       ? { lat: Number(nbLat.toFixed(6)), lng: Number(nbLng.toFixed(6)) }
       : undefined;
 
-  const transport = sanitizePointList(obj.transport, "transport", VALID_TRANSPORT_CATEGORIES, 48);
-  const cartier = sanitizePointList(obj.cartier, "cartier", VALID_CARTIER_CATEGORIES, 54);
+  const transport = sanitizePointList(obj.transport, "transport", VALID_TRANSPORT_CATEGORIES, 160);
+  const cartier = sanitizePointList(obj.cartier, "cartier", VALID_CARTIER_CATEGORIES, 200);
 
   return {
     imported: true,

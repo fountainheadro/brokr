@@ -1,11 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Bus, Compass, Layers, Loader2, MapPin, ShieldCheck } from "lucide-react";
+import { Bus, Compass, Loader2, Map as MapIcon, MapPin, Satellite, ShieldCheck } from "lucide-react";
 import { getActiveBrandColors } from "../../../core/tenancy/svc_brand-theme";
-import {
-  buildPublicH3PrivacyCluster,
-  getBaseCellBoundary,
-  isValidBaseCell,
-} from "../../../core/geo/utl_h3-engine";
 import {
   CARTIER_CATEGORY_META,
   TRANSPORT_CATEGORY_META,
@@ -14,7 +9,10 @@ import {
   type PublicMapEditorOverlayData,
   type PublicMapPoiPoint,
 } from "../../../core/geo/typ_h3-grid";
-import { gridDisk } from "h3-js";
+import {
+  APPROXIMATE_LOCATION_RADIUS_METERS,
+  clampApproximateRadius,
+} from "../../../utils/locationPrivacyUtils";
 
 export interface PublicShareLocationPayload {
   mode: "exact" | "approximate" | "none";
@@ -31,21 +29,12 @@ interface OrgPropertyPublicMapProps {
   publicLocation: PublicShareLocationPayload;
   zoneLabel?: string;
   cityLabel?: string;
-  /** Present ONLY when the agent imported data from Map Editor (never for manual-only entries) */
+  /** Present ONLY when the agent used Map Editor data (or exact mode) — never for manual-only entries */
   mapEditorData?: PublicMapEditorOverlayData | null;
 }
 
 const TRANSPORT_META_BY_ID = new Map(TRANSPORT_CATEGORY_META.map((m) => [m.id, m]));
 const CARTIER_META_BY_ID = new Map(CARTIER_CATEGORY_META.map((m) => [m.id, m]));
-
-const TRANSPORT_SHORT_CODE: Record<string, string> = {
-  metrou: "M",
-  tramvaie: "T",
-  autobuze: "A",
-  troleibuze: "Tr",
-  tren: "G",
-  aeroport: "✈",
-};
 
 function escapeHtml(raw: string): string {
   return String(raw || "")
@@ -65,22 +54,31 @@ function getCategoryStyle(poi: PublicMapPoiPoint): { label: string; color: strin
   return { label: meta?.label || "Punct de interes", color: meta?.color || "#2563eb" };
 }
 
+function formatRadiusLabel(meters: number): string {
+  return meters >= 1000 ? `${(meters / 1000).toFixed(1)} km` : `${Math.round(meters)} m`;
+}
+
 export const OrgPropertyPublicMap: React.FC<OrgPropertyPublicMapProps> = React.memo(
   ({ publicLocation, zoneLabel, cityLabel, mapEditorData }) => {
     const containerRef = useRef<HTMLDivElement | null>(null);
     const mapRef = useRef<any>(null);
-    const tileLayerRef = useRef<any>(null);
+    const streetLayerRef = useRef<any>(null);
+    const satelliteLayerRef = useRef<any>(null);
+    const satelliteLabelsLayerRef = useRef<any>(null);
     const overlayGroupRef = useRef<any>(null);
     const leafletRef = useRef<any>(null);
     const [mapReady, setMapReady] = useState(false);
     const [mapStyle, setMapStyle] = useState<"street" | "satellite">("street");
 
     const isNeighborhoodOnly = publicLocation.mode === "none";
+    const resolvedCircleRadius = clampApproximateRadius(
+      publicLocation.radiusMeters ?? APPROXIMATE_LOCATION_RADIUS_METERS
+    );
 
     // Resolve safe map center coordinates:
-    // - exact: exact property pin
-    // - approximate: anonymized approximate area center
-    // - none: neighborhood centroid (from publicLocation / Map Editor centroid / city fallback — NEVER exact property coords)
+    // - exact: exact property pin (area circle centered directly on this pin)
+    // - approximate: anonymized approximate area center (NO exact pin)
+    // - none: neighborhood centroid (from publicLocation / Map Editor centroid / city fallback — NO pin, NO circle)
     const { centerLat, centerLng, hasCoords } = useMemo(() => {
       const rawLat = Number(publicLocation.lat);
       const rawLng = Number(publicLocation.lng);
@@ -109,13 +107,19 @@ export const OrgPropertyPublicMap: React.FC<OrgPropertyPublicMapProps> = React.m
       zoneLabel,
     ]);
 
-    // Only activate Map Editor Transport & Cartier layers if the agent explicitly imported Map Editor data
+    // Only activate Map Editor Transport & Cartier layers when Map Editor data was imported/resolved
     const importedTransport = useMemo<PublicMapPoiPoint[]>(
-      () => (mapEditorData?.imported === true && Array.isArray(mapEditorData.transport) ? mapEditorData.transport : []),
+      () =>
+        mapEditorData?.imported === true && Array.isArray(mapEditorData.transport)
+          ? mapEditorData.transport
+          : [],
       [mapEditorData]
     );
     const importedCartier = useMemo<PublicMapPoiPoint[]>(
-      () => (mapEditorData?.imported === true && Array.isArray(mapEditorData.cartier) ? mapEditorData.cartier : []),
+      () =>
+        mapEditorData?.imported === true && Array.isArray(mapEditorData.cartier)
+          ? mapEditorData.cartier
+          : [],
       [mapEditorData]
     );
     const hasMapEditorLayers =
@@ -151,7 +155,7 @@ export const OrgPropertyPublicMap: React.FC<OrgPropertyPublicMapProps> = React.m
       return initial;
     });
 
-    // Keep default active categories synced if mapEditorData changes (e.g. route change between properties)
+    // Keep active categories synced when mapEditorData changes (e.g. route change or server enrichment)
     useEffect(() => {
       const next = new Set<GeoPoiCategory>();
       for (const pt of importedTransport) next.add(pt.category);
@@ -210,53 +214,68 @@ export const OrgPropertyPublicMap: React.FC<OrgPropertyPublicMapProps> = React.m
         });
         mapRef.current = map;
 
-        tileLayerRef.current = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        const streetLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
           maxZoom: 19,
-        }).addTo(map);
+        });
+        const satelliteLayer = L.tileLayer(
+          "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+          { maxZoom: 19 }
+        );
+        const satelliteLabelsLayer = L.tileLayer(
+          "https://{s}.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}{r}.png",
+          { subdomains: "abcd", maxZoom: 19, opacity: 0.92 }
+        );
+
+        streetLayerRef.current = streetLayer;
+        satelliteLayerRef.current = satelliteLayer;
+        satelliteLabelsLayerRef.current = satelliteLabelsLayer;
+        streetLayer.addTo(map);
+
+        // Same metric scale bar as in agent property details (OsmLocationMapPicker)
+        L.control.scale({ metric: true, imperial: false, position: "bottomleft", maxWidth: 120 }).addTo(map);
 
         const brand = getActiveBrandColors();
 
+        // Render the exact same dashed circle graphic as in agent property details (NO hexagons).
+        // - approximate: circle only at approximate area center (never shows exact pin)
+        // - exact: circle centered directly on exact property location PLUS the exact pin marker
+        // - none: centered on neighborhood with NO pin and NO circle
+        if (publicLocation.mode === "exact" || publicLocation.mode === "approximate") {
+          const areaCircle = L.circle([centerLat, centerLng], {
+            radius: resolvedCircleRadius,
+            color: brand.primary,
+            weight: 1.5,
+            dashArray: "5 5",
+            fillColor: brand.accent,
+            fillOpacity: 0.16,
+            interactive: false,
+          }).addTo(map);
+
+          try {
+            map.fitBounds(areaCircle.getBounds(), { padding: [28, 28], maxZoom: 16 });
+          } catch {
+            // Keep initial zoom fallback
+          }
+        }
+
         if (publicLocation.mode === "exact") {
           const pinIcon = L.divIcon({
-            className: "brokr-public-exact-pin",
-            html: `<div style="width:28px;height:36px;display:flex;align-items:center;justify-content:center;">
-              <svg width="28" height="36" viewBox="0 0 30 38" fill="none">
-                <path d="M15 1C7.268 1 1 7.268 1 15C1 24.5 15 37 15 37C15 37 29 24.5 29 15C29 7.268 22.732 1 15 1Z" fill="${brand.primary}" stroke="#FFFFFF" stroke-width="2"/>
+            className: "brokr-osm-pin-wrapper",
+            html: `<div style="position:relative;width:30px;height:38px;display:flex;align-items:center;justify-content:center;">
+              <svg width="30" height="38" viewBox="0 0 30 38" fill="none" xmlns="http://www.w3.org/2000/svg" style="filter:drop-shadow(0 3px 5px rgba(var(--brand-primary-rgb, 5, 29, 53), 0.35));">
+                <path d="M15 1C7.268 1 1 7.268 1 15C1 24.5 15 37 15 37C15 37 29 24.5 29 15C29 7.268 22.732 1 15 1Z" fill="var(--color-primary, ${brand.primary})" stroke="#FFFFFF" stroke-width="2"/>
                 <circle cx="15" cy="14.5" r="5" fill="#FFFFFF"/>
               </svg>
             </div>`,
-            iconSize: [28, 36],
-            iconAnchor: [14, 35],
+            iconSize: [30, 38],
+            iconAnchor: [15, 37],
           });
-          L.marker([centerLat, centerLng], { icon: pinIcon, interactive: false, zIndexOffset: 500 }).addTo(map);
-        } else if (publicLocation.mode === "approximate") {
-          // Render anonymized H3 Res 10 hexagonal privacy cluster on the exact same fixed base grid
-          const clusterCells =
-            publicLocation.h3CenterCell && isValidBaseCell(publicLocation.h3CenterCell)
-              ? gridDisk(
-                  publicLocation.h3CenterCell,
-                  Math.max(1, Math.min(6, Math.round(Number(publicLocation.h3KRings ?? 2))))
-                )
-              : buildPublicH3PrivacyCluster(centerLat, centerLng, publicLocation.radiusMeters ?? 260).cells;
-
-          const boundsCoords: Array<[number, number]> = [];
-          for (const cellId of clusterCells) {
-            const boundary = getBaseCellBoundary(cellId);
-            boundsCoords.push(...boundary);
-            L.polygon(boundary, {
-              color: brand.primary,
-              weight: 1,
-              opacity: 0.45,
-              fillColor: brand.accent,
-              fillOpacity: 0.24,
-              interactive: false,
-            }).addTo(map);
-          }
-          if (boundsCoords.length > 0) {
-            map.fitBounds(L.latLngBounds(boundsCoords), { padding: [26, 26], maxZoom: 16 });
-          }
+          L.marker([centerLat, centerLng], {
+            icon: pinIcon,
+            interactive: false,
+            zIndexOffset: 500,
+          }).addTo(map);
         }
-        // mode === "none": intentionally centered on neighborhood with NO pin and NO exact area circle
 
         overlayGroupRef.current = L.layerGroup().addTo(map);
         setMapReady(true);
@@ -267,36 +286,39 @@ export const OrgPropertyPublicMap: React.FC<OrgPropertyPublicMapProps> = React.m
         cancelled = true;
         setMapReady(false);
         overlayGroupRef.current = null;
+        streetLayerRef.current = null;
+        satelliteLayerRef.current = null;
+        satelliteLabelsLayerRef.current = null;
         if (mapRef.current) {
           mapRef.current.remove();
           mapRef.current = null;
         }
       };
-    }, [
-      hasCoords,
-      centerLat,
-      centerLng,
-      publicLocation.mode,
-      publicLocation.radiusMeters,
-      publicLocation.h3CenterCell,
-      publicLocation.h3KRings,
-    ]);
+    }, [hasCoords, centerLat, centerLng, publicLocation.mode, resolvedCircleRadius]);
 
+    // Toggle Street vs Hybrid Satellite (same layers as agent OsmLocationMapPicker)
     useEffect(() => {
-      if (!mapReady || !mapRef.current || !leafletRef.current) return;
-      const L = leafletRef.current;
-      if (tileLayerRef.current) mapRef.current.removeLayer(tileLayerRef.current);
-      const url =
-        mapStyle === "satellite"
-          ? "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
-          : "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
-      tileLayerRef.current = L.tileLayer(url, { maxZoom: 19 }).addTo(mapRef.current);
-      if (tileLayerRef.current.bringToBack) {
-        tileLayerRef.current.bringToBack();
+      if (!mapReady || !mapRef.current) return;
+      const map = mapRef.current;
+      const street = streetLayerRef.current;
+      const sat = satelliteLayerRef.current;
+      const satLabels = satelliteLabelsLayerRef.current;
+      if (!street || !sat || !satLabels) return;
+
+      if (mapStyle === "satellite") {
+        if (map.hasLayer(street)) map.removeLayer(street);
+        if (!map.hasLayer(sat)) sat.addTo(map);
+        if (!map.hasLayer(satLabels)) satLabels.addTo(map);
+        sat.bringToBack?.();
+      } else {
+        if (map.hasLayer(sat)) map.removeLayer(sat);
+        if (map.hasLayer(satLabels)) map.removeLayer(satLabels);
+        if (!map.hasLayer(street)) street.addTo(map);
+        street.bringToBack?.();
       }
     }, [mapStyle, mapReady]);
 
-    // Sync Map Editor Transport & Cartier POI layers onto the Leaflet overlay group
+    // Sync Map Editor Transport & Cartier POI markers using the exact same L.circleMarker style as Map Editor
     useEffect(() => {
       if (!mapReady || !overlayGroupRef.current || !leafletRef.current) return;
       const L = leafletRef.current;
@@ -305,41 +327,39 @@ export const OrgPropertyPublicMap: React.FC<OrgPropertyPublicMapProps> = React.m
 
       if (!hasMapEditorLayers) return;
 
-      const allPoints: PublicMapPoiPoint[] = [...importedTransport, ...importedCartier];
+      const allPoints: PublicMapPoiPoint[] = [...importedCartier, ...importedTransport];
       for (const pt of allPoints) {
         if (!activeCategories.has(pt.category)) continue;
         const { label, color } = getCategoryStyle(pt);
         const isTransport = pt.kind === "transport";
-        const shortCode = isTransport ? TRANSPORT_SHORT_CODE[pt.category] || "T" : "";
-
-        const icon = isTransport
-          ? L.divIcon({
-              className: "brokr-public-transport-marker",
-              html: `<div style="width:22px;height:22px;border-radius:6px;background:${color};border:2px solid #ffffff;box-shadow:0 1px 4px rgba(15,23,42,0.35);color:#ffffff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;line-height:1;">${escapeHtml(shortCode)}</div>`,
-              iconSize: [22, 22],
-              iconAnchor: [11, 11],
-            })
-          : L.divIcon({
-              className: "brokr-public-poi-marker",
-              html: `<div style="width:14px;height:14px;border-radius:9999px;background:${color};border:2px solid #ffffff;box-shadow:0 1px 3px rgba(15,23,42,0.35);"></div>`,
-              iconSize: [14, 14],
-              iconAnchor: [7, 7],
-            });
+        const markerRadius =
+          pt.category === "metrou" || pt.category === "aeroport"
+            ? 6
+            : isTransport
+              ? 4.5
+              : 4;
 
         const linesHtml =
           isTransport && Array.isArray(pt.lines) && pt.lines.length > 0
             ? `<div style="margin-top:2px;font-size:10px;color:#475569;">Linii: <strong>${escapeHtml(pt.lines.join(", "))}</strong></div>`
             : "";
 
-        const popupHtml = `<div style="font-family:Inter,sans-serif;min-width:120px;">
+        const tooltipHtml = `<div style="font-family:Inter,sans-serif;min-width:116px;">
           <div style="font-size:10px;font-weight:700;color:${color};text-transform:uppercase;letter-spacing:0.02em;">${escapeHtml(label)}</div>
           <div style="font-size:12px;font-weight:600;color:#0f172a;margin-top:1px;">${escapeHtml(pt.name)}</div>
           ${linesHtml}
         </div>`;
 
-        L.marker([pt.lat, pt.lng], { icon })
-          .bindTooltip(popupHtml, { direction: "top", offset: [0, -8], opacity: 0.96 })
-          .bindPopup(popupHtml)
+        L.circleMarker([pt.lat, pt.lng], {
+          radius: markerRadius,
+          color: "#ffffff",
+          weight: 1.4,
+          fillColor: color,
+          fillOpacity: 0.92,
+          interactive: true,
+        })
+          .bindTooltip(tooltipHtml, { direction: "top", offset: [0, -6], opacity: 0.96 })
+          .bindPopup(tooltipHtml)
           .addTo(group);
       }
     }, [mapReady, hasMapEditorLayers, importedTransport, importedCartier, activeCategories]);
@@ -392,7 +412,7 @@ export const OrgPropertyPublicMap: React.FC<OrgPropertyPublicMapProps> = React.m
                       }`}
                     >
                       <span
-                        className="w-2.5 h-2.5 rounded-[3px] shrink-0"
+                        className="w-2.5 h-2.5 rounded-full shrink-0 border border-white shadow-2xs"
                         style={{ backgroundColor: active ? cat.color : "#cbd5e1" }}
                       />
                       <span>{cat.label}</span>
@@ -431,7 +451,7 @@ export const OrgPropertyPublicMap: React.FC<OrgPropertyPublicMapProps> = React.m
                       }`}
                     >
                       <span
-                        className="w-2.5 h-2.5 rounded-full shrink-0"
+                        className="w-2.5 h-2.5 rounded-full shrink-0 border border-white shadow-2xs"
                         style={{ backgroundColor: active ? cat.color : "#cbd5e1" }}
                       />
                       <span>{cat.label}</span>
@@ -453,14 +473,34 @@ export const OrgPropertyPublicMap: React.FC<OrgPropertyPublicMapProps> = React.m
             </div>
           )}
           {mapReady && (
-            <button
-              type="button"
-              onClick={() => setMapStyle((s) => (s === "street" ? "satellite" : "street"))}
-              className="absolute top-2.5 right-2.5 z-[400] h-7 px-2.5 rounded-md bg-white/95 border border-gray-200 shadow-sm text-[11px] font-semibold text-brand-navy hover:bg-gray-50 inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <Layers size={12} />
-              <span>{mapStyle === "street" ? "Satelit" : "Hartă"}</span>
-            </button>
+            <div className="absolute top-2.5 right-2.5 z-[400] flex items-center rounded-md bg-white/95 border border-gray-200/90 shadow-sm p-0.5">
+              <button
+                type="button"
+                onClick={() => setMapStyle("street")}
+                className={`h-6 px-2 rounded text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer ${
+                  mapStyle === "street"
+                    ? "bg-brand-navy text-white"
+                    : "text-brand-navy hover:bg-gray-100"
+                }`}
+                title="Vedere hartă rutieră"
+              >
+                <MapIcon size={11} />
+                <span>Hartă</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setMapStyle("satellite")}
+                className={`h-6 px-2 rounded text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer ${
+                  mapStyle === "satellite"
+                    ? "bg-brand-navy text-white"
+                    : "text-brand-navy hover:bg-gray-100"
+                }`}
+                title="Vedere satelit cu etichete străzi"
+              >
+                <Satellite size={11} />
+                <span>Satelit</span>
+              </button>
+            </div>
           )}
         </div>
 
@@ -469,7 +509,7 @@ export const OrgPropertyPublicMap: React.FC<OrgPropertyPublicMapProps> = React.m
             <div className="inline-flex items-center gap-1.5">
               <MapPin size={13} className="text-brand-gold shrink-0" />
               <span>
-                Localizare exactă
+                Localizare exactă (~{formatRadiusLabel(resolvedCircleRadius)})
                 {exactAddressLine ? `: ${exactAddressLine}` : resolvedZoneText ? ` · ${resolvedZoneText}` : ""}
               </span>
             </div>
@@ -477,7 +517,7 @@ export const OrgPropertyPublicMap: React.FC<OrgPropertyPublicMapProps> = React.m
             <div className="inline-flex items-center gap-1.5">
               <ShieldCheck size={13} className="text-brand-navy shrink-0" />
               <span>
-                Zonă aproximativă (~{Math.round(publicLocation.radiusMeters || 260)} m)
+                Zonă aproximativă (~{formatRadiusLabel(resolvedCircleRadius)})
                 {resolvedZoneText ? ` · ${resolvedZoneText}` : ""} — adresa exactă este disponibilă la vizionare.
               </span>
             </div>

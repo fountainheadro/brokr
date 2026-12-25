@@ -18,8 +18,10 @@ import {
 } from "./osmMapsClient";
 import {
   buildPublicMapEditorOverlayData,
+  type BuildPublicMapOverlayOptions,
   type H3PinResolutionResult,
 } from "../core/geo/typ_h3-grid";
+import { clampApproximateRadius } from "./locationPrivacyUtils";
 
 export interface ExtractedAddressParts {
   strada: string;
@@ -292,10 +294,11 @@ export function applyH3ResolutionToCriteriaState(
  */
 export function applyH3ExtrasToLeadPatch(
   rawPatch: Partial<Lead>,
-  h3: H3PinResolutionResult
+  h3: H3PinResolutionResult,
+  overlayOptions?: BuildPublicMapOverlayOptions
 ): Partial<Lead> {
   const nextExtracted: any = rawPatch.extractedData ? { ...rawPatch.extractedData } : {};
-  nextExtracted.mapEditorPublicData = buildPublicMapEditorOverlayData(h3);
+  nextExtracted.mapEditorPublicData = buildPublicMapEditorOverlayData(h3, overlayOptions);
   if (h3.transportFields.tren.length > 0 || h3.transportFields.aeroport.length > 0) {
     nextExtracted.presentationSections = {
       ...(nextExtracted.presentationSections || {}),
@@ -547,7 +550,29 @@ export async function autofillPropertyFromMapEditor(params: {
 
   // Preserve extra Map Editor details (Tren, Aeroport, Priveliște) and public map overlay layers
   const nextExtracted: any = rawPatch.extractedData ? { ...rawPatch.extractedData } : {};
-  nextExtracted.mapEditorPublicData = buildPublicMapEditorOverlayData(h3);
+  const approxLatNum = parseCoordValue(baseState.approxLatitude);
+  const approxLngNum = parseCoordValue(baseState.approxLongitude);
+  const effectiveAreaRadius = clampApproximateRadius(baseState.approxRadius);
+  const useApproxCenter =
+    baseState.locationPublishMode === "approximate" &&
+    approxLatNum !== null &&
+    approxLngNum !== null;
+  nextExtracted.mapEditorPublicData = buildPublicMapEditorOverlayData(h3, {
+    cityPois: bundle.pois.pois,
+    areaCenterLat:
+      baseState.locationPublishMode === "none" && h3.zoneCenter
+        ? h3.zoneCenter.lat
+        : useApproxCenter
+          ? (approxLatNum as number)
+          : lat,
+    areaCenterLng:
+      baseState.locationPublishMode === "none" && h3.zoneCenter
+        ? h3.zoneCenter.lng
+        : useApproxCenter
+          ? (approxLngNum as number)
+          : lng,
+    areaRadiusMeters: effectiveAreaRadius,
+  });
   if (h3.transportFields.tren.length > 0 || h3.transportFields.aeroport.length > 0) {
     nextExtracted.presentationSections = {
       ...(nextExtracted.presentationSections || {}),

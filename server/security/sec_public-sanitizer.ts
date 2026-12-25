@@ -1,5 +1,6 @@
 import { shouldUseModifiedAdContent } from "../../src/utils/publicContentUtils";
 import {
+  clampApproximateRadius,
   normalizeLocationPublishMode,
   resolvePublishableLocation,
 } from "../../src/utils/locationPrivacyUtils";
@@ -218,6 +219,8 @@ export function sanitizePublicProperty<T extends Record<string, any>>(
       resolvedLocMode === "exact"
         ? String(raw.numar || rawCfObj?.numar || rawLocObj?.numar || "").trim().slice(0, 40)
         : "";
+    const exactRadius =
+      resolvedLocMode === "exact" ? clampApproximateRadius(rawApproxRadius) : undefined;
     cleaned.locationPublishMode = resolvedLocMode;
     cleaned.publicLocation = {
       mode: resolvedLocMode,
@@ -225,9 +228,23 @@ export function sanitizePublicProperty<T extends Record<string, any>>(
       ...(typeof publishable.lng === "number" ? { lng: publishable.lng } : {}),
       ...(publishable.approximateRadiusMeters
         ? { radiusMeters: publishable.approximateRadiusMeters }
-        : {}),
+        : exactRadius
+          ? { radiusMeters: exactRadius }
+          : {}),
       ...(exactStrada ? { strada: exactStrada } : {}),
       ...(exactNumar ? { numar: exactNumar } : {}),
+    };
+  } else if (
+    existingPubLoc &&
+    resolvedLocMode === "exact" &&
+    !existingPubLoc.radiusMeters
+  ) {
+    const rawApproxRadius = Number(
+      raw.approxRadius ?? rawCfObj?.approxRadius ?? rawLocObj?.approxRadius
+    );
+    cleaned.publicLocation = {
+      ...existingPubLoc,
+      radiusMeters: clampApproximateRadius(rawApproxRadius),
     };
   }
   // Never leak top-level internal exact coordinates or street identifiers

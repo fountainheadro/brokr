@@ -164,6 +164,7 @@ export const OsmLocationMapPicker: React.FC<OsmLocationMapPickerProps> = React.m
     const onPinResolvedRef = useRef(onPinResolved);
     const onApproxAreaChangeRef = useRef(onApproxAreaChange);
     const readOnlyRef = useRef(readOnly);
+    const publishModeRef = useRef<LocationPublishMode>(normalizeLocationPublishMode(publishMode));
     const lastReverseAddressSigRef = useRef<string>("");
     const lastForwardQueryRef = useRef<string>("");
     const reverseAbortRef = useRef<AbortController | null>(null);
@@ -197,6 +198,10 @@ export const OsmLocationMapPicker: React.FC<OsmLocationMapPickerProps> = React.m
     useEffect(() => {
       readOnlyRef.current = readOnly;
     }, [readOnly]);
+
+    useEffect(() => {
+      publishModeRef.current = normalizeLocationPublishMode(publishMode);
+    }, [publishMode]);
 
     const hasExactPin =
       typeof lat === "number" &&
@@ -286,16 +291,32 @@ export const OsmLocationMapPicker: React.FC<OsmLocationMapPickerProps> = React.m
             if (readOnlyRef.current) return;
             const pos = marker.getLatLng();
             if (approxStateRef.current) {
-              const distToCircle = map.distance(
-                [approxStateRef.current.lat, approxStateRef.current.lng],
-                [pos.lat, pos.lng]
-              );
-              if (distToCircle <= 2500) {
+              if (publishModeRef.current === "exact") {
+                const nextLat = Number(pos.lat.toFixed(6));
+                const nextLng = Number(pos.lng.toFixed(6));
+                const nextRadius = approxStateRef.current.radius;
+                approxStateRef.current = { lat: nextLat, lng: nextLng, radius: nextRadius };
+                approxCircleRef.current?.setLatLng([nextLat, nextLng]);
+                approxResizeHandleRef.current?.setLatLng(
+                  getEastRimLatLng(nextLat, nextLng, nextRadius)
+                );
                 onApproxAreaChangeRef.current?.({
-                  lat: approxStateRef.current.lat,
-                  lng: approxStateRef.current.lng,
-                  radiusMeters: approxStateRef.current.radius,
+                  lat: nextLat,
+                  lng: nextLng,
+                  radiusMeters: nextRadius,
                 });
+              } else {
+                const distToCircle = map.distance(
+                  [approxStateRef.current.lat, approxStateRef.current.lng],
+                  [pos.lat, pos.lng]
+                );
+                if (distToCircle <= 2500) {
+                  onApproxAreaChangeRef.current?.({
+                    lat: approxStateRef.current.lat,
+                    lng: approxStateRef.current.lng,
+                    radiusMeters: approxStateRef.current.radius,
+                  });
+                }
               }
             }
             void resolvePinAndNotify(pos.lat, pos.lng);
@@ -594,7 +615,9 @@ export const OsmLocationMapPicker: React.FC<OsmLocationMapPickerProps> = React.m
         approxStateRef.current = null;
       };
 
-      if (!hasExactPin || resolvedPublishMode !== "approximate") {
+      const isExactCircleMode = resolvedPublishMode === "exact";
+      const isApproxCircleMode = resolvedPublishMode === "approximate";
+      if (!hasExactPin || (!isApproxCircleMode && !isExactCircleMode)) {
         clearApproxOverlays();
         setLiveApproxRadius(clampApproximateRadius(approxRadius));
         return;
@@ -602,14 +625,25 @@ export const OsmLocationMapPicker: React.FC<OsmLocationMapPickerProps> = React.m
 
       const L = leafletRef.current;
       const map = mapInstanceRef.current;
-      const fallback = computeApproximateCoordinates(
-        lat as number,
-        lng as number,
-        propertySeed || addressQuery
-      );
-      const cLat = hasCustomApproxCenter ? (approxLat as number) : fallback.lat;
-      const cLng = hasCustomApproxCenter ? (approxLng as number) : fallback.lng;
-      const radius = clampApproximateRadius(approxRadius ?? fallback.radiusMeters);
+      let cLat: number;
+      let cLng: number;
+      let radius: number;
+
+      if (isExactCircleMode) {
+        // In exact publish mode, always center the area circle directly on the exact property pin
+        cLat = lat as number;
+        cLng = lng as number;
+        radius = clampApproximateRadius(approxRadius ?? APPROXIMATE_LOCATION_RADIUS_METERS);
+      } else {
+        const fallback = computeApproximateCoordinates(
+          lat as number,
+          lng as number,
+          propertySeed || addressQuery
+        );
+        cLat = hasCustomApproxCenter ? (approxLat as number) : fallback.lat;
+        cLng = hasCustomApproxCenter ? (approxLng as number) : fallback.lng;
+        radius = clampApproximateRadius(approxRadius ?? fallback.radiusMeters);
+      }
 
       approxStateRef.current = { lat: cLat, lng: cLng, radius };
       setLiveApproxRadius(radius);
@@ -668,10 +702,12 @@ export const OsmLocationMapPicker: React.FC<OsmLocationMapPickerProps> = React.m
       readOnly,
     ]);
 
-    // Capture-phase Pointer Events for dragging the approximate area (interior) and
-    // resizing its radius from any point along the 360° rim (desktop mouse + mobile touch)
+    // Capture-phase Pointer Events for dragging the approximate area (interior, approximate mode only)
+    // and resizing its radius from any point along the 360° rim (both approximate and exact modes)
     useEffect(() => {
-      if (!mapReady || readOnly || !hasExactPin || resolvedPublishMode !== "approximate") return;
+      const canInteractCircle =
+        resolvedPublishMode === "approximate" || resolvedPublishMode === "exact";
+      if (!mapReady || readOnly || !hasExactPin || !canInteractCircle) return;
       const container = mapContainerRef.current;
       const map = mapInstanceRef.current;
       if (!container || !map) return;
@@ -711,7 +747,8 @@ export const OsmLocationMapPicker: React.FC<OsmLocationMapPickerProps> = React.m
         if (target?.closest(".brokr-approx-resize-handle") || Math.abs(distPx - radiusPx) <= edgeTolerance) {
           return { mode: "resize" as const, px, py, dx, dy };
         }
-        if (distPx < Math.max(0, radiusPx - edgeTolerance)) {
+        // Only allow moving the circle independently in approximate mode; in exact mode center stays locked on pin
+        if (resolvedPublishMode === "approximate" && distPx < Math.max(0, radiusPx - edgeTolerance)) {
           return { mode: "move" as const, px, py, dx, dy };
         }
         return null;
@@ -1345,7 +1382,9 @@ export const OsmLocationMapPicker: React.FC<OsmLocationMapPickerProps> = React.m
               <>
                 <MapPin size={12} className="text-brand-gold shrink-0" />
                 <span>
-                  Pe portaluri se va publica poziția exactă a pinului și adresa completă disponibilă.
+                  {readOnly
+                    ? `Pe pagina publică se afișează poziția exactă, zona centrată pe locație (~${formatRadiusLabel(liveApproxRadius)}) și datele Map Editor din jurul acesteia.`
+                    : `Localizare exactă (~${formatRadiusLabel(liveApproxRadius)}): zona este centrată automat pe pin (poți ajusta raza din margine) și se folosesc automat datele din Map Editor din jurul locației.`}
                 </span>
               </>
             ) : (
