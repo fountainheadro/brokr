@@ -335,18 +335,16 @@ export function sanitizePublicProperty<T extends Record<string, any>>(
       extCopy.crmData = crmCopy;
     }
 
-    if (
-      extCopy.presentationSections?.bloc &&
-      typeof extCopy.presentationSections.bloc === "object" &&
-      typeof extCopy.presentationSections.bloc["Dotări"] === "string"
-    ) {
-      extCopy.presentationSections = {
-        ...extCopy.presentationSections,
-        bloc: {
-          ...extCopy.presentationSections.bloc,
-          "Dotări": stripLiftFromDotariString(extCopy.presentationSections.bloc["Dotări"]),
-        },
-      };
+    if (extCopy.presentationSections && typeof extCopy.presentationSections === "object") {
+      const presCopy = { ...extCopy.presentationSections };
+      delete presCopy.alteInformatii;
+      if (presCopy.bloc && typeof presCopy.bloc === "object" && typeof presCopy.bloc["Dotări"] === "string") {
+        presCopy.bloc = {
+          ...presCopy.bloc,
+          "Dotări": stripLiftFromDotariString(presCopy.bloc["Dotări"]),
+        };
+      }
+      extCopy.presentationSections = presCopy;
     }
 
     if (sanitizedMapEditorData) {

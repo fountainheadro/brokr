@@ -8,6 +8,7 @@ import type {
   CanonicalPropertySpecs,
   CanonicalTransactionType,
 } from "./typ_portal-provider";
+import { composePortalDescription } from "./utl_portal-description-append";
 
 function normalizeDiacritics(input: string): string {
   return String(input || "")
@@ -564,7 +565,7 @@ export function normalizeLeadToCanonicalSpecs(lead: Record<string, any>): Canoni
       ""
   ).trim();
 
-  const description = String(
+  const baseDescription = String(
     presIntro?.summary ||
       crm?.descriere?.continut ||
       lead?.extractedData?.markdownMarketing ||
@@ -575,6 +576,7 @@ export function normalizeLeadToCanonicalSpecs(lead: Record<string, any>): Canoni
       lead?.notes ||
       ""
   ).trim();
+  const description = composePortalDescription(baseDescription, lead);
 
   const docVersionRaw = Number(lead?.docVersion);
   const docVersion =

@@ -38,7 +38,6 @@ const PUBLIC_NAV_BASE: PropertyNavSection[] = [
   { id: "imprejurimi", label: "Cartier", icon: Compass },
   { id: "transport", label: "Transport", icon: Bus },
   { id: "localizare-harta", label: "Localizare", icon: MapPin },
-  { id: "alte-informatii", label: "Alte informații", icon: FileText },
 ];
 
 export interface UsePropertyDetailNavigationParams {
@@ -129,12 +128,12 @@ export function usePropertyDetailNavigation({
     return [
       ...topSections,
       { id: "sec-pret-conditii", label: "Preț și condiții", icon: BadgePercent },
+      { id: "sec-alte-informatii", label: "Note (non-public)", icon: FileText },
       { id: "sec-introducere", label: "Introducere", icon: FileText },
       { id: "sec-imobil", label: internalSectionTitles.imobilTitle, icon: Home },
       { id: "sec-bloc", label: internalSectionTitles.blocTitle, icon: Building2 },
       { id: "sec-imprejurimi", label: internalSectionTitles.imprejurimiTitle, icon: Compass },
       { id: "sec-transport", label: internalSectionTitles.transportTitle, icon: Bus },
-      { id: "sec-alte-informatii", label: "Alte informații", icon: FileText },
       { id: "sec-localizare", label: "Localizare", icon: MapPin },
       { id: "sec-publicare", label: "Publicare", icon: Globe },
       { id: "sec-imagini", label: "Galerie media", icon: Camera },

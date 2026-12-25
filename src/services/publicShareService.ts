@@ -197,19 +197,22 @@ function sanitizeExtractedDataForPublicShare(
     }
   }
 
-  if (
-    cloned.presentationSections?.bloc &&
-    typeof cloned.presentationSections.bloc === "object" &&
-    typeof cloned.presentationSections.bloc["Dotări"] === "string"
-  ) {
-    cloned.presentationSections.bloc = {
-      ...cloned.presentationSections.bloc,
-      "Dotări": cloned.presentationSections.bloc["Dotări"]
-        .split(",")
-        .map((s: string) => s.trim())
-        .filter((s: string) => s && s.toLowerCase() !== "lift")
-        .join(", "),
-    };
+  if (cloned.presentationSections && typeof cloned.presentationSections === "object") {
+    delete cloned.presentationSections.alteInformatii;
+    if (
+      cloned.presentationSections.bloc &&
+      typeof cloned.presentationSections.bloc === "object" &&
+      typeof cloned.presentationSections.bloc["Dotări"] === "string"
+    ) {
+      cloned.presentationSections.bloc = {
+        ...cloned.presentationSections.bloc,
+        "Dotări": cloned.presentationSections.bloc["Dotări"]
+          .split(",")
+          .map((s: string) => s.trim())
+          .filter((s: string) => s && s.toLowerCase() !== "lift")
+          .join(", "),
+      };
+    }
   }
 
   // Ensure title, description and price are synchronized on the public snapshot for OpenGraph & shared page rendering

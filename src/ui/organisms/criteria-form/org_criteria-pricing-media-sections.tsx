@@ -316,7 +316,7 @@ export const CriteriaNotesMediaSections: React.FC<CriteriaNotesMediaSectionsProp
     return (
       <>
         <AccordionSection
-          title="Alte informații"
+          title={isPropertyInternal ? "Note (non-public)" : "Alte informații"}
           isOpen={isSectionOpen("alteInformatii")}
           onToggle={() => toggleSection("alteInformatii")}
         >

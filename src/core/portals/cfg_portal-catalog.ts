@@ -262,3 +262,24 @@ export function listActiveCatalogPortals(): PortalCatalogEntry[] {
 export function listAllCatalogPortals(): PortalCatalogEntry[] {
   return [...PORTAL_CATALOG];
 }
+
+/**
+ * Maximum title and description character limits enforced by active real-estate portals:
+ * - Imobiliare.ro: title 80, description 21,000
+ * - Publi24.ro & Romimo.ro: title 100, description 8,000
+ * - Storia.ro: title 150, description 10,000
+ */
+export const PORTAL_TEXT_LIMITS = {
+  imobiliare_ro: { titleMax: 80, descriptionMax: 21_000 },
+  publi24_romimo: { titleMax: 100, descriptionMax: 8_000 },
+  storia_ro: { titleMax: 150, descriptionMax: 10_000 },
+} as const;
+
+export const SHORTEST_PORTAL_TITLE_MAX = Math.min(
+  ...Object.values(PORTAL_TEXT_LIMITS).map((limits) => limits.titleMax)
+);
+
+export const SHORTEST_PORTAL_DESCRIPTION_MAX = Math.min(
+  ...Object.values(PORTAL_TEXT_LIMITS).map((limits) => limits.descriptionMax)
+);
+

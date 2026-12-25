@@ -189,7 +189,47 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
         onContractClick={onContractClick}
       />
 
-      {pretConditiiSlot ? (
+      {mode === "property" ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
+          {pretConditiiSlot ? (
+            pretConditiiSlot
+          ) : (
+            <DetailPretConditiiSection
+              activeState={ctx.activeState}
+              draft={ctx.draft}
+              isEditing={ctx.editingSection === "pretConditii"}
+              isSaving={ctx.savingSection === "pretConditii"}
+              isInchirieri={ctx.isInchirieri}
+              isOwnerVariant={ctx.isOwnerVariant}
+              isLeadOrCerere={false}
+              hideComision={isCerereRecord(lead)}
+              cardShellClass={`${CARD_SHELL_CLASS} h-full flex flex-col`}
+              cardHeaderClass={CARD_HEADER_CLASS}
+              iconBoxClass={ICON_BOX_CLASS}
+              fieldIssues={fieldIssues}
+              onStartEdit={ctx.startEdit}
+              onCancelEdit={ctx.cancelEdit}
+              onSaveSection={handleSave}
+              setField={ctx.setField}
+            />
+          )}
+          <DetailAlteInformatiiSection
+            title="Note (non-public)"
+            activeNotes={ctx.activeState.notes}
+            draftNotes={ctx.draft.notes}
+            isEditing={ctx.editingSection === "alteInformatii"}
+            isSaving={ctx.savingSection === "alteInformatii"}
+            cardShellClass={`${CARD_SHELL_CLASS} h-full flex flex-col`}
+            cardHeaderClass={CARD_HEADER_CLASS}
+            iconBoxClass={ICON_BOX_CLASS}
+            labelStyle={LABEL_STYLE}
+            onStartEdit={ctx.startEdit}
+            onCancelEdit={ctx.cancelEdit}
+            onSaveSection={handleSave}
+            onChangeNotes={(next) => ctx.setField("notes", next)}
+          />
+        </div>
+      ) : pretConditiiSlot ? (
         pretConditiiSlot
       ) : (
         <DetailPretConditiiSection
@@ -256,20 +296,22 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
         setField={ctx.setField}
       />
 
-      <DetailAlteInformatiiSection
-        activeNotes={ctx.activeState.notes}
-        draftNotes={ctx.draft.notes}
-        isEditing={ctx.editingSection === "alteInformatii"}
-        isSaving={ctx.savingSection === "alteInformatii"}
-        cardShellClass={CARD_SHELL_CLASS}
-        cardHeaderClass={CARD_HEADER_CLASS}
-        iconBoxClass={ICON_BOX_CLASS}
-        labelStyle={LABEL_STYLE}
-        onStartEdit={ctx.startEdit}
-        onCancelEdit={ctx.cancelEdit}
-        onSaveSection={handleSave}
-        onChangeNotes={(next) => ctx.setField("notes", next)}
-      />
+      {mode !== "property" && (
+        <DetailAlteInformatiiSection
+          activeNotes={ctx.activeState.notes}
+          draftNotes={ctx.draft.notes}
+          isEditing={ctx.editingSection === "alteInformatii"}
+          isSaving={ctx.savingSection === "alteInformatii"}
+          cardShellClass={CARD_SHELL_CLASS}
+          cardHeaderClass={CARD_HEADER_CLASS}
+          iconBoxClass={ICON_BOX_CLASS}
+          labelStyle={LABEL_STYLE}
+          onStartEdit={ctx.startEdit}
+          onCancelEdit={ctx.cancelEdit}
+          onSaveSection={handleSave}
+          onChangeNotes={(next) => ctx.setField("notes", next)}
+        />
+      )}
 
       {ctx.isOwnerVariant && (
         <DetailLocalizareSection

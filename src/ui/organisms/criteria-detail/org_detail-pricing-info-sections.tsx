@@ -206,6 +206,7 @@ export const DetailPretConditiiSection: React.FC<DetailPretConditiiSectionProps>
 );
 
 export interface DetailAlteInformatiiSectionProps {
+  title?: string;
   activeNotes: string;
   draftNotes: string;
   isEditing: boolean;
@@ -222,6 +223,7 @@ export interface DetailAlteInformatiiSectionProps {
 
 export const DetailAlteInformatiiSection: React.FC<DetailAlteInformatiiSectionProps> = React.memo(
   ({
+    title = "Alte informații",
     activeNotes,
     draftNotes,
     isEditing,
@@ -242,7 +244,7 @@ export const DetailAlteInformatiiSection: React.FC<DetailAlteInformatiiSectionPr
             <FileText size={15} />
           </div>
           <h2 className="font-title text-[12px] font-semibold text-brand-navy truncate">
-            Alte informații
+            {title}
           </h2>
         </div>
         <SectionActionButtons
@@ -253,7 +255,7 @@ export const DetailAlteInformatiiSection: React.FC<DetailAlteInformatiiSectionPr
           onSave={() => onSaveSection("alteInformatii")}
         />
       </div>
-      <div className="p-5">
+      <div className="p-5 flex-1">
         <label className={labelStyle}>Note și observații</label>
         {isEditing ? (
           <AutoResizeTextarea

@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUp, Trash2 } from "lucide-react";
+import toast from "react-hot-toast";
 import {
   getPropertyStage,
   isRecordInSterseStatus,
+  leadsService,
   type Lead,
 } from "../services/leadsService";
 import type { Contact } from "../services/contactsService";
@@ -36,6 +38,12 @@ import {
   groupPortalIssuesByField,
   resolvePortalFieldTarget,
 } from "../core/portals/cfg_portal-field-targets";
+import {
+  composePortalDescription,
+  readPortalDescriptionAppends,
+  type PortalDescriptionAppendConfig,
+} from "../core/portals/utl_portal-description-append";
+import { publishPublicShareSnapshot } from "../services/publicShareService";
 import type { CriteriaSectionKey } from "./CriteriaDetailSections";
 
 export interface PropertyDetailViewProps {
@@ -269,11 +277,84 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
     [sections.handleFieldChange]
   );
 
-  const publicIntroText = (
-    sections.sectionData.introducere?.summary ??
-    sections.publicSharedDescription ??
-    ""
-  ).trim();
+  const [portalDescAppends, setPortalDescAppends] = useState<PortalDescriptionAppendConfig>(() =>
+    readPortalDescriptionAppends(lead)
+  );
+  const [savingPortalDescAppends, setSavingPortalDescAppends] = useState(false);
+
+  useEffect(() => {
+    setPortalDescAppends(readPortalDescriptionAppends(lead));
+  }, [lead?.id, (lead?.extractedData as any)?.portalDescriptionAppends]);
+
+  const handleTogglePortalDescAppend = useCallback(
+    async (key: keyof PortalDescriptionAppendConfig, checked: boolean) => {
+      const prevConfig = portalDescAppends;
+      const nextConfig: PortalDescriptionAppendConfig = {
+        ...prevConfig,
+        [key]: checked,
+      };
+      setPortalDescAppends(nextConfig);
+      if (!lead?.id) return;
+
+      setSavingPortalDescAppends(true);
+      try {
+        const persisted = await leadsService.updateLeadData(lead.id, {
+          "extractedData.portalDescriptionAppends": nextConfig,
+        } as any);
+        const nextExtracted = {
+          ...((persisted?.extractedData || lead.extractedData || {}) as Record<string, any>),
+          portalDescriptionAppends: nextConfig,
+        };
+        onUpdateLead?.({
+          extractedData: nextExtracted as any,
+          ...(persisted?.docVersion !== undefined ? { docVersion: persisted.docVersion } : {}),
+          ...(persisted?.updatedAt ? { updatedAt: persisted.updatedAt } : {}),
+        });
+        await publishPublicShareSnapshot(
+          {
+            ...lead,
+            ...(persisted || {}),
+            extractedData: nextExtracted as any,
+            isSummary: false,
+          },
+          { tenantId: (persisted as any)?.tenantId || tenant?.id, force: true }
+        );
+        triggerValidationRefresh();
+      } catch (err) {
+        console.error("[PropertyDetailView] Failed to save portalDescriptionAppends:", err);
+        setPortalDescAppends(prevConfig);
+        toast.error("Nu s-a putut salva opțiunea pentru descriere.");
+      } finally {
+        setSavingPortalDescAppends(false);
+      }
+    },
+    [lead, onUpdateLead, portalDescAppends, tenant?.id, triggerValidationRefresh]
+  );
+
+  const publicIntroText = useMemo(() => {
+    const base = (
+      sections.sectionData.introducere?.summary ??
+      sections.publicSharedDescription ??
+      ""
+    ).trim();
+    return composePortalDescription(
+      base,
+      {
+        ...(lead as any),
+        criteriiFormular: {
+          ...((lead as any)?.criteriiFormular || {}),
+          ...syncedCriteria,
+        },
+      },
+      portalDescAppends
+    );
+  }, [
+    sections.sectionData.introducere?.summary,
+    sections.publicSharedDescription,
+    lead,
+    syncedCriteria,
+    portalDescAppends,
+  ]);
 
   return (
     <div
@@ -364,6 +445,11 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
                     onCancel={() => sections.handleCancelEditSection("introducere")}
                     onSave={() => void sections.handleSaveSection("introducere")}
                     onFieldChange={handleIntroFieldChange}
+                    descriptionAppends={portalDescAppends}
+                    isSavingDescriptionAppends={savingPortalDescAppends}
+                    onToggleDescriptionAppend={(key, checked) =>
+                      void handleTogglePortalDescAppend(key, checked)
+                    }
                   />
                 }
               />
@@ -515,7 +601,6 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
                 formattedPrice={sections.formattedPrice}
                 publicIntroText={publicIntroText}
                 pretConditiiData={sections.sectionData.pret_conditii}
-                alteInformatiiData={sections.sectionData.alteInformatii}
               />
 
               <div className="h-[calc(100vh-6.5rem)] pointer-events-none" aria-hidden="true" />

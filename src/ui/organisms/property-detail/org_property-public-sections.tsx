@@ -33,7 +33,6 @@ export interface OrgPropertyPublicSectionsProps {
   formattedPrice: string;
   publicIntroText: string;
   pretConditiiData?: Record<string, string>;
-  alteInformatiiData?: Record<string, string>;
 }
 
 const PublicField: React.FC<{ label: string; value?: string | null }> = React.memo(
@@ -79,7 +78,7 @@ const formatMp = (val: string) => (val.trim() ? `${val.trim()} mp` : "-");
 
 /**
  * Public shared read-only property detail sections.
- * STRICT PRIVACY: Excludes Proprietar, Chiriaș dorit, Situație acte, Cumpărător dorit, and private notes.
+ * STRICT PRIVACY: Excludes Proprietar, Chiriaș dorit, Situație acte, Cumpărător dorit, and Note (non-public) / Alte informații.
  */
 export const OrgPropertyPublicSections: React.FC<OrgPropertyPublicSectionsProps> = React.memo(
   ({
@@ -90,18 +89,10 @@ export const OrgPropertyPublicSections: React.FC<OrgPropertyPublicSectionsProps>
     formattedPrice,
     publicIntroText,
     pretConditiiData,
-    alteInformatiiData,
   }) => {
     const publicCategoryLabel =
       BUILDING_CATEGORY_OPTIONS.find((opt) => opt.value === syncedCriteria.buildingType)?.label ||
       syncedCriteria.buildingType;
-
-    const publicOtherInfo = String(
-      (lead as any)?.requirements ||
-        alteInformatiiData?.["Observații"] ||
-        alteInformatiiData?.["Alte informații"] ||
-        ""
-    ).trim();
 
     return (
       <>
@@ -440,24 +431,6 @@ export const OrgPropertyPublicSections: React.FC<OrgPropertyPublicSectionsProps>
             </div>
           );
         })()}
-
-        {/* 9. ALTE INFORMAȚII (public-safe only — never private owner notes) */}
-        <div
-          id="alte-informatii"
-          className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[6.5rem] font-sans"
-        >
-          <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center gap-3 select-none">
-            <div className="w-8 h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center font-semibold">
-              <FileText size={16} />
-            </div>
-            <h2 className="font-title text-[12px] font-semibold text-brand-navy">Alte informații</h2>
-          </div>
-          <div className="p-5">
-            <div className="text-[12px] leading-relaxed font-normal text-gray-800 whitespace-pre-wrap break-words">
-              {publicOtherInfo || "-"}
-            </div>
-          </div>
-        </div>
       </>
     );
   }
