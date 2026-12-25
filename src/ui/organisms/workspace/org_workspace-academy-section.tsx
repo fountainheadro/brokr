@@ -32,6 +32,10 @@ import {
 import { normalizeRoText } from "../../../utils/olxFilterUtils";
 import { RESPONSIVE_CARD_GRID_COLS } from "../../../utils/responsiveCardGrid";
 import { OrgAcademyReader } from "../academy/org_academy-reader";
+import {
+  useEntityNavigation,
+  isMeaningfulPersonLabel,
+} from "../../../core/crm/ctx_entity-navigation";
 
 const ACADEMY_VIEW_MODE_STORAGE_KEY = "brokr_academy_view_mode";
 
@@ -87,6 +91,7 @@ export const OrgWorkspaceAcademySection: React.FC<OrgWorkspaceAcademySectionProp
   focusedTarget = null,
   onConsumeFocusedTarget,
 }) => {
+  const entityNav = useEntityNavigation();
   const [guides, setGuides] = useState<AcademyGuide[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [filters, setFilters] = useState<AcademyFilters>({ ...DEFAULT_ACADEMY_FILTERS });
@@ -435,11 +440,29 @@ export const OrgWorkspaceAcademySection: React.FC<OrgWorkspaceAcademySectionProp
                         {guide.chapters.length}{" "}
                         {guide.chapters.length === 1 ? "pagină" : "pagini"}
                       </td>
-                      <td className="px-4 py-3 text-gray-600">
-                        <span className="inline-flex items-center gap-1.5">
-                          <User size={12} className="text-gray-400" />
-                          {guide.authorName}
-                        </span>
+                      <td className="px-4 py-3 text-gray-600" onClick={(e) => e.stopPropagation()}>
+                        {entityNav.isAvailable && isMeaningfulPersonLabel(guide.authorName) ? (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              entityNav.openStaff({
+                                userId: guide.authorUid,
+                                name: guide.authorName,
+                              });
+                            }}
+                            className="inline-flex items-center gap-1.5 hover:text-brand-navy hover:underline cursor-pointer text-left"
+                            title={`Deschide detalii membru: ${guide.authorName}`}
+                          >
+                            <User size={12} className="text-gray-400 shrink-0" />
+                            <span>{guide.authorName}</span>
+                          </button>
+                        ) : (
+                          <span className="inline-flex items-center gap-1.5">
+                            <User size={12} className="text-gray-400 shrink-0" />
+                            <span>{guide.authorName}</span>
+                          </span>
+                        )}
                       </td>
                       <td className="px-4 py-3 text-gray-500 tabular-nums">
                         <span className="inline-flex items-center gap-1.5">

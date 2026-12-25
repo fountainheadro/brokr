@@ -3,6 +3,7 @@ import { ZONA_OPTIONS } from "../../../constants";
 import { ROMANIAN_CITIES, type CityGeoProfile } from "../../../data/geoRegions";
 import {
   SECTOR_OPTIONS,
+  getBuildingTypeFormLabels,
   type PropertyCriteriaFormState,
 } from "../../../core/crm/cfg_property-criteria";
 import { parseCoordValue, type OsmResolvedLocation } from "../../../utils/osmMapsClient";
@@ -55,6 +56,7 @@ export const CriteriaLocalizareSection: React.FC<CriteriaLocalizareSectionProps>
     onApproxAreaChange,
     onClearLocationPin,
   }) => {
+    const buildingLabels = getBuildingTypeFormLabels(state.buildingType);
     const lat = parseCoordValue(state.latitude);
     const lng = parseCoordValue(state.longitude);
     const approxLat = parseCoordValue(state.approxLatitude);
@@ -142,25 +144,29 @@ export const CriteriaLocalizareSection: React.FC<CriteriaLocalizareSectionProps>
 
         <div className="grid grid-cols-1 gap-3">
           <div>
-            <label className="block text-[11px] font-semibold text-gray-700 mb-1">Bloc</label>
+            <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+              {buildingLabels.addressBlocLabel}
+            </label>
             <input
               type="text"
               value={state.bloc}
               onChange={(e) => setField("bloc", e.target.value)}
               disabled={disabled}
-              placeholder="ex. B2"
+              placeholder={buildingLabels.addressBlocPlaceholder}
               className={inputClass}
             />
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold text-gray-700 mb-1">Scară</label>
+            <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+              {buildingLabels.addressScaraLabel}
+            </label>
             <input
               type="text"
               value={state.scara}
               onChange={(e) => setField("scara", e.target.value)}
               disabled={disabled}
-              placeholder="ex. A"
+              placeholder={buildingLabels.addressScaraPlaceholder}
               className={inputClass}
             />
           </div>
@@ -168,25 +174,29 @@ export const CriteriaLocalizareSection: React.FC<CriteriaLocalizareSectionProps>
 
         <div className="grid grid-cols-1 gap-3">
           <div>
-            <label className="block text-[11px] font-semibold text-gray-700 mb-1">Etaj</label>
+            <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+              {buildingLabels.addressEtajLabel}
+            </label>
             <input
               type="text"
               value={state.adresaEtaj}
               onChange={(e) => setField("adresaEtaj", e.target.value)}
               disabled={disabled}
-              placeholder="ex. 4"
+              placeholder={buildingLabels.addressEtajPlaceholder}
               className={inputClass}
             />
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold text-gray-700 mb-1">Apartament</label>
+            <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+              {buildingLabels.addressUnitLabel}
+            </label>
             <input
               type="text"
               value={state.apartament}
               onChange={(e) => setField("apartament", e.target.value)}
               disabled={disabled}
-              placeholder="ex. 18"
+              placeholder={buildingLabels.addressUnitPlaceholder}
               className={inputClass}
             />
           </div>

@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { useTenantContext } from "../../../core/tenancy/ctx_tenant";
+import { useEntityNavigation } from "../../../core/crm/ctx_entity-navigation";
 import {
   formatMatchingScorePercent,
   getMatchingScoreBand,
@@ -85,6 +86,7 @@ export const MolMatchingCerereCard: React.FC<MolMatchingCerereCardProps> = React
   ({ group, onOpenDetails, onOpenRecord }) => {
     const [imageError, setImageError] = useState(false);
     const { tenant, platformRootDomain } = useTenantContext();
+    const entityNav = useEntityNavigation();
 
     const { cerere, matches, topMatch, matchingCode: groupMatchingCode } = group;
     const topProperty = topMatch.property;
@@ -211,24 +213,38 @@ export const MolMatchingCerereCard: React.FC<MolMatchingCerereCardProps> = React
             </div>
 
             {/* Row 3: Cerere contact (identical style to Cereri card) */}
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                if (onOpenRecord) {
-                  onOpenRecord(cerere.id);
-                } else {
-                  handleCardClick();
-                }
-              }}
-              title={cerereContactLabel ? `Contact: ${cerereContactLabel}` : "Contact"}
-              className="flex items-center gap-1.5 text-[11px] text-gray-700 hover:text-brand-navy hover:underline font-normal min-w-0 max-w-full text-left cursor-pointer leading-snug w-fit"
-            >
-              <User size={11} className="text-brand-gold shrink-0" />
-              <span className={`truncate ${cerereContactLabel ? "" : "text-gray-400"}`}>
-                {cerereContactLabel || "-"}
-              </span>
-            </button>
+            {cerereContactLabel ? (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (entityNav.isAvailable) {
+                    entityNav.openContact({
+                      id: cerere.contactId,
+                      name: cerereContactLabel,
+                      phone: cerere.clientPhone,
+                      recordId: cerere.id,
+                      recordCode: cerere.code,
+                      roleHint: "cerere",
+                      transactionHint: topMatch.scope === "sale" ? "Vanzare" : "Inchiriere",
+                    });
+                  }
+                }}
+                title={`Contact: ${cerereContactLabel}`}
+                className="flex items-center gap-1.5 text-[11px] text-gray-700 hover:text-brand-navy hover:underline font-normal min-w-0 max-w-full text-left cursor-pointer leading-snug w-fit"
+              >
+                <User size={11} className="text-brand-gold shrink-0" />
+                <span className="truncate">{cerereContactLabel}</span>
+              </button>
+            ) : (
+              <div
+                className="flex items-center gap-1.5 text-[11px] leading-snug min-w-0"
+                title="Contact"
+              >
+                <User size={11} className="text-brand-gold shrink-0" />
+                <span className="truncate text-gray-400 font-normal">-</span>
+              </div>
+            )}
 
             {/* Row 4: Agent contact (identical style to Cereri card) */}
             {cerere.agentName ? (
@@ -236,10 +252,12 @@ export const MolMatchingCerereCard: React.FC<MolMatchingCerereCardProps> = React
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
-                  if (onOpenRecord) {
-                    onOpenRecord(cerere.id);
-                  } else {
-                    handleCardClick();
+                  if (entityNav.isAvailable) {
+                    entityNav.openStaff({
+                      id: cerere.agentId,
+                      name: cerere.agentName,
+                      recordId: cerere.id,
+                    });
                   }
                 }}
                 title={`Agent: ${cerere.agentName}`}

@@ -1,4 +1,9 @@
 import { shouldUseModifiedAdContent } from "../../src/utils/publicContentUtils";
+import {
+  normalizeLocationPublishMode,
+  resolvePublishableLocation,
+} from "../../src/utils/locationPrivacyUtils";
+import { sanitizePublicMapEditorOverlayData } from "../../src/core/geo/typ_h3-grid";
 
 const PRIVATE_TOP_LEVEL_KEYS = new Set([
   "ownerName",
@@ -146,6 +151,100 @@ export function sanitizePublicProperty<T extends Record<string, any>>(
     cleaned[key] = value;
   }
 
+  // Ensure `publicLocation` is always populated according to the agent's `locationPublishMode`
+  // even when served directly from a tenant-local lead document (before private keys are stripped).
+  const sanitizedMapEditorData = sanitizePublicMapEditorOverlayData(
+    raw.extractedData?.mapEditorPublicData
+  );
+  const rawLocObj = raw.extractedData?.crmData?.detaliiGenerale?.localizare || {};
+  const rawCfObj = raw.criteriiFormular || raw.extractedData?.crmData?.criteriiFormular || {};
+  const resolvedLocMode = normalizeLocationPublishMode(
+    raw.publicLocation?.mode ??
+      raw.locationPublishMode ??
+      rawCfObj?.locationPublishMode ??
+      rawLocObj?.publicareLocalizare ??
+      rawLocObj?.locationPublishMode
+  );
+  const existingPubLoc =
+    raw.publicLocation && typeof raw.publicLocation === "object" ? raw.publicLocation : null;
+  const existingPubHasCoords =
+    existingPubLoc &&
+    typeof existingPubLoc.lat === "number" &&
+    typeof existingPubLoc.lng === "number" &&
+    Number.isFinite(existingPubLoc.lat) &&
+    Number.isFinite(existingPubLoc.lng) &&
+    (existingPubLoc.lat !== 0 || existingPubLoc.lng !== 0);
+
+  if (resolvedLocMode === "none") {
+    const safeNbCenter =
+      existingPubLoc?.mode === "none" && existingPubHasCoords
+        ? { lat: Number(existingPubLoc.lat), lng: Number(existingPubLoc.lng) }
+        : sanitizedMapEditorData?.neighborhoodCenter;
+    cleaned.locationPublishMode = "none";
+    cleaned.publicLocation = {
+      mode: "none",
+      ...(safeNbCenter ? { lat: safeNbCenter.lat, lng: safeNbCenter.lng } : {}),
+    };
+  } else if (!existingPubLoc || !existingPubHasCoords) {
+    const rawLat = Number(
+      raw.lat ?? raw.latitude ?? rawCfObj?.latitude ?? rawLocObj?.lat ?? rawLocObj?.latitude
+    );
+    const rawLng = Number(
+      raw.lng ?? raw.longitude ?? rawCfObj?.longitude ?? rawLocObj?.lng ?? rawLocObj?.longitude
+    );
+    const rawApproxLat = Number(
+      raw.approxLat ?? rawCfObj?.approxLatitude ?? rawLocObj?.approxLat
+    );
+    const rawApproxLng = Number(
+      raw.approxLng ?? rawCfObj?.approxLongitude ?? rawLocObj?.approxLng
+    );
+    const rawApproxRadius = Number(
+      raw.approxRadius ?? rawCfObj?.approxRadius ?? rawLocObj?.approxRadius
+    );
+    const publishable = resolvePublishableLocation({
+      lat: Number.isFinite(rawLat) ? rawLat : null,
+      lng: Number.isFinite(rawLng) ? rawLng : null,
+      approxLat: Number.isFinite(rawApproxLat) ? rawApproxLat : null,
+      approxLng: Number.isFinite(rawApproxLng) ? rawApproxLng : null,
+      approxRadius: Number.isFinite(rawApproxRadius) ? rawApproxRadius : null,
+      mode: resolvedLocMode,
+      seed: String(raw.propertyId || raw.id || raw.shareCode || ""),
+    });
+    const exactStrada =
+      resolvedLocMode === "exact"
+        ? String(raw.strada || rawCfObj?.strada || rawLocObj?.strada || "").trim().slice(0, 160)
+        : "";
+    const exactNumar =
+      resolvedLocMode === "exact"
+        ? String(raw.numar || rawCfObj?.numar || rawLocObj?.numar || "").trim().slice(0, 40)
+        : "";
+    cleaned.locationPublishMode = resolvedLocMode;
+    cleaned.publicLocation = {
+      mode: resolvedLocMode,
+      ...(typeof publishable.lat === "number" ? { lat: publishable.lat } : {}),
+      ...(typeof publishable.lng === "number" ? { lng: publishable.lng } : {}),
+      ...(publishable.approximateRadiusMeters
+        ? { radiusMeters: publishable.approximateRadiusMeters }
+        : {}),
+      ...(exactStrada ? { strada: exactStrada } : {}),
+      ...(exactNumar ? { numar: exactNumar } : {}),
+    };
+  }
+  // Never leak top-level internal exact coordinates or street identifiers
+  delete cleaned.lat;
+  delete cleaned.lng;
+  delete cleaned.latitude;
+  delete cleaned.longitude;
+  delete cleaned.approxLat;
+  delete cleaned.approxLng;
+  delete cleaned.approxRadius;
+  delete cleaned.strada;
+  delete cleaned.numar;
+  delete cleaned.bloc;
+  delete cleaned.scara;
+  delete cleaned.adresaEtaj;
+  delete cleaned.apartament;
+
   if (tokenize) {
     if (typeof cleaned.coverImage === "string" && cleaned.coverImage.trim()) {
       cleaned.coverImage = tokenize(cleaned.coverImage.trim());
@@ -231,6 +330,12 @@ export function sanitizePublicProperty<T extends Record<string, any>>(
           "Dotări": stripLiftFromDotariString(extCopy.presentationSections.bloc["Dotări"]),
         },
       };
+    }
+
+    if (sanitizedMapEditorData) {
+      extCopy.mapEditorPublicData = sanitizedMapEditorData;
+    } else {
+      delete extCopy.mapEditorPublicData;
     }
 
     cleaned.extractedData = extCopy;

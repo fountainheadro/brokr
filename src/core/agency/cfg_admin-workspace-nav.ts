@@ -157,6 +157,13 @@ export const ADMINISTRATIV_NAV_TREE: AdministrativNavGroup[] = [
         description:
           "Configurarea conturilor API ale agenției pentru portalurile imobiliare (Publi24, Storia, Imobiliare.ro).",
       },
+      {
+        id: "configurare-social-media",
+        label: "Social media",
+        path: "/agency/admin/configurare/social-media",
+        description:
+          "Activarea platformelor social media disponibile ca surse pentru Call Center și rapoarte.",
+      },
     ],
   },
   {

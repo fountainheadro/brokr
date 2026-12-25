@@ -46,6 +46,7 @@ import { getApiAuthHeaders } from "../lib/apiAuth";
 import { normalizeStoredImageUrl } from "../utils/publicContentUtils";
 import { agencyMarketService } from "../services/agencyMarketService";
 import { getActiveCrmTenantId } from "../core/crm/svc_crm-client";
+import { useCallCenterSources } from "../hooks/useCallCenterSources";
 
 interface AddLeadModalProps {
   isOpen: boolean;
@@ -115,6 +116,9 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
   }));
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState("");
+  const [selectedSource, setSelectedSource] = useState("");
+  const { portals: sourcePortals, socialMedia: sourceSocialMedia, otherSources } =
+    useCallCenterSources(isOpen);
   const bookmarkletRef = useRef<HTMLAnchorElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -122,6 +126,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
     if (isOpen) {
       setLeadRole(defaultLeadRole);
       setManualPropertyTx(defaultPropertyTx);
+      setSelectedSource("");
       setFormState((prev) => {
         if (!defaultAgent) return prev;
         if (!prev.selectedAgent) {
@@ -454,12 +459,13 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
 
         const createdItems: Array<{ id: string; code: string; name: string; phone: string }> = [];
         for (const entry of entriesToCreate) {
-          const createdContact = await contactsService.addContact(
-            buildContactPayloadFromManualData(entry, {
+          const createdContact = await contactsService.addContact({
+            ...buildContactPayloadFromManualData(entry, {
               type: manualContactType,
               propertyId: "",
-            })
-          );
+            }),
+            ...(selectedSource ? { source: selectedSource } : {}),
+          });
           const createdFullName = formatManualContactFullName(entry);
           const createdItem = {
             id: createdContact.id || "",
@@ -536,6 +542,11 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
           leadType: "Proprietar" as const,
           origin: "agency_manual" as const,
           isDetached: true,
+          ...(selectedSource ? { source: selectedSource } : {}),
+          ...(currentUser?.uid ? { createdByUid: currentUser.uid } : {}),
+          ...(currentUser?.displayName || currentUser?.email
+            ? { author: currentUser.displayName || currentUser.email }
+            : {}),
           ...(uploadedPhotos.length > 0
             ? {
                 images: uploadedPhotos,
@@ -609,10 +620,18 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
           status: "Nou",
         });
 
+        const creatorMeta = {
+          ...(selectedSource ? { source: selectedSource } : {}),
+          ...(currentUser?.uid ? { createdByUid: currentUser.uid } : {}),
+          ...(currentUser?.displayName || currentUser?.email
+            ? { author: currentUser.displayName || currentUser.email }
+            : {}),
+        };
         const finalPayload =
           entityKind === "cerere"
             ? {
                 ...payload,
+                ...creatorMeta,
                 entityKind: "cerere" as const,
                 origin: "agency_manual" as const,
                 isDetached: true,
@@ -623,6 +642,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
               }
             : {
                 ...payload,
+                ...creatorMeta,
                 entityKind: "lead" as const,
                 origin: "agency_manual" as const,
                 isDetached: true,
@@ -961,45 +981,127 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                           )}
                         </>
                       ) : (
-                        <PropertyCriteriaAccordionForm
-                          role={manualAccordionRole}
-                          mode="property"
-                          formVariant={propertyOnly ? "propertyInternal" : "ownerLead"}
-                          hideComision={!propertyOnly && entityKind === "cerere"}
-                          state={formState}
-                          onChange={setFormState}
-                          contacts={contacts}
-                          staffMembers={staffMembers}
-                          properties={properties}
-                          disabled={loading}
-                          firstInputRef={inputRef}
-                          hideInteresati
-                          hidePropuse
-                          hidePersonAdvanced
-                        />
+                        <>
+                          {!propertyOnly && (
+                            <div>
+                              <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                                Sursă solicitare
+                              </label>
+                              <select
+                                value={selectedSource}
+                                onChange={(e) => setSelectedSource(e.target.value)}
+                                disabled={loading}
+                                className="w-full h-8 px-2.5 text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors"
+                              >
+                                <option value="">Selectează sursa...</option>
+                                {sourcePortals.length > 0 && (
+                                  <optgroup label="Platforme imobiliare">
+                                    {sourcePortals.map((p) => (
+                                      <option key={p.providerId} value={p.label}>
+                                        {p.label}
+                                      </option>
+                                    ))}
+                                  </optgroup>
+                                )}
+                                {sourceSocialMedia.length > 0 && (
+                                  <optgroup label="Social media">
+                                    {sourceSocialMedia.map((sm) => (
+                                      <option key={sm.id} value={sm.label}>
+                                        {sm.label}
+                                      </option>
+                                    ))}
+                                  </optgroup>
+                                )}
+                                <optgroup label="Alte surse">
+                                  {otherSources.map((o) => (
+                                    <option key={o.key} value={o.label}>
+                                      {o.label}
+                                    </option>
+                                  ))}
+                                </optgroup>
+                              </select>
+                            </div>
+                          )}
+                          <PropertyCriteriaAccordionForm
+                            role={manualAccordionRole}
+                            mode="property"
+                            formVariant={propertyOnly ? "propertyInternal" : "ownerLead"}
+                            hideComision={!propertyOnly && entityKind === "cerere"}
+                            state={formState}
+                            onChange={setFormState}
+                            contacts={contacts}
+                            staffMembers={staffMembers}
+                            properties={properties}
+                            disabled={loading}
+                            firstInputRef={inputRef}
+                            hideInteresati
+                            hidePropuse
+                            hidePersonAdvanced
+                          />
+                        </>
                       )}
                     </>
                   ) : (
-                    <PropertyCriteriaAccordionForm
-                      role={effectiveLeadRole === "Cumparator" ? "Cumparator" : "Chirias"}
-                      mode="lead"
-                      formVariant="client"
-                      hideComision={entityKind === "cerere"}
-                      state={formState}
-                      onChange={setFormState}
-                      contacts={contacts}
-                      staffMembers={staffMembers}
-                      properties={properties.filter(
-                        (p) =>
-                          isPropertyRecord(p) &&
-                          getRecordTransactionSection(p) ===
-                            (effectiveLeadRole === "Cumparator" ? "Vanzare" : "Inchiriere")
-                      )}
-                      disabled={loading}
-                      firstInputRef={inputRef}
-                      hidePropuse
-                      showAdditionalSections
-                    />
+                    <>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                          Sursă solicitare
+                        </label>
+                        <select
+                          value={selectedSource}
+                          onChange={(e) => setSelectedSource(e.target.value)}
+                          disabled={loading}
+                          className="w-full h-8 px-2.5 text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors"
+                        >
+                          <option value="">Selectează sursa...</option>
+                          {sourcePortals.length > 0 && (
+                            <optgroup label="Platforme imobiliare">
+                              {sourcePortals.map((p) => (
+                                <option key={p.providerId} value={p.label}>
+                                  {p.label}
+                                </option>
+                              ))}
+                            </optgroup>
+                          )}
+                          {sourceSocialMedia.length > 0 && (
+                            <optgroup label="Social media">
+                              {sourceSocialMedia.map((sm) => (
+                                <option key={sm.id} value={sm.label}>
+                                  {sm.label}
+                                </option>
+                              ))}
+                            </optgroup>
+                          )}
+                          <optgroup label="Alte surse">
+                            {otherSources.map((o) => (
+                              <option key={o.key} value={o.label}>
+                                {o.label}
+                              </option>
+                            ))}
+                          </optgroup>
+                        </select>
+                      </div>
+                      <PropertyCriteriaAccordionForm
+                        role={effectiveLeadRole === "Cumparator" ? "Cumparator" : "Chirias"}
+                        mode="lead"
+                        formVariant="client"
+                        hideComision={entityKind === "cerere"}
+                        state={formState}
+                        onChange={setFormState}
+                        contacts={contacts}
+                        staffMembers={staffMembers}
+                        properties={properties.filter(
+                          (p) =>
+                            isPropertyRecord(p) &&
+                            getRecordTransactionSection(p) ===
+                              (effectiveLeadRole === "Cumparator" ? "Vanzare" : "Inchiriere")
+                        )}
+                        disabled={loading}
+                        firstInputRef={inputRef}
+                        hidePropuse
+                        showAdditionalSections
+                      />
+                    </>
                   )}
                 </fieldset>
               </div>

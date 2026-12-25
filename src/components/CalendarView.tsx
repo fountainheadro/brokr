@@ -51,6 +51,10 @@ import {
 import { normalizeRoText } from "../utils/olxFilterUtils";
 import { auth } from "../lib/firebase";
 import { useTenantContext } from "../core/tenancy/ctx_tenant";
+import {
+  useEntityNavigation,
+  isMeaningfulPersonLabel,
+} from "../core/crm/ctx_entity-navigation";
 import { resolveSyncedCurrentUserProfile } from "../utils/userProfileSync";
 
 function getCurrentHalfHourSlot(): string {
@@ -96,6 +100,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   onAddActivityClick,
 }) => {
   const { tenant, membership, tenantContext } = useTenantContext();
+  const entityNav = useEntityNavigation();
   const [internalViewMode, setInternalViewMode] = useState<CalendarViewMode>(
     activeViewMode || "month"
   );
@@ -740,9 +745,30 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                         </div>
                       </div>
 
-                      <h4 className="font-title text-[11px] font-semibold text-gray-900 leading-tight group-hover:text-brand-navy truncate">
-                        {viewing.contactName || "Activitate"}
-                      </h4>
+                      {entityNav.isAvailable && (contact || isMeaningfulPersonLabel(viewing.contactName)) ? (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            entityNav.openContact({
+                              contact,
+                              id: viewing.contactId,
+                              name: viewing.contactName,
+                              phone: contact?.phone,
+                              recordId: viewing.propertyId,
+                              roleHint: "client",
+                            });
+                          }}
+                          className="font-title text-[11px] font-semibold text-gray-900 hover:text-brand-navy hover:underline leading-tight truncate text-left cursor-pointer max-w-full block"
+                          title={`Deschide detalii contact: ${viewing.contactName}`}
+                        >
+                          {viewing.contactName}
+                        </button>
+                      ) : (
+                        <h4 className="font-title text-[11px] font-semibold text-gray-900 leading-tight group-hover:text-brand-navy truncate">
+                          {viewing.contactName || "Activitate"}
+                        </h4>
+                      )}
 
                       {address && (
                         <p className="text-[10px] font-normal text-gray-500 truncate mt-0.5">
@@ -873,7 +899,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   {/* Day Viewings List */}
                   <div className="flex-1 min-h-0 space-y-1 overflow-y-auto no-scrollbar">
                     {dayViewings.map((viewing, vIdx) => {
-                      const { address } = getViewingMeta(viewing);
+                      const { address, contact } = getViewingMeta(viewing);
                       return (
                         <div
                           key={viewing.id || vIdx}
@@ -885,7 +911,28 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                             <span className="text-brand-gold font-sans tabular-nums text-[10px] shrink-0">
                               {viewing.hour}
                             </span>
-                            <span className="truncate">{viewing.contactName || "Activitate"}</span>
+                            {entityNav.isAvailable && (contact || isMeaningfulPersonLabel(viewing.contactName)) ? (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  entityNav.openContact({
+                                    contact,
+                                    id: viewing.contactId,
+                                    name: viewing.contactName,
+                                    phone: contact?.phone,
+                                    recordId: viewing.propertyId,
+                                    roleHint: "client",
+                                  });
+                                }}
+                                className="truncate hover:text-brand-navy hover:underline cursor-pointer text-left"
+                                title={`Deschide detalii contact: ${viewing.contactName}`}
+                              >
+                                {viewing.contactName}
+                              </button>
+                            ) : (
+                              <span className="truncate">{viewing.contactName || "Activitate"}</span>
+                            )}
                           </div>
                         </div>
                       );
@@ -996,9 +1043,30 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                               </div>
                             </div>
 
-                            <h4 className="font-title text-[11px] font-semibold text-gray-900 leading-tight group-hover:text-brand-navy truncate">
-                              {viewing.contactName}
-                            </h4>
+                            {entityNav.isAvailable && (contact || isMeaningfulPersonLabel(viewing.contactName)) ? (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  entityNav.openContact({
+                                    contact,
+                                    id: viewing.contactId,
+                                    name: viewing.contactName,
+                                    phone: contact?.phone,
+                                    recordId: viewing.propertyId,
+                                    roleHint: "client",
+                                  });
+                                }}
+                                className="font-title text-[11px] font-semibold text-gray-900 hover:text-brand-navy hover:underline leading-tight truncate text-left cursor-pointer max-w-full block"
+                                title={`Deschide detalii contact: ${viewing.contactName}`}
+                              >
+                                {viewing.contactName}
+                              </button>
+                            ) : (
+                              <h4 className="font-title text-[11px] font-semibold text-gray-900 leading-tight group-hover:text-brand-navy truncate">
+                                {viewing.contactName}
+                              </h4>
+                            )}
 
                             {address && (
                               <p className="text-[10px] font-normal text-gray-500 truncate mt-1">
@@ -1159,9 +1227,30 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                                 </div>
                                 <div className="min-w-0">
                                   <div className="flex items-center gap-2 flex-wrap">
-                                    <h4 className="font-title text-xs font-semibold text-gray-900 group-hover:text-brand-navy truncate">
-                                      {viewing.contactName}
-                                    </h4>
+                                    {entityNav.isAvailable && (contact || isMeaningfulPersonLabel(viewing.contactName)) ? (
+                                      <button
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          entityNav.openContact({
+                                            contact,
+                                            id: viewing.contactId,
+                                            name: viewing.contactName,
+                                            phone: contact?.phone,
+                                            recordId: viewing.propertyId,
+                                            roleHint: "client",
+                                          });
+                                        }}
+                                        className="font-title text-xs font-semibold text-gray-900 hover:text-brand-navy hover:underline truncate text-left cursor-pointer"
+                                        title={`Deschide detalii contact: ${viewing.contactName}`}
+                                      >
+                                        {viewing.contactName}
+                                      </button>
+                                    ) : (
+                                      <h4 className="font-title text-xs font-semibold text-gray-900 group-hover:text-brand-navy truncate">
+                                        {viewing.contactName}
+                                      </h4>
+                                    )}
                                     <span className="text-[10px] font-sans tabular-nums px-2 py-1 rounded bg-brand-gold/15 text-brand-navy border border-brand-gold/30 font-normal leading-none">
                                       {viewing.hour}
                                     </span>
@@ -1189,7 +1278,25 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                                   {viewing.agentName && (
                                     <p className="text-[10px] text-gray-400 mt-1">
                                       <span className="font-semibold">Agent:</span>{" "}
-                                      <span className="text-gray-700 font-normal">{viewing.agentName}</span>
+                                      {entityNav.isAvailable && isMeaningfulPersonLabel(viewing.agentName) ? (
+                                        <button
+                                          type="button"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            entityNav.openStaff({
+                                              id: viewing.agentId,
+                                              name: viewing.agentName,
+                                              recordId: viewing.propertyId,
+                                            });
+                                          }}
+                                          className="text-gray-700 hover:text-brand-navy hover:underline font-normal cursor-pointer"
+                                          title={`Deschide detalii agent: ${viewing.agentName}`}
+                                        >
+                                          {viewing.agentName}
+                                        </button>
+                                      ) : (
+                                        <span className="text-gray-700 font-normal">{viewing.agentName}</span>
+                                      )}
                                     </p>
                                   )}
                                 </div>

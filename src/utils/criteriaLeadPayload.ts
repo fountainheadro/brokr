@@ -499,6 +499,9 @@ export function buildLeadPayloadFromCriteria(params: {
         criteriiFormular: { ...criteriiFormular },
       },
       presentationSections,
+      ...(state.mapEditorPublicData?.imported
+        ? { mapEditorPublicData: state.mapEditorPublicData }
+        : {}),
     } as any,
     ...(state.publishingPortalOptions &&
     Object.keys(state.publishingPortalOptions).length > 0

@@ -22,6 +22,10 @@ import {
   normalizeLocationPublishMode,
   resolvePublishableLocation,
 } from "../utils/locationPrivacyUtils";
+import {
+  getCityCenterCoords,
+  sanitizePublicMapEditorOverlayData,
+} from "../core/geo/typ_h3-grid";
 import type { Lead } from "./leadsService";
 
 export const PUBLIC_SHARES_COLLECTION = "public_shares";
@@ -89,6 +93,13 @@ function sanitizeExtractedDataForPublicShare(
   delete cloned.rawHtml;
   delete cloned.ownerPhone;
   delete cloned.ownerName;
+
+  const cleanMapEditorData = sanitizePublicMapEditorOverlayData(cloned.mapEditorPublicData);
+  if (cleanMapEditorData) {
+    cloned.mapEditorPublicData = cleanMapEditorData;
+  } else {
+    delete cloned.mapEditorPublicData;
+  }
 
   if (lead?.criteriiFormular && typeof lead.criteriiFormular === "object") {
     if (!cloned.crmData || typeof cloned.crmData !== "object") {
@@ -631,7 +642,14 @@ export async function publishPublicShareSnapshot(
     criteriaSignature = "";
   }
 
-  const fingerprint = `${docId}|${title}|${effectiveCoverImage}|${gallerySignature}|${descSignature}|${lead.price || ""}|${lead.zone || ""}|${locationPublishMode}|${publishableLoc.lat ?? ""}|${publishableLoc.lng ?? ""}|${publishableLoc.approximateRadiusMeters ?? ""}|${lead.transactionType || ""}|${lead.categoria || ""}|${lead.mobilare || ""}|${lead.parcare || ""}|${lead.sursaIncalzire || ""}|${lead.modIncalzire || ""}|${lead.agent || ""}|${lead.agentCode || ""}|${lead.status || ""}|${updatedAt}|${sectionsSignature}|${criteriaSignature}`;
+  const sanitizedMapEditorData = sanitizePublicMapEditorOverlayData(
+    sanitizedExtractedData?.mapEditorPublicData
+  );
+  const mapEditorSig = sanitizedMapEditorData
+    ? `1|${sanitizedMapEditorData.importedAt}|${sanitizedMapEditorData.transport.length}|${sanitizedMapEditorData.cartier.length}`
+    : "0";
+
+  const fingerprint = `${docId}|${title}|${effectiveCoverImage}|${gallerySignature}|${descSignature}|${lead.price || ""}|${lead.zone || ""}|${locationPublishMode}|${publishableLoc.lat ?? ""}|${publishableLoc.lng ?? ""}|${publishableLoc.approximateRadiusMeters ?? ""}|${mapEditorSig}|${lead.transactionType || ""}|${lead.categoria || ""}|${lead.mobilare || ""}|${lead.parcare || ""}|${lead.sursaIncalzire || ""}|${lead.modIncalzire || ""}|${lead.agent || ""}|${lead.agentCode || ""}|${lead.status || ""}|${updatedAt}|${sectionsSignature}|${criteriaSignature}`;
   const warmImages = (sanitizedImages ?? orderedPublicImages).slice(0, 5);
   if (!options?.force && publishedFingerprintCache.get(docId) === fingerprint) {
     // Even if snapshot content didn't change (e.g., agent clicked Copy Share Link),
@@ -664,6 +682,50 @@ export async function publishPublicShareSnapshot(
     }
   }
 
+  // For `none` (neighborhood-only) mode, compute a privacy-safe neighborhood centroid
+  // (NEVER exact property coordinates!) so the public map can center on the neighborhood.
+  let safeNeighborhoodCenter: { lat: number; lng: number } | undefined;
+  if (locationPublishMode === "none") {
+    if (sanitizedMapEditorData?.neighborhoodCenter) {
+      safeNeighborhoodCenter = sanitizedMapEditorData.neighborhoodCenter;
+    } else {
+      const cityName =
+        String(
+          lead.propertyCity ||
+            (lead as any).city ||
+            lead.criteriiFormular?.propertyCity ||
+            rawLoc?.oras ||
+            ""
+        ).trim() || "București";
+      const zoneCandidate =
+        String(
+          (Array.isArray(lead.criteriiFormular?.zoneList) && lead.criteriiFormular.zoneList[0]) ||
+            lead.criteriiFormular?.zona ||
+            lead.zone ||
+            ""
+        )
+          .split(",")[0]
+          ?.trim() || "";
+      if (zoneCandidate && auth.currentUser) {
+        try {
+          const { geocodeOsmAddress } = await import("../utils/osmMapsClient");
+          const nbGeo = await geocodeOsmAddress(`${zoneCandidate}, ${cityName}, România`);
+          if (nbGeo && Number.isFinite(nbGeo.lat) && Number.isFinite(nbGeo.lng)) {
+            safeNeighborhoodCenter = {
+              lat: Number(nbGeo.lat.toFixed(6)),
+              lng: Number(nbGeo.lng.toFixed(6)),
+            };
+          }
+        } catch {
+          // Fallback to city center below
+        }
+      }
+      if (!safeNeighborhoodCenter && (zoneCandidate || cityName)) {
+        safeNeighborhoodCenter = getCityCenterCoords(cityName);
+      }
+    }
+  }
+
   const payload = stripUndefinedDeep({
     shareCode: shareCode.toUpperCase(),
     entityKind,
@@ -675,7 +737,12 @@ export async function publishPublicShareSnapshot(
     locationPublishMode,
     publicLocation:
       locationPublishMode === "none"
-        ? { mode: "none" }
+        ? {
+            mode: "none",
+            ...(safeNeighborhoodCenter
+              ? { lat: safeNeighborhoodCenter.lat, lng: safeNeighborhoodCenter.lng }
+              : {}),
+          }
         : {
             mode: locationPublishMode,
             ...(typeof publishableLoc.lat === "number" ? { lat: publishableLoc.lat } : {}),

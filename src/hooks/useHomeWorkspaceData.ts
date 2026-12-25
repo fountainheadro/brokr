@@ -689,6 +689,7 @@ export function useHomeWorkspaceData(params: UseHomeWorkspaceDataParams) {
     handleLoadMoreGeneratedContracts: generatedContractsCollection.loadMore,
 
     personal,
+    agencyMembers,
     notifications,
     remoteSearchLeads,
     syncedCurrentUserProfile,

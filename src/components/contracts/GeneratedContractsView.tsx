@@ -43,6 +43,10 @@ import {
   type GeneratedContract,
   type GeneratedContractStatus,
 } from "../../types/contracts";
+import {
+  useEntityNavigation,
+  isMeaningfulPersonLabel,
+} from "../../core/crm/ctx_entity-navigation";
 
 export interface GeneratedContractsTableProps {
   contracts: GeneratedContract[];
@@ -125,6 +129,7 @@ export const GeneratedContractsTable: React.FC<GeneratedContractsTableProps> = (
   emptyTitle = "Niciun document generat momentan",
   emptyDescription = "Alege un șablon din secțiunea Șabloane și apasă „Folosește” pentru a genera primul document.",
 }) => {
+  const entityNav = useEntityNavigation();
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
@@ -395,32 +400,79 @@ export const GeneratedContractsTable: React.FC<GeneratedContractsTableProps> = (
                   {contract.documentType}
                 </td>
 
-                {/* Contact (read-only tags) */}
-                <td className="py-3 px-4">
+                {/* Contact (clickable tags) */}
+                <td className="py-3 px-4" onClick={(e) => e.stopPropagation()}>
                   <div className="flex flex-wrap items-center gap-1.5 max-w-[240px]">
                     {signers.length === 0 ? (
                       <span className="text-gray-400 italic text-[11px]">-</span>
                     ) : (
-                      signers.slice(0, 2).map((s) => (
-                        <span
-                          key={`${rowId}-s-${s.signerIndex}`}
-                          title={`${s.label}${s.phone ? ` • ${s.phone}` : ""} (${
-                            s.status === "signed" ? "Semnat" : "În așteptare"
-                          })`}
-                          className={`inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-normal border max-w-[200px] ${
-                            s.status === "signed"
-                              ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-                              : "bg-gray-50 text-gray-700 border-gray-200"
-                          }`}
-                        >
-                          {s.status === "signed" ? (
-                            <CheckCircle2 size={11} className="text-emerald-600 shrink-0" />
-                          ) : (
-                            <Clock size={10} className="text-gray-400 shrink-0" />
-                          )}
-                          <span className="truncate">{s.fullName}</span>
-                        </span>
-                      ))
+                      signers.slice(0, 2).map((s) => {
+                        const canNavigate =
+                          entityNav.isAvailable &&
+                          Boolean(
+                            s.contactId ||
+                              s.contactDisplayId ||
+                              s.agentDisplayId ||
+                              isMeaningfulPersonLabel(s.fullName)
+                          );
+                        const chipClass = `inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-normal border max-w-[200px] ${
+                          s.status === "signed"
+                            ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                            : "bg-gray-50 text-gray-700 border-gray-200"
+                        }`;
+                        const inner = (
+                          <>
+                            {s.status === "signed" ? (
+                              <CheckCircle2 size={11} className="text-emerald-600 shrink-0" />
+                            ) : (
+                              <Clock size={10} className="text-gray-400 shrink-0" />
+                            )}
+                            <span className="truncate">{s.fullName}</span>
+                          </>
+                        );
+                        return canNavigate ? (
+                          <button
+                            key={`${rowId}-s-${s.signerIndex}`}
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (s.isCurrentAgent) {
+                                entityNav.openStaff({
+                                  id: contract.agentId,
+                                  code: s.agentDisplayId || contract.agentDisplayId,
+                                  name: s.fullName || contract.agentName,
+                                  phone: s.phone || contract.agentPhone,
+                                  email: s.email,
+                                });
+                              } else {
+                                entityNav.openContact({
+                                  id: s.contactId,
+                                  code: s.contactDisplayId,
+                                  name: s.fullName,
+                                  phone: s.phone,
+                                  email: s.email,
+                                });
+                              }
+                            }}
+                            title={`${s.label}${s.phone ? ` • ${s.phone}` : ""} (${
+                              s.status === "signed" ? "Semnat" : "În așteptare"
+                            })`}
+                            className={`${chipClass} cursor-pointer hover:border-brand-navy/40 hover:text-brand-navy hover:underline transition-colors`}
+                          >
+                            {inner}
+                          </button>
+                        ) : (
+                          <span
+                            key={`${rowId}-s-${s.signerIndex}`}
+                            title={`${s.label}${s.phone ? ` • ${s.phone}` : ""} (${
+                              s.status === "signed" ? "Semnat" : "În așteptare"
+                            })`}
+                            className={chipClass}
+                          >
+                            {inner}
+                          </span>
+                        );
+                      })
                     )}
                     {signers.length > 2 && (
                       <span className="text-[11px] text-gray-400 font-normal">

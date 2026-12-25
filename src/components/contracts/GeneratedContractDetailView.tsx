@@ -33,6 +33,10 @@ import {
   type GeneratedContractStatus,
 } from "../../types/contracts";
 import { copyTextToClipboard } from "../../utils/clipboardUtils";
+import {
+  useEntityNavigation,
+  isMeaningfulPersonLabel,
+} from "../../core/crm/ctx_entity-navigation";
 
 const STATUS_BADGE_STYLES: Record<GeneratedContractStatus, string> = {
   Draft: "bg-gray-100 text-gray-700 border-gray-200",
@@ -88,6 +92,7 @@ export const GeneratedContractDetailView: React.FC<GeneratedContractDetailViewPr
   agencyName = "",
   onBack,
 }) => {
+  const entityNav = useEntityNavigation();
   const matchedKnown = useMemo(() => {
     const targetCode = normalizeCode(contractRef.contractCode);
     return (
@@ -407,7 +412,29 @@ export const GeneratedContractDetailView: React.FC<GeneratedContractDetailViewPr
                         }
                       />
                       {contract?.agentName && (
-                        <InfoCell label="Agent responsabil" value={contract.agentName} />
+                        <InfoCell
+                          label="Agent responsabil"
+                          value={
+                            entityNav.isAvailable && isMeaningfulPersonLabel(contract.agentName) ? (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  entityNav.openStaff({
+                                    id: contract.agentId,
+                                    code: contract.agentDisplayId,
+                                    name: contract.agentName,
+                                    phone: contract.agentPhone,
+                                  })
+                                }
+                                className="text-left text-gray-800 hover:text-brand-navy hover:underline font-medium cursor-pointer"
+                              >
+                                {contract.agentName}
+                              </button>
+                            ) : (
+                              contract.agentName
+                            )
+                          }
+                        />
                       )}
                       {contract?.propertyAddress && (
                         <InfoCell label="Adresă imobil" value={contract.propertyAddress} />
@@ -445,9 +472,41 @@ export const GeneratedContractDetailView: React.FC<GeneratedContractDetailViewPr
                             >
                               <div className="min-w-0 flex-1 space-y-1">
                                 <div className="flex items-center gap-2 flex-wrap">
-                                  <span className="text-[12px] font-semibold text-brand-navy truncate">
-                                    {signer.fullName || signer.label || `Semnatar ${signer.signerIndex}`}
-                                  </span>
+                                  {entityNav.isAvailable &&
+                                  (signer.contactId ||
+                                    signer.contactDisplayId ||
+                                    signer.agentDisplayId ||
+                                    isMeaningfulPersonLabel(signer.fullName)) ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        if (signer.isCurrentAgent) {
+                                          entityNav.openStaff({
+                                            id: contract?.agentId,
+                                            code: signer.agentDisplayId || contract?.agentDisplayId,
+                                            name: signer.fullName || contract?.agentName,
+                                            phone: signer.phone || contract?.agentPhone,
+                                            email: signer.email,
+                                          });
+                                        } else {
+                                          entityNav.openContact({
+                                            id: signer.contactId,
+                                            code: signer.contactDisplayId,
+                                            name: signer.fullName,
+                                            phone: signer.phone,
+                                            email: signer.email,
+                                          });
+                                        }
+                                      }}
+                                      className="text-[12px] font-semibold text-brand-navy hover:text-brand-gold hover:underline truncate text-left cursor-pointer"
+                                    >
+                                      {signer.fullName || signer.label || `Semnatar ${signer.signerIndex}`}
+                                    </button>
+                                  ) : (
+                                    <span className="text-[12px] font-semibold text-brand-navy truncate">
+                                      {signer.fullName || signer.label || `Semnatar ${signer.signerIndex}`}
+                                    </span>
+                                  )}
                                   {signer.label && (
                                     <span className="text-[10px] px-1.5 py-0.5 rounded bg-white border border-gray-200 text-gray-600">
                                       {signer.label}

@@ -16,7 +16,7 @@ import {
   X,
 } from "lucide-react";
 import toast from "react-hot-toast";
-import { Lead, leadsService } from "../services/leadsService";
+import { Lead, getRecordTransactionSection, leadsService } from "../services/leadsService";
 import { needsCanonicalHydration } from "../core/crm/svc_lead-projection";
 import { Contact } from "../services/contactsService";
 import type { StaffMember } from "../services/staffService";
@@ -33,6 +33,7 @@ import { MolEmptyState } from "../ui/molecules/common/mol_empty-state";
 import { getInternalEntityUrl, getPublicShareUrl } from "../utils/shareUtils";
 import { publishPublicShareSnapshot } from "../services/publicShareService";
 import { useTenantContext } from "../core/tenancy/ctx_tenant";
+import { useEntityNavigation } from "../core/crm/ctx_entity-navigation";
 import { getActiveCrmTenantId } from "../core/crm/svc_crm-client";
 import { getThumbnailImageUrl } from "../utils/imageUtils";
 import { copyTextToClipboard } from "../utils/clipboardUtils";
@@ -117,6 +118,7 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
   onRejectMarketLead,
 }) => {
   const { tenant, platformRootDomain } = useTenantContext();
+  const entityNav = useEntityNavigation();
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const [columns, setColumns] = useState<number>(getGridColumnCount);
   const [sortState, setSortState] = useState<TableSortState<LeadTableSortKey> | null>(null);
@@ -479,8 +481,16 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
                             onClick={() => {
                               if (item.contactObj) {
                                 onContactClick(item.contactObj);
-                              } else {
-                                onLeadClick(lead);
+                              } else if (entityNav.isAvailable) {
+                                entityNav.openContact({
+                                  code: item.contactId,
+                                  name: item.label,
+                                  phone: meta.extractedPhone,
+                                  recordId: lead.id,
+                                  recordCode: meta.internalId,
+                                  roleHint: item.isOwner ? "owner" : "client",
+                                  transactionHint: getRecordTransactionSection(lead),
+                                });
                               }
                             }}
                             title={item.label}
@@ -517,8 +527,16 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
                         onClick={() => {
                           if (meta.agentMember && onAgentClick) {
                             onAgentClick(meta.agentMember);
-                          } else {
-                            onLeadClick(lead);
+                          } else if (entityNav.isAvailable) {
+                            entityNav.openStaff({
+                              member: meta.agentMember,
+                              id: String(lead.criteriiFormular?.agentId || lead.agentUid || ""),
+                              userId: lead.agentUid,
+                              code: meta.agentDisplayCode,
+                              name: meta.agentDisplayName,
+                              email: lead.criteriiFormular?.agentEmail,
+                              recordId: lead.id,
+                            });
                           }
                         }}
                         className="inline-flex items-center gap-1.5 max-w-[180px] text-gray-700 hover:text-brand-gold hover:underline font-normal text-left cursor-pointer min-w-0"

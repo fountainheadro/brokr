@@ -7,6 +7,10 @@ import { contactsService, Contact, isOwnerContactType } from "../services/contac
 import { toast } from "react-hot-toast";
 import { getThumbnailImageUrl } from "../utils/imageUtils";
 import { buildOsmExternalMapUrl } from "../utils/osmMapsClient";
+import {
+  useEntityNavigation,
+  isMeaningfulPersonLabel,
+} from "../core/crm/ctx_entity-navigation";
 
 interface ViewingDetailsModalProps {
   isOpen: boolean;
@@ -15,6 +19,7 @@ interface ViewingDetailsModalProps {
 }
 
 export const ViewingDetailsModal: React.FC<ViewingDetailsModalProps> = ({ isOpen, onClose, viewing }) => {
+  const entityNav = useEntityNavigation();
   const [lead, setLead] = useState<Lead | null>(null);
   const [owner, setOwner] = useState<Contact | null>(null);
   const [renter, setRenter] = useState<Contact | null>(null);
@@ -218,7 +223,36 @@ export const ViewingDetailsModal: React.FC<ViewingDetailsModalProps> = ({ isOpen
                     </div>
                     <div>
                       <p className="text-[11px] font-semibold text-[--color-brand-gold] uppercase tracking-widest">Client (Chiriaș/Cumpărător)</p>
-                      <h4 className="font-title text-[16px] font-semibold text-gray-900">{renter?.firstName} {renter?.lastName || viewing.contactName}</h4>
+                      {(() => {
+                        const renterName = renter
+                          ? `${renter.firstName || ""} ${renter.lastName || ""}`.trim() || viewing.contactName
+                          : viewing.contactName;
+                        return entityNav.isAvailable && (renter || isMeaningfulPersonLabel(renterName)) ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              entityNav.openContact({
+                                contact: renter,
+                                id: viewing.contactId,
+                                name: renterName,
+                                phone: renter?.phone,
+                                recordId: lead?.id || viewing.propertyId,
+                                roleHint: "client",
+                                transactionHint:
+                                  lead && getRecordTransactionSection(lead) === "Vanzare"
+                                    ? "Vanzare"
+                                    : "Inchiriere",
+                              });
+                              onClose();
+                            }}
+                            className="font-title text-[16px] font-semibold text-gray-900 hover:text-brand-navy hover:underline text-left cursor-pointer"
+                          >
+                            {renterName}
+                          </button>
+                        ) : (
+                          <h4 className="font-title text-[16px] font-semibold text-gray-900">{renterName || "Nespecificat"}</h4>
+                        );
+                      })()}
                     </div>
                   </div>
                   
@@ -266,7 +300,35 @@ export const ViewingDetailsModal: React.FC<ViewingDetailsModalProps> = ({ isOpen
                       <p className="text-[11px] font-semibold text-amber-500 uppercase tracking-widest">
                         {lead && getRecordTransactionSection(lead) === "Inchiriere" ? "Locator" : "Proprietar"}
                       </p>
-                      <h4 className="font-title text-[16px] font-semibold text-gray-900">{owner ? `${owner.firstName} ${owner.lastName}` : (lead?.ownerName || 'Nespecificat')}</h4>
+                      {(() => {
+                        const ownerName = owner
+                          ? `${owner.firstName || ""} ${owner.lastName || ""}`.trim()
+                          : lead?.ownerName || "";
+                        return entityNav.isAvailable && (owner || isMeaningfulPersonLabel(ownerName)) ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              entityNav.openContact({
+                                contact: owner,
+                                name: ownerName,
+                                phone: owner?.phone || lead?.ownerPhone,
+                                recordId: lead?.id || viewing.propertyId,
+                                roleHint: "owner",
+                                transactionHint:
+                                  lead && getRecordTransactionSection(lead) === "Vanzare"
+                                    ? "Vanzare"
+                                    : "Inchiriere",
+                              });
+                              onClose();
+                            }}
+                            className="font-title text-[16px] font-semibold text-gray-900 hover:text-brand-navy hover:underline text-left cursor-pointer"
+                          >
+                            {ownerName}
+                          </button>
+                        ) : (
+                          <h4 className="font-title text-[16px] font-semibold text-gray-900">{ownerName || "Nespecificat"}</h4>
+                        );
+                      })()}
                     </div>
                   </div>
 
@@ -317,7 +379,30 @@ export const ViewingDetailsModal: React.FC<ViewingDetailsModalProps> = ({ isOpen
                       </div>
                       <div>
                         <p className="text-[11px] font-semibold text-brand-gold uppercase tracking-widest">Agent Asistent (Coleg)</p>
-                        <h4 className="font-title text-[16px] font-semibold text-gray-900">{agent ? `${agent.firstName} ${agent.lastName}` : viewing.agentName}</h4>
+                        {(() => {
+                          const agentDisplayName = agent
+                            ? `${agent.firstName || ""} ${agent.lastName || ""}`.trim()
+                            : viewing.agentName || "";
+                          return entityNav.isAvailable && isMeaningfulPersonLabel(agentDisplayName) ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                entityNav.openStaff({
+                                  id: viewing.agentId,
+                                  name: agentDisplayName,
+                                  phone: agent?.phone,
+                                  recordId: lead?.id || viewing.propertyId,
+                                });
+                                onClose();
+                              }}
+                              className="font-title text-[16px] font-semibold text-gray-900 hover:text-brand-navy hover:underline text-left cursor-pointer"
+                            >
+                              {agentDisplayName}
+                            </button>
+                          ) : (
+                            <h4 className="font-title text-[16px] font-semibold text-gray-900">{agentDisplayName}</h4>
+                          );
+                        })()}
                       </div>
                     </div>
 

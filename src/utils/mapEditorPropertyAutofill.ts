@@ -16,7 +16,10 @@ import {
   parseCoordValue,
   searchOsmAddresses,
 } from "./osmMapsClient";
-import type { H3PinResolutionResult } from "../core/geo/typ_h3-grid";
+import {
+  buildPublicMapEditorOverlayData,
+  type H3PinResolutionResult,
+} from "../core/geo/typ_h3-grid";
 
 export interface ExtractedAddressParts {
   strada: string;
@@ -276,28 +279,23 @@ export function applyH3ResolutionToCriteriaState(
       current.transportTroleibuze,
       h3.transportFields.troleibuze
     ),
+    ...(overwrite ? { mapEditorPublicData: buildPublicMapEditorOverlayData(h3) } : {}),
   };
 
   return { nextState, filledCategories };
 }
 
 /**
- * Merges extra Map Editor H3 fields (Tren, Aeroport, Priveliște) into a lead update patch's
+ * Merges extra Map Editor H3 fields (Tren, Aeroport, Priveliște) and Map Editor public map
+ * overlay data (transport & cartier POIs + neighborhood centroid) into a lead update patch's
  * `extractedData` without losing existing nested properties.
  */
 export function applyH3ExtrasToLeadPatch(
   rawPatch: Partial<Lead>,
   h3: H3PinResolutionResult
 ): Partial<Lead> {
-  if (
-    h3.transportFields.tren.length === 0 &&
-    h3.transportFields.aeroport.length === 0 &&
-    h3.suggestedViews.length === 0
-  ) {
-    return rawPatch;
-  }
-
   const nextExtracted: any = rawPatch.extractedData ? { ...rawPatch.extractedData } : {};
+  nextExtracted.mapEditorPublicData = buildPublicMapEditorOverlayData(h3);
   if (h3.transportFields.tren.length > 0 || h3.transportFields.aeroport.length > 0) {
     nextExtracted.presentationSections = {
       ...(nextExtracted.presentationSections || {}),
@@ -547,8 +545,9 @@ export async function autofillPropertyFromMapEditor(params: {
     isOwnerVariant: true,
   });
 
-  // Preserve extra Map Editor details (Tren, Aeroport, Priveliște) in extractedData without losing existing fields
+  // Preserve extra Map Editor details (Tren, Aeroport, Priveliște) and public map overlay layers
   const nextExtracted: any = rawPatch.extractedData ? { ...rawPatch.extractedData } : {};
+  nextExtracted.mapEditorPublicData = buildPublicMapEditorOverlayData(h3);
   if (h3.transportFields.tren.length > 0 || h3.transportFields.aeroport.length > 0) {
     nextExtracted.presentationSections = {
       ...(nextExtracted.presentationSections || {}),

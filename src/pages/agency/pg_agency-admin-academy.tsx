@@ -54,7 +54,13 @@ function formatDateTimeRo(iso: string): string {
   });
 }
 
-export const PgAgencyAdminAcademy: React.FC = () => {
+export interface PgAgencyAdminAcademyProps {
+  embedded?: boolean;
+}
+
+export const PgAgencyAdminAcademy: React.FC<PgAgencyAdminAcademyProps> = ({
+  embedded = false,
+}) => {
   const { tenantContext } = useTenantContext();
   const tenantId = tenantContext?.tenantId || "";
 
@@ -304,23 +310,19 @@ export const PgAgencyAdminAcademy: React.FC = () => {
     [draftChapters, activeChapterIndex]
   );
 
-  return (
-    <CmpAgencyAdminLayout
-      title="Academie — Editor Ghiduri"
-      fullBleed={isInStudio}
-      rightActions={
-        !isInStudio ? (
-          <button
-            type="button"
-            onClick={openNewGuideStudio}
-            className="h-8 px-3 inline-flex items-center gap-1.5 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-xs font-semibold cursor-pointer transition-colors shadow-2xs"
-          >
-            <Plus size={14} />
-            <span>Ghid nou</span>
-          </button>
-        ) : undefined
-      }
+  const newGuideButton = (
+    <button
+      type="button"
+      onClick={openNewGuideStudio}
+      className="h-8 px-3 inline-flex items-center gap-1.5 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-xs font-semibold cursor-pointer transition-colors shadow-2xs"
     >
+      <Plus size={14} />
+      <span>Ghid nou</span>
+    </button>
+  );
+
+  const bodyContent = (
+    <>
       {isInStudio ? (
         <div className="flex-1 flex flex-col min-h-0 overflow-hidden bg-white">
           {/* Studio Top Control Bar */}
@@ -589,6 +591,44 @@ export const PgAgencyAdminAcademy: React.FC = () => {
           </div>
         </div>
       )}
+    </>
+  );
+
+  if (embedded) {
+    if (isInStudio) {
+      return (
+        <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-white">
+          {bodyContent}
+        </div>
+      );
+    }
+    return (
+      <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-gray-50">
+        <div className="bg-white border-b border-gray-200 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <h1 className="font-title text-[15px] font-semibold text-brand-navy truncate">
+              Academie — Editor Ghiduri
+            </h1>
+            <span className="text-[12px] text-gray-500 font-normal tabular-nums shrink-0">
+              ({guides.length})
+            </span>
+          </div>
+          {newGuideButton}
+        </div>
+        <main className="flex-1 overflow-y-auto p-6 custom-scrollbar bg-gray-50">
+          <div className="max-w-5xl mx-auto">{bodyContent}</div>
+        </main>
+      </div>
+    );
+  }
+
+  return (
+    <CmpAgencyAdminLayout
+      title="Academie — Editor Ghiduri"
+      fullBleed={isInStudio}
+      rightActions={!isInStudio ? newGuideButton : undefined}
+    >
+      {bodyContent}
     </CmpAgencyAdminLayout>
   );
 };

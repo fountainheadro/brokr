@@ -22,6 +22,7 @@ import toast from "react-hot-toast";
 import { getInternalEntityUrl, getPublicShareUrl } from "../utils/shareUtils";
 import { publishPublicShareSnapshot } from "../services/publicShareService";
 import { useTenantContext } from "../core/tenancy/ctx_tenant";
+import { useEntityNavigation } from "../core/crm/ctx_entity-navigation";
 import { getActiveCrmTenantId } from "../core/crm/svc_crm-client";
 import { getThumbnailImageUrl } from "../utils/imageUtils";
 import { copyTextToClipboard } from "../utils/clipboardUtils";
@@ -103,6 +104,7 @@ export const LeadCard: React.FC<LeadCardProps> = React.memo(({
   onRejectMarketLead,
 }) => {
   const { tenant, platformRootDomain } = useTenantContext();
+  const entityNav = useEntityNavigation();
 
   const {
     role,
@@ -116,7 +118,9 @@ export const LeadCard: React.FC<LeadCardProps> = React.memo(({
     ownerDisplayName,
     primaryContact,
     primaryContactDisplayName,
+    primaryContactCode,
     agentDisplayName,
+    agentDisplayCode,
     agentMember,
     interestedContacts,
     associatedProperties,
@@ -244,24 +248,41 @@ export const LeadCard: React.FC<LeadCardProps> = React.memo(({
             </h3>
 
             {/* Row 2: Contact (name only, no ID) */}
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                if (clickableContact && onContactClick) {
-                  onContactClick(clickableContact);
-                } else {
-                  onClick();
-                }
-              }}
-              title={contactDisplayName ? `Contact: ${contactDisplayName}` : "Contact"}
-              className="flex items-center gap-1.5 text-[11px] text-gray-700 hover:text-brand-navy hover:underline font-normal min-w-0 max-w-full text-left cursor-pointer leading-snug w-fit"
-            >
-              <User size={11} className="text-brand-gold shrink-0" />
-              <span className={`truncate ${contactDisplayName ? "" : "text-gray-400"}`}>
-                {contactDisplayName || "-"}
-              </span>
-            </button>
+            {contactDisplayName ? (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (clickableContact && onContactClick) {
+                    onContactClick(clickableContact);
+                  } else if (entityNav.isAvailable) {
+                    entityNav.openContact({
+                      contact: clickableContact,
+                      code: primaryContactCode,
+                      name: contactDisplayName,
+                      phone: extractedPhone,
+                      recordId: lead.id,
+                      recordCode: internalId,
+                      roleHint: cardContext === "cerere" ? "cerere" : "client",
+                      transactionHint: transactionSection,
+                    });
+                  }
+                }}
+                title={`Contact: ${contactDisplayName}`}
+                className="flex items-center gap-1.5 text-[11px] text-gray-700 hover:text-brand-navy hover:underline font-normal min-w-0 max-w-full text-left cursor-pointer leading-snug w-fit"
+              >
+                <User size={11} className="text-brand-gold shrink-0" />
+                <span className="truncate">{contactDisplayName}</span>
+              </button>
+            ) : (
+              <div
+                className="flex items-center gap-1.5 text-[11px] leading-snug min-w-0"
+                title="Contact"
+              >
+                <User size={11} className="text-brand-gold shrink-0" />
+                <span className="truncate text-gray-400 font-normal">-</span>
+              </div>
+            )}
 
             {/* Row 3: Agent (exact same hover state as Contact) */}
             {agentDisplayName ? (
@@ -271,8 +292,16 @@ export const LeadCard: React.FC<LeadCardProps> = React.memo(({
                   e.stopPropagation();
                   if (agentMember && onAgentClick) {
                     onAgentClick(agentMember);
-                  } else {
-                    onClick();
+                  } else if (entityNav.isAvailable) {
+                    entityNav.openStaff({
+                      member: agentMember,
+                      id: String(lead.criteriiFormular?.agentId || lead.agentUid || ""),
+                      userId: lead.agentUid,
+                      code: agentDisplayCode,
+                      name: agentDisplayName,
+                      email: lead.criteriiFormular?.agentEmail,
+                      recordId: lead.id,
+                    });
                   }
                 }}
                 title={`Agent: ${agentDisplayName}`}
@@ -433,8 +462,17 @@ export const LeadCard: React.FC<LeadCardProps> = React.memo(({
                 e.stopPropagation();
                 if (primaryOwnerContact && onContactClick) {
                   onContactClick(primaryOwnerContact);
-                } else {
-                  onClick();
+                } else if (entityNav.isAvailable) {
+                  entityNav.openContact({
+                    contact: primaryOwnerContact,
+                    code: primaryContactCode,
+                    name: ownerDisplayName,
+                    phone: lead.ownerPhone || extractedPhone,
+                    recordId: lead.id,
+                    recordCode: internalId,
+                    roleHint: "owner",
+                    transactionHint: transactionSection,
+                  });
                 }
               }}
               title={`Contact: ${ownerDisplayName}`}
@@ -459,8 +497,8 @@ export const LeadCard: React.FC<LeadCardProps> = React.memo(({
                   e.stopPropagation();
                   if (onContactClick) {
                     onContactClick(contact);
-                  } else {
-                    onClick();
+                  } else if (entityNav.isAvailable) {
+                    entityNav.openContact({ contact });
                   }
                 }}
                 title={`Contact: ${contactName}`}
@@ -480,8 +518,16 @@ export const LeadCard: React.FC<LeadCardProps> = React.memo(({
                 e.stopPropagation();
                 if (agentMember && onAgentClick) {
                   onAgentClick(agentMember);
-                } else {
-                  onClick();
+                } else if (entityNav.isAvailable) {
+                  entityNav.openStaff({
+                    member: agentMember,
+                    id: String(lead.criteriiFormular?.agentId || lead.agentUid || ""),
+                    userId: lead.agentUid,
+                    code: agentDisplayCode,
+                    name: agentDisplayName,
+                    email: lead.criteriiFormular?.agentEmail,
+                    recordId: lead.id,
+                  });
                 }
               }}
               title={`Agent: ${agentDisplayName}`}

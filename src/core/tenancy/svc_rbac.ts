@@ -174,7 +174,9 @@ export function resolveAgencyAdminPageFromPath(pathname: string): AgencyAdminPag
   if (path === "/agency/admin/subscription") return "subscription";
   if (path === "/agency/admin/automatizare") return "automatizare";
   if (path === "/agency/admin/contracte-electronice") return "contracte-electronice";
-  if (path === "/agency/admin/academie") return "academie";
+  if (path === "/agency/admin/academie" || path === "/agency/admin/comunicare/academie") {
+    return "academie";
+  }
   if (path.startsWith("/agency/admin/")) return "overview";
   return null;
 }

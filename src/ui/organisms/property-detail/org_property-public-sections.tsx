@@ -17,6 +17,8 @@ import {
 } from "../../../core/crm/cfg_property-criteria";
 import { DashedAccordionDivider, ReadOnlyEntityTags } from "../../../components/EntityTagPickers";
 import { lazyWithRetry } from "../../../utils/lazyWithRetry";
+import { sanitizePublicMapEditorOverlayData } from "../../../core/geo/typ_h3-grid";
+import { normalizeLocationPublishMode } from "../../../utils/locationPrivacyUtils";
 import type { PublicShareLocationPayload } from "./org_property-public-map";
 
 const OrgPropertyPublicMap = lazyWithRetry(() =>
@@ -327,51 +329,6 @@ export const OrgPropertyPublicSections: React.FC<OrgPropertyPublicSectionsProps>
           </div>
         </div>
 
-        {/* 6.5. LOCALIZARE PE HARTĂ (exact sau cluster hex H3 Res 10) */}
-        {(() => {
-          const pubLoc = (lead as any)?.publicLocation as PublicShareLocationPayload | undefined;
-          const hasValidPubMap =
-            pubLoc &&
-            pubLoc.mode !== "none" &&
-            typeof pubLoc.lat === "number" &&
-            typeof pubLoc.lng === "number" &&
-            Number.isFinite(pubLoc.lat) &&
-            Number.isFinite(pubLoc.lng) &&
-            (pubLoc.lat !== 0 || pubLoc.lng !== 0);
-          if (!hasValidPubMap) return null;
-          return (
-            <div
-              id="localizare-harta"
-              className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[6.5rem] font-sans"
-            >
-              <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center gap-3 select-none">
-                <div className="w-8 h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center font-semibold">
-                  <MapPin size={16} />
-                </div>
-                <h2 className="font-title text-[12px] font-semibold text-brand-navy">Localizare</h2>
-              </div>
-              <div className="p-5">
-                <Suspense
-                  fallback={
-                    <div className="h-[290px] rounded-lg border border-gray-200 bg-gray-50 flex items-center justify-center text-xs text-gray-500">
-                      Se încarcă harta...
-                    </div>
-                  }
-                >
-                  <OrgPropertyPublicMap
-                    publicLocation={pubLoc}
-                    zoneLabel={
-                      syncedCriteria.zoneList.join(", ") ||
-                      syncedCriteria.zona ||
-                      syncedCriteria.propertyCity
-                    }
-                  />
-                </Suspense>
-              </div>
-            </div>
-          );
-        })()}
-
         {/* 7. CARTIER */}
         <div
           id="imprejurimi"
@@ -412,6 +369,77 @@ export const OrgPropertyPublicSections: React.FC<OrgPropertyPublicSectionsProps>
             <PublicTags label="Metrou" items={syncedCriteria.transportMetrou} />
           </div>
         </div>
+
+        {/* 8.5. LOCALIZARE (după Transport: locație exactă, zonă aproximativă H3 sau doar cartier centrat + straturi Map Editor dacă au fost importate) */}
+        {(() => {
+          const rawPubLoc = (lead as any)?.publicLocation as PublicShareLocationPayload | undefined;
+          const resolvedMode = normalizeLocationPublishMode(
+            rawPubLoc?.mode ??
+              (lead as any)?.locationPublishMode ??
+              syncedCriteria.locationPublishMode
+          );
+          const effectivePubLoc: PublicShareLocationPayload = rawPubLoc
+            ? { ...rawPubLoc, mode: resolvedMode }
+            : { mode: resolvedMode };
+          const mapEditorData = sanitizePublicMapEditorOverlayData(
+            (lead.extractedData as any)?.mapEditorPublicData
+          );
+          const zoneLabel =
+            syncedCriteria.zoneList.join(", ") ||
+            syncedCriteria.zona ||
+            lead.zone ||
+            mapEditorData?.zoneName ||
+            "";
+          const cityLabel =
+            syncedCriteria.propertyCity ||
+            (lead as any)?.propertyCity ||
+            (lead as any)?.city ||
+            mapEditorData?.cityName ||
+            "";
+          const hasExplicitCoords =
+            typeof effectivePubLoc.lat === "number" &&
+            typeof effectivePubLoc.lng === "number" &&
+            Number.isFinite(effectivePubLoc.lat) &&
+            Number.isFinite(effectivePubLoc.lng) &&
+            (effectivePubLoc.lat !== 0 || effectivePubLoc.lng !== 0);
+          const canRenderMap =
+            effectivePubLoc.mode === "none"
+              ? hasExplicitCoords ||
+                Boolean(mapEditorData?.neighborhoodCenter) ||
+                Boolean(zoneLabel) ||
+                Boolean(cityLabel)
+              : hasExplicitCoords;
+          if (!canRenderMap) return null;
+          return (
+            <div
+              id="localizare-harta"
+              className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[6.5rem] font-sans"
+            >
+              <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center gap-3 select-none">
+                <div className="w-8 h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center font-semibold">
+                  <MapPin size={16} />
+                </div>
+                <h2 className="font-title text-[12px] font-semibold text-brand-navy">Localizare</h2>
+              </div>
+              <div className="p-5">
+                <Suspense
+                  fallback={
+                    <div className="h-[310px] rounded-lg border border-gray-200 bg-gray-50 flex items-center justify-center text-xs text-gray-500">
+                      Se încarcă harta...
+                    </div>
+                  }
+                >
+                  <OrgPropertyPublicMap
+                    publicLocation={effectivePubLoc}
+                    zoneLabel={zoneLabel}
+                    cityLabel={cityLabel}
+                    mapEditorData={mapEditorData}
+                  />
+                </Suspense>
+              </div>
+            </div>
+          );
+        })()}
 
         {/* 9. ALTE INFORMAȚII (public-safe only — never private owner notes) */}
         <div

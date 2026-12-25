@@ -20,6 +20,7 @@ import { publishPublicShareSnapshot } from "../services/publicShareService";
 import { copyTextToClipboard } from "../utils/clipboardUtils";
 import { printCurrentDocumentPage } from "../utils/pdfPrintHelper";
 import { getPublicShareUrl } from "../utils/shareUtils";
+import { normalizeLocationPublishMode } from "../utils/locationPrivacyUtils";
 
 export interface PropertyNavSection {
   id: string;
@@ -36,6 +37,7 @@ const PUBLIC_NAV_BASE: PropertyNavSection[] = [
   { id: "bloc", label: "Bloc", icon: Building2 },
   { id: "imprejurimi", label: "Cartier", icon: Compass },
   { id: "transport", label: "Transport", icon: Bus },
+  { id: "localizare-harta", label: "Localizare", icon: MapPin },
   { id: "alte-informatii", label: "Alte informații", icon: FileText },
 ];
 
@@ -70,7 +72,33 @@ export function usePropertyDetailNavigation({
   formattedPrice,
 }: UsePropertyDetailNavigationParams) {
   const visiblePublicNavSections: PropertyNavSection[] = useMemo(() => {
-    const base = PUBLIC_NAV_BASE.map((sect) =>
+    const rawPubLoc = (lead as any)?.publicLocation;
+    const resolvedMode = normalizeLocationPublishMode(
+      rawPubLoc?.mode ??
+        (lead as any)?.locationPublishMode ??
+        lead.criteriiFormular?.locationPublishMode
+    );
+    const hasExplicitCoords =
+      typeof rawPubLoc?.lat === "number" &&
+      typeof rawPubLoc?.lng === "number" &&
+      Number.isFinite(rawPubLoc.lat) &&
+      Number.isFinite(rawPubLoc.lng) &&
+      (rawPubLoc.lat !== 0 || rawPubLoc.lng !== 0);
+    const hasNeighborhoodLabel = Boolean(
+      lead.zone ||
+        lead.criteriiFormular?.zona ||
+        (Array.isArray(lead.criteriiFormular?.zoneList) && lead.criteriiFormular.zoneList.length > 0) ||
+        lead.criteriiFormular?.propertyCity ||
+        (lead as any)?.propertyCity ||
+        (lead as any)?.city ||
+        (lead.extractedData as any)?.mapEditorPublicData?.neighborhoodCenter
+    );
+    const hasPublicMap =
+      resolvedMode === "none" ? hasExplicitCoords || hasNeighborhoodLabel : hasExplicitCoords;
+
+    const base = PUBLIC_NAV_BASE.filter(
+      (sect) => sect.id !== "localizare-harta" || hasPublicMap
+    ).map((sect) =>
       sect.id === "apartament"
         ? { ...sect, label: internalSectionTitles.imobilTitle }
         : sect
@@ -84,7 +112,7 @@ export function usePropertyDetailNavigation({
       ];
     }
     return base;
-  }, [internalSectionTitles.imobilTitle, internalIsRent]);
+  }, [internalSectionTitles.imobilTitle, internalIsRent, lead]);
 
   const internalNavSections: PropertyNavSection[] = useMemo(() => {
     const topSections: PropertyNavSection[] = [

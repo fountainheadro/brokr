@@ -2,7 +2,10 @@ import React from "react";
 import { Lock } from "lucide-react";
 import { ZONA_OPTIONS } from "../../../constants";
 import { ROMANIAN_CITIES, type CityGeoProfile } from "../../../data/geoRegions";
-import type { PropertyCriteriaFormState } from "../../../core/crm/cfg_property-criteria";
+import {
+  getBuildingTypeFormLabels,
+  type PropertyCriteriaFormState,
+} from "../../../core/crm/cfg_property-criteria";
 import { TagMultiSelect } from "../../../components/TagMultiSelect";
 import { DashedAccordionDivider } from "../../../components/EntityTagPickers";
 
@@ -38,6 +41,8 @@ export const CriteriaImobilAddressFields: React.FC<CriteriaImobilAddressFieldsPr
     onPropertyCityChange,
     onZonesChange,
   }) => {
+    const buildingLabels = getBuildingTypeFormLabels(state.buildingType);
+
     if (!isPropertyMode) {
       return (
         <>
@@ -140,7 +145,7 @@ export const CriteriaImobilAddressFields: React.FC<CriteriaImobilAddressFieldsPr
               min={0}
               value={state.suprafataUtila}
               onChange={(e) => setField("suprafataUtila", e.target.value)}
-              placeholder="ex. 55"
+              placeholder={buildingLabels.usefulAreaPlaceholder}
               className={inputClass}
             />
           </div>
@@ -154,7 +159,7 @@ export const CriteriaImobilAddressFields: React.FC<CriteriaImobilAddressFieldsPr
               min={0}
               value={state.suprafataConstruita}
               onChange={(e) => setField("suprafataConstruita", e.target.value)}
-              placeholder="ex. 66"
+              placeholder={buildingLabels.builtAreaPlaceholder}
               className={inputClass}
             />
           </div>

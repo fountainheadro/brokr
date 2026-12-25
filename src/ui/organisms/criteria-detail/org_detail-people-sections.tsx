@@ -17,6 +17,10 @@ import type { ManualContactFormData } from "../../../components/ManualContactFie
 import { DetailAgentSection } from "./org_detail-agent-section";
 import { DetailDomainExtraSections } from "./org_detail-domain-extra-sections";
 import type { SelectedGeneratedContractItem } from "../../molecules/common/mol_generated-contracts-picker";
+import {
+  useEntityNavigation,
+  isMeaningfulPersonLabel,
+} from "../../../core/crm/ctx_entity-navigation";
 
 export interface ResolvedLeadClientInfo {
   contact: Contact | null;
@@ -132,8 +136,34 @@ export const DetailPeopleSections: React.FC<DetailPeopleSectionsProps> = React.m
     onSelectProperty,
     onContractClick,
   }) => {
+    const entityNav = useEntityNavigation();
     const isEditingPersoana = editingSection === "persoana";
     const isEditingAgent = editingSection === "agent";
+
+    const canClickPrimaryContact = Boolean(
+      (resolvedLeadClient.contact && onContactClick) ||
+        (entityNav.isAvailable &&
+          (resolvedLeadClient.idCode || isMeaningfulPersonLabel(resolvedLeadClient.fullName)))
+    );
+
+    const handleOpenPrimaryContact = () => {
+      if (resolvedLeadClient.contact && onContactClick) {
+        onContactClick(resolvedLeadClient.contact);
+        return;
+      }
+      if (!entityNav.isAvailable) return;
+      const firstSelected = activeState.selectedContacts?.[0];
+      entityNav.openContact({
+        contact: resolvedLeadClient.contact,
+        id: firstSelected?.id,
+        code: resolvedLeadClient.idCode || firstSelected?.code,
+        name: resolvedLeadClient.fullName || firstSelected?.name,
+        phone: resolvedLeadClient.phone || firstSelected?.phone,
+        email: resolvedLeadClient.email || firstSelected?.email,
+        roleHint: isOwnerVariant ? "owner" : "client",
+        transactionHint: isVanzari ? "Vanzare" : "Inchiriere",
+      });
+    };
 
     const persoanaSection = (
       <section id="sec-persoana" className={`${cardShellClass} h-full flex flex-col`}>
@@ -191,10 +221,10 @@ export const DetailPeopleSections: React.FC<DetailPeopleSectionsProps> = React.m
             {renderLeadInfoRow(
               "ID",
               resolvedLeadClient.idCode ? (
-                resolvedLeadClient.contact && onContactClick ? (
+                canClickPrimaryContact ? (
                   <button
                     type="button"
-                    onClick={() => onContactClick(resolvedLeadClient.contact!)}
+                    onClick={handleOpenPrimaryContact}
                     className="table-id-badge-interactive"
                   >
                     <Users size={11} className="text-gray-400 shrink-0" />
@@ -213,10 +243,10 @@ export const DetailPeopleSections: React.FC<DetailPeopleSectionsProps> = React.m
             {renderLeadInfoRow(
               "Nume și prenume",
               resolvedLeadClient.fullName ? (
-                resolvedLeadClient.contact && onContactClick ? (
+                canClickPrimaryContact ? (
                   <button
                     type="button"
-                    onClick={() => onContactClick(resolvedLeadClient.contact!)}
+                    onClick={handleOpenPrimaryContact}
                     className="text-left text-gray-800 hover:text-brand-navy hover:underline font-medium cursor-pointer"
                   >
                     {resolvedLeadClient.fullName}
@@ -307,11 +337,31 @@ export const DetailPeopleSections: React.FC<DetailPeopleSectionsProps> = React.m
                     <span>{chipName}</span>
                   </>
                 );
-                return matchedContact && onContactClick ? (
+                const canClickChip = Boolean(
+                  (matchedContact && onContactClick) ||
+                    (entityNav.isAvailable &&
+                      (c.id || chipCode || isMeaningfulPersonLabel(chipName)))
+                );
+                return canClickChip ? (
                   <button
                     key={c.id || c.code || `${c.name}_${idx}`}
                     type="button"
-                    onClick={() => onContactClick(matchedContact)}
+                    onClick={() => {
+                      if (matchedContact && onContactClick) {
+                        onContactClick(matchedContact);
+                      } else if (entityNav.isAvailable) {
+                        entityNav.openContact({
+                          contact: matchedContact,
+                          id: c.id,
+                          code: chipCode,
+                          name: chipName,
+                          phone: c.phone,
+                          email: c.email,
+                          roleHint: isOwnerVariant ? "owner" : "client",
+                          transactionHint: isVanzari ? "Vanzare" : "Inchiriere",
+                        });
+                      }
+                    }}
                     className="table-id-badge-interactive"
                   >
                     {chipInner}

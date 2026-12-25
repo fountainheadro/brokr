@@ -27,6 +27,7 @@ import {
   buildWhatsAppBusinessHref,
 } from "../../../utils/leadPresentationUtils";
 import { AtmButton } from "../../atoms/common/atm_button";
+import { useEntityNavigation } from "../../../core/crm/ctx_entity-navigation";
 
 export interface MatchingContactClickPayload {
   contactId?: string;
@@ -198,6 +199,7 @@ export const MolMatchingResultCard: React.FC<MolMatchingResultCardProps> = React
     onOpenContact,
     onOpenAgent,
   }) => {
+    const entityNav = useEntityNavigation();
     const [imageError, setImageError] = useState(false);
     const { property, cerere, evaluation, workflowStatus } = match;
 
@@ -299,22 +301,32 @@ export const MolMatchingResultCard: React.FC<MolMatchingResultCardProps> = React
             <button
               type="button"
               onClick={() => {
-                if (onOpenContact && (cerereContactLabel || cerere.clientPhone || cerere.contactId)) {
-                  onOpenContact({
-                    contactId: cerere.contactId,
-                    name: cerereContactLabel || cerere.clientName,
-                    phone: cerere.clientPhone,
-                    recordId: cerere.id,
-                    recordCode: cerere.code,
-                    role: "cerere",
-                  });
-                } else {
-                  onOpenRecord?.(cerere.id);
+                if (cerereContactLabel || cerere.clientPhone || cerere.contactId) {
+                  if (onOpenContact) {
+                    onOpenContact({
+                      contactId: cerere.contactId,
+                      name: cerereContactLabel || cerere.clientName,
+                      phone: cerere.clientPhone,
+                      recordId: cerere.id,
+                      recordCode: cerere.code,
+                      role: "cerere",
+                    });
+                  } else if (entityNav.isAvailable) {
+                    entityNav.openContact({
+                      id: cerere.contactId,
+                      name: cerereContactLabel || cerere.clientName,
+                      phone: cerere.clientPhone,
+                      recordId: cerere.id,
+                      recordCode: cerere.code,
+                      roleHint: "cerere",
+                      transactionHint: match.scope === "sale" ? "Vanzare" : "Inchiriere",
+                    });
+                  }
                 }
               }}
-              disabled={!onOpenContact && !onOpenRecord}
+              disabled={!(cerereContactLabel || cerere.clientPhone || cerere.contactId)}
               title={cerereContactLabel ? `Contact: ${cerereContactLabel}` : "Contact"}
-              className="flex items-center justify-end gap-1.5 text-[11px] text-gray-700 hover:text-brand-navy hover:underline font-normal min-w-0 max-w-full text-right cursor-pointer disabled:cursor-default leading-snug w-fit"
+              className="flex items-center justify-end gap-1.5 text-[11px] text-gray-700 hover:text-brand-navy hover:underline font-normal min-w-0 max-w-full text-right cursor-pointer disabled:cursor-default disabled:no-underline leading-snug w-fit"
             >
               <span className={`truncate ${cerereContactLabel ? "" : "text-gray-400"}`}>
                 {cerereContactLabel || "-"}
@@ -328,14 +340,20 @@ export const MolMatchingResultCard: React.FC<MolMatchingResultCardProps> = React
             <button
               type="button"
               onClick={() => {
-                if ((cerere.agentName || cerere.agentId) && onOpenAgent) {
-                  onOpenAgent(cerere.agentName || "", cerere.id, cerere.agentId);
-                } else {
-                  onOpenRecord?.(cerere.id);
+                if (cerere.agentName || cerere.agentId) {
+                  if (entityNav.isAvailable) {
+                    entityNav.openStaff({
+                      id: cerere.agentId,
+                      name: cerere.agentName,
+                      recordId: cerere.id,
+                    });
+                  } else if (onOpenAgent) {
+                    onOpenAgent(cerere.agentName || "", cerere.id, cerere.agentId);
+                  }
                 }
               }}
-              disabled={!onOpenRecord && !((cerere.agentName || cerere.agentId) && onOpenAgent)}
-              className="flex items-center justify-end gap-1.5 text-[11px] text-gray-700 hover:text-brand-navy hover:underline font-normal min-w-0 max-w-full text-right cursor-pointer disabled:cursor-default leading-snug w-fit"
+              disabled={!(cerere.agentName || cerere.agentId)}
+              className="flex items-center justify-end gap-1.5 text-[11px] text-gray-700 hover:text-brand-navy hover:underline font-normal min-w-0 max-w-full text-right cursor-pointer disabled:cursor-default disabled:no-underline leading-snug w-fit"
               title={cerere.agentName ? `Agent: ${cerere.agentName}` : "Agent"}
             >
               <span className={`truncate ${cerere.agentName ? "" : "text-gray-400"}`}>
@@ -392,25 +410,32 @@ export const MolMatchingResultCard: React.FC<MolMatchingResultCardProps> = React
               <button
                 type="button"
                 onClick={() => {
-                  if (
-                    onOpenContact &&
-                    (propertyOwnerLabel || property.ownerPhone || property.contactId)
-                  ) {
-                    onOpenContact({
-                      contactId: property.contactId,
-                      name: propertyOwnerLabel || property.ownerName,
-                      phone: property.ownerPhone,
-                      recordId: property.id,
-                      recordCode: property.code,
-                      role: "property",
-                    });
-                  } else {
-                    onOpenRecord?.(property.id);
+                  if (propertyOwnerLabel || property.ownerPhone || property.contactId) {
+                    if (onOpenContact) {
+                      onOpenContact({
+                        contactId: property.contactId,
+                        name: propertyOwnerLabel || property.ownerName,
+                        phone: property.ownerPhone,
+                        recordId: property.id,
+                        recordCode: property.code,
+                        role: "property",
+                      });
+                    } else if (entityNav.isAvailable) {
+                      entityNav.openContact({
+                        id: property.contactId,
+                        name: propertyOwnerLabel || property.ownerName,
+                        phone: property.ownerPhone,
+                        recordId: property.id,
+                        recordCode: property.code,
+                        roleHint: "owner",
+                        transactionHint: match.scope === "sale" ? "Vanzare" : "Inchiriere",
+                      });
+                    }
                   }
                 }}
-                disabled={!onOpenContact && !onOpenRecord}
+                disabled={!(propertyOwnerLabel || property.ownerPhone || property.contactId)}
                 title={propertyOwnerLabel ? `Proprietar: ${propertyOwnerLabel}` : "Proprietar"}
-                className="flex items-center gap-1.5 text-[11px] text-gray-700 hover:text-brand-navy hover:underline font-normal min-w-0 max-w-full text-left cursor-pointer disabled:cursor-default leading-snug w-fit"
+                className="flex items-center gap-1.5 text-[11px] text-gray-700 hover:text-brand-navy hover:underline font-normal min-w-0 max-w-full text-left cursor-pointer disabled:cursor-default disabled:no-underline leading-snug w-fit"
               >
                 <User size={11} className="text-brand-gold shrink-0" />
                 <span className={`truncate ${propertyOwnerLabel ? "" : "text-gray-400"}`}>
@@ -424,14 +449,20 @@ export const MolMatchingResultCard: React.FC<MolMatchingResultCardProps> = React
               <button
                 type="button"
                 onClick={() => {
-                  if ((property.agentName || property.agentId) && onOpenAgent) {
-                    onOpenAgent(property.agentName || "", property.id, property.agentId);
-                  } else {
-                    onOpenRecord?.(property.id);
+                  if (property.agentName || property.agentId) {
+                    if (entityNav.isAvailable) {
+                      entityNav.openStaff({
+                        id: property.agentId,
+                        name: property.agentName,
+                        recordId: property.id,
+                      });
+                    } else if (onOpenAgent) {
+                      onOpenAgent(property.agentName || "", property.id, property.agentId);
+                    }
                   }
                 }}
-                disabled={!onOpenRecord && !((property.agentName || property.agentId) && onOpenAgent)}
-                className="flex items-center gap-1.5 text-[11px] text-gray-700 hover:text-brand-navy hover:underline font-normal min-w-0 max-w-full text-left cursor-pointer disabled:cursor-default leading-snug w-fit"
+                disabled={!(property.agentName || property.agentId)}
+                className="flex items-center gap-1.5 text-[11px] text-gray-700 hover:text-brand-navy hover:underline font-normal min-w-0 max-w-full text-left cursor-pointer disabled:cursor-default disabled:no-underline leading-snug w-fit"
                 title={property.agentName ? `Agent: ${property.agentName}` : "Agent"}
               >
                 <Briefcase size={11} className="text-brand-gold shrink-0" />

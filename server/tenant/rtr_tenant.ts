@@ -55,9 +55,13 @@ import {
 } from "../../src/core/subscription/svc_subscription-lifecycle";
 import { DomainVerificationService } from "../../src/core/tenancy/svc_domain-verification";
 import { tenantBillingDocsRouter } from "./rtr_tenant-billing-docs";
+import { tenantReportsRouter } from "./rtr_tenant-reports";
+import { tenantSocialMediaRouter } from "./rtr_tenant-social-media";
 
 export const tenantRouter = Router();
 tenantRouter.use("/", tenantBillingDocsRouter);
+tenantRouter.use("/", tenantReportsRouter);
+tenantRouter.use("/", tenantSocialMediaRouter);
 
 /**
  * Public endpoint to resolve public tenant branding for the requesting domain.

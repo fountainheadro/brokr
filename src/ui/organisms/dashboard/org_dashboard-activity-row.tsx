@@ -16,6 +16,10 @@ import type {
   DashboardMatchingItem,
 } from "../../../core/news/typ_news";
 import type { TransactionSection } from "../../../services/leadsService";
+import {
+  useEntityNavigation,
+  isMeaningfulPersonLabel,
+} from "../../../core/crm/ctx_entity-navigation";
 
 export interface OrgDashboardActivityRowProps {
   attentionItems: DashboardAttentionItem[];
@@ -81,6 +85,7 @@ export const OrgDashboardActivityRow: React.FC<OrgDashboardActivityRowProps> = R
     onOpenCalendar,
     onOpenMatching,
   }) => {
+    const entityNav = useEntityNavigation();
     const defaultMatchingScope: "rent" | "sale" =
       enabledVerticals.rent && (matching.rent.length > 0 || !enabledVerticals.sale || matching.sale.length === 0)
         ? "rent"
@@ -283,19 +288,43 @@ export const OrgDashboardActivityRow: React.FC<OrgDashboardActivityRowProps> = R
                         <Building2 size={13} className="shrink-0 text-gray-400" />
                         <span className="truncate">{m.propertyTitle || m.propertyCode}</span>
                       </div>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onOpenRecordById(m.cerereId);
-                        }}
-                        className="mt-1 flex items-center gap-1.5 text-[12px] text-gray-600 hover:text-brand-navy hover:underline text-left cursor-pointer max-w-full"
-                      >
+                      <div className="mt-1 flex items-center gap-1 text-[12px] text-gray-600 max-w-full min-w-0">
                         <User size={12} className="shrink-0 text-gray-400" />
-                        <span className="truncate">
-                          {m.cerereClientName} ({m.cerereCode})
-                        </span>
-                      </button>
+                        {entityNav.isAvailable && isMeaningfulPersonLabel(m.cerereClientName) ? (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              entityNav.openContact({
+                                name: m.cerereClientName,
+                                recordId: m.cerereId,
+                                recordCode: m.cerereCode,
+                                roleHint: "cerere",
+                                transactionHint: m.scope === "sale" ? "Vanzare" : "Inchiriere",
+                              });
+                            }}
+                            className="truncate hover:text-brand-navy hover:underline text-left cursor-pointer"
+                            title={`Deschide detalii contact: ${m.cerereClientName}`}
+                          >
+                            {m.cerereClientName}
+                          </button>
+                        ) : (
+                          <span className="truncate">{m.cerereClientName}</span>
+                        )}
+                        {m.cerereCode && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onOpenRecordById(m.cerereId);
+                            }}
+                            className="shrink-0 text-gray-500 hover:text-brand-navy hover:underline cursor-pointer tabular-nums"
+                            title={`Deschide cererea ${m.cerereCode}`}
+                          >
+                            ({m.cerereCode})
+                          </button>
+                        )}
+                      </div>
                     </div>
 
                     <span
@@ -374,10 +403,17 @@ export const OrgDashboardActivityRow: React.FC<OrgDashboardActivityRowProps> = R
               </div>
             ) : (
               upcomingActivities.map((act) => (
-                <button
+                <div
                   key={act.id}
-                  type="button"
+                  role="button"
+                  tabIndex={0}
                   onClick={() => handleActivityClick(act)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      handleActivityClick(act);
+                    }
+                  }}
                   className="w-full text-left px-4 py-3 hover:bg-gray-50 transition-colors cursor-pointer group flex items-start justify-between gap-3"
                 >
                   <div className="min-w-0 flex-1">
@@ -395,16 +431,38 @@ export const OrgDashboardActivityRow: React.FC<OrgDashboardActivityRowProps> = R
                       {act.title}
                     </p>
                     {(act.clientName || act.propertyTitle) && (
-                      <p className="text-[11px] text-gray-500 mt-0.5 truncate">
-                        {[act.clientName, act.propertyTitle].filter(Boolean).join(" • ")}
-                      </p>
+                      <div className="text-[11px] text-gray-500 mt-0.5 flex items-center gap-1 min-w-0">
+                        {act.clientName &&
+                          (entityNav.isAvailable && (act.clientId || isMeaningfulPersonLabel(act.clientName)) ? (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                entityNav.openContact({
+                                  id: act.clientId,
+                                  name: act.clientName,
+                                  recordId: act.propertyId,
+                                  roleHint: "client",
+                                });
+                              }}
+                              className="truncate hover:text-brand-navy hover:underline cursor-pointer text-left shrink-0 max-w-[60%]"
+                              title={`Deschide detalii contact: ${act.clientName}`}
+                            >
+                              {act.clientName}
+                            </button>
+                          ) : (
+                            <span className="truncate shrink-0 max-w-[60%]">{act.clientName}</span>
+                          ))}
+                        {act.clientName && act.propertyTitle && <span className="shrink-0">•</span>}
+                        {act.propertyTitle && <span className="truncate">{act.propertyTitle}</span>}
+                      </div>
                     )}
                   </div>
                   <ArrowRight
                     size={14}
                     className="shrink-0 self-center text-gray-400 group-hover:text-brand-gold transition-colors"
                   />
-                </button>
+                </div>
               ))
             )}
           </div>

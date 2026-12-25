@@ -412,6 +412,9 @@ export function buildLeadUpdatePatch(params: {
       criteriiFormular: { ...criteriiFormular },
     },
     presentationSections: nextPresentationSections,
+    ...(state.mapEditorPublicData?.imported
+      ? { mapEditorPublicData: state.mapEditorPublicData }
+      : {}),
   };
 
   return {

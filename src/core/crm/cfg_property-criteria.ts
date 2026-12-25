@@ -9,6 +9,7 @@ import {
   LOCATION_PUBLISH_MODE_OPTIONS,
   type LocationPublishMode,
 } from "../../utils/locationPrivacyUtils";
+import type { PublicMapEditorOverlayData } from "../geo/typ_h3-grid";
 
 export { DEFAULT_LOCATION_PUBLISH_MODE, LOCATION_PUBLISH_MODE_OPTIONS, type LocationPublishMode };
 
@@ -47,6 +48,116 @@ export const BUILDING_CATEGORY_OPTIONS: Array<{ value: BuildingCategoryType; lab
   { value: "Teren", label: "Teren" },
   { value: "Spatiu Comercial", label: "Spațiu Comercial" },
 ];
+
+export interface BuildingTypeFormLabels {
+  propertySectionTitle: string;
+  structureSectionTitle: string;
+  roomsLabel: string;
+  floorLabel: string;
+  totalFloorsLabel: string;
+  totalFloorsPlaceholder: string;
+  usefulAreaPlaceholder: string;
+  builtAreaPlaceholder: string;
+  accessPlaceholder: string;
+  titlePlaceholder: string;
+  addressBlocLabel: string;
+  addressBlocPlaceholder: string;
+  addressScaraLabel: string;
+  addressScaraPlaceholder: string;
+  addressEtajLabel: string;
+  addressEtajPlaceholder: string;
+  addressUnitLabel: string;
+  addressUnitPlaceholder: string;
+}
+
+const BUILDING_TYPE_FORM_LABELS: Record<BuildingCategoryType, BuildingTypeFormLabels> = {
+  Apartament: {
+    propertySectionTitle: "Apartament",
+    structureSectionTitle: "Bloc",
+    roomsLabel: "Camere",
+    floorLabel: "Etaj",
+    totalFloorsLabel: "Etaje bloc",
+    totalFloorsPlaceholder: "ex. 10",
+    usefulAreaPlaceholder: "ex. 55",
+    builtAreaPlaceholder: "ex. 66",
+    accessPlaceholder: "ex. Tag magnetic, interfon",
+    titlePlaceholder: "ex. Apartament 2 camere, decomandat, metrou, parcare...",
+    addressBlocLabel: "Bloc",
+    addressBlocPlaceholder: "ex. B2",
+    addressScaraLabel: "Scară",
+    addressScaraPlaceholder: "ex. A",
+    addressEtajLabel: "Etaj",
+    addressEtajPlaceholder: "ex. 4",
+    addressUnitLabel: "Apartament",
+    addressUnitPlaceholder: "ex. 18",
+  },
+  "Casa/Vila": {
+    propertySectionTitle: "Casă / Vilă",
+    structureSectionTitle: "Casă",
+    roomsLabel: "Camere",
+    floorLabel: "Niveluri casă",
+    totalFloorsLabel: "Etaje casă",
+    totalFloorsPlaceholder: "ex. 2",
+    usefulAreaPlaceholder: "ex. 140",
+    builtAreaPlaceholder: "ex. 170",
+    accessPlaceholder: "ex. Poartă automată, videointerfon",
+    titlePlaceholder: "ex. Casă 4 camere, curte proprie, garaj...",
+    addressBlocLabel: "Corp / Vilă",
+    addressBlocPlaceholder: "ex. Vila 2",
+    addressScaraLabel: "Intrare / Poartă",
+    addressScaraPlaceholder: "ex. Intrare principală",
+    addressEtajLabel: "Niveluri",
+    addressEtajPlaceholder: "ex. P+1",
+    addressUnitLabel: "Nr. casă",
+    addressUnitPlaceholder: "ex. 12",
+  },
+  Teren: {
+    propertySectionTitle: "Teren",
+    structureSectionTitle: "Facilități teren",
+    roomsLabel: "Camere",
+    floorLabel: "Regim niveluri",
+    totalFloorsLabel: "Etaje permise",
+    totalFloorsPlaceholder: "ex. 2",
+    usefulAreaPlaceholder: "ex. 500",
+    builtAreaPlaceholder: "ex. 500",
+    accessPlaceholder: "ex. Drum asfaltat, acces auto",
+    titlePlaceholder: "ex. Teren intravilan 500 mp, toate utilitățile...",
+    addressBlocLabel: "Tarla / Lot",
+    addressBlocPlaceholder: "ex. Lot 3",
+    addressScaraLabel: "Parcelă",
+    addressScaraPlaceholder: "ex. P12",
+    addressEtajLabel: "Zonă / Nivel",
+    addressEtajPlaceholder: "ex. -",
+    addressUnitLabel: "Nr. cadastral / Unitate",
+    addressUnitPlaceholder: "ex. 18",
+  },
+  "Spatiu Comercial": {
+    propertySectionTitle: "Spațiu Comercial",
+    structureSectionTitle: "Clădire",
+    roomsLabel: "Încăperi",
+    floorLabel: "Etaj",
+    totalFloorsLabel: "Etaje clădire",
+    totalFloorsPlaceholder: "ex. 4",
+    usefulAreaPlaceholder: "ex. 120",
+    builtAreaPlaceholder: "ex. 135",
+    accessPlaceholder: "ex. Acces stradal, control acces",
+    titlePlaceholder: "ex. Spațiu comercial stradal 120 mp, vitrină...",
+    addressBlocLabel: "Clădire / Corp",
+    addressBlocPlaceholder: "ex. Corp B",
+    addressScaraLabel: "Scară / Intrare",
+    addressScaraPlaceholder: "ex. Intrare A",
+    addressEtajLabel: "Etaj",
+    addressEtajPlaceholder: "ex. Parter",
+    addressUnitLabel: "Spațiu / Unitate",
+    addressUnitPlaceholder: "ex. S14",
+  },
+};
+
+export function getBuildingTypeFormLabels(
+  buildingType: BuildingCategoryType
+): BuildingTypeFormLabels {
+  return BUILDING_TYPE_FORM_LABELS[buildingType] || BUILDING_TYPE_FORM_LABELS.Apartament;
+}
 
 export const TEREN_CATEGORIE_OPTIONS = [
   "Construcții",
@@ -376,6 +487,8 @@ export interface PropertyCriteriaFormState {
   manualPhotos: string[];
   selectedPublishingPortals: string[];
   publishingPortalOptions: Record<string, Record<string, boolean>>;
+  /** Present only when agent explicitly imported location/transport/cartier data from Map Editor */
+  mapEditorPublicData?: PublicMapEditorOverlayData | null;
 }
 
 export function createInitialPropertyCriteriaState(): PropertyCriteriaFormState {

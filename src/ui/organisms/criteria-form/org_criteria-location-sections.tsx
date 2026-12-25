@@ -7,6 +7,7 @@ import {
   BLOC_SPATII_OPTIONS,
   BLOC_DOTARI_OPTIONS,
   BLOC_SERVICII_OPTIONS,
+  getBuildingTypeFormLabels,
   type PropertyCriteriaFormState,
 } from "../../../core/crm/cfg_property-criteria";
 import { AccordionSection } from "../../molecules/common/mol_criteria-form-controls";
@@ -55,10 +56,13 @@ export const CriteriaLocationSections: React.FC<CriteriaLocationSectionsProps> =
     toggleSection,
     setField,
     onBlocListChange,
-  }) => (
+  }) => {
+    const buildingLabels = getBuildingTypeFormLabels(state.buildingType);
+
+    return (
     <>
       <AccordionSection
-        title="Bloc"
+        title={buildingLabels.structureSectionTitle}
         isOpen={isSectionOpen("bloc")}
         onToggle={() => toggleSection("bloc")}
       >
@@ -139,7 +143,7 @@ export const CriteriaLocationSections: React.FC<CriteriaLocationSectionsProps> =
               type="text"
               value={state.blocAcces}
               onChange={(e) => setField("blocAcces", e.target.value)}
-              placeholder="ex. Tag magnetic, interfon"
+              placeholder={buildingLabels.accessPlaceholder}
               className={inputClass}
             />
           </div>
@@ -407,5 +411,6 @@ export const CriteriaLocationSections: React.FC<CriteriaLocationSectionsProps> =
         </div>
       </AccordionSection>
     </>
-  )
+    );
+  }
 );

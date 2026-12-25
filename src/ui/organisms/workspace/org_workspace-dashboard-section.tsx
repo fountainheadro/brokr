@@ -10,6 +10,10 @@ import { OrgDashboardChartsRow } from "../dashboard/org_dashboard-charts-row";
 import { OrgDashboardActivityRow } from "../dashboard/org_dashboard-activity-row";
 import { OrgDashboardRecentRow } from "../dashboard/org_dashboard-recent-row";
 import { OrgDashboardAgencyNewsRow } from "../dashboard/org_dashboard-agency-news-row";
+import {
+  useEntityNavigation,
+  isMeaningfulPersonLabel,
+} from "../../../core/crm/ctx_entity-navigation";
 
 export interface OrgWorkspaceDashboardSectionProps {
   tenantId?: string;
@@ -30,6 +34,7 @@ export const OrgWorkspaceDashboardSection: React.FC<OrgWorkspaceDashboardSection
       onOpenCalendar,
       onOpenMatching,
     }) => {
+      const entityNav = useEntityNavigation();
       const [payload, setPayload] = useState<AgentDashboardPayload | null>(null);
       const [isLoading, setIsLoading] = useState<boolean>(true);
       const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
@@ -101,7 +106,31 @@ export const OrgWorkspaceDashboardSection: React.FC<OrgWorkspaceDashboardSection
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h1 className="font-title text-[20px] font-bold text-brand-navy leading-tight">
-                  Dashboard{payload?.agentName ? ` • ${payload.agentName}` : ""}
+                  Dashboard
+                  {payload?.agentName ? (
+                    <>
+                      {" • "}
+                      {entityNav.isAvailable && isMeaningfulPersonLabel(payload.agentName) ? (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            entityNav.openStaff({
+                              userId: payload.agentUid,
+                              name: payload.agentName,
+                            })
+                          }
+                          className="hover:text-brand-gold hover:underline cursor-pointer"
+                          title={`Deschide detalii profil personal: ${payload.agentName}`}
+                        >
+                          {payload.agentName}
+                        </button>
+                      ) : (
+                        payload.agentName
+                      )}
+                    </>
+                  ) : (
+                    ""
+                  )}
                 </h1>
                 <p className="text-[12px] text-gray-500 mt-0.5">
                   Situația portofoliului, priorităților și activităților tale curente

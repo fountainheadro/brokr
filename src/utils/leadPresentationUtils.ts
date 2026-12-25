@@ -595,20 +595,27 @@ function resolveLeadAgentInfo(
   const candidateId = String(cf?.agentId || rawLead.agentId || lead.agentUid || "").trim();
   const candidateCode = String(cf?.agentCode || rawLead.agentCode || "").trim().replace(/^#/, "");
   const candidateEmail = normalizeLookup(String(cf?.agentEmail || rawLead.agentEmail || ""));
-  const candidateName = String(cf?.agentName || lead.agent || "").trim();
-  const candidateNameNorm = normalizeLookup(candidateName);
+  const candidateName = String(
+    cf?.agentName || rawLead.agentName || lead.agent || rawLead.assignedAgent || ""
+  ).trim();
+  const candidateNameClean = candidateName
+    .replace(/\s*\(\s*#?st\d+\s*\)\s*$/i, "")
+    .trim();
+  const candidateNameNorm = normalizeLookup(candidateNameClean);
 
   if (staffMembers.length > 0 && (candidateId || candidateCode || candidateEmail || candidateNameNorm)) {
     const matchedIdx = staffMembers.findIndex((member, idx) => {
-      const fullName = normalizeLookup(
-        `${member.firstName || ""} ${member.lastName || ""}`.trim() || member.name || ""
-      );
+      const firstLast = normalizeLookup(`${member.firstName || ""} ${member.lastName || ""}`.trim());
+      const lastFirst = normalizeLookup(`${member.lastName || ""} ${member.firstName || ""}`.trim());
+      const memberName = normalizeLookup(member.name || "");
       const memberCode = resolveStaffDisplayCode(member.staffId, member.personalId, idx);
       if (candidateId && (member.id === candidateId || member.userId === candidateId)) return true;
       if (candidateCode && normalizeLookup(memberCode) === normalizeLookup(candidateCode)) return true;
       if (candidateEmail && member.email && normalizeLookup(member.email) === candidateEmail) return true;
-      if (candidateNameNorm && fullName && (fullName === candidateNameNorm || candidateNameNorm.includes(fullName))) {
-        return true;
+      if (candidateNameNorm) {
+        if (firstLast && (firstLast === candidateNameNorm || candidateNameNorm.includes(firstLast))) return true;
+        if (lastFirst && lastFirst === candidateNameNorm) return true;
+        if (memberName && (memberName === candidateNameNorm || candidateNameNorm.includes(memberName))) return true;
       }
       return false;
     });
@@ -618,7 +625,7 @@ function resolveLeadAgentInfo(
       const resolvedName =
         `${matched.firstName || ""} ${matched.lastName || ""}`.trim() ||
         matched.name ||
-        candidateName;
+        candidateNameClean;
       const resolvedCode = resolveStaffDisplayCode(matched.staffId, matched.personalId, matchedIdx);
       return {
         agentDisplayName: resolvedName,
@@ -629,7 +636,7 @@ function resolveLeadAgentInfo(
   }
 
   return {
-    agentDisplayName: isMeaningfulLabel(candidateName) ? candidateName : "",
+    agentDisplayName: isMeaningfulLabel(candidateNameClean) ? candidateNameClean : "",
     agentDisplayCode: candidateCode,
     agentMember: undefined,
   };

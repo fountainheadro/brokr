@@ -96,6 +96,7 @@ export interface LeadSummary {
   agent: string;
   agentUid: string;
   author: string;
+  createdByUid?: string;
   source: string;
   isSharedLead: boolean;
   publishedAt: string;
@@ -932,6 +933,7 @@ export function projectLeadToSummary(
     ""
   );
   const author = clampString(canonical?.author || canonical?.createdByName || agent, 80, "");
+  const createdByUid = clampString(canonical?.createdByUid, 128, "");
   const source = clampString(canonical?.source, 64, "");
   const url = clampString(canonical?.url, 512, "");
   const coverThumbUrl = resolveCoverThumbUrl(canonical || {});
@@ -1103,6 +1105,7 @@ export function projectLeadToSummary(
     agent,
     agentUid,
     author,
+    ...(createdByUid ? { createdByUid } : {}),
     source,
     isSharedLead,
     publishedAt,

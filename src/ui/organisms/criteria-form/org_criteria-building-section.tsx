@@ -12,6 +12,7 @@ import {
   METODA_INCALZIRE_OPTIONS,
   SURSA_RACIRE_OPTIONS,
   METODA_RACIRE_OPTIONS,
+  getBuildingTypeFormLabels,
   type BuildingCategoryType,
   type PropertyCriteriaFormState,
 } from "../../../core/crm/cfg_property-criteria";
@@ -65,6 +66,8 @@ export const CriteriaImobilSection: React.FC<CriteriaImobilSectionProps> = React
     const [openMultiDropdown, setOpenMultiDropdown] = useState<
       "rooms" | "baths" | "floors" | null
     >(null);
+
+    const buildingLabels = getBuildingTypeFormLabels(state.buildingType);
 
     const handleBuildingTypeSelect = (nextType: BuildingCategoryType) => {
       setOpenMultiDropdown(null);
@@ -261,7 +264,7 @@ export const CriteriaImobilSection: React.FC<CriteriaImobilSectionProps> = React
 
           <div className="grid grid-cols-1 gap-3">
             <MultiSelectDropdown
-              label="Camere"
+              label={buildingLabels.roomsLabel}
               options={NUMAR_CAMERE_OPTIONS}
               selected={state.selectedRooms}
               onChange={(next) => setField("selectedRooms", next)}
@@ -293,7 +296,7 @@ export const CriteriaImobilSection: React.FC<CriteriaImobilSectionProps> = React
 
           <div className="grid grid-cols-1 gap-3">
             <MultiSelectDropdown
-              label="Etaj"
+              label={buildingLabels.floorLabel}
               options={ETAJ_OPTIONS}
               selected={state.selectedFloors}
               onChange={(next) => setField("selectedFloors", next)}
@@ -309,7 +312,7 @@ export const CriteriaImobilSection: React.FC<CriteriaImobilSectionProps> = React
 
             <div>
               <label className="block text-[11px] font-semibold text-gray-700 mb-1">
-                Etaje bloc
+                {buildingLabels.totalFloorsLabel}
               </label>
               <input
                 type="number"
@@ -317,7 +320,7 @@ export const CriteriaImobilSection: React.FC<CriteriaImobilSectionProps> = React
                 max={60}
                 value={state.totalFloors}
                 onChange={(e) => setField("totalFloors", e.target.value)}
-                placeholder="ex. 10"
+                placeholder={buildingLabels.totalFloorsPlaceholder}
                 className={inputClass}
               />
             </div>

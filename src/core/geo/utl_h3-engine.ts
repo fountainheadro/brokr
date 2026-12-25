@@ -257,6 +257,44 @@ function evaluatePoiProximity(
  * - Barrier-aware BFS radial lookup for all 9 `Puncte de interes` categories and 6 `Transport` categories,
  *   sorted by real Haversine distance from the exact pin `(lat, lng)` and capped to Top-N to avoid noise.
  */
+/**
+ * Computes the geometric centroid `{ lat, lng }` of all H3 Res-10 cells assigned to `zoneId`
+ * (sampled up to 240 cells for O(1) speed). Used to center neighborhood-only public maps
+ * without ever leaking exact property coordinates.
+ */
+export function computeH3ZoneCentroid(
+  cellZones: Record<string, string>,
+  zoneId?: string
+): { lat: number; lng: number } | undefined {
+  if (!zoneId || !cellZones) return undefined;
+  const matchedCells: string[] = [];
+  for (const [cellId, zId] of Object.entries(cellZones)) {
+    if (zId === zoneId) matchedCells.push(cellId);
+  }
+  if (matchedCells.length === 0) return undefined;
+  const step = matchedCells.length > 240 ? Math.ceil(matchedCells.length / 240) : 1;
+  let sumLat = 0;
+  let sumLng = 0;
+  let count = 0;
+  for (let i = 0; i < matchedCells.length; i += step) {
+    try {
+      const [cLat, cLng] = getBaseCellCenter(matchedCells[i]);
+      if (Number.isFinite(cLat) && Number.isFinite(cLng)) {
+        sumLat += cLat;
+        sumLng += cLng;
+        count += 1;
+      }
+    } catch {
+      // Ignore malformed cell IDs
+    }
+  }
+  if (count === 0) return undefined;
+  return {
+    lat: Number((sumLat / count).toFixed(6)),
+    lng: Number((sumLng / count).toFixed(6)),
+  };
+}
+
 export function resolveH3PinContext(
   lat: number,
   lng: number,
@@ -410,6 +448,8 @@ export function resolveH3PinContext(
     totalMatchedPois += dedupedItems.length;
   }
 
+  const zoneCenter = zoneDef ? computeH3ZoneCentroid(grid.cellZones, zoneDef.id) : undefined;
+
   return {
     citySlug: grid.citySlug,
     cityName: grid.cityName,
@@ -417,6 +457,7 @@ export function resolveH3PinContext(
     resolution: H3_BASE_RESOLUTION,
     zoneId: zoneDef?.id,
     zoneName: zoneDef?.name,
+    ...(zoneCenter ? { zoneCenter } : {}),
     sector: zoneDef?.sector || undefined,
     microZones: zoneDef?.microZones || [],
     cellFeatures,

@@ -334,6 +334,26 @@ export interface ResolvedNearbyPoi {
   walkMinutes: number;
 }
 
+export interface PublicMapPoiPoint {
+  id: string;
+  kind: GeoPoiKind;
+  category: GeoPoiCategory;
+  name: string;
+  lat: number;
+  lng: number;
+  lines?: string[];
+}
+
+export interface PublicMapEditorOverlayData {
+  imported: true;
+  importedAt: string;
+  cityName?: string;
+  zoneName?: string;
+  neighborhoodCenter?: { lat: number; lng: number };
+  transport: PublicMapPoiPoint[];
+  cartier: PublicMapPoiPoint[];
+}
+
 export interface H3PinResolutionResult {
   citySlug: string;
   cityName: string;
@@ -341,6 +361,8 @@ export interface H3PinResolutionResult {
   resolution: typeof H3_BASE_RESOLUTION;
   zoneId?: string;
   zoneName?: string;
+  /** Geometric centroid of the resolved neighborhood/cartier cells (safe for neighborhood-only display) */
+  zoneCenter?: { lat: number; lng: number };
   sector?: string;
   microZones: string[];
   cellFeatures: GeoCellFeatureTag[];
@@ -613,5 +635,165 @@ export function getAdminLayerData(
   return {
     zones: extra?.zones || [],
     cellZones: extra?.cellZones || {},
+  };
+}
+
+const VALID_TRANSPORT_CATEGORIES = new Set<string>(TRANSPORT_CATEGORY_META.map((m) => m.id));
+const VALID_CARTIER_CATEGORIES = new Set<string>(CARTIER_CATEGORY_META.map((m) => m.id));
+
+/**
+ * Converts an `H3PinResolutionResult` into a compact, privacy-safe public map overlay snapshot.
+ * Never includes exact property pin coordinates or distance-from-pin values (preventing triangulation).
+ */
+export function buildPublicMapEditorOverlayData(
+  h3: H3PinResolutionResult
+): PublicMapEditorOverlayData {
+  const transport: PublicMapPoiPoint[] = [];
+  const seenTransport = new Set<string>();
+  for (const meta of TRANSPORT_CATEGORY_META) {
+    const entries = h3.transportItems?.[meta.id] || [];
+    for (const entry of entries) {
+      const poi = entry?.item;
+      if (!poi || !Number.isFinite(poi.lat) || !Number.isFinite(poi.lng)) continue;
+      const cleanName = String(poi.name || "").trim();
+      if (!cleanName) continue;
+      const dedupeKey = `${meta.id}:${cleanName.toLowerCase()}:${poi.lat.toFixed(4)},${poi.lng.toFixed(4)}`;
+      if (seenTransport.has(dedupeKey)) continue;
+      seenTransport.add(dedupeKey);
+      const cleanLines = Array.isArray(poi.lines)
+        ? Array.from(new Set(poi.lines.map((l) => String(l || "").trim()).filter(Boolean))).slice(0, 12)
+        : undefined;
+      transport.push({
+        id: String(poi.id || `${meta.id}_${transport.length}`).slice(0, 64),
+        kind: "transport",
+        category: meta.id,
+        name: cleanName.slice(0, 120),
+        lat: Number(poi.lat.toFixed(6)),
+        lng: Number(poi.lng.toFixed(6)),
+        ...(cleanLines && cleanLines.length > 0 ? { lines: cleanLines } : {}),
+      });
+      if (transport.length >= 48) break;
+    }
+    if (transport.length >= 48) break;
+  }
+
+  const cartier: PublicMapPoiPoint[] = [];
+  const seenCartier = new Set<string>();
+  for (const meta of CARTIER_CATEGORY_META) {
+    const entries = h3.cartierItems?.[meta.id] || [];
+    for (const entry of entries) {
+      const poi = entry?.item;
+      if (!poi || !Number.isFinite(poi.lat) || !Number.isFinite(poi.lng)) continue;
+      const cleanName = String(poi.name || "").trim();
+      if (!cleanName) continue;
+      const dedupeKey = `${meta.id}:${cleanName.toLowerCase()}:${poi.lat.toFixed(4)},${poi.lng.toFixed(4)}`;
+      if (seenCartier.has(dedupeKey)) continue;
+      seenCartier.add(dedupeKey);
+      cartier.push({
+        id: String(poi.id || `${meta.id}_${cartier.length}`).slice(0, 64),
+        kind: "cartier",
+        category: meta.id,
+        name: cleanName.slice(0, 120),
+        lat: Number(poi.lat.toFixed(6)),
+        lng: Number(poi.lng.toFixed(6)),
+      });
+      if (cartier.length >= 54) break;
+    }
+    if (cartier.length >= 54) break;
+  }
+
+  const nbCenter =
+    h3.zoneCenter && Number.isFinite(h3.zoneCenter.lat) && Number.isFinite(h3.zoneCenter.lng)
+      ? {
+          lat: Number(h3.zoneCenter.lat.toFixed(6)),
+          lng: Number(h3.zoneCenter.lng.toFixed(6)),
+        }
+      : undefined;
+
+  return {
+    imported: true,
+    importedAt: new Date().toISOString(),
+    ...(h3.cityName ? { cityName: String(h3.cityName).trim().slice(0, 80) } : {}),
+    ...(h3.zoneName ? { zoneName: String(h3.zoneName).trim().slice(0, 120) } : {}),
+    ...(nbCenter ? { neighborhoodCenter: nbCenter } : {}),
+    transport,
+    cartier,
+  };
+}
+
+/**
+ * Validates and sanitizes an untrusted/stored `PublicMapEditorOverlayData` payload so only
+ * strictly public-safe Map Editor transport & cartier POIs are exposed on `/share/:id`.
+ */
+export function sanitizePublicMapEditorOverlayData(
+  raw: unknown
+): PublicMapEditorOverlayData | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const obj = raw as Record<string, any>;
+  if (obj.imported !== true) return undefined;
+
+  const sanitizePointList = (
+    list: unknown,
+    expectedKind: GeoPoiKind,
+    validCats: Set<string>,
+    maxLen: number
+  ): PublicMapPoiPoint[] => {
+    if (!Array.isArray(list)) return [];
+    const out: PublicMapPoiPoint[] = [];
+    for (const item of list) {
+      if (!item || typeof item !== "object") continue;
+      const cat = String(item.category || "").trim();
+      const name = String(item.name || "").trim();
+      const lat = Number(item.lat);
+      const lng = Number(item.lng);
+      if (!validCats.has(cat) || !name || !Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+      if (lat === 0 && lng === 0) continue;
+      const lines =
+        expectedKind === "transport" && Array.isArray(item.lines)
+          ? item.lines
+              .map((l: unknown) => String(l || "").trim().slice(0, 24))
+              .filter(Boolean)
+              .slice(0, 12)
+          : undefined;
+      out.push({
+        id: String(item.id || `${cat}_${out.length}`).slice(0, 64),
+        kind: expectedKind,
+        category: cat as GeoPoiCategory,
+        name: name.slice(0, 120),
+        lat: Number(lat.toFixed(6)),
+        lng: Number(lng.toFixed(6)),
+        ...(lines && lines.length > 0 ? { lines } : {}),
+      });
+      if (out.length >= maxLen) break;
+    }
+    return out;
+  };
+
+  const nbRaw = obj.neighborhoodCenter;
+  const nbLat = Number(nbRaw?.lat);
+  const nbLng = Number(nbRaw?.lng);
+  const neighborhoodCenter =
+    nbRaw && Number.isFinite(nbLat) && Number.isFinite(nbLng) && (nbLat !== 0 || nbLng !== 0)
+      ? { lat: Number(nbLat.toFixed(6)), lng: Number(nbLng.toFixed(6)) }
+      : undefined;
+
+  const transport = sanitizePointList(obj.transport, "transport", VALID_TRANSPORT_CATEGORIES, 48);
+  const cartier = sanitizePointList(obj.cartier, "cartier", VALID_CARTIER_CATEGORIES, 54);
+
+  return {
+    imported: true,
+    importedAt:
+      typeof obj.importedAt === "string" && obj.importedAt.trim()
+        ? obj.importedAt.trim().slice(0, 64)
+        : "",
+    ...(typeof obj.cityName === "string" && obj.cityName.trim()
+      ? { cityName: obj.cityName.trim().slice(0, 80) }
+      : {}),
+    ...(typeof obj.zoneName === "string" && obj.zoneName.trim()
+      ? { zoneName: obj.zoneName.trim().slice(0, 120) }
+      : {}),
+    ...(neighborhoodCenter ? { neighborhoodCenter } : {}),
+    transport,
+    cartier,
   };
 }

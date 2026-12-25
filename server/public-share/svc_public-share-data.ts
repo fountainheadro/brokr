@@ -47,6 +47,7 @@ import {
   getImageIdentityKey,
   normalizeStoredImageUrl,
 } from "../../src/utils/publicContentUtils";
+import { getCityCenterCoords } from "../../src/core/geo/typ_h3-grid";
 
 export function resolvePublicShareTenantIdFromHost(rawHost?: string | null): string | null {
   const cleanHost = String(rawHost || "").trim();
@@ -680,6 +681,108 @@ export function buildPublicPropertyPayload(
     mosaicSources: orderedNormalizedSources.slice(0, 5),
     prefetchUrls,
   };
+}
+
+const NEIGHBORHOOD_CENTER_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+const neighborhoodCenterCache = new Map<
+  string,
+  { expiresAt: number; coords: { lat: number; lng: number } | null }
+>();
+
+/**
+ * Resolves a privacy-safe neighborhood center (`{ lat, lng }`) for public properties in `mode === "none"`
+ * that do not yet have a stored neighborhood centroid. Queries ONLY `${zone}, ${city}, România`
+ * (never street or number) with a 24h in-memory cache and falls back cleanly to city center.
+ */
+export async function resolvePublicNeighborhoodCenterIfMissing(payload: any): Promise<void> {
+  if (!payload || typeof payload !== "object") return;
+  const pubLoc = payload.publicLocation;
+  if (!pubLoc || pubLoc.mode !== "none") return;
+  const existingLat = Number(pubLoc.lat);
+  const existingLng = Number(pubLoc.lng);
+  if (
+    Number.isFinite(existingLat) &&
+    Number.isFinite(existingLng) &&
+    (existingLat !== 0 || existingLng !== 0)
+  ) {
+    return;
+  }
+
+  const cf = payload.criteriiFormular || payload.extractedData?.crmData?.criteriiFormular || {};
+  const loc = payload.extractedData?.crmData?.detaliiGenerale?.localizare || {};
+  const cityName =
+    String(
+      payload.propertyCity ||
+        payload.city ||
+        cf?.propertyCity ||
+        loc?.oras ||
+        payload.extractedData?.mapEditorPublicData?.cityName ||
+        ""
+    ).trim() || "București";
+  const rawZone =
+    String(
+      (Array.isArray(cf?.zoneList) && cf.zoneList[0]) ||
+        cf?.zona ||
+        payload.extractedData?.mapEditorPublicData?.zoneName ||
+        payload.zone ||
+        ""
+    )
+      .split(",")[0]
+      ?.trim() || "";
+
+  if (!rawZone && !cityName) return;
+
+  const cacheKey = `${rawZone.toLowerCase()}|${cityName.toLowerCase()}`;
+  const now = Date.now();
+  const cached = neighborhoodCenterCache.get(cacheKey);
+  if (cached && cached.expiresAt > now) {
+    if (cached.coords) {
+      pubLoc.lat = cached.coords.lat;
+      pubLoc.lng = cached.coords.lng;
+    }
+    return;
+  }
+
+  let resolved: { lat: number; lng: number } | null = null;
+  if (rawZone) {
+    try {
+      const q = `${rawZone}, ${cityName}, România`;
+      const resp = await axios.get("https://nominatim.openstreetmap.org/search", {
+        params: { q, format: "jsonv2", limit: 1, countrycodes: "ro" },
+        timeout: 2200,
+        headers: {
+          "User-Agent": "BrokrCRM/1.0 (neighborhood-center)",
+          "Accept-Language": "ro,en",
+        },
+      });
+      const hit = Array.isArray(resp.data) ? resp.data[0] : null;
+      const lat = Number(hit?.lat);
+      const lng = Number(hit?.lon);
+      if (Number.isFinite(lat) && Number.isFinite(lng) && (lat !== 0 || lng !== 0)) {
+        resolved = { lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)) };
+      }
+    } catch {
+      // Fallback to city center below
+    }
+  }
+
+  if (!resolved) {
+    resolved = getCityCenterCoords(cityName);
+  }
+
+  if (neighborhoodCenterCache.size >= 500) {
+    const oldest = neighborhoodCenterCache.keys().next().value;
+    if (oldest) neighborhoodCenterCache.delete(oldest);
+  }
+  neighborhoodCenterCache.set(cacheKey, {
+    expiresAt: now + NEIGHBORHOOD_CENTER_CACHE_TTL_MS,
+    coords: resolved,
+  });
+
+  if (resolved) {
+    pubLoc.lat = resolved.lat;
+    pubLoc.lng = resolved.lng;
+  }
 }
 
 export function createPublicShareImageHelpers(uploadsDir: string) {

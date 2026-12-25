@@ -13,6 +13,7 @@ import {
   buildContactPayloadFromManualData,
   type ManualContactFormData,
 } from "./ManualContactFields";
+import { useCallCenterSources } from "../hooks/useCallCenterSources";
 
 interface AddContactModalProps {
   isOpen: boolean;
@@ -74,6 +75,9 @@ export const AddContactModal: React.FC<AddContactModalProps> = ({
   const [selectedContactType, setSelectedContactType] = useState<ContactType>(() =>
     normalizeInitialContactType(defaultContactType)
   );
+  const [selectedSource, setSelectedSource] = useState<string>("");
+  const { portals: sourcePortals, socialMedia: sourceSocialMedia, otherSources } =
+    useCallCenterSources(isOpen);
   const [openAccordion, setOpenAccordion] = useState<
     "basic" | "advanced" | "pjAdvanced" | "representatives" | null
   >("basic");
@@ -87,6 +91,7 @@ export const AddContactModal: React.FC<AddContactModalProps> = ({
     if (isOpen) {
       setForm(createInitialManualContactData());
       setSelectedContactType(normalizeInitialContactType(defaultContactType));
+      setSelectedSource("");
       setOpenAccordion("basic");
       const timer = setTimeout(() => {
         firstInputRef.current?.focus();
@@ -124,9 +129,13 @@ export const AddContactModal: React.FC<AddContactModalProps> = ({
         responsible: defaultResponsible || "",
       });
 
-      await contactsService.addContact(payload);
+      await contactsService.addContact({
+        ...payload,
+        ...(selectedSource ? { source: selectedSource } : {}),
+      });
       toast.success("Contactul a fost adăugat cu succes!");
       setForm(createInitialManualContactData());
+      setSelectedSource("");
       onClose();
     } catch (error: any) {
       console.error("[AddContactModal] Failed to create contact:", error);
@@ -208,6 +217,44 @@ export const AddContactModal: React.FC<AddContactModalProps> = ({
                             {opt.label}
                           </option>
                         ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                        Sursă
+                      </label>
+                      <select
+                        value={selectedSource}
+                        onChange={(e) => setSelectedSource(e.target.value)}
+                        disabled={loading}
+                        className="w-full h-8 px-2.5 text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors"
+                      >
+                        <option value="">Selectează sursa...</option>
+                        {sourcePortals.length > 0 && (
+                          <optgroup label="Platforme imobiliare">
+                            {sourcePortals.map((p) => (
+                              <option key={p.providerId} value={p.label}>
+                                {p.label}
+                              </option>
+                            ))}
+                          </optgroup>
+                        )}
+                        {sourceSocialMedia.length > 0 && (
+                          <optgroup label="Social media">
+                            {sourceSocialMedia.map((sm) => (
+                              <option key={sm.id} value={sm.label}>
+                                {sm.label}
+                              </option>
+                            ))}
+                          </optgroup>
+                        )}
+                        <optgroup label="Alte surse">
+                          {otherSources.map((o) => (
+                            <option key={o.key} value={o.label}>
+                              {o.label}
+                            </option>
+                          ))}
+                        </optgroup>
                       </select>
                     </div>
                     <ManualContactBasicFields

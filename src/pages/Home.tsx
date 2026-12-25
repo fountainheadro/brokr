@@ -18,6 +18,7 @@ import type { Viewing } from "../services/viewingsService";
 import type { ContractTemplate, GeneratedContract } from "../types/contracts";
 import { useAuth } from "../core/auth/ctx_auth";
 import { useTenantContext } from "../core/tenancy/ctx_tenant";
+import { EntityNavigationProvider } from "../core/crm/ctx_entity-navigation";
 import { setActiveWorkspaceSubdomain } from "../core/tenancy/svc_workspace-subdomain";
 import {
   canAccessCrmSection,
@@ -857,7 +858,16 @@ export const Home: React.FC = () => {
   );
 
   return (
-    <div className="h-full w-full flex flex-row overflow-hidden bg-gray-50">
+    <EntityNavigationProvider
+      leads={data.leads}
+      contacts={data.contacts}
+      personal={data.personal}
+      agencyMembers={data.agencyMembers}
+      syncedCurrentUserProfile={data.syncedCurrentUserProfile}
+      onSelectContact={nav.handleContactClick}
+      onSelectStaff={nav.handleStaffClick}
+    >
+      <div className="h-full w-full flex flex-row overflow-hidden bg-gray-50">
       <Sidebar
         activeTransactionSection={nav.activeTransactionSection}
         activeMatchingSection={nav.activeMatchingSection}
@@ -902,7 +912,7 @@ export const Home: React.FC = () => {
           onExtractionRulesClick={handleOpenExtractionRulesModal}
           onSelectLead={nav.handleLeadClick}
           onSelectContact={handleHeaderSelectContact}
-          onSelectPersonal={handleOpenPersonalTab}
+          onSelectPersonal={nav.handleStaffClick}
           onSelectActivity={handleHeaderSelectActivity}
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
@@ -1014,7 +1024,10 @@ export const Home: React.FC = () => {
               </Suspense>
             ) : nav.activeSidebarItem === "Personal" ? (
               <Suspense fallback={null}>
-                <StaffView personal={data.personal} />
+                <StaffView
+                  personal={data.personal}
+                  onSelectMember={nav.handleStaffClick}
+                />
               </Suspense>
             ) : nav.activeSidebarItem === "Calendar" ? (
               <Suspense fallback={null}>
@@ -1179,6 +1192,7 @@ export const Home: React.FC = () => {
           onOpenAddContactFromQuickView={handleOpenAddContactFromQuickView}
         />
       </div>
-    </div>
+      </div>
+    </EntityNavigationProvider>
   );
 };

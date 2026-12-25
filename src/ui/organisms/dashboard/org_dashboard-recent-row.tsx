@@ -6,6 +6,10 @@ import type {
   DashboardRecentPropertyItem,
 } from "../../../core/news/typ_news";
 import type { CrmEntityNavItem } from "../../../components/Sidebar";
+import {
+  useEntityNavigation,
+  isMeaningfulPersonLabel,
+} from "../../../core/crm/ctx_entity-navigation";
 
 export interface OrgDashboardRecentRowProps {
   recentLeads: DashboardRecentLeadItem[];
@@ -75,6 +79,7 @@ export const OrgDashboardRecentRow: React.FC<OrgDashboardRecentRowProps> = React
     onOpenRecordById,
     onViewAllEntity,
   }) => {
+    const entityNav = useEntityNavigation();
     return (
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 items-stretch">
         {/* 3.1 Ultimele Lead-uri */}
@@ -103,16 +108,44 @@ export const OrgDashboardRecentRow: React.FC<OrgDashboardRecentRowProps> = React
               </div>
             ) : (
               recentLeads.slice(0, 5).map((lead) => (
-                <button
+                <div
                   key={lead.id}
-                  type="button"
+                  role="button"
+                  tabIndex={0}
                   onClick={() => onOpenRecordById(lead.id)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      onOpenRecordById(lead.id);
+                    }
+                  }}
                   className="w-full text-left px-4 py-2.5 hover:bg-gray-50 transition-colors cursor-pointer group flex items-center justify-between gap-3"
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="text-[13px] font-semibold text-brand-navy group-hover:text-brand-gold transition-colors truncate">
-                      {lead.name}
-                    </p>
+                    {entityNav.isAvailable && isMeaningfulPersonLabel(lead.name) ? (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          entityNav.openContact({
+                            name: lead.name,
+                            recordId: lead.id,
+                            recordCode: lead.code,
+                            roleHint: "client",
+                            transactionHint:
+                              lead.transactionType === "Vânzare" ? "Vanzare" : "Inchiriere",
+                          });
+                        }}
+                        className="text-[13px] font-semibold text-brand-navy hover:text-brand-gold hover:underline transition-colors truncate max-w-full text-left cursor-pointer block"
+                        title={`Deschide detalii contact: ${lead.name}`}
+                      >
+                        {lead.name}
+                      </button>
+                    ) : (
+                      <p className="text-[13px] font-semibold text-brand-navy group-hover:text-brand-gold transition-colors truncate">
+                        {lead.name}
+                      </p>
+                    )}
                     <p className="text-[11px] text-gray-500 truncate mt-0.5">
                       {lead.transactionType}
                       {lead.type && lead.type !== lead.transactionType ? ` • ${lead.type}` : ""}
@@ -128,7 +161,7 @@ export const OrgDashboardRecentRow: React.FC<OrgDashboardRecentRowProps> = React
                       {formatDate(lead.createdAt)}
                     </span>
                   </div>
-                </button>
+                </div>
               ))
             )}
           </div>
@@ -160,16 +193,44 @@ export const OrgDashboardRecentRow: React.FC<OrgDashboardRecentRowProps> = React
               </div>
             ) : (
               recentCereri.slice(0, 5).map((cerere) => (
-                <button
+                <div
                   key={cerere.id}
-                  type="button"
+                  role="button"
+                  tabIndex={0}
                   onClick={() => onOpenRecordById(cerere.id)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      onOpenRecordById(cerere.id);
+                    }
+                  }}
                   className="w-full text-left px-4 py-2.5 hover:bg-gray-50 transition-colors cursor-pointer group flex items-center justify-between gap-3"
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="text-[13px] font-semibold text-brand-navy group-hover:text-brand-gold transition-colors truncate">
-                      {cerere.clientName}
-                    </p>
+                    {entityNav.isAvailable && isMeaningfulPersonLabel(cerere.clientName) ? (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          entityNav.openContact({
+                            name: cerere.clientName,
+                            recordId: cerere.id,
+                            recordCode: cerere.code,
+                            roleHint: "cerere",
+                            transactionHint:
+                              cerere.transactionType === "Vânzare" ? "Vanzare" : "Inchiriere",
+                          });
+                        }}
+                        className="text-[13px] font-semibold text-brand-navy hover:text-brand-gold hover:underline transition-colors truncate max-w-full text-left cursor-pointer block"
+                        title={`Deschide detalii contact: ${cerere.clientName}`}
+                      >
+                        {cerere.clientName}
+                      </button>
+                    ) : (
+                      <p className="text-[13px] font-semibold text-brand-navy group-hover:text-brand-gold transition-colors truncate">
+                        {cerere.clientName}
+                      </p>
+                    )}
                     <p className="text-[11px] text-gray-500 truncate mt-0.5">
                       {cerere.transactionType}
                       {cerere.requestType && cerere.requestType !== cerere.transactionType
@@ -187,7 +248,7 @@ export const OrgDashboardRecentRow: React.FC<OrgDashboardRecentRowProps> = React
                       {formatDate(cerere.createdAt)}
                     </span>
                   </div>
-                </button>
+                </div>
               ))
             )}
           </div>

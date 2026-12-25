@@ -33,6 +33,10 @@ import { needsCanonicalHydration } from "../core/crm/svc_lead-projection";
 import { getInternalEntityUrl, getPublicShareUrl } from "../utils/shareUtils";
 import { publishPublicShareSnapshot } from "../services/publicShareService";
 import { useTenantContext } from "../core/tenancy/ctx_tenant";
+import {
+  useEntityNavigation,
+  isMeaningfulPersonLabel,
+} from "../core/crm/ctx_entity-navigation";
 import { getThumbnailImageUrl } from "../utils/imageUtils";
 import { copyTextToClipboard } from "../utils/clipboardUtils";
 import { sanitizeExternalHttpUrl } from "../utils/urlUtils";
@@ -64,6 +68,7 @@ export const PropertyQuickViewModal: React.FC<PropertyQuickViewModalProps> = ({
   onOpenDetails,
 }) => {
   const { tenant, platformRootDomain } = useTenantContext();
+  const entityNav = useEntityNavigation();
   const [copiedShare, setCopiedShare] = useState(false);
   const [copiedPhone, setCopiedPhone] = useState(false);
   const shareTimerRef = useRef<number | null>(null);
@@ -373,11 +378,31 @@ export const PropertyQuickViewModal: React.FC<PropertyQuickViewModalProps> = ({
 
                   {/* Primary Owner Box */}
                   <div className="mt-3 p-3 rounded-md bg-gray-50 border border-gray-200 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="font-normal text-gray-900 text-xs truncate">
-                        {lead.ownerName || "Nespecificat"}
-                      </span>
-                      <span className="text-[10px] font-semibold px-2 py-1 rounded bg-amber-50 text-amber-800 border border-amber-200">
+                    <div className="flex items-center justify-between gap-2">
+                      {entityNav.isAvailable && isMeaningfulPersonLabel(lead.ownerName) ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            entityNav.openContact({
+                              name: lead.ownerName,
+                              phone: lead.ownerPhone,
+                              recordId: lead.id,
+                              roleHint: "owner",
+                              transactionHint: isRentTx ? "Inchiriere" : "Vanzare",
+                            });
+                            onClose();
+                          }}
+                          className="font-normal text-gray-900 hover:text-brand-navy hover:underline text-xs truncate text-left cursor-pointer"
+                          title={`Deschide detalii contact: ${lead.ownerName}`}
+                        >
+                          {lead.ownerName}
+                        </button>
+                      ) : (
+                        <span className="font-normal text-gray-900 text-xs truncate">
+                          {lead.ownerName || "Nespecificat"}
+                        </span>
+                      )}
+                      <span className="text-[10px] font-semibold px-2 py-1 rounded bg-amber-50 text-amber-800 border border-amber-200 shrink-0">
                         Principal
                       </span>
                     </div>

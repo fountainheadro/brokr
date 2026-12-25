@@ -1,6 +1,9 @@
 import React, { useRef, useState } from "react";
 import { Upload, Plus, Link as LinkIcon, X, Image as ImageIcon } from "lucide-react";
-import type { PropertyCriteriaFormState } from "../../../core/crm/cfg_property-criteria";
+import {
+  getBuildingTypeFormLabels,
+  type PropertyCriteriaFormState,
+} from "../../../core/crm/cfg_property-criteria";
 import { AccordionSection } from "../../molecules/common/mol_criteria-form-controls";
 import { CHIRIAS_DORIT_DURATA_OPTIONS } from "../../../components/DomainExtraSections";
 import { AutoResizeTextarea } from "../../../components/AutoResizeTextarea";
@@ -224,7 +227,7 @@ export const CriteriaPricingIntroSections: React.FC<CriteriaPricingIntroSections
               type="text"
               value={state.propertyTitle}
               onChange={(e) => setField("propertyTitle", e.target.value)}
-              placeholder="ex. Apartament 2 camere, decomandat, metrou, parcare..."
+              placeholder={getBuildingTypeFormLabels(state.buildingType).titlePlaceholder}
               className={inputClass}
             />
           </div>

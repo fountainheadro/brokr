@@ -13,6 +13,10 @@ import {
 import { toast } from "react-hot-toast";
 import type { AgencyNewsCategory, AgencyNewsItem } from "../../../core/news/typ_news";
 import { dashboardService } from "../../../services/dashboardService";
+import {
+  useEntityNavigation,
+  isMeaningfulPersonLabel,
+} from "../../../core/crm/ctx_entity-navigation";
 
 export interface OrgDashboardAgencyNewsRowProps {
   items: AgencyNewsItem[];
@@ -41,6 +45,7 @@ function formatDateTime(iso?: string): string {
 
 export const OrgDashboardAgencyNewsRow: React.FC<OrgDashboardAgencyNewsRowProps> = React.memo(
   ({ items, canManage, tenantId, onItemsChange }) => {
+    const entityNav = useEntityNavigation();
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingItem, setEditingItem] = useState<AgencyNewsItem | null>(null);
     const [title, setTitle] = useState("");
@@ -201,7 +206,24 @@ export const OrgDashboardAgencyNewsRow: React.FC<OrgDashboardAgencyNewsRowProps>
                         {item.category}
                       </span>
                       <span className="text-[11px] text-gray-400">
-                        {item.authorName} • {formatDateTime(item.createdAt)}
+                        {entityNav.isAvailable && isMeaningfulPersonLabel(item.authorName) ? (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              entityNav.openStaff({
+                                userId: item.authorUid,
+                                name: item.authorName,
+                              })
+                            }
+                            className="hover:text-brand-navy hover:underline cursor-pointer"
+                            title={`Deschide detalii membru: ${item.authorName}`}
+                          >
+                            {item.authorName}
+                          </button>
+                        ) : (
+                          item.authorName
+                        )}{" "}
+                        • {formatDateTime(item.createdAt)}
                       </span>
                     </div>
 

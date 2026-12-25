@@ -11,7 +11,10 @@ import type {
 } from "./EntityTagPickers";
 import type { ManualContactFormData } from "./ManualContactFields";
 import { TagMultiSelect, type TagMultiSelectProps } from "./TagMultiSelect";
-import type { PropertyCriteriaFormState } from "../core/crm/cfg_property-criteria";
+import {
+  getBuildingTypeFormLabels,
+  type PropertyCriteriaFormState,
+} from "../core/crm/cfg_property-criteria";
 import { useCriteriaFormHandlers } from "../hooks/useCriteriaFormHandlers";
 import { CriteriaPeopleSections } from "../ui/organisms/criteria-form/org_criteria-people-sections";
 import {
@@ -126,14 +129,11 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
       : "Cumpărător";
   const personAdvancedAccordionTitle = `${personAccordionTitle} avansat`;
 
-  const propertyAccordionTitle =
-    state.buildingType === "Apartament"
-      ? "Apartament"
-      : state.buildingType === "Casa/Vila"
-        ? "Casă / Vilă"
-        : state.buildingType === "Teren"
-          ? "Teren"
-          : "Spațiu Comercial";
+  const buildingLabels = useMemo(
+    () => getBuildingTypeFormLabels(state.buildingType),
+    [state.buildingType]
+  );
+  const propertyAccordionTitle = buildingLabels.propertySectionTitle;
 
   const detectedCity = useMemo(
     () => detectSelectedCity({ propertyCity: state.propertyCity, zoneList: state.zoneList }),

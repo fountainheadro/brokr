@@ -24,6 +24,7 @@ import type {
   MatchingWorkspaceMatchItem,
 } from "../../../core/matching/typ_matching";
 import { formatCardPriceWithEuro } from "../../../utils/leadPresentationUtils";
+import { useEntityNavigation } from "../../../core/crm/ctx_entity-navigation";
 
 export interface MolMatchingMapCerereCardProps {
   matchingCode: string;
@@ -48,6 +49,7 @@ export const MolMatchingMapCerereCard: React.FC<MolMatchingMapCerereCardProps> =
     onOpenRecord,
     onOpenDetails,
   }) => {
+    const entityNav = useEntityNavigation();
     const scoreBand = getMatchingScoreBand(bestScore);
     const cerereCodeClean = (cerere.code || "").replace(/^#+/, "");
     const priceDisplay =
@@ -116,16 +118,47 @@ export const MolMatchingMapCerereCard: React.FC<MolMatchingMapCerereCardProps> =
 
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-gray-600">
             {clientLabel && (
-              <span className="inline-flex items-center gap-1 min-w-0 max-w-[140px]">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (entityNav.isAvailable) {
+                    entityNav.openContact({
+                      id: cerere.contactId,
+                      name: clientLabel,
+                      phone: cerere.clientPhone,
+                      recordId: cerere.id,
+                      recordCode: cerere.code,
+                      roleHint: "cerere",
+                    });
+                  }
+                }}
+                title={`Contact: ${clientLabel}`}
+                className="inline-flex items-center gap-1 min-w-0 max-w-[140px] hover:text-brand-navy hover:underline cursor-pointer text-left"
+              >
                 <User size={10} className="text-brand-gold shrink-0" />
                 <span className="truncate">{clientLabel}</span>
-              </span>
+              </button>
             )}
             {cerere.agentName && (
-              <span className="inline-flex items-center gap-1 min-w-0 max-w-[140px]">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (entityNav.isAvailable) {
+                    entityNav.openStaff({
+                      id: cerere.agentId,
+                      name: cerere.agentName,
+                      recordId: cerere.id,
+                    });
+                  }
+                }}
+                title={`Agent: ${cerere.agentName}`}
+                className="inline-flex items-center gap-1 min-w-0 max-w-[140px] hover:text-brand-navy hover:underline cursor-pointer text-left"
+              >
                 <Briefcase size={10} className="text-brand-gold shrink-0" />
                 <span className="truncate">{cerere.agentName}</span>
-              </span>
+              </button>
             )}
           </div>
 

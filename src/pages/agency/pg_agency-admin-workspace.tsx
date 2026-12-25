@@ -28,6 +28,9 @@ import { OrgAdministrativSidebar } from "../../ui/organisms/agency/org_admin-wor
 import { OrgAdministrativTeamTable } from "../../ui/organisms/agency/org_admin-workspace-team-table";
 import { OrgAdministrativMemberDetail } from "../../ui/organisms/agency/org_admin-workspace-member-detail";
 import { OrgAdministrativModulesConfig } from "../../ui/organisms/agency/org_admin-workspace-modules-config";
+import { OrgAdministrativAgentReports } from "../../ui/organisms/agency/org_admin-workspace-agent-reports";
+import { OrgAdministrativCallCenterReports } from "../../ui/organisms/agency/org_admin-workspace-call-center-reports";
+import { OrgAdministrativSocialMediaConfig } from "../../ui/organisms/agency/org_admin-workspace-social-media-config";
 import { MolPageSubmenuBar } from "../../ui/molecules/common/mol_page-submenu-bar";
 import { MolSubmenuTabs } from "../../ui/molecules/common/mol_submenu-tabs";
 
@@ -39,6 +42,9 @@ const StatsModal = lazyWithRetry(() =>
 );
 const PgAgencyAdminContracts = lazyWithRetry(() =>
   import("./pg_agency-admin-contracts").then((m) => ({ default: m.PgAgencyAdminContracts }))
+);
+const PgAgencyAdminAcademy = lazyWithRetry(() =>
+  import("./pg_agency-admin-academy").then((m) => ({ default: m.PgAgencyAdminAcademy }))
 );
 const PgAgencyAdminSettings = lazyWithRetry(() =>
   import("./pg_agency-admin-settings").then((m) => ({ default: m.PgAgencyAdminSettings }))
@@ -338,7 +344,10 @@ export const PgAgencyAdministrativ: React.FC = () => {
       />
 
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        {activeTeamRole && selectedTeamMember ? (
+        {(activeTeamRole ||
+          activeRoute.id === "rapoarte-agenti" ||
+          activeRoute.id === "rapoarte-call-center") &&
+        selectedTeamMember ? (
           <OrgAdministrativMemberDetail
             key={selectedTeamMember.userId || selectedTeamMember.id || selectedTeamMember.email}
             member={selectedTeamMember}
@@ -468,6 +477,33 @@ export const PgAgencyAdministrativ: React.FC = () => {
                   onDeleteMember={handleDeleteMemberAction}
                 />
               </div>
+            ) : activeRoute.id === "rapoarte-call-center" ? (
+              <div className="flex-1 min-h-0 overflow-hidden">
+                <OrgAdministrativCallCenterReports
+                  tenantId={tenantContext?.tenantId}
+                  onSelectMember={handleSelectTeamMember}
+                />
+              </div>
+            ) : activeRoute.id === "rapoarte-agenti" ? (
+              <div className="flex-1 min-h-0 overflow-hidden">
+                <OrgAdministrativAgentReports
+                  tenantId={tenantContext?.tenantId}
+                  onSelectMember={handleSelectTeamMember}
+                />
+              </div>
+            ) : activeRoute.id === "comunicare-academie" ? (
+              <Suspense
+                fallback={
+                  <div className="flex-1 flex items-center justify-center bg-gray-50">
+                    <div className="inline-flex items-center gap-2 text-xs text-gray-500">
+                      <Loader2 size={14} className="animate-spin text-brand-gold" />
+                      <span>Se încarcă editorul Academie...</span>
+                    </div>
+                  </div>
+                }
+              >
+                <PgAgencyAdminAcademy embedded />
+              </Suspense>
             ) : activeRoute.id === "documente" ? (
               <Suspense
                 fallback={
@@ -517,6 +553,8 @@ export const PgAgencyAdministrativ: React.FC = () => {
                   </Suspense>
                 </div>
               </main>
+            ) : activeRoute.id === "configurare-social-media" ? (
+              <OrgAdministrativSocialMediaConfig />
             ) : (
               /* Clean new Administrativ Content Canvas */
               <main className="flex-1 overflow-y-auto p-6 custom-scrollbar bg-gray-50">
