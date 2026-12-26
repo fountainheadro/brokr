@@ -13,6 +13,11 @@ import {
   type LeadListSortOption,
   type OlxLeadFilters,
 } from "../../utils/olxFilterUtils";
+import {
+  formatDateGroup,
+  getPriceRange,
+  getTimestampMs,
+} from "../../utils/homeWorkspaceUtils";
 import { resolveMatchingGroupCode } from "./svc_matching-extractor";
 import type {
   MatchingAttributeEvaluation,
@@ -529,17 +534,31 @@ export function getMatchingGroupPriceForSort(
 export function getMatchingGroupTimestampForSort(
   cerereId: string,
   topMatch: MatchingWorkspaceMatchItem,
-  leadsById: Map<string, Lead>
+  leadsById: Map<string, Lead>,
+  cerere?: MatchingWorkspaceCerereSummary,
+  matches?: readonly MatchingWorkspaceMatchItem[]
 ): number {
+  let latestDecisionMs = 0;
+  if (matches && matches.length > 0) {
+    for (const m of matches) {
+      const ms = getTimestampMs(m.decisionUpdatedAt);
+      if (ms > latestDecisionMs) latestDecisionMs = ms;
+    }
+  } else {
+    latestDecisionMs = getTimestampMs(topMatch.decisionUpdatedAt);
+  }
+  if (latestDecisionMs > 0) return latestDecisionMs;
+
   const cerereLead = leadsById.get(cerereId);
-  const raw =
-    topMatch.decisionUpdatedAt ||
-    cerereLead?.updatedAt ||
-    cerereLead?.createdAt ||
-    topMatch.evaluation?.evaluatedAt ||
-    "";
-  const parsed = raw ? Date.parse(raw) : 0;
-  return Number.isFinite(parsed) ? parsed : 0;
+  const effectiveCerere = cerere || topMatch.cerere;
+  return (
+    getTimestampMs(effectiveCerere?.updatedAt) ||
+    getTimestampMs(cerereLead?.updatedAt) ||
+    getTimestampMs(effectiveCerere?.createdAt) ||
+    getTimestampMs(cerereLead?.createdAt) ||
+    getTimestampMs(topMatch.evaluation?.evaluatedAt) ||
+    0
+  );
 }
 
 export function compareMatchingGroupsWithSort<
@@ -547,6 +566,7 @@ export function compareMatchingGroupsWithSort<
     cerereId: string;
     cerere: MatchingWorkspaceCerereSummary;
     topMatch: MatchingWorkspaceMatchItem;
+    matches?: readonly MatchingWorkspaceMatchItem[];
   },
 >(
   a: T,
@@ -561,10 +581,64 @@ export function compareMatchingGroupsWithSort<
     if (priceA !== priceB) {
       return sortOption === "expensive" ? priceB - priceA : priceA - priceB;
     }
-  } else if (sortOption === "oldest") {
-    const timeA = getMatchingGroupTimestampForSort(a.cerereId, a.topMatch, leadsById);
-    const timeB = getMatchingGroupTimestampForSort(b.cerereId, b.topMatch, leadsById);
-    if (timeA !== timeB) return timeA - timeB;
+  } else if (sortOption === "newest" || sortOption === "oldest") {
+    const timeA = getMatchingGroupTimestampForSort(
+      a.cerereId,
+      a.topMatch,
+      leadsById,
+      a.cerere,
+      a.matches
+    );
+    const timeB = getMatchingGroupTimestampForSort(
+      b.cerereId,
+      b.topMatch,
+      leadsById,
+      b.cerere,
+      b.matches
+    );
+    if (timeA !== timeB) {
+      return sortOption === "newest" ? timeB - timeA : timeA - timeB;
+    }
   }
   return fallbackCompare(a.topMatch, b.topMatch);
+}
+
+/**
+ * Groups already-sorted consolidated Matching groups by day (for newest/oldest)
+ * or price range (for expensive/cheap), matching the exact layout & bucket rules of Cereri.
+ */
+export function groupMatchingCerereGroups<
+  T extends {
+    cerereId: string;
+    cerere: MatchingWorkspaceCerereSummary;
+    topMatch: MatchingWorkspaceMatchItem;
+    matches?: readonly MatchingWorkspaceMatchItem[];
+  },
+>(
+  groups: readonly T[],
+  sortOption: LeadListSortOption,
+  leadsById: Map<string, Lead>
+): Record<string, T[]> {
+  const grouped: Record<string, T[]> = {};
+  for (const group of groups) {
+    let groupKey: string;
+    if (sortOption === "newest" || sortOption === "oldest") {
+      const ts = getMatchingGroupTimestampForSort(
+        group.cerereId,
+        group.topMatch,
+        leadsById,
+        group.cerere,
+        group.matches
+      );
+      groupKey = formatDateGroup(ts || null);
+    } else {
+      const price = getMatchingGroupPriceForSort(group.cerere, group.topMatch, leadsById);
+      groupKey = getPriceRange(price);
+    }
+    if (!grouped[groupKey]) {
+      grouped[groupKey] = [];
+    }
+    grouped[groupKey].push(group);
+  }
+  return grouped;
 }

@@ -478,6 +478,7 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
                 isPhotosDirty={photos.isPhotosDirty}
                 isSavingPhotos={photos.isSavingPhotos}
                 isRemovingWatermarks={photos.isRemovingWatermarks}
+                isRotatingPhoto={photos.isRotatingPhoto}
                 photoSaveNotice={photos.photoSaveNotice}
                 isDraggingOverCard={photos.isDraggingOverCard}
                 setIsDraggingOverCard={photos.setIsDraggingOverCard}
@@ -493,6 +494,7 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
                 onAddPhotoFiles={photos.handleAddPhotoFiles}
                 onDeletePhotoAt={photos.handleDeletePhotoAt}
                 onReorderPhoto={photos.handleReorderPhoto}
+                onRotatePhotoAt={(idx, dir) => void photos.handleRotatePhotoAt(idx, dir)}
                 isEnhancingCoverAi={photos.isEnhancingCoverAi}
                 isSubmittingCoverBatch={photos.isSubmittingCoverBatch}
                 isCheckingCoverBatch={photos.isCheckingCoverBatch}

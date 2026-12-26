@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   Plus,
   Edit2,
@@ -13,11 +14,14 @@ import {
   Image,
   FileCheck2,
   Clock,
+  Boxes,
+  Package,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { CmpPlatformLayout } from "../../ui/platform/cmp_platform-layout";
 import { OrgDrawerBase } from "../../ui/organisms/common/org_drawer-base";
 import { MolSubmenuTabs, type SubmenuTabItem } from "../../ui/molecules/common/mol_submenu-tabs";
+import { PgPlatformModules } from "./pg_platform-modules";
 import { RESPONSIVE_CARD_GRID_COLS } from "../../utils/responsiveCardGrid";
 import {
   SubscriptionPlanRecord,
@@ -34,6 +38,7 @@ import { useAuth } from "../../core/auth/ctx_auth";
 import { apiFetchJson, isAbortError } from "../../lib/apiAuth";
 
 type PlanFilter = "all" | "active" | "inactive";
+type PlanSection = "plans" | "modules";
 
 const PLAN_TABS: ReadonlyArray<SubmenuTabItem<PlanFilter>> = [
   { id: "all", label: "Toate" },
@@ -43,6 +48,16 @@ const PLAN_TABS: ReadonlyArray<SubmenuTabItem<PlanFilter>> = [
 
 export const PgPlatformPlans: React.FC = () => {
   const { user } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeSection: PlanSection = searchParams.get("section") === "modules" ? "modules" : "plans";
+
+  const handleSelectSection = (section: PlanSection) => {
+    const next = new URLSearchParams(searchParams);
+    if (section === "modules") next.set("section", "modules");
+    else next.delete("section");
+    setSearchParams(next, { replace: true });
+  };
+
   const [plans, setPlans] = useState<SubscriptionPlanRecord[]>([]);
   const [filter, setFilter] = useState<PlanFilter>("all");
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -127,8 +142,40 @@ export const PgPlatformPlans: React.FC = () => {
   }
 
   return (
-    <CmpPlatformLayout title="Planuri Tarifare & Abonamente">
+    <CmpPlatformLayout title="Planuri & Module">
       <div className="space-y-4">
+        {/* Unified Section Switch: Planuri Tarifare vs Catalog Module & Add-on */}
+        <div className="inline-flex items-center gap-1 p-1 bg-white border border-gray-200 rounded-lg shadow-2xs">
+          <button
+            type="button"
+            onClick={() => handleSelectSection("plans")}
+            className={`h-7 px-3 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+              activeSection === "plans"
+                ? "bg-brand-navy text-white shadow-2xs"
+                : "text-gray-600 hover:text-brand-navy hover:bg-gray-50"
+            }`}
+          >
+            <Package size={13} className={activeSection === "plans" ? "text-brand-gold" : "text-gray-400"} />
+            <span>Planuri Tarifare</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleSelectSection("modules")}
+            className={`h-7 px-3 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+              activeSection === "modules"
+                ? "bg-brand-navy text-white shadow-2xs"
+                : "text-gray-600 hover:text-brand-navy hover:bg-gray-50"
+            }`}
+          >
+            <Boxes size={13} className={activeSection === "modules" ? "text-brand-gold" : "text-gray-400"} />
+            <span>Catalog Module & Add-on</span>
+          </button>
+        </div>
+
+        {activeSection === "modules" ? (
+          <PgPlatformModules embedded />
+        ) : (
+        <>
         {/* Header & Actions */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 border border-gray-200 rounded-xl shadow-xs">
           <div>
@@ -742,6 +789,8 @@ export const PgPlatformPlans: React.FC = () => {
               </div>
             </form>
           </OrgDrawerBase>
+        )}
+        </>
         )}
       </div>
     </CmpPlatformLayout>

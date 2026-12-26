@@ -1,10 +1,10 @@
+import type { Lead } from "../services/leadsService";
+import type { Contact } from "../services/contactsService";
+import type { StaffMember } from "../services/staffService";
 import {
   isCerereRecord,
   isClientLeadRecord,
-  type Lead,
-} from "../services/leadsService";
-import type { Contact } from "../services/contactsService";
-import type { StaffMember } from "../services/staffService";
+} from "./leadClassificationUtils";
 import {
   getContactDisplayName,
   getContactPhone,
@@ -13,7 +13,7 @@ import {
   type SelectedContactItem,
   type SelectedStaffItem,
   type SelectedPropertyItem,
-} from "../components/EntityTagPickers";
+} from "./entityDisplayHelpers";
 import {
   areContactCodesEquivalent,
   areStaffCodesEquivalent,

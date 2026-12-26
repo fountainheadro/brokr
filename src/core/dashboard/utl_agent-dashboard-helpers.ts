@@ -1,10 +1,10 @@
+import type { Lead } from "../../services/leadsService";
 import {
   CERERE_PIPELINE_STATUSES,
   LEAD_PIPELINE_STATUSES,
   PROPRIETATI_STATUSES,
   getRecordTransactionSection,
-  type Lead,
-} from "../../services/leadsService";
+} from "../../utils/leadClassificationUtils";
 import type {
   DashboardEntityChartData,
   DashboardEntityDistribution,

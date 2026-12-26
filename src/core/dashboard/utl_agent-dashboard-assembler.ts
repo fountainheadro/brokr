@@ -1,10 +1,10 @@
+import type { Lead } from "../../services/leadsService";
 import {
   getRecordTransactionSection,
   isCerereRecord,
   isClientLeadRecord,
   isPropertyRecord,
-  type Lead,
-} from "../../services/leadsService";
+} from "../../utils/leadClassificationUtils";
 import type {
   AgencyNewsItem,
   AgentDashboardPayload,

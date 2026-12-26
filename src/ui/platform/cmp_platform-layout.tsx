@@ -1,38 +1,18 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
-  LayoutDashboard,
-  Building2,
-  Users,
-  Globe,
-  BarChart3,
-  Cpu,
-  ScrollText,
-  Settings,
   ArrowLeft,
+  ChevronRight,
   ShieldAlert,
   Loader2,
   LogOut,
   UserCheck,
-  CreditCard,
-  Package,
-  Boxes,
-  Gauge,
-  WalletCards,
-  FlaskConical,
-  Database,
-  Workflow,
-  Radar,
-  Activity,
-  ClipboardCheck,
-  GitCompareArrows,
-  Newspaper,
-  Send,
   AlertTriangle,
-  Hexagon,
 } from "lucide-react";
 import { TplPlatformDashboard } from "../templates/platform/tpl_platform-dashboard";
-import { NavGroup } from "../organisms/common/org_navigation-sidebar";
+import { MolPageSubmenuBar } from "../molecules/common/mol_page-submenu-bar";
+import { MolSubmenuTabs, type SubmenuTabItem } from "../molecules/common/mol_submenu-tabs";
+import { resolvePlatformRoute } from "../../core/platform/cfg_platform-nav";
 import { useAuth } from "../../core/auth/ctx_auth";
 import { useTenantContext } from "../../core/tenancy/ctx_tenant";
 import type { PlatformAiHealthSnapshot } from "../../core/telemetry/typ_ai-usage-events";
@@ -45,7 +25,7 @@ export interface PlatformLayoutProps {
 }
 
 export const CmpPlatformLayout: React.FC<PlatformLayoutProps> = ({
-  title = "Super Admin Platformă",
+  title = "Sistem",
   subHeader,
   metricsSlot,
   children,
@@ -60,6 +40,12 @@ export const CmpPlatformLayout: React.FC<PlatformLayoutProps> = ({
   const [isSuperAdmin, setIsSuperAdmin] = useState<boolean>(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [aiHealthAlert, setAiHealthAlert] = useState<PlatformAiHealthSnapshot | null>(null);
+  const [pendingApprovalsCount, setPendingApprovalsCount] = useState<number>(0);
+
+  const activeRoute = useMemo(
+    () => resolvePlatformRoute(location.pathname),
+    [location.pathname]
+  );
 
   const handleGoToAgencyCrm = () => {
     if (isPlatformAdminHost && typeof window !== "undefined") {
@@ -138,237 +124,44 @@ export const CmpPlatformLayout: React.FC<PlatformLayoutProps> = ({
     };
   }, [user, isAuthLoading]);
 
-  // Proactive CRM-level AI health check so Super Admin is alerted immediately if tokens/429 limits are hit
+  // Proactive CRM-level AI health + pending approvals badge checks
   useEffect(() => {
     if (!isSuperAdmin || !user) return;
     let active = true;
-    async function loadAiHealthStatus() {
+    async function loadPlatformBadges() {
       try {
         const token = await user!.getIdToken();
-        const res = await fetch("/api/platform/ai/health", {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        const json = await res.json().catch(() => null);
-        if (active && res.ok && json?.success) {
-          setAiHealthAlert(json.data as PlatformAiHealthSnapshot);
+        const headers = { Authorization: `Bearer ${token}` };
+        const [aiRes, approvalsRes] = await Promise.all([
+          fetch("/api/platform/ai/health", { headers }).catch(() => null),
+          fetch("/api/platform/approvals?status=pending", { headers }).catch(() => null),
+        ]);
+
+        if (active && aiRes?.ok) {
+          const json = await aiRes.json().catch(() => null);
+          if (json?.success) {
+            setAiHealthAlert(json.data as PlatformAiHealthSnapshot);
+          }
+        }
+        if (active && approvalsRes?.ok) {
+          const json = await approvalsRes.json().catch(() => null);
+          const pending =
+            typeof json?.data?.counts?.pending === "number"
+              ? json.data.counts.pending
+              : Array.isArray(json?.data?.items)
+                ? json.data.items.length
+                : 0;
+          setPendingApprovalsCount(pending);
         }
       } catch {
         // Non-fatal
       }
     }
-    loadAiHealthStatus();
+    void loadPlatformBadges();
     return () => {
       active = false;
     };
   }, [isSuperAdmin, user, location.pathname]);
-
-  // Navigation definition for Super Admin
-  const navGroups: NavGroup[] = [
-    {
-      id: "grp_overview",
-      title: "Prezentare Generală",
-      items: [
-        {
-          id: "dash",
-          label: "Panou Control",
-          onClick: () => navigate("/platform/dashboard"),
-          icon: <LayoutDashboard size={17} />,
-          active: location.pathname === "/platform" || location.pathname === "/platform/dashboard",
-        },
-        {
-          id: "performance",
-          label: "Performanță & Trafic",
-          onClick: () => navigate("/platform/performance"),
-          icon: <Activity size={17} />,
-          active: location.pathname === "/platform/performance",
-        },
-        {
-          id: "analytics",
-          label: "Analitice Globale",
-          onClick: () => navigate("/platform/analytics"),
-          icon: <BarChart3 size={17} />,
-          active: location.pathname === "/platform/analytics",
-        },
-        {
-          id: "usage",
-          label: "Monitorizare Cote & Resurse",
-          onClick: () => navigate("/platform/usage"),
-          icon: <Gauge size={17} />,
-          active: location.pathname === "/platform/usage",
-        },
-      ],
-    },
-    {
-      id: "grp_management",
-      title: "Gestiune Platformă",
-      items: [
-        {
-          id: "agencies",
-          label: "Agenții Înregistrate",
-          onClick: () => navigate("/platform/agencies"),
-          icon: <Building2 size={17} />,
-          active:
-            location.pathname === "/platform/agencies" ||
-            (location.pathname.startsWith("/platform/agencies/") &&
-              !location.pathname.includes("testing")),
-        },
-        {
-          id: "approvals",
-          label: "Cereri Aprobare",
-          onClick: () => navigate("/platform/approvals"),
-          icon: <ClipboardCheck size={17} />,
-          active: location.pathname === "/platform/approvals",
-        },
-        {
-          id: "agency-testing",
-          label: "Testare agenții",
-          onClick: () => navigate("/platform/agency-testing"),
-          icon: <FlaskConical size={17} />,
-          active: location.pathname === "/platform/agency-testing",
-        },
-        {
-          id: "subscriptions",
-          label: "Abonamente Agenții",
-          onClick: () => navigate("/platform/subscriptions"),
-          icon: <CreditCard size={17} />,
-          active: location.pathname === "/platform/subscriptions",
-        },
-        {
-          id: "plans",
-          label: "Planuri Tarifare",
-          onClick: () => navigate("/platform/plans"),
-          icon: <Package size={17} />,
-          active: location.pathname === "/platform/plans",
-        },
-        {
-          id: "modules",
-          label: "Catalog Module & Add-on",
-          onClick: () => navigate("/platform/modules"),
-          icon: <Boxes size={17} />,
-          active: location.pathname === "/platform/modules",
-        },
-        {
-          id: "publicare",
-          label: "Publicare",
-          onClick: () => navigate("/platform/publicare"),
-          icon: <Send size={17} />,
-          active: location.pathname === "/platform/publicare",
-        },
-        {
-          id: "users",
-          label: "Administratori Platformă",
-          onClick: () => navigate("/platform/users"),
-          icon: <Users size={17} />,
-          active: location.pathname === "/platform/users",
-        },
-        {
-          id: "domains",
-          label: "Domenii & Mapare",
-          onClick: () => navigate("/platform/domains"),
-          icon: <Globe size={17} />,
-          active: location.pathname === "/platform/domains",
-        },
-        {
-          id: "auto-crawl",
-          label: "Auto Crawl",
-          onClick: () => navigate("/platform/auto-crawl"),
-          icon: <Radar size={17} />,
-          active: location.pathname === "/platform/auto-crawl",
-        },
-      ],
-    },
-    {
-      id: "grp_infra",
-      title: "Infrastructură & Date",
-      items: [
-        {
-          id: "migration",
-          label: "Migrare Date CRM",
-          onClick: () => navigate("/platform/migration"),
-          icon: <Database size={17} />,
-          active: location.pathname === "/platform/migration",
-        },
-        {
-          id: "billing",
-          label: "Facturare & Furnizori Plăți",
-          onClick: () => navigate("/platform/billing"),
-          icon: <WalletCards size={17} />,
-          active: location.pathname === "/platform/billing",
-        },
-        {
-          id: "ai",
-          label: "AI",
-          onClick: () => navigate("/platform/ai"),
-          icon: <Cpu size={17} />,
-          badge:
-            aiHealthAlert && aiHealthAlert.status !== "healthy"
-              ? aiHealthAlert.errors.rateLimitedLast24h > 0
-                ? `${aiHealthAlert.errors.rateLimitedLast24h}!`
-                : "!"
-              : undefined,
-          badgeVariant:
-            aiHealthAlert && aiHealthAlert.status !== "healthy" ? "warning" : undefined,
-          active:
-            location.pathname === "/platform/ai" ||
-            location.pathname === "/platform/ai-usage",
-        },
-        {
-          id: "audit",
-          label: "Jurnal Audit",
-          onClick: () => navigate("/platform/audit-logs"),
-          icon: <ScrollText size={17} />,
-          active: location.pathname === "/platform/audit-logs",
-        },
-        {
-          id: "automatizare",
-          label: "Automatizare",
-          onClick: () => navigate("/platform/automatizare"),
-          icon: <Workflow size={17} />,
-          active: location.pathname === "/platform/automatizare",
-        },
-        {
-          id: "matching",
-          label: "Matching",
-          onClick: () => navigate("/platform/matching"),
-          icon: <GitCompareArrows size={17} />,
-          active: location.pathname === "/platform/matching",
-        },
-        {
-          id: "geo-grid",
-          label: "Hartă Zone & H3",
-          onClick: () => navigate("/platform/harta-zone"),
-          icon: <Hexagon size={17} />,
-          active: location.pathname === "/platform/harta-zone",
-        },
-        {
-          id: "news",
-          label: "Știri Platformă",
-          onClick: () => navigate("/platform/news"),
-          icon: <Newspaper size={17} />,
-          active: location.pathname === "/platform/news",
-        },
-        {
-          id: "settings",
-          label: "Setări Platformă",
-          onClick: () => navigate("/platform/settings"),
-          icon: <Settings size={17} />,
-          active: location.pathname === "/platform/settings",
-        },
-      ],
-    },
-    {
-      id: "grp_nav",
-      title: "Navigare Aplicații",
-      items: [
-        {
-          id: "back-crm",
-          label: "Înapoi la CRM Agenție",
-          onClick: handleGoToAgencyCrm,
-          icon: <ArrowLeft size={17} />,
-        },
-      ],
-    },
-  ];
 
   React.useEffect(() => {
     if (!user) {
@@ -499,6 +292,62 @@ export const CmpPlatformLayout: React.FC<PlatformLayoutProps> = ({
     );
   }
 
+  const aiAlertBadge =
+    aiHealthAlert && aiHealthAlert.status !== "healthy"
+      ? aiHealthAlert.errors.rateLimitedLast24h > 0
+        ? `${aiHealthAlert.errors.rateLimitedLast24h}!`
+        : "!"
+      : undefined;
+
+  // Clean breadcrumbs matching Administrativ top bar
+  const breadcrumbsNode = (
+    <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs min-w-0">
+      {activeRoute.breadcrumbs.map((crumb, idx) => {
+        const isLast = idx === activeRoute.breadcrumbs.length - 1;
+        return (
+          <React.Fragment key={`${crumb}-${idx}`}>
+            {idx > 0 && <ChevronRight size={13} className="text-gray-300 shrink-0" />}
+            <span
+              className={
+                isLast
+                  ? "font-title text-[14px] font-semibold text-brand-navy truncate"
+                  : "text-gray-500 font-medium truncate"
+              }
+            >
+              {crumb}
+            </span>
+          </React.Fragment>
+        );
+      })}
+    </nav>
+  );
+
+  // Automatic top horizontal tab strip for sections with multiple sub-views
+  const sectionTabsBar =
+    activeRoute.tabs && activeRoute.tabs.length > 1 ? (
+      <MolPageSubmenuBar
+        surface="white"
+        leftSlot={
+          <MolSubmenuTabs<string>
+            tabs={activeRoute.tabs.map<SubmenuTabItem<string>>((tab) => ({
+              id: tab.id,
+              label: tab.label,
+              count:
+                tab.id === "agentii-aprobari" && pendingApprovalsCount > 0
+                  ? pendingApprovalsCount
+                  : undefined,
+              hasIndicator: tab.id === "monitorizare-ai" && Boolean(aiAlertBadge),
+            }))}
+            activeId={activeRoute.activeTabId || activeRoute.tabs[0].id}
+            onSelect={(tabId) => {
+              const target = activeRoute.tabs?.find((t) => t.id === tabId);
+              if (target) navigate(target.path);
+            }}
+          />
+        }
+      />
+    ) : null;
+
   // User menu block on top bar (matches CRM gold/navy style)
   const userMenu = (
     <div className="flex items-center gap-2 text-xs">
@@ -581,13 +430,16 @@ export const CmpPlatformLayout: React.FC<PlatformLayoutProps> = ({
 
   return (
     <TplPlatformDashboard
-      navGroups={navGroups}
+      activeRoute={activeRoute}
       headerTitle={title}
+      breadcrumbs={breadcrumbsNode}
+      sectionTabsBar={sectionTabsBar}
       subHeader={subHeader}
       metricsSlot={metricsSlot}
       contentSlot={wrappedContent}
       userMenu={userMenu}
-      onBrandClick={() => navigate("/platform/dashboard")}
+      pendingApprovalsCount={pendingApprovalsCount}
+      aiAlertBadge={aiAlertBadge}
     />
   );
 };

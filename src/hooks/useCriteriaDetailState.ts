@@ -3,6 +3,7 @@ import toast from "react-hot-toast";
 import { isCerereRecord, leadsService, type Lead } from "../services/leadsService";
 import {
   contactsService,
+  getDefaultContactStatus,
   type Contact,
   type ContactPersonType,
   type ContactType,
@@ -41,10 +42,14 @@ import {
 } from "../utils/criteriaCompletion";
 import {
   findExistingContactByPhone,
+  getContactDisplayName,
+  getContactEmail,
+  getContactPhone,
   resolveCurrentUserAsStaffItem,
   type MatchedExistingContact,
   type SelectedContactItem,
 } from "../components/EntityTagPickers";
+import { areContactCodesEquivalent, resolveContactDisplayCode } from "../utils/entityIdFormat";
 import {
   createInitialManualContactData,
   buildContactPayloadFromManualData,
@@ -53,6 +58,99 @@ import {
   MAX_MANUAL_OWNERS,
   type ManualContactFormData,
 } from "../components/ManualContactFields";
+
+export interface InlinePrimaryContactDraft {
+  sourceKey: string;
+  id: string;
+  code: string;
+  fullName: string;
+  contactType: ContactType;
+  personType: ContactPersonType;
+  phone: string;
+  email: string;
+  originalFullName: string;
+  originalFirstName: string;
+  originalLastName: string;
+  originalContactType: ContactType;
+  originalPersonType: ContactPersonType;
+  originalPhone: string;
+  originalEmail: string;
+}
+
+const normalizeContactTypeForDraft = (
+  rawType: ContactType | undefined,
+  defaultType: ContactType
+): ContactType => {
+  if (!rawType) return defaultType;
+  if (rawType === "Owner") {
+    return defaultType === "Seller" ? "Seller" : "Landlord";
+  }
+  return rawType;
+};
+
+const buildPrimaryContactSourceKey = (item?: SelectedContactItem | null): string => {
+  if (!item) return "__empty__";
+  return `${item.id || ""}|${item.code || ""}|${item.name || ""}`;
+};
+
+const findMatchedContactInList = (
+  primary: SelectedContactItem | null,
+  contactsList: Contact[]
+): { contact: Contact | null; index: number } => {
+  if (!primary) return { contact: null, index: -1 };
+  const matchedIdx = contactsList.findIndex(
+    (c, idx) =>
+      (primary.id && c.id === primary.id) ||
+      (primary.code &&
+        areContactCodesEquivalent(resolveContactDisplayCode(c.contactId, idx), primary.code))
+  );
+  return {
+    contact: matchedIdx >= 0 ? contactsList[matchedIdx] : null,
+    index: matchedIdx,
+  };
+};
+
+const createPrimaryContactDraft = (params: {
+  primary: SelectedContactItem | null;
+  contactsList: Contact[];
+  defaultContactType: ContactType;
+}): InlinePrimaryContactDraft => {
+  const { primary, contactsList, defaultContactType } = params;
+  const { contact: matched, index: matchedIdx } = findMatchedContactInList(primary, contactsList);
+  const id = (matched?.id || primary?.id || "").trim();
+  const code = (
+    (matched ? resolveContactDisplayCode(matched.contactId, matchedIdx) : "") ||
+    resolveContactDisplayCode(primary?.code) ||
+    primary?.code ||
+    ""
+  ).trim();
+  const fullName = matched
+    ? getContactDisplayName(matched)
+    : (primary?.name || "").trim();
+  const personType: ContactPersonType =
+    matched?.personType === "juridica" ? "juridica" : "fizica";
+  const contactType = normalizeContactTypeForDraft(matched?.type, defaultContactType);
+  const phone = matched ? getContactPhone(matched) : (primary?.phone || "").trim();
+  const email = matched ? getContactEmail(matched) : (primary?.email || "").trim();
+
+  return {
+    sourceKey: buildPrimaryContactSourceKey(primary),
+    id,
+    code,
+    fullName,
+    contactType,
+    personType,
+    phone,
+    email,
+    originalFullName: fullName,
+    originalFirstName: (matched?.firstName || "").trim(),
+    originalLastName: (matched?.lastName || "").trim(),
+    originalContactType: contactType,
+    originalPersonType: personType,
+    originalPhone: phone,
+    originalEmail: email,
+  };
+};
 
 const syncPrimaryContactFields = (
   nextList: SelectedContactItem[],
@@ -104,21 +202,56 @@ export function useCriteriaDetailState({
 }: UseCriteriaDetailStateParams) {
   const { tenant } = useTenantContext();
 
+  const [localUpdatedContacts, setLocalUpdatedContacts] = useState<Record<string, Contact>>({});
+
+  const effectiveContacts = useMemo(() => {
+    const keys = Object.keys(localUpdatedContacts);
+    if (keys.length === 0) return contacts;
+    const seen = new Set<string>();
+    const merged = contacts.map((c) => {
+      if (c.id && localUpdatedContacts[c.id]) {
+        seen.add(c.id);
+        return { ...c, ...localUpdatedContacts[c.id] };
+      }
+      return c;
+    });
+    for (const id of keys) {
+      if (!seen.has(id)) {
+        merged.unshift(localUpdatedContacts[id]);
+      }
+    }
+    return merged;
+  }, [contacts, localUpdatedContacts]);
+
   const persistedState = useMemo(
-    () => derivePropertyCriteriaStateFromLead(lead, { contacts, staffMembers, properties }),
-    [lead, contacts, staffMembers, properties]
+    () =>
+      derivePropertyCriteriaStateFromLead(lead, {
+        contacts: effectiveContacts,
+        staffMembers,
+        properties,
+      }),
+    [lead, effectiveContacts, staffMembers, properties]
   );
 
   const [draft, setDraft] = useState<PropertyCriteriaFormState>(persistedState);
   const [editingSection, setEditingSection] = useState<CriteriaSectionKey | null>(null);
   const [savingSection, setSavingSection] = useState<CriteriaSectionKey | null>(null);
   const [pendingAutoEditKey, setPendingAutoEditKey] = useState<string | null>(null);
+  const [primaryContactDraft, setPrimaryContactDraft] =
+    useState<InlinePrimaryContactDraft | null>(null);
 
   useEffect(() => {
     setEditingSection(null);
     setSavingSection(null);
     setPendingAutoEditKey(null);
-    setDraft(derivePropertyCriteriaStateFromLead(lead, { contacts, staffMembers, properties }));
+    setPrimaryContactDraft(null);
+    setDraft(
+      derivePropertyCriteriaStateFromLead(lead, {
+        contacts: effectiveContacts,
+        staffMembers,
+        properties,
+      })
+    );
   }, [lead.id]);
 
   useEffect(() => {
@@ -136,6 +269,41 @@ export function useCriteriaDetailState({
     resolvedVariant === "ownerLead" || resolvedVariant === "propertyInternal";
   const isVanzari = role === "Cumparator";
   const isInchirieri = role === "Chirias";
+  const defaultSectionContactType: ContactType = isOwnerVariant
+    ? isVanzari
+      ? "Seller"
+      : "Landlord"
+    : isVanzari
+      ? "Buyer"
+      : "Renter";
+
+  // Keep inline contact fields synced whenever the primary contact tag changes in edit mode
+  useEffect(() => {
+    if (editingSection !== "persoana") return;
+    const primary = draft.selectedContacts[0] || null;
+    const nextSourceKey = buildPrimaryContactSourceKey(primary);
+    setPrimaryContactDraft((prev) => {
+      if (prev && prev.sourceKey === nextSourceKey) return prev;
+      return createPrimaryContactDraft({
+        primary,
+        contactsList: effectiveContacts,
+        defaultContactType: defaultSectionContactType,
+      });
+    });
+  }, [editingSection, draft.selectedContacts, effectiveContacts, defaultSectionContactType]);
+
+  const updatePrimaryContactField = useCallback(
+    <K extends "fullName" | "contactType" | "personType" | "phone" | "email">(
+      field: K,
+      value: InlinePrimaryContactDraft[K]
+    ) => {
+      setPrimaryContactDraft((prev) => {
+        if (!prev) return prev;
+        return { ...prev, [field]: value };
+      });
+    },
+    []
+  );
 
   useEffect(() => {
     onBuildingTypeDisplayChange?.(activeState.buildingType);
@@ -538,13 +706,25 @@ export function useCriteriaDetailState({
         manualContact: createInitialManualContactData(),
         manualContacts: [createInitialManualContactData()],
       });
+      if (section === "persoana") {
+        setPrimaryContactDraft(
+          createPrimaryContactDraft({
+            primary: persistedState.selectedContacts[0] || null,
+            contactsList: effectiveContacts,
+            defaultContactType: defaultSectionContactType,
+          })
+        );
+      } else {
+        setPrimaryContactDraft(null);
+      }
       setEditingSection(section);
     },
-    [persistedState, defaultCurrentAgent]
+    [persistedState, defaultCurrentAgent, effectiveContacts, defaultSectionContactType]
   );
 
   const cancelEdit = useCallback(() => {
     setPendingAutoEditKey(null);
+    setPrimaryContactDraft(null);
     setDraft(persistedState);
     setEditingSection(null);
   }, [persistedState]);
@@ -576,6 +756,8 @@ export function useCriteriaDetailState({
         toast.error("Agentul este obligatoriu.");
         return;
       }
+
+      let primaryContactSyncedExplicitly = false;
 
       if (section === "persoana" && isOwnerVariant && draft.manualContactMode) {
         const ownerLabelGenitive = "contactului";
@@ -611,7 +793,7 @@ export function useCriteriaDetailState({
               return;
             }
           }
-          const existingMatch = findExistingContactByPhone(contacts, entry.phone);
+          const existingMatch = findExistingContactByPhone(effectiveContacts, entry.phone);
           if (existingMatch) {
             toast.error(
               `Există deja un contact cu acest număr de telefon (${existingMatch.item.name}). Folosește sau editează contactul existent.`
@@ -630,6 +812,12 @@ export function useCriteriaDetailState({
                 propertyId: lead.propertyId || "",
               })
             );
+            if (createdContact.id) {
+              setLocalUpdatedContacts((prev) => ({
+                ...prev,
+                [createdContact.id!]: createdContact,
+              }));
+            }
             createdItems.push({
               id: createdContact.id || "",
               code: createdContact.contactId || "",
@@ -647,6 +835,248 @@ export function useCriteriaDetailState({
           toast.error("Eroare la crearea contactului. Încercați din nou.");
           setSavingSection(null);
           return;
+        }
+      } else if (section === "persoana" && primaryContactDraft) {
+        const cleanName = primaryContactDraft.fullName.trim();
+        const cleanPhone = primaryContactDraft.phone.trim();
+        const cleanEmail = primaryContactDraft.email.trim();
+        const nextPersonType = primaryContactDraft.personType;
+        const nextContactType = primaryContactDraft.contactType;
+        const hasSelectedPrimary = effectiveDraft.selectedContacts.length > 0;
+        const hasAnyTypedData = Boolean(cleanName || cleanPhone || cleanEmail);
+
+        if ((hasSelectedPrimary || hasAnyTypedData) && !cleanName) {
+          toast.error(
+            nextPersonType === "juridica"
+              ? "Denumirea societății este obligatorie."
+              : "Numele și prenumele contactului sunt obligatorii."
+          );
+          return;
+        }
+
+        setSavingSection(section);
+
+        if (hasSelectedPrimary || hasAnyTypedData) {
+          try {
+            const primaryItem = effectiveDraft.selectedContacts[0] || null;
+            const { contact: matchedContact } = findMatchedContactInList(
+              primaryItem,
+              effectiveContacts
+            );
+            const resolvedContactId = (
+              primaryContactDraft.id ||
+              matchedContact?.id ||
+              primaryItem?.id ||
+              ""
+            ).trim();
+            const recordRef = lead.propertyId || lead.id || "";
+
+            const nameChanged = cleanName !== primaryContactDraft.originalFullName;
+            const typeChanged = nextContactType !== primaryContactDraft.originalContactType;
+            const personTypeChanged =
+              nextPersonType !== primaryContactDraft.originalPersonType;
+            const phoneChanged = cleanPhone !== primaryContactDraft.originalPhone;
+            const emailChanged = cleanEmail !== primaryContactDraft.originalEmail;
+            const anyContactFieldChanged =
+              nameChanged || typeChanged || personTypeChanged || phoneChanged || emailChanged;
+
+            if (!resolvedContactId) {
+              // No linked contact document yet — check duplicate phone or create a new Contact
+              const duplicateByPhone = cleanPhone
+                ? findExistingContactByPhone(effectiveContacts, cleanPhone)
+                : null;
+              if (duplicateByPhone && !hasSelectedPrimary) {
+                toast.error(
+                  `Există deja un contact cu acest număr de telefon (${duplicateByPhone.item.name}). Selectează contactul existent din listă.`
+                );
+                setSavingSection(null);
+                return;
+              }
+
+              const nameParts = cleanName.split(/\s+/).filter(Boolean);
+              const firstName = nameParts[0] || cleanName;
+              const lastName = nameParts.slice(1).join(" ");
+              const created = await contactsService.addContact(
+                nextPersonType === "juridica"
+                  ? {
+                      personType: "juridica",
+                      firstName: "",
+                      lastName: cleanName,
+                      company: cleanName,
+                      type: nextContactType,
+                      phone: cleanPhone,
+                      email: cleanEmail,
+                      status: getDefaultContactStatus(nextContactType),
+                      propertyId: recordRef,
+                      addedDate: new Date().toISOString().split("T")[0],
+                      companyDetails: {
+                        denumireSocietate: cleanName,
+                        cuiCif: "",
+                        nrRegCom: "",
+                        tipSocietate: "",
+                        taraInregistrare: "România",
+                        telefonCompanie: cleanPhone,
+                        emailCompanie: cleanEmail,
+                        website: "",
+                        dataInfiintarii: "",
+                        codCaenPrincipal: "",
+                      },
+                    }
+                  : {
+                      personType: "fizica",
+                      firstName,
+                      lastName,
+                      type: nextContactType,
+                      phone: cleanPhone,
+                      email: cleanEmail,
+                      status: getDefaultContactStatus(nextContactType),
+                      propertyId: recordRef,
+                      addedDate: new Date().toISOString().split("T")[0],
+                    }
+              );
+
+              const createdId = created.id || "";
+              const createdCode = (
+                resolveContactDisplayCode(created.contactId) ||
+                created.contactId ||
+                ""
+              ).trim();
+
+              if (createdId) {
+                setLocalUpdatedContacts((prev) => ({
+                  ...prev,
+                  [createdId]: created,
+                }));
+              }
+
+              const nextPrimaryItem: SelectedContactItem = {
+                id: createdId,
+                code: createdCode,
+                name: cleanName,
+                phone: cleanPhone,
+                email: cleanEmail,
+              };
+              const nextContactsList = hasSelectedPrimary
+                ? [nextPrimaryItem, ...effectiveDraft.selectedContacts.slice(1)]
+                : [nextPrimaryItem];
+              effectiveDraft = syncPrimaryContactFields(nextContactsList, effectiveDraft);
+              setDraft(effectiveDraft);
+              primaryContactSyncedExplicitly = true;
+            } else if (
+              anyContactFieldChanged ||
+              (recordRef && (!matchedContact || !matchedContact.propertyId))
+            ) {
+              const nameParts = cleanName.split(/\s+/).filter(Boolean);
+              const splitFirst = nameParts[0] || cleanName;
+              const splitLast = nameParts.slice(1).join(" ");
+              const keepExistingSplit =
+                !nameChanged &&
+                !personTypeChanged &&
+                matchedContact &&
+                matchedContact.personType !== "juridica";
+
+              const updates: Partial<Contact> =
+                nextPersonType === "juridica"
+                  ? {
+                      personType: "juridica",
+                      type: nextContactType,
+                      firstName: "",
+                      lastName: cleanName,
+                      company: cleanName,
+                      phone: cleanPhone,
+                      email: cleanEmail,
+                      companyDetails: {
+                        ...(matchedContact?.companyDetails || {
+                          denumireSocietate: "",
+                          cuiCif: "",
+                          nrRegCom: "",
+                          tipSocietate: "",
+                          taraInregistrare: "România",
+                          telefonCompanie: "",
+                          emailCompanie: "",
+                          website: "",
+                          dataInfiintarii: "",
+                          codCaenPrincipal: "",
+                        }),
+                        denumireSocietate: cleanName,
+                        telefonCompanie: cleanPhone,
+                        emailCompanie: cleanEmail,
+                      },
+                    }
+                  : {
+                      personType: "fizica",
+                      type: nextContactType,
+                      firstName: keepExistingSplit
+                        ? primaryContactDraft.originalFirstName || splitFirst
+                        : splitFirst,
+                      lastName: keepExistingSplit
+                        ? primaryContactDraft.originalLastName
+                        : splitLast,
+                      phone: cleanPhone,
+                      email: cleanEmail,
+                      ...(matchedContact?.advancedContact
+                        ? {
+                            advancedContact: {
+                              ...matchedContact.advancedContact,
+                              telefon: cleanPhone,
+                              email: cleanEmail,
+                            },
+                          }
+                        : {}),
+                    };
+
+              if (recordRef && (!matchedContact || !matchedContact.propertyId)) {
+                updates.propertyId = recordRef;
+              }
+
+              const persistedContact = await contactsService.updateContact(
+                resolvedContactId,
+                updates
+              );
+              const mergedContact: Contact = {
+                ...(matchedContact || ({} as Contact)),
+                ...updates,
+                ...(persistedContact || {}),
+                id: resolvedContactId,
+              };
+              setLocalUpdatedContacts((prev) => ({
+                ...prev,
+                [resolvedContactId]: mergedContact,
+              }));
+
+              const resolvedCode = (
+                resolveContactDisplayCode(mergedContact.contactId) ||
+                mergedContact.contactId ||
+                primaryContactDraft.code ||
+                primaryItem?.code ||
+                ""
+              ).trim();
+
+              const nextPrimaryItem: SelectedContactItem = {
+                ...(primaryItem || { id: resolvedContactId, code: resolvedCode, name: cleanName }),
+                id: resolvedContactId,
+                code: resolvedCode,
+                name: cleanName,
+                phone: cleanPhone,
+                email: cleanEmail,
+              };
+              const nextContactsList = [
+                nextPrimaryItem,
+                ...effectiveDraft.selectedContacts.slice(1),
+              ];
+              effectiveDraft = syncPrimaryContactFields(nextContactsList, effectiveDraft);
+              setDraft(effectiveDraft);
+              primaryContactSyncedExplicitly = true;
+            }
+          } catch (contactSaveErr) {
+            console.error(
+              "[CriteriaDetailSections] Failed to save inline primary contact:",
+              contactSaveErr
+            );
+            toast.error("Eroare la actualizarea datelor contactului. Încercați din nou.");
+            setSavingSection(null);
+            return;
+          }
         }
       } else {
         setSavingSection(section);
@@ -771,9 +1201,12 @@ export function useCriteriaDetailState({
               : "Renter";
           const recordRef =
             mergedPatch.propertyId || lead.propertyId || lead.id || "";
-          for (const sc of effectiveDraft.selectedContacts) {
+          const contactsToSync = primaryContactSyncedExplicitly
+            ? effectiveDraft.selectedContacts.slice(1)
+            : effectiveDraft.selectedContacts;
+          for (const sc of contactsToSync) {
             if (!sc?.id) continue;
-            const matched = contacts.find((c) => c.id === sc.id);
+            const matched = effectiveContacts.find((c) => c.id === sc.id);
             const updates: Partial<Contact> = {};
             if (matched && matched.type !== "Agent" && matched.type !== targetContactType) {
               updates.type = targetContactType;
@@ -792,6 +1225,7 @@ export function useCriteriaDetailState({
           { ...lead, ...(persisted || {}), ...mergedPatch, isSummary: false },
           { tenantId: (persisted as any)?.tenantId || tenant?.id, force: true }
         );
+        setPrimaryContactDraft(null);
         setEditingSection(null);
         onSectionSaved?.(section);
         toast.success("Modificările au fost salvate!");
@@ -802,7 +1236,19 @@ export function useCriteriaDetailState({
         setSavingSection(null);
       }
     },
-    [lead, draft, isOwnerVariant, isVanzari, contacts, mode, isPropertyMode, tenant?.id, onUpdateLead, onSectionSaved]
+    [
+      lead,
+      draft,
+      primaryContactDraft,
+      isOwnerVariant,
+      isVanzari,
+      effectiveContacts,
+      mode,
+      isPropertyMode,
+      tenant?.id,
+      onUpdateLead,
+      onSectionSaved,
+    ]
   );
 
   const resolvedLeadClient = useMemo(
@@ -810,7 +1256,7 @@ export function useCriteriaDetailState({
       resolveLeadClientDisplay({
         sourceContacts:
           editingSection === "persoana" ? draft.selectedContacts : activeState.selectedContacts,
-        contacts,
+        contacts: effectiveContacts,
         role,
         isOwnerVariant,
         currentLead: lead,
@@ -820,7 +1266,7 @@ export function useCriteriaDetailState({
       editingSection,
       draft.selectedContacts,
       activeState.selectedContacts,
-      contacts,
+      effectiveContacts,
       role,
       isOwnerVariant,
       lead,
@@ -842,6 +1288,9 @@ export function useCriteriaDetailState({
   return {
     activeState,
     draft,
+    effectiveContacts,
+    primaryContactDraft,
+    updatePrimaryContactField,
     editingSection,
     savingSection,
     pendingAutoEditKey,

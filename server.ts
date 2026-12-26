@@ -49,6 +49,7 @@ import { onboardingRouter } from "./server/onboarding/rtr_onboarding";
 import { dashboardRouter } from "./server/dashboard/rtr_dashboard";
 import { agencyNewsRouter, publicNewsRouter } from "./server/news/rtr_news";
 import { academyRouter } from "./server/academy/rtr_academy";
+import { whatsappWebhookRouter, whatsappTenantRouter } from "./server/whatsapp/rtr_whatsapp";
 
 // Extracted Domain Route Handlers (Wave 1 Modularization)
 import {
@@ -301,7 +302,11 @@ async function startServer() {
   const standardJsonParser = express.json({
     limit: "2mb",
     verify: (req: any, _res, buf) => {
-      if (req.originalUrl === "/api/billing/webhook") {
+      if (
+        req.originalUrl === "/api/billing/webhook" ||
+        (typeof req.originalUrl === "string" &&
+          req.originalUrl.startsWith("/api/whatsapp/webhook"))
+      ) {
         req.rawBody = buf;
       }
     },
@@ -320,6 +325,7 @@ async function startServer() {
     if (
       req.path === "/api/tenant/branding/logo" ||
       req.path === "/api/platform/geo-grid/align-reference-image" ||
+      req.path === "/api/whatsapp/send" ||
       req.path.startsWith("/api/contracts/") ||
       req.path.startsWith("/api/crm/contract_templates") ||
       req.path.startsWith("/api/crm/generated_contracts")
@@ -355,6 +361,8 @@ async function startServer() {
   app.use("/api/tenant/dashboard", dashboardRouter);
   app.use("/api/tenant/agency-news", agencyNewsRouter);
   app.use("/api/tenant/academy", academyRouter);
+  app.use("/api/whatsapp/webhook", webhookLimiter, whatsappWebhookRouter);
+  app.use("/api/whatsapp", whatsappTenantRouter);
   app.use("/api/news", publicNewsRouter);
   app.use("/api/crm", crmRouter);
   app.use("/api/contracts", contractsAuthRouter);

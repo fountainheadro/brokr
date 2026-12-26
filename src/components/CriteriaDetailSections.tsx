@@ -150,7 +150,9 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
       <DetailPeopleSections
         activeState={ctx.activeState}
         draft={ctx.draft}
-        contacts={contacts}
+        contacts={ctx.effectiveContacts}
+        primaryContactDraft={ctx.primaryContactDraft}
+        onUpdatePrimaryContactField={ctx.updatePrimaryContactField}
         staffMembers={staffMembers}
         properties={properties}
         editingSection={ctx.editingSection}

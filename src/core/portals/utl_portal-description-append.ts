@@ -78,6 +78,14 @@ function formatBuildingCategoryLabel(raw: string): string {
   return raw;
 }
 
+function shouldIncludeLandArea(rawCategory: string, formattedCategory: string): boolean {
+  const norm = `${rawCategory} ${formattedCategory}`
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+  return /\b(casa|case|vila|vile|teren|terenuri)\b/.test(norm);
+}
+
 function buildSectionBlock(heading: string, rows: Array<[string, string]>): string {
   const lines = rows
     .filter(([, value]) => Boolean(value && value.trim()))
@@ -117,15 +125,14 @@ export function buildPortalDescriptionAppendedBlocks(
   const blocks: string[] = [];
 
   if (config.apartament) {
-    const categorie = formatBuildingCategoryLabel(
-      firstNonEmpty(
-        criterii?.buildingType,
-        lead?.buildingType,
-        lead?.categoria,
-        crm?.detaliiGenerale?.categoria,
-        presConfig?.["Categorie"]
-      )
+    const rawBuildingType = firstNonEmpty(
+      criterii?.buildingType,
+      lead?.buildingType,
+      lead?.categoria,
+      crm?.detaliiGenerale?.categoria,
+      presConfig?.["Categorie"]
     );
+    const categorie = formatBuildingCategoryLabel(rawBuildingType);
     const compartimentare = firstNonEmpty(
       criterii?.compartimentare,
       lead?.compartimentare,
@@ -222,14 +229,16 @@ export function buildPortalDescriptionAppendedBlocks(
         presConfig?.["Suprafață construită"]
       )
     );
-    const suprafataTeren = formatMpValue(
-      firstNonEmpty(
-        criterii?.suprafataTeren,
-        lead?.suprafataTeren,
-        suprafete?.teren,
-        suprafete?.suprafataTeren
-      )
-    );
+    const suprafataTeren = shouldIncludeLandArea(rawBuildingType, categorie)
+      ? formatMpValue(
+          firstNonEmpty(
+            criterii?.suprafataTeren,
+            lead?.suprafataTeren,
+            suprafete?.teren,
+            suprafete?.suprafataTeren
+          )
+        )
+      : "";
     const sursaIncalzire = firstNonEmpty(
       criterii?.sistemIncalzire,
       lead?.sursaIncalzire,

@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Check, Loader2, Mail, Pencil, Phone, User, X } from "lucide-react";
+import { Check, Loader2, Mail, MessageSquare, Pencil, Phone, User, X } from "lucide-react";
+import type { WhatsAppChatLaunchTarget } from "../core/whatsapp/typ_whatsapp";
 import {
   Contact,
   ContactType,
@@ -37,6 +38,7 @@ interface ContactDetailViewProps {
   onSelectLead: (lead: Lead) => void;
   onContactClick?: (contact: Contact) => void;
   onAgentClick?: (agent: StaffMember) => void;
+  onOpenWhatsAppChat?: (target: WhatsAppChatLaunchTarget) => void;
 }
 
 const resolveDisplayPhone = (c: Contact): string =>
@@ -74,6 +76,7 @@ export const ContactDetailView: React.FC<ContactDetailViewProps> = ({
   onSelectLead,
   onContactClick,
   onAgentClick,
+  onOpenWhatsAppChat,
 }) => {
   const isCompany = contact.personType === "juridica";
   const resolvedPhone = resolveDisplayPhone(contact);
@@ -271,6 +274,28 @@ export const ContactDetailView: React.FC<ContactDetailViewProps> = ({
         backTitle="Înapoi la listă"
         title={headerTitle}
         entityId={resolveContactDisplayCode(contact.contactId) || contact.contactId}
+        rightSlot={
+          resolvedPhone && onOpenWhatsAppChat ? (
+            <div className="flex items-center px-4 h-full shrink-0">
+              <button
+                type="button"
+                onClick={() =>
+                  onOpenWhatsAppChat({
+                    phone: resolvedPhone,
+                    contactName: headerTitle,
+                    contactId: contact.id,
+                    contactCode: contact.contactId || null,
+                  })
+                }
+                className="h-8 px-3 rounded-md border border-gray-200 bg-white hover:bg-brand-navy hover:text-white hover:border-brand-navy text-brand-navy text-[12px] font-medium inline-flex items-center gap-1.5 transition-colors shadow-2xs cursor-pointer"
+                title={`Scrie pe WhatsApp către ${resolvedPhone}`}
+              >
+                <MessageSquare size={13} className="text-brand-gold shrink-0" />
+                <span>Scrie pe WhatsApp</span>
+              </button>
+            </div>
+          ) : undefined
+        }
       />
 
       {/* Scrollable Content */}

@@ -1,8 +1,5 @@
-import {
-  isCerereRecord,
-  isPropertyRecord,
-  type Lead,
-} from "../../services/leadsService";
+import type { Lead } from "../../services/leadsService";
+import { isCerereRecord, isPropertyRecord } from "../../utils/leadClassificationUtils";
 import { CrmTenantStoreService } from "../crm/svc_crm-tenant-store";
 import { isUneditedGlobalPointer } from "../crm/svc_canonical-lead";
 import { NotFoundError, ValidationError } from "../errors/app_error";

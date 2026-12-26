@@ -763,6 +763,192 @@ service cloud.firestore {
           isPlatformAdmin() || isTenantAdmin(tenantId)
         );
       }
+
+      // --- WhatsApp Business Cloud API Configuration (Zero Secrets in Firestore) ---
+      match /whatsapp_config/{configId} {
+        function isValidWhatsAppConfig(data, docId) {
+          return data.keys().hasAll([
+              'id', 'tenantId', 'displayPhone', 'phoneE164', 'apiVersion',
+              'connectionStatus', 'autoAssignToContactAgent', 'autoCreateNotification',
+              'templates', 'updatedBy', 'createdAt', 'updatedAt'
+            ]) &&
+            data.keys().hasOnly([
+              'id', 'tenantId', 'displayPhone', 'phoneE164', 'phoneNumberId', 'wabaId',
+              'apiVersion', 'connectionStatus', 'autoAssignToContactAgent',
+              'autoCreateNotification', 'templates', 'lastWebhookAt', 'lastSyncedAt',
+              'lastError', 'updatedBy', 'createdAt', 'updatedAt'
+            ]) &&
+            data.id == docId &&
+            docId == 'default' &&
+            data.tenantId == tenantId &&
+            data.displayPhone is string && data.displayPhone.size() >= 1 && data.displayPhone.size() <= 32 &&
+            data.phoneE164 is string && data.phoneE164.size() >= 8 && data.phoneE164.size() <= 24 &&
+            (!('phoneNumberId' in data) || (data.phoneNumberId is string && data.phoneNumberId.size() <= 64)) &&
+            (!('wabaId' in data) || (data.wabaId is string && data.wabaId.size() <= 64)) &&
+            data.apiVersion is string && data.apiVersion.size() >= 2 && data.apiVersion.size() <= 16 &&
+            data.connectionStatus in ['pending_meta_setup', 'connected', 'error'] &&
+            data.autoAssignToContactAgent is bool &&
+            data.autoCreateNotification is bool &&
+            data.templates is list && data.templates.size() <= 50 &&
+            (!('lastWebhookAt' in data) || data.lastWebhookAt == null || (data.lastWebhookAt is string && data.lastWebhookAt.size() <= 64)) &&
+            (!('lastSyncedAt' in data) || data.lastSyncedAt == null || (data.lastSyncedAt is string && data.lastSyncedAt.size() <= 64)) &&
+            (!('lastError' in data) || data.lastError == null || (data.lastError is string && data.lastError.size() <= 500)) &&
+            data.updatedBy is string && data.updatedBy.size() <= 200 &&
+            data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 64 &&
+            data.updatedAt is string && data.updatedAt.size() >= 10 && data.updatedAt.size() <= 64;
+        }
+
+        allow get: if isValidId(tenantId) && configId == 'default' && (
+          isPlatformAdmin() || isActiveTenantMember(tenantId)
+        );
+        allow list: if isValidId(tenantId) && (
+          isPlatformAdmin() || isTenantAdmin(tenantId)
+        );
+        allow create: if isValidId(tenantId) && configId == 'default' &&
+          hasMatchingTenantId(tenantId) &&
+          isValidWhatsAppConfig(request.resource.data, configId) &&
+          (isPlatformAdmin() || isTenantAdmin(tenantId));
+        allow update: if isValidId(tenantId) && configId == 'default' &&
+          preservesTenantId(tenantId) &&
+          isValidWhatsAppConfig(request.resource.data, configId) &&
+          request.resource.data.createdAt == resource.data.createdAt &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'displayPhone', 'phoneE164', 'phoneNumberId', 'wabaId', 'apiVersion',
+            'connectionStatus', 'autoAssignToContactAgent', 'autoCreateNotification',
+            'templates', 'lastWebhookAt', 'lastSyncedAt', 'lastError', 'updatedBy', 'updatedAt'
+          ]) &&
+          (isPlatformAdmin() || isTenantAdmin(tenantId));
+        allow delete: if isValidId(tenantId) && configId == 'default' && (
+          isPlatformAdmin() || isTenantAdmin(tenantId)
+        );
+      }
+
+      // --- WhatsApp Business Conversations & Messages ---
+      match /whatsapp_conversations/{conversationId} {
+        function isValidWhatsAppConversation(data, docId) {
+          return data.keys().hasAll([
+              'id', 'tenantId', 'phoneE164', 'displayPhone', 'contactName',
+              'linkedLeadIds', 'linkedPropertyIds', 'status', 'lastMessageText',
+              'lastMessageDirection', 'lastMessageStatus', 'lastMessageAt',
+              'unreadCount', 'createdAt', 'updatedAt'
+            ]) &&
+            data.keys().hasOnly([
+              'id', 'tenantId', 'phoneE164', 'displayPhone', 'contactName',
+              'contactId', 'contactCode', 'linkedLeadIds', 'linkedPropertyIds',
+              'assignedAgentUid', 'assignedAgentName', 'status', 'lastMessageText',
+              'lastMessageDirection', 'lastMessageStatus', 'lastMessageAt',
+              'unreadCount', 'windowExpiresAt', 'createdAt', 'updatedAt'
+            ]) &&
+            data.id == docId &&
+            docId.matches('^wa_[0-9]{8,15}$') &&
+            data.tenantId == tenantId &&
+            data.phoneE164 is string && data.phoneE164.size() >= 8 && data.phoneE164.size() <= 24 &&
+            data.displayPhone is string && data.displayPhone.size() >= 1 && data.displayPhone.size() <= 32 &&
+            data.contactName is string && data.contactName.size() <= 200 &&
+            (!('contactId' in data) || data.contactId == null || (data.contactId is string && data.contactId.size() <= 128)) &&
+            (!('contactCode' in data) || data.contactCode == null || (data.contactCode is string && data.contactCode.size() <= 64)) &&
+            data.linkedLeadIds is list && data.linkedLeadIds.size() <= 100 &&
+            data.linkedPropertyIds is list && data.linkedPropertyIds.size() <= 100 &&
+            (!('assignedAgentUid' in data) || data.assignedAgentUid == null || (data.assignedAgentUid is string && data.assignedAgentUid.size() <= 128)) &&
+            (!('assignedAgentName' in data) || data.assignedAgentName == null || (data.assignedAgentName is string && data.assignedAgentName.size() <= 200)) &&
+            data.status in ['open', 'archived'] &&
+            data.lastMessageText is string && data.lastMessageText.size() <= 500 &&
+            data.lastMessageDirection in ['inbound', 'outbound'] &&
+            data.lastMessageStatus in ['queued', 'sent', 'delivered', 'read', 'failed'] &&
+            data.lastMessageAt is string && data.lastMessageAt.size() >= 10 && data.lastMessageAt.size() <= 64 &&
+            data.unreadCount is number && data.unreadCount >= 0 && data.unreadCount <= 100000 &&
+            (!('windowExpiresAt' in data) || data.windowExpiresAt == null || (data.windowExpiresAt is string && data.windowExpiresAt.size() <= 64)) &&
+            data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 64 &&
+            data.updatedAt is string && data.updatedAt.size() >= 10 && data.updatedAt.size() <= 64;
+        }
+
+        allow get: if isValidId(tenantId) && isValidId(conversationId) && (
+          isPlatformAdmin() || isActiveTenantMember(tenantId)
+        );
+        allow list: if isValidId(tenantId) && (
+          isPlatformAdmin() || isActiveTenantMember(tenantId)
+        );
+        allow create: if isValidId(tenantId) && isValidId(conversationId) &&
+          hasMatchingTenantId(tenantId) &&
+          isValidWhatsAppConversation(request.resource.data, conversationId) &&
+          (isPlatformAdmin() || isActiveTenantMember(tenantId));
+        allow update: if isValidId(tenantId) && isValidId(conversationId) &&
+          preservesTenantId(tenantId) &&
+          isValidWhatsAppConversation(request.resource.data, conversationId) &&
+          request.resource.data.createdAt == resource.data.createdAt &&
+          request.resource.data.phoneE164 == resource.data.phoneE164 &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'displayPhone', 'contactName', 'contactId', 'contactCode',
+            'linkedLeadIds', 'linkedPropertyIds', 'assignedAgentUid', 'assignedAgentName',
+            'status', 'lastMessageText', 'lastMessageDirection', 'lastMessageStatus',
+            'lastMessageAt', 'unreadCount', 'windowExpiresAt', 'updatedAt'
+          ]) &&
+          (isPlatformAdmin() || isActiveTenantMember(tenantId));
+        allow delete: if isValidId(tenantId) && isValidId(conversationId) && (
+          isPlatformAdmin() || isTenantAdmin(tenantId)
+        );
+
+        match /messages/{messageId} {
+          function isValidWhatsAppMessage(data, docId) {
+            return data.keys().hasAll([
+                'id', 'tenantId', 'conversationId', 'direction', 'type',
+                'body', 'templateParams', 'status', 'timestamp', 'createdAt'
+              ]) &&
+              data.keys().hasOnly([
+                'id', 'tenantId', 'conversationId', 'wamid', 'direction', 'type',
+                'body', 'templateName', 'templateParams', 'mediaUrl', 'mediaMimeType',
+                'mediaFileName', 'propertyShareId', 'propertyShareTitle',
+                'propertySharePrice', 'propertyShareUrl', 'status', 'errorMessage',
+                'sentByUid', 'sentByName', 'timestamp', 'createdAt'
+              ]) &&
+              data.id == docId &&
+              data.tenantId == tenantId &&
+              data.conversationId == conversationId &&
+              (!('wamid' in data) || data.wamid == null || (data.wamid is string && data.wamid.size() <= 200)) &&
+              data.direction in ['inbound', 'outbound'] &&
+              data.type in ['text', 'template', 'image', 'document', 'audio', 'property_card'] &&
+              data.body is string && data.body.size() <= 4096 &&
+              (!('templateName' in data) || data.templateName == null || (data.templateName is string && data.templateName.size() <= 128)) &&
+              data.templateParams is list && data.templateParams.size() <= 20 &&
+              (!('mediaUrl' in data) || data.mediaUrl == null || (data.mediaUrl is string && data.mediaUrl.size() <= 2048)) &&
+              (!('mediaMimeType' in data) || data.mediaMimeType == null || (data.mediaMimeType is string && data.mediaMimeType.size() <= 128)) &&
+              (!('mediaFileName' in data) || data.mediaFileName == null || (data.mediaFileName is string && data.mediaFileName.size() <= 255)) &&
+              (!('propertyShareId' in data) || data.propertyShareId == null || (data.propertyShareId is string && data.propertyShareId.size() <= 128)) &&
+              (!('propertyShareTitle' in data) || data.propertyShareTitle == null || (data.propertyShareTitle is string && data.propertyShareTitle.size() <= 240)) &&
+              (!('propertySharePrice' in data) || data.propertySharePrice == null || (data.propertySharePrice is string && data.propertySharePrice.size() <= 64)) &&
+              (!('propertyShareUrl' in data) || data.propertyShareUrl == null || (data.propertyShareUrl is string && data.propertyShareUrl.size() <= 1024)) &&
+              data.status in ['queued', 'sent', 'delivered', 'read', 'failed'] &&
+              (!('errorMessage' in data) || data.errorMessage == null || (data.errorMessage is string && data.errorMessage.size() <= 500)) &&
+              (!('sentByUid' in data) || data.sentByUid == null || (data.sentByUid is string && data.sentByUid.size() <= 128)) &&
+              (!('sentByName' in data) || data.sentByName == null || (data.sentByName is string && data.sentByName.size() <= 200)) &&
+              data.timestamp is string && data.timestamp.size() >= 10 && data.timestamp.size() <= 64 &&
+              data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 64;
+          }
+
+          allow get: if isValidId(tenantId) && isValidId(conversationId) && isValidId(messageId) && (
+            isPlatformAdmin() || isActiveTenantMember(tenantId)
+          );
+          allow list: if isValidId(tenantId) && isValidId(conversationId) && (
+            isPlatformAdmin() || isActiveTenantMember(tenantId)
+          );
+          allow create: if isValidId(tenantId) && isValidId(conversationId) && isValidId(messageId) &&
+            hasMatchingTenantId(tenantId) &&
+            isValidWhatsAppMessage(request.resource.data, messageId) &&
+            (isPlatformAdmin() || isActiveTenantMember(tenantId));
+          allow update: if isValidId(tenantId) && isValidId(conversationId) && isValidId(messageId) &&
+            preservesTenantId(tenantId) &&
+            isValidWhatsAppMessage(request.resource.data, messageId) &&
+            request.resource.data.createdAt == resource.data.createdAt &&
+            request.resource.data.direction == resource.data.direction &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'status', 'wamid', 'errorMessage', 'mediaUrl'
+            ]) &&
+            (isPlatformAdmin() || isActiveTenantMember(tenantId));
+          allow delete: if isValidId(tenantId) && isValidId(conversationId) && isValidId(messageId) && (
+            isPlatformAdmin() || isTenantAdmin(tenantId)
+          );
+        }
+      }
     }
 
     // --- Platform Global Auto-Crawl, Shared Leads & Public Shares ---

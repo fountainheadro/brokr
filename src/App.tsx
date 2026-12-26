@@ -25,17 +25,13 @@ const PgPlatformDashboard = lazyWithRetry(() => import("./pages/platform/pg_plat
 const PgPlatformAgencies = lazyWithRetry(() => import("./pages/platform/pg_platform-agencies").then((m) => ({ default: m.PgPlatformAgencies })));
 const PgPlatformApprovals = lazyWithRetry(() => import("./pages/platform/pg_platform-approvals").then((m) => ({ default: m.PgPlatformApprovals })));
 const PgPlatformAgencyDetail = lazyWithRetry(() => import("./pages/platform/pg_platform-agency-detail").then((m) => ({ default: m.PgPlatformAgencyDetail })));
-const PgPlatformAgencyTesting = lazyWithRetry(() => import("./pages/platform/pg_platform-agency-testing").then((m) => ({ default: m.PgPlatformAgencyTesting })));
 const PgPlatformUsers = lazyWithRetry(() => import("./pages/platform/pg_platform-users").then((m) => ({ default: m.PgPlatformUsers })));
-const PgPlatformDomains = lazyWithRetry(() => import("./pages/platform/pg_platform-domains").then((m) => ({ default: m.PgPlatformDomains })));
-const PgPlatformAnalytics = lazyWithRetry(() => import("./pages/platform/pg_platform-analytics").then((m) => ({ default: m.PgPlatformAnalytics })));
 const PgPlatformPerformance = lazyWithRetry(() => import("./pages/platform/pg_platform-performance").then((m) => ({ default: m.PgPlatformPerformance })));
 const PgPlatformAiUsage = lazyWithRetry(() => import("./pages/platform/pg_platform-ai-usage").then((m) => ({ default: m.PgPlatformAiUsage })));
 const PgPlatformAuditLogs = lazyWithRetry(() => import("./pages/platform/pg_platform-audit-logs").then((m) => ({ default: m.PgPlatformAuditLogs })));
 const PgPlatformSettings = lazyWithRetry(() => import("./pages/platform/pg_platform-settings").then((m) => ({ default: m.PgPlatformSettings })));
 const PgPlatformPlans = lazyWithRetry(() => import("./pages/platform/pg_platform-plans").then((m) => ({ default: m.PgPlatformPlans })));
 const PgPlatformSubscriptions = lazyWithRetry(() => import("./pages/platform/pg_platform-subscriptions").then((m) => ({ default: m.PgPlatformSubscriptions })));
-const PgPlatformModules = lazyWithRetry(() => import("./pages/platform/pg_platform-modules").then((m) => ({ default: m.PgPlatformModules })));
 const PgPlatformUsage = lazyWithRetry(() => import("./pages/platform/pg_platform-usage").then((m) => ({ default: m.PgPlatformUsage })));
 const PgPlatformBilling = lazyWithRetry(() => import("./pages/platform/pg_platform-billing").then((m) => ({ default: m.PgPlatformBilling })));
 const PgPlatformMigration = lazyWithRetry(() => import("./pages/platform/pg_platform-migration").then((m) => ({ default: m.PgPlatformMigration })));
@@ -46,6 +42,8 @@ const PgPlatformPublishing = lazyWithRetry(() => import("./pages/platform/pg_pla
 const PgPlatformGeoGrid = lazyWithRetry(() => import("./pages/platform/pg_platform-geo-grid").then((m) => ({ default: m.PgPlatformGeoGrid })));
 const PgPlatformNews = lazyWithRetry(() => import("./pages/platform/pg_platform-news").then((m) => ({ default: m.PgPlatformNews })));
 const PgPlatformNewsArticle = lazyWithRetry(() => import("./pages/pg_platform-news-article").then((m) => ({ default: m.PgPlatformNewsArticle })));
+const PgPlatformComunicareHub = lazyWithRetry(() => import("./pages/platform/pg_platform-comunicare-hub").then((m) => ({ default: m.PgPlatformComunicareHub })));
+const PgPlatformDevelopmentHub = lazyWithRetry(() => import("./pages/platform/pg_platform-development-hub").then((m) => ({ default: m.PgPlatformDevelopmentHub })));
 // New Agency Admin workspace shell — legacy pg_agency-admin-* files remain deposited on disk
 const PgAgencyAdministrativ = lazyWithRetry(() => import("./pages/agency/pg_agency-admin-workspace").then((m) => ({ default: m.PgAgencyAdministrativ })));
 const PublicContractSignPage = lazyWithRetry(() => import("./pages/PublicContractSignPage").then((m) => ({ default: m.PublicContractSignPage })));
@@ -257,33 +255,54 @@ const AppShellRouter: React.FC = () => {
                   <Route path="/showcase" element={<PgDesignSystemShowcase />} />
                   <Route path="/design-system" element={<PgDesignSystemShowcase />} />
 
-                  {/* Super Admin Platform Routes */}
+                  {/* Super Admin Platform Routes (Revamped 7-Section Sistem IA) */}
                   <Route path="/platform" element={<Navigate to="/platform/dashboard" replace />} />
                   <Route path="/platform/dashboard" element={<PgPlatformDashboard />} />
+                  <Route path="/platform/analytics" element={<Navigate to="/platform/dashboard" replace />} />
+
+                  {/* Agenții */}
                   <Route path="/platform/agencies" element={<PgPlatformAgencies />} />
                   <Route path="/platform/approvals" element={<PgPlatformApprovals />} />
                   <Route path="/platform/agencies/:tenant_id" element={<PgPlatformAgencyDetail />} />
-                  <Route path="/platform/agency-testing" element={<PgPlatformAgencyTesting />} />
-                  <Route path="/platform/users" element={<PgPlatformUsers />} />
-                  <Route path="/platform/domains" element={<PgPlatformDomains />} />
-                  <Route path="/platform/analytics" element={<PgPlatformAnalytics />} />
+                  <Route path="/platform/agency-testing" element={<Navigate to="/platform/agencies" replace />} />
+
+                  {/* Financiar */}
+                  <Route path="/platform/subscriptions" element={<PgPlatformSubscriptions />} />
+                  <Route path="/platform/billing" element={<PgPlatformBilling />} />
+                  <Route path="/platform/plans" element={<PgPlatformPlans />} />
+                  <Route path="/platform/modules" element={<Navigate to="/platform/plans?section=modules" replace />} />
+
+                  {/* Monitorizare */}
                   <Route path="/platform/performance" element={<PgPlatformPerformance />} />
                   <Route path="/platform/ai" element={<PgPlatformAiUsage />} />
                   <Route path="/platform/ai-usage" element={<PgPlatformAiUsage />} />
-                  <Route path="/platform/audit-logs" element={<PgPlatformAuditLogs />} />
-                  <Route path="/platform/settings" element={<PgPlatformSettings />} />
-                  <Route path="/platform/plans" element={<PgPlatformPlans />} />
-                  <Route path="/platform/subscriptions" element={<PgPlatformSubscriptions />} />
-                  <Route path="/platform/modules" element={<PgPlatformModules />} />
                   <Route path="/platform/usage" element={<PgPlatformUsage />} />
-                  <Route path="/platform/billing" element={<PgPlatformBilling />} />
-                  <Route path="/platform/migration" element={<PgPlatformMigration />} />
-                  <Route path="/platform/automatizare" element={<PgPlatformAutomation />} />
+                  <Route path="/platform/audit-logs" element={<PgPlatformAuditLogs />} />
+
+                  {/* Configurare -> Motoare */}
                   <Route path="/platform/matching" element={<PgPlatformMatching />} />
                   <Route path="/platform/auto-crawl" element={<PgPlatformAutoCrawl />} />
                   <Route path="/platform/publicare" element={<PgPlatformPublishing />} />
-                  <Route path="/platform/news" element={<PgPlatformNews />} />
                   <Route path="/platform/harta-zone" element={<PgPlatformGeoGrid />} />
+                  <Route path="/platform/automatizare" element={<PgPlatformAutomation />} />
+
+                  {/* Configurare -> Sistem */}
+                  <Route path="/platform/users" element={<PgPlatformUsers />} />
+                  <Route path="/platform/settings" element={<PgPlatformSettings />} />
+                  <Route path="/platform/domains" element={<Navigate to="/platform/settings?section=domains" replace />} />
+
+                  {/* Comunicare */}
+                  <Route path="/platform/comunicare" element={<Navigate to="/platform/news" replace />} />
+                  <Route path="/platform/news" element={<PgPlatformNews />} />
+                  <Route path="/platform/comunicare/anunturi" element={<PgPlatformComunicareHub section="anunturi" />} />
+                  <Route path="/platform/comunicare/suport" element={<PgPlatformComunicareHub section="suport" />} />
+
+                  {/* Development */}
+                  <Route path="/platform/development" element={<Navigate to="/platform/development/jurnal" replace />} />
+                  <Route path="/platform/development/jurnal" element={<PgPlatformDevelopmentHub section="jurnal" />} />
+                  <Route path="/platform/development/raportari" element={<PgPlatformDevelopmentHub section="raportari" />} />
+                  <Route path="/platform/development/backlog" element={<PgPlatformDevelopmentHub section="backlog" />} />
+                  <Route path="/platform/migration" element={<PgPlatformMigration />} />
 
                   {/* Agency Administrativ Workspace (reconfigured shell; legacy agency admin views deposited) */}
                   <Route path="/agency/admin" element={<PgAgencyAdministrativ />} />

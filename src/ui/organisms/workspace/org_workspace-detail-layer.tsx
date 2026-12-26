@@ -5,12 +5,14 @@ import {
   Check,
   ClipboardList,
   Inbox,
+  MessageSquare,
   Plus,
   RadioTower,
   Share2,
   X,
 } from "lucide-react";
 import { toast } from "react-hot-toast";
+import type { WhatsAppChatLaunchTarget } from "../../../core/whatsapp/typ_whatsapp";
 import { lazyWithRetry } from "../../../utils/lazyWithRetry";
 import {
   type Lead,
@@ -102,6 +104,7 @@ export interface OrgWorkspaceDetailLayerProps {
   onStaffUpdated: (member: StaffMember) => void;
   onOpenAddContactModal: () => void;
   onOpenAddActivityModal: () => void;
+  onOpenWhatsAppChat?: (target: WhatsAppChatLaunchTarget) => void;
 }
 
 /**
@@ -142,6 +145,7 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
     onStaffUpdated,
     onOpenAddContactModal,
     onOpenAddActivityModal,
+    onOpenWhatsAppChat,
   }) => {
     const editFormSaveRef = useRef<(() => Promise<void>) | null>(null);
 
@@ -301,6 +305,47 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
                     </div>
                   ) : (
                     <div className="flex items-center gap-2.5 px-4 h-full shrink-0">
+                      {(() => {
+                        const primaryContact = selectedLeadContacts[0];
+                        const primaryContactName = primaryContact
+                          ? `${primaryContact.firstName || ""} ${primaryContact.lastName || ""}`.trim() ||
+                            primaryContact.company ||
+                            primaryContact.companyDetails?.denumireSocietate ||
+                            ""
+                          : "";
+                        const resolvedPhone = (
+                          selectedLead.ownerPhone ||
+                          primaryContact?.phone ||
+                          primaryContact?.companyDetails?.telefonCompanie ||
+                          ""
+                        ).trim();
+                        if (!resolvedPhone || !onOpenWhatsAppChat) return null;
+                        return (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onOpenWhatsAppChat({
+                                phone: resolvedPhone,
+                                contactName:
+                                  primaryContactName ||
+                                  selectedLead.ownerName ||
+                                  detailHeaderTitle,
+                                contactId: primaryContact?.id || null,
+                                contactCode: primaryContact?.contactId || null,
+                                leadId: isLeadOrCerere ? selectedLead.id || null : null,
+                                propertyId: !isLeadOrCerere
+                                  ? selectedLead.propertyId || selectedLead.id || null
+                                  : null,
+                              })
+                            }
+                            className="h-8 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-brand-navy hover:text-white hover:border-brand-navy text-brand-navy text-[12px] font-medium inline-flex items-center gap-1.5 transition-colors shadow-2xs cursor-pointer"
+                            title={`Scrie pe WhatsApp către ${resolvedPhone}`}
+                          >
+                            <MessageSquare size={13} className="text-brand-gold shrink-0" />
+                            <span className="hidden sm:inline">WhatsApp</span>
+                          </button>
+                        );
+                      })()}
                       {selectedLead.id && !isLeadOrCerere && (
                         <button
                           type="button"
@@ -522,6 +567,7 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
                   onSelectLead={handleContactSelectLead}
                   onContactClick={onSelectContact}
                   onAgentClick={onSelectStaff}
+                  onOpenWhatsAppChat={onOpenWhatsAppChat}
                 />
               </Suspense>
             </motion.div>

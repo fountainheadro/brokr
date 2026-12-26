@@ -417,6 +417,8 @@ export function getRequiredModuleForCrmSection(
       return "mod_contacts";
     case "Academie":
       return "mod_knowledge_base";
+    case "Chat":
+      return null;
     case "Matching":
       return "mod_matching";
     case "Calendar":

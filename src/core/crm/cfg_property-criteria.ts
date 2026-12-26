@@ -17,7 +17,7 @@ export type { SelectedGeneratedContractItem };
 import {
   createInitialManualContactData,
   type ManualContactFormData,
-} from "../../components/ManualContactFields";
+} from "../../utils/manualContactTypes";
 
 export const CETATENIE_OPTIONS = [
   "Orice",

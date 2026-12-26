@@ -1,10 +1,13 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   Search,
   Eye,
   Lock,
   Unlock,
+  Crown,
+  Briefcase,
+  Loader2,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { CmpPlatformLayout } from "../../ui/platform/cmp_platform-layout";
@@ -12,6 +15,8 @@ import { AtmPlatformBadge, PlatformTenantStatus } from "../../ui/atoms/platform/
 import { OrgDrawerBase } from "../../ui/organisms/common/org_drawer-base";
 import { MolSubmenuTabs, type SubmenuTabItem } from "../../ui/molecules/common/mol_submenu-tabs";
 import { useAuth } from "../../core/auth/ctx_auth";
+import { useTenantContext } from "../../core/tenancy/ctx_tenant";
+import type { UserRole } from "../../core/tenancy/typ_tenant-context";
 import { apiFetchJson, isAbortError } from "../../lib/apiAuth";
 import { VirtualizedTbody } from "../../components/VirtualizedList";
 
@@ -25,17 +30,32 @@ const STATUS_TABS: ReadonlyArray<SubmenuTabItem<AgencyStatusFilter>> = [
 ];
 
 export const PgPlatformAgencies: React.FC = () => {
+  const navigate = useNavigate();
   const { user } = useAuth();
+  const { startPreview } = useTenantContext();
   const [agencies, setAgencies] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [statusFilter, setStatusFilter] = useState<AgencyStatusFilter>("all");
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [previewingId, setPreviewingId] = useState<string | null>(null);
 
   // Status mutation drawer state
   const [selectedAgency, setSelectedAgency] = useState<any | null>(null);
   const [statusAction, setStatusAction] = useState<"suspend" | "activate" | null>(null);
   const [statusReason, setStatusReason] = useState<string>("");
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+
+  const handleStartPreview = async (agencyId: string, role: UserRole) => {
+    try {
+      setPreviewingId(`${agencyId}:${role}`);
+      await startPreview(agencyId, role);
+      navigate("/");
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Eroare la pornirea modului de testare.");
+    } finally {
+      setPreviewingId(null);
+    }
+  };
 
   const loadAgencies = useCallback(
     async (signal?: AbortSignal) => {
@@ -218,6 +238,36 @@ export const PgPlatformAgencies: React.FC = () => {
 
                       <td className="py-3 px-4 text-right whitespace-nowrap w-[1%] table-cell-actions">
                         <div className="flex items-center justify-end gap-1">
+                          <button
+                            type="button"
+                            disabled={Boolean(previewingId)}
+                            onClick={() => void handleStartPreview(agency.id, "administrator")}
+                            className="h-7 px-2 bg-brand-navy hover:bg-brand-navy-hover text-white rounded text-[11px] font-medium inline-flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
+                            title="Testează CRM-ul agenției ca Administrator"
+                          >
+                            {previewingId === `${agency.id}:administrator` ? (
+                              <Loader2 size={11} className="animate-spin text-brand-gold" />
+                            ) : (
+                              <Crown size={11} className="text-brand-gold" />
+                            )}
+                            <span>Admin</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            disabled={Boolean(previewingId)}
+                            onClick={() => void handleStartPreview(agency.id, "agent")}
+                            className="h-7 px-2 bg-white hover:bg-gray-50 text-gray-700 hover:text-brand-navy border border-gray-200 rounded text-[11px] font-medium inline-flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
+                            title="Testează CRM-ul agenției ca Agent"
+                          >
+                            {previewingId === `${agency.id}:agent` ? (
+                              <Loader2 size={11} className="animate-spin text-brand-gold" />
+                            ) : (
+                              <Briefcase size={11} className="text-brand-gold" />
+                            )}
+                            <span>Agent</span>
+                          </button>
+
                           <Link
                             to={`/platform/agencies/${agency.id}`}
                             className="p-2 text-gray-400 hover:text-brand-gold hover:bg-gray-100 rounded-md transition-colors"

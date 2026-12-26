@@ -54,6 +54,11 @@ const OrgAgencyPortalsManager = lazyWithRetry(() =>
     default: m.OrgAgencyPortalsManager,
   }))
 );
+const OrgAdministrativWhatsAppConfig = lazyWithRetry(() =>
+  import("../../ui/organisms/agency/org_admin-workspace-whatsapp-config").then((m) => ({
+    default: m.OrgAdministrativWhatsAppConfig,
+  }))
+);
 
 export const PgAgencyAdministrativ: React.FC = () => {
   const navigate = useNavigate();
@@ -553,8 +558,54 @@ export const PgAgencyAdministrativ: React.FC = () => {
                   </Suspense>
                 </div>
               </main>
+            ) : activeRoute.id === "comunicare-chat" ? (
+              <main className="flex-1 overflow-y-auto p-6 custom-scrollbar bg-gray-50">
+                <div className="max-w-3xl mx-auto">
+                  <section className="bg-white border border-gray-200 rounded-xl p-6 space-y-4">
+                    <div>
+                      <h1 className="font-title text-lg font-semibold text-brand-navy">
+                        Chat WhatsApp Business CRM
+                      </h1>
+                      <p className="text-[13px] text-gray-600 mt-1">
+                        Conversațiile active cu clienții se desfășoară în zona Operațional →
+                        Comunicare → Chat, iar configurarea numărului și șabloanelor aprobate se
+                        administrează din Configurare → WhatsApp.
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-3 flex-wrap pt-1">
+                      <button
+                        type="button"
+                        onClick={() => navigate("/", { state: { openSidebarItem: "Chat" } })}
+                        className="h-9 px-4 rounded-lg bg-brand-navy text-white text-xs font-medium hover:bg-brand-navy/90 transition-colors cursor-pointer"
+                      >
+                        Deschide Chat WhatsApp (Operațional)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => navigate("/agency/admin/configurare/whatsapp")}
+                        className="h-9 px-4 rounded-lg border border-gray-200 bg-white text-brand-navy hover:bg-gray-50 text-xs font-medium transition-colors cursor-pointer"
+                      >
+                        Mergi la Configurare → WhatsApp
+                      </button>
+                    </div>
+                  </section>
+                </div>
+              </main>
             ) : activeRoute.id === "configurare-social-media" ? (
               <OrgAdministrativSocialMediaConfig />
+            ) : activeRoute.id === "configurare-whatsapp" ? (
+              <Suspense
+                fallback={
+                  <div className="flex-1 flex items-center justify-center bg-gray-50">
+                    <div className="inline-flex items-center gap-2 text-xs text-gray-500">
+                      <Loader2 size={14} className="animate-spin text-brand-gold" />
+                      <span>Se încarcă configurarea WhatsApp...</span>
+                    </div>
+                  </div>
+                }
+              >
+                <OrgAdministrativWhatsAppConfig />
+              </Suspense>
             ) : (
               /* Clean new Administrativ Content Canvas */
               <main className="flex-1 overflow-y-auto p-6 custom-scrollbar bg-gray-50">

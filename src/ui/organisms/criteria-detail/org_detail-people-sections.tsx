@@ -1,11 +1,13 @@
 import React from "react";
 import { User, Users } from "lucide-react";
-import type { Contact, ContactPersonType } from "../../../services/contactsService";
+import type { Contact, ContactPersonType, ContactType } from "../../../services/contactsService";
 import type { StaffMember } from "../../../services/staffService";
 import type { Lead } from "../../../services/leadsService";
 import type { PropertyCriteriaFormState } from "../../../core/crm/cfg_property-criteria";
 import type { CriteriaSectionKey } from "../../../utils/criteriaValueParsers";
+import type { InlinePrimaryContactDraft } from "../../../hooks/useCriteriaDetailState";
 import { SectionActionButtons } from "../../molecules/common/mol_detail-section-controls";
+import { InlineDetailField } from "../../../components/InlineDetailField";
 import {
   ContactTagsPicker,
   getContactDisplayName,
@@ -21,6 +23,49 @@ import {
   useEntityNavigation,
   isMeaningfulPersonLabel,
 } from "../../../core/crm/ctx_entity-navigation";
+
+const INLINE_CONTACT_TYPE_OPTIONS = [
+  "Locator",
+  "Vânzător",
+  "Chiriaș",
+  "Cumpărător",
+  "Agent",
+] as const;
+
+const INLINE_PERSON_TYPE_OPTIONS = ["Fizică", "Juridică"] as const;
+
+const contactTypeToLabel = (type: ContactType): string => {
+  switch (type) {
+    case "Landlord":
+    case "Owner":
+      return "Locator";
+    case "Seller":
+      return "Vânzător";
+    case "Renter":
+      return "Chiriaș";
+    case "Buyer":
+      return "Cumpărător";
+    case "Agent":
+      return "Agent";
+    default:
+      return "Locator";
+  }
+};
+
+const labelToContactType = (label: string): ContactType => {
+  switch (label) {
+    case "Vânzător":
+      return "Seller";
+    case "Chiriaș":
+      return "Renter";
+    case "Cumpărător":
+      return "Buyer";
+    case "Agent":
+      return "Agent";
+    default:
+      return "Landlord";
+  }
+};
 
 export interface ResolvedLeadClientInfo {
   contact: Contact | null;
@@ -47,6 +92,13 @@ export interface DetailPeopleSectionsProps {
   activeState: PropertyCriteriaFormState;
   draft: PropertyCriteriaFormState;
   contacts: Contact[];
+  primaryContactDraft?: InlinePrimaryContactDraft | null;
+  onUpdatePrimaryContactField?: <
+    K extends "fullName" | "contactType" | "personType" | "phone" | "email",
+  >(
+    field: K,
+    value: InlinePrimaryContactDraft[K]
+  ) => void;
   staffMembers: StaffMember[];
   properties: Lead[];
   editingSection: CriteriaSectionKey | null;
@@ -107,6 +159,8 @@ export const DetailPeopleSections: React.FC<DetailPeopleSectionsProps> = React.m
     activeState,
     draft,
     contacts,
+    primaryContactDraft,
+    onUpdatePrimaryContactField,
     staffMembers,
     properties,
     editingSection,
@@ -207,8 +261,9 @@ export const DetailPeopleSections: React.FC<DetailPeopleSectionsProps> = React.m
                   : setField("selectedContacts", next)
               }
               disabled={savingSection === "persoana"}
-              allowInlineEdit
+              allowInlineEdit={false}
               allowInlineCreate
+              hideSummary
               singleSelect={!isOwnerVariant}
               autoEditContactKey={isOwnerVariant ? pendingAutoEditKey : null}
               onAutoEditHandled={onAutoEditHandled}
@@ -217,92 +272,170 @@ export const DetailPeopleSections: React.FC<DetailPeopleSectionsProps> = React.m
             />
           )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
-            {renderLeadInfoRow(
-              "ID",
-              resolvedLeadClient.idCode ? (
-                canClickPrimaryContact ? (
-                  <button
-                    type="button"
-                    onClick={handleOpenPrimaryContact}
-                    className="table-id-badge-interactive"
-                  >
-                    <Users size={11} className="text-gray-400 shrink-0" />
-                    <span>{resolvedLeadClient.idCode.replace(/^#+/, "")}</span>
-                  </button>
-                ) : (
+          {isEditingPersoana && primaryContactDraft && onUpdatePrimaryContactField ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
+              {renderLeadInfoRow(
+                "ID",
+                primaryContactDraft.code || resolvedLeadClient.idCode ? (
                   <span className="table-id-badge">
                     <Users size={11} className="text-gray-400 shrink-0" />
-                    <span>{resolvedLeadClient.idCode.replace(/^#+/, "")}</span>
+                    <span>
+                      {(primaryContactDraft.code || resolvedLeadClient.idCode).replace(/^#+/, "")}
+                    </span>
                   </span>
-                )
-              ) : (
-                <span className="text-gray-400">-</span>
-              )
-            )}
-            {renderLeadInfoRow(
-              "Nume și prenume",
-              resolvedLeadClient.fullName ? (
-                canClickPrimaryContact ? (
-                  <button
-                    type="button"
-                    onClick={handleOpenPrimaryContact}
-                    className="text-left text-gray-800 hover:text-brand-navy hover:underline font-medium cursor-pointer"
-                  >
-                    {resolvedLeadClient.fullName}
-                  </button>
                 ) : (
-                  <span className="font-medium text-gray-800">
-                    {resolvedLeadClient.fullName}
-                  </span>
+                  <span className="text-gray-400">-</span>
                 )
-              ) : (
-                <span className="text-gray-400">-</span>
-              )
-            )}
-            {renderLeadInfoRow(
-              "Tip contact",
-              resolvedLeadClient.contactTypeLabel ? (
-                <span>{resolvedLeadClient.contactTypeLabel}</span>
-              ) : (
-                <span className="text-gray-400">-</span>
-              )
-            )}
-            {renderLeadInfoRow(
-              "Tip persoană",
-              resolvedLeadClient.personTypeLabel ? (
-                <span>{resolvedLeadClient.personTypeLabel}</span>
-              ) : (
-                <span className="text-gray-400">-</span>
-              )
-            )}
-            {renderLeadInfoRow(
-              "Telefon",
-              resolvedLeadClient.phone ? (
-                <a
-                  href={`tel:${resolvedLeadClient.phone.replace(/\s+/g, "")}`}
-                  className="text-brand-navy hover:underline tabular-nums"
-                >
-                  {resolvedLeadClient.phone}
-                </a>
-              ) : (
-                <span className="text-gray-400">-</span>
-              )
-            )}
-            {renderLeadInfoRow(
-              "Email",
-              resolvedLeadClient.email ? (
-                <a
-                  href={`mailto:${resolvedLeadClient.email}`}
-                  className="text-brand-navy hover:underline break-all"
-                >
-                  {resolvedLeadClient.email}
-                </a>
-              ) : (
-                <span className="text-gray-400">-</span>
-              )
-            )}
-          </div>
+              )}
+              <InlineDetailField
+                label={
+                  primaryContactDraft.personType === "juridica"
+                    ? "Denumire societate"
+                    : "Nume și prenume"
+                }
+                type="text"
+                isEditing
+                value={primaryContactDraft.fullName || "-"}
+                editValue={primaryContactDraft.fullName}
+                placeholder={
+                  primaryContactDraft.personType === "juridica"
+                    ? "ex. SC Example SRL"
+                    : "ex. Ion Popescu"
+                }
+                onChange={(val) => onUpdatePrimaryContactField("fullName", val)}
+              />
+              <InlineDetailField
+                label="Tip contact"
+                isEditing
+                value={contactTypeToLabel(primaryContactDraft.contactType)}
+                editValue={contactTypeToLabel(primaryContactDraft.contactType)}
+                options={INLINE_CONTACT_TYPE_OPTIONS}
+                onChange={(val) =>
+                  onUpdatePrimaryContactField("contactType", labelToContactType(val))
+                }
+              />
+              <InlineDetailField
+                label="Tip persoană"
+                isEditing
+                value={primaryContactDraft.personType === "juridica" ? "Juridică" : "Fizică"}
+                editValue={primaryContactDraft.personType === "juridica" ? "Juridică" : "Fizică"}
+                options={INLINE_PERSON_TYPE_OPTIONS}
+                onChange={(val) =>
+                  onUpdatePrimaryContactField(
+                    "personType",
+                    val === "Juridică" ? "juridica" : "fizica"
+                  )
+                }
+              />
+              <InlineDetailField
+                label="Telefon"
+                type="tel"
+                isEditing
+                value={primaryContactDraft.phone || "-"}
+                editValue={primaryContactDraft.phone}
+                placeholder="ex. 0722 123 456"
+                onChange={(val) => onUpdatePrimaryContactField("phone", val)}
+              />
+              <InlineDetailField
+                label="Email"
+                type="email"
+                isEditing
+                value={primaryContactDraft.email || "-"}
+                editValue={primaryContactDraft.email}
+                placeholder="ex. contact@email.ro"
+                onChange={(val) => onUpdatePrimaryContactField("email", val)}
+              />
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
+              {renderLeadInfoRow(
+                "ID",
+                resolvedLeadClient.idCode ? (
+                  canClickPrimaryContact ? (
+                    <button
+                      type="button"
+                      onClick={handleOpenPrimaryContact}
+                      className="table-id-badge-interactive"
+                    >
+                      <Users size={11} className="text-gray-400 shrink-0" />
+                      <span>{resolvedLeadClient.idCode.replace(/^#+/, "")}</span>
+                    </button>
+                  ) : (
+                    <span className="table-id-badge">
+                      <Users size={11} className="text-gray-400 shrink-0" />
+                      <span>{resolvedLeadClient.idCode.replace(/^#+/, "")}</span>
+                    </span>
+                  )
+                ) : (
+                  <span className="text-gray-400">-</span>
+                )
+              )}
+              {renderLeadInfoRow(
+                resolvedLeadClient.personTypeLabel === "Juridică"
+                  ? "Denumire societate"
+                  : "Nume și prenume",
+                resolvedLeadClient.fullName ? (
+                  canClickPrimaryContact ? (
+                    <button
+                      type="button"
+                      onClick={handleOpenPrimaryContact}
+                      className="text-left text-gray-800 hover:text-brand-navy hover:underline font-medium cursor-pointer"
+                    >
+                      {resolvedLeadClient.fullName}
+                    </button>
+                  ) : (
+                    <span className="font-medium text-gray-800">
+                      {resolvedLeadClient.fullName}
+                    </span>
+                  )
+                ) : (
+                  <span className="text-gray-400">-</span>
+                )
+              )}
+              {renderLeadInfoRow(
+                "Tip contact",
+                resolvedLeadClient.contactTypeLabel ? (
+                  <span>{resolvedLeadClient.contactTypeLabel}</span>
+                ) : (
+                  <span className="text-gray-400">-</span>
+                )
+              )}
+              {renderLeadInfoRow(
+                "Tip persoană",
+                resolvedLeadClient.personTypeLabel ? (
+                  <span>{resolvedLeadClient.personTypeLabel}</span>
+                ) : (
+                  <span className="text-gray-400">-</span>
+                )
+              )}
+              {renderLeadInfoRow(
+                "Telefon",
+                resolvedLeadClient.phone ? (
+                  <a
+                    href={`tel:${resolvedLeadClient.phone.replace(/\s+/g, "")}`}
+                    className="text-brand-navy hover:underline tabular-nums"
+                  >
+                    {resolvedLeadClient.phone}
+                  </a>
+                ) : (
+                  <span className="text-gray-400">-</span>
+                )
+              )}
+              {renderLeadInfoRow(
+                "Email",
+                resolvedLeadClient.email ? (
+                  <a
+                    href={`mailto:${resolvedLeadClient.email}`}
+                    className="text-brand-navy hover:underline break-all"
+                  >
+                    {resolvedLeadClient.email}
+                  </a>
+                ) : (
+                  <span className="text-gray-400">-</span>
+                )
+              )}
+            </div>
+          )}
 
           {resolvedLeadClient.extraCount > 0 && (
             <div className="pt-2 border-t border-gray-100 flex flex-wrap items-center gap-1.5">

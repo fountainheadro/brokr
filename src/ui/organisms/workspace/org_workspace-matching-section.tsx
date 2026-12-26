@@ -6,6 +6,7 @@ import {
   LayoutGrid,
   Map as MapIcon,
   RefreshCw,
+  Table2,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import type { Lead, TransactionSection } from "../../../services/leadsService";
@@ -33,6 +34,7 @@ import { resolveMatchingGroupCode } from "../../../core/matching/svc_matching-ex
 import {
   buildMatchingSearchableLeads,
   compareMatchingGroupsWithSort,
+  groupMatchingCerereGroups,
   matchesMatchingItemFilters,
 } from "../../../core/matching/svc_matching-filters";
 import { matchingWorkspaceService } from "../../../services/matchingWorkspaceService";
@@ -44,13 +46,11 @@ import { MolPageSubmenuBar } from "../../molecules/common/mol_page-submenu-bar";
 import { MolSubmenuTabs, type SubmenuTabItem } from "../../molecules/common/mol_submenu-tabs";
 import { MolEmptyState } from "../../molecules/common/mol_empty-state";
 import { MolFilterTriggerButton } from "../../molecules/common/mol_filter-trigger-button";
-import {
-  MolMatchingCerereCard,
-  type ConsolidatedCerereMatchesGroup,
-} from "../../molecules/matching/mol_matching-cerere-card";
+import type { ConsolidatedCerereMatchesGroup } from "../../molecules/matching/mol_matching-cerere-card";
 import { MolMatchingTestPairSplitButton } from "../../molecules/matching/mol_matching-test-pair-split-button";
 import type { MatchingContactClickPayload } from "../../molecules/matching/mol_matching-result-card";
 import { OrgMatchingDetailsPage } from "../matching/org_matching-details-page";
+import { OrgMatchingListView } from "../matching/org_matching-list-view";
 
 const LazyOrgMatchingRadarMap = React.lazy(() =>
   import("../matching/org_matching-radar-map").then((m) => ({
@@ -58,7 +58,7 @@ const LazyOrgMatchingRadarMap = React.lazy(() =>
   }))
 );
 
-type MatchingViewMode = "cards" | "map";
+type MatchingViewMode = "cards" | "table" | "map";
 
 // In-memory cache per tenant+scope so returning via Back to Matching Details renders immediately without flicker
 const matchingWorkspacePayloadCache = new Map<string, MatchingWorkspacePayload>();
@@ -327,6 +327,11 @@ export const OrgWorkspaceMatchingSection: React.FC<OrgWorkspaceMatchingSectionPr
       return groups;
     }, [visibleMatches, scope, sortOption, leadsById]);
 
+    const groupedCerereMatches = useMemo(
+      () => groupMatchingCerereGroups(consolidatedCerereGroups, sortOption, leadsById),
+      [consolidatedCerereGroups, sortOption, leadsById]
+    );
+
     const visibleNearMisses = useMemo(() => {
       if (!payload || payload.scope !== scope || !Array.isArray(payload.nearMisses)) return [];
       const ctx = { scope, leadsById, agentOptions: leadAgentOptions };
@@ -569,6 +574,19 @@ export const OrgWorkspaceMatchingSection: React.FC<OrgWorkspaceMatchingSectionPr
                 </button>
                 <button
                   type="button"
+                  onClick={() => setViewMode("table")}
+                  title="Vizualizare Tabel"
+                  aria-label="Vizualizare Tabel"
+                  className={`h-6 w-6 inline-flex items-center justify-center rounded transition-colors cursor-pointer ${
+                    viewMode === "table"
+                      ? "bg-brand-navy text-white"
+                      : "text-gray-600 hover:text-brand-navy"
+                  }`}
+                >
+                  <Table2 size={13} />
+                </button>
+                <button
+                  type="button"
                   onClick={() => setViewMode("map")}
                   title="Vizualizare Hartă"
                   aria-label="Vizualizare Hartă"
@@ -606,20 +624,34 @@ export const OrgWorkspaceMatchingSection: React.FC<OrgWorkspaceMatchingSectionPr
             className={`flex-1 ${
               viewMode === "map"
                 ? "overflow-y-auto lg:overflow-hidden px-4 sm:px-6 py-4"
-                : "overflow-y-auto p-4 custom-scrollbar"
+                : "overflow-hidden relative"
             }`}
           >
             {isLoading ? (
-              <div className={`${RESPONSIVE_CARD_GRID_COLS} gap-4`}>
-                {[0, 1, 2, 3].map((idx) => (
-                  <div
-                    key={idx}
-                    className="h-52 rounded-xl bg-white border border-gray-200 animate-pulse"
-                  />
-                ))}
-              </div>
+              viewMode === "table" ? (
+                <div className="p-6 h-full overflow-hidden">
+                  <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs">
+                    <div className="h-10 bg-gray-50/80 border-b border-gray-200 animate-pulse" />
+                    {[0, 1, 2, 3, 4].map((idx) => (
+                      <div
+                        key={idx}
+                        className="h-13 border-b border-gray-100 last:border-b-0 bg-white animate-pulse"
+                      />
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div className={`p-4 ${RESPONSIVE_CARD_GRID_COLS} gap-4`}>
+                  {[0, 1, 2, 3].map((idx) => (
+                    <div
+                      key={idx}
+                      className="h-52 rounded-xl bg-white border border-gray-200 animate-pulse"
+                    />
+                  ))}
+                </div>
+              )
             ) : error ? (
-              <div className="h-full flex flex-col items-center justify-center text-center gap-3 py-12">
+              <div className="h-full flex flex-col items-center justify-center text-center gap-3 p-6">
                 <AlertCircle size={24} className="text-rose-600" />
                 <p className="text-sm font-medium text-brand-navy">{error}</p>
                 <button
@@ -631,10 +663,10 @@ export const OrgWorkspaceMatchingSection: React.FC<OrgWorkspaceMatchingSectionPr
                 </button>
               </div>
             ) : visibleMatches.length === 0 &&
-              (viewMode === "cards" ||
+              (viewMode !== "map" ||
                 (visibleNearMisses.length === 0 &&
                   (!payload?.zoneSupplyDemand || payload.zoneSupplyDemand.length === 0))) ? (
-              <div className="h-full flex items-center justify-center">
+              <div className="h-full flex items-center justify-center px-4">
                 <MolEmptyState
                   icon={<GitCompareArrows size={20} />}
                   title={activeMeta.emptyTitle}
@@ -660,17 +692,15 @@ export const OrgWorkspaceMatchingSection: React.FC<OrgWorkspaceMatchingSectionPr
                 />
               </Suspense>
             ) : (
-              <div className={`${RESPONSIVE_CARD_GRID_COLS} gap-4 pb-6`}>
-                {consolidatedCerereGroups.map((group) => (
-                  <div key={group.cerereId} className="h-full">
-                    <MolMatchingCerereCard
-                      group={group}
-                      onOpenDetails={handleOpenDetailsForGroup}
-                      onOpenRecord={onSelectRecordById}
-                    />
-                  </div>
-                ))}
-              </div>
+              <OrgMatchingListView
+                groupedMatches={groupedCerereMatches}
+                viewMode={viewMode === "table" ? "table" : "cards"}
+                leadsById={leadsById}
+                onOpenDetails={handleOpenDetailsForGroup}
+                onOpenRecord={onSelectRecordById}
+                onSelectContact={onSelectContact}
+                onSelectAgentByName={onSelectAgentByName}
+              />
             )}
           </div>
         </motion.div>

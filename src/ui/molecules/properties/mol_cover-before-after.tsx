@@ -80,7 +80,7 @@ export const MolCoverBeforeAfter: React.FC<MolCoverBeforeAfterProps> = React.mem
         onClick={(e) => e.stopPropagation()}
         className="relative w-full h-full select-none touch-none cursor-ew-resize overflow-hidden bg-gray-900"
         role="group"
-        aria-label="Comparație Înainte și După pentru fotografia de copertă"
+        aria-label="Comparație Înainte și După pentru fotografia selectată"
       >
         {/* AFTER image (full background layer, visible on the right side) */}
         <img
@@ -132,7 +132,7 @@ export const MolCoverBeforeAfter: React.FC<MolCoverBeforeAfterProps> = React.mem
                 onKeepBefore();
               }}
               className="h-7 px-2.5 rounded-md bg-white/95 hover:bg-white text-brand-navy border border-gray-300 text-[11px] font-semibold backdrop-blur-xs flex items-center gap-1 shadow-sm transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-              title="Păstrează fotografia originală ca poză de copertă"
+              title="Păstrează fotografia originală"
             >
               {isKeepingBefore ? (
                 <Loader2 size={11} className="animate-spin text-brand-navy" />
@@ -160,7 +160,7 @@ export const MolCoverBeforeAfter: React.FC<MolCoverBeforeAfterProps> = React.mem
                 onKeepAfter();
               }}
               className="h-7 px-2.5 rounded-md bg-brand-gold hover:bg-brand-gold-hover text-brand-navy border border-brand-gold text-[11px] font-semibold backdrop-blur-xs flex items-center gap-1 shadow-sm transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-              title="Păstrează fotografia îmbunătățită AI ca poză de copertă"
+              title="Păstrează fotografia îmbunătățită AI"
             >
               {isKeepingAfter ? (
                 <Loader2 size={11} className="animate-spin text-brand-navy" />

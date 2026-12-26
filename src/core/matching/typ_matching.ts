@@ -275,6 +275,8 @@ export interface MatchingWorkspaceCerereSummary {
   filledAttributesCount: number;
   eligibleCount: number;
   eliminatedCount: number;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface MatchingWorkspacePropertySummary {

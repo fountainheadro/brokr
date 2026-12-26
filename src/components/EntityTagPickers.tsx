@@ -38,30 +38,27 @@ import {
   resolveStaffDisplayCode,
 } from "../utils/entityIdFormat";
 
-export interface SelectedContactItem {
-  id: string;
-  code: string;
-  name: string;
-  phone?: string;
-  email?: string;
-}
+import {
+  getContactDisplayName,
+  getContactEmail,
+  getContactPhone,
+  getPropertyDisplayCode,
+  getStaffDisplayCode,
+  type SelectedContactItem,
+  type SelectedPropertyItem,
+  type SelectedStaffItem,
+} from "../utils/entityDisplayHelpers";
 
-export interface SelectedStaffItem {
-  id: string;
-  code: string;
-  name: string;
-  role?: string;
-  phone?: string;
-  email?: string;
-}
-
-export interface SelectedPropertyItem {
-  id: string;
-  code: string;
-  title: string;
-  zone?: string;
-  price?: string;
-}
+export {
+  getContactDisplayName,
+  getContactEmail,
+  getContactPhone,
+  getPropertyDisplayCode,
+  getStaffDisplayCode,
+  type SelectedContactItem,
+  type SelectedPropertyItem,
+  type SelectedStaffItem,
+};
 
 const CONTACT_TYPE_LABELS: Record<string, string> = {
   Landlord: "Locator",
@@ -69,34 +66,6 @@ const CONTACT_TYPE_LABELS: Record<string, string> = {
   Owner: "Locator",
   Buyer: "Cumpărător",
   Renter: "Chiriaș",
-};
-
-export const getContactDisplayName = (contact: Contact): string => {
-  if (contact.personType === "juridica" && contact.companyDetails?.denumireSocietate?.trim()) {
-    return contact.companyDetails.denumireSocietate.trim();
-  }
-  const combined = `${contact.firstName || ""} ${contact.lastName || ""}`.trim();
-  return combined || contact.companyDetails?.denumireSocietate?.trim() || "Contact fără nume";
-};
-
-export const getContactPhone = (contact: Contact): string => {
-  return (
-    contact.phone?.trim() ||
-    contact.companyDetails?.telefonCompanie?.trim() ||
-    contact.advancedContact?.telefon?.trim() ||
-    contact.legalRepresentative?.telefon?.trim() ||
-    ""
-  );
-};
-
-export const getContactEmail = (contact: Contact): string => {
-  return (
-    contact.email?.trim() ||
-    contact.companyDetails?.emailCompanie?.trim() ||
-    contact.advancedContact?.email?.trim() ||
-    contact.legalRepresentative?.email?.trim() ||
-    ""
-  );
 };
 
 export interface MatchedExistingContact {
@@ -211,9 +180,6 @@ export const DuplicateContactPhoneWarning: React.FC<{
   </div>
 );
 
-export const getStaffDisplayCode = (member: StaffMember, idx?: number): string => {
-  return resolveStaffDisplayCode(member.staffId, member.personalId, idx) || (member.id || "").trim();
-};
 
 export function resolveCurrentUserAsStaffItem(
   currentUser:
@@ -265,10 +231,6 @@ export function resolveCurrentUserAsStaffItem(
   };
 }
 
-export const getPropertyDisplayCode = (prop: Lead, idx?: number): string => {
-  const raw = (prop.propertyId || (idx !== undefined ? `P${idx + 1}` : prop.id || "")).trim();
-  return normalizeSequentialEntityCode(raw) || raw;
-};
 
 const buildEntitySearchPlaceholder = (label: string | undefined, fallbackNoun: string): string => {
   const cleaned = (label || "")
@@ -380,6 +342,7 @@ interface ContactTagsPickerProps {
   singleColumn?: boolean;
   autoEditContactKey?: string | null;
   onAutoEditHandled?: () => void;
+  hideSummary?: boolean;
 }
 
 export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
@@ -401,6 +364,7 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
   singleColumn = false,
   autoEditContactKey = null,
   onAutoEditHandled,
+  hideSummary = false,
 }) => {
   const [query, setQuery] = useState("");
   const [isOpen, setIsOpen] = useState(false);
@@ -1147,7 +1111,7 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
         )}
       </div>
 
-      {!editingContact && !creatingContact && selected.length > 0 && (
+      {!hideSummary && !editingContact && !creatingContact && selected.length > 0 && (
         <div className="space-y-1">
           {selected.map((item) => {
             const matched = findMatchingContact(item);

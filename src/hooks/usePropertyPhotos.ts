@@ -9,12 +9,17 @@ import {
   acceptEnhancedCoverPhoto,
   checkCoverPhotoBatchStatus,
   enhanceCoverPhotoRealtime,
+  findAiPhotoComparisonEntry,
   isSameCoverPhotoUrl,
   revertCoverPhotoToOriginal,
   submitCoverPhotoBatch,
   type CoverAiPendingBatchJob,
 } from "../utils/enhanceCoverPhotoAi";
 import { prefetchProtectedPublicImage } from "../components/ProtectedPublicImage";
+import {
+  loadImageElementFromUrl,
+  rotateImageElementToDataUrl,
+} from "../utils/rotateImageDataUrl";
 
 export interface UsePropertyPhotosParams {
   lead: Lead;
@@ -108,6 +113,7 @@ export function usePropertyPhotos({
   const [isPhotosDirty, setIsPhotosDirty] = useState<boolean>(false);
   const [isSavingPhotos, setIsSavingPhotos] = useState<boolean>(false);
   const [isRemovingWatermarks, setIsRemovingWatermarks] = useState<boolean>(false);
+  const [isRotatingPhoto, setIsRotatingPhoto] = useState<boolean>(false);
   const [photoSaveNotice, setPhotoSaveNotice] = useState<string | null>(null);
   const [isEnhancingCoverAi, setIsEnhancingCoverAi] = useState<boolean>(false);
   const [isSubmittingCoverBatch, setIsSubmittingCoverBatch] = useState<boolean>(false);
@@ -132,6 +138,10 @@ export function usePropertyPhotos({
   isSavingPhotosRef.current = isSavingPhotos;
   const isRemovingWatermarksRef = useRef<boolean>(isRemovingWatermarks);
   isRemovingWatermarksRef.current = isRemovingWatermarks;
+  const isRotatingPhotoRef = useRef<boolean>(isRotatingPhoto);
+  isRotatingPhotoRef.current = isRotatingPhoto;
+  const rotatedOriginRef = useRef<Map<string, { sourceUrl: string; angle: number }>>(new Map());
+  const rotatedImageCacheRef = useRef<Map<string, HTMLImageElement>>(new Map());
   const prevAllImagesSigRef = useRef<string>(allImages.join("\n"));
   const saveNoticeTimerRef = useRef<number | null>(null);
 
@@ -172,15 +182,15 @@ export function usePropertyPhotos({
     setIsEditingPhotos(false);
     setIsPhotosDirty(false);
     setPhotoSaveNotice(null);
+    rotatedOriginRef.current.clear();
+    rotatedImageCacheRef.current.clear();
     setImagesList(allImages);
     prevAllImagesSigRef.current = allImages.join("\n");
   }, [lead?.id]);
 
   useEffect(() => {
-    if (carouselIndex !== 0 && showCoverBeforeAfter) {
-      setShowCoverBeforeAfter(false);
-    }
-  }, [carouselIndex, showCoverBeforeAfter]);
+    setShowCoverBeforeAfter(false);
+  }, [carouselIndex]);
 
   const galleryImages = isPublicShared ? allImages : imagesList;
 
@@ -261,12 +271,14 @@ export function usePropertyPhotos({
       try {
         const finalStoredPhotos: string[] = [];
         const seenStoredIds = new Set<string>();
+        const replacedOriginIdToNewUrl = new Map<string, string>();
 
         for (let i = 0; i < sourceImages.length; i++) {
           const photo = sourceImages[i];
           if (!photo || typeof photo !== "string") continue;
 
           if (photo.startsWith("data:")) {
+            const originMeta = rotatedOriginRef.current.get(photo);
             const authHeaders = await getApiAuthHeaders({ "Content-Type": "application/json" });
             const res = await fetch("/api/upload-photo", {
               method: "POST",
@@ -293,6 +305,13 @@ export function usePropertyPhotos({
             if (!seenStoredIds.has(idKey)) {
               seenStoredIds.add(idKey);
               finalStoredPhotos.push(uploadedUrl);
+            }
+            if (originMeta?.sourceUrl && !originMeta.sourceUrl.startsWith("data:")) {
+              const normOrigin = normalizeStoredImageUrl(originMeta.sourceUrl);
+              const originIdKey = getImageIdentityKey(normOrigin) || normOrigin;
+              if (originIdKey) {
+                replacedOriginIdToNewUrl.set(originIdKey, uploadedUrl);
+              }
             }
           } else {
             const canonicalUrl = normalizeStoredImageUrl(photo);
@@ -325,11 +344,18 @@ export function usePropertyPhotos({
           for (const item of arr) {
             const rawUrl = typeof item === "string" ? item : item?.original;
             const normUrl = normalizeStoredImageUrl(rawUrl);
-            const idKey = getImageIdentityKey(normUrl) || normUrl;
-            if (!normUrl || !retainedIdSet.has(idKey) || localSeen.has(idKey)) continue;
-            localSeen.add(idKey);
+            const origIdKey = getImageIdentityKey(normUrl) || normUrl;
+            const substitutedUrl =
+              (origIdKey && replacedOriginIdToNewUrl.get(origIdKey)) || normUrl;
+            const finalIdKey = getImageIdentityKey(substitutedUrl) || substitutedUrl;
+            if (!substitutedUrl || !retainedIdSet.has(finalIdKey) || localSeen.has(finalIdKey)) {
+              continue;
+            }
+            localSeen.add(finalIdKey);
             out.push(
-              typeof item === "string" ? { original: normUrl } : { ...item, original: normUrl }
+              typeof item === "string"
+                ? { original: substitutedUrl }
+                : { ...item, original: substitutedUrl }
             );
           }
           return out;
@@ -390,6 +416,8 @@ export function usePropertyPhotos({
 
         const cleanDisplayImages = finalStoredPhotos.map((u) => getCleanDisplayImageUrl(u) || u);
         prevAllImagesSigRef.current = cleanDisplayImages.join("\n");
+        rotatedOriginRef.current.clear();
+        rotatedImageCacheRef.current.clear();
         setImagesList(cleanDisplayImages);
         setIsEditingPhotos(false);
         setIsPhotosDirty(false);
@@ -533,31 +561,43 @@ export function usePropertyPhotos({
   }, [flashPhotoSaveNotice, isPhotosDirty, isPublicShared, lead?.id, lead?.propertyId, persistPhotosList]);
 
   const handleCancelPhotos = useCallback(() => {
+    rotatedOriginRef.current.clear();
+    rotatedImageCacheRef.current.clear();
     setImagesList(allImages);
     setIsEditingPhotos(false);
     setIsPhotosDirty(false);
     setPhotoSaveNotice(null);
   }, [allImages]);
 
-  // Derived cover-only Before / After comparison state
-  const currentCoverUrl = imagesList[0] || "";
+  // Derived per-photo Before / After comparison state for whichever photo is currently selected
+  const safeCarouselIndex =
+    imagesList.length > 0 ? Math.min(carouselIndex, imagesList.length - 1) : 0;
+  const selectedPhotoUrl = imagesList[safeCarouselIndex] || "";
   const coverAiMeta = lead?.aiCoverEnhancement || null;
+  const activePhotoComparison = !isPublicShared
+    ? findAiPhotoComparisonEntry(coverAiMeta, selectedPhotoUrl)
+    : null;
   const hasActiveCoverComparison = Boolean(
-    !isPublicShared &&
-      currentCoverUrl &&
-      coverAiMeta?.originalUrl &&
-      coverAiMeta?.enhancedUrl &&
-      isSameCoverPhotoUrl(coverAiMeta.enhancedUrl, currentCoverUrl) &&
-      !isSameCoverPhotoUrl(coverAiMeta.originalUrl, coverAiMeta.enhancedUrl)
+    activePhotoComparison?.originalUrl &&
+      activePhotoComparison?.enhancedUrl &&
+      !isSameCoverPhotoUrl(activePhotoComparison.originalUrl, activePhotoComparison.enhancedUrl)
   );
   const coverBeforeUrl = hasActiveCoverComparison
-    ? getCleanDisplayImageUrl(coverAiMeta!.originalUrl) || coverAiMeta!.originalUrl
+    ? getCleanDisplayImageUrl(activePhotoComparison!.originalUrl) ||
+      activePhotoComparison!.originalUrl
     : null;
   const coverAfterUrl = hasActiveCoverComparison
-    ? getCleanDisplayImageUrl(coverAiMeta!.enhancedUrl) || coverAiMeta!.enhancedUrl
+    ? getCleanDisplayImageUrl(activePhotoComparison!.enhancedUrl) ||
+      activePhotoComparison!.enhancedUrl
     : null;
   const coverEnhancementModeLabel =
-    coverAiMeta?.mode === "batch" ? "AI Batch -50% · 1024px" : "AI Pro · 1024px";
+    activePhotoComparison?.mode === "batch" ? "AI Batch -50% · 1024px" : "AI Pro · 1024px";
+
+  useEffect(() => {
+    if (!hasActiveCoverComparison && showCoverBeforeAfter) {
+      setShowCoverBeforeAfter(false);
+    }
+  }, [hasActiveCoverComparison, showCoverBeforeAfter]);
 
   const pendingCoverBatchJob: CoverAiPendingBatchJob | null =
     !isPublicShared &&
@@ -760,14 +800,16 @@ export function usePropertyPhotos({
       const restored = await revertCoverPhotoToOriginal({
         lead,
         currentImages: imagesList,
+        targetIndex: safeCarouselIndex,
+        targetPhotoUrl: selectedPhotoUrl,
         tenantId,
         onUpdateLead,
       });
       setImagesList(restored);
       setShowCoverBeforeAfter(false);
-      toast.success("Fotografia originală de copertă a fost păstrată.");
+      toast.success("Fotografia originală a fost păstrată.");
     } catch (err: any) {
-      toast.error(err?.message || "Eroare la păstrarea fotografiei originale de copertă.");
+      toast.error(err?.message || "Eroare la păstrarea fotografiei originale.");
     } finally {
       setIsRevertingCoverAi(false);
     }
@@ -779,6 +821,8 @@ export function usePropertyPhotos({
     isRevertingCoverAi,
     lead,
     onUpdateLead,
+    safeCarouselIndex,
+    selectedPhotoUrl,
     tenantId,
   ]);
 
@@ -797,12 +841,14 @@ export function usePropertyPhotos({
       const accepted = await acceptEnhancedCoverPhoto({
         lead,
         currentImages: imagesList,
+        targetIndex: safeCarouselIndex,
+        targetPhotoUrl: selectedPhotoUrl,
         tenantId,
         onUpdateLead,
       });
       setImagesList(accepted);
       setShowCoverBeforeAfter(false);
-      toast.success("Fotografia îmbunătățită AI a fost păstrată ca poză de copertă.");
+      toast.success("Fotografia îmbunătățită AI a fost păstrată.");
     } catch (err: any) {
       toast.error(err?.message || "Eroare la păstrarea fotografiei îmbunătățite AI.");
     } finally {
@@ -816,12 +862,13 @@ export function usePropertyPhotos({
     isRevertingCoverAi,
     lead,
     onUpdateLead,
+    safeCarouselIndex,
+    selectedPhotoUrl,
     tenantId,
   ]);
 
   const handleToggleCoverBeforeAfter = useCallback(() => {
     if (!hasActiveCoverComparison) return;
-    setCarouselIndex(0);
     setShowCoverBeforeAfter((prev) => !prev);
   }, [hasActiveCoverComparison]);
 
@@ -910,6 +957,78 @@ export function usePropertyPhotos({
     setCarouselIndex(toIdx);
   }, []);
 
+  const handleRotatePhotoAt = useCallback(
+    async (indexToRotate: number, direction: "left" | "right") => {
+      if (
+        !isEditingPhotosRef.current ||
+        isSavingPhotosRef.current ||
+        isRemovingWatermarksRef.current ||
+        isRotatingPhotoRef.current
+      ) {
+        return;
+      }
+
+      const currentList = imagesListRef.current;
+      const currentUrl = currentList[indexToRotate];
+      if (!currentUrl || typeof currentUrl !== "string") return;
+
+      const existingOrigin = rotatedOriginRef.current.get(currentUrl);
+      const sourceUrl = existingOrigin ? existingOrigin.sourceUrl : currentUrl;
+      const currentAngle = existingOrigin ? existingOrigin.angle : 0;
+      const delta = direction === "right" ? 90 : -90;
+      const nextAngle = (((currentAngle + delta) % 360) + 360) % 360;
+
+      if (nextAngle === 0) {
+        rotatedOriginRef.current.delete(currentUrl);
+        const restoredList = [...currentList];
+        restoredList[indexToRotate] = sourceUrl;
+        setImagesList((prev) => {
+          if (prev[indexToRotate] !== currentUrl) return prev;
+          const next = [...prev];
+          next[indexToRotate] = sourceUrl;
+          return next;
+        });
+        const stillDirty =
+          restoredList.length !== allImages.length ||
+          restoredList.some((u, idx) => u !== allImages[idx]);
+        setIsPhotosDirty(stillDirty);
+        return;
+      }
+
+      isRotatingPhotoRef.current = true;
+      setIsRotatingPhoto(true);
+      try {
+        let imgEl = rotatedImageCacheRef.current.get(sourceUrl);
+        if (!imgEl) {
+          imgEl = await loadImageElementFromUrl(sourceUrl);
+          rotatedImageCacheRef.current.set(sourceUrl, imgEl);
+        }
+
+        const rotatedDataUrl = rotateImageElementToDataUrl(imgEl, nextAngle as 90 | 180 | 270);
+        rotatedOriginRef.current.delete(currentUrl);
+        rotatedOriginRef.current.set(rotatedDataUrl, { sourceUrl, angle: nextAngle });
+
+        setImagesList((prev) => {
+          if (prev[indexToRotate] !== currentUrl) return prev;
+          const next = [...prev];
+          next[indexToRotate] = rotatedDataUrl;
+          return next;
+        });
+        if (indexToRotate === 0) {
+          setShowCoverBeforeAfter(false);
+        }
+        setIsPhotosDirty(true);
+      } catch (err: any) {
+        console.error("[usePropertyPhotos] Failed to rotate photo:", err);
+        toast.error(err?.message || "Nu s-a putut roti fotografia selectată.");
+      } finally {
+        isRotatingPhotoRef.current = false;
+        setIsRotatingPhoto(false);
+      }
+    },
+    [allImages]
+  );
+
   return {
     imagesList,
     galleryImages,
@@ -918,6 +1037,7 @@ export function usePropertyPhotos({
     isPhotosDirty,
     isSavingPhotos,
     isRemovingWatermarks,
+    isRotatingPhoto,
     photoSaveNotice,
     isEnhancingCoverAi,
     isSubmittingCoverBatch,
@@ -955,5 +1075,6 @@ export function usePropertyPhotos({
     handleAddPhotoFiles,
     handleDeletePhotoAt,
     handleReorderPhoto,
+    handleRotatePhotoAt,
   };
 }

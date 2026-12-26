@@ -1179,6 +1179,89 @@
         "updatedAt": { "type": "string", "format": "date-time", "maxLength": 64 }
       },
       "required": ["citySlug", "shardIndex", "resolution", "pois", "updatedBy", "updatedAt"]
+    },
+    "WhatsAppConfig": {
+      "title": "Agency WhatsApp Business Cloud API Configuration",
+      "description": "Tenant-scoped WhatsApp Business metadata, templates, and routing preferences (zero private API secrets stored in Firestore)",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "enum": ["default"] },
+        "tenantId": { "type": "string", "maxLength": 128 },
+        "displayPhone": { "type": "string", "maxLength": 32 },
+        "phoneE164": { "type": "string", "maxLength": 24 },
+        "phoneNumberId": { "type": "string", "maxLength": 64 },
+        "wabaId": { "type": "string", "maxLength": 64 },
+        "apiVersion": { "type": "string", "maxLength": 16 },
+        "connectionStatus": { "type": "string", "enum": ["pending_meta_setup", "connected", "error"] },
+        "autoAssignToContactAgent": { "type": "boolean" },
+        "autoCreateNotification": { "type": "boolean" },
+        "templates": { "type": "array" },
+        "lastWebhookAt": { "type": "string", "maxLength": 64 },
+        "lastSyncedAt": { "type": "string", "maxLength": 64 },
+        "lastError": { "type": "string", "maxLength": 500 },
+        "updatedBy": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": ["id", "tenantId", "displayPhone", "phoneE164", "apiVersion", "connectionStatus", "autoAssignToContactAgent", "autoCreateNotification", "templates", "updatedBy", "createdAt", "updatedAt"]
+    },
+    "WhatsAppConversation": {
+      "title": "WhatsApp Business Conversation Thread",
+      "description": "Tenant-isolated WhatsApp thread keyed deterministically by normalized phone (wa_<digits>), tracking CRM links, agent assignment, unread count, and 24h customer service window",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^wa_[0-9]{8,15}$" },
+        "tenantId": { "type": "string", "maxLength": 128 },
+        "phoneE164": { "type": "string", "maxLength": 24 },
+        "displayPhone": { "type": "string", "maxLength": 32 },
+        "contactName": { "type": "string", "maxLength": 200 },
+        "contactId": { "type": "string", "maxLength": 128 },
+        "contactCode": { "type": "string", "maxLength": 64 },
+        "linkedLeadIds": { "type": "array" },
+        "linkedPropertyIds": { "type": "array" },
+        "assignedAgentUid": { "type": "string", "maxLength": 128 },
+        "assignedAgentName": { "type": "string", "maxLength": 200 },
+        "status": { "type": "string", "enum": ["open", "archived"] },
+        "lastMessageText": { "type": "string", "maxLength": 500 },
+        "lastMessageDirection": { "type": "string", "enum": ["inbound", "outbound"] },
+        "lastMessageStatus": { "type": "string", "enum": ["queued", "sent", "delivered", "read", "failed"] },
+        "lastMessageAt": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "unreadCount": { "type": "number" },
+        "windowExpiresAt": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": ["id", "tenantId", "phoneE164", "displayPhone", "contactName", "linkedLeadIds", "linkedPropertyIds", "status", "lastMessageText", "lastMessageDirection", "lastMessageStatus", "lastMessageAt", "unreadCount", "createdAt", "updatedAt"]
+    },
+    "WhatsAppMessage": {
+      "title": "WhatsApp Business Message",
+      "description": "Individual inbound or outbound WhatsApp message (text, approved template, image, document, or property share card) stored under a conversation",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "tenantId": { "type": "string", "maxLength": 128 },
+        "conversationId": { "type": "string", "maxLength": 64 },
+        "wamid": { "type": "string", "maxLength": 200 },
+        "direction": { "type": "string", "enum": ["inbound", "outbound"] },
+        "type": { "type": "string", "enum": ["text", "template", "image", "document", "audio", "property_card"] },
+        "body": { "type": "string", "maxLength": 4096 },
+        "templateName": { "type": "string", "maxLength": 128 },
+        "templateParams": { "type": "array" },
+        "mediaUrl": { "type": "string", "maxLength": 2048 },
+        "mediaMimeType": { "type": "string", "maxLength": 128 },
+        "mediaFileName": { "type": "string", "maxLength": 255 },
+        "propertyShareId": { "type": "string", "maxLength": 128 },
+        "propertyShareTitle": { "type": "string", "maxLength": 240 },
+        "propertySharePrice": { "type": "string", "maxLength": 64 },
+        "propertyShareUrl": { "type": "string", "maxLength": 1024 },
+        "status": { "type": "string", "enum": ["queued", "sent", "delivered", "read", "failed"] },
+        "errorMessage": { "type": "string", "maxLength": 500 },
+        "sentByUid": { "type": "string", "maxLength": 128 },
+        "sentByName": { "type": "string", "maxLength": 200 },
+        "timestamp": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": ["id", "tenantId", "conversationId", "direction", "type", "body", "templateParams", "status", "timestamp", "createdAt"]
     }
   },
   "firestore": {
@@ -1405,6 +1488,18 @@
     "geo_h3_city_pois/{citySlug}/shards/{shardId}": {
       "schema": { "$ref": "GeoH3CityPoiShard" },
       "description": "Overflow shard chunks for large city POI & Transport catalogs (keyed by numeric shard index 0..34)"
+    },
+    "tenants/{tenantId}/whatsapp_config/{configId}": {
+      "schema": { "$ref": "WhatsAppConfig" },
+      "description": "Tenant-isolated WhatsApp Business configuration and approved templates (zero secrets)"
+    },
+    "tenants/{tenantId}/whatsapp_conversations/{conversationId}": {
+      "schema": { "$ref": "WhatsAppConversation" },
+      "description": "Tenant-isolated WhatsApp Business conversation threads linked to CRM Contacts, Leads, and Properties"
+    },
+    "tenants/{tenantId}/whatsapp_conversations/{conversationId}/messages/{messageId}": {
+      "schema": { "$ref": "WhatsAppMessage" },
+      "description": "Individual inbound and outbound WhatsApp messages within a tenant conversation"
     }
   }
 }

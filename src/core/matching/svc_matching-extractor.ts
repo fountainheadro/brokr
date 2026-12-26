@@ -1,5 +1,5 @@
 import type { Lead } from "../../services/leadsService";
-import { getRecordTransactionSection } from "../../services/leadsService";
+import { getRecordTransactionSection } from "../../utils/leadClassificationUtils";
 import { derivePropertyCriteriaStateFromLead } from "../../utils/criteriaStateDerivation";
 import { isPlaceholderText } from "../../utils/criteriaValueParsers";
 import {
@@ -479,6 +479,36 @@ function resolveLeadAgentId(lead: Lead): string {
   );
 }
 
+function serializeSummaryTimestamp(raw: unknown): string | undefined {
+  if (!raw) return undefined;
+  if (typeof raw === "string") {
+    const trimmed = raw.trim();
+    return trimmed && !Number.isNaN(Date.parse(trimmed)) ? trimmed : undefined;
+  }
+  if (typeof raw === "number" && Number.isFinite(raw) && raw > 0) {
+    return new Date(raw).toISOString();
+  }
+  if (raw instanceof Date) {
+    return Number.isNaN(raw.getTime()) ? undefined : raw.toISOString();
+  }
+  if (typeof raw === "object") {
+    const rec = raw as { toDate?: () => Date; toMillis?: () => number; seconds?: number; nanoseconds?: number };
+    if (typeof rec.toDate === "function") {
+      const d = rec.toDate();
+      return d && !Number.isNaN(d.getTime()) ? d.toISOString() : undefined;
+    }
+    if (typeof rec.toMillis === "function") {
+      const ms = rec.toMillis();
+      return Number.isFinite(ms) ? new Date(ms).toISOString() : undefined;
+    }
+    if (typeof rec.seconds === "number") {
+      const ms = rec.seconds * 1000 + Math.floor((rec.nanoseconds || 0) / 1_000_000);
+      return Number.isFinite(ms) ? new Date(ms).toISOString() : undefined;
+    }
+  }
+  return undefined;
+}
+
 export function buildCerereSummary(
   lead: Lead,
   stats: {
@@ -523,6 +553,8 @@ export function buildCerereSummary(
       : cleanSingleText(lead.rooms) || "";
   const contactId = resolveLeadPrimaryContactId(lead);
   const agentId = resolveLeadAgentId(lead);
+  const createdAt = serializeSummaryTimestamp(lead.createdAt);
+  const updatedAt = serializeSummaryTimestamp(lead.updatedAt) || createdAt;
 
   return {
     id: String(lead.id || code),
@@ -546,6 +578,8 @@ export function buildCerereSummary(
     filledAttributesCount: stats.filledAttributesCount,
     eligibleCount: stats.eligibleCount,
     eliminatedCount: stats.eliminatedCount,
+    ...(createdAt ? { createdAt } : {}),
+    ...(updatedAt ? { updatedAt } : {}),
   };
 }
 

@@ -40,6 +40,7 @@ export type CrmSectionKey =
   | "Contracte"
   | "Contacte"
   | "Personal"
+  | "Chat"
   | "Academie";
 
 export type AgencyAdminPageKey =
@@ -64,6 +65,7 @@ const CALL_CENTER_ALLOWED_CRM_SECTIONS = new Set<CrmSectionKey>([
   "Dashboard",
   "Lead-uri",
   "Contacte",
+  "Chat",
   "Academie",
 ]);
 
@@ -203,6 +205,7 @@ export function normalizeCrmSectionKey(section: string): CrmSectionKey {
   if (section === "Radar piata" || section === "Radar piață") return "Radar piata";
   if (section === "Calendar") return "Calendar";
   if (section === "Personal") return "Personal";
+  if (section === "Chat") return "Chat";
   if (section === "Academie") return "Academie";
   return "Lead-uri";
 }

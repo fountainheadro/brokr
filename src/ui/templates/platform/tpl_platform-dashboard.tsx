@@ -1,40 +1,47 @@
-import React from "react";
-import { OrgNavigationSidebar, NavGroup } from "../../organisms/common/org_navigation-sidebar";
+import React, { useState } from "react";
 import { OrgTopBar } from "../../organisms/common/org_top-bar";
-import { MolWorkspaceAreaSwitcher } from "../../molecules/common/mol_workspace-area-switcher";
+import { OrgPlatformSidebar } from "../../organisms/platform/org_platform-sidebar";
+import type { ResolvedPlatformRoute } from "../../../core/platform/cfg_platform-nav";
 
 export interface TplPlatformDashboardProps {
-  navGroups: NavGroup[];
+  activeRoute: ResolvedPlatformRoute;
   headerTitle?: string;
+  breadcrumbs?: React.ReactNode;
+  sectionTabsBar?: React.ReactNode;
   subHeader?: React.ReactNode;
   metricsSlot?: React.ReactNode;
   contentSlot: React.ReactNode;
   userMenu?: React.ReactNode;
   searchValue?: string;
   onSearchChange?: (val: string) => void;
-  onBrandClick?: () => void;
+  pendingApprovalsCount?: number;
+  aiAlertBadge?: string;
   className?: string;
 }
 
 export const TplPlatformDashboard: React.FC<TplPlatformDashboardProps> = ({
-  navGroups,
-  headerTitle = "Platform Super Admin",
+  activeRoute,
+  headerTitle = "Sistem",
+  breadcrumbs,
+  sectionTabsBar,
   subHeader,
   metricsSlot,
   contentSlot,
   userMenu,
   searchValue,
   onSearchChange,
-  onBrandClick,
+  pendingApprovalsCount = 0,
+  aiAlertBadge,
   className = "",
 }) => {
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = React.useState(() => {
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(() => {
     try {
       return localStorage.getItem("brokr_platform_sidebar_collapsed") === "true";
     } catch {
       return false;
     }
   });
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const handleToggleCollapse = () => {
     setIsSidebarCollapsed((prev) => {
@@ -50,24 +57,28 @@ export const TplPlatformDashboard: React.FC<TplPlatformDashboardProps> = ({
 
   return (
     <div className={`w-screen h-screen flex bg-gray-50 overflow-hidden font-sans ${className}`}>
-      {/* Sidebar */}
-      <OrgNavigationSidebar
-        agencyName="brokr."
-        groups={navGroups}
+      {/* Dedicated Collapsible Sistem Sidebar */}
+      <OrgPlatformSidebar
+        activeRoute={activeRoute}
         isCollapsed={isSidebarCollapsed}
         onToggleCollapse={handleToggleCollapse}
-        onBrandClick={onBrandClick}
-        headerRightSlot={<MolWorkspaceAreaSwitcher currentArea="sistem" />}
+        isMobileOpen={isMobileMenuOpen}
+        onCloseMobile={() => setIsMobileMenuOpen(false)}
+        pendingApprovalsCount={pendingApprovalsCount}
+        aiAlertBadge={aiAlertBadge}
       />
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
         <OrgTopBar
           title={headerTitle}
+          breadcrumbs={breadcrumbs}
+          onMobileMenuToggle={() => setIsMobileMenuOpen(true)}
           searchValue={searchValue}
           onSearchChange={onSearchChange}
           userMenu={userMenu}
         />
+        {sectionTabsBar}
         {subHeader}
 
         <main className="flex-1 overflow-y-auto p-6 space-y-5 custom-scrollbar bg-gray-50">

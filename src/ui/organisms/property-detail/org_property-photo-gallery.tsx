@@ -42,6 +42,7 @@ export interface OrgPropertyPhotoGalleryInternalProps {
   isPhotosDirty: boolean;
   isSavingPhotos: boolean;
   isRemovingWatermarks: boolean;
+  isRotatingPhoto?: boolean;
   photoSaveNotice?: string | null;
   isDraggingOverCard: boolean;
   setIsDraggingOverCard: React.Dispatch<React.SetStateAction<boolean>>;
@@ -57,6 +58,7 @@ export interface OrgPropertyPhotoGalleryInternalProps {
   onAddPhotoFiles: (files: FileList | File[]) => void | Promise<void>;
   onDeletePhotoAt: (index: number) => void;
   onReorderPhoto: (fromIdx: number, toIdx: number) => void;
+  onRotatePhotoAt?: (index: number, direction: "left" | "right") => void;
   isEnhancingCoverAi: boolean;
   isSubmittingCoverBatch: boolean;
   isCheckingCoverBatch: boolean;
@@ -236,6 +238,7 @@ export const OrgPropertyPhotoGallery: React.FC<OrgPropertyPhotoGalleryProps> = R
     isPhotosDirty,
     isSavingPhotos,
     isRemovingWatermarks,
+    isRotatingPhoto = false,
     photoSaveNotice,
     isDraggingOverCard,
     setIsDraggingOverCard,
@@ -251,6 +254,7 @@ export const OrgPropertyPhotoGallery: React.FC<OrgPropertyPhotoGalleryProps> = R
     onAddPhotoFiles,
     onDeletePhotoAt,
     onReorderPhoto,
+    onRotatePhotoAt,
     isEnhancingCoverAi,
     isSubmittingCoverBatch,
     isCheckingCoverBatch,
@@ -272,8 +276,10 @@ export const OrgPropertyPhotoGallery: React.FC<OrgPropertyPhotoGalleryProps> = R
 
   const safeIndex = images.length > 0 ? Math.min(carouselIndex, images.length - 1) : 0;
   const isViewingCover = safeIndex === 0 && images.length > 0;
-  const isBeforeAfterActive = Boolean(
-    isViewingCover && showCoverBeforeAfter && coverBeforeUrl && coverAfterUrl
+  const hasBeforeAfter = Boolean(coverBeforeUrl && coverAfterUrl);
+  const isBeforeAfterActive = Boolean(showCoverBeforeAfter && hasBeforeAfter);
+  const showRotateActions = Boolean(
+    isEditingPhotos && !isBeforeAfterActive && images.length > 0 && onRotatePhotoAt
   );
   const hasPhotoError = Boolean(validationIssues?.some((i) => i.severity === "error"));
 
@@ -323,7 +329,7 @@ export const OrgPropertyPhotoGallery: React.FC<OrgPropertyPhotoGalleryProps> = R
               isEditing={isEditingPhotos}
               isDirty={isPhotosDirty}
               isSaving={isSavingPhotos}
-              disabled={isRemovingWatermarks}
+              disabled={isRemovingWatermarks || isRotatingPhoto}
               onStartEdit={() => setIsEditingPhotos(true)}
               onCancel={onCancelPhotos}
               onSave={onSavePhotos}
@@ -406,7 +412,7 @@ export const OrgPropertyPhotoGallery: React.FC<OrgPropertyPhotoGalleryProps> = R
                   <MolCoverBeforeAfter
                     beforeSrc={getThumbnailImageUrl(coverBeforeUrl, 1024)}
                     afterSrc={getThumbnailImageUrl(coverAfterUrl, 1024)}
-                    alt={`${displayTitle} - copertă`}
+                    alt={`${displayTitle} - foto ${safeIndex + 1}`}
                     modeLabel={coverEnhancementModeLabel}
                     isKeepingBefore={isRevertingCoverAi}
                     isKeepingAfter={isAcceptingCoverAi}
@@ -428,21 +434,30 @@ export const OrgPropertyPhotoGallery: React.FC<OrgPropertyPhotoGalleryProps> = R
                   />
                 )}
 
-                {isViewingCover && (
+                {(isViewingCover || hasBeforeAfter || showRotateActions) && (
                   <MolCoverAiControls
+                    showCoverAiActions={isViewingCover}
+                    showRotateActions={showRotateActions}
+                    isRotatingPhoto={isRotatingPhoto}
                     isEnhancingCoverAi={isEnhancingCoverAi}
                     isSubmittingCoverBatch={isSubmittingCoverBatch}
                     isCheckingCoverBatch={isCheckingCoverBatch}
                     isRevertingCoverAi={isRevertingCoverAi}
                     isAcceptingCoverAi={isAcceptingCoverAi}
                     isBusyGlobal={isSavingPhotos || isRemovingWatermarks}
-                    hasBeforeAfter={Boolean(coverBeforeUrl && coverAfterUrl)}
+                    hasBeforeAfter={hasBeforeAfter}
                     showCoverBeforeAfter={isBeforeAfterActive}
                     pendingBatchJob={pendingCoverBatchJob}
                     onEnhanceCoverAi={onEnhanceCoverAi}
                     onSubmitCoverBatchAi={onSubmitCoverBatchAi}
                     onCheckCoverBatchAi={onCheckCoverBatchAi}
                     onToggleCoverBeforeAfter={onToggleCoverBeforeAfter}
+                    onRotateLeft={
+                      onRotatePhotoAt ? () => onRotatePhotoAt(safeIndex, "left") : undefined
+                    }
+                    onRotateRight={
+                      onRotatePhotoAt ? () => onRotatePhotoAt(safeIndex, "right") : undefined
+                    }
                   />
                 )}
 
@@ -516,7 +531,7 @@ export const OrgPropertyPhotoGallery: React.FC<OrgPropertyPhotoGalleryProps> = R
                 const isDragTarget = dropTargetIndex === actualIndex;
                 return (
                   <div
-                    key={`${actualIndex}-${imgUrl}`}
+                    key={`${actualIndex}-${imgUrl.slice(0, 64)}-${imgUrl.length}`}
                     draggable={true}
                     onDragStart={(e) => {
                       isInternalThumbDragRef.current = true;

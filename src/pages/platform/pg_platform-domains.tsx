@@ -33,7 +33,11 @@ interface PlatformDomainRow {
   isCustom: boolean;
 }
 
-export const PgPlatformDomains: React.FC = () => {
+export interface PgPlatformDomainsProps {
+  embedded?: boolean;
+}
+
+export const PgPlatformDomains: React.FC<PgPlatformDomainsProps> = ({ embedded = false }) => {
   const { user } = useAuth();
   const [domains, setDomains] = useState<PlatformDomainRow[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -148,8 +152,8 @@ export const PgPlatformDomains: React.FC = () => {
     }
   }
 
-  return (
-    <CmpPlatformLayout title="Domenii & Mapare Infrastructură">
+  const content = (
+    <>
       <div className="space-y-4">
         {/* Domain Independence Notice */}
         <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-xs text-xs text-gray-700 flex items-start gap-3">
@@ -395,6 +399,10 @@ export const PgPlatformDomains: React.FC = () => {
           )}
         </form>
       </OrgDrawerBase>
-    </CmpPlatformLayout>
+    </>
   );
+
+  if (embedded) return content;
+
+  return <CmpPlatformLayout title="Domenii & Mapare Infrastructură">{content}</CmpPlatformLayout>;
 };

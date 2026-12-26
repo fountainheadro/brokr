@@ -14,6 +14,8 @@ import {
   Inbox,
   KeyRound,
   LayoutDashboard,
+  MessageSquare,
+  MessagesSquare,
   NotepadTextDashed,
   PanelLeftClose,
   Radar,
@@ -54,6 +56,7 @@ export type NavSubItem =
   | "Clienți"
   | "Personal"
   | "Contracte"
+  | "Chat"
   | "Academie";
 export type NavTransactionType = "Închiriere" | "Vânzare";
 export type CrmEntityNavItem = "Lead-uri" | "Cereri" | "Proprietati";
@@ -86,6 +89,7 @@ interface SidebarProps {
   contractTemplatesCount?: number;
   generatedContractsCount?: number;
   academyCount?: number;
+  chatUnreadCount?: number;
   unseenIndicators?: SidebarUnseenIndicators;
   isCollapsed?: boolean;
   onToggleCollapse?: () => void;
@@ -116,6 +120,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   contractTemplatesCount = 0,
   generatedContractsCount = 0,
   academyCount = 0,
+  chatUnreadCount = 0,
   unseenIndicators,
   isCollapsed: controlledCollapsed,
   onToggleCollapse: controlledToggle,
@@ -144,7 +149,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const canSeeCalendar = canAccessCrmSection(currentRole, "Calendar") && hasModule("mod_calendar");
   const canSeeContracte = canAccessCrmSection(currentRole, "Contracte") && hasModule("mod_documents");
   const canSeeContacte = canAccessCrmSection(currentRole, "Contacte") && hasModule("mod_contacts");
+  const canSeeChat = canAccessCrmSection(currentRole, "Chat");
   const canSeeAcademie = canAccessCrmSection(currentRole, "Academie") && hasModule("mod_knowledge_base");
+  const canSeeComunicare = canSeeChat || canSeeAcademie;
 
   const defaultEntitySubItem: CrmEntityNavItem = canSeeLeads
     ? "Lead-uri"
@@ -173,6 +180,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     radarPiata: boolean;
     calendar: boolean;
     contracte: boolean;
+    comunicare: boolean;
   };
 
   const readSavedCollapsedGroups = (storageKey: string): SidebarCollapsedGroups => {
@@ -183,6 +191,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       radarPiata: false,
       calendar: false,
       contracte: false,
+      comunicare: false,
     };
     try {
       const raw =
@@ -197,6 +206,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         radarPiata: Boolean(parsed.radarPiata),
         calendar: Boolean(parsed.calendar),
         contracte: Boolean(parsed.contracte),
+        comunicare: Boolean(parsed.comunicare),
       };
     } catch {
       return defaults;
@@ -413,7 +423,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
     location.pathname !== "/calendar";
   const isContracteActive = activeSubItem === "Contracte" && location.pathname !== "/calendar";
   const isContracteParentSelected = isContracteActive && activeContractSubTab === "Toate";
+  const isChatActive = activeSubItem === "Chat" && location.pathname !== "/calendar";
   const isAcademieActive = activeSubItem === "Academie" && location.pathname !== "/calendar";
+  const isComunicareActive = isChatActive || isAcademieActive;
 
   const calendarSubItems: Array<{
     mode: CalendarNavViewMode;
@@ -1105,25 +1117,118 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </button>
             )}
 
-            {/* Academie (last item in main menu) */}
-            {canSeeAcademie && (
-              <button
-                type="button"
-                onClick={() => handleItemClick("Academie")}
-                className={`w-full h-12 pl-5 pr-[40px] rounded-none flex items-center justify-between transition-colors cursor-pointer select-none text-left font-sans focus:outline-none ${
-                  isAcademieActive
-                    ? "bg-gray-100 text-gray-900 font-semibold border-l-4 border-l-brand-gold"
-                    : "text-gray-700 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent"
-                }`}
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <GraduationCap
-                    size={18}
-                    className={isAcademieActive ? "text-brand-gold" : "text-gray-500"}
-                  />
-                  <span className="text-[13px] font-sans font-medium truncate">Academie</span>
+            {/* Comunicare (collapsible group) -> Chat (first) + Academie (second) */}
+            {canSeeComunicare && (
+              <div>
+                <div
+                  className={`w-full h-12 rounded-none flex items-center transition-colors select-none font-sans ${
+                    isComunicareActive && collapsedGroups.comunicare
+                      ? "bg-gray-100 text-gray-900 font-semibold border-l-4 border-l-brand-gold"
+                      : "text-gray-700 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent"
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (collapsedGroups.comunicare) {
+                        updateCollapsedGroups((prev) => ({ ...prev, comunicare: false }));
+                      }
+                      handleItemClick(canSeeChat ? "Chat" : "Academie");
+                    }}
+                    className="flex-1 h-full pl-5 pr-1 flex items-center justify-between gap-2 min-w-0 cursor-pointer text-left focus:outline-none"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <MessagesSquare
+                        size={18}
+                        className={isComunicareActive ? "text-brand-gold" : "text-gray-500"}
+                      />
+                      <span className="text-[13px] font-sans font-medium truncate">Comunicare</span>
+                    </div>
+                    {chatUnreadCount > 0 && collapsedGroups.comunicare && (
+                      <span className="text-[10px] font-bold tabular-nums px-1.5 py-0.5 rounded bg-brand-gold text-brand-navy shrink-0">
+                        {chatUnreadCount > 99 ? "99+" : chatUnreadCount}
+                      </span>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateCollapsedGroups((prev) => ({ ...prev, comunicare: !prev.comunicare }))
+                    }
+                    className="w-6 h-6 mr-3 flex items-center justify-center rounded text-gray-400 hover:text-gray-700 hover:bg-gray-200/70 transition-colors cursor-pointer shrink-0 focus:outline-none"
+                    title={collapsedGroups.comunicare ? "Extinde Comunicare" : "Restrânge Comunicare"}
+                    aria-label={
+                      collapsedGroups.comunicare ? "Extinde Comunicare" : "Restrânge Comunicare"
+                    }
+                    aria-expanded={!collapsedGroups.comunicare}
+                  >
+                    <ChevronDown
+                      size={14}
+                      className={`transition-transform duration-150 ${
+                        collapsedGroups.comunicare ? "-rotate-90" : ""
+                      }`}
+                    />
+                  </button>
                 </div>
-              </button>
+
+                {!collapsedGroups.comunicare && (
+                  <div className="bg-gray-50/40 border-t border-gray-100/80">
+                    {canSeeChat && (
+                      <button
+                        type="button"
+                        onClick={() => handleItemClick("Chat")}
+                        className={`w-full h-9 pl-10 pr-[40px] flex items-center justify-between transition-colors cursor-pointer select-none text-left font-sans focus:outline-none ${
+                          isChatActive
+                            ? "bg-white text-brand-navy font-semibold border-l-4 border-l-brand-gold"
+                            : "text-gray-600 hover:bg-gray-100/70 hover:text-brand-navy border-l-4 border-l-transparent font-normal"
+                        }`}
+                      >
+                        <span className="flex items-center gap-2 min-w-0">
+                          <span className={isChatActive ? "text-brand-gold" : "text-gray-400"}>
+                            <MessageSquare size={14} />
+                          </span>
+                          <span className="text-[12px] truncate">Chat</span>
+                        </span>
+                        {chatUnreadCount > 0 && (
+                          <span className="text-[10px] font-bold tabular-nums px-1.5 py-0.5 rounded bg-brand-gold text-brand-navy shrink-0">
+                            {chatUnreadCount > 99 ? "99+" : chatUnreadCount}
+                          </span>
+                        )}
+                      </button>
+                    )}
+
+                    {canSeeAcademie && (
+                      <button
+                        type="button"
+                        onClick={() => handleItemClick("Academie")}
+                        className={`w-full h-9 pl-10 pr-[40px] flex items-center justify-between transition-colors cursor-pointer select-none text-left font-sans focus:outline-none ${
+                          isAcademieActive
+                            ? "bg-white text-brand-navy font-semibold border-l-4 border-l-brand-gold"
+                            : "text-gray-600 hover:bg-gray-100/70 hover:text-brand-navy border-l-4 border-l-transparent font-normal"
+                        }`}
+                      >
+                        <span className="flex items-center gap-2 min-w-0">
+                          <span className={isAcademieActive ? "text-brand-gold" : "text-gray-400"}>
+                            <GraduationCap size={14} />
+                          </span>
+                          <span className="text-[12px] truncate">Academie</span>
+                        </span>
+                        {academyCount > 0 && (
+                          <span
+                            className={`text-[11px] tabular-nums px-1.5 py-0.5 rounded shrink-0 ${
+                              isAcademieActive
+                                ? "bg-brand-navy/10 text-brand-navy font-semibold"
+                                : "text-gray-400"
+                            }`}
+                          >
+                            {academyCount}
+                          </span>
+                        )}
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
             )}
     </>
   );
@@ -1321,18 +1426,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <Users size={18} />
               </button>
             )}
-            {canSeeAcademie && (
+            {canSeeComunicare && (
               <button
                 type="button"
-                onClick={() => handleItemClick("Academie")}
-                className={`w-full h-12 border-b border-gray-100 pr-[4px] flex items-center justify-center transition-colors cursor-pointer select-none ${
-                  isAcademieActive
+                onClick={() => handleItemClick(canSeeChat ? "Chat" : "Academie")}
+                className={`relative w-full h-12 border-b border-gray-100 pr-[4px] flex items-center justify-center transition-colors cursor-pointer select-none ${
+                  isComunicareActive
                     ? "bg-gray-100 text-brand-navy border-l-4 border-l-brand-gold"
                     : "text-gray-500 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent"
                 }`}
-                title={`Academie (${academyCount})`}
+                title={
+                  canSeeChat
+                    ? `Comunicare — Chat${chatUnreadCount > 0 ? ` (${chatUnreadCount} necitite)` : ""}`
+                    : `Comunicare — Academie (${academyCount})`
+                }
               >
-                <GraduationCap size={18} />
+                <MessagesSquare size={18} />
+                {chatUnreadCount > 0 && (
+                  <span className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-brand-gold animate-pulse" />
+                )}
               </button>
             )}
           </div>

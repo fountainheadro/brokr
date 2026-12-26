@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useCallback, useEffect, useRef } from "react";
 import {
   Plus,
   Presentation,
@@ -42,6 +42,59 @@ export const OrgPropertyDetailHeader: React.FC<OrgPropertyDetailHeaderProps> = R
     sourceUrl,
     submenuLeftContent,
   }) => {
+    const publicTabsContainerRef = useRef<HTMLDivElement | null>(null);
+    const publicTabButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+
+    const centerActivePublicTab = useCallback(
+      (behavior: ScrollBehavior) => {
+        if (!isPublicShared) return;
+        const container = publicTabsContainerRef.current;
+        if (!container) return;
+
+        // Only scroll horizontally when the menu items overflow the tab container/viewport width
+        if (container.scrollWidth <= container.clientWidth) return;
+
+        const activeButton = publicTabButtonRefs.current[activeSection];
+        if (!activeButton) return;
+
+        const containerRect = container.getBoundingClientRect();
+        const buttonRect = activeButton.getBoundingClientRect();
+        const buttonCenterInScrollSpace =
+          buttonRect.left - containerRect.left + container.scrollLeft + buttonRect.width / 2;
+        const targetScrollLeft = buttonCenterInScrollSpace - container.clientWidth / 2;
+        const maxScrollLeft = container.scrollWidth - container.clientWidth;
+        const clampedScrollLeft = Math.max(0, Math.min(maxScrollLeft, targetScrollLeft));
+
+        if (Math.abs(container.scrollLeft - clampedScrollLeft) >= 1) {
+          container.scrollTo({
+            left: clampedScrollLeft,
+            behavior,
+          });
+        }
+      },
+      [activeSection, isPublicShared]
+    );
+
+    useEffect(() => {
+      if (!isPublicShared) return;
+      const rafId = window.requestAnimationFrame(() => {
+        centerActivePublicTab("smooth");
+      });
+      return () => {
+        window.cancelAnimationFrame(rafId);
+      };
+    }, [centerActivePublicTab, isPublicShared, visiblePublicNavSections]);
+
+    useEffect(() => {
+      if (!isPublicShared) return;
+      const handleResize = () => {
+        centerActivePublicTab("auto");
+      };
+      window.addEventListener("resize", handleResize, { passive: true });
+      return () => {
+        window.removeEventListener("resize", handleResize);
+      };
+    }, [centerActivePublicTab, isPublicShared]);
 
     if (isPublicShared) {
       return (
@@ -79,7 +132,10 @@ export const OrgPropertyDetailHeader: React.FC<OrgPropertyDetailHeaderProps> = R
           )}
 
           <div className="w-full border-b border-gray-200 h-10 bg-white">
-            <div className="w-full max-w-[1024px] mx-auto px-4 sm:px-6 lg:px-0 h-10 flex items-stretch justify-between gap-4 overflow-x-auto no-scrollbar">
+            <div
+              ref={publicTabsContainerRef}
+              className="w-full max-w-[1024px] mx-auto px-4 sm:px-6 lg:px-0 h-10 flex items-stretch justify-between gap-4 overflow-x-auto no-scrollbar"
+            >
               <div className="flex items-stretch shrink-0 overflow-x-auto no-scrollbar">
                 {visiblePublicNavSections.map((sect) => {
                   const Icon = sect.icon;
@@ -88,6 +144,9 @@ export const OrgPropertyDetailHeader: React.FC<OrgPropertyDetailHeaderProps> = R
                   return (
                     <button
                       key={sect.id}
+                      ref={(el) => {
+                        publicTabButtonRefs.current[sect.id] = el;
+                      }}
                       type="button"
                       onClick={() => onSelectSection(sect.id)}
                       className={`h-full px-4 rounded-none flex items-center gap-2.5 text-[13px] transition-colors whitespace-nowrap cursor-pointer select-none group font-sans focus:outline-none border-b-4 ${

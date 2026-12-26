@@ -1,14 +1,27 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
-import { Save, CheckCircle2, Workflow, ArrowRight } from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
+import { Save, CheckCircle2, Workflow, ArrowRight, Globe, Settings } from "lucide-react";
 import toast from "react-hot-toast";
 import { CmpPlatformLayout } from "../../ui/platform/cmp_platform-layout";
+import { PgPlatformDomains } from "./pg_platform-domains";
 import { PlatformSettingsRecord } from "../../core/platform/typ_platform-admin";
 import { useAuth } from "../../core/auth/ctx_auth";
 import { apiFetchJson, isAbortError } from "../../lib/apiAuth";
 
+type SettingsSection = "general" | "domains";
+
 export const PgPlatformSettings: React.FC = () => {
   const { user } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeSection: SettingsSection =
+    searchParams.get("section") === "domains" ? "domains" : "general";
+
+  const handleSelectSection = (section: SettingsSection) => {
+    const next = new URLSearchParams(searchParams);
+    if (section === "domains") next.set("section", "domains");
+    else next.delete("section");
+    setSearchParams(next, { replace: true });
+  };
   const [settings, setSettings] = useState<PlatformSettingsRecord | null>(null);
   const [platformName, setPlatformName] = useState<string>("");
   const [supportEmail, setSupportEmail] = useState<string>("");
@@ -93,8 +106,39 @@ export const PgPlatformSettings: React.FC = () => {
   };
 
   return (
-    <CmpPlatformLayout title="Setări Globale Platformă">
-      <div className="max-w-2xl space-y-4">
+    <CmpPlatformLayout title="Setări & Domenii">
+      <div className="space-y-4">
+        <div className="inline-flex items-center gap-1 p-1 bg-white border border-gray-200 rounded-lg shadow-2xs">
+          <button
+            type="button"
+            onClick={() => handleSelectSection("general")}
+            className={`h-7 px-3 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+              activeSection === "general"
+                ? "bg-brand-navy text-white shadow-2xs"
+                : "text-gray-600 hover:text-brand-navy hover:bg-gray-50"
+            }`}
+          >
+            <Settings size={13} className={activeSection === "general" ? "text-brand-gold" : "text-gray-400"} />
+            <span>Setări Generale</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleSelectSection("domains")}
+            className={`h-7 px-3 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+              activeSection === "domains"
+                ? "bg-brand-navy text-white shadow-2xs"
+                : "text-gray-600 hover:text-brand-navy hover:bg-gray-50"
+            }`}
+          >
+            <Globe size={13} className={activeSection === "domains" ? "text-brand-gold" : "text-gray-400"} />
+            <span>Domenii & Mapare</span>
+          </button>
+        </div>
+
+        {activeSection === "domains" ? (
+          <PgPlatformDomains embedded />
+        ) : (
+        <div className="max-w-2xl space-y-4">
         {saveSuccess && (
           <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs flex items-center gap-2">
             <CheckCircle2 size={15} className="text-emerald-600 shrink-0" />
@@ -216,6 +260,8 @@ export const PgPlatformSettings: React.FC = () => {
             </p>
           </div>
         </div>
+        </div>
+        )}
       </div>
     </CmpPlatformLayout>
   );

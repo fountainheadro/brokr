@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, Suspense } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { motion } from "motion/react";
 import { Loader2, Radar, ShieldAlert } from "lucide-react";
 import { toast } from "react-hot-toast";
@@ -7,6 +7,8 @@ import { lazyWithRetry } from "../utils/lazyWithRetry";
 import { Header } from "../components/Header";
 import { Sidebar, type CrmEntityNavItem } from "../components/Sidebar";
 import { leadsService, type Lead, type TransactionSection } from "../services/leadsService";
+import { whatsappService } from "../services/whatsappService";
+import type { WhatsAppChatLaunchTarget } from "../core/whatsapp/typ_whatsapp";
 import {
   contactsService,
   isOwnerContactType,
@@ -64,9 +66,15 @@ const OrgWorkspaceAcademySection = lazyWithRetry(() =>
     default: m.OrgWorkspaceAcademySection,
   }))
 );
+const OrgWorkspaceWhatsAppChat = lazyWithRetry(() =>
+  import("../ui/organisms/whatsapp/org_workspace-whatsapp-chat").then((m) => ({
+    default: m.OrgWorkspaceWhatsAppChat,
+  }))
+);
 
 export const Home: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { user, isLoading: authLoading, loginWithGoogle, logout } = useAuth();
   const {
     tenant,
@@ -108,6 +116,9 @@ export const Home: React.FC = () => {
     guideId: string;
     chapterId?: string;
   } | null>(null);
+  const [pendingWhatsAppTarget, setPendingWhatsAppTarget] =
+    useState<WhatsAppChatLaunchTarget | null>(null);
+  const [chatUnreadCount, setChatUnreadCount] = useState(0);
 
   const lastOptimisticUpdateRef = useRef<{ id: string; time: number } | null>(null);
 
@@ -117,10 +128,46 @@ export const Home: React.FC = () => {
     effectiveModules,
   });
 
+  // Allow Administrativ bridge to open Comunicare > Chat directly
+  useEffect(() => {
+    const state = location.state as { openSidebarItem?: string } | null;
+    if (state?.openSidebarItem === "Chat") {
+      nav.handleSelectSidebarItem("Chat");
+      navigate(location.pathname, { replace: true, state: null });
+    }
+  }, [location.state, location.pathname, nav.handleSelectSidebarItem, navigate]);
+
+  // Fetch initial WhatsApp unread count for Sidebar badge
+  useEffect(() => {
+    if (!user || !tenantContext?.tenantId) {
+      setChatUnreadCount(0);
+      return;
+    }
+    let active = true;
+    void whatsappService
+      .listConversations({ status: "open", limit: 100 })
+      .then((res) => {
+        if (active) setChatUnreadCount(res.totalUnread || 0);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [user, tenantContext?.tenantId]);
+
+  const handleOpenWhatsAppChat = useCallback(
+    (target: WhatsAppChatLaunchTarget) => {
+      setPendingWhatsAppTarget(target);
+      nav.handleSelectSidebarItem("Chat");
+    },
+    [nav.handleSelectSidebarItem]
+  );
+
   const needsContactsSubscription = Boolean(
     user &&
       (nav.activeSidebarItem === "Contacte" ||
         nav.activeSidebarItem === "Clienți" ||
+        nav.activeSidebarItem === "Chat" ||
         isModalOpen ||
         isContactModalOpen ||
         isActivityModalOpen ||
@@ -891,6 +938,7 @@ export const Home: React.FC = () => {
         contractTemplatesCount={data.contractTemplatesTotalCount}
         generatedContractsCount={data.generatedContractsTotalCount}
         academyCount={data.academyCount}
+        chatUnreadCount={chatUnreadCount}
         unseenIndicators={sidebarUnseenIndicators}
         isMobileOpen={isMobileMenuOpen}
         onCloseMobile={() => setIsMobileMenuOpen(false)}
@@ -1064,6 +1112,20 @@ export const Home: React.FC = () => {
                   onUseTemplate={handleUseTemplate}
                 />
               </Suspense>
+            ) : nav.activeSidebarItem === "Chat" ? (
+              <Suspense fallback={null}>
+                <OrgWorkspaceWhatsAppChat
+                  contacts={data.contacts}
+                  leads={data.leads}
+                  staffMembers={data.personal}
+                  agencyName={tenant?.name || "brokr."}
+                  pendingTarget={pendingWhatsAppTarget}
+                  onConsumePendingTarget={() => setPendingWhatsAppTarget(null)}
+                  onUnreadCountChange={setChatUnreadCount}
+                  onSelectContact={nav.handleContactClick}
+                  onSelectLead={nav.handleLeadClick}
+                />
+              </Suspense>
             ) : nav.activeSidebarItem === "Academie" ? (
               <Suspense fallback={null}>
                 <OrgWorkspaceAcademySection
@@ -1141,6 +1203,7 @@ export const Home: React.FC = () => {
             onStaffUpdated={nav.setSelectedStaff}
             onOpenAddContactModal={handleOpenContactModal}
             onOpenAddActivityModal={handleOpenActivityModal}
+            onOpenWhatsAppChat={handleOpenWhatsAppChat}
           />
         </div>
 

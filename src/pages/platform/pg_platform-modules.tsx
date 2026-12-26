@@ -30,7 +30,11 @@ interface AddonRow {
   quotaGrant: Record<string, any>;
 }
 
-export const PgPlatformModules: React.FC = () => {
+export interface PgPlatformModulesProps {
+  embedded?: boolean;
+}
+
+export const PgPlatformModules: React.FC<PgPlatformModulesProps> = ({ embedded = false }) => {
   const { user } = useAuth();
   const [modules, setModules] = useState<ModuleRow[]>([]);
   const [addons, setAddons] = useState<AddonRow[]>([]);
@@ -139,9 +143,8 @@ export const PgPlatformModules: React.FC = () => {
   const primarySet = new Set<string>(PRIMARY_SELLABLE_MODULE_IDS);
   const primaryModules = modules.filter((m) => primarySet.has(m.id));
 
-  return (
-    <CmpPlatformLayout title="Catalog Module & Add-on">
-      <div className="space-y-6">
+  const content = (
+    <div className="space-y-6">
         {/* Modules Section */}
         <div className="space-y-4">
           <div className="bg-white p-4 border border-gray-200 rounded-xl shadow-xs">
@@ -328,6 +331,9 @@ export const PgPlatformModules: React.FC = () => {
           </div>
         </div>
       </div>
-    </CmpPlatformLayout>
   );
+
+  if (embedded) return content;
+
+  return <CmpPlatformLayout title="Catalog Module & Add-on">{content}</CmpPlatformLayout>;
 };

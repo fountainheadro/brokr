@@ -101,7 +101,7 @@ export const ADMINISTRATIV_NAV_TREE: AdministrativNavGroup[] = [
         id: "comunicare-chat",
         label: "Chat",
         path: "/agency/admin/comunicare/chat",
-        description: "Comunicare internă, canale de echipă și anunțuri administrative.",
+        description: "Conversații WhatsApp Business cu clienții CRM și configurarea canalului de mesagerie.",
       },
       {
         id: "comunicare-academie",
@@ -163,6 +163,13 @@ export const ADMINISTRATIV_NAV_TREE: AdministrativNavGroup[] = [
         path: "/agency/admin/configurare/social-media",
         description:
           "Activarea platformelor social media disponibile ca surse pentru Call Center și rapoarte.",
+      },
+      {
+        id: "configurare-whatsapp",
+        label: "WhatsApp",
+        path: "/agency/admin/configurare/whatsapp",
+        description:
+          "Configurarea numărului WhatsApp Business Cloud API, webhook-ului Meta și șabloanelor aprobate.",
       },
     ],
   },

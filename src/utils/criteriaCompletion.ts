@@ -331,8 +331,19 @@ export function resolveLeadClientDisplay(params: {
       }
     }
 
-    if (matchedContact?.type === "Agent") {
-      addQuality("Agent");
+    if (matchedContact?.type) {
+      const explicitTypeLabel: Record<string, string> = {
+        Landlord: "Locator",
+        Owner: "Locator",
+        Seller: "Vânzător",
+        Renter: "Chiriaș",
+        Buyer: "Cumpărător",
+        Agent: "Agent",
+      };
+      const matchedTypeLabel = explicitTypeLabel[matchedContact.type];
+      if (matchedTypeLabel) {
+        addQuality(matchedTypeLabel);
+      }
     }
 
     contactTypeLabel = orderedQualities.join(", ");
