@@ -578,7 +578,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     return (
       <div key={config.tx}>
         <div
-          className={`w-full h-12 rounded-none flex items-center transition-colors select-none font-sans ${
+          className={`w-full h-[56px] sm:h-12 rounded-none flex items-center transition-colors select-none font-sans ${
             config.isGroupActive
               ? "bg-gray-100/70 text-brand-navy font-semibold border-l-4 border-l-transparent"
               : "text-gray-700 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent"
@@ -598,7 +598,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <span className={config.isGroupActive ? "text-brand-gold" : "text-gray-500"}>
                 {config.icon}
               </span>
-              <span className="text-[13px] font-sans font-medium truncate">{config.label}</span>
+              <span className="text-[14px] sm:text-[13px] font-sans font-medium truncate">{config.label}</span>
             </div>
           </button>
           <button
@@ -630,7 +630,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   key={`${config.tx}-${sub.key}`}
                   type="button"
                   onClick={() => handleSectionClick(config.tx, sub.key)}
-                  className={`w-full h-9 pl-10 pr-[40px] flex items-center justify-between transition-colors cursor-pointer select-none text-left font-sans focus:outline-none ${
+                  className={`w-full h-[48px] sm:h-9 pl-10 pr-[40px] flex items-center justify-between transition-colors cursor-pointer select-none text-left font-sans focus:outline-none ${
                     isSubActive
                       ? "bg-white text-brand-navy font-semibold border-l-4 border-l-brand-gold"
                       : "text-gray-600 hover:bg-gray-100/70 hover:text-brand-navy border-l-4 border-l-transparent font-normal"
@@ -640,10 +640,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     <span className={isSubActive ? "text-brand-gold" : "text-gray-400"}>
                       {sub.icon}
                     </span>
-                    <span className="text-[12px] truncate">{sub.label}</span>
+                    <span className="text-[13px] sm:text-[12px] truncate">{sub.label}</span>
                   </span>
                   <span
-                    className={`text-[11px] tabular-nums px-1.5 py-0.5 rounded shrink-0 ${
+                    className={`text-[12px] sm:text-[11px] tabular-nums px-1.5 py-0.5 rounded shrink-0 ${
                       isSubActive ? "bg-brand-navy/10 text-brand-navy font-semibold" : "text-gray-400"
                     }`}
                   >
@@ -664,7 +664,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button
               type="button"
               onClick={() => handleItemClick("Dashboard")}
-              className={`w-full h-12 pl-5 pr-[40px] rounded-none flex items-center justify-between transition-colors cursor-pointer select-none text-left font-sans focus:outline-none ${
+              className={`w-full h-[56px] sm:h-12 pl-5 pr-[40px] rounded-none flex items-center justify-between transition-colors cursor-pointer select-none text-left font-sans focus:outline-none ${
                 isDashboardActive
                   ? "bg-gray-100 text-gray-900 font-semibold border-l-4 border-l-brand-gold"
                   : "text-gray-700 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent"
@@ -675,7 +675,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   size={18}
                   className={isDashboardActive ? "text-brand-gold" : "text-gray-500"}
                 />
-                <span className="text-[13px] font-sans font-medium truncate">Dashboard</span>
+                <span className="text-[14px] sm:text-[13px] font-sans font-medium truncate">Dashboard</span>
               </div>
             </button>
 
@@ -707,7 +707,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             {canSeeMatching && (
               <div>
                 <div
-                  className={`w-full h-12 rounded-none flex items-center transition-colors select-none font-sans ${
+                  className={`w-full h-[56px] sm:h-12 rounded-none flex items-center transition-colors select-none font-sans ${
                     isMatchingActive
                       ? "bg-gray-100/70 text-brand-navy font-semibold border-l-4 border-l-transparent"
                       : "text-gray-700 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent"
@@ -730,7 +730,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       <span className={isMatchingActive ? "text-brand-gold" : "text-gray-500"}>
                         <GitCompareArrows size={18} />
                       </span>
-                      <span className="text-[13px] font-sans font-medium truncate">Matching</span>
+                      <span className="text-[14px] sm:text-[13px] font-sans font-medium truncate">Matching</span>
                     </div>
                     {unseenIndicators?.matchingAny && (
                       <span
@@ -776,7 +776,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                           key={`matching-${sub.tx}`}
                           type="button"
                           onClick={() => handleMatchingClick(sub.tx)}
-                          className={`w-full h-9 pl-10 pr-[40px] flex items-center justify-between transition-colors cursor-pointer select-none text-left font-sans focus:outline-none ${
+                          className={`w-full h-[48px] sm:h-9 pl-10 pr-[40px] flex items-center justify-between transition-colors cursor-pointer select-none text-left font-sans focus:outline-none ${
                             isSubActive
                               ? "bg-white text-brand-navy font-semibold border-l-4 border-l-brand-gold"
                               : "text-gray-600 hover:bg-gray-100/70 hover:text-brand-navy border-l-4 border-l-transparent font-normal"
@@ -786,7 +786,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                             <span className={isSubActive ? "text-brand-gold" : "text-gray-400"}>
                               {sub.icon}
                             </span>
-                            <span className="text-[12px] truncate">{sub.label}</span>
+                            <span className="text-[13px] sm:text-[12px] truncate">{sub.label}</span>
                           </span>
                           <span className="inline-flex items-center gap-1.5 shrink-0">
                             {hasSubUnseen && (
@@ -796,7 +796,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                               />
                             )}
                             <span
-                              className={`text-[11px] tabular-nums px-1.5 py-0.5 rounded shrink-0 ${
+                              className={`text-[12px] sm:text-[11px] tabular-nums px-1.5 py-0.5 rounded shrink-0 ${
                                 isSubActive
                                   ? "bg-brand-navy/10 text-brand-navy font-semibold"
                                   : "text-gray-400"
@@ -817,7 +817,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             {canSeeRadarPiata && (
               <div>
                 <div
-                  className={`w-full h-12 rounded-none flex items-center transition-colors select-none font-sans ${
+                  className={`w-full h-[56px] sm:h-12 rounded-none flex items-center transition-colors select-none font-sans ${
                     isRadarPiataActive
                       ? "bg-gray-100/70 text-brand-navy font-semibold border-l-4 border-l-transparent"
                       : "text-gray-700 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent"
@@ -842,7 +842,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       <span className={isRadarPiataActive ? "text-brand-gold" : "text-gray-500"}>
                         <Radar size={18} />
                       </span>
-                      <span className="text-[13px] font-sans font-medium truncate">
+                      <span className="text-[14px] sm:text-[13px] font-sans font-medium truncate">
                         Radar piata
                       </span>
                     </div>
@@ -883,7 +883,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                           key={`radar-piata-${sub.tx}`}
                           type="button"
                           onClick={() => handleMarketRadarClick(sub.tx)}
-                          className={`w-full h-9 pl-10 pr-[40px] flex items-center justify-between transition-colors cursor-pointer select-none text-left font-sans focus:outline-none ${
+                          className={`w-full h-[48px] sm:h-9 pl-10 pr-[40px] flex items-center justify-between transition-colors cursor-pointer select-none text-left font-sans focus:outline-none ${
                             isSubActive
                               ? "bg-white text-brand-navy font-semibold border-l-4 border-l-brand-gold"
                               : "text-gray-600 hover:bg-gray-100/70 hover:text-brand-navy border-l-4 border-l-transparent font-normal"
@@ -893,7 +893,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                             <span className={isSubActive ? "text-brand-gold" : "text-gray-400"}>
                               {sub.icon}
                             </span>
-                            <span className="text-[12px] truncate">{sub.label}</span>
+                            <span className="text-[13px] sm:text-[12px] truncate">{sub.label}</span>
                           </span>
                         </button>
                       );
@@ -907,7 +907,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             {canSeeCalendar && (
               <div>
                 <div
-                  className={`w-full h-12 rounded-none flex items-center transition-colors select-none font-sans ${
+                  className={`w-full h-[56px] sm:h-12 rounded-none flex items-center transition-colors select-none font-sans ${
                     isCalendarActive
                       ? "bg-gray-100/70 text-brand-navy font-semibold border-l-4 border-l-transparent"
                       : "text-gray-700 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent"
@@ -927,7 +927,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       <span className={isCalendarActive ? "text-brand-gold" : "text-gray-500"}>
                         <Calendar size={18} />
                       </span>
-                      <span className="text-[13px] font-sans font-medium truncate">Calendar</span>
+                      <span className="text-[14px] sm:text-[13px] font-sans font-medium truncate">Calendar</span>
                     </div>
                   </button>
                   <button
@@ -961,7 +961,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                           key={`calendar-${sub.mode}`}
                           type="button"
                           onClick={() => handleCalendarViewClick(sub.mode)}
-                          className={`w-full h-9 pl-10 pr-[40px] flex items-center justify-between transition-colors cursor-pointer select-none text-left font-sans focus:outline-none ${
+                          className={`w-full h-[48px] sm:h-9 pl-10 pr-[40px] flex items-center justify-between transition-colors cursor-pointer select-none text-left font-sans focus:outline-none ${
                             isSubActive
                               ? "bg-white text-brand-navy font-semibold border-l-4 border-l-brand-gold"
                               : "text-gray-600 hover:bg-gray-100/70 hover:text-brand-navy border-l-4 border-l-transparent font-normal"
@@ -971,10 +971,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                             <span className={isSubActive ? "text-brand-gold" : "text-gray-400"}>
                               {sub.icon}
                             </span>
-                            <span className="text-[12px] truncate">{sub.label}</span>
+                            <span className="text-[13px] sm:text-[12px] truncate">{sub.label}</span>
                           </span>
                           <span
-                            className={`text-[11px] tabular-nums px-1.5 py-0.5 rounded shrink-0 ${
+                            className={`text-[12px] sm:text-[11px] tabular-nums px-1.5 py-0.5 rounded shrink-0 ${
                               isSubActive
                                 ? "bg-brand-navy/10 text-brand-navy font-semibold"
                                 : "text-gray-400"
@@ -994,7 +994,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             {canSeeContracte && (
               <div>
                 <div
-                  className={`w-full h-12 rounded-none flex items-center transition-colors select-none font-sans ${
+                  className={`w-full h-[56px] sm:h-12 rounded-none flex items-center transition-colors select-none font-sans ${
                     isContracteParentSelected
                       ? "bg-gray-100 text-gray-900 font-semibold border-l-4 border-l-brand-gold"
                       : "text-gray-700 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent"
@@ -1010,7 +1010,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         size={18}
                         className={isContracteParentSelected ? "text-brand-gold" : "text-gray-500"}
                       />
-                      <span className="text-[13px] font-sans font-medium truncate">Documente</span>
+                      <span className="text-[14px] sm:text-[13px] font-sans font-medium truncate">Documente</span>
                     </div>
                     {unseenIndicators?.documentsAny && (
                       <span
@@ -1055,7 +1055,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                           key={sub.key}
                           type="button"
                           onClick={() => handleContractSubTabClick(sub.key)}
-                          className={`w-full h-9 pl-10 pr-[40px] flex items-center justify-between transition-colors cursor-pointer select-none text-left font-sans focus:outline-none ${
+                          className={`w-full h-[48px] sm:h-9 pl-10 pr-[40px] flex items-center justify-between transition-colors cursor-pointer select-none text-left font-sans focus:outline-none ${
                             isSubActive
                               ? "bg-white text-brand-navy font-semibold border-l-4 border-l-brand-gold"
                               : "text-gray-600 hover:bg-gray-100/70 hover:text-brand-navy border-l-4 border-l-transparent font-normal"
@@ -1065,7 +1065,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                             <span className={isSubActive ? "text-brand-gold" : "text-gray-400"}>
                               {sub.icon}
                             </span>
-                            <span className="text-[12px] truncate">{sub.label}</span>
+                            <span className="text-[13px] sm:text-[12px] truncate">{sub.label}</span>
                           </span>
                           <span className="inline-flex items-center gap-1.5 shrink-0">
                             {hasSubUnseen && (
@@ -1079,7 +1079,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                               />
                             )}
                             <span
-                              className={`text-[11px] tabular-nums px-1.5 py-0.5 rounded shrink-0 ${
+                              className={`text-[12px] sm:text-[11px] tabular-nums px-1.5 py-0.5 rounded shrink-0 ${
                                 isSubActive
                                   ? "bg-brand-navy/10 text-brand-navy font-semibold"
                                   : "text-gray-400"
@@ -1101,7 +1101,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <button
                 type="button"
                 onClick={() => handleItemClick("Contacte")}
-                className={`w-full h-12 pl-5 pr-[40px] rounded-none flex items-center justify-between transition-colors cursor-pointer select-none text-left font-sans focus:outline-none ${
+                className={`w-full h-[56px] sm:h-12 pl-5 pr-[40px] rounded-none flex items-center justify-between transition-colors cursor-pointer select-none text-left font-sans focus:outline-none ${
                   isContacteActive
                     ? "bg-gray-100 text-gray-900 font-semibold border-l-4 border-l-brand-gold"
                     : "text-gray-700 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent"
@@ -1112,7 +1112,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     size={18}
                     className={isContacteActive ? "text-brand-gold" : "text-gray-500"}
                   />
-                  <span className="text-[13px] font-sans font-medium truncate">Contacte</span>
+                  <span className="text-[14px] sm:text-[13px] font-sans font-medium truncate">Contacte</span>
                 </div>
               </button>
             )}
@@ -1121,7 +1121,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             {canSeeComunicare && (
               <div>
                 <div
-                  className={`w-full h-12 rounded-none flex items-center transition-colors select-none font-sans ${
+                  className={`w-full h-[56px] sm:h-12 rounded-none flex items-center transition-colors select-none font-sans ${
                     isComunicareActive && collapsedGroups.comunicare
                       ? "bg-gray-100 text-gray-900 font-semibold border-l-4 border-l-brand-gold"
                       : "text-gray-700 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent"
@@ -1142,10 +1142,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         size={18}
                         className={isComunicareActive ? "text-brand-gold" : "text-gray-500"}
                       />
-                      <span className="text-[13px] font-sans font-medium truncate">Comunicare</span>
+                      <span className="text-[14px] sm:text-[13px] font-sans font-medium truncate">Comunicare</span>
                     </div>
                     {chatUnreadCount > 0 && collapsedGroups.comunicare && (
-                      <span className="text-[10px] font-bold tabular-nums px-1.5 py-0.5 rounded bg-brand-gold text-brand-navy shrink-0">
+                      <span className="text-[11px] sm:text-[10px] font-bold tabular-nums px-1.5 py-0.5 rounded bg-brand-gold text-brand-navy shrink-0">
                         {chatUnreadCount > 99 ? "99+" : chatUnreadCount}
                       </span>
                     )}
@@ -1177,7 +1177,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       <button
                         type="button"
                         onClick={() => handleItemClick("Chat")}
-                        className={`w-full h-9 pl-10 pr-[40px] flex items-center justify-between transition-colors cursor-pointer select-none text-left font-sans focus:outline-none ${
+                        className={`w-full h-[48px] sm:h-9 pl-10 pr-[40px] flex items-center justify-between transition-colors cursor-pointer select-none text-left font-sans focus:outline-none ${
                           isChatActive
                             ? "bg-white text-brand-navy font-semibold border-l-4 border-l-brand-gold"
                             : "text-gray-600 hover:bg-gray-100/70 hover:text-brand-navy border-l-4 border-l-transparent font-normal"
@@ -1187,10 +1187,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                           <span className={isChatActive ? "text-brand-gold" : "text-gray-400"}>
                             <MessageSquare size={14} />
                           </span>
-                          <span className="text-[12px] truncate">Chat</span>
+                          <span className="text-[13px] sm:text-[12px] truncate">Chat</span>
                         </span>
                         {chatUnreadCount > 0 && (
-                          <span className="text-[10px] font-bold tabular-nums px-1.5 py-0.5 rounded bg-brand-gold text-brand-navy shrink-0">
+                          <span className="text-[11px] sm:text-[10px] font-bold tabular-nums px-1.5 py-0.5 rounded bg-brand-gold text-brand-navy shrink-0">
                             {chatUnreadCount > 99 ? "99+" : chatUnreadCount}
                           </span>
                         )}
@@ -1201,7 +1201,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       <button
                         type="button"
                         onClick={() => handleItemClick("Academie")}
-                        className={`w-full h-9 pl-10 pr-[40px] flex items-center justify-between transition-colors cursor-pointer select-none text-left font-sans focus:outline-none ${
+                        className={`w-full h-[48px] sm:h-9 pl-10 pr-[40px] flex items-center justify-between transition-colors cursor-pointer select-none text-left font-sans focus:outline-none ${
                           isAcademieActive
                             ? "bg-white text-brand-navy font-semibold border-l-4 border-l-brand-gold"
                             : "text-gray-600 hover:bg-gray-100/70 hover:text-brand-navy border-l-4 border-l-transparent font-normal"
@@ -1211,11 +1211,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
                           <span className={isAcademieActive ? "text-brand-gold" : "text-gray-400"}>
                             <GraduationCap size={14} />
                           </span>
-                          <span className="text-[12px] truncate">Academie</span>
+                          <span className="text-[13px] sm:text-[12px] truncate">Academie</span>
                         </span>
                         {academyCount > 0 && (
                           <span
-                            className={`text-[11px] tabular-nums px-1.5 py-0.5 rounded shrink-0 ${
+                            className={`text-[12px] sm:text-[11px] tabular-nums px-1.5 py-0.5 rounded shrink-0 ${
                               isAcademieActive
                                 ? "bg-brand-navy/10 text-brand-navy font-semibold"
                                 : "text-gray-400"
@@ -1242,7 +1242,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       >
         {/* Top Header Box (Height matches the main top header: exact h-14) */}
         <div
-          className={`h-14 shrink-0 border-b border-gray-200 bg-white flex items-center ${
+          className={`h-[64px] sm:h-14 shrink-0 border-b border-gray-200 bg-white flex items-center ${
             isCollapsed ? "justify-center px-0" : "justify-between gap-1 px-2.5"
           }`}
         >
@@ -1253,7 +1253,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 className="h-full flex items-center cursor-pointer select-none group shrink-0"
                 title="Acasă - brokr"
               >
-                <span className="font-title text-[18px] font-extrabold tracking-tight text-brand-navy leading-none inline-flex items-baseline">
+                <span className="font-title text-[20px] sm:text-[18px] font-extrabold tracking-tight text-brand-navy leading-none inline-flex items-baseline">
                   brokr<span className="text-brand-gold">.</span>
                 </span>
               </div>
@@ -1279,7 +1279,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 className="w-8 h-8 rounded-md flex items-center justify-center bg-white hover:bg-gray-100 transition-all cursor-pointer focus:outline-none"
                 title="Extinde meniul (brokr)"
               >
-                <span className="font-title text-[20px] font-extrabold tracking-tight text-brand-navy leading-none inline-flex items-baseline">
+                <span className="font-title text-[22px] sm:text-[20px] font-extrabold tracking-tight text-brand-navy leading-none inline-flex items-baseline">
                   b<span className="text-brand-gold">.</span>
                 </span>
               </button>
@@ -1297,7 +1297,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button
               type="button"
               onClick={() => handleItemClick("Dashboard")}
-              className={`w-full h-12 border-b border-gray-100 pr-[4px] flex items-center justify-center transition-colors cursor-pointer select-none ${
+              className={`w-full h-[56px] sm:h-12 border-b border-gray-100 pr-[4px] flex items-center justify-center transition-colors cursor-pointer select-none ${
                 isDashboardActive
                   ? "bg-gray-100 text-brand-navy border-l-4 border-l-brand-gold"
                   : "text-gray-500 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent"
@@ -1312,7 +1312,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onClick={() =>
                   handleSectionClick("Inchiriere", normalizedActiveEntity || defaultEntitySubItem)
                 }
-                className={`w-full h-12 border-b border-gray-100 pr-[4px] flex items-center justify-center transition-colors cursor-pointer select-none ${
+                className={`w-full h-[56px] sm:h-12 border-b border-gray-100 pr-[4px] flex items-center justify-center transition-colors cursor-pointer select-none ${
                   isInchirieriActive
                     ? "bg-gray-100 text-brand-navy border-l-4 border-l-brand-gold"
                     : "text-gray-500 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent"
@@ -1328,7 +1328,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onClick={() =>
                   handleSectionClick("Vanzare", normalizedActiveEntity || defaultEntitySubItem)
                 }
-                className={`w-full h-12 border-b border-gray-100 pr-[4px] flex items-center justify-center transition-colors cursor-pointer select-none ${
+                className={`w-full h-[56px] sm:h-12 border-b border-gray-100 pr-[4px] flex items-center justify-center transition-colors cursor-pointer select-none ${
                   isVanzariActive
                     ? "bg-gray-100 text-brand-navy border-l-4 border-l-brand-gold"
                     : "text-gray-500 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent"
@@ -1347,7 +1347,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     : defaultMatchingTx;
                   handleMatchingClick(targetTx);
                 }}
-                className={`relative w-full h-12 border-b border-gray-100 pr-[4px] flex items-center justify-center transition-colors cursor-pointer select-none ${
+                className={`relative w-full h-[56px] sm:h-12 border-b border-gray-100 pr-[4px] flex items-center justify-center transition-colors cursor-pointer select-none ${
                   isMatchingActive
                     ? "bg-gray-100 text-brand-navy border-l-4 border-l-brand-gold"
                     : "text-gray-500 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent"
@@ -1371,7 +1371,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     : defaultMatchingTx;
                   handleMarketRadarClick(targetTx);
                 }}
-                className={`w-full h-12 border-b border-gray-100 pr-[4px] flex items-center justify-center transition-colors cursor-pointer select-none ${
+                className={`w-full h-[56px] sm:h-12 border-b border-gray-100 pr-[4px] flex items-center justify-center transition-colors cursor-pointer select-none ${
                   isRadarPiataActive
                     ? "bg-gray-100 text-brand-navy border-l-4 border-l-brand-gold"
                     : "text-gray-500 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent"
@@ -1385,7 +1385,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <button
                 type="button"
                 onClick={() => handleCalendarViewClick(activeCalendarViewMode)}
-                className={`w-full h-12 border-b border-gray-100 pr-[4px] flex items-center justify-center transition-colors cursor-pointer select-none ${
+                className={`w-full h-[56px] sm:h-12 border-b border-gray-100 pr-[4px] flex items-center justify-center transition-colors cursor-pointer select-none ${
                   isCalendarActive
                     ? "bg-gray-100 text-brand-navy border-l-4 border-l-brand-gold"
                     : "text-gray-500 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent"
@@ -1399,7 +1399,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <button
                 type="button"
                 onClick={() => handleContractSubTabClick("Toate")}
-                className={`relative w-full h-12 border-b border-gray-100 pr-[4px] flex items-center justify-center transition-colors cursor-pointer select-none ${
+                className={`relative w-full h-[56px] sm:h-12 border-b border-gray-100 pr-[4px] flex items-center justify-center transition-colors cursor-pointer select-none ${
                   isContracteActive
                     ? "bg-gray-100 text-brand-navy border-l-4 border-l-brand-gold"
                     : "text-gray-500 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent"
@@ -1416,7 +1416,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <button
                 type="button"
                 onClick={() => handleItemClick("Contacte")}
-                className={`w-full h-12 border-b border-gray-100 pr-[4px] flex items-center justify-center transition-colors cursor-pointer select-none ${
+                className={`w-full h-[56px] sm:h-12 border-b border-gray-100 pr-[4px] flex items-center justify-center transition-colors cursor-pointer select-none ${
                   isContacteActive
                     ? "bg-gray-100 text-brand-navy border-l-4 border-l-brand-gold"
                     : "text-gray-500 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent"
@@ -1430,7 +1430,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <button
                 type="button"
                 onClick={() => handleItemClick(canSeeChat ? "Chat" : "Academie")}
-                className={`relative w-full h-12 border-b border-gray-100 pr-[4px] flex items-center justify-center transition-colors cursor-pointer select-none ${
+                className={`relative w-full h-[56px] sm:h-12 border-b border-gray-100 pr-[4px] flex items-center justify-center transition-colors cursor-pointer select-none ${
                   isComunicareActive
                     ? "bg-gray-100 text-brand-navy border-l-4 border-l-brand-gold"
                     : "text-gray-500 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent"
@@ -1452,7 +1452,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
         {/* Bottom Footer: Automated Version & Update Info */}
-        <div className="h-12 shrink-0 border-t border-gray-200 bg-gray-50/80 select-none">
+        <div className="h-[56px] sm:h-12 shrink-0 border-t border-gray-200 bg-gray-50/80 select-none">
           <VersionFooterBadge isCollapsed={isCollapsed} />
         </div>
       </aside>
@@ -1477,7 +1477,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               className="fixed inset-y-0 left-0 w-[calc(100vw-3.5rem)] bg-white border-r border-gray-200 shadow-2xl z-[301] flex flex-col select-none font-sans"
             >
               {/* Top Header Box: full-size logo + area switcher + close button (h-14 / 56px) */}
-              <div className="h-14 shrink-0 border-b border-gray-200 bg-white flex items-center justify-between gap-2 px-4">
+              <div className="h-[64px] sm:h-14 shrink-0 border-b border-gray-200 bg-white flex items-center justify-between gap-2 px-4">
                 <div
                   onClick={() => {
                     closeMobileIfOpen();
@@ -1486,7 +1486,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   className="h-full flex items-center cursor-pointer select-none shrink-0"
                   title="Acasă - brokr"
                 >
-                  <span className="font-title text-[22px] font-extrabold tracking-tight text-brand-navy leading-none inline-flex items-baseline">
+                  <span className="font-title text-[24px] sm:text-[22px] font-extrabold tracking-tight text-brand-navy leading-none inline-flex items-baseline">
                     brokr<span className="text-brand-gold">.</span>
                   </span>
                 </div>
@@ -1511,7 +1511,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 {expandedMenuItems}
               </div>
 
-              <div className="h-12 shrink-0 border-t border-gray-200 bg-gray-50/80 select-none">
+              <div className="h-[56px] sm:h-12 shrink-0 border-t border-gray-200 bg-gray-50/80 select-none">
                 <VersionFooterBadge isCollapsed={false} />
               </div>
             </motion.aside>

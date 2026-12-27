@@ -26,7 +26,7 @@ export const MolFormField: React.FC<MolFormFieldProps> = ({
       {error ? (
         <AtmFormError message={error} />
       ) : hint ? (
-        <p className="text-[10px] text-gray-400 font-medium">{hint}</p>
+        <p className="text-[11px] sm:text-[10px] text-gray-400 font-medium">{hint}</p>
       ) : null}
     </div>
   );

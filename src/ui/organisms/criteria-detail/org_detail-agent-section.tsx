@@ -13,10 +13,10 @@ import {
 
 const renderAgentInfoRow = (label: string, content: React.ReactNode) => (
   <div className="min-w-0">
-    <div className="text-[12px] leading-4 font-semibold text-brand-navy mb-1 select-none">
+    <div className="text-[13px] sm:text-[12px] leading-4 font-semibold text-brand-navy mb-1 select-none">
       {label}
     </div>
-    <div className="text-[12px] leading-5 text-gray-800 font-normal break-words">{content}</div>
+    <div className="text-[13px] sm:text-[12px] leading-5 text-gray-800 font-normal break-words">{content}</div>
   </div>
 );
 
@@ -91,7 +91,7 @@ export const DetailAgentSection: React.FC<DetailAgentSectionProps> = React.memo(
             <div className={iconBoxClass}>
               <UserCheck size={15} />
             </div>
-            <h2 className="font-title text-[12px] font-semibold text-brand-navy truncate">
+            <h2 className="font-title text-[13px] sm:text-[12px] font-semibold text-brand-navy truncate">
               {agentTitle}
             </h2>
           </div>

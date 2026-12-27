@@ -283,7 +283,7 @@ export const PgAgencyAdministrativ: React.FC = () => {
   if ((isTenantLoading && !tenantContext) || isVerifyingSuperAdmin) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center p-6 font-sans">
-        <div className="inline-flex items-center gap-2 text-xs text-gray-500">
+        <div className="inline-flex items-center gap-2 text-[12px] sm:text-xs text-gray-500">
           <Loader2 size={15} className="animate-spin text-brand-gold" />
           <span>Se încarcă zona Administrativ...</span>
         </div>
@@ -296,23 +296,23 @@ export const PgAgencyAdministrativ: React.FC = () => {
       <div className="min-h-screen bg-gray-50 flex items-center justify-center p-6 font-sans">
         <div className="max-w-md w-full bg-white border border-gray-200 rounded-xl overflow-hidden shadow-xs">
           <div className="px-5 py-3.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between">
-            <span className="font-title text-xs font-semibold text-brand-navy">
+            <span className="font-title text-[12px] sm:text-xs font-semibold text-brand-navy">
               Acces restricționat
             </span>
-            <span className="text-[11px] font-medium text-gray-500">Administrativ</span>
+            <span className="text-[12px] sm:text-[11px] font-medium text-gray-500">Administrativ</span>
           </div>
           <div className="p-6 text-center space-y-4">
             <div className="w-11 h-11 rounded-lg bg-brand-gold/15 border border-brand-gold/30 text-brand-gold flex items-center justify-center mx-auto">
               <ShieldCheck size={20} />
             </div>
-            <p className="text-xs text-gray-600 leading-relaxed">
+            <p className="text-[12px] sm:text-xs text-gray-600 leading-relaxed">
               Rolul curent (<strong className="font-semibold text-brand-navy">{roleLabel}</strong>) nu
               are permisiuni pentru accesarea zonei Administrativ a agenției.
             </p>
             <button
               type="button"
               onClick={() => navigate("/")}
-              className="w-full h-9 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md font-semibold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs"
+              className="w-full h-[48px] sm:h-9 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md font-semibold text-[12px] sm:text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs"
             >
               <ArrowLeft size={14} className="text-brand-gold" />
               <span>Înapoi la Operațional</span>
@@ -366,7 +366,7 @@ export const PgAgencyAdministrativ: React.FC = () => {
         ) : (
           <>
             {/* Top Header matching Operational h-14 bar */}
-            <header className="h-14 shrink-0 bg-white border-b border-gray-200 flex items-center justify-between z-20 select-none">
+            <header className="h-[64px] sm:h-14 shrink-0 bg-white border-b border-gray-200 flex items-center justify-between z-20 select-none">
               <div className="flex items-center h-full min-w-0 flex-1">
                 <button
                   type="button"
@@ -375,7 +375,7 @@ export const PgAgencyAdministrativ: React.FC = () => {
                   title="Deschide meniul principal"
                   aria-label="Deschide meniul principal"
                 >
-                  <span className="font-title text-[22px] font-extrabold tracking-tight text-brand-navy leading-none inline-flex items-baseline">
+                  <span className="font-title text-[24px] sm:text-[22px] font-extrabold tracking-tight text-brand-navy leading-none inline-flex items-baseline">
                     b<span className="text-brand-gold">.</span>
                   </span>
                 </button>
@@ -398,8 +398,8 @@ export const PgAgencyAdministrativ: React.FC = () => {
                         <span
                           className={
                             isLast
-                              ? "font-title text-[14px] font-semibold text-brand-navy truncate"
-                              : "text-[12px] font-medium text-gray-500 whitespace-nowrap shrink-0 hidden sm:inline"
+                              ? "font-title text-[15px] sm:text-[14px] font-semibold text-brand-navy truncate"
+                              : "text-[13px] sm:text-[12px] font-medium text-gray-500 whitespace-nowrap shrink-0 hidden sm:inline"
                           }
                         >
                           {crumb}
@@ -427,16 +427,16 @@ export const PgAgencyAdministrativ: React.FC = () => {
                         referrerPolicy="no-referrer"
                       />
                     ) : (
-                      <span className="text-sm font-semibold text-brand-navy">
+                      <span className="text-[13px] sm:text-sm font-semibold text-brand-navy">
                         {syncedProfile.fullName.charAt(0).toUpperCase()}
                       </span>
                     )}
                   </div>
                   <div className="hidden md:flex flex-col min-w-0 flex-1 pl-3 pr-2">
-                    <span className="text-xs font-semibold text-brand-navy truncate leading-tight">
+                    <span className="text-[12px] sm:text-xs font-semibold text-brand-navy truncate leading-tight">
                       {syncedProfile.fullName}
                     </span>
-                    <span className="text-[11px] text-gray-500 truncate leading-tight mt-0.5">
+                    <span className="text-[12px] sm:text-[11px] text-gray-500 truncate leading-tight mt-0.5">
                       {syncedProfile.roleLabel}
                     </span>
                   </div>
@@ -500,7 +500,7 @@ export const PgAgencyAdministrativ: React.FC = () => {
               <Suspense
                 fallback={
                   <div className="flex-1 flex items-center justify-center bg-gray-50">
-                    <div className="inline-flex items-center gap-2 text-xs text-gray-500">
+                    <div className="inline-flex items-center gap-2 text-[12px] sm:text-xs text-gray-500">
                       <Loader2 size={14} className="animate-spin text-brand-gold" />
                       <span>Se încarcă editorul Academie...</span>
                     </div>
@@ -513,7 +513,7 @@ export const PgAgencyAdministrativ: React.FC = () => {
               <Suspense
                 fallback={
                   <div className="flex-1 flex items-center justify-center bg-gray-50">
-                    <div className="inline-flex items-center gap-2 text-xs text-gray-500">
+                    <div className="inline-flex items-center gap-2 text-[12px] sm:text-xs text-gray-500">
                       <Loader2 size={14} className="animate-spin text-brand-gold" />
                       <span>Se încarcă Documente...</span>
                     </div>
@@ -527,7 +527,7 @@ export const PgAgencyAdministrativ: React.FC = () => {
               <Suspense
                 fallback={
                   <div className="flex-1 flex items-center justify-center bg-gray-50">
-                    <div className="inline-flex items-center gap-2 text-xs text-gray-500">
+                    <div className="inline-flex items-center gap-2 text-[12px] sm:text-xs text-gray-500">
                       <Loader2 size={14} className="animate-spin text-brand-gold" />
                       <span>Se încarcă setările de identitate...</span>
                     </div>
@@ -548,7 +548,7 @@ export const PgAgencyAdministrativ: React.FC = () => {
                 <div className="max-w-5xl mx-auto">
                   <Suspense
                     fallback={
-                      <div className="bg-white border border-gray-200 rounded-xl p-8 flex items-center justify-center gap-2 text-xs text-gray-500">
+                      <div className="bg-white border border-gray-200 rounded-xl p-8 flex items-center justify-center gap-2 text-[12px] sm:text-xs text-gray-500">
                         <Loader2 size={14} className="animate-spin text-brand-gold" />
                         <span>Se încarcă platformele de publicare...</span>
                       </div>
@@ -563,10 +563,10 @@ export const PgAgencyAdministrativ: React.FC = () => {
                 <div className="max-w-3xl mx-auto">
                   <section className="bg-white border border-gray-200 rounded-xl p-6 space-y-4">
                     <div>
-                      <h1 className="font-title text-lg font-semibold text-brand-navy">
+                      <h1 className="font-title text-[17px] sm:text-lg font-semibold text-brand-navy">
                         Chat WhatsApp Business CRM
                       </h1>
-                      <p className="text-[13px] text-gray-600 mt-1">
+                      <p className="text-[14px] sm:text-[13px] text-gray-600 mt-1">
                         Conversațiile active cu clienții se desfășoară în zona Operațional →
                         Comunicare → Chat, iar configurarea numărului și șabloanelor aprobate se
                         administrează din Configurare → WhatsApp.
@@ -576,14 +576,14 @@ export const PgAgencyAdministrativ: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => navigate("/", { state: { openSidebarItem: "Chat" } })}
-                        className="h-9 px-4 rounded-lg bg-brand-navy text-white text-xs font-medium hover:bg-brand-navy/90 transition-colors cursor-pointer"
+                        className="h-[48px] sm:h-9 px-4 rounded-lg bg-brand-navy text-white text-[12px] sm:text-xs font-medium hover:bg-brand-navy/90 transition-colors cursor-pointer"
                       >
                         Deschide Chat WhatsApp (Operațional)
                       </button>
                       <button
                         type="button"
                         onClick={() => navigate("/agency/admin/configurare/whatsapp")}
-                        className="h-9 px-4 rounded-lg border border-gray-200 bg-white text-brand-navy hover:bg-gray-50 text-xs font-medium transition-colors cursor-pointer"
+                        className="h-[48px] sm:h-9 px-4 rounded-lg border border-gray-200 bg-white text-brand-navy hover:bg-gray-50 text-[12px] sm:text-xs font-medium transition-colors cursor-pointer"
                       >
                         Mergi la Configurare → WhatsApp
                       </button>
@@ -597,7 +597,7 @@ export const PgAgencyAdministrativ: React.FC = () => {
               <Suspense
                 fallback={
                   <div className="flex-1 flex items-center justify-center bg-gray-50">
-                    <div className="inline-flex items-center gap-2 text-xs text-gray-500">
+                    <div className="inline-flex items-center gap-2 text-[12px] sm:text-xs text-gray-500">
                       <Loader2 size={14} className="animate-spin text-brand-gold" />
                       <span>Se încarcă configurarea WhatsApp...</span>
                     </div>
@@ -612,13 +612,13 @@ export const PgAgencyAdministrativ: React.FC = () => {
                 <div className="max-w-5xl mx-auto space-y-6">
                   <section className="bg-white border border-gray-200 rounded-xl p-6">
                     <div className="flex flex-col gap-1.5">
-                      <p className="text-xs text-gray-500">
+                      <p className="text-[12px] sm:text-xs text-gray-500">
                         {activeRoute.breadcrumbs.join(" · ")}
                       </p>
-                      <h1 className="font-title text-xl font-semibold text-brand-navy tracking-tight">
+                      <h1 className="font-title text-[19px] sm:text-xl font-semibold text-brand-navy tracking-tight">
                         {activeRoute.label}
                       </h1>
-                      <p className="text-[13px] text-gray-600 leading-relaxed max-w-2xl">
+                      <p className="text-[14px] sm:text-[13px] text-gray-600 leading-relaxed max-w-2xl">
                         {activeRoute.description}
                       </p>
                     </div>
@@ -635,7 +635,7 @@ export const PgAgencyAdministrativ: React.FC = () => {
                         >
                           <div className="space-y-1.5">
                             <div className="flex items-center justify-between gap-2">
-                              <h2 className="font-title text-[14px] font-semibold text-brand-navy group-hover:text-brand-navy">
+                              <h2 className="font-title text-[15px] sm:text-[14px] font-semibold text-brand-navy group-hover:text-brand-navy">
                                 {group.label}
                               </h2>
                               <ChevronRight
@@ -643,12 +643,12 @@ export const PgAgencyAdministrativ: React.FC = () => {
                                 className="text-gray-400 group-hover:text-brand-gold transition-colors shrink-0"
                               />
                             </div>
-                            <p className="text-xs text-gray-500 leading-relaxed">
+                            <p className="text-[12px] sm:text-xs text-gray-500 leading-relaxed">
                               {group.description}
                             </p>
                           </div>
                           {group.children && group.children.length > 0 && (
-                            <div className="pt-2 border-t border-gray-100 text-[11px] text-gray-500 truncate">
+                            <div className="pt-2 border-t border-gray-100 text-[12px] sm:text-[11px] text-gray-500 truncate">
                               {group.children.map((c) => c.label).join(" · ")}
                             </div>
                           )}

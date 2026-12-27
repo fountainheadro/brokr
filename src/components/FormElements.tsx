@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { getCleanDisplayImageUrl, getThumbnailImageUrl } from '../utils/imageUtils';
 
 export const FormLabel = ({ children }: { children: React.ReactNode }) => (
-  <label className="block text-[11px] font-semibold text-gray-500 uppercase tracking-wider mb-1">
+  <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-500 uppercase tracking-wider mb-1">
     {children}
   </label>
 );
@@ -31,10 +31,10 @@ export const FormInput = ({ value: initialValue, placeholder, unit, type = "text
         onBlur={() => onBlur?.(value)}
         onFocus={onFocus}
         placeholder={placeholder}
-        className={`input-base w-full font-normal ${unit ? 'pr-10' : ''} ${type === 'date' ? 'uppercase text-[12px] font-normal' : ''}`}
+        className={`input-base w-full font-normal ${unit ? 'pr-10' : ''} ${type === 'date' ? 'uppercase text-[13px] sm:text-[12px] font-normal' : ''}`}
       />
       {unit && (
-        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-normal text-gray-400 pointer-events-none">
+        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[12px] sm:text-[11px] font-normal text-gray-400 pointer-events-none">
           {unit}
         </span>
       )}
@@ -67,7 +67,7 @@ export const FormInputWithCounter = ({ value: initialValue, limit = 70, onChange
         onBlur={onBlur}
         className={`input-base w-full font-normal pr-10 ${isOverLimit ? 'border-red-500 focus:border-red-500' : ''}`}
       />
-      <span className={`absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-mono ${isOverLimit ? 'text-red-500 font-bold' : 'text-gray-400'}`}>
+      <span className={`absolute right-3 top-1/2 -translate-y-1/2 text-[11px] sm:text-[10px] font-mono ${isOverLimit ? 'text-red-500 font-bold' : 'text-gray-400'}`}>
         {count}
       </span>
     </div>
@@ -152,7 +152,7 @@ export const FormCheckbox = ({ label, checked, onChange }: { label: string, chec
           </AnimatePresence>
         </div>
       </div>
-      <span className="text-[12px] font-normal text-gray-700 transition-colors leading-none">{label}</span>
+      <span className="text-[13px] sm:text-[12px] font-normal text-gray-700 transition-colors leading-none">{label}</span>
     </label>
   );
 };
@@ -188,7 +188,7 @@ export const FormRadio = ({ label, checked, onChange }: { label: string, checked
           </AnimatePresence>
         </div>
       </div>
-      <span className="text-[12px] font-normal text-gray-700 transition-colors leading-none">{label}</span>
+      <span className="text-[13px] sm:text-[12px] font-normal text-gray-700 transition-colors leading-none">{label}</span>
     </label>
   );
 };
@@ -214,7 +214,7 @@ export const FormRadioBar = ({ options, activeValue: initialActive, onChange }: 
             key={opt}
             type="button"
             onClick={() => handleSelect(opt)}
-            className={`px-3 h-8 text-[12px] font-medium rounded-md border transition-all flex-1 min-w-[90px] ${
+            className={`px-3 h-8 text-[13px] sm:text-[12px] font-medium rounded-md border transition-all flex-1 min-w-[90px] ${
               isActive 
                 ? 'bg-brand-navy border-brand-navy text-white shadow-xs' 
                 : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300 hover:text-gray-900'
@@ -265,10 +265,10 @@ export const EditableMultiSelect = ({ label, options, initialSelected = [], onCh
         className="input-base min-h-[48px] h-auto w-full px-4 py-2 pr-12 flex flex-wrap gap-2 cursor-pointer !rounded-[8px]"
       >
         {selected.length === 0 ? (
-          <span className="text-[15px] font-normal text-[--color-text-placeholder] self-center">Selectează {label}</span>
+          <span className="text-[16px] sm:text-[15px] font-normal text-[--color-text-placeholder] self-center">Selectează {label}</span>
         ) : (
           selected.map(item => (
-            <span key={item} className="bg-gray-50 border border-gray-200 text-gray-700 text-[11px] font-normal px-3 py-1 rounded-[4px] flex items-center gap-2 self-center">
+            <span key={item} className="bg-gray-50 border border-gray-200 text-gray-700 text-[12px] sm:text-[11px] font-normal px-3 py-1 rounded-[4px] flex items-center gap-2 self-center">
               {item}
               <Check size={10} className="text-gray-400" />
             </span>
@@ -289,7 +289,7 @@ export const EditableMultiSelect = ({ label, options, initialSelected = [], onCh
               onClick={() => toggleOption(option)}
               className={`flex items-center justify-between px-4 py-3 rounded-[12px] cursor-pointer transition-colors ${selected.includes(option) ? 'bg-gray-50 text-[--color-text-main]' : 'hover:bg-gray-50 text-[--color-text-secondary]'}`}
             >
-              <span className="text-[14px] font-normal">{option}</span>
+              <span className="text-[15px] sm:text-[14px] font-normal">{option}</span>
               {selected.includes(option) && <Check size={16} className="text-[--color-accent]" />}
             </div>
           ))}
@@ -309,7 +309,7 @@ export const FormGrid = ({ children, cols = 3, className = "" }: { children: Rea
 );
 
 export const SectionHeader = ({ children }: { children: React.ReactNode }) => (
-  <h3 className="font-title text-[14px] font-semibold text-[--color-text-main] tracking-wider mb-4 mt-2">
+  <h3 className="font-title text-[15px] sm:text-[14px] font-semibold text-[--color-text-main] tracking-wider mb-4 mt-2">
     {children}
   </h3>
 );
@@ -579,16 +579,16 @@ export const PromoCard = ({
          {/* Outer margin 64px, frame border, content padding 64px inside it */}
          <div className="absolute inset-16 border border-white/20 rounded-[12px] p-16 flex flex-col justify-between overflow-hidden">
            <div>
-             <h3 className="font-title text-[14px] sm:text-[18px] md:text-[23px] lg:text-[26px] font-semibold text-white tracking-tight leading-tight mb-8 md:mb-16">
+             <h3 className="font-title text-[15px] sm:text-[18px] md:text-[23px] lg:text-[26px] font-semibold text-white tracking-tight leading-tight mb-8 md:mb-16">
                {titleText}
              </h3>
  
              <div className="grid grid-cols-1 sm:grid-cols-3 gap-8 md:gap-12">
                <div className="space-y-4">
-                 <h4 className="font-title text-[11px] sm:text-[13px] md:text-[15px] font-semibold text-white tracking-wide uppercase opacity-90">
+                 <h4 className="font-title text-[12px] sm:text-[13px] md:text-[15px] font-semibold text-white tracking-wide uppercase opacity-90">
                    Avantaje
                  </h4>
-                 <ul className="space-y-3 text-[9px] sm:text-[11px] md:text-[13px] lg:text-[14px] text-white/95 font-medium leading-relaxed">
+                 <ul className="space-y-3 text-[10px] sm:text-[11px] md:text-[13px] lg:text-[14px] text-white/95 font-medium leading-relaxed">
                    {avantaje.slice(0, 5).map((item, idx) => (
                      <li key={idx} className="flex items-start gap-2">
                        <span className="text-white shrink-0 font-bold">•</span>
@@ -599,10 +599,10 @@ export const PromoCard = ({
                </div>
  
                <div className="space-y-4">
-                 <h4 className="font-title text-[11px] sm:text-[13px] md:text-[15px] font-semibold text-white tracking-wide uppercase opacity-90">
+                 <h4 className="font-title text-[12px] sm:text-[13px] md:text-[15px] font-semibold text-white tracking-wide uppercase opacity-90">
                    Dotări
                  </h4>
-                 <ul className="space-y-3 text-[9px] sm:text-[11px] md:text-[13px] lg:text-[14px] text-white/95 font-medium leading-relaxed">
+                 <ul className="space-y-3 text-[10px] sm:text-[11px] md:text-[13px] lg:text-[14px] text-white/95 font-medium leading-relaxed">
                    {dotari.slice(0, 5).map((item, idx) => (
                      <li key={idx} className="flex items-start gap-2">
                        <span className="text-white shrink-0 font-bold">•</span>
@@ -613,10 +613,10 @@ export const PromoCard = ({
                </div>
 
                <div className="space-y-4">
-                 <h4 className="font-title text-[11px] sm:text-[13px] md:text-[15px] font-semibold text-white tracking-wide uppercase opacity-90">
+                 <h4 className="font-title text-[12px] sm:text-[13px] md:text-[15px] font-semibold text-white tracking-wide uppercase opacity-90">
                    Împrejurimi
                  </h4>
-                 <ul className="space-y-3 text-[9px] sm:text-[11px] md:text-[13px] lg:text-[14px] text-white/95 font-medium leading-relaxed">
+                 <ul className="space-y-3 text-[10px] sm:text-[11px] md:text-[13px] lg:text-[14px] text-white/95 font-medium leading-relaxed">
                    {locatie.slice(0, 5).map((item, idx) => (
                      <li key={idx} className="flex items-start gap-2">
                        <span className="text-white shrink-0 font-bold">•</span>
@@ -633,20 +633,20 @@ export const PromoCard = ({
  
              <div className="flex flex-col md:flex-row md:items-center justify-between gap-16">
                <div className="space-y-2 max-w-[70%]">
-                 <p className="text-[11px] sm:text-[13px] md:text-[15px] font-bold text-white leading-snug">
+                 <p className="text-[12px] sm:text-[13px] md:text-[15px] font-bold text-white leading-snug">
                    Pentru programarea unei vizionări sau informații suplimentare, nu ezita să ne contactezi!
                  </p>
-                 <p className="text-[8px] sm:text-[10px] md:text-[12px] lg:text-[13px] text-gray-300 leading-normal font-medium hidden sm:block">
+                 <p className="text-[9px] sm:text-[10px] md:text-[12px] lg:text-[13px] text-gray-300 leading-normal font-medium hidden sm:block">
                    Consultanță dedicată, asistență completă în negociere și contractare, plus vizionări rapide cu program flexibil.
                  </p>
                </div>
  
                <div className="shrink-0 self-start md:self-center border border-white/25 rounded-md px-10 py-5 bg-[#141212]/50 backdrop-blur-sm shadow-inner text-center">
-                 <span className="text-[11px] sm:text-[14px] md:text-[18px] lg:text-[22px] font-bold text-white tracking-wider block font-sans whitespace-nowrap">
+                 <span className="text-[12px] sm:text-[14px] md:text-[18px] lg:text-[22px] font-bold text-white tracking-wider block font-sans whitespace-nowrap">
                    {phone}
                  </span>
                  {propertyId && (
-                   <span className="text-[7px] sm:text-[9px] md:text-[11px] lg:text-[12px] text-white/85 tracking-tight block font-sans whitespace-nowrap mt-1">
+                   <span className="text-[8px] sm:text-[9px] md:text-[11px] lg:text-[12px] text-white/85 tracking-tight block font-sans whitespace-nowrap mt-1">
                      Mentioneaza codul proprietatii #{propertyId}
                    </span>
                  )}
@@ -665,7 +665,7 @@ export const PromoCard = ({
     >
       {isLoading ? (
         <div className="flex flex-col items-center justify-center gap-2 p-10 text-white animate-pulse">
-           <span className="text-[12px] font-bold tracking-widest text-gray-400">SE GENEREAZĂ IMAGINEA PROMO...</span>
+           <span className="text-[13px] sm:text-[12px] font-bold tracking-widest text-gray-400">SE GENEREAZĂ IMAGINEA PROMO...</span>
         </div>
       ) : (
         <img 
@@ -731,7 +731,7 @@ export const ImageCard = ({
             draggable="true"
           />
         ) : (
-          <div className="w-full h-full flex items-center justify-center bg-gray-100 text-gray-400 text-xs">
+          <div className="w-full h-full flex items-center justify-center bg-gray-100 text-gray-400 text-[12px] sm:text-xs">
             No Image
           </div>
         )}
@@ -741,11 +741,11 @@ export const ImageCard = ({
       <div className="p-2 bg-gray-50/90 border-t border-gray-100 flex items-center justify-between gap-1">
         {onMoveCategory ? (
           <div className="flex items-center gap-1 flex-1 min-w-0" onClick={(e) => e.stopPropagation()}>
-            <span className="text-[10px] text-gray-400 font-semibold shrink-0">Slot:</span>
+            <span className="text-[11px] sm:text-[10px] text-gray-400 font-semibold shrink-0">Slot:</span>
             <select
               value={category}
               onChange={(e) => onMoveCategory(e.target.value)}
-              className="w-full text-[11px] font-normal bg-white border border-gray-200 rounded px-2 py-1 text-gray-700 hover:border-gray-300 focus:outline-none cursor-pointer truncate"
+              className="w-full text-[12px] sm:text-[11px] font-normal bg-white border border-gray-200 rounded px-2 py-1 text-gray-700 hover:border-gray-300 focus:outline-none cursor-pointer truncate"
             >
               <option value="living">Living</option>
               <option value="bucatarie">Bucătărie</option>
@@ -755,7 +755,7 @@ export const ImageCard = ({
             </select>
           </div>
         ) : (
-          <span className="text-[10px] text-gray-400 capitalize truncate">{category}</span>
+          <span className="text-[11px] sm:text-[10px] text-gray-400 capitalize truncate">{category}</span>
         )}
 
         <button

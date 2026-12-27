@@ -67,13 +67,13 @@ export const OrgModalBase: React.FC<OrgModalBaseProps> = ({
       >
         {/* Modal Header */}
         {(title || subtitle) && (
-          <div className="h-12 px-5 border-b border-gray-100 flex items-center justify-between gap-3 bg-white shrink-0 select-none">
+          <div className="h-[56px] sm:h-12 px-5 border-b border-gray-100 flex items-center justify-between gap-3 bg-white shrink-0 select-none">
             <div className="min-w-0 flex-1">
               {title && (
-                <h3 className="font-title text-[13px] font-semibold text-brand-navy truncate tracking-tight">{title}</h3>
+                <h3 className="font-title text-[14px] sm:text-[13px] font-semibold text-brand-navy truncate tracking-tight">{title}</h3>
               )}
               {subtitle && (
-                <p className="text-[11px] text-gray-500 font-normal truncate">{subtitle}</p>
+                <p className="text-[12px] sm:text-[11px] text-gray-500 font-normal truncate">{subtitle}</p>
               )}
             </div>
 
@@ -89,7 +89,7 @@ export const OrgModalBase: React.FC<OrgModalBaseProps> = ({
         )}
 
         {/* Modal Body */}
-        <div className="p-5 overflow-y-auto flex-1 custom-scrollbar text-xs text-gray-700">
+        <div className="p-5 overflow-y-auto flex-1 custom-scrollbar text-[12px] sm:text-xs text-gray-700">
           {children}
         </div>
 

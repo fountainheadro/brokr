@@ -69,14 +69,14 @@ export const ContractTemplateCard: React.FC<ContractTemplateCardProps> = ({
         className="p-4 flex-1 flex flex-col justify-start gap-1.5 bg-white hover:bg-gray-50/30 transition-colors"
       >
         <h3
-          className="font-title text-[12px] font-semibold text-gray-900 group-hover:text-brand-navy transition-colors leading-snug line-clamp-2"
+          className="font-title text-[13px] sm:text-[12px] font-semibold text-gray-900 group-hover:text-brand-navy transition-colors leading-snug line-clamp-2"
           title={template.name}
         >
           {template.name}
         </h3>
 
         <div
-          className="flex items-center gap-1.5 text-[11px] text-gray-700 font-normal leading-snug min-w-0"
+          className="flex items-center gap-1.5 text-[12px] sm:text-[11px] text-gray-700 font-normal leading-snug min-w-0"
           title={`Semnatari: ${uniqueSignersCount}`}
         >
           <Users size={11} className="text-brand-gold shrink-0" />
@@ -86,7 +86,7 @@ export const ContractTemplateCard: React.FC<ContractTemplateCardProps> = ({
         </div>
 
         <div
-          className="flex items-center gap-1.5 text-[11px] text-gray-700 font-normal leading-snug min-w-0"
+          className="flex items-center gap-1.5 text-[12px] sm:text-[11px] text-gray-700 font-normal leading-snug min-w-0"
           title={`Pagini: ${pageCount}`}
         >
           <FileText size={11} className="text-brand-gold shrink-0" />
@@ -96,7 +96,7 @@ export const ContractTemplateCard: React.FC<ContractTemplateCardProps> = ({
         </div>
 
         <div
-          className="flex items-center gap-1.5 text-[11px] text-gray-700 font-normal leading-snug min-w-0"
+          className="flex items-center gap-1.5 text-[12px] sm:text-[11px] text-gray-700 font-normal leading-snug min-w-0"
           title={`Câmpuri dinamice: ${dynamicFieldsCount}`}
         >
           <Sparkles size={11} className="text-brand-gold shrink-0" />
@@ -114,7 +114,7 @@ export const ContractTemplateCard: React.FC<ContractTemplateCardProps> = ({
           e.stopPropagation();
           onQuickView(template);
         }}
-        className="px-4 py-2 bg-gray-50/70 border-t border-gray-100 flex items-center justify-between gap-2 hover:bg-gray-100/60 transition-all text-[11px] select-none"
+        className="px-4 py-2 bg-gray-50/70 border-t border-gray-100 flex items-center justify-between gap-2 hover:bg-gray-100/60 transition-all text-[12px] sm:text-[11px] select-none"
       >
         <div
           className="flex items-center gap-1"
@@ -163,7 +163,7 @@ export const ContractTemplateCard: React.FC<ContractTemplateCardProps> = ({
             e.stopPropagation();
             onUseContract(template);
           }}
-          className="h-6 px-2.5 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[11px] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+          className="h-6 px-2.5 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[12px] sm:text-[11px] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
           title="Folosește șablonul"
         >
           <FileSignature size={11} className="text-brand-gold shrink-0" />

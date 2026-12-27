@@ -154,7 +154,7 @@ export const OrgAdministrativWhatsAppConfig: React.FC = React.memo(() => {
   if (isLoading) {
     return (
       <div className="flex-1 flex items-center justify-center bg-gray-50 p-10">
-        <div className="inline-flex items-center gap-2 text-xs text-gray-500">
+        <div className="inline-flex items-center gap-2 text-[12px] sm:text-xs text-gray-500">
           <Loader2 size={15} className="animate-spin text-brand-gold" />
           <span>Se încarcă configurarea WhatsApp Business...</span>
         </div>
@@ -176,17 +176,17 @@ export const OrgAdministrativWhatsAppConfig: React.FC = React.memo(() => {
                 <MessageSquare size={19} className="text-brand-gold" />
               </div>
               <div>
-                <h1 className="font-title text-lg font-semibold text-brand-navy">
+                <h1 className="font-title text-[17px] sm:text-lg font-semibold text-brand-navy">
                   WhatsApp Business Cloud API
                 </h1>
-                <p className="text-[13px] text-gray-500 mt-0.5">
+                <p className="text-[14px] sm:text-[13px] text-gray-500 mt-0.5">
                   Conectează numărul agenției ({displayPhone}) la Meta WhatsApp Business Cloud API
                   pentru conversații bidirecționale direct în CRM.
                 </p>
               </div>
             </div>
             <span
-              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium shrink-0 ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-[12px] sm:text-xs font-medium shrink-0 ${
                 isLive
                   ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                   : "bg-amber-50 text-amber-800 border border-amber-200"
@@ -201,13 +201,13 @@ export const OrgAdministrativWhatsAppConfig: React.FC = React.memo(() => {
         {/* Form Card */}
         <form onSubmit={handleSave} className="space-y-6">
           <section className="bg-white border border-gray-200 rounded-xl p-6 space-y-5">
-            <h2 className="text-[14px] font-semibold text-brand-navy">
+            <h2 className="text-[15px] sm:text-[14px] font-semibold text-brand-navy">
               Date identificare Meta & Rutare CRM
             </h2>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-[12px] font-medium text-gray-700 mb-1">
+                <label className="block text-[13px] sm:text-[12px] font-medium text-gray-700 mb-1">
                   Număr WhatsApp Business
                 </label>
                 <div className="relative">
@@ -220,13 +220,13 @@ export const OrgAdministrativWhatsAppConfig: React.FC = React.memo(() => {
                     value={displayPhone}
                     onChange={(e) => setDisplayPhone(e.target.value)}
                     placeholder="+40 723 911 931"
-                    className="w-full h-9 pl-9 pr-3 text-[13px] border border-gray-200 rounded-lg focus:outline-none focus:border-brand-navy/50"
+                    className="w-full h-[48px] sm:h-9 pl-9 pr-3 text-[14px] sm:text-[13px] border border-gray-200 rounded-lg focus:outline-none focus:border-brand-navy/50"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[12px] font-medium text-gray-700 mb-1">
+                <label className="block text-[13px] sm:text-[12px] font-medium text-gray-700 mb-1">
                   Phone Number ID (din Meta Developers)
                 </label>
                 <input
@@ -234,12 +234,12 @@ export const OrgAdministrativWhatsAppConfig: React.FC = React.memo(() => {
                   value={phoneNumberId}
                   onChange={(e) => setPhoneNumberId(e.target.value)}
                   placeholder="Se completează după Faza 1 (ex: 482910384719201)"
-                  className="w-full h-9 px-3 text-[13px] font-mono border border-gray-200 rounded-lg focus:outline-none focus:border-brand-navy/50"
+                  className="w-full h-[48px] sm:h-9 px-3 text-[14px] sm:text-[13px] font-mono border border-gray-200 rounded-lg focus:outline-none focus:border-brand-navy/50"
                 />
               </div>
 
               <div>
-                <label className="block text-[12px] font-medium text-gray-700 mb-1">
+                <label className="block text-[13px] sm:text-[12px] font-medium text-gray-700 mb-1">
                   WhatsApp Business Account ID (WABA ID)
                 </label>
                 <input
@@ -247,12 +247,12 @@ export const OrgAdministrativWhatsAppConfig: React.FC = React.memo(() => {
                   value={wabaId}
                   onChange={(e) => setWabaId(e.target.value)}
                   placeholder="Se completează după Faza 1 (ex: 109283746519283)"
-                  className="w-full h-9 px-3 text-[13px] font-mono border border-gray-200 rounded-lg focus:outline-none focus:border-brand-navy/50"
+                  className="w-full h-[48px] sm:h-9 px-3 text-[14px] sm:text-[13px] font-mono border border-gray-200 rounded-lg focus:outline-none focus:border-brand-navy/50"
                 />
               </div>
 
               <div>
-                <label className="block text-[12px] font-medium text-gray-700 mb-1">
+                <label className="block text-[13px] sm:text-[12px] font-medium text-gray-700 mb-1">
                   Webhook Callback URL (de copiat în Meta)
                 </label>
                 <div className="flex items-center gap-2">
@@ -260,12 +260,12 @@ export const OrgAdministrativWhatsAppConfig: React.FC = React.memo(() => {
                     type="text"
                     readOnly
                     value={webhookUrl}
-                    className="flex-1 h-9 px-3 text-[12px] font-mono bg-gray-50 border border-gray-200 rounded-lg text-gray-700"
+                    className="flex-1 h-[48px] sm:h-9 px-3 text-[13px] sm:text-[12px] font-mono bg-gray-50 border border-gray-200 rounded-lg text-gray-700"
                   />
                   <button
                     type="button"
                     onClick={handleCopyWebhook}
-                    className="h-9 px-3 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                    className="h-[48px] sm:h-9 px-3 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-[12px] sm:text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer shrink-0"
                   >
                     <Copy size={13} />
                     <span>Copiază</span>
@@ -278,10 +278,10 @@ export const OrgAdministrativWhatsAppConfig: React.FC = React.memo(() => {
             <div className="pt-3 border-t border-gray-100 space-y-3">
               <label className="flex items-center justify-between gap-4 cursor-pointer">
                 <div>
-                  <div className="text-[13px] font-medium text-brand-navy">
+                  <div className="text-[14px] sm:text-[13px] font-medium text-brand-navy">
                     Alocare automată către agentul contactului
                   </div>
-                  <div className="text-[12px] text-gray-500">
+                  <div className="text-[13px] sm:text-[12px] text-gray-500">
                     La primirea unui mesaj de la un contact existent din CRM, conversația este
                     alocată automat agentului responsabil.
                   </div>
@@ -296,10 +296,10 @@ export const OrgAdministrativWhatsAppConfig: React.FC = React.memo(() => {
 
               <label className="flex items-center justify-between gap-4 cursor-pointer">
                 <div>
-                  <div className="text-[13px] font-medium text-brand-navy">
+                  <div className="text-[14px] sm:text-[13px] font-medium text-brand-navy">
                     Notificări în CRM la mesaje primite
                   </div>
-                  <div className="text-[12px] text-gray-500">
+                  <div className="text-[13px] sm:text-[12px] text-gray-500">
                     Generează o notificare instant în CRM atunci când un client trimite un mesaj
                     nou pe WhatsApp.
                   </div>
@@ -315,11 +315,11 @@ export const OrgAdministrativWhatsAppConfig: React.FC = React.memo(() => {
 
             {/* Read-only Server Environment Checklist (Zero API Key Inputs in UI) */}
             <div className="pt-4 border-t border-gray-100">
-              <div className="flex items-center gap-1.5 text-[12px] font-semibold text-brand-navy mb-2">
+              <div className="flex items-center gap-1.5 text-[13px] sm:text-[12px] font-semibold text-brand-navy mb-2">
                 <ShieldCheck size={14} className="text-brand-gold" />
                 <span>Secrete server Meta (stocate exclusiv în variabile de mediu pe server)</span>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-[12px]">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-[13px] sm:text-[12px]">
                 {[
                   { label: "WHATSAPP_ACCESS_TOKEN", ok: Boolean(runtime?.hasAccessToken) },
                   { label: "WHATSAPP_APP_SECRET", ok: Boolean(runtime?.hasAppSecret) },
@@ -329,11 +329,11 @@ export const OrgAdministrativWhatsAppConfig: React.FC = React.memo(() => {
                     key={envItem.label}
                     className="px-3 py-2 rounded-lg bg-gray-50 border border-gray-200 flex items-center justify-between gap-2"
                   >
-                    <span className="font-mono text-[11px] text-gray-700 truncate">
+                    <span className="font-mono text-[12px] sm:text-[11px] text-gray-700 truncate">
                       {envItem.label}
                     </span>
                     <span
-                      className={`text-[10px] font-semibold px-1.5 py-0.5 rounded shrink-0 ${
+                      className={`text-[11px] sm:text-[10px] font-semibold px-1.5 py-0.5 rounded shrink-0 ${
                         envItem.ok
                           ? "bg-emerald-100 text-emerald-800"
                           : "bg-gray-200 text-gray-600"
@@ -350,7 +350,7 @@ export const OrgAdministrativWhatsAppConfig: React.FC = React.memo(() => {
               <button
                 type="submit"
                 disabled={isSaving}
-                className="h-9 px-4 rounded-lg bg-brand-navy text-white text-[12px] font-medium hover:bg-brand-navy/90 disabled:opacity-50 inline-flex items-center gap-1.5 cursor-pointer"
+                className="h-[48px] sm:h-9 px-4 rounded-lg bg-brand-navy text-white text-[13px] sm:text-[12px] font-medium hover:bg-brand-navy/90 disabled:opacity-50 inline-flex items-center gap-1.5 cursor-pointer"
               >
                 {isSaving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
                 <span>Salvează configurarea</span>
@@ -363,11 +363,11 @@ export const OrgAdministrativWhatsAppConfig: React.FC = React.memo(() => {
         <section className="bg-white border border-gray-200 rounded-xl p-6 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h2 className="text-[14px] font-semibold text-brand-navy flex items-center gap-1.5">
+              <h2 className="text-[15px] sm:text-[14px] font-semibold text-brand-navy flex items-center gap-1.5">
                 <FileText size={15} className="text-brand-gold" />
                 <span>Șabloane mesaje aprobate ({templates.length})</span>
               </h2>
-              <p className="text-[12px] text-gray-500 mt-0.5">
+              <p className="text-[13px] sm:text-[12px] text-gray-500 mt-0.5">
                 Folosite pentru inițierea conversațiilor sau redeschiderea ferestrei de 24 ore.
               </p>
             </div>
@@ -375,7 +375,7 @@ export const OrgAdministrativWhatsAppConfig: React.FC = React.memo(() => {
               <button
                 type="button"
                 onClick={() => setShowAddTemplate((prev) => !prev)}
-                className="h-8 px-3 rounded-lg border border-gray-200 bg-white text-brand-navy hover:bg-gray-50 text-[12px] font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                className="h-8 px-3 rounded-lg border border-gray-200 bg-white text-brand-navy hover:bg-gray-50 text-[13px] sm:text-[12px] font-medium inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Plus size={13} />
                 <span>Adaugă șablon</span>
@@ -384,7 +384,7 @@ export const OrgAdministrativWhatsAppConfig: React.FC = React.memo(() => {
                 type="button"
                 onClick={() => void handleSyncTemplates()}
                 disabled={isSyncing}
-                className="h-8 px-3 rounded-lg bg-brand-navy text-white hover:bg-brand-navy/90 disabled:opacity-50 text-[12px] font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                className="h-8 px-3 rounded-lg bg-brand-navy text-white hover:bg-brand-navy/90 disabled:opacity-50 text-[13px] sm:text-[12px] font-medium inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <RefreshCw size={13} className={isSyncing ? "animate-spin" : ""} />
                 <span>Sincronizează din Meta</span>
@@ -400,19 +400,19 @@ export const OrgAdministrativWhatsAppConfig: React.FC = React.memo(() => {
                   value={newTplName}
                   onChange={(e) => setNewTplName(e.target.value)}
                   placeholder="Cod Meta (ex: brokr_followup)"
-                  className="h-9 px-3 text-[12px] font-mono bg-white border border-gray-200 rounded-lg"
+                  className="h-[48px] sm:h-9 px-3 text-[13px] sm:text-[12px] font-mono bg-white border border-gray-200 rounded-lg"
                 />
                 <input
                   type="text"
                   value={newTplLabel}
                   onChange={(e) => setNewTplLabel(e.target.value)}
                   placeholder="Nume afișat în CRM"
-                  className="h-9 px-3 text-[12px] bg-white border border-gray-200 rounded-lg"
+                  className="h-[48px] sm:h-9 px-3 text-[13px] sm:text-[12px] bg-white border border-gray-200 rounded-lg"
                 />
                 <select
                   value={newTplCategory}
                   onChange={(e) => setNewTplCategory(e.target.value as "UTILITY" | "MARKETING")}
-                  className="h-9 px-3 text-[12px] bg-white border border-gray-200 rounded-lg"
+                  className="h-[48px] sm:h-9 px-3 text-[13px] sm:text-[12px] bg-white border border-gray-200 rounded-lg"
                 >
                   <option value="UTILITY">UTILITY</option>
                   <option value="MARKETING">MARKETING</option>
@@ -423,20 +423,20 @@ export const OrgAdministrativWhatsAppConfig: React.FC = React.memo(() => {
                 value={newTplBody}
                 onChange={(e) => setNewTplBody(e.target.value)}
                 placeholder="Bună ziua {{1}}, revenim referitor la proprietatea {{2}}..."
-                className="w-full px-3 py-2 text-[12px] bg-white border border-gray-200 rounded-lg resize-none"
+                className="w-full px-3 py-2 text-[13px] sm:text-[12px] bg-white border border-gray-200 rounded-lg resize-none"
               />
               <div className="flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setShowAddTemplate(false)}
-                  className="px-3 py-1.5 text-[12px] text-gray-600 hover:bg-gray-200/70 rounded-lg cursor-pointer"
+                  className="px-3 py-1.5 text-[13px] sm:text-[12px] text-gray-600 hover:bg-gray-200/70 rounded-lg cursor-pointer"
                 >
                   Anulează
                 </button>
                 <button
                   type="button"
                   onClick={handleAddTemplate}
-                  className="px-3.5 py-1.5 text-[12px] font-medium bg-brand-navy text-white rounded-lg cursor-pointer"
+                  className="px-3.5 py-1.5 text-[13px] sm:text-[12px] font-medium bg-brand-navy text-white rounded-lg cursor-pointer"
                 >
                   Adaugă în listă
                 </button>
@@ -452,16 +452,16 @@ export const OrgAdministrativWhatsAppConfig: React.FC = React.memo(() => {
               >
                 <div className="min-w-0 space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-[13px] font-semibold text-brand-navy">{tpl.label}</span>
-                    <span className="text-[11px] font-mono text-gray-400">{tpl.name}</span>
-                    <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-gray-100 text-gray-600">
+                    <span className="text-[14px] sm:text-[13px] font-semibold text-brand-navy">{tpl.label}</span>
+                    <span className="text-[12px] sm:text-[11px] font-mono text-gray-400">{tpl.name}</span>
+                    <span className="text-[11px] sm:text-[10px] font-semibold px-1.5 py-0.5 rounded bg-gray-100 text-gray-600">
                       {tpl.category}
                     </span>
-                    <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700">
+                    <span className="text-[11px] sm:text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700">
                       {tpl.status}
                     </span>
                   </div>
-                  <p className="text-[12px] text-gray-600 whitespace-pre-wrap">{tpl.bodyText}</p>
+                  <p className="text-[13px] sm:text-[12px] text-gray-600 whitespace-pre-wrap">{tpl.bodyText}</p>
                 </div>
                 <button
                   type="button"

@@ -73,7 +73,7 @@ function renderRatioCell(count: number, total: number, label: string): React.Rea
         {count}
       </span>
       {count > 0 && (
-        <span className="text-[10px] font-normal text-gray-400">({pct}%)</span>
+        <span className="text-[11px] sm:text-[10px] font-normal text-gray-400">({pct}%)</span>
       )}
     </span>
   );
@@ -257,10 +257,10 @@ export const OrgAdministrativCallCenterReports: React.FC<OrgAdministrativCallCen
         {/* Top bar identical to Administrativ > Rapoarte > Agenți */}
         <div className="bg-white border-b border-gray-200 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <h1 className="font-title text-[15px] font-semibold text-brand-navy truncate">
+            <h1 className="font-title text-[16px] sm:text-[15px] font-semibold text-brand-navy truncate">
               Call Center
             </h1>
-            <span className="text-[12px] text-gray-500 font-normal tabular-nums shrink-0">
+            <span className="text-[13px] sm:text-[12px] text-gray-500 font-normal tabular-nums shrink-0">
               ({filteredAndSorted.length})
             </span>
           </div>
@@ -309,7 +309,7 @@ export const OrgAdministrativCallCenterReports: React.FC<OrgAdministrativCallCen
           {isLoading ? (
             <div className="bg-white rounded-xl border border-gray-200 py-16 flex flex-col items-center justify-center gap-2.5 text-gray-500">
               <Loader2 size={20} className="animate-spin text-brand-gold" />
-              <p className="text-xs">Se calculează raportul Call Center...</p>
+              <p className="text-[12px] sm:text-xs">Se calculează raportul Call Center...</p>
             </div>
           ) : loadError ? (
             <div className="bg-white rounded-xl border border-rose-200 p-8 flex flex-col items-center justify-center text-center gap-3">
@@ -317,15 +317,15 @@ export const OrgAdministrativCallCenterReports: React.FC<OrgAdministrativCallCen
                 <AlertCircle size={18} />
               </div>
               <div className="space-y-1">
-                <p className="text-sm font-semibold text-gray-900">
+                <p className="text-[13px] sm:text-sm font-semibold text-gray-900">
                   Nu s-a putut încărca raportul Call Center
                 </p>
-                <p className="text-xs text-gray-500 max-w-md">{loadError}</p>
+                <p className="text-[12px] sm:text-xs text-gray-500 max-w-md">{loadError}</p>
               </div>
               <button
                 type="button"
                 onClick={handleRetry}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-brand-navy text-white text-xs font-medium hover:bg-brand-navy/90 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-brand-navy text-white text-[12px] sm:text-xs font-medium hover:bg-brand-navy/90 transition-colors cursor-pointer"
               >
                 <RefreshCw size={12} />
                 <span>Reîncearcă</span>
@@ -336,12 +336,12 @@ export const OrgAdministrativCallCenterReports: React.FC<OrgAdministrativCallCen
               <div className="w-11 h-11 rounded-full bg-gray-100 text-gray-400 flex items-center justify-center mb-1">
                 <Headphones size={20} />
               </div>
-              <p className="text-sm font-semibold text-brand-navy">
+              <p className="text-[13px] sm:text-sm font-semibold text-brand-navy">
                 {searchQuery.trim()
                   ? "Niciun operator nu corespunde căutării"
                   : "Nu există operatori Call Center înregistrați"}
               </p>
-              <p className="text-xs text-gray-500 max-w-sm">
+              <p className="text-[12px] sm:text-xs text-gray-500 max-w-sm">
                 {searchQuery.trim()
                   ? "Încearcă un alt termen de căutare după ID sau nume."
                   : "Operatorii adăugați în secțiunea Echipă → Call Center vor apărea automat în acest tabel de rapoarte."}
@@ -349,9 +349,9 @@ export const OrgAdministrativCallCenterReports: React.FC<OrgAdministrativCallCen
             </div>
           ) : (
             <div className="bg-white rounded-xl border border-gray-200 overflow-x-auto shadow-xs">
-              <table className="w-full table-auto text-left border-collapse text-xs">
+              <table className="w-full table-auto text-left border-collapse text-[12px] sm:text-xs">
                 <thead>
-                  <tr className="bg-gray-50/80 border-b border-gray-200 text-[11px] font-semibold text-gray-500">
+                  <tr className="bg-gray-50/80 border-b border-gray-200 text-[12px] sm:text-[11px] font-semibold text-gray-500">
                     <AtmSortableTh
                       label="ID"
                       sortKey="id"
@@ -456,7 +456,7 @@ export const OrgAdministrativCallCenterReports: React.FC<OrgAdministrativCallCen
                                 referrerPolicy="no-referrer"
                               />
                             ) : (
-                              <span className="text-[11px] font-semibold text-brand-navy uppercase select-none">
+                              <span className="text-[12px] sm:text-[11px] font-semibold text-brand-navy uppercase select-none">
                                 {getMemberInitials(member)}
                               </span>
                             )}
@@ -477,12 +477,12 @@ export const OrgAdministrativCallCenterReports: React.FC<OrgAdministrativCallCen
                               {member.name}
                             </button>
                             {isSuspended && (
-                              <span className="shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200">
+                              <span className="shrink-0 text-[11px] sm:text-[10px] font-medium px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200">
                                 Suspendat
                               </span>
                             )}
                             {member.isPendingInvite && !isSuspended && (
-                              <span className="shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200">
+                              <span className="shrink-0 text-[11px] sm:text-[10px] font-medium px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200">
                                 Invitat
                               </span>
                             )}

@@ -639,7 +639,7 @@ export const OrgMatchingRadarMap: React.FC<OrgMatchingRadarMapProps> = React.mem
         <div ref={mapContainerRef} className="w-full h-full z-0" />
 
         {!mapReady && (
-          <div className="absolute inset-0 z-10 bg-gray-50/90 flex items-center justify-center gap-2 text-[12px] text-gray-500">
+          <div className="absolute inset-0 z-10 bg-gray-50/90 flex items-center justify-center gap-2 text-[13px] sm:text-[12px] text-gray-500">
             <Loader2 size={15} className="animate-spin text-brand-gold" />
             <span>Se încarcă harta de matching...</span>
           </div>
@@ -651,7 +651,7 @@ export const OrgMatchingRadarMap: React.FC<OrgMatchingRadarMapProps> = React.mem
             <button
               type="button"
               onClick={() => setBaseLayer("street")}
-              className={`h-6 px-2 rounded-md text-[10.5px] font-medium inline-flex items-center gap-1 whitespace-nowrap transition-colors cursor-pointer ${
+              className={`h-6 px-2 rounded-md text-[12px] sm:text-[10.5px] font-medium inline-flex items-center gap-1 whitespace-nowrap transition-colors cursor-pointer ${
                 baseLayer === "street"
                   ? "bg-brand-navy text-white"
                   : "text-gray-600 hover:text-brand-navy"
@@ -664,7 +664,7 @@ export const OrgMatchingRadarMap: React.FC<OrgMatchingRadarMapProps> = React.mem
             <button
               type="button"
               onClick={() => setBaseLayer("satellite")}
-              className={`h-6 px-2 rounded-md text-[10.5px] font-medium inline-flex items-center gap-1 whitespace-nowrap transition-colors cursor-pointer ${
+              className={`h-6 px-2 rounded-md text-[12px] sm:text-[10.5px] font-medium inline-flex items-center gap-1 whitespace-nowrap transition-colors cursor-pointer ${
                 baseLayer === "satellite"
                   ? "bg-brand-navy text-white"
                   : "text-gray-600 hover:text-brand-navy"

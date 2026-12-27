@@ -30,15 +30,15 @@ const VARIANT_STYLES: Record<ButtonVariant, string> = {
 };
 
 const SIZE_STYLES: Record<ButtonSize, string> = {
-  sm: "h-7 px-3 text-[11px] gap-1.5",
-  md: "h-8 px-3.5 text-xs gap-2",
-  lg: "h-9 px-4 text-xs gap-2",
+  sm: "h-7 px-3 text-[12px] sm:text-[11px] gap-1.5",
+  md: "h-8 px-3.5 text-[12px] sm:text-xs gap-2",
+  lg: "h-[48px] sm:h-9 px-4 text-[12px] sm:text-xs gap-2",
 };
 
 const ICON_SIZE_STYLES: Record<ButtonSize, string> = {
-  sm: "h-7 w-7 text-xs",
-  md: "h-8 w-8 text-xs",
-  lg: "h-9 w-9 text-sm",
+  sm: "h-7 w-7 text-[12px] sm:text-xs",
+  md: "h-8 w-8 text-[12px] sm:text-xs",
+  lg: "h-9 w-9 text-[13px] sm:text-sm",
 };
 
 /**

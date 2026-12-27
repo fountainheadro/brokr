@@ -119,7 +119,7 @@ export const AttributeRow: React.FC<AttributeRowProps> = React.memo(
             else if (useMultiline) textareaRef.current?.focus();
             else inputRef.current?.focus();
           }}
-          className={`flex items-center gap-2 px-2 text-[12px] leading-4 ${
+          className={`flex items-center gap-2 px-2 text-[13px] sm:text-[12px] leading-4 ${
             isPublicShared && !isEditing ? "mb-[8px]" : "mb-1"
           } font-semibold text-brand-navy select-none ${isEditing ? "cursor-pointer" : ""}`}
         >
@@ -128,14 +128,14 @@ export const AttributeRow: React.FC<AttributeRowProps> = React.memo(
 
         {isEditing ? (
           options && options.length > 0 ? (
-            <div className="relative w-full h-9">
+            <div className="relative w-full h-[48px] sm:h-9">
               <select
                 ref={selectRef}
                 value={matchedValue}
                 onChange={(e) => onEditChange?.(e.target.value)}
                 onFocus={() => setIsFocused(true)}
                 onBlur={() => setIsFocused(false)}
-                className={`w-full !h-9 !pl-2 !pr-7 !py-0 rounded-md border text-[12px] leading-5 font-sans font-normal outline-none shadow-none cursor-pointer appearance-none transition-colors ${focusBoxClasses}`}
+                className={`w-full !h-[48px] sm:!h-9 !pl-2 !pr-7 !py-0 rounded-md border text-[13px] sm:text-[12px] leading-5 font-sans font-normal outline-none shadow-none cursor-pointer appearance-none transition-colors ${focusBoxClasses}`}
               >
                 {options.map((opt) => (
                   <option
@@ -193,17 +193,17 @@ export const AttributeRow: React.FC<AttributeRowProps> = React.memo(
                   e.preventDefault();
                 }
               }}
-              className={`w-full !h-9 !px-2 !py-0 rounded-md border text-[12px] leading-5 font-sans font-normal outline-none shadow-none transition-colors ${focusBoxClasses}`}
+              className={`w-full !h-[48px] sm:!h-9 !px-2 !py-0 rounded-md border text-[13px] sm:text-[12px] leading-5 font-sans font-normal outline-none shadow-none transition-colors ${focusBoxClasses}`}
             />
           )
         ) : (
           <div
-            className={`relative w-full px-2 rounded-md border border-transparent bg-transparent text-[12px] font-normal text-gray-900 select-text leading-[20px] ${
+            className={`relative w-full px-2 rounded-md border border-transparent bg-transparent text-[13px] sm:text-[12px] font-normal text-gray-900 select-text leading-[20px] ${
               isPublicShared
                 ? "h-auto py-0 whitespace-pre-wrap break-words pr-8"
                 : useMultiline
-                  ? "min-h-9 py-[7px] whitespace-pre-wrap break-words"
-                  : "h-9 flex items-center"
+                  ? "min-h-[48px] sm:min-h-9 py-[7px] whitespace-pre-wrap break-words"
+                  : "h-[48px] sm:h-9 flex items-center"
             }`}
           >
             <span

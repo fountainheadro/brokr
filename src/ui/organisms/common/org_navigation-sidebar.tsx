@@ -72,7 +72,7 @@ export const OrgNavigationSidebar: React.FC<OrgNavigationSidebarProps> = ({
     >
       {/* Top Header Box (Matches main CRM Sidebar & Top Header: exact h-14) */}
       <div
-        className={`h-14 shrink-0 border-b border-gray-200 bg-white flex items-center ${
+        className={`h-[64px] sm:h-14 shrink-0 border-b border-gray-200 bg-white flex items-center ${
           isCollapsed ? "justify-center px-0" : "justify-between gap-1 px-2.5"
         }`}
       >
@@ -94,11 +94,11 @@ export const OrgNavigationSidebar: React.FC<OrgNavigationSidebarProps> = ({
                 />
               ) : null}
               {isDefaultBrokr ? (
-                <span className="font-title text-[18px] font-extrabold tracking-tight text-brand-navy leading-none inline-flex items-baseline">
+                <span className="font-title text-[20px] sm:text-[18px] font-extrabold tracking-tight text-brand-navy leading-none inline-flex items-baseline">
                   brokr<span className="text-brand-gold">.</span>
                 </span>
               ) : (
-                <span className="font-title text-[14px] font-extrabold tracking-tight text-brand-navy leading-none truncate">
+                <span className="font-title text-[15px] sm:text-[14px] font-extrabold tracking-tight text-brand-navy leading-none truncate">
                   {agencyName}
                   <span className="text-brand-gold">.</span>
                 </span>
@@ -127,7 +127,7 @@ export const OrgNavigationSidebar: React.FC<OrgNavigationSidebarProps> = ({
               title={`Extinde meniul (${agencyName})`}
               aria-label="Extinde meniul"
             >
-              <span className="font-title text-[20px] font-extrabold tracking-tight text-brand-navy leading-none inline-flex items-baseline">
+              <span className="font-title text-[22px] sm:text-[20px] font-extrabold tracking-tight text-brand-navy leading-none inline-flex items-baseline">
                 b<span className="text-brand-gold">.</span>
               </span>
             </button>
@@ -156,10 +156,10 @@ export const OrgNavigationSidebar: React.FC<OrgNavigationSidebarProps> = ({
                         [group.id]: !prev[group.id],
                       }))
                     }
-                    className="w-full h-9 px-5 bg-gray-50/70 hover:bg-gray-100/70 flex items-center justify-between gap-2 transition-colors cursor-pointer select-none focus:outline-none"
+                    className="w-full h-[48px] sm:h-9 px-5 bg-gray-50/70 hover:bg-gray-100/70 flex items-center justify-between gap-2 transition-colors cursor-pointer select-none focus:outline-none"
                     aria-expanded={!isGroupCollapsed}
                   >
-                    <span className="font-title text-[10px] font-semibold uppercase tracking-wider text-gray-500 truncate">
+                    <span className="font-title text-[11px] sm:text-[10px] font-semibold uppercase tracking-wider text-gray-500 truncate">
                       {group.title}
                     </span>
                     <ChevronDown
@@ -178,7 +178,7 @@ export const OrgNavigationSidebar: React.FC<OrgNavigationSidebarProps> = ({
                         key={item.id}
                         type="button"
                         onClick={item.onClick}
-                        className={`w-full h-12 pl-5 pr-4 rounded-none flex items-center justify-between gap-2 transition-colors cursor-pointer select-none text-left font-sans focus:outline-none ${
+                        className={`w-full h-[56px] sm:h-12 pl-5 pr-4 rounded-none flex items-center justify-between gap-2 transition-colors cursor-pointer select-none text-left font-sans focus:outline-none ${
                           item.active
                             ? "bg-gray-100 text-gray-900 font-semibold border-l-4 border-l-brand-gold"
                             : "text-gray-700 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent font-medium"
@@ -192,12 +192,12 @@ export const OrgNavigationSidebar: React.FC<OrgNavigationSidebarProps> = ({
                           >
                             {item.icon}
                           </span>
-                          <span className="text-[13px] font-sans truncate">{item.label}</span>
+                          <span className="text-[14px] sm:text-[13px] font-sans truncate">{item.label}</span>
                         </div>
 
                         {item.badge !== undefined && (
                           <span
-                            className={`text-[11px] font-sans tabular-nums px-2 py-0.5 rounded font-normal shrink-0 ${
+                            className={`text-[12px] sm:text-[11px] font-sans tabular-nums px-2 py-0.5 rounded font-normal shrink-0 ${
                               item.active
                                 ? "bg-white border border-gray-200 text-brand-navy"
                                 : "bg-gray-100 text-gray-600"
@@ -222,7 +222,7 @@ export const OrgNavigationSidebar: React.FC<OrgNavigationSidebarProps> = ({
                   key={item.id}
                   type="button"
                   onClick={item.onClick}
-                  className={`w-full h-12 border-b border-gray-100 pr-[4px] flex items-center justify-center transition-colors cursor-pointer select-none focus:outline-none ${
+                  className={`w-full h-[56px] sm:h-12 border-b border-gray-100 pr-[4px] flex items-center justify-center transition-colors cursor-pointer select-none focus:outline-none ${
                     item.active
                       ? "bg-gray-100 text-brand-navy border-l-4 border-l-brand-gold"
                       : "text-gray-500 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent"
@@ -240,7 +240,7 @@ export const OrgNavigationSidebar: React.FC<OrgNavigationSidebarProps> = ({
       {/* Bottom Footer: Automated Version & Update Info matching Sidebar.tsx */}
       <div
         className={`shrink-0 border-t border-gray-200 bg-gray-50/80 select-none ${
-          footerContent ? "" : "h-12"
+          footerContent ? "" : "h-[56px] sm:h-12"
         }`}
       >
         {footerContent ? (

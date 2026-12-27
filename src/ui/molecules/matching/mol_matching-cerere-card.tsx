@@ -167,7 +167,7 @@ export const MolMatchingCerereCard: React.FC<MolMatchingCerereCardProps> = React
             </span>
             {cerereCodeClean && (
               <>
-                <span className="text-[11px] font-medium text-gray-600 leading-none">pentru</span>
+                <span className="text-[12px] sm:text-[11px] font-medium text-gray-600 leading-none">pentru</span>
                 <button
                   type="button"
                   onClick={(e) => {
@@ -189,7 +189,7 @@ export const MolMatchingCerereCard: React.FC<MolMatchingCerereCardProps> = React
           </div>
 
           <span
-            className={`inline-flex items-center px-2 py-1 rounded border text-[11px] font-semibold tabular-nums whitespace-nowrap shrink-0 ml-auto ${scoreBand.badgeClass}`}
+            className={`inline-flex items-center px-2 py-1 rounded border text-[12px] sm:text-[11px] font-semibold tabular-nums whitespace-nowrap shrink-0 ml-auto ${scoreBand.badgeClass}`}
             title={`Potrivire maximă: ${scoreDisplay} (${scoreBand.label})`}
           >
             {scoreDisplay}
@@ -201,14 +201,14 @@ export const MolMatchingCerereCard: React.FC<MolMatchingCerereCardProps> = React
           <div className="flex-1 min-w-0 flex flex-col justify-start gap-1.5">
             {/* Row 1: Title of the cerere */}
             <h3
-              className="font-title text-[12px] font-semibold text-gray-900 group-hover:text-brand-navy transition-colors leading-snug line-clamp-2"
+              className="font-title text-[13px] sm:text-[12px] font-semibold text-gray-900 group-hover:text-brand-navy transition-colors leading-snug line-clamp-2"
               title={cerereTitle}
             >
               {cerereTitle}
             </h3>
 
             {/* Row 2: Price range of the cerere (identical style/color to Închirieri/Vânzări card) */}
-            <div className="text-[12px] font-semibold text-brand-navy font-sans tracking-normal leading-snug tabular-nums">
+            <div className="text-[13px] sm:text-[12px] font-semibold text-brand-navy font-sans tracking-normal leading-snug tabular-nums">
               {cererePriceDisplay}
             </div>
 
@@ -231,14 +231,14 @@ export const MolMatchingCerereCard: React.FC<MolMatchingCerereCardProps> = React
                   }
                 }}
                 title={`Contact: ${cerereContactLabel}`}
-                className="flex items-center gap-1.5 text-[11px] text-gray-700 hover:text-brand-navy hover:underline font-normal min-w-0 max-w-full text-left cursor-pointer leading-snug w-fit"
+                className="flex items-center gap-1.5 text-[12px] sm:text-[11px] text-gray-700 hover:text-brand-navy hover:underline font-normal min-w-0 max-w-full text-left cursor-pointer leading-snug w-fit"
               >
                 <User size={11} className="text-brand-gold shrink-0" />
                 <span className="truncate">{cerereContactLabel}</span>
               </button>
             ) : (
               <div
-                className="flex items-center gap-1.5 text-[11px] leading-snug min-w-0"
+                className="flex items-center gap-1.5 text-[12px] sm:text-[11px] leading-snug min-w-0"
                 title="Contact"
               >
                 <User size={11} className="text-brand-gold shrink-0" />
@@ -261,14 +261,14 @@ export const MolMatchingCerereCard: React.FC<MolMatchingCerereCardProps> = React
                   }
                 }}
                 title={`Agent: ${cerere.agentName}`}
-                className="flex items-center gap-1.5 text-[11px] text-gray-700 hover:text-brand-navy hover:underline font-normal min-w-0 max-w-full text-left cursor-pointer leading-snug w-fit"
+                className="flex items-center gap-1.5 text-[12px] sm:text-[11px] text-gray-700 hover:text-brand-navy hover:underline font-normal min-w-0 max-w-full text-left cursor-pointer leading-snug w-fit"
               >
                 <Briefcase size={11} className="text-brand-gold shrink-0" />
                 <span className="truncate">{cerere.agentName}</span>
               </button>
             ) : (
               <div
-                className="flex items-center gap-1.5 text-[11px] leading-snug min-w-0"
+                className="flex items-center gap-1.5 text-[12px] sm:text-[11px] leading-snug min-w-0"
                 title="Agent"
               >
                 <Briefcase size={11} className="text-brand-gold shrink-0" />
@@ -320,7 +320,7 @@ export const MolMatchingCerereCard: React.FC<MolMatchingCerereCardProps> = React
         {/* Footer Area (classic LeadCard footer strip) */}
         <div
           onClick={handleCardClick}
-          className="px-4 py-2 bg-gray-50/70 border-t border-gray-100 flex items-center justify-between gap-2 hover:bg-gray-100/60 transition-all text-[11px] select-none"
+          className="px-4 py-2 bg-gray-50/70 border-t border-gray-100 flex items-center justify-between gap-2 hover:bg-gray-100/60 transition-all text-[12px] sm:text-[11px] select-none"
         >
           <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
             {cerereTelHref ? (

@@ -56,7 +56,7 @@ export const OrgLeadQuickCard: React.FC<OrgLeadQuickCardProps> = ({
             }
           />
           {internalId && (
-            <span className="inline-flex items-center gap-1 text-[10px] font-mono font-normal px-2 py-1 rounded bg-brand-navy/5 text-brand-navy border border-brand-navy/15 shrink-0 tabular-nums">
+            <span className="inline-flex items-center gap-1 text-[11px] sm:text-[10px] font-mono font-normal px-2 py-1 rounded bg-brand-navy/5 text-brand-navy border border-brand-navy/15 shrink-0 tabular-nums">
               <Building2 size={10} className="text-gray-400 shrink-0" />
               <span>{internalId.replace(/^#+/, "")}</span>
             </span>
@@ -70,7 +70,7 @@ export const OrgLeadQuickCard: React.FC<OrgLeadQuickCardProps> = ({
               e.stopPropagation();
               onShareClick();
             }}
-            className="h-6 px-2 rounded-md border border-gray-200 bg-white hover:bg-amber-50/50 hover:border-brand-gold/40 text-gray-700 hover:text-brand-navy text-[10px] font-semibold flex items-center gap-1 transition-all shadow-2xs shrink-0 cursor-pointer"
+            className="h-6 px-2 rounded-md border border-gray-200 bg-white hover:bg-amber-50/50 hover:border-brand-gold/40 text-gray-700 hover:text-brand-navy text-[11px] sm:text-[10px] font-semibold flex items-center gap-1 transition-all shadow-2xs shrink-0 cursor-pointer"
             title="Copiază link public"
           >
             <Share2 size={11} className="text-brand-gold" />
@@ -81,37 +81,37 @@ export const OrgLeadQuickCard: React.FC<OrgLeadQuickCardProps> = ({
 
       {/* Main Content Area */}
       <div className="p-4 flex-1 flex flex-col justify-between gap-4">
-        <h3 className="font-title text-[13px] font-semibold text-gray-900 group-hover:text-brand-navy transition-colors leading-snug line-clamp-2">
+        <h3 className="font-title text-[14px] sm:text-[13px] font-semibold text-gray-900 group-hover:text-brand-navy transition-colors leading-snug line-clamp-2">
           {title}
         </h3>
 
         <div className="flex items-center justify-between gap-4">
           <div className="space-y-2 flex-1 min-w-0">
-            <div className="text-[14px] font-normal text-brand-navy font-mono">
+            <div className="text-[15px] sm:text-[14px] font-normal text-brand-navy font-mono">
               {formatCardPriceWithEuro(price)}
             </div>
 
-            <div className="flex items-center gap-2 text-xs text-gray-500 font-normal flex-wrap">
-              <span className="text-[11px] text-gray-700 bg-gray-100 px-2 py-1 rounded font-normal">
+            <div className="flex items-center gap-2 text-[12px] sm:text-xs text-gray-500 font-normal flex-wrap">
+              <span className="text-[12px] sm:text-[11px] text-gray-700 bg-gray-100 px-2 py-1 rounded font-normal">
                 {transactionType}
               </span>
               {rooms && (
                 <>
                   <span className="text-gray-300">·</span>
-                  <span className="text-[11px] text-gray-600 font-normal">
+                  <span className="text-[12px] sm:text-[11px] text-gray-600 font-normal">
                     {rooms} {Number(rooms) === 1 ? "cameră" : "camere"}
                   </span>
                 </>
               )}
             </div>
 
-            <div className="flex items-center gap-1 text-[11px] font-normal text-gray-500 truncate">
+            <div className="flex items-center gap-1 text-[12px] sm:text-[11px] font-normal text-gray-500 truncate">
               <MapPin size={11} className="text-brand-gold shrink-0" />
               <span className="truncate">{resolveAreaFromAd({ rawZone: zone, title })}</span>
             </div>
 
             {ownerName && (
-              <div className="text-[10px] text-gray-400 truncate">
+              <div className="text-[11px] sm:text-[10px] text-gray-400 truncate">
                 <span className="font-semibold text-gray-500">
                   {transactionType?.toLowerCase().includes("nchir") ? "Locator:" : "Proprietar:"}
                 </span>{" "}
@@ -145,16 +145,16 @@ export const OrgLeadQuickCard: React.FC<OrgLeadQuickCardProps> = ({
             e.stopPropagation();
             onQuickViewClick();
           }}
-          className="px-4 py-2 bg-gray-50/70 border-t border-gray-100 flex items-center justify-between hover:bg-gray-100/60 transition-all text-xs select-none"
+          className="px-4 py-2 bg-gray-50/70 border-t border-gray-100 flex items-center justify-between hover:bg-gray-100/60 transition-all text-[12px] sm:text-xs select-none"
         >
-          <div className="flex items-center gap-2 text-[11px] font-normal text-gray-500">
+          <div className="flex items-center gap-2 text-[12px] sm:text-[11px] font-normal text-gray-500">
             <Users size={12} className="text-gray-400" />
             <span>
               {contactsCount} {contactsCount === 1 ? "contact" : "contacte"}
             </span>
           </div>
 
-          <div className="flex items-center gap-1 text-[11px] font-semibold text-gray-600 group-hover:text-brand-navy transition-colors">
+          <div className="flex items-center gap-1 text-[12px] sm:text-[11px] font-semibold text-gray-600 group-hover:text-brand-navy transition-colors">
             <span>Vezi rapid</span>
             <ChevronRight size={13} className="text-brand-gold" />
           </div>

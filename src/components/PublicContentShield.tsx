@@ -205,11 +205,11 @@ export const PublicContentShield: React.FC<PublicContentShieldProps> = ({ onLock
         <ShieldAlert size={28} className="text-brand-gold" />
       </div>
 
-      <h2 className="font-title text-base font-semibold text-white mb-2">
+      <h2 className="font-title text-[15px] sm:text-base font-semibold text-white mb-2">
         Acces restricționat (Inspector detectat)
       </h2>
 
-      <p className="text-xs text-gray-300 max-w-md leading-relaxed">
+      <p className="text-[12px] sm:text-xs text-gray-300 max-w-md leading-relaxed">
         Pentru protejarea datelor și a fotografiilor proprietății, utilizarea funcției Inspect Element / Developer Tools este blocată pe această pagină. Închideți Inspectorul pentru a continua.
       </p>
 
@@ -234,7 +234,7 @@ export const PublicContentShield: React.FC<PublicContentShieldProps> = ({ onLock
             setDevToolsDetected(false);
           }
         }}
-        className="mt-5 px-4 py-2 rounded-lg bg-brand-gold hover:bg-brand-gold-hover text-white text-xs font-semibold transition-colors cursor-pointer"
+        className="mt-5 px-4 py-2 rounded-lg bg-brand-gold hover:bg-brand-gold-hover text-white text-[12px] sm:text-xs font-semibold transition-colors cursor-pointer"
       >
         Am închis inspectorul
       </button>

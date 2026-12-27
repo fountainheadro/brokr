@@ -40,8 +40,8 @@ export const AtmBadge: React.FC<AtmBadgeProps> = ({
   };
 
   const sizeStyles: Record<BadgeSize, string> = {
-    sm: "text-[10px] px-2 py-1 gap-1",
-    md: "text-[11px] px-2 py-1 gap-2",
+    sm: "text-[11px] sm:text-[10px] px-2 py-1 gap-1",
+    md: "text-[12px] sm:text-[11px] px-2 py-1 gap-2",
   };
 
   return (

@@ -58,7 +58,7 @@ export const DetailPretConditiiSection: React.FC<DetailPretConditiiSectionProps>
           <div className={iconBoxClass}>
             <Banknote size={15} />
           </div>
-          <h2 className="font-title text-[12px] font-semibold text-brand-navy truncate">
+          <h2 className="font-title text-[13px] sm:text-[12px] font-semibold text-brand-navy truncate">
             Preț și condiții
           </h2>
         </div>
@@ -243,7 +243,7 @@ export const DetailAlteInformatiiSection: React.FC<DetailAlteInformatiiSectionPr
           <div className={iconBoxClass}>
             <FileText size={15} />
           </div>
-          <h2 className="font-title text-[12px] font-semibold text-brand-navy truncate">
+          <h2 className="font-title text-[13px] sm:text-[12px] font-semibold text-brand-navy truncate">
             {title}
           </h2>
         </div>
@@ -266,7 +266,7 @@ export const DetailAlteInformatiiSection: React.FC<DetailAlteInformatiiSectionPr
             placeholder="Note și observații suplimentare..."
           />
         ) : (
-          <div className="min-h-9 py-[7px] border border-transparent text-[12px] leading-[20px] font-normal text-gray-900 whitespace-pre-wrap break-words">
+          <div className="min-h-[48px] sm:min-h-9 py-[7px] border border-transparent text-[13px] sm:text-[12px] leading-[20px] font-normal text-gray-900 whitespace-pre-wrap break-words">
             {activeNotes.trim() ? activeNotes : <span className="text-gray-400">-</span>}
           </div>
         )}

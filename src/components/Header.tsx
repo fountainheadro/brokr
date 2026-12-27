@@ -94,7 +94,7 @@ export const Header: React.FC<HeaderProps> = React.memo(
 
     return (
       <>
-        <header className="shrink-0 bg-white border-b border-gray-200 shadow-none relative z-40 h-14">
+        <header className="shrink-0 bg-white border-b border-gray-200 shadow-none relative z-40 h-[64px] sm:h-14">
           <div className="h-full flex justify-between items-center">
             {onOpenMobileMenu && (
               <button
@@ -104,7 +104,7 @@ export const Header: React.FC<HeaderProps> = React.memo(
                 title="Deschide meniul principal"
                 aria-label="Deschide meniul principal"
               >
-                <span className="font-title text-[22px] font-extrabold tracking-tight text-brand-navy leading-none inline-flex items-baseline">
+                <span className="font-title text-[24px] sm:text-[22px] font-extrabold tracking-tight text-brand-navy leading-none inline-flex items-baseline">
                   b<span className="text-brand-gold">.</span>
                 </span>
               </button>
@@ -145,17 +145,17 @@ export const Header: React.FC<HeaderProps> = React.memo(
                   {userPhoto ? (
                     <img src={userPhoto} alt={userName} className="w-full h-full object-cover block" />
                   ) : (
-                    <span className="text-[14px] font-semibold leading-none text-brand-navy">
+                    <span className="text-[15px] sm:text-[14px] font-semibold leading-none text-brand-navy">
                       {userName.charAt(0).toUpperCase()}
                     </span>
                   )}
                 </div>
 
                 <div className="hidden md:flex flex-col justify-center gap-0.5 min-w-0 flex-1 pl-3 pr-2">
-                  <span className="text-[13px] font-semibold tracking-tight text-gray-900 group-hover:text-brand-navy leading-tight truncate">
+                  <span className="text-[14px] sm:text-[13px] font-semibold tracking-tight text-gray-900 group-hover:text-brand-navy leading-tight truncate">
                     {userName}
                   </span>
-                  <span className="text-[10px] text-gray-500 font-normal leading-tight truncate">
+                  <span className="text-[11px] sm:text-[10px] text-gray-500 font-normal leading-tight truncate">
                     {userRole}
                   </span>
                 </div>

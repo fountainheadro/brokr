@@ -375,7 +375,7 @@ export const OrgGeoGridSidebar: React.FC<OrgGeoGridSidebarProps> = React.memo(
       <div className="bg-white border border-gray-200 rounded-xl flex flex-col h-full min-h-[580px] overflow-hidden shadow-xs">
         {/* Layer Visibility Strip */}
         <div className="px-3 py-2.5 bg-gray-50/80 border-b border-gray-200">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-1.5">
+          <div className="text-[11px] sm:text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-1.5">
             Straturi vizibile pe gridul H3 Res 10
           </div>
           <div className="flex flex-wrap gap-1">
@@ -387,7 +387,7 @@ export const OrgGeoGridSidebar: React.FC<OrgGeoGridSidebarProps> = React.memo(
                 size="sm"
                 onClick={() => onToggleLayer(item.key)}
                 leftIcon={layers[item.key] ? <Eye size={10} /> : <EyeOff size={10} />}
-                className="!h-6 !px-2 !text-[10px] !gap-1"
+                className="!h-6 !px-2 !text-[11px] sm:text-[10px] !gap-1"
               >
                 {item.label}
               </AtmButton>
@@ -408,7 +408,7 @@ export const OrgGeoGridSidebar: React.FC<OrgGeoGridSidebarProps> = React.memo(
                         : onTogglePoiCategory(cat.id as GeoCartierCategory)
                     }
                     leftIcon={isOn ? <Eye size={10} /> : <EyeOff size={10} />}
-                    className="!h-6 !px-2 !text-[10px] !gap-1"
+                    className="!h-6 !px-2 !text-[11px] sm:text-[10px] !gap-1"
                   >
                     {cat.label}
                   </AtmButton>
@@ -435,7 +435,7 @@ export const OrgGeoGridSidebar: React.FC<OrgGeoGridSidebarProps> = React.memo(
         )}
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto p-3 space-y-3 text-xs">
+        <div className="flex-1 overflow-y-auto p-3 space-y-3 text-[12px] sm:text-xs">
           {/* ADMINISTRATIV (both in "Administrativ" tab and in "Toate" tab) */}
           {(activeGroup === "administrativ" || activeGroup === "all") && (
             <OrgGeoZonesTab
@@ -500,13 +500,13 @@ export const OrgGeoGridSidebar: React.FC<OrgGeoGridSidebarProps> = React.memo(
               </AtmButton>
 
               {errorMessage && (
-                <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-[11px] leading-snug">
+                <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-[12px] sm:text-[11px] leading-snug">
                   {errorMessage}
                 </div>
               )}
 
               {statusMessage && !errorMessage && (
-                <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] leading-snug">
+                <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[12px] sm:text-[11px] leading-snug">
                   {statusMessage}
                 </div>
               )}
@@ -517,7 +517,7 @@ export const OrgGeoGridSidebar: React.FC<OrgGeoGridSidebarProps> = React.memo(
                 className="p-3 rounded-xl bg-gray-50/80 border border-gray-200 space-y-2"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <div className="text-xs font-semibold text-brand-navy">
+                  <div className="text-[12px] sm:text-xs font-semibold text-brand-navy">
                     {isTransportGroup
                       ? "Adaugă stație / nod transport"
                       : "Adaugă punct de interes"}
@@ -530,12 +530,12 @@ export const OrgGeoGridSidebar: React.FC<OrgGeoGridSidebarProps> = React.memo(
                     onClick={() =>
                       onToolChange(activeTool === "add-point" ? "pan" : "add-point")
                     }
-                    className="!h-6 !px-2 !text-[10px]"
+                    className="!h-6 !px-2 !text-[11px] sm:text-[10px]"
                   >
                     {activeTool === "add-point" ? "Click pe hartă..." : "Pune punct"}
                   </AtmButton>
                 </div>
-                <div className="text-[10px] text-gray-500">
+                <div className="text-[11px] sm:text-[10px] text-gray-500">
                   {selectedPoiPoint ? (
                     <span className="text-emerald-700 font-medium">
                       Poziție aleasă: {selectedPoiPoint.lat}, {selectedPoiPoint.lng}
@@ -619,17 +619,17 @@ export const OrgGeoGridSidebar: React.FC<OrgGeoGridSidebarProps> = React.memo(
 
               {/* Points List */}
               <div className="space-y-1.5">
-                <div className="text-[11px] font-semibold text-gray-700 flex items-center justify-between gap-2">
+                <div className="text-[12px] sm:text-[11px] font-semibold text-gray-700 flex items-center justify-between gap-2">
                   <span>
                     {isTransportGroup ? "Stații transport" : "Puncte de interes"} ({activePointList.length})
                   </span>
-                  <span className="text-[10px] font-normal text-gray-400">
+                  <span className="text-[11px] sm:text-[10px] font-normal text-gray-400">
                     Click pe punct sau listă
                   </span>
                 </div>
 
                 {filteredPoints.length === 0 ? (
-                  <div className="text-[11px] text-gray-500 p-4 rounded-xl border border-dashed border-gray-300 bg-gray-50/40 text-center">
+                  <div className="text-[12px] sm:text-[11px] text-gray-500 p-4 rounded-xl border border-dashed border-gray-300 bg-gray-50/40 text-center">
                     {activePointList.length === 0
                       ? isTransportGroup
                         ? "Nicio stație de transport adăugată încă. Folosește Auto-import OSM sau adaugă un punct manual."
@@ -654,7 +654,7 @@ export const OrgGeoGridSidebar: React.FC<OrgGeoGridSidebarProps> = React.memo(
                           className="p-3 rounded-xl border border-brand-gold bg-brand-gold/5 space-y-2 shadow-2xs"
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-[11px] font-semibold text-brand-navy">
+                            <span className="text-[12px] sm:text-[11px] font-semibold text-brand-navy">
                               {isTransportGroup ? "Editează stație" : "Editează punct"}
                             </span>
                             <AtmButton
@@ -733,7 +733,7 @@ export const OrgGeoGridSidebar: React.FC<OrgGeoGridSidebarProps> = React.memo(
                           poiRowRefs.current[poi.id] = el;
                         }}
                         onClick={() => onSelectPoi(poi.id)}
-                        className={`p-2 rounded-xl border flex items-center justify-between gap-2 text-[11px] cursor-pointer transition-all ${
+                        className={`p-2 rounded-xl border flex items-center justify-between gap-2 text-[12px] sm:text-[11px] cursor-pointer transition-all ${
                           isSelected
                             ? "border-brand-navy bg-brand-navy/5 ring-1 ring-brand-navy/25 shadow-2xs"
                             : "border-gray-200 bg-white hover:bg-gray-50 hover:border-gray-300"
@@ -741,7 +741,7 @@ export const OrgGeoGridSidebar: React.FC<OrgGeoGridSidebarProps> = React.memo(
                       >
                         <div className="min-w-0">
                           <div className="font-semibold text-brand-navy truncate">{poi.name}</div>
-                          <div className="text-[10px] text-gray-500 truncate">
+                          <div className="text-[11px] sm:text-[10px] text-gray-500 truncate">
                             {catLabel}
                             {poi.lines?.length ? ` · ${poi.lines.join(", ")}` : ""}
                             {poi.source === "manual" ? " · manual" : " · OSM"}
@@ -797,7 +797,7 @@ export const OrgGeoGridSidebar: React.FC<OrgGeoGridSidebarProps> = React.memo(
                   })
                 )}
                 {activePointList.length > 80 && (
-                  <div className="text-[10px] text-gray-400 text-center py-1">
+                  <div className="text-[11px] sm:text-[10px] text-gray-400 text-center py-1">
                     Se afișează primele 80 rezultate. Fă click pe un punct de pe hartă sau folosește
                     căutarea pentru selecție directă.
                   </div>

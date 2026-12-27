@@ -69,7 +69,7 @@ export const NotificationMessageText: React.FC<NotificationMessageTextProps> = (
         seg.type === "tag" ? (
           <span
             key={`${seg.value}-${idx}`}
-            className={`inline-flex items-center px-1.5 py-[1px] mx-0.5 rounded bg-brand-navy/8 border border-brand-navy/15 font-mono text-[11px] font-semibold text-brand-navy leading-tight align-baseline ${tagClassName}`}
+            className={`inline-flex items-center px-1.5 py-[1px] mx-0.5 rounded bg-brand-navy/8 border border-brand-navy/15 font-mono text-[12px] sm:text-[11px] font-semibold text-brand-navy leading-tight align-baseline ${tagClassName}`}
           >
             {seg.value}
           </span>

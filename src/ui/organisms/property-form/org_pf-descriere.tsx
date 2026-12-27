@@ -236,10 +236,10 @@ export const DescriereSection: React.FC<DescriereSectionProps> = React.memo(
               <Sparkles size={16} />
             </div>
             <div>
-              <h4 className="font-title text-xs font-semibold text-gray-900">
+              <h4 className="font-title text-[12px] sm:text-xs font-semibold text-gray-900">
                 Generare Text Marketing cu AI (La cerere)
               </h4>
-              <p className="text-[11px] text-gray-500">
+              <p className="text-[12px] sm:text-[11px] text-gray-500">
                 Apasă doar dacă dorești să generezi automat un titlu sub 70 caractere și descrierea conform regulilor oficiale.
               </p>
             </div>
@@ -248,7 +248,7 @@ export const DescriereSection: React.FC<DescriereSectionProps> = React.memo(
             type="button"
             onClick={handleGenerateWithAI}
             disabled={isAiGenerating}
-            className="px-4 py-2 bg-brand-navy hover:bg-brand-navy-hover text-white text-xs font-medium rounded-md transition-all flex items-center gap-2 shrink-0 disabled:opacity-50 shadow-xs cursor-pointer"
+            className="px-4 py-2 bg-brand-navy hover:bg-brand-navy-hover text-white text-[12px] sm:text-xs font-medium rounded-md transition-all flex items-center gap-2 shrink-0 disabled:opacity-50 shadow-xs cursor-pointer"
           >
             {isAiGenerating ? (
               <>
@@ -269,7 +269,7 @@ export const DescriereSection: React.FC<DescriereSectionProps> = React.memo(
             <SectionHeader>Titlu</SectionHeader>
             <button
               onClick={generateTemplateTitle}
-              className="text-[11px] font-semibold text-[--color-accent] hover:bg-[--color-accent]/10 px-3 py-1 rounded-full transition-colors border border-[--color-accent]/20 flex items-center gap-2"
+              className="text-[12px] sm:text-[11px] font-semibold text-[--color-accent] hover:bg-[--color-accent]/10 px-3 py-1 rounded-full transition-colors border border-[--color-accent]/20 flex items-center gap-2"
             >
               <Zap size={12} fill="currentColor" />
               Construiește Titlu (Template)
@@ -288,7 +288,7 @@ export const DescriereSection: React.FC<DescriereSectionProps> = React.memo(
             <button
               type="button"
               onClick={generateTemplateDescriere}
-              className="text-[11px] font-semibold text-[--color-accent] hover:bg-[--color-accent]/10 px-3 py-1 rounded-full transition-colors border border-[--color-accent]/20 flex items-center gap-2"
+              className="text-[12px] sm:text-[11px] font-semibold text-[--color-accent] hover:bg-[--color-accent]/10 px-3 py-1 rounded-full transition-colors border border-[--color-accent]/20 flex items-center gap-2"
             >
               <Zap size={12} fill="currentColor" />
               Construiește Descriere (Template)

@@ -174,7 +174,7 @@ export const OrgAdministrativSidebar: React.FC<OrgAdministrativSidebarProps> = R
               type="button"
               aria-current={isExactTopActive ? "page" : undefined}
               onClick={() => handleNavigate(group.path)}
-              className={`w-full h-12 pl-5 pr-[40px] rounded-none flex items-center justify-between transition-colors cursor-pointer select-none text-left font-sans focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-gold/50 ${
+              className={`w-full h-[56px] sm:h-12 pl-5 pr-[40px] rounded-none flex items-center justify-between transition-colors cursor-pointer select-none text-left font-sans focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-gold/50 ${
                 isExactTopActive
                   ? "bg-gray-100 text-gray-900 font-semibold border-l-4 border-l-brand-gold"
                   : "text-gray-700 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent"
@@ -184,7 +184,7 @@ export const OrgAdministrativSidebar: React.FC<OrgAdministrativSidebarProps> = R
                 <span className={isExactTopActive ? "text-brand-gold" : "text-gray-500"}>
                   {groupIcon}
                 </span>
-                <span className="text-[13px] font-sans font-medium truncate">{group.label}</span>
+                <span className="text-[14px] sm:text-[13px] font-sans font-medium truncate">{group.label}</span>
               </div>
             </button>
           );
@@ -193,7 +193,7 @@ export const OrgAdministrativSidebar: React.FC<OrgAdministrativSidebarProps> = R
         return (
           <div key={group.id}>
             <div
-              className={`w-full h-12 rounded-none flex items-center transition-colors select-none font-sans ${
+              className={`w-full h-[56px] sm:h-12 rounded-none flex items-center transition-colors select-none font-sans ${
                 isTopActive
                   ? "bg-gray-100/70 text-brand-navy font-semibold border-l-4 border-l-transparent"
                   : "text-gray-700 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent"
@@ -211,7 +211,7 @@ export const OrgAdministrativSidebar: React.FC<OrgAdministrativSidebarProps> = R
                   <span className={isTopActive ? "text-brand-gold" : "text-gray-500"}>
                     {groupIcon}
                   </span>
-                  <span className="text-[13px] font-sans font-medium truncate">{group.label}</span>
+                  <span className="text-[14px] sm:text-[13px] font-sans font-medium truncate">{group.label}</span>
                 </div>
               </button>
               <button
@@ -246,7 +246,7 @@ export const OrgAdministrativSidebar: React.FC<OrgAdministrativSidebarProps> = R
                       type="button"
                       aria-current={isSubActive ? "page" : undefined}
                       onClick={() => handleNavigate(sub.path)}
-                      className={`w-full h-9 pl-10 pr-5 flex items-center justify-between transition-colors cursor-pointer select-none text-left font-sans focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-gold/50 ${
+                      className={`w-full h-[48px] sm:h-9 pl-10 pr-5 flex items-center justify-between transition-colors cursor-pointer select-none text-left font-sans focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-gold/50 ${
                         isSubActive
                           ? "bg-white text-brand-navy font-semibold border-l-4 border-l-brand-gold"
                           : "text-gray-600 hover:bg-gray-100/70 hover:text-brand-navy border-l-4 border-l-transparent font-normal"
@@ -258,7 +258,7 @@ export const OrgAdministrativSidebar: React.FC<OrgAdministrativSidebarProps> = R
                             {subIcon}
                           </span>
                         )}
-                        <span className="text-[12px] truncate">{sub.label}</span>
+                        <span className="text-[13px] sm:text-[12px] truncate">{sub.label}</span>
                       </span>
                     </button>
                   );
@@ -281,7 +281,7 @@ export const OrgAdministrativSidebar: React.FC<OrgAdministrativSidebarProps> = R
       >
         {/* Top Header Box: exact h-14 matching Operational Sidebar */}
         <div
-          className={`h-14 shrink-0 border-b border-gray-200 bg-white flex items-center ${
+          className={`h-[64px] sm:h-14 shrink-0 border-b border-gray-200 bg-white flex items-center ${
             isCollapsed ? "justify-center px-0" : "justify-between gap-1 px-2.5"
           }`}
         >
@@ -294,7 +294,7 @@ export const OrgAdministrativSidebar: React.FC<OrgAdministrativSidebarProps> = R
                 title="Administrativ - brokr"
                 aria-label="Mergi la Dashboard Administrativ"
               >
-                <span className="font-title text-[18px] font-extrabold tracking-tight text-brand-navy leading-none inline-flex items-baseline">
+                <span className="font-title text-[20px] sm:text-[18px] font-extrabold tracking-tight text-brand-navy leading-none inline-flex items-baseline">
                   brokr<span className="text-brand-gold">.</span>
                 </span>
               </button>
@@ -321,7 +321,7 @@ export const OrgAdministrativSidebar: React.FC<OrgAdministrativSidebarProps> = R
                 title="Extinde meniul (brokr)"
                 aria-label="Extinde meniul"
               >
-                <span className="font-title text-[20px] font-extrabold tracking-tight text-brand-navy leading-none inline-flex items-baseline">
+                <span className="font-title text-[22px] sm:text-[20px] font-extrabold tracking-tight text-brand-navy leading-none inline-flex items-baseline">
                   b<span className="text-brand-gold">.</span>
                 </span>
               </button>
@@ -343,7 +343,7 @@ export const OrgAdministrativSidebar: React.FC<OrgAdministrativSidebarProps> = R
                     key={group.id}
                     type="button"
                     onClick={() => handleNavigate(group.path)}
-                    className={`w-full h-12 border-b border-gray-100 pr-[4px] flex items-center justify-center transition-colors cursor-pointer select-none ${
+                    className={`w-full h-[56px] sm:h-12 border-b border-gray-100 pr-[4px] flex items-center justify-center transition-colors cursor-pointer select-none ${
                       isActive
                         ? "bg-gray-100 text-brand-navy border-l-4 border-l-brand-gold"
                         : "text-gray-500 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent"
@@ -359,7 +359,7 @@ export const OrgAdministrativSidebar: React.FC<OrgAdministrativSidebarProps> = R
           )}
         </div>
 
-        <div className="h-12 shrink-0 border-t border-gray-200 bg-gray-50/80 select-none">
+        <div className="h-[56px] sm:h-12 shrink-0 border-t border-gray-200 bg-gray-50/80 select-none">
           <VersionFooterBadge isCollapsed={isCollapsed} />
         </div>
       </aside>
@@ -384,7 +384,7 @@ export const OrgAdministrativSidebar: React.FC<OrgAdministrativSidebarProps> = R
               transition={{ type: "tween", ease: "easeInOut", duration: 0.25 }}
               className="fixed inset-y-0 left-0 w-[calc(100vw-3.5rem)] bg-white border-r border-gray-200 shadow-2xl z-[301] flex flex-col select-none font-sans"
             >
-              <div className="h-14 shrink-0 border-b border-gray-200 bg-white flex items-center justify-between gap-2 px-4">
+              <div className="h-[64px] sm:h-14 shrink-0 border-b border-gray-200 bg-white flex items-center justify-between gap-2 px-4">
                 <button
                   type="button"
                   onClick={() => handleNavigate("/agency/admin")}
@@ -392,7 +392,7 @@ export const OrgAdministrativSidebar: React.FC<OrgAdministrativSidebarProps> = R
                   title="Administrativ - brokr"
                   aria-label="Mergi la Dashboard Administrativ"
                 >
-                  <span className="font-title text-[22px] font-extrabold tracking-tight text-brand-navy leading-none inline-flex items-baseline">
+                  <span className="font-title text-[24px] sm:text-[22px] font-extrabold tracking-tight text-brand-navy leading-none inline-flex items-baseline">
                     brokr<span className="text-brand-gold">.</span>
                   </span>
                 </button>
@@ -417,7 +417,7 @@ export const OrgAdministrativSidebar: React.FC<OrgAdministrativSidebarProps> = R
                 {expandedMenuItems}
               </div>
 
-              <div className="h-12 shrink-0 border-t border-gray-200 bg-gray-50/80 select-none">
+              <div className="h-[56px] sm:h-12 shrink-0 border-t border-gray-200 bg-gray-50/80 select-none">
                 <VersionFooterBadge isCollapsed={false} />
               </div>
             </motion.aside>

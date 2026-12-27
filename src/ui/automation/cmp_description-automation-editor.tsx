@@ -719,14 +719,14 @@ export const CmpDescriptionAutomationEditor: React.FC<CmpDescriptionAutomationEd
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <span
-                  className={`text-xs font-bold tracking-tight ${
+                  className={`text-[12px] sm:text-xs font-bold tracking-tight ${
                     secLayout.enabled ? "text-brand-navy" : "text-gray-400 line-through"
                   }`}
                 >
                   {def.label}
                 </span>
                 {secLayout.enabled && (
-                  <span className="text-[10px] font-medium text-gray-400">
+                  <span className="text-[11px] sm:text-[10px] font-medium text-gray-400">
                     {secLayout.rows.length === 0
                       ? "1 rând × 1 coloană (gol)"
                       : `${secLayout.rows.length} ${secLayout.rows.length === 1 ? "rând" : "rânduri"} · ${totalPlacedItems} ${totalPlacedItems === 1 ? "element" : "elemente"}`}
@@ -741,7 +741,7 @@ export const CmpDescriptionAutomationEditor: React.FC<CmpDescriptionAutomationEd
               <button
                 type="button"
                 onClick={() => clearSection(target, def.id)}
-                className="text-[11px] font-medium text-gray-400 hover:text-rose-600 flex items-center gap-1 transition-colors cursor-pointer"
+                className="text-[12px] sm:text-[11px] font-medium text-gray-400 hover:text-rose-600 flex items-center gap-1 transition-colors cursor-pointer"
                 title="Golește secțiunea"
               >
                 <Eraser size={11} />
@@ -750,7 +750,7 @@ export const CmpDescriptionAutomationEditor: React.FC<CmpDescriptionAutomationEd
             )}
 
             <label className="inline-flex items-center gap-2 cursor-pointer select-none">
-              <span className="text-[11px] font-semibold text-gray-500">
+              <span className="text-[12px] sm:text-[11px] font-semibold text-gray-500">
                 {secLayout.enabled ? "Activ" : "Dezactivat"}
               </span>
               <button
@@ -774,7 +774,7 @@ export const CmpDescriptionAutomationEditor: React.FC<CmpDescriptionAutomationEd
 
         {/* Body */}
         {!secLayout.enabled ? (
-          <div className="px-4 py-3 text-[11px] text-gray-400 italic">
+          <div className="px-4 py-3 text-[12px] sm:text-[11px] text-gray-400 italic">
             Secțiunea „{def.label}” este dezactivată — nu va fi afișată pe pagina de detalii a proprietății și nici pe pagina externă distribuită.
           </div>
         ) : (
@@ -794,7 +794,7 @@ export const CmpDescriptionAutomationEditor: React.FC<CmpDescriptionAutomationEd
                   data-desc-drop-placement="empty"
                   data-desc-drop-row={0}
                   data-desc-drop-col={0}
-                  className={`w-full min-h-[56px] rounded-md border-2 border-dashed flex items-center justify-center gap-2 px-3 py-3 text-xs transition-all ${
+                  className={`w-full min-h-[56px] rounded-md border-2 border-dashed flex items-center justify-center gap-2 px-3 py-3 text-[12px] sm:text-xs transition-all ${
                     isHoveringThisSection &&
                     isSameDrop(activeDrag?.activeDrop ?? null, {
                       target,
@@ -822,7 +822,7 @@ export const CmpDescriptionAutomationEditor: React.FC<CmpDescriptionAutomationEd
                       data-desc-drop-placement="new-row"
                       data-desc-drop-row={0}
                       data-desc-drop-col={0}
-                      className={`w-full rounded-md border border-dashed flex items-center justify-center gap-1.5 text-[11px] font-semibold transition-all ${
+                      className={`w-full rounded-md border border-dashed flex items-center justify-center gap-1.5 text-[12px] sm:text-[11px] font-semibold transition-all ${
                         isSameDrop(activeDrag?.activeDrop ?? null, {
                           target,
                           sectionId: def.id,
@@ -830,7 +830,7 @@ export const CmpDescriptionAutomationEditor: React.FC<CmpDescriptionAutomationEd
                           rowIdx: 0,
                           colIdx: 0,
                         })
-                          ? "h-9 border-brand-gold bg-brand-gold/20 text-brand-navy"
+                          ? "h-[48px] sm:h-9 border-brand-gold bg-brand-gold/20 text-brand-navy"
                           : isHoveringThisSection
                           ? "h-7 border-brand-gold/60 bg-white/90 text-[#8B6834]"
                           : "h-6 border-gray-300 bg-white/60 text-gray-400"
@@ -854,7 +854,7 @@ export const CmpDescriptionAutomationEditor: React.FC<CmpDescriptionAutomationEd
                       <React.Fragment key={row.id}>
                         <div className="flex items-stretch gap-1.5">
                           {/* Row index tag */}
-                          <div className="w-5 shrink-0 flex items-center justify-center text-[10px] font-bold text-gray-400 select-none">
+                          <div className="w-5 shrink-0 flex items-center justify-center text-[11px] sm:text-[10px] font-bold text-gray-400 select-none">
                             R{rowIdx + 1}
                           </div>
 
@@ -865,7 +865,7 @@ export const CmpDescriptionAutomationEditor: React.FC<CmpDescriptionAutomationEd
                                 data-desc-drop-placement="col-slot"
                                 data-desc-drop-row={rowIdx}
                                 data-desc-drop-col={0}
-                                className={`shrink-0 rounded-md border border-dashed flex flex-col items-center justify-center text-[10px] font-semibold transition-all px-1.5 ${
+                                className={`shrink-0 rounded-md border border-dashed flex flex-col items-center justify-center text-[11px] sm:text-[10px] font-semibold transition-all px-1.5 ${
                                   isSameDrop(activeDrag?.activeDrop ?? null, {
                                     target,
                                     sectionId: def.id,
@@ -911,19 +911,19 @@ export const CmpDescriptionAutomationEditor: React.FC<CmpDescriptionAutomationEd
                                     <div className="flex items-center gap-1.5 min-w-0 flex-1">
                                       <GripVertical size={12} className="opacity-45 shrink-0" />
                                       {item.kind === "subsection" && (
-                                        <span className="text-xs font-semibold truncate">
+                                        <span className="text-[12px] sm:text-xs font-semibold truncate">
                                           {item.label}
                                         </span>
                                       )}
                                       {item.kind === "filler" && (
-                                        <span className="text-[11px] font-medium italic flex items-center gap-1 truncate">
+                                        <span className="text-[12px] sm:text-[11px] font-medium italic flex items-center gap-1 truncate">
                                           <Space size={11} className="shrink-0" />
                                           spațiu
                                         </span>
                                       )}
                                       {item.kind === "divider" && (
                                         <div className="flex items-center gap-2 flex-1 min-w-0">
-                                          <span className="text-[11px] font-medium text-stone-500 shrink-0">
+                                          <span className="text-[12px] sm:text-[11px] font-medium text-stone-500 shrink-0">
                                             linie
                                           </span>
                                           <div className="flex-1 h-[1.5px] bg-stone-400/70 rounded-full" />
@@ -937,7 +937,7 @@ export const CmpDescriptionAutomationEditor: React.FC<CmpDescriptionAutomationEd
                                             updateCustomText(target, def.id, item.id, e.target.value)
                                           }
                                           placeholder="Scrie text personalizat..."
-                                          className="w-full min-w-[80px] bg-transparent text-xs text-gray-800 placeholder:text-gray-400 focus:outline-none border-b border-transparent focus:border-brand-gold py-0.5"
+                                          className="w-full min-w-[80px] bg-transparent text-[12px] sm:text-xs text-gray-800 placeholder:text-gray-400 focus:outline-none border-b border-transparent focus:border-brand-gold py-0.5"
                                         />
                                       )}
                                     </div>
@@ -961,7 +961,7 @@ export const CmpDescriptionAutomationEditor: React.FC<CmpDescriptionAutomationEd
                                       data-desc-drop-placement="col-slot"
                                       data-desc-drop-row={rowIdx}
                                       data-desc-drop-col={colIdx + 1}
-                                      className={`shrink-0 rounded-md border border-dashed flex flex-col items-center justify-center text-[10px] font-semibold transition-all px-1.5 ${
+                                      className={`shrink-0 rounded-md border border-dashed flex flex-col items-center justify-center text-[11px] sm:text-[10px] font-semibold transition-all px-1.5 ${
                                         isSameDrop(activeDrag?.activeDrop ?? null, {
                                           target,
                                           sectionId: def.id,
@@ -991,7 +991,7 @@ export const CmpDescriptionAutomationEditor: React.FC<CmpDescriptionAutomationEd
                             data-desc-drop-placement="new-row"
                             data-desc-drop-row={rowIdx + 1}
                             data-desc-drop-col={0}
-                            className={`w-full rounded-md border border-dashed flex items-center justify-center gap-1.5 text-[11px] font-semibold transition-all ${
+                            className={`w-full rounded-md border border-dashed flex items-center justify-center gap-1.5 text-[12px] sm:text-[11px] font-semibold transition-all ${
                               isSameDrop(activeDrag?.activeDrop ?? null, {
                                 target,
                                 sectionId: def.id,
@@ -999,7 +999,7 @@ export const CmpDescriptionAutomationEditor: React.FC<CmpDescriptionAutomationEd
                                 rowIdx: rowIdx + 1,
                                 colIdx: 0,
                               })
-                                ? "h-9 border-brand-gold bg-brand-gold/20 text-brand-navy"
+                                ? "h-[48px] sm:h-9 border-brand-gold bg-brand-gold/20 text-brand-navy"
                                 : isHoveringThisSection
                                 ? "h-7 border-brand-gold/60 bg-white/90 text-[#8B6834]"
                                 : "h-6 border-gray-300 bg-white/60 text-gray-400"
@@ -1028,7 +1028,7 @@ export const CmpDescriptionAutomationEditor: React.FC<CmpDescriptionAutomationEd
                 onPointerDown={(e) =>
                   startToolbarPointerDown(e, target, def.id, "filler", "spațiu")
                 }
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-[11px] font-semibold transition-colors cursor-grab active:cursor-grabbing select-none"
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-[12px] sm:text-[11px] font-semibold transition-colors cursor-grab active:cursor-grabbing select-none"
                 title="Spațiu gol (poate fi folosit de oricâte ori)"
               >
                 <Space size={11} />
@@ -1040,7 +1040,7 @@ export const CmpDescriptionAutomationEditor: React.FC<CmpDescriptionAutomationEd
                 onPointerDown={(e) =>
                   startToolbarPointerDown(e, target, def.id, "divider", "linie")
                 }
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-stone-300 bg-white hover:bg-stone-100 text-stone-700 text-[11px] font-semibold transition-colors cursor-grab active:cursor-grabbing select-none"
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-stone-300 bg-white hover:bg-stone-100 text-stone-700 text-[12px] sm:text-[11px] font-semibold transition-colors cursor-grab active:cursor-grabbing select-none"
                 title="Linie separatoare (poate fi folosită de oricâte ori)"
               >
                 <Minus size={11} />
@@ -1052,7 +1052,7 @@ export const CmpDescriptionAutomationEditor: React.FC<CmpDescriptionAutomationEd
                 onPointerDown={(e) =>
                   startToolbarPointerDown(e, target, def.id, "custom_text", "text personalizat")
                 }
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-gray-300 bg-white hover:bg-gray-100 text-gray-700 text-[11px] font-semibold transition-colors cursor-grab active:cursor-grabbing select-none"
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-gray-300 bg-white hover:bg-gray-100 text-gray-700 text-[12px] sm:text-[11px] font-semibold transition-colors cursor-grab active:cursor-grabbing select-none"
                 title="Text personalizat (poate fi folosit de oricâte ori)"
               >
                 <Type size={11} />
@@ -1070,7 +1070,7 @@ export const CmpDescriptionAutomationEditor: React.FC<CmpDescriptionAutomationEd
                     onPointerDown={(e) =>
                       startToolbarPointerDown(e, target, def.id, "subsection", tag.label, tag.id)
                     }
-                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md border text-[11px] font-semibold transition-colors cursor-grab active:cursor-grabbing select-none ${accent.chip} ${accent.chipHover}`}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md border text-[12px] sm:text-[11px] font-semibold transition-colors cursor-grab active:cursor-grabbing select-none ${accent.chip} ${accent.chipHover}`}
                     title={`Trage sau apasă pentru a adăuga subsecțiunea „${tag.label}”`}
                   >
                     <GripVertical size={10} className="opacity-50" />
@@ -1078,7 +1078,7 @@ export const CmpDescriptionAutomationEditor: React.FC<CmpDescriptionAutomationEd
                   </button>
                 ))
               ) : (
-                <span className="text-[11px] text-gray-400 italic px-1">
+                <span className="text-[12px] sm:text-[11px] text-gray-400 italic px-1">
                   Toate subsecțiunile au fost plasate
                 </span>
               )}
@@ -1098,7 +1098,7 @@ export const CmpDescriptionAutomationEditor: React.FC<CmpDescriptionAutomationEd
         <div className="px-5 py-3.5 bg-gray-50/80 border-b border-gray-200 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <span
-              className={`inline-flex items-center px-2.5 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider ${
+              className={`inline-flex items-center px-2.5 py-0.5 rounded text-[12px] sm:text-[11px] font-bold uppercase tracking-wider ${
                 isSale
                   ? "bg-brand-navy text-white"
                   : "bg-brand-gold text-white"
@@ -1107,12 +1107,12 @@ export const CmpDescriptionAutomationEditor: React.FC<CmpDescriptionAutomationEd
               {isSale ? "Vânzare" : "Închiriere"}
             </span>
             <div>
-              <h3 className="text-sm font-bold text-brand-navy">
+              <h3 className="text-[13px] sm:text-sm font-bold text-brand-navy">
                 {isSale
                   ? "Structură Descriere — Proprietăți de Vânzare"
                   : "Structură Descriere — Proprietăți de Închiriere"}
               </h3>
-              <p className="text-[11px] text-gray-500">
+              <p className="text-[12px] sm:text-[11px] text-gray-500">
                 Activează sau dezactivează secțiunile și aranjează subsecțiunile pe rânduri și coloane.
               </p>
             </div>
@@ -1122,7 +1122,7 @@ export const CmpDescriptionAutomationEditor: React.FC<CmpDescriptionAutomationEd
             <button
               type="button"
               onClick={() => setPattern(target, createPresetDescriptionPattern(target))}
-              className="h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-100 text-[11px] font-semibold text-gray-700 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-100 text-[12px] sm:text-[11px] font-semibold text-gray-700 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <Sparkles size={12} className="text-brand-gold" />
               <span>Model implicit</span>
@@ -1130,7 +1130,7 @@ export const CmpDescriptionAutomationEditor: React.FC<CmpDescriptionAutomationEd
             <button
               type="button"
               onClick={() => setPattern(target, createEmptyDescriptionPattern())}
-              className="h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-rose-50 hover:border-rose-200 text-[11px] font-semibold text-gray-600 hover:text-rose-700 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-rose-50 hover:border-rose-200 text-[12px] sm:text-[11px] font-semibold text-gray-600 hover:text-rose-700 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <Eraser size={12} />
               <span>Golește</span>
@@ -1149,7 +1149,7 @@ export const CmpDescriptionAutomationEditor: React.FC<CmpDescriptionAutomationEd
     return (
       <div className="max-w-6xl mx-auto py-16 flex flex-col items-center justify-center text-gray-500 gap-3">
         <div className="w-8 h-8 border-2 border-gray-200 border-t-brand-navy rounded-full animate-spin" />
-        <span className="text-xs font-medium">Se încarcă configurația de descriere...</span>
+        <span className="text-[12px] sm:text-xs font-medium">Se încarcă configurația de descriere...</span>
       </div>
     );
   }
@@ -1164,12 +1164,12 @@ export const CmpDescriptionAutomationEditor: React.FC<CmpDescriptionAutomationEd
           </div>
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="font-title text-base font-bold text-brand-navy">
+              <h2 className="font-title text-[15px] sm:text-base font-bold text-brand-navy">
                 Automatizare Structură Descriere
               </h2>
               {mode === "agency" && (
                 <span
-                  className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
+                  className={`text-[11px] sm:text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
                     isCustomOverride
                       ? "bg-amber-50 text-amber-800 border-amber-200"
                       : "bg-gray-100 text-gray-600 border-gray-200"
@@ -1179,7 +1179,7 @@ export const CmpDescriptionAutomationEditor: React.FC<CmpDescriptionAutomationEd
                 </span>
               )}
             </div>
-            <p className="text-xs text-gray-500 mt-1 max-w-2xl leading-relaxed">
+            <p className="text-[12px] sm:text-xs text-gray-500 mt-1 max-w-2xl leading-relaxed">
               Configurează exact ce secțiuni și subsecțiuni apar pe pagina de detalii a proprietății și pe pagina externă distribuită. Fiecare secțiune începe cu un rând și o coloană; când tragi un alt element peste secțiune, apar automat zone de plasare pentru o nouă coloană pe același rând sau un rând nou.
             </p>
           </div>
@@ -1187,14 +1187,14 @@ export const CmpDescriptionAutomationEditor: React.FC<CmpDescriptionAutomationEd
       </div>
 
       {error && (
-        <div className="bg-rose-50 border border-rose-200 rounded-lg px-4 py-3 flex items-center gap-2.5 text-xs text-rose-700">
+        <div className="bg-rose-50 border border-rose-200 rounded-lg px-4 py-3 flex items-center gap-2.5 text-[12px] sm:text-xs text-rose-700">
           <AlertCircle size={15} className="shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {saveSuccess && (
-        <div className="bg-emerald-50 border border-emerald-200 rounded-lg px-4 py-3 flex items-center gap-2.5 text-xs text-emerald-800 font-medium">
+        <div className="bg-emerald-50 border border-emerald-200 rounded-lg px-4 py-3 flex items-center gap-2.5 text-[12px] sm:text-xs text-emerald-800 font-medium">
           <CheckCircle2 size={15} className="shrink-0" />
           <span>Configurația de descriere a fost salvată și se aplică imediat pe paginile de detalii și link-urile externe.</span>
         </div>
@@ -1212,7 +1212,7 @@ export const CmpDescriptionAutomationEditor: React.FC<CmpDescriptionAutomationEd
           type="button"
           onClick={onReset}
           disabled={isSaving}
-          className="h-9 px-3.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 inline-flex items-center gap-2 transition-colors disabled:opacity-50 cursor-pointer"
+          className="h-[48px] sm:h-9 px-3.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-[12px] sm:text-xs font-semibold text-gray-700 inline-flex items-center gap-2 transition-colors disabled:opacity-50 cursor-pointer"
         >
           <RotateCcw size={14} />
           <span>
@@ -1223,7 +1223,7 @@ export const CmpDescriptionAutomationEditor: React.FC<CmpDescriptionAutomationEd
         <button
           type="submit"
           disabled={isSaving}
-          className="h-9 px-5 rounded-lg bg-brand-navy hover:bg-brand-navy-hover text-white text-xs font-semibold inline-flex items-center gap-2 transition-colors shadow-xs disabled:opacity-60 cursor-pointer"
+          className="h-[48px] sm:h-9 px-5 rounded-lg bg-brand-navy hover:bg-brand-navy-hover text-white text-[12px] sm:text-xs font-semibold inline-flex items-center gap-2 transition-colors shadow-xs disabled:opacity-60 cursor-pointer"
         >
           <Save size={14} />
           <span>{isSaving ? "Se salvează..." : "Salvează configurația"}</span>
@@ -1233,7 +1233,7 @@ export const CmpDescriptionAutomationEditor: React.FC<CmpDescriptionAutomationEd
       {/* Floating Drag Ghost */}
       {activeDrag && (
         <div
-          className="fixed pointer-events-none z-[9999] px-3 py-1.5 rounded-md border border-brand-gold bg-brand-navy text-white text-xs font-semibold shadow-lg flex items-center gap-1.5"
+          className="fixed pointer-events-none z-[9999] px-3 py-1.5 rounded-md border border-brand-gold bg-brand-navy text-white text-[12px] sm:text-xs font-semibold shadow-lg flex items-center gap-1.5"
           style={{
             left: activeDrag.clientX + 12,
             top: activeDrag.clientY + 12,

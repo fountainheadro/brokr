@@ -152,10 +152,10 @@ export const OrgAdministrativTeamTable: React.FC<OrgAdministrativTeamTableProps>
       {/* Sub-header toolbar matching ContactsView */}
       <div className="shrink-0 bg-white border-b border-gray-200 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2 min-w-0">
-          <h1 className="font-title text-[15px] font-semibold text-brand-navy truncate">
+          <h1 className="font-title text-[16px] sm:text-[15px] font-semibold text-brand-navy truncate">
             {roleLabel}
           </h1>
-          <span className="text-xs font-medium text-gray-500 tabular-nums">
+          <span className="text-[12px] sm:text-xs font-medium text-gray-500 tabular-nums">
             ({filteredAndSorted.length})
           </span>
         </div>
@@ -172,7 +172,7 @@ export const OrgAdministrativTeamTable: React.FC<OrgAdministrativTeamTableProps>
       {/* Table Canvas */}
       <div ref={scrollContainerRef} className="flex-1 overflow-y-auto p-4 sm:p-6 custom-scrollbar">
         {loadError && (
-          <div className="mb-4 flex items-center justify-between gap-3 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">
+          <div className="mb-4 flex items-center justify-between gap-3 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-[12px] sm:text-xs">
             <div className="flex items-center gap-2 min-w-0">
               <AlertCircle size={14} className="shrink-0" />
               <span className="truncate">{loadError}</span>
@@ -181,7 +181,7 @@ export const OrgAdministrativTeamTable: React.FC<OrgAdministrativTeamTableProps>
               <button
                 type="button"
                 onClick={onRetry}
-                className="px-2.5 py-1 rounded-md bg-white border border-rose-200 text-rose-700 hover:bg-rose-100 text-[11px] font-semibold transition-colors cursor-pointer shrink-0"
+                className="px-2.5 py-1 rounded-md bg-white border border-rose-200 text-rose-700 hover:bg-rose-100 text-[12px] sm:text-[11px] font-semibold transition-colors cursor-pointer shrink-0"
               >
                 Reîncearcă
               </button>
@@ -190,7 +190,7 @@ export const OrgAdministrativTeamTable: React.FC<OrgAdministrativTeamTableProps>
         )}
 
         {isLoading && members.length === 0 ? (
-          <div className="bg-white rounded-xl border border-gray-200 py-14 flex items-center justify-center gap-2 text-xs text-gray-500 shadow-xs">
+          <div className="bg-white rounded-xl border border-gray-200 py-14 flex items-center justify-center gap-2 text-[12px] sm:text-xs text-gray-500 shadow-xs">
             <Loader2 size={15} className="animate-spin text-brand-gold" />
             <span>Se încarcă membrii echipei...</span>
           </div>
@@ -212,7 +212,7 @@ export const OrgAdministrativTeamTable: React.FC<OrgAdministrativTeamTableProps>
                 <button
                   type="button"
                   onClick={() => setSearch("")}
-                  className="h-8 px-3.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-xs font-medium text-gray-700 transition-colors cursor-pointer"
+                  className="h-8 px-3.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[12px] sm:text-xs font-medium text-gray-700 transition-colors cursor-pointer"
                 >
                   Resetează căutarea
                 </button>
@@ -221,9 +221,9 @@ export const OrgAdministrativTeamTable: React.FC<OrgAdministrativTeamTableProps>
           />
         ) : (
           <div className="bg-white rounded-xl border border-gray-200 overflow-x-auto shadow-xs">
-            <table className="w-full table-auto text-left border-collapse text-xs">
+            <table className="w-full table-auto text-left border-collapse text-[12px] sm:text-xs">
               <thead>
-                <tr className="bg-gray-50/80 border-b border-gray-200 text-[11px] font-semibold text-gray-500">
+                <tr className="bg-gray-50/80 border-b border-gray-200 text-[12px] sm:text-[11px] font-semibold text-gray-500">
                   <AtmSortableTh
                     label="ID"
                     sortKey="id"
@@ -305,7 +305,7 @@ export const OrgAdministrativTeamTable: React.FC<OrgAdministrativTeamTableProps>
                               referrerPolicy="no-referrer"
                             />
                           ) : (
-                            <span className="text-[11px] font-semibold text-brand-navy uppercase select-none">
+                            <span className="text-[12px] sm:text-[11px] font-semibold text-brand-navy uppercase select-none">
                               {getMemberInitials(member)}
                             </span>
                           )}
@@ -319,12 +319,12 @@ export const OrgAdministrativTeamTable: React.FC<OrgAdministrativTeamTableProps>
                             {member.name}
                           </span>
                           {isSuspended && (
-                            <span className="shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200">
+                            <span className="shrink-0 text-[11px] sm:text-[10px] font-medium px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200">
                               Suspendat
                             </span>
                           )}
                           {member.isPendingInvite && !isSuspended && (
-                            <span className="shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200">
+                            <span className="shrink-0 text-[11px] sm:text-[10px] font-medium px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200">
                               Invitat
                             </span>
                           )}
@@ -343,7 +343,7 @@ export const OrgAdministrativTeamTable: React.FC<OrgAdministrativTeamTableProps>
                             <span className="table-cell-clamp">{member.email}</span>
                           </a>
                         ) : (
-                          <span className="text-gray-400 italic text-[11px]">-</span>
+                          <span className="text-gray-400 italic text-[12px] sm:text-[11px]">-</span>
                         )}
                       </td>
 
@@ -372,7 +372,7 @@ export const OrgAdministrativTeamTable: React.FC<OrgAdministrativTeamTableProps>
                             </button>
                           </div>
                         ) : (
-                          <span className="text-gray-400 italic text-[11px]">-</span>
+                          <span className="text-gray-400 italic text-[12px] sm:text-[11px]">-</span>
                         )}
                       </td>
 
@@ -394,14 +394,14 @@ export const OrgAdministrativTeamTable: React.FC<OrgAdministrativTeamTableProps>
                                   setConfirmDeleteId(null);
                                   onDeleteMember(member);
                                 }}
-                                className="px-2 py-1 bg-rose-600 text-white text-[10px] font-semibold rounded hover:bg-rose-700 transition-colors cursor-pointer"
+                                className="px-2 py-1 bg-rose-600 text-white text-[11px] sm:text-[10px] font-semibold rounded hover:bg-rose-700 transition-colors cursor-pointer"
                               >
                                 Șterge
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setConfirmDeleteId(null)}
-                                className="px-2 py-1 bg-gray-200 text-gray-700 text-[10px] font-medium rounded hover:bg-gray-300 transition-colors cursor-pointer"
+                                className="px-2 py-1 bg-gray-200 text-gray-700 text-[11px] sm:text-[10px] font-medium rounded hover:bg-gray-300 transition-colors cursor-pointer"
                               >
                                 Anulează
                               </button>

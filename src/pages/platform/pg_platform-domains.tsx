@@ -156,7 +156,7 @@ export const PgPlatformDomains: React.FC<PgPlatformDomainsProps> = ({ embedded =
     <>
       <div className="space-y-4">
         {/* Domain Independence Notice */}
-        <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-xs text-xs text-gray-700 flex items-start gap-3">
+        <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-xs text-[12px] sm:text-xs text-gray-700 flex items-start gap-3">
           <div className="w-7 h-7 rounded-md bg-brand-gold/15 border border-brand-gold/30 text-brand-gold flex items-center justify-center shrink-0 mt-0.5">
             <Info size={14} />
           </div>
@@ -170,7 +170,7 @@ export const PgPlatformDomains: React.FC<PgPlatformDomainsProps> = ({ embedded =
 
         {feedback && (
           <div
-            className={`px-4 py-3 rounded-xl border text-xs flex items-center justify-between gap-3 ${
+            className={`px-4 py-3 rounded-xl border text-[12px] sm:text-xs flex items-center justify-between gap-3 ${
               feedback.type === "success"
                 ? "bg-emerald-50 border-emerald-200 text-emerald-800"
                 : "bg-rose-50 border-rose-200 text-rose-700"
@@ -187,7 +187,7 @@ export const PgPlatformDomains: React.FC<PgPlatformDomainsProps> = ({ embedded =
             <button
               type="button"
               onClick={() => setFeedback(null)}
-              className="text-[11px] font-semibold hover:underline cursor-pointer shrink-0"
+              className="text-[12px] sm:text-[11px] font-semibold hover:underline cursor-pointer shrink-0"
             >
               Închide
             </button>
@@ -196,8 +196,8 @@ export const PgPlatformDomains: React.FC<PgPlatformDomainsProps> = ({ embedded =
 
         {/* Domains Table */}
         <div className="bg-white border border-gray-200 rounded-xl overflow-x-auto shadow-xs">
-          <table className="w-full table-auto text-left text-xs">
-            <thead className="bg-gray-50/80 border-b border-gray-200 text-gray-500 font-semibold text-[11px]">
+          <table className="w-full table-auto text-left text-[12px] sm:text-xs">
+            <thead className="bg-gray-50/80 border-b border-gray-200 text-gray-500 font-semibold text-[12px] sm:text-[11px]">
               <tr>
                 <th className="py-3 px-4 font-semibold">Domeniu / Hostname</th>
                 <th className="py-3 px-4 font-semibold whitespace-nowrap w-[1%]">Tip domeniu</th>
@@ -242,7 +242,7 @@ export const PgPlatformDomains: React.FC<PgPlatformDomainsProps> = ({ embedded =
                         </div>
                       </td>
                       <td className="py-3 px-4 whitespace-nowrap w-[1%]">
-                        <span className="px-2 py-0.5 leading-snug rounded text-[11px] font-medium bg-brand-gold/15 text-brand-navy border border-brand-gold/30 capitalize">
+                        <span className="px-2 py-0.5 leading-snug rounded text-[12px] sm:text-[11px] font-medium bg-brand-gold/15 text-brand-navy border border-brand-gold/30 capitalize">
                           {d.type.replace(/_/g, " ")}
                         </span>
                       </td>
@@ -253,7 +253,7 @@ export const PgPlatformDomains: React.FC<PgPlatformDomainsProps> = ({ embedded =
                       </td>
                       <td className="py-3 px-4 whitespace-nowrap w-[1%]">
                         <span
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 leading-snug rounded text-[11px] font-medium ${
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 leading-snug rounded text-[12px] sm:text-[11px] font-medium ${
                             d.status === "active" || d.status === "verified"
                               ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                               : d.status === "pending_configuration" ||
@@ -279,7 +279,7 @@ export const PgPlatformDomains: React.FC<PgPlatformDomainsProps> = ({ embedded =
                                 type="button"
                                 disabled={isBusy}
                                 onClick={() => handleVerifyDomain(d.tenantId!, false)}
-                                className="h-7 px-2.5 bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 hover:text-brand-navy rounded text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                                className="h-7 px-2.5 bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 hover:text-brand-navy rounded text-[12px] sm:text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                                 title="Rulează verificare DNS live (CNAME/TXT)"
                               >
                                 <RefreshCw
@@ -292,14 +292,14 @@ export const PgPlatformDomains: React.FC<PgPlatformDomainsProps> = ({ embedded =
                             <button
                               type="button"
                               onClick={() => openEditDrawer(d)}
-                              className="h-7 px-2.5 bg-brand-navy hover:bg-brand-navy-hover text-white rounded text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer"
+                              className="h-7 px-2.5 bg-brand-navy hover:bg-brand-navy-hover text-white rounded text-[12px] sm:text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer"
                             >
                               <Settings2 size={11} className="text-brand-gold" />
                               <span>Configurează</span>
                             </button>
                           </div>
                         ) : (
-                          <span className="text-[11px] text-gray-400">Sistem</span>
+                          <span className="text-[12px] sm:text-[11px] text-gray-400">Sistem</span>
                         )}
                       </td>
                     </tr>
@@ -326,7 +326,7 @@ export const PgPlatformDomains: React.FC<PgPlatformDomainsProps> = ({ embedded =
                 type="button"
                 disabled={verifyingTenantId === editingRow.tenantId}
                 onClick={() => handleVerifyDomain(editingRow.tenantId!, true)}
-                className="h-8 px-3 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-semibold rounded-md inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="h-8 px-3 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-[12px] sm:text-xs font-semibold rounded-md inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 <ShieldCheck size={13} />
                 <span>Verifică Manual</span>
@@ -339,7 +339,7 @@ export const PgPlatformDomains: React.FC<PgPlatformDomainsProps> = ({ embedded =
                 type="button"
                 onClick={() => setEditingRow(null)}
                 disabled={isSavingEdit}
-                className="h-8 px-3 bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 text-xs font-medium rounded-md cursor-pointer"
+                className="h-8 px-3 bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 text-[12px] sm:text-xs font-medium rounded-md cursor-pointer"
               >
                 Anulează
               </button>
@@ -347,7 +347,7 @@ export const PgPlatformDomains: React.FC<PgPlatformDomainsProps> = ({ embedded =
                 type="submit"
                 form="platform-domain-edit-form"
                 disabled={isSavingEdit}
-                className="h-8 px-3.5 bg-brand-navy hover:bg-brand-navy-hover text-white text-xs font-semibold rounded-md inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="h-8 px-3.5 bg-brand-navy hover:bg-brand-navy-hover text-white text-[12px] sm:text-xs font-semibold rounded-md inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 {isSavingEdit ? (
                   <Loader2 size={13} className="animate-spin text-brand-gold" />
@@ -360,7 +360,7 @@ export const PgPlatformDomains: React.FC<PgPlatformDomainsProps> = ({ embedded =
           </div>
         }
       >
-        <form id="platform-domain-edit-form" onSubmit={handleSaveDomainEdit} className="space-y-4 text-xs">
+        <form id="platform-domain-edit-form" onSubmit={handleSaveDomainEdit} className="space-y-4 text-[12px] sm:text-xs">
           <div className="space-y-1.5">
             <label className="font-semibold text-gray-700 block">Subdomeniu Agenție (slug)</label>
             <input
@@ -369,7 +369,7 @@ export const PgPlatformDomains: React.FC<PgPlatformDomainsProps> = ({ embedded =
               value={subdomainInput}
               onChange={(e) => setSubdomainInput(e.target.value)}
               placeholder="ex: agentia-mea"
-              className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs focus:bg-white focus:outline-none focus:border-brand-gold"
+              className="w-full h-[48px] sm:h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-[12px] sm:text-xs focus:bg-white focus:outline-none focus:border-brand-gold"
             />
           </div>
 
@@ -382,18 +382,18 @@ export const PgPlatformDomains: React.FC<PgPlatformDomainsProps> = ({ embedded =
               value={customDomainInput}
               onChange={(e) => setCustomDomainInput(e.target.value)}
               placeholder="ex: crm.agentia-mea.ro"
-              className="w-full h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-xs focus:bg-white focus:outline-none focus:border-brand-gold"
+              className="w-full h-[48px] sm:h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-[12px] sm:text-xs focus:bg-white focus:outline-none focus:border-brand-gold"
             />
           </div>
 
           {editingRow?.verificationToken && (
             <div className="p-3 rounded-lg bg-gray-50 border border-gray-200 space-y-1.5">
               <div className="font-semibold text-brand-navy">Token TXT Verificare</div>
-              <div className="font-mono text-[11px] text-gray-700 break-all">
+              <div className="font-mono text-[12px] sm:text-[11px] text-gray-700 break-all">
                 {editingRow.verificationToken}
               </div>
               {editingRow.lastError && (
-                <p className="text-[11px] text-rose-700 pt-1">{editingRow.lastError}</p>
+                <p className="text-[12px] sm:text-[11px] text-rose-700 pt-1">{editingRow.lastError}</p>
               )}
             </div>
           )}

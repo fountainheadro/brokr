@@ -132,7 +132,7 @@ export const OrgMatchingDetailsPage: React.FC<OrgMatchingDetailsPageProps> = Rea
 
               <div className="flex-1 min-w-0 flex items-center gap-2">
                 <h2
-                  className="font-title text-[13px] font-semibold text-gray-900 truncate tracking-tight leading-tight"
+                  className="font-title text-[14px] sm:text-[13px] font-semibold text-gray-900 truncate tracking-tight leading-tight"
                   title={cerere.title}
                 >
                   {cerere.title}
@@ -144,7 +144,7 @@ export const OrgMatchingDetailsPage: React.FC<OrgMatchingDetailsPageProps> = Rea
             bestScore !== null ? (
               <div className="flex items-center gap-2.5 px-4 h-full shrink-0">
                 <span
-                  className={`inline-flex items-center px-2 py-0.5 rounded border text-[11px] font-semibold tabular-nums shrink-0 ${bestScoreBand.badgeClass}`}
+                  className={`inline-flex items-center px-2 py-0.5 rounded border text-[12px] sm:text-[11px] font-semibold tabular-nums shrink-0 ${bestScoreBand.badgeClass}`}
                   title={`Potrivire maximă în tab-ul ${activeTab}`}
                 >
                   {formatMatchingScorePercent(bestScore)}
@@ -161,7 +161,7 @@ export const OrgMatchingDetailsPage: React.FC<OrgMatchingDetailsPageProps> = Rea
             onSelect={onSelectTab}
             tabs={tabs}
           />
-          <div className="ml-auto hidden sm:flex items-center text-[11px] text-gray-500 tabular-nums shrink-0">
+          <div className="ml-auto hidden sm:flex items-center text-[12px] sm:text-[11px] text-gray-500 tabular-nums shrink-0">
             {sortedTabMatches.length}{" "}
             {sortedTabMatches.length === 1 ? "proprietate potrivită" : "proprietăți potrivite"} ·
             sortate descrescător după potrivire

@@ -804,10 +804,10 @@ export const Home: React.FC = () => {
           <div className="w-14 h-14 rounded-lg bg-red-50 border border-red-200 flex items-center justify-center mb-5 text-red-600 shadow-2xs">
             <ShieldAlert size={28} />
           </div>
-          <h2 className="font-title text-xl font-semibold tracking-tight text-gray-900 mb-2">
+          <h2 className="font-title text-[19px] sm:text-xl font-semibold tracking-tight text-gray-900 mb-2">
             {user ? "Acces Restricționat" : "Subdomeniu Indisponibil"}
           </h2>
-          <p className="text-xs text-gray-600 leading-relaxed mb-6 font-normal">
+          <p className="text-[12px] sm:text-xs text-gray-600 leading-relaxed mb-6 font-normal">
             {accessDeniedReason || "Nu aveți calitatea de membru activ în această agenție."}
           </p>
           <div className="w-full space-y-2.5">
@@ -816,7 +816,7 @@ export const Home: React.FC = () => {
                 <motion.button
                   whileTap={{ scale: 0.98 }}
                   onClick={() => navigate("/signup")}
-                  className="w-full h-10 bg-brand-navy hover:bg-brand-navy-hover text-white transition-colors rounded-md font-semibold text-xs flex items-center justify-center gap-2 cursor-pointer shadow-2xs"
+                  className="w-full h-[48px] sm:h-10 bg-brand-navy hover:bg-brand-navy-hover text-white transition-colors rounded-md font-semibold text-[12px] sm:text-xs flex items-center justify-center gap-2 cursor-pointer shadow-2xs"
                 >
                   Înregistrează o agenție nouă / Status cerere
                 </motion.button>
@@ -826,14 +826,14 @@ export const Home: React.FC = () => {
                     setActiveWorkspaceSubdomain(null);
                     window.location.href = "/";
                   }}
-                  className="w-full h-9 bg-white hover:bg-gray-50 text-brand-navy border border-gray-300 transition-colors rounded-md font-medium text-xs flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full h-[48px] sm:h-9 bg-white hover:bg-gray-50 text-brand-navy border border-gray-300 transition-colors rounded-md font-medium text-[12px] sm:text-xs flex items-center justify-center gap-2 cursor-pointer"
                 >
                   Înapoi la platforma principală
                 </motion.button>
                 <motion.button
                   whileTap={{ scale: 0.98 }}
                   onClick={() => logout()}
-                  className="w-full h-9 bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 transition-colors rounded-md font-medium text-xs flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full h-[48px] sm:h-9 bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 transition-colors rounded-md font-medium text-[12px] sm:text-xs flex items-center justify-center gap-2 cursor-pointer"
                 >
                   Deconectare / Schimbă contul
                 </motion.button>
@@ -845,7 +845,7 @@ export const Home: React.FC = () => {
                   setActiveWorkspaceSubdomain(null);
                   window.location.href = "/";
                 }}
-                className="w-full h-10 bg-brand-navy hover:bg-brand-navy-hover text-white transition-colors rounded-md font-semibold text-xs flex items-center justify-center gap-2 cursor-pointer shadow-2xs"
+                className="w-full h-[48px] sm:h-10 bg-brand-navy hover:bg-brand-navy-hover text-white transition-colors rounded-md font-semibold text-[12px] sm:text-xs flex items-center justify-center gap-2 cursor-pointer shadow-2xs"
               >
                 Înapoi la pagina principală
               </motion.button>
@@ -862,7 +862,7 @@ export const Home: React.FC = () => {
         <motion.button
           whileTap={{ scale: 0.98 }}
           onClick={handleLogin}
-          className="h-10 px-6 bg-brand-navy hover:bg-brand-navy-hover text-white transition-colors rounded-md font-semibold text-xs flex items-center justify-center gap-3 shadow-2xs cursor-pointer"
+          className="h-[48px] sm:h-10 px-6 bg-brand-navy hover:bg-brand-navy-hover text-white transition-colors rounded-md font-semibold text-[12px] sm:text-xs flex items-center justify-center gap-3 shadow-2xs cursor-pointer"
         >
           <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
             <path
@@ -1030,10 +1030,10 @@ export const Home: React.FC = () => {
               />
             ) : nav.activeSidebarItem === "Radar piata" ? (
               <div className="flex-1 flex flex-col min-h-0 bg-gray-50">
-                <div className="h-14 shrink-0 bg-white border-b border-gray-200 px-6 flex items-center justify-between">
+                <div className="h-[64px] sm:h-14 shrink-0 bg-white border-b border-gray-200 px-6 flex items-center justify-between">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <Radar size={18} className="text-brand-gold shrink-0" />
-                    <h1 className="text-[15px] font-semibold text-brand-navy truncate">
+                    <h1 className="text-[16px] sm:text-[15px] font-semibold text-brand-navy truncate">
                       Radar piata —{" "}
                       {nav.activeMarketRadarSection === "Vanzare" ? "Vânzări" : "Închirieri"}
                     </h1>
@@ -1044,10 +1044,10 @@ export const Home: React.FC = () => {
                     <div className="w-11 h-11 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center mx-auto mb-3">
                       <Radar size={22} className="text-brand-gold" />
                     </div>
-                    <h2 className="text-[15px] font-semibold text-brand-navy mb-1">
+                    <h2 className="text-[16px] sm:text-[15px] font-semibold text-brand-navy mb-1">
                       Radar piata ({nav.activeMarketRadarSection === "Vanzare" ? "Vânzări" : "Închirieri"})
                     </h2>
-                    <p className="text-[13px] text-gray-500">
+                    <p className="text-[14px] sm:text-[13px] text-gray-500">
                       Secțiunea pentru monitorizarea pieței pe segmentul{" "}
                       {nav.activeMarketRadarSection === "Vanzare" ? "Vânzări" : "Închirieri"} este pregătită pentru configurare.
                     </p>

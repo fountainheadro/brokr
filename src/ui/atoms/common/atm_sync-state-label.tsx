@@ -54,7 +54,7 @@ export const AtmSyncStateLabel: React.FC<AtmSyncStateLabelProps> = ({
   return (
     <span
       role="status"
-      className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-medium leading-none font-sans ${active.tone} ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[12px] sm:text-[11px] font-medium leading-none font-sans ${active.tone} ${className}`}
     >
       {active.icon}
       <span>{active.text}</span>

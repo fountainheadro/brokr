@@ -80,10 +80,10 @@ export const OrgDashboardPlatformNewsRow: React.FC<OrgDashboardPlatformNewsRowPr
             <span className="w-6 h-6 rounded-md bg-brand-navy text-brand-gold flex items-center justify-center shrink-0">
               <Newspaper size={14} />
             </span>
-            <h2 className="font-title text-[13px] font-bold text-brand-navy truncate">
+            <h2 className="font-title text-[14px] sm:text-[13px] font-bold text-brand-navy truncate">
               Știri platformă
             </h2>
-            <span className="text-[11px] text-gray-500 hidden sm:inline">
+            <span className="text-[12px] sm:text-[11px] text-gray-500 hidden sm:inline">
               • Ultimele actualizări brokr
             </span>
           </div>
@@ -91,7 +91,7 @@ export const OrgDashboardPlatformNewsRow: React.FC<OrgDashboardPlatformNewsRowPr
           <button
             type="button"
             onClick={handleDismissAll}
-            className="text-[11px] font-medium text-gray-500 hover:text-brand-navy flex items-center gap-1 px-2 py-1 rounded hover:bg-white/80 transition-colors cursor-pointer"
+            className="text-[12px] sm:text-[11px] font-medium text-gray-500 hover:text-brand-navy flex items-center gap-1 px-2 py-1 rounded hover:bg-white/80 transition-colors cursor-pointer"
             title="Ascunde știrile platformei pentru această sesiune"
           >
             <span>Ascunde sesiunea aceasta</span>
@@ -117,7 +117,7 @@ export const OrgDashboardPlatformNewsRow: React.FC<OrgDashboardPlatformNewsRowPr
               <div>
                 <div className="flex items-center justify-between gap-2 mb-1.5">
                   <div className="flex items-center gap-1.5 min-w-0">
-                    <span className="text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-brand-navy/8 text-brand-navy">
+                    <span className="text-[11px] sm:text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-brand-navy/8 text-brand-navy">
                       {art.category}
                     </span>
                     <span
@@ -142,17 +142,17 @@ export const OrgDashboardPlatformNewsRow: React.FC<OrgDashboardPlatformNewsRowPr
                   </button>
                 </div>
 
-                <h3 className="text-[13px] font-semibold text-brand-navy group-hover:text-brand-gold transition-colors line-clamp-1">
+                <h3 className="text-[14px] sm:text-[13px] font-semibold text-brand-navy group-hover:text-brand-gold transition-colors line-clamp-1">
                   {art.title}
                 </h3>
                 {art.summary && (
-                  <p className="text-[12px] text-gray-600 mt-1 line-clamp-2 leading-snug">
+                  <p className="text-[13px] sm:text-[12px] text-gray-600 mt-1 line-clamp-2 leading-snug">
                     {art.summary}
                   </p>
                 )}
               </div>
 
-              <div className="flex items-center justify-between text-[11px] text-gray-400 pt-1 border-t border-gray-100">
+              <div className="flex items-center justify-between text-[12px] sm:text-[11px] text-gray-400 pt-1 border-t border-gray-100">
                 <span>{formatShortDate(art.publishedAt || art.createdAt)}</span>
                 <span className="inline-flex items-center gap-0.5 font-medium text-brand-navy group-hover:text-brand-gold transition-colors">
                   Citește

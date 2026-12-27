@@ -322,7 +322,7 @@ export const OrgAdministrativMemberDetail: React.FC<OrgAdministrativMemberDetail
             <div className="flex items-center justify-between pb-3 border-b border-gray-100">
               <div className="flex items-center gap-2">
                 <UserCheck size={14} className="text-brand-gold" />
-                <h2 className="font-title text-[12px] font-semibold text-brand-navy">
+                <h2 className="font-title text-[13px] sm:text-[12px] font-semibold text-brand-navy">
                   General
                 </h2>
               </div>
@@ -334,7 +334,7 @@ export const OrgAdministrativMemberDetail: React.FC<OrgAdministrativMemberDetail
                       type="button"
                       disabled={isSavingGeneral || isUploadingPhoto}
                       onClick={() => setIsEditingGeneral(false)}
-                      className="h-7 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 text-[11px] font-medium flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
+                      className="h-7 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 text-[12px] sm:text-[11px] font-medium flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
                     >
                       <X size={12} />
                       <span>Anulează</span>
@@ -343,7 +343,7 @@ export const OrgAdministrativMemberDetail: React.FC<OrgAdministrativMemberDetail
                       type="button"
                       disabled={isSavingGeneral || isUploadingPhoto}
                       onClick={() => void handleSaveGeneral()}
-                      className="h-7 px-3 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[11px] font-semibold flex items-center gap-2 transition-colors disabled:opacity-50 cursor-pointer shadow-2xs"
+                      className="h-7 px-3 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[12px] sm:text-[11px] font-semibold flex items-center gap-2 transition-colors disabled:opacity-50 cursor-pointer shadow-2xs"
                     >
                       {isSavingGeneral ? (
                         <Loader2 size={12} className="animate-spin text-brand-gold" />
@@ -364,7 +364,7 @@ export const OrgAdministrativMemberDetail: React.FC<OrgAdministrativMemberDetail
                       setPhotoUrlDraft(member.photoURL || "");
                       setIsEditingGeneral(true);
                     }}
-                    className="h-7 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 hover:text-brand-navy text-[11px] font-semibold flex items-center gap-2 transition-colors cursor-pointer shadow-2xs"
+                    className="h-7 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 hover:text-brand-navy text-[12px] sm:text-[11px] font-semibold flex items-center gap-2 transition-colors cursor-pointer shadow-2xs"
                   >
                     <Pencil size={11} className="text-brand-gold" />
                     <span>Modifică</span>
@@ -383,7 +383,7 @@ export const OrgAdministrativMemberDetail: React.FC<OrgAdministrativMemberDetail
                     referrerPolicy="no-referrer"
                   />
                 ) : (
-                  <span className="text-base font-semibold text-brand-navy uppercase select-none">
+                  <span className="text-[15px] sm:text-base font-semibold text-brand-navy uppercase select-none">
                     {getInitials(
                       isEditingGeneral ? firstNameDraft : member.firstName,
                       isEditingGeneral ? lastNameDraft : member.lastName,
@@ -395,7 +395,7 @@ export const OrgAdministrativMemberDetail: React.FC<OrgAdministrativMemberDetail
 
               <div className="flex-1 min-w-[180px] space-y-1.5">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-[12px] font-semibold text-brand-navy">Poză profil</span>
+                  <span className="text-[13px] sm:text-[12px] font-semibold text-brand-navy">Poză profil</span>
                   {displayId && (
                     <span className="table-id-badge">
                       <UserCheck size={11} className="text-gray-400 shrink-0" />
@@ -418,7 +418,7 @@ export const OrgAdministrativMemberDetail: React.FC<OrgAdministrativMemberDetail
                       type="button"
                       disabled={isUploadingPhoto || isSavingGeneral}
                       onClick={() => photoInputRef.current?.click()}
-                      className="h-7 px-2.5 rounded-md border border-gray-200 bg-gray-50 hover:bg-amber-50/40 hover:border-brand-gold text-[11px] font-medium text-brand-navy inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                      className="h-7 px-2.5 rounded-md border border-gray-200 bg-gray-50 hover:bg-amber-50/40 hover:border-brand-gold text-[12px] sm:text-[11px] font-medium text-brand-navy inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
                     >
                       {isUploadingPhoto ? (
                         <Loader2 size={12} className="animate-spin text-brand-gold" />
@@ -438,7 +438,7 @@ export const OrgAdministrativMemberDetail: React.FC<OrgAdministrativMemberDetail
                         type="button"
                         disabled={isUploadingPhoto || isSavingGeneral}
                         onClick={() => setPhotoUrlDraft("")}
-                        className="h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-rose-50 hover:border-rose-200 hover:text-rose-600 text-[11px] font-medium text-gray-600 inline-flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
+                        className="h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-rose-50 hover:border-rose-200 hover:text-rose-600 text-[12px] sm:text-[11px] font-medium text-gray-600 inline-flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
                       >
                         <Trash2 size={11} />
                         <span>Elimină</span>
@@ -446,7 +446,7 @@ export const OrgAdministrativMemberDetail: React.FC<OrgAdministrativMemberDetail
                     )}
                   </div>
                 ) : (
-                  <p className="text-[11px] text-gray-500">
+                  <p className="text-[12px] sm:text-[11px] text-gray-500">
                     {activePhotoUrl ? "Fotografie profil activă" : "Fără fotografie încărcată"}
                   </p>
                 )}
@@ -530,7 +530,7 @@ export const OrgAdministrativMemberDetail: React.FC<OrgAdministrativMemberDetail
               <div className="flex items-center justify-between pb-3 border-b border-gray-100">
                 <div className="flex items-center gap-2">
                   <FileSignature size={14} className="text-brand-gold" />
-                  <h2 className="font-title text-[12px] font-semibold text-brand-navy">
+                  <h2 className="font-title text-[13px] sm:text-[12px] font-semibold text-brand-navy">
                     Contract
                   </h2>
                 </div>
@@ -542,7 +542,7 @@ export const OrgAdministrativMemberDetail: React.FC<OrgAdministrativMemberDetail
                         type="button"
                         disabled={isSavingContract}
                         onClick={() => setIsEditingContract(false)}
-                        className="h-7 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 text-[11px] font-medium flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
+                        className="h-7 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 text-[12px] sm:text-[11px] font-medium flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
                       >
                         <X size={12} />
                         <span>Anulează</span>
@@ -551,7 +551,7 @@ export const OrgAdministrativMemberDetail: React.FC<OrgAdministrativMemberDetail
                         type="button"
                         disabled={isSavingContract}
                         onClick={() => void handleSaveContract()}
-                        className="h-7 px-3 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[11px] font-semibold flex items-center gap-2 transition-colors disabled:opacity-50 cursor-pointer shadow-2xs"
+                        className="h-7 px-3 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[12px] sm:text-[11px] font-semibold flex items-center gap-2 transition-colors disabled:opacity-50 cursor-pointer shadow-2xs"
                       >
                         {isSavingContract ? (
                           <Loader2 size={12} className="animate-spin text-brand-gold" />
@@ -574,7 +574,7 @@ export const OrgAdministrativMemberDetail: React.FC<OrgAdministrativMemberDetail
                         setContractIdsDraft(member.contractIds || []);
                         setIsEditingContract(true);
                       }}
-                      className="h-7 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 hover:text-brand-navy text-[11px] font-semibold flex items-center gap-2 transition-colors cursor-pointer shadow-2xs"
+                      className="h-7 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 hover:text-brand-navy text-[12px] sm:text-[11px] font-semibold flex items-center gap-2 transition-colors cursor-pointer shadow-2xs"
                     >
                       <Pencil size={11} className="text-brand-gold" />
                       <span>Modifică</span>
@@ -586,7 +586,7 @@ export const OrgAdministrativMemberDetail: React.FC<OrgAdministrativMemberDetail
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {/* Data start */}
                   <div className="min-w-0 font-sans">
-                    <label className="text-[12px] leading-4 mb-1 font-semibold text-brand-navy block select-none">
+                    <label className="text-[13px] sm:text-[12px] leading-4 mb-1 font-semibold text-brand-navy block select-none">
                       Data start
                     </label>
                     {isEditingContract ? (
@@ -595,10 +595,10 @@ export const OrgAdministrativMemberDetail: React.FC<OrgAdministrativMemberDetail
                         value={startDateDraft}
                         onChange={(e) => setStartDateDraft(e.target.value)}
                         disabled={isSavingContract}
-                        className="w-full h-9 px-3 bg-gray-50/90 hover:bg-gray-100/70 focus:bg-amber-50/35 border border-gray-200 focus:border-brand-gold rounded-md text-[12px] text-gray-900 outline-none transition-colors tabular-nums"
+                        className="w-full h-[48px] sm:h-9 px-3 bg-gray-50/90 hover:bg-gray-100/70 focus:bg-amber-50/35 border border-gray-200 focus:border-brand-gold rounded-md text-[13px] sm:text-[12px] text-gray-900 outline-none transition-colors tabular-nums"
                       />
                     ) : (
-                      <div className="min-h-9 py-[7px] border border-transparent text-[12px] leading-[20px] font-normal text-gray-900 tabular-nums">
+                      <div className="min-h-[48px] sm:min-h-9 py-[7px] border border-transparent text-[13px] sm:text-[12px] leading-[20px] font-normal text-gray-900 tabular-nums">
                         {member.startDate ? (
                           formatIsoDateRo(member.startDate)
                         ) : (
@@ -610,7 +610,7 @@ export const OrgAdministrativMemberDetail: React.FC<OrgAdministrativMemberDetail
 
                   {/* Data încheiere */}
                   <div className="min-w-0 font-sans">
-                    <label className="text-[12px] leading-4 mb-1 font-semibold text-brand-navy block select-none">
+                    <label className="text-[13px] sm:text-[12px] leading-4 mb-1 font-semibold text-brand-navy block select-none">
                       Data încheiere
                     </label>
                     {isEditingContract ? (
@@ -619,10 +619,10 @@ export const OrgAdministrativMemberDetail: React.FC<OrgAdministrativMemberDetail
                         value={endDateDraft}
                         onChange={(e) => setEndDateDraft(e.target.value)}
                         disabled={isSavingContract}
-                        className="w-full h-9 px-3 bg-gray-50/90 hover:bg-gray-100/70 focus:bg-amber-50/35 border border-gray-200 focus:border-brand-gold rounded-md text-[12px] text-gray-900 outline-none transition-colors tabular-nums"
+                        className="w-full h-[48px] sm:h-9 px-3 bg-gray-50/90 hover:bg-gray-100/70 focus:bg-amber-50/35 border border-gray-200 focus:border-brand-gold rounded-md text-[13px] sm:text-[12px] text-gray-900 outline-none transition-colors tabular-nums"
                       />
                     ) : (
-                      <div className="min-h-9 py-[7px] border border-transparent text-[12px] leading-[20px] font-normal text-gray-900 tabular-nums">
+                      <div className="min-h-[48px] sm:min-h-9 py-[7px] border border-transparent text-[13px] sm:text-[12px] leading-[20px] font-normal text-gray-900 tabular-nums">
                         {member.endDate ? (
                           formatIsoDateRo(member.endDate)
                         ) : (
@@ -689,7 +689,7 @@ export const OrgAdministrativMemberDetail: React.FC<OrgAdministrativMemberDetail
               <div className="flex items-center justify-between pb-3 border-b border-gray-100">
                 <div className="flex items-center gap-2">
                   <Percent size={14} className="text-brand-gold" />
-                  <h2 className="font-title text-[12px] font-semibold text-brand-navy">
+                  <h2 className="font-title text-[13px] sm:text-[12px] font-semibold text-brand-navy">
                     Comision
                   </h2>
                 </div>
@@ -701,7 +701,7 @@ export const OrgAdministrativMemberDetail: React.FC<OrgAdministrativMemberDetail
                         type="button"
                         disabled={isSavingCommission}
                         onClick={() => setIsEditingCommission(false)}
-                        className="h-7 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 text-[11px] font-medium flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
+                        className="h-7 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 text-[12px] sm:text-[11px] font-medium flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
                       >
                         <X size={12} />
                         <span>Anulează</span>
@@ -710,7 +710,7 @@ export const OrgAdministrativMemberDetail: React.FC<OrgAdministrativMemberDetail
                         type="button"
                         disabled={isSavingCommission}
                         onClick={() => void handleSaveCommission()}
-                        className="h-7 px-3 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[11px] font-semibold flex items-center gap-2 transition-colors disabled:opacity-50 cursor-pointer shadow-2xs"
+                        className="h-7 px-3 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[12px] sm:text-[11px] font-semibold flex items-center gap-2 transition-colors disabled:opacity-50 cursor-pointer shadow-2xs"
                       >
                         {isSavingCommission ? (
                           <Loader2 size={12} className="animate-spin text-brand-gold" />
@@ -729,7 +729,7 @@ export const OrgAdministrativMemberDetail: React.FC<OrgAdministrativMemberDetail
                         setCommissionNotesDraft(member.commissionNotes || "");
                         setIsEditingCommission(true);
                       }}
-                      className="h-7 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 hover:text-brand-navy text-[11px] font-semibold flex items-center gap-2 transition-colors cursor-pointer shadow-2xs"
+                      className="h-7 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 hover:text-brand-navy text-[12px] sm:text-[11px] font-semibold flex items-center gap-2 transition-colors cursor-pointer shadow-2xs"
                     >
                       <Pencil size={11} className="text-brand-gold" />
                       <span>Modifică</span>
@@ -770,7 +770,7 @@ export const OrgAdministrativMemberDetail: React.FC<OrgAdministrativMemberDetail
                 </div>
 
                 <div className="min-w-0 font-sans">
-                  <label className="text-[12px] leading-4 mb-1 font-semibold text-brand-navy block select-none">
+                  <label className="text-[13px] sm:text-[12px] leading-4 mb-1 font-semibold text-brand-navy block select-none">
                     Observații comision
                   </label>
                   {isEditingCommission ? (
@@ -782,7 +782,7 @@ export const OrgAdministrativMemberDetail: React.FC<OrgAdministrativMemberDetail
                       placeholder="Detalii grilă, praguri sau condiții speciale de comisionare..."
                     />
                   ) : (
-                    <div className="min-h-9 py-[7px] border border-transparent text-[12px] leading-[20px] font-normal text-gray-900 whitespace-pre-wrap break-words">
+                    <div className="min-h-[48px] sm:min-h-9 py-[7px] border border-transparent text-[13px] sm:text-[12px] leading-[20px] font-normal text-gray-900 whitespace-pre-wrap break-words">
                       {member.commissionNotes.trim() || <span className="text-gray-400">-</span>}
                     </div>
                   )}
@@ -795,7 +795,7 @@ export const OrgAdministrativMemberDetail: React.FC<OrgAdministrativMemberDetail
           <section className="p-5 sm:p-6 bg-white border border-gray-200 rounded-xl shadow-2xs">
             <div className="flex items-center gap-2 pb-3 border-b border-gray-100">
               <BarChart3 size={14} className="text-brand-gold" />
-              <h2 className="font-title text-[12px] font-semibold text-brand-navy">
+              <h2 className="font-title text-[13px] sm:text-[12px] font-semibold text-brand-navy">
                 Statistici
               </h2>
             </div>

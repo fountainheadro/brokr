@@ -243,28 +243,28 @@ export const ContractTemplatesView: React.FC<ContractTemplatesViewProps> = ({
     return (
       <div className="flex-1 flex flex-col h-full bg-gray-50 overflow-hidden">
         {/* Detail Header */}
-        <div className="h-14 shrink-0 bg-white border-b border-gray-200 pl-0 pr-4 md:px-6 flex items-center justify-between gap-3 md:gap-4">
+        <div className="h-[64px] sm:h-14 shrink-0 bg-white border-b border-gray-200 pl-0 pr-4 md:px-6 flex items-center justify-between gap-3 md:gap-4">
           <div className="flex items-center gap-3 h-full min-w-0">
             <button
               type="button"
               onClick={() => setSelectedDetailTemplate(null)}
               title="Înapoi la Șabloane"
               aria-label="Înapoi la Șabloane"
-              className="h-full w-14 md:h-8 md:w-auto md:px-2.5 rounded-none md:rounded-md border-r border-gray-200 md:border bg-white hover:bg-gray-50 text-gray-700 text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0"
+              className="h-full w-14 md:h-8 md:w-auto md:px-2.5 rounded-none md:rounded-md border-r border-gray-200 md:border bg-white hover:bg-gray-50 text-gray-700 text-[12px] sm:text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0"
             >
               <ArrowLeft size={16} className="md:hidden text-gray-500" />
               <ArrowLeft size={14} className="hidden md:block" />
               <span className="hidden md:inline">Înapoi la Șabloane</span>
             </button>
 
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-brand-navy/5 text-brand-navy border border-brand-navy/15 text-[11px] font-semibold shrink-0 tabular-nums">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-brand-navy/5 text-brand-navy border border-brand-navy/15 text-[12px] sm:text-[11px] font-semibold shrink-0 tabular-nums">
               <FileSignature size={11} className="text-brand-navy/60 shrink-0" />
               <span>{selectedDetailTemplate.templateCode.replace(/^#+/, "")}</span>
             </span>
-            <span className="px-2 py-0.5 rounded bg-brand-gold/15 text-[#8B6B3F] text-[11px] font-medium shrink-0">
+            <span className="px-2 py-0.5 rounded bg-brand-gold/15 text-[#8B6B3F] text-[12px] sm:text-[11px] font-medium shrink-0">
               {selectedDetailTemplate.documentType}
             </span>
-            <h1 className="font-title text-sm font-semibold text-gray-900 truncate">
+            <h1 className="font-title text-[13px] sm:text-sm font-semibold text-gray-900 truncate">
               {selectedDetailTemplate.name}
             </h1>
           </div>
@@ -274,7 +274,7 @@ export const ContractTemplatesView: React.FC<ContractTemplatesViewProps> = ({
               type="button"
               onClick={() => handlePrintTemplate(selectedDetailTemplate)}
               disabled={busyActionId !== null}
-              className="h-8 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="h-8 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-[12px] sm:text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <Printer size={13} />
               <span>Printează</span>
@@ -283,7 +283,7 @@ export const ContractTemplatesView: React.FC<ContractTemplatesViewProps> = ({
               type="button"
               onClick={() => handleDownloadTemplate(selectedDetailTemplate)}
               disabled={busyActionId !== null}
-              className="h-8 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="h-8 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-[12px] sm:text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <Download size={13} />
               <span>Descarcă</span>
@@ -291,7 +291,7 @@ export const ContractTemplatesView: React.FC<ContractTemplatesViewProps> = ({
             <button
               type="button"
               onClick={() => onUseContract(selectedDetailTemplate)}
-              className="h-8 px-4 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="h-8 px-4 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[12px] sm:text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <FileSignature size={14} className="text-brand-gold" />
               <span>Folosește</span>
@@ -311,11 +311,11 @@ export const ContractTemplatesView: React.FC<ContractTemplatesViewProps> = ({
 
             <div className="lg:col-span-4 space-y-4">
               <div className="bg-white border border-gray-200 rounded-xl p-5 space-y-4 shadow-xs">
-                <h2 className="font-title text-xs font-semibold text-brand-navy uppercase tracking-wide">
+                <h2 className="font-title text-[12px] sm:text-xs font-semibold text-brand-navy uppercase tracking-wide">
                   Configurație șablon
                 </h2>
 
-                <div className="space-y-2 text-xs">
+                <div className="space-y-2 text-[12px] sm:text-xs">
                   <div className="flex justify-between py-1.5 border-b border-gray-100">
                     <span className="text-gray-500">ID Șablon</span>
                     <span className="font-semibold text-gray-900">#{selectedDetailTemplate.templateCode}</span>
@@ -337,7 +337,7 @@ export const ContractTemplatesView: React.FC<ContractTemplatesViewProps> = ({
                 </div>
 
                 <div className="pt-2 border-t border-gray-100">
-                  <h3 className="text-[11px] font-semibold text-gray-600 mb-2">
+                  <h3 className="text-[12px] sm:text-[11px] font-semibold text-gray-600 mb-2">
                     Semnatari configurați ({uniqueSigners.length})
                   </h3>
                   <div className="space-y-1.5">
@@ -346,13 +346,13 @@ export const ContractTemplatesView: React.FC<ContractTemplatesViewProps> = ({
                       return (
                         <div
                           key={s.signerIndex}
-                          className="flex items-center justify-between px-2.5 py-1.5 rounded-md bg-gray-50 border border-gray-100 text-xs"
+                          className="flex items-center justify-between px-2.5 py-1.5 rounded-md bg-gray-50 border border-gray-100 text-[12px] sm:text-xs"
                         >
-                          <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${palette.badge}`}>
+                          <span className={`px-1.5 py-0.5 rounded text-[11px] sm:text-[10px] font-bold ${palette.badge}`}>
                             S{s.signerIndex}
                           </span>
                           <span className="font-medium text-gray-800 truncate flex-1 ml-2">{s.label}</span>
-                          <span className="text-[10px] text-gray-400">
+                          <span className="text-[11px] sm:text-[10px] text-gray-400">
                             {s.pageNumber ? `Pag. ${s.pageNumber}` : "Inline"}
                           </span>
                         </div>
@@ -362,7 +362,7 @@ export const ContractTemplatesView: React.FC<ContractTemplatesViewProps> = ({
                 </div>
 
                 <div className="pt-2 border-t border-gray-100">
-                  <h3 className="text-[11px] font-semibold text-gray-600 mb-2 flex items-center gap-1">
+                  <h3 className="text-[12px] sm:text-[11px] font-semibold text-gray-600 mb-2 flex items-center gap-1">
                     <Sparkles size={11} className="text-brand-gold" />
                     <span>Câmpuri dinamice ({detailDynamicFields.length})</span>
                   </h3>
@@ -371,14 +371,14 @@ export const ContractTemplatesView: React.FC<ContractTemplatesViewProps> = ({
                       {detailDynamicFields.map((field) => (
                         <span
                           key={field.tokenKey}
-                          className="px-2 py-0.5 rounded bg-gray-100 text-gray-700 text-[11px] font-mono"
+                          className="px-2 py-0.5 rounded bg-gray-100 text-gray-700 text-[12px] sm:text-[11px] font-mono"
                         >
                           {field.displayToken}
                         </span>
                       ))}
                     </div>
                   ) : (
-                    <p className="text-[11px] text-gray-400">Niciun câmp dinamic configurat.</p>
+                    <p className="text-[12px] sm:text-[11px] text-gray-400">Niciun câmp dinamic configurat.</p>
                   )}
                 </div>
               </div>
@@ -409,7 +409,7 @@ export const ContractTemplatesView: React.FC<ContractTemplatesViewProps> = ({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Caută șablon..."
-                className="h-8 w-52 pl-8 pr-3 rounded-md border border-gray-200 bg-white text-xs text-gray-800 focus:outline-none focus:border-brand-gold"
+                className="h-8 w-52 pl-8 pr-3 rounded-md border border-gray-200 bg-white text-[12px] sm:text-xs text-gray-800 focus:outline-none focus:border-brand-gold"
               />
             </div>
             <AtmViewModeSelect value={viewMode} onChange={setViewMode} size="md" />
@@ -433,9 +433,9 @@ export const ContractTemplatesView: React.FC<ContractTemplatesViewProps> = ({
           />
         ) : viewMode === "table" ? (
           <div className="bg-white rounded-xl border border-gray-200 overflow-x-auto shadow-xs">
-            <table className="w-full table-auto text-left border-collapse text-xs">
+            <table className="w-full table-auto text-left border-collapse text-[12px] sm:text-xs">
               <thead>
-                <tr className="bg-gray-50/80 border-b border-gray-200 text-[11px] font-semibold text-gray-500">
+                <tr className="bg-gray-50/80 border-b border-gray-200 text-[12px] sm:text-[11px] font-semibold text-gray-500">
                   <AtmSortableTh label="ID" sortKey="id" activeSort={sortState} onSort={handleSort} compact />
                   <AtmSortableTh label="Nume Șablon" sortKey="name" activeSort={sortState} onSort={handleSort} />
                   <AtmSortableTh label="Tip Document" sortKey="type" activeSort={sortState} onSort={handleSort} compact />
@@ -503,7 +503,7 @@ export const ContractTemplatesView: React.FC<ContractTemplatesViewProps> = ({
                             </span>
                           </span>
                         ) : (
-                          <span className="text-gray-400 italic text-[11px]">-</span>
+                          <span className="text-gray-400 italic text-[12px] sm:text-[11px]">-</span>
                         )}
                       </td>
 

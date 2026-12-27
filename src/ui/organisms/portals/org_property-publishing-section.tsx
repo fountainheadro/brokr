@@ -55,7 +55,7 @@ const DraftPublishingContent: React.FC<OrgPropertyPublishingSectionDraftProps> =
 
     if (loading && providers.length === 0) {
       return (
-        <div className="flex items-center gap-2 py-4 text-xs text-gray-500">
+        <div className="flex items-center gap-2 py-4 text-[12px] sm:text-xs text-gray-500">
           <Loader2 size={14} className="animate-spin text-brand-navy" />
           <span>Se verifică platformele active ale agenției...</span>
         </div>
@@ -65,17 +65,17 @@ const DraftPublishingContent: React.FC<OrgPropertyPublishingSectionDraftProps> =
     return (
       <div className="space-y-3">
         {error && (
-          <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+          <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-[12px] sm:text-xs text-red-700">
             {error}
           </div>
         )}
 
         {visiblePortals.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-gray-200 bg-gray-50/70 px-3.5 py-4 flex flex-wrap items-center justify-between gap-2 text-xs text-gray-500">
+          <div className="rounded-lg border border-dashed border-gray-200 bg-gray-50/70 px-3.5 py-4 flex flex-wrap items-center justify-between gap-2 text-[12px] sm:text-xs text-gray-500">
             <span>Nicio platformă de publicare activă pentru agenție.</span>
             <Link
               to="/agency/admin/configurare/publicare"
-              className="inline-flex items-center gap-1 text-[11px] font-medium text-brand-navy hover:underline"
+              className="inline-flex items-center gap-1 text-[12px] sm:text-[11px] font-medium text-brand-navy hover:underline"
             >
               <Settings2 size={12} />
               <span>Configurează în Administrativ</span>
@@ -207,16 +207,16 @@ const LivePublishingContent: React.FC<OrgPropertyPublishingSectionLiveProps> = R
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="font-title text-[13px] font-semibold text-brand-navy">
+                <h3 className="font-title text-[14px] sm:text-[13px] font-semibold text-brand-navy">
                   Publicare
                 </h3>
                 {publishedCount > 0 && (
-                  <span className="inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-800">
+                  <span className="inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] sm:text-[10px] font-medium text-emerald-800">
                     {publishedCount} {publishedCount === 1 ? "activă" : "active"}
                   </span>
                 )}
               </div>
-              <p className="text-[11px] text-gray-500">
+              <p className="text-[12px] sm:text-[11px] text-gray-500">
                 Publicare și sincronizare pe portaluri imobiliare partenere
               </p>
             </div>
@@ -226,7 +226,7 @@ const LivePublishingContent: React.FC<OrgPropertyPublishingSectionLiveProps> = R
             <div className="flex items-center gap-2">
               <Link
                 to="/agency/admin/configurare/publicare"
-                className="h-8 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-xs text-gray-700 inline-flex items-center gap-1.5"
+                className="h-8 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[12px] sm:text-xs text-gray-700 inline-flex items-center gap-1.5"
               >
                 <Settings2 size={13} />
                 <span>Setări platforme</span>
@@ -235,7 +235,7 @@ const LivePublishingContent: React.FC<OrgPropertyPublishingSectionLiveProps> = R
                 type="button"
                 onClick={() => void reload()}
                 disabled={loading}
-                className="h-8 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-xs text-gray-700 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="h-8 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[12px] sm:text-xs text-gray-700 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 <RefreshCw size={13} className={loading ? "animate-spin" : ""} />
                 <span>Reîmprospătează</span>
@@ -246,7 +246,7 @@ const LivePublishingContent: React.FC<OrgPropertyPublishingSectionLiveProps> = R
 
         <div className="p-5 space-y-3">
           {!isInPortfolioStage ? (
-            <div className="rounded-lg border border-amber-200/80 bg-amber-50/70 px-4 py-3.5 flex items-start gap-2.5 text-xs text-amber-900">
+            <div className="rounded-lg border border-amber-200/80 bg-amber-50/70 px-4 py-3.5 flex items-start gap-2.5 text-[12px] sm:text-xs text-amber-900">
               <Info size={15} className="text-amber-600 shrink-0 mt-0.5" />
               <p className="leading-relaxed">
                 Pentru a putea publica proprietatea pe portalurile imobiliare, trebuie mai întâi să
@@ -256,7 +256,7 @@ const LivePublishingContent: React.FC<OrgPropertyPublishingSectionLiveProps> = R
           ) : (
             <>
               {error && (
-                <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-700 flex items-start justify-between gap-2 select-text">
+                <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-[12px] sm:text-xs text-red-700 flex items-start justify-between gap-2 select-text">
                   <span className="break-words">{error}</span>
                   <button
                     type="button"
@@ -271,16 +271,16 @@ const LivePublishingContent: React.FC<OrgPropertyPublishingSectionLiveProps> = R
               )}
 
               {loading && providers.length === 0 ? (
-                <div className="flex items-center justify-center gap-2 py-6 text-xs text-gray-500">
+                <div className="flex items-center justify-center gap-2 py-6 text-[12px] sm:text-xs text-gray-500">
                   <Loader2 size={15} className="animate-spin text-brand-navy" />
                   <span>Se încarcă platformele de publicare...</span>
                 </div>
               ) : visiblePortals.length === 0 ? (
-                <div className="rounded-lg border border-dashed border-gray-200 bg-gray-50/70 px-4 py-5 flex flex-wrap items-center justify-between gap-2 text-xs text-gray-500">
+                <div className="rounded-lg border border-dashed border-gray-200 bg-gray-50/70 px-4 py-5 flex flex-wrap items-center justify-between gap-2 text-[12px] sm:text-xs text-gray-500">
                   <span>Nicio platformă de publicare activă pentru agenție.</span>
                   <Link
                     to="/agency/admin/configurare/publicare"
-                    className="inline-flex items-center gap-1 text-[11px] font-medium text-brand-navy hover:underline"
+                    className="inline-flex items-center gap-1 text-[12px] sm:text-[11px] font-medium text-brand-navy hover:underline"
                   >
                     <Settings2 size={12} />
                     <span>Configurează platforme în Administrativ</span>

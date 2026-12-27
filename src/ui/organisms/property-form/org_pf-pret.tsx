@@ -99,7 +99,7 @@ export const PretSection: React.FC<PretSectionProps> = React.memo(
             ))}
           </div>
           <div className="flex-1 flex justify-end">
-            <button className="h-10 px-6 bg-white border border-[--color-border] rounded-full text-[12px] font-semibold text-[--color-text-main] hover:bg-gray-50 transition-colors shadow-none">
+            <button className="h-[48px] sm:h-10 px-6 bg-white border border-[--color-border] rounded-full text-[13px] sm:text-[12px] font-semibold text-[--color-text-main] hover:bg-gray-50 transition-colors shadow-none">
               Vezi istoric pret
             </button>
           </div>

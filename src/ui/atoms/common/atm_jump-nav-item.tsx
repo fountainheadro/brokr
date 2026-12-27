@@ -42,7 +42,7 @@ export const AtmJumpNavItem: React.FC<AtmJumpNavItemProps> = React.memo(
         }`}
       />
       <span
-        className={`min-w-0 text-xs leading-tight transition-colors font-sans ${
+        className={`min-w-0 text-[12px] sm:text-xs leading-tight transition-colors font-sans ${
           active
             ? "text-brand-navy font-semibold"
             : "text-gray-600 font-medium group-hover:text-brand-navy"

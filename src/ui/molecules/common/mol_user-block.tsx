@@ -38,9 +38,9 @@ export const MolUserBlock: React.FC<MolUserBlockProps> = ({
       </div>
 
       <div className="min-w-0 flex-1">
-        <h4 className="font-title text-xs font-semibold text-gray-900 truncate leading-snug">{name}</h4>
+        <h4 className="font-title text-[12px] sm:text-xs font-semibold text-gray-900 truncate leading-snug">{name}</h4>
         {subtitle && (
-          <p className="text-[10px] text-gray-500 font-normal truncate leading-tight mt-1">
+          <p className="text-[11px] sm:text-[10px] text-gray-500 font-normal truncate leading-tight mt-1">
             {subtitle}
           </p>
         )}

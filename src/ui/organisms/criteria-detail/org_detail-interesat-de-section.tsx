@@ -77,7 +77,7 @@ export const DetailInteresatDeSection: React.FC<DetailInteresatDeSectionProps> =
             <div className={iconBoxClass}>
               <Building2 size={15} />
             </div>
-            <h2 className="font-title text-[12px] font-semibold text-brand-navy truncate">
+            <h2 className="font-title text-[13px] sm:text-[12px] font-semibold text-brand-navy truncate">
               Interesat de
             </h2>
           </div>
@@ -105,11 +105,11 @@ export const DetailInteresatDeSection: React.FC<DetailInteresatDeSectionProps> =
               containerClassName={pickerContainerStyle}
             />
           ) : activeItems.length === 0 ? (
-            <span className="text-[12px] text-gray-400">-</span>
+            <span className="text-[13px] sm:text-[12px] text-gray-400">-</span>
           ) : (
-            <table className="w-full table-auto text-left border-collapse text-xs">
+            <table className="w-full table-auto text-left border-collapse text-[12px] sm:text-xs">
               <thead>
-                <tr className="border-b border-gray-200 text-[11px] font-semibold text-gray-500">
+                <tr className="border-b border-gray-200 text-[12px] sm:text-[11px] font-semibold text-gray-500">
                   <th className="py-2 pl-0 pr-4 font-semibold whitespace-nowrap w-[1%]">ID</th>
                   <th className="py-2 pl-4 pr-0 font-semibold">Titlu</th>
                 </tr>
@@ -159,8 +159,8 @@ export const DetailInteresatDeSection: React.FC<DetailInteresatDeSectionProps> =
                         <div
                           className={
                             onSelectProperty
-                              ? "truncate text-[12px] text-gray-800 group-hover:text-brand-navy group-hover:underline"
-                              : "truncate text-[12px] text-gray-800"
+                              ? "truncate text-[13px] sm:text-[12px] text-gray-800 group-hover:text-brand-navy group-hover:underline"
+                              : "truncate text-[13px] sm:text-[12px] text-gray-800"
                           }
                           title={displayTitle}
                         >

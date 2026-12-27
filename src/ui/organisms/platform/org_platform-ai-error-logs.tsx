@@ -41,45 +41,45 @@ export const OrgPlatformAiErrorLogs: React.FC<OrgPlatformAiErrorLogsProps> = ({
       {/* Error Summary Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="bg-white border border-gray-200 rounded-xl p-3.5 shadow-xs">
-          <div className="text-[11px] font-medium text-gray-500">Total Erori AI</div>
-          <div className="mt-1 text-2xl font-semibold font-mono tabular-nums text-brand-navy">
+          <div className="text-[12px] sm:text-[11px] font-medium text-gray-500">Total Erori AI</div>
+          <div className="mt-1 text-[23px] sm:text-2xl font-semibold font-mono tabular-nums text-brand-navy">
             {totalErrorsCount.toLocaleString("ro-RO")}
           </div>
-          <div className="text-[11px] text-gray-400 mt-0.5">În intervalul și filtrele curente</div>
+          <div className="text-[12px] sm:text-[11px] text-gray-400 mt-0.5">În intervalul și filtrele curente</div>
         </div>
 
         <div className="bg-white border border-amber-200 rounded-xl p-3.5 shadow-xs">
-          <div className="text-[11px] font-medium text-amber-800 flex items-center gap-1.5">
+          <div className="text-[12px] sm:text-[11px] font-medium text-amber-800 flex items-center gap-1.5">
             <AlertTriangle size={12} />
             Limite Gemini (429 / Cotă)
           </div>
-          <div className="mt-1 text-2xl font-semibold font-mono tabular-nums text-amber-700">
+          <div className="mt-1 text-[23px] sm:text-2xl font-semibold font-mono tabular-nums text-amber-700">
             {totalRateLimited.toLocaleString("ro-RO")}
           </div>
-          <div className="text-[11px] text-amber-700/80 mt-0.5">
+          <div className="text-[12px] sm:text-[11px] text-amber-700/80 mt-0.5">
             Solicitări blocate temporar pe limită
           </div>
         </div>
 
         <div className="bg-white border border-red-200 rounded-xl p-3.5 shadow-xs">
-          <div className="text-[11px] font-medium text-red-700 flex items-center gap-1.5">
+          <div className="text-[12px] sm:text-[11px] font-medium text-red-700 flex items-center gap-1.5">
             <XCircle size={12} />
             Alte Erori API
           </div>
-          <div className="mt-1 text-2xl font-semibold font-mono tabular-nums text-red-700">
+          <div className="mt-1 text-[23px] sm:text-2xl font-semibold font-mono tabular-nums text-red-700">
             {totalOtherErrors.toLocaleString("ro-RO")}
           </div>
-          <div className="text-[11px] text-red-600/80 mt-0.5">
+          <div className="text-[12px] sm:text-[11px] text-red-600/80 mt-0.5">
             Timeout, cheie invalidă sau eroare upstream
           </div>
         </div>
 
         <div className="bg-white border border-gray-200 rounded-xl p-3.5 shadow-xs flex flex-col justify-between">
           <div>
-            <div className="text-[11px] font-medium text-gray-500">Agenții & Agenți Afectați</div>
-            <div className="mt-1 text-2xl font-semibold font-mono tabular-nums text-brand-navy">
+            <div className="text-[12px] sm:text-[11px] font-medium text-gray-500">Agenții & Agenți Afectați</div>
+            <div className="mt-1 text-[23px] sm:text-2xl font-semibold font-mono tabular-nums text-brand-navy">
               {groups.length}{" "}
-              <span className="text-sm font-normal text-gray-400">
+              <span className="text-[13px] sm:text-sm font-normal text-gray-400">
                 / {totalAffectedAgents} agenți
               </span>
             </div>
@@ -88,7 +88,7 @@ export const OrgPlatformAiErrorLogs: React.FC<OrgPlatformAiErrorLogsProps> = ({
             <button
               type="button"
               onClick={onJumpToMonitor}
-              className="mt-2 text-[11px] font-semibold text-brand-navy hover:text-brand-gold text-left cursor-pointer transition-colors"
+              className="mt-2 text-[12px] sm:text-[11px] font-semibold text-brand-navy hover:text-brand-gold text-left cursor-pointer transition-colors"
             >
               Verifică tokeni & plăți Gemini →
             </button>
@@ -101,21 +101,21 @@ export const OrgPlatformAiErrorLogs: React.FC<OrgPlatformAiErrorLogsProps> = ({
         <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <AlertTriangle size={14} className="text-amber-600" />
-            <h3 className="font-title text-[12px] font-semibold text-brand-navy">
+            <h3 className="font-title text-[13px] sm:text-[12px] font-semibold text-brand-navy">
               Jurnal Erori AI — Grupat pe Agenție › Agent
             </h3>
           </div>
-          <span className="text-[11px] text-gray-500">
+          <span className="text-[12px] sm:text-[11px] text-gray-500">
             Include limitele Gemini (429) și erorile de generare imagini / text
           </span>
         </div>
 
         {isLoading ? (
-          <div className="py-10 text-center text-xs text-gray-400">
+          <div className="py-10 text-center text-[12px] sm:text-xs text-gray-400">
             Se încarcă jurnalul de erori AI...
           </div>
         ) : groups.length === 0 ? (
-          <div className="py-10 text-center text-xs text-gray-500">
+          <div className="py-10 text-center text-[12px] sm:text-xs text-gray-500">
             Nu există erori AI înregistrate pentru filtrele curente. Toate apelurile recente au reușit.
           </div>
         ) : (
@@ -138,17 +138,17 @@ export const OrgPlatformAiErrorLogs: React.FC<OrgPlatformAiErrorLogsProps> = ({
                       )}
                       <Building2 size={15} className="text-brand-gold shrink-0" />
                       <div className="min-w-0">
-                        <div className="text-xs font-semibold text-brand-navy truncate">
+                        <div className="text-[12px] sm:text-xs font-semibold text-brand-navy truncate">
                           {agency.agencyName}
                         </div>
-                        <div className="text-[10px] font-mono text-gray-400">
+                        <div className="text-[11px] sm:text-[10px] font-mono text-gray-400">
                           {agency.tenantId} · {agency.affectedAgentsCount}{" "}
                           {agency.affectedAgentsCount === 1 ? "agent afectat" : "agenți afectați"}
                         </div>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 text-[11px] shrink-0">
+                    <div className="flex items-center gap-2 text-[12px] sm:text-[11px] shrink-0">
                       {agency.rateLimitedCount > 0 && (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-medium font-mono tabular-nums">
                           <AlertTriangle size={11} />
@@ -161,7 +161,7 @@ export const OrgPlatformAiErrorLogs: React.FC<OrgPlatformAiErrorLogsProps> = ({
                           {agency.otherErrorsCount} × Eroare
                         </span>
                       )}
-                      <span className="text-[10px] font-mono text-gray-400 tabular-nums">
+                      <span className="text-[11px] sm:text-[10px] font-mono text-gray-400 tabular-nums">
                         Ultima: {formatDateTimeRo(agency.lastErrorAt)}
                       </span>
                     </div>
@@ -182,24 +182,24 @@ export const OrgPlatformAiErrorLogs: React.FC<OrgPlatformAiErrorLogsProps> = ({
                                 <UserIcon size={12} />
                               </div>
                               <div className="min-w-0">
-                                <div className="text-xs font-semibold text-brand-navy truncate">
+                                <div className="text-[12px] sm:text-xs font-semibold text-brand-navy truncate">
                                   {agent.agentName}
                                 </div>
                                 {agent.agentEmail && (
-                                  <div className="text-[10px] text-gray-500 truncate">
+                                  <div className="text-[11px] sm:text-[10px] text-gray-500 truncate">
                                     {agent.agentEmail}
                                   </div>
                                 )}
                               </div>
                             </div>
 
-                            <div className="flex items-center gap-2 text-[11px]">
+                            <div className="flex items-center gap-2 text-[12px] sm:text-[11px]">
                               <span className="font-mono tabular-nums text-gray-600">
                                 {agent.errorCount}{" "}
                                 {agent.errorCount === 1 ? "incident" : "incidente"}
                               </span>
                               {agent.rateLimitedCount > 0 && (
-                                <span className="px-1.5 py-0.5 rounded bg-amber-100/80 text-amber-900 font-mono text-[10px] font-medium">
+                                <span className="px-1.5 py-0.5 rounded bg-amber-100/80 text-amber-900 font-mono text-[11px] sm:text-[10px] font-medium">
                                   {agent.rateLimitedCount} limită 429
                                 </span>
                               )}
@@ -218,12 +218,12 @@ export const OrgPlatformAiErrorLogs: React.FC<OrgPlatformAiErrorLogsProps> = ({
                               return (
                                 <div
                                   key={ev.id}
-                                  className="px-3.5 py-2.5 flex flex-col md:flex-row md:items-start md:justify-between gap-2 text-xs hover:bg-gray-50/50 transition-colors"
+                                  className="px-3.5 py-2.5 flex flex-col md:flex-row md:items-start md:justify-between gap-2 text-[12px] sm:text-xs hover:bg-gray-50/50 transition-colors"
                                 >
                                   <div className="space-y-1 min-w-0 flex-1">
                                     <div className="flex flex-wrap items-center gap-1.5">
                                       <span
-                                        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold border ${
+                                        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] sm:text-[10px] font-semibold border ${
                                           isRateLimit
                                             ? "bg-amber-50 text-amber-800 border-amber-200"
                                             : "bg-red-50 text-red-700 border-red-200"
@@ -237,26 +237,26 @@ export const OrgPlatformAiErrorLogs: React.FC<OrgPlatformAiErrorLogsProps> = ({
                                         {isRateLimit ? "Limită 429" : "Eroare"}
                                         {ev.httpStatus ? ` (${ev.httpStatus})` : ""}
                                       </span>
-                                      <span className="px-2 py-0.5 rounded bg-slate-100 text-brand-navy font-medium text-[10px]">
+                                      <span className="px-2 py-0.5 rounded bg-slate-100 text-brand-navy font-medium text-[11px] sm:text-[10px]">
                                         {ev.featureLabel}
                                       </span>
-                                      <span className="inline-flex items-center gap-1 font-mono text-[10px] text-gray-500">
+                                      <span className="inline-flex items-center gap-1 font-mono text-[11px] sm:text-[10px] text-gray-500">
                                         <Cpu size={10} />
                                         {ev.model}
                                       </span>
                                       {ev.propertyId && (
-                                        <span className="font-mono text-[10px] text-gray-500">
+                                        <span className="font-mono text-[11px] sm:text-[10px] text-gray-500">
                                           Proprietate #{ev.propertyId}
                                         </span>
                                       )}
                                       {ev.errorCode && (
-                                        <span className="font-mono text-[10px] text-gray-400">
+                                        <span className="font-mono text-[11px] sm:text-[10px] text-gray-400">
                                           [{ev.errorCode}]
                                         </span>
                                       )}
                                     </div>
                                     <p
-                                      className={`text-xs leading-snug ${
+                                      className={`text-[12px] sm:text-xs leading-snug ${
                                         isRateLimit
                                           ? "text-amber-950 font-medium"
                                           : "text-red-800 font-medium"
@@ -266,7 +266,7 @@ export const OrgPlatformAiErrorLogs: React.FC<OrgPlatformAiErrorLogsProps> = ({
                                     </p>
                                   </div>
 
-                                  <div className="text-[11px] font-mono tabular-nums text-gray-500 whitespace-nowrap shrink-0">
+                                  <div className="text-[12px] sm:text-[11px] font-mono tabular-nums text-gray-500 whitespace-nowrap shrink-0">
                                     {formatDateTimeRo(ev.createdAt)}
                                   </div>
                                 </div>

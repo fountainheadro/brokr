@@ -61,12 +61,12 @@ export const OrgAdministrativAgentReportDetail: React.FC<OrgAdministrativAgentRe
                       referrerPolicy="no-referrer"
                     />
                   ) : (
-                    <span className="text-[10px] font-semibold text-brand-navy uppercase select-none">
+                    <span className="text-[11px] sm:text-[10px] font-semibold text-brand-navy uppercase select-none">
                       {getMemberInitials(row)}
                     </span>
                   )}
                 </div>
-                <h2 className="font-title text-[14px] font-semibold text-brand-navy truncate tracking-tight leading-tight">
+                <h2 className="font-title text-[15px] sm:text-[14px] font-semibold text-brand-navy truncate tracking-tight leading-tight">
                   {row.member.name}
                 </h2>
                 {isLoading && (

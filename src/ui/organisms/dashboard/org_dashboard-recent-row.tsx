@@ -87,14 +87,14 @@ export const OrgDashboardRecentRow: React.FC<OrgDashboardRecentRowProps> = React
           <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <UserPlus size={15} className="text-brand-gold shrink-0" />
-              <h3 className="font-title text-[14px] font-bold text-brand-navy truncate">
+              <h3 className="font-title text-[15px] sm:text-[14px] font-bold text-brand-navy truncate">
                 Ultimele Lead-uri
               </h3>
             </div>
             <button
               type="button"
               onClick={() => onViewAllEntity("Lead-uri")}
-              className="text-[11px] font-semibold text-brand-navy hover:text-brand-gold inline-flex items-center gap-1 transition-colors cursor-pointer shrink-0"
+              className="text-[12px] sm:text-[11px] font-semibold text-brand-navy hover:text-brand-gold inline-flex items-center gap-1 transition-colors cursor-pointer shrink-0"
             >
               <span>Vezi toate</span>
               <ArrowRight size={12} />
@@ -103,7 +103,7 @@ export const OrgDashboardRecentRow: React.FC<OrgDashboardRecentRowProps> = React
 
           <div className="flex-1 divide-y divide-gray-100">
             {recentLeads.length === 0 ? (
-              <div className="p-6 text-center text-[12px] text-gray-400">
+              <div className="p-6 text-center text-[13px] sm:text-[12px] text-gray-400">
                 Nu există lead-uri asociate contului tău.
               </div>
             ) : (
@@ -136,28 +136,28 @@ export const OrgDashboardRecentRow: React.FC<OrgDashboardRecentRowProps> = React
                               lead.transactionType === "Vânzare" ? "Vanzare" : "Inchiriere",
                           });
                         }}
-                        className="text-[13px] font-semibold text-brand-navy hover:text-brand-gold hover:underline transition-colors truncate max-w-full text-left cursor-pointer block"
+                        className="text-[14px] sm:text-[13px] font-semibold text-brand-navy hover:text-brand-gold hover:underline transition-colors truncate max-w-full text-left cursor-pointer block"
                         title={`Deschide detalii contact: ${lead.name}`}
                       >
                         {lead.name}
                       </button>
                     ) : (
-                      <p className="text-[13px] font-semibold text-brand-navy group-hover:text-brand-gold transition-colors truncate">
+                      <p className="text-[14px] sm:text-[13px] font-semibold text-brand-navy group-hover:text-brand-gold transition-colors truncate">
                         {lead.name}
                       </p>
                     )}
-                    <p className="text-[11px] text-gray-500 truncate mt-0.5">
+                    <p className="text-[12px] sm:text-[11px] text-gray-500 truncate mt-0.5">
                       {lead.transactionType}
                       {lead.type && lead.type !== lead.transactionType ? ` • ${lead.type}` : ""}
                     </p>
                   </div>
                   <div className="flex flex-col items-end gap-1 shrink-0">
                     <span
-                      className={`text-[10px] font-semibold px-1.5 py-0.5 rounded border ${getStatusBadgeClass(lead.status)}`}
+                      className={`text-[11px] sm:text-[10px] font-semibold px-1.5 py-0.5 rounded border ${getStatusBadgeClass(lead.status)}`}
                     >
                       {STATUS_LABELS[lead.status] || lead.status}
                     </span>
-                    <span className="text-[10px] text-gray-400 tabular-nums">
+                    <span className="text-[11px] sm:text-[10px] text-gray-400 tabular-nums">
                       {formatDate(lead.createdAt)}
                     </span>
                   </div>
@@ -172,14 +172,14 @@ export const OrgDashboardRecentRow: React.FC<OrgDashboardRecentRowProps> = React
           <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <ClipboardList size={15} className="text-brand-gold shrink-0" />
-              <h3 className="font-title text-[14px] font-bold text-brand-navy truncate">
+              <h3 className="font-title text-[15px] sm:text-[14px] font-bold text-brand-navy truncate">
                 Ultimele Cereri
               </h3>
             </div>
             <button
               type="button"
               onClick={() => onViewAllEntity("Cereri")}
-              className="text-[11px] font-semibold text-brand-navy hover:text-brand-gold inline-flex items-center gap-1 transition-colors cursor-pointer shrink-0"
+              className="text-[12px] sm:text-[11px] font-semibold text-brand-navy hover:text-brand-gold inline-flex items-center gap-1 transition-colors cursor-pointer shrink-0"
             >
               <span>Vezi toate</span>
               <ArrowRight size={12} />
@@ -188,7 +188,7 @@ export const OrgDashboardRecentRow: React.FC<OrgDashboardRecentRowProps> = React
 
           <div className="flex-1 divide-y divide-gray-100">
             {recentCereri.length === 0 ? (
-              <div className="p-6 text-center text-[12px] text-gray-400">
+              <div className="p-6 text-center text-[13px] sm:text-[12px] text-gray-400">
                 Nu există cereri asociate contului tău.
               </div>
             ) : (
@@ -221,17 +221,17 @@ export const OrgDashboardRecentRow: React.FC<OrgDashboardRecentRowProps> = React
                               cerere.transactionType === "Vânzare" ? "Vanzare" : "Inchiriere",
                           });
                         }}
-                        className="text-[13px] font-semibold text-brand-navy hover:text-brand-gold hover:underline transition-colors truncate max-w-full text-left cursor-pointer block"
+                        className="text-[14px] sm:text-[13px] font-semibold text-brand-navy hover:text-brand-gold hover:underline transition-colors truncate max-w-full text-left cursor-pointer block"
                         title={`Deschide detalii contact: ${cerere.clientName}`}
                       >
                         {cerere.clientName}
                       </button>
                     ) : (
-                      <p className="text-[13px] font-semibold text-brand-navy group-hover:text-brand-gold transition-colors truncate">
+                      <p className="text-[14px] sm:text-[13px] font-semibold text-brand-navy group-hover:text-brand-gold transition-colors truncate">
                         {cerere.clientName}
                       </p>
                     )}
-                    <p className="text-[11px] text-gray-500 truncate mt-0.5">
+                    <p className="text-[12px] sm:text-[11px] text-gray-500 truncate mt-0.5">
                       {cerere.transactionType}
                       {cerere.requestType && cerere.requestType !== cerere.transactionType
                         ? ` • ${cerere.requestType}`
@@ -240,11 +240,11 @@ export const OrgDashboardRecentRow: React.FC<OrgDashboardRecentRowProps> = React
                   </div>
                   <div className="flex flex-col items-end gap-1 shrink-0">
                     <span
-                      className={`text-[10px] font-semibold px-1.5 py-0.5 rounded border ${getStatusBadgeClass(cerere.status)}`}
+                      className={`text-[11px] sm:text-[10px] font-semibold px-1.5 py-0.5 rounded border ${getStatusBadgeClass(cerere.status)}`}
                     >
                       {STATUS_LABELS[cerere.status] || cerere.status}
                     </span>
-                    <span className="text-[10px] text-gray-400 tabular-nums">
+                    <span className="text-[11px] sm:text-[10px] text-gray-400 tabular-nums">
                       {formatDate(cerere.createdAt)}
                     </span>
                   </div>
@@ -259,14 +259,14 @@ export const OrgDashboardRecentRow: React.FC<OrgDashboardRecentRowProps> = React
           <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <Building2 size={15} className="text-brand-gold shrink-0" />
-              <h3 className="font-title text-[14px] font-bold text-brand-navy truncate">
+              <h3 className="font-title text-[15px] sm:text-[14px] font-bold text-brand-navy truncate">
                 Ultimele Proprietăți
               </h3>
             </div>
             <button
               type="button"
               onClick={() => onViewAllEntity("Proprietati")}
-              className="text-[11px] font-semibold text-brand-navy hover:text-brand-gold inline-flex items-center gap-1 transition-colors cursor-pointer shrink-0"
+              className="text-[12px] sm:text-[11px] font-semibold text-brand-navy hover:text-brand-gold inline-flex items-center gap-1 transition-colors cursor-pointer shrink-0"
             >
               <span>Vezi toate</span>
               <ArrowRight size={12} />
@@ -275,7 +275,7 @@ export const OrgDashboardRecentRow: React.FC<OrgDashboardRecentRowProps> = React
 
           <div className="flex-1 divide-y divide-gray-100">
             {recentProperties.length === 0 ? (
-              <div className="p-6 text-center text-[12px] text-gray-400">
+              <div className="p-6 text-center text-[13px] sm:text-[12px] text-gray-400">
                 Nu există proprietăți asociate contului tău.
               </div>
             ) : (
@@ -287,21 +287,21 @@ export const OrgDashboardRecentRow: React.FC<OrgDashboardRecentRowProps> = React
                   className="w-full text-left px-4 py-2.5 hover:bg-gray-50 transition-colors cursor-pointer group flex items-center justify-between gap-3"
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="text-[13px] font-semibold text-brand-navy group-hover:text-brand-gold transition-colors truncate">
+                    <p className="text-[14px] sm:text-[13px] font-semibold text-brand-navy group-hover:text-brand-gold transition-colors truncate">
                       {prop.title}
                     </p>
-                    <p className="text-[11px] text-gray-500 truncate mt-0.5">
+                    <p className="text-[12px] sm:text-[11px] text-gray-500 truncate mt-0.5">
                       {[prop.address, prop.propertyType, prop.transactionType]
                         .filter(Boolean)
                         .join(" • ")}
                     </p>
                   </div>
                   <div className="flex flex-col items-end gap-1 shrink-0">
-                    <span className="text-[12px] font-bold text-brand-navy tabular-nums">
+                    <span className="text-[13px] sm:text-[12px] font-bold text-brand-navy tabular-nums">
                       {prop.price}
                     </span>
                     <span
-                      className={`text-[10px] font-semibold px-1.5 py-0.5 rounded border ${getStatusBadgeClass(prop.status)}`}
+                      className={`text-[11px] sm:text-[10px] font-semibold px-1.5 py-0.5 rounded border ${getStatusBadgeClass(prop.status)}`}
                     >
                       {STATUS_LABELS[prop.status] || prop.status}
                     </span>

@@ -105,14 +105,14 @@ export const OrgAcademyReader: React.FC<OrgAcademyReaderProps> = ({
   return (
     <div className="h-full flex flex-col bg-gray-50 overflow-hidden">
       {/* Top Reader Bar */}
-      <div className="bg-white border-b border-gray-200 pl-0 pr-4 md:px-5 h-12 shrink-0 flex items-center justify-between gap-3 md:gap-4">
+      <div className="bg-white border-b border-gray-200 pl-0 pr-4 md:px-5 h-[56px] sm:h-12 shrink-0 flex items-center justify-between gap-3 md:gap-4">
         <div className="flex items-center gap-3 h-full min-w-0">
           <button
             type="button"
             onClick={onBack}
             title="Înapoi la Academie"
             aria-label="Înapoi la Academie"
-            className="h-full w-14 md:h-7 md:w-auto md:px-2.5 inline-flex items-center justify-center gap-1.5 rounded-none md:rounded-md border-r border-gray-200 md:border bg-white md:bg-gray-50 hover:bg-gray-50 md:hover:bg-gray-100 text-xs font-medium text-gray-700 hover:text-brand-navy cursor-pointer transition-colors shrink-0"
+            className="h-full w-14 md:h-7 md:w-auto md:px-2.5 inline-flex items-center justify-center gap-1.5 rounded-none md:rounded-md border-r border-gray-200 md:border bg-white md:bg-gray-50 hover:bg-gray-50 md:hover:bg-gray-100 text-[12px] sm:text-xs font-medium text-gray-700 hover:text-brand-navy cursor-pointer transition-colors shrink-0"
           >
             <ArrowLeft size={16} className="md:hidden text-gray-500" />
             <ArrowLeft size={13} className="hidden md:block text-brand-gold" />
@@ -121,14 +121,14 @@ export const OrgAcademyReader: React.FC<OrgAcademyReaderProps> = ({
           <span className="hidden md:block h-4 w-px bg-gray-200 shrink-0" />
           <div className="flex items-center gap-2 min-w-0">
             <GraduationCap size={16} className="text-brand-gold shrink-0" />
-            <h2 className="font-title text-sm font-semibold text-brand-navy truncate">
+            <h2 className="font-title text-[13px] sm:text-sm font-semibold text-brand-navy truncate">
               {guide.title}
             </h2>
           </div>
         </div>
 
         <div className="flex items-center gap-3 shrink-0">
-          <span className="text-[11px] text-gray-500 tabular-nums">
+          <span className="text-[12px] sm:text-[11px] text-gray-500 tabular-nums">
             Pagina <strong className="text-brand-navy">{navState.currentIndex + 1}</strong> din{" "}
             {chapters.length}
           </span>
@@ -146,11 +146,11 @@ export const OrgAcademyReader: React.FC<OrgAcademyReaderProps> = ({
         {/* Left Table of Contents */}
         <aside className="w-full md:w-[280px] lg:w-[310px] shrink-0 bg-white border-b md:border-b-0 md:border-r border-gray-200 flex flex-col max-h-[210px] md:max-h-none overflow-hidden">
           <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between shrink-0">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-gray-500 flex items-center gap-1.5">
+            <span className="text-[12px] sm:text-[11px] font-semibold uppercase tracking-wider text-gray-500 flex items-center gap-1.5">
               <BookOpen size={13} className="text-brand-gold" />
               Cuprins ghid
             </span>
-            <span className="text-[11px] text-gray-400 tabular-nums">
+            <span className="text-[12px] sm:text-[11px] text-gray-400 tabular-nums">
               {chapters.length} {chapters.length === 1 ? "capitol" : "capitole"}
             </span>
           </div>
@@ -174,13 +174,13 @@ export const OrgAcademyReader: React.FC<OrgAcademyReaderProps> = ({
                   }`}
                 >
                   <span
-                    className={`text-[11px] font-mono tabular-nums mt-0.5 shrink-0 ${
+                    className={`text-[12px] sm:text-[11px] font-mono tabular-nums mt-0.5 shrink-0 ${
                       isActive ? "text-brand-gold font-semibold" : "text-gray-400"
                     }`}
                   >
                     {chapterNumbers[idx]}
                   </span>
-                  <span className="text-xs leading-snug flex-1 min-w-0 break-words">
+                  <span className="text-[12px] sm:text-xs leading-snug flex-1 min-w-0 break-words">
                     {ch.title || "Capitol"}
                   </span>
                   {isVisited && (
@@ -203,7 +203,7 @@ export const OrgAcademyReader: React.FC<OrgAcademyReaderProps> = ({
                 {/* Chapter Header */}
                 <div className="px-6 sm:px-10 pt-7 pb-5 border-b border-gray-100">
                   {navState.breadcrumb.length > 1 && (
-                    <div className="flex flex-wrap items-center gap-1 text-[11px] text-gray-400 mb-2.5">
+                    <div className="flex flex-wrap items-center gap-1 text-[12px] sm:text-[11px] text-gray-400 mb-2.5">
                       {navState.breadcrumb.map((crumb, idx) => (
                         <React.Fragment key={crumb.chapter.id}>
                           {idx > 0 && <ChevronRight size={11} className="text-gray-300" />}
@@ -224,14 +224,14 @@ export const OrgAcademyReader: React.FC<OrgAcademyReaderProps> = ({
                   )}
 
                   <div className="flex items-baseline gap-2.5">
-                    <span className="text-sm font-mono font-semibold text-brand-gold shrink-0">
+                    <span className="text-[13px] sm:text-sm font-mono font-semibold text-brand-gold shrink-0">
                       {chapterNumbers[navState.currentIndex]}
                     </span>
-                    <h1 className="font-title text-2xl font-bold text-brand-navy leading-snug">
+                    <h1 className="font-title text-[23px] sm:text-2xl font-bold text-brand-navy leading-snug">
                       {currentChapter.title || "Capitol"}
                     </h1>
                   </div>
-                  <p className="text-[11px] text-gray-400 mt-2">
+                  <p className="text-[12px] sm:text-[11px] text-gray-400 mt-2">
                     Timp estimat de citire: ~{readingMinutes} min
                   </p>
                 </div>
@@ -240,11 +240,11 @@ export const OrgAcademyReader: React.FC<OrgAcademyReaderProps> = ({
                 <div className="px-6 sm:px-10 py-7">
                   {sanitizedHtml && stripHtmlToPlainText(sanitizedHtml) ? (
                     <div
-                      className="text-[14px] leading-relaxed text-gray-800 [&_h1]:text-2xl [&_h1]:font-bold [&_h1]:text-brand-navy [&_h1]:mt-5 [&_h1]:mb-2.5 [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:text-brand-navy [&_h2]:mt-4 [&_h2]:mb-2 [&_h3]:text-base [&_h3]:font-semibold [&_h3]:text-brand-navy [&_h3]:mt-3.5 [&_h3]:mb-1.5 [&_p]:mb-3 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:mb-3 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:mb-3 [&_li]:mb-1 [&_blockquote]:border-l-4 [&_blockquote]:border-brand-gold [&_blockquote]:pl-4 [&_blockquote]:py-1 [&_blockquote]:my-3 [&_blockquote]:italic [&_blockquote]:text-gray-600 [&_blockquote]:bg-gray-50/70 [&_a]:text-brand-navy [&_a]:underline [&_a]:decoration-brand-gold [&_hr]:my-5 [&_hr]:border-gray-200"
+                      className="text-[15px] sm:text-[14px] leading-relaxed text-gray-800 [&_h1]:text-2xl [&_h1]:font-bold [&_h1]:text-brand-navy [&_h1]:mt-5 [&_h1]:mb-2.5 [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:text-brand-navy [&_h2]:mt-4 [&_h2]:mb-2 [&_h3]:text-base [&_h3]:font-semibold [&_h3]:text-brand-navy [&_h3]:mt-3.5 [&_h3]:mb-1.5 [&_p]:mb-3 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:mb-3 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:mb-3 [&_li]:mb-1 [&_blockquote]:border-l-4 [&_blockquote]:border-brand-gold [&_blockquote]:pl-4 [&_blockquote]:py-1 [&_blockquote]:my-3 [&_blockquote]:italic [&_blockquote]:text-gray-600 [&_blockquote]:bg-gray-50/70 [&_a]:text-brand-navy [&_a]:underline [&_a]:decoration-brand-gold [&_hr]:my-5 [&_hr]:border-gray-200"
                       dangerouslySetInnerHTML={{ __html: sanitizedHtml }}
                     />
                   ) : (
-                    <div className="py-10 text-center text-xs text-gray-400 flex flex-col items-center gap-2">
+                    <div className="py-10 text-center text-[12px] sm:text-xs text-gray-400 flex flex-col items-center gap-2">
                       <FileText size={20} className="text-gray-300" />
                       <span>Acest capitol nu are conținut redactat încă.</span>
                     </div>
@@ -264,10 +264,10 @@ export const OrgAcademyReader: React.FC<OrgAcademyReaderProps> = ({
                       <ArrowLeft size={15} />
                     </div>
                     <div className="min-w-0">
-                      <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-400">
+                      <p className="text-[11px] sm:text-[10px] font-semibold uppercase tracking-wider text-gray-400">
                         Înapoi
                       </p>
-                      <p className="text-xs font-semibold text-brand-navy truncate mt-0.5">
+                      <p className="text-[12px] sm:text-xs font-semibold text-brand-navy truncate mt-0.5">
                         {navState.prev.numberLabel}. {navState.prev.chapter.title}
                       </p>
                     </div>
@@ -283,10 +283,10 @@ export const OrgAcademyReader: React.FC<OrgAcademyReaderProps> = ({
                     className="group bg-white border border-gray-200 hover:border-brand-gold rounded-lg px-4 py-3.5 text-right transition-all cursor-pointer shadow-2xs flex items-center justify-end gap-3"
                   >
                     <div className="min-w-0">
-                      <p className="text-[10px] font-semibold uppercase tracking-wider text-brand-gold">
+                      <p className="text-[11px] sm:text-[10px] font-semibold uppercase tracking-wider text-brand-gold">
                         {nextRelationLabel}
                       </p>
-                      <p className="text-xs font-semibold text-brand-navy truncate mt-0.5">
+                      <p className="text-[12px] sm:text-xs font-semibold text-brand-navy truncate mt-0.5">
                         {navState.next.numberLabel}. {navState.next.chapter.title}
                       </p>
                     </div>
@@ -301,10 +301,10 @@ export const OrgAcademyReader: React.FC<OrgAcademyReaderProps> = ({
                     className="group bg-brand-navy hover:bg-brand-navy-hover text-white rounded-lg px-4 py-3.5 text-right transition-colors cursor-pointer shadow-2xs flex items-center justify-end gap-3"
                   >
                     <div className="min-w-0">
-                      <p className="text-[10px] font-semibold uppercase tracking-wider text-brand-gold">
+                      <p className="text-[11px] sm:text-[10px] font-semibold uppercase tracking-wider text-brand-gold">
                         Final ghid
                       </p>
-                      <p className="text-xs font-semibold truncate mt-0.5">
+                      <p className="text-[12px] sm:text-xs font-semibold truncate mt-0.5">
                         Revino la toate materialele
                       </p>
                     </div>
@@ -316,7 +316,7 @@ export const OrgAcademyReader: React.FC<OrgAcademyReaderProps> = ({
               </div>
             </div>
           ) : (
-            <div className="h-full flex items-center justify-center text-xs text-gray-400">
+            <div className="h-full flex items-center justify-center text-[12px] sm:text-xs text-gray-400">
               Acest ghid nu conține capitole.
             </div>
           )}

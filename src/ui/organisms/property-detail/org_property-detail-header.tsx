@@ -100,15 +100,15 @@ export const OrgPropertyDetailHeader: React.FC<OrgPropertyDetailHeaderProps> = R
       return (
         <header className="fixed top-0 left-0 right-0 w-full z-40 bg-white select-none shadow-none">
           {showTopNavbar && (
-            <div className="w-full h-12 bg-white">
-              <div className="w-full max-w-[1024px] mx-auto px-4 sm:px-6 lg:px-0 h-12 flex items-center justify-between">
+            <div className="w-full h-[56px] sm:h-12 bg-white">
+              <div className="w-full max-w-[1024px] mx-auto px-4 sm:px-6 lg:px-0 h-[56px] sm:h-12 flex items-center justify-between">
                 <div className="flex items-center h-full">
                   <a
                     href="/"
                     className="flex items-center select-none group focus:outline-none"
                     title="Acasă - brokr"
                   >
-                    <span className="font-title text-[22px] font-extrabold tracking-tight text-brand-navy leading-none flex items-center">
+                    <span className="font-title text-[24px] sm:text-[22px] font-extrabold tracking-tight text-brand-navy leading-none flex items-center">
                       brokr<span className="text-brand-gold">.</span>
                     </span>
                   </a>
@@ -131,10 +131,10 @@ export const OrgPropertyDetailHeader: React.FC<OrgPropertyDetailHeaderProps> = R
             </div>
           )}
 
-          <div className="w-full border-b border-gray-200 h-10 bg-white">
+          <div className="w-full border-b border-gray-200 h-[48px] sm:h-10 bg-white">
             <div
               ref={publicTabsContainerRef}
-              className="w-full max-w-[1024px] mx-auto px-4 sm:px-6 lg:px-0 h-10 flex items-stretch justify-between gap-4 overflow-x-auto no-scrollbar"
+              className="w-full max-w-[1024px] mx-auto px-4 sm:px-6 lg:px-0 h-[48px] sm:h-10 flex items-stretch justify-between gap-4 overflow-x-auto no-scrollbar"
             >
               <div className="flex items-stretch shrink-0 overflow-x-auto no-scrollbar">
                 {visiblePublicNavSections.map((sect) => {
@@ -149,7 +149,7 @@ export const OrgPropertyDetailHeader: React.FC<OrgPropertyDetailHeaderProps> = R
                       }}
                       type="button"
                       onClick={() => onSelectSection(sect.id)}
-                      className={`h-full px-4 rounded-none flex items-center gap-2.5 text-[13px] transition-colors whitespace-nowrap cursor-pointer select-none group font-sans focus:outline-none border-b-4 ${
+                      className={`h-full px-4 rounded-none flex items-center gap-2.5 text-[14px] sm:text-[13px] transition-colors whitespace-nowrap cursor-pointer select-none group font-sans focus:outline-none border-b-4 ${
                         isActive
                           ? "text-gray-900 font-semibold border-b-brand-gold"
                           : "text-gray-700 hover:bg-gray-50 hover:text-gray-900 font-medium border-b-transparent"
@@ -224,10 +224,10 @@ export const OrgPropertyDetailHeader: React.FC<OrgPropertyDetailHeaderProps> = R
     return (
       <>
         {showTopNavbar && (
-          <nav className="h-12 shrink-0 bg-white border-b border-gray-200 select-none z-30">
-            <div className="w-full px-4 h-12 flex items-center justify-between">
+          <nav className="h-[56px] sm:h-12 shrink-0 bg-white border-b border-gray-200 select-none z-30">
+            <div className="w-full px-4 h-[56px] sm:h-12 flex items-center justify-between">
               <div className="flex items-center h-full">
-                <span className="font-title text-[22px] font-extrabold tracking-tight text-brand-navy leading-none flex items-center">
+                <span className="font-title text-[24px] sm:text-[22px] font-extrabold tracking-tight text-brand-navy leading-none flex items-center">
                   brokr<span className="text-brand-gold">.</span>
                 </span>
               </div>
@@ -273,7 +273,7 @@ export const OrgPropertyDetailHeader: React.FC<OrgPropertyDetailHeaderProps> = R
                 type="button"
                 onClick={onAddActivity}
                 aria-label="Adaugă activitate pentru această proprietate"
-                className="h-7 w-7 sm:w-auto px-0 sm:px-3 inline-flex items-center justify-center sm:gap-2 text-xs font-medium bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md transition-colors cursor-pointer shrink-0 shadow-xs group"
+                className="h-7 w-7 sm:w-auto px-0 sm:px-3 inline-flex items-center justify-center sm:gap-2 text-[12px] sm:text-xs font-medium bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md transition-colors cursor-pointer shrink-0 shadow-xs group"
                 title="Adaugă activitate pentru această proprietate"
               >
                 <Plus size={13} className="text-brand-gold" />

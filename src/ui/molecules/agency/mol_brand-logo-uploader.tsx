@@ -114,15 +114,15 @@ export const MolBrandLogoUploader: React.FC<MolBrandLogoUploaderProps> = ({
     <div className="flex flex-col gap-2">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <span className="font-semibold text-brand-navy text-xs block">{title}</span>
-          <span className="text-[11px] text-gray-500 block leading-snug">{subtitle}</span>
+          <span className="font-semibold text-brand-navy text-[12px] sm:text-xs block">{title}</span>
+          <span className="text-[12px] sm:text-[11px] text-gray-500 block leading-snug">{subtitle}</span>
         </div>
         {logoUrl && !isBusy && (
           <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={() => inputRef.current?.click()}
-              className="h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[11px] font-medium text-brand-navy flex items-center gap-1 transition-colors cursor-pointer"
+              className="h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[12px] sm:text-[11px] font-medium text-brand-navy flex items-center gap-1 transition-colors cursor-pointer"
               title={`Înlocuiește ${title}`}
             >
               <Upload size={11} className="text-brand-gold" />
@@ -172,7 +172,7 @@ export const MolBrandLogoUploader: React.FC<MolBrandLogoUploaderProps> = ({
         }`}
       >
         {isBusy ? (
-          <div className="flex flex-col items-center gap-2 py-4 text-xs text-gray-600">
+          <div className="flex flex-col items-center gap-2 py-4 text-[12px] sm:text-xs text-gray-600">
             <Loader2 size={20} className="animate-spin text-brand-gold" />
             <span>{isRemoving ? "Se elimină logo-ul..." : "Se încarcă și se păstrează transparența..."}</span>
           </div>
@@ -192,17 +192,17 @@ export const MolBrandLogoUploader: React.FC<MolBrandLogoUploaderProps> = ({
               <ImagePlus size={18} />
             </div>
             <div className="space-y-0.5">
-              <p className="text-xs font-medium text-brand-navy">
+              <p className="text-[12px] sm:text-xs font-medium text-brand-navy">
                 Trageți imaginea aici (Drag & Drop)
               </p>
-              <p className="text-[11px] text-gray-500">
+              <p className="text-[12px] sm:text-[11px] text-gray-500">
                 PNG / WebP cu transparență sau semi-transparență • max. 10 MB
               </p>
             </div>
             <button
               type="button"
               onClick={() => inputRef.current?.click()}
-              className="h-8 px-3 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md text-xs font-semibold inline-flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+              className="h-8 px-3 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md text-[12px] sm:text-xs font-semibold inline-flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
             >
               <Plus size={13} className="text-brand-gold" />
               <span>Adaugă logo</span>
@@ -213,13 +213,13 @@ export const MolBrandLogoUploader: React.FC<MolBrandLogoUploaderProps> = ({
         {isDraggingFile && (
           <div className="absolute inset-0 bg-brand-navy/80 backdrop-blur-[1px] flex flex-col items-center justify-center gap-1.5 text-white pointer-events-none">
             <Upload size={20} className="text-brand-gold" />
-            <span className="text-xs font-semibold">Eliberați fișierul pentru încărcare</span>
+            <span className="text-[12px] sm:text-xs font-semibold">Eliberați fișierul pentru încărcare</span>
           </div>
         )}
       </div>
 
       {localError && (
-        <div className="flex items-center gap-1.5 text-[11px] text-red-700 bg-red-50 border border-red-200 rounded-md px-2.5 py-1.5">
+        <div className="flex items-center gap-1.5 text-[12px] sm:text-[11px] text-red-700 bg-red-50 border border-red-200 rounded-md px-2.5 py-1.5">
           <AlertCircle size={12} className="shrink-0" />
           <span>{localError}</span>
         </div>

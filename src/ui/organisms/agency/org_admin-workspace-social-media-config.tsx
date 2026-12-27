@@ -90,10 +90,10 @@ export const OrgAdministrativSocialMediaConfig: React.FC = React.memo(() => {
               <Share2 size={18} />
             </div>
             <div className="space-y-1">
-              <h1 className="font-title text-[16px] font-semibold text-brand-navy tracking-tight">
+              <h1 className="font-title text-[17px] sm:text-[16px] font-semibold text-brand-navy tracking-tight">
                 Social media
               </h1>
-              <p className="text-xs text-gray-500 leading-relaxed max-w-2xl">
+              <p className="text-[12px] sm:text-xs text-gray-500 leading-relaxed max-w-2xl">
                 Activează platformele social media utilizate de agenția{" "}
                 {tenant?.name || "curentă"}. Orice platformă activată aici devine automat
                 disponibilă ca sursă pentru Call Center și apare în rapoartele dedicate.
@@ -102,15 +102,15 @@ export const OrgAdministrativSocialMediaConfig: React.FC = React.memo(() => {
           </div>
 
           <div className="text-right shrink-0 self-end sm:self-center">
-            <p className="text-[11px] text-gray-500">Active / Disponibile</p>
-            <p className="text-sm font-semibold text-brand-navy tabular-nums">
+            <p className="text-[12px] sm:text-[11px] text-gray-500">Active / Disponibile</p>
+            <p className="text-[13px] sm:text-sm font-semibold text-brand-navy tabular-nums">
               {activeCount} / {totalCount}
             </p>
           </div>
         </div>
 
         {isLoading ? (
-          <div className="bg-white border border-gray-200 rounded-lg p-6 flex items-center justify-center gap-2 text-xs text-gray-500">
+          <div className="bg-white border border-gray-200 rounded-lg p-6 flex items-center justify-center gap-2 text-[12px] sm:text-xs text-gray-500">
             <Loader2 size={14} className="animate-spin text-brand-gold" />
             <span>Se încarcă platformele social media...</span>
           </div>
@@ -132,10 +132,10 @@ export const OrgAdministrativSocialMediaConfig: React.FC = React.memo(() => {
                       aria-hidden="true"
                     />
                     <div className="min-w-0">
-                      <p className="text-[13px] font-semibold text-brand-navy leading-tight truncate">
+                      <p className="text-[14px] sm:text-[13px] font-semibold text-brand-navy leading-tight truncate">
                         {platform.label}
                       </p>
-                      <p className="text-[11px] text-gray-500 mt-0.5 truncate">
+                      <p className="text-[12px] sm:text-[11px] text-gray-500 mt-0.5 truncate">
                         {platform.description}
                       </p>
                     </div>
@@ -143,7 +143,7 @@ export const OrgAdministrativSocialMediaConfig: React.FC = React.memo(() => {
 
                   <div className="flex items-center gap-3 shrink-0">
                     <span
-                      className={`text-[11px] font-medium ${
+                      className={`text-[12px] sm:text-[11px] font-medium ${
                         isEnabled ? "text-emerald-700" : "text-gray-400"
                       }`}
                     >

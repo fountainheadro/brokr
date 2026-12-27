@@ -105,7 +105,7 @@ export const OrgWorkspaceDashboardSection: React.FC<OrgWorkspaceDashboardSection
             {/* Compact Header Bar */}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h1 className="font-title text-[20px] font-bold text-brand-navy leading-tight">
+                <h1 className="font-title text-[22px] sm:text-[20px] font-bold text-brand-navy leading-tight">
                   Dashboard
                   {payload?.agentName ? (
                     <>
@@ -132,7 +132,7 @@ export const OrgWorkspaceDashboardSection: React.FC<OrgWorkspaceDashboardSection
                     ""
                   )}
                 </h1>
-                <p className="text-[12px] text-gray-500 mt-0.5">
+                <p className="text-[13px] sm:text-[12px] text-gray-500 mt-0.5">
                   Situația portofoliului, priorităților și activităților tale curente
                 </p>
               </div>
@@ -141,7 +141,7 @@ export const OrgWorkspaceDashboardSection: React.FC<OrgWorkspaceDashboardSection
                 type="button"
                 disabled={isLoading || isRefreshing}
                 onClick={() => void loadDashboard(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white border border-gray-200 hover:border-gray-300 text-[12px] font-medium text-brand-navy shadow-2xs transition-colors cursor-pointer disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white border border-gray-200 hover:border-gray-300 text-[13px] sm:text-[12px] font-medium text-brand-navy shadow-2xs transition-colors cursor-pointer disabled:opacity-60"
               >
                 <RefreshCw
                   size={13}
@@ -187,14 +187,14 @@ export const OrgWorkspaceDashboardSection: React.FC<OrgWorkspaceDashboardSection
             {error && !payload && (
               <div className="bg-white border border-red-200 rounded-lg p-6 text-center max-w-md mx-auto my-10">
                 <AlertCircle size={28} className="text-red-500 mx-auto mb-2" />
-                <h2 className="font-title text-[15px] font-bold text-brand-navy">
+                <h2 className="font-title text-[16px] sm:text-[15px] font-bold text-brand-navy">
                   Nu s-au putut încărca datele
                 </h2>
-                <p className="text-[12px] text-gray-600 mt-1 mb-4">{error}</p>
+                <p className="text-[13px] sm:text-[12px] text-gray-600 mt-1 mb-4">{error}</p>
                 <button
                   type="button"
                   onClick={() => void loadDashboard(false)}
-                  className="px-4 py-2 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[12px] font-semibold cursor-pointer"
+                  className="px-4 py-2 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-[12px] font-semibold cursor-pointer"
                 >
                   Reîncearcă
                 </button>
@@ -205,7 +205,7 @@ export const OrgWorkspaceDashboardSection: React.FC<OrgWorkspaceDashboardSection
             {payload && (
               <>
                 {error && (
-                  <div className="bg-amber-50 border border-amber-200 rounded-md px-3.5 py-2 text-[12px] text-amber-800 flex items-center justify-between gap-2">
+                  <div className="bg-amber-50 border border-amber-200 rounded-md px-3.5 py-2 text-[13px] sm:text-[12px] text-amber-800 flex items-center justify-between gap-2">
                     <span>{error}</span>
                     <button
                       type="button"

@@ -41,7 +41,7 @@ export const AtmInlineSearchInput: React.FC<AtmInlineSearchInputProps> = React.m
         placeholder={placeholder}
         className={`w-full h-8 pl-9 ${
           clearable ? "pr-7" : "pr-3"
-        } text-xs font-normal bg-gray-50 border border-gray-200 rounded-md placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-gray-400 transition-colors font-sans`}
+        } text-[12px] sm:text-xs font-normal bg-gray-50 border border-gray-200 rounded-md placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-gray-400 transition-colors font-sans`}
       />
       {clearable && value && (
         <button

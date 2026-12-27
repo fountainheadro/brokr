@@ -185,7 +185,7 @@ export const CmpPhotoAutomationEditor: React.FC<CmpPhotoAutomationEditorProps> =
 
   if (isLoading) {
     return (
-      <div className="bg-white rounded-xl border border-gray-200 p-10 flex items-center justify-center gap-3 text-sm text-gray-500">
+      <div className="bg-white rounded-xl border border-gray-200 p-10 flex items-center justify-center gap-3 text-[13px] sm:text-sm text-gray-500">
         <Loader2 size={18} className="animate-spin text-brand-gold" />
         <span>Se încarcă setările AI pentru fotografii...</span>
       </div>
@@ -203,19 +203,19 @@ export const CmpPhotoAutomationEditor: React.FC<CmpPhotoAutomationEditorProps> =
             </div>
             <div>
               <div className="flex items-center flex-wrap gap-2">
-                <h2 className="font-title text-[15px] font-semibold text-brand-navy">
+                <h2 className="font-title text-[16px] sm:text-[15px] font-semibold text-brand-navy">
                   Setări Îmbunătățire AI Fotografii
                 </h2>
-                <span className="px-2 py-0.5 rounded-md bg-brand-navy/5 border border-brand-navy/15 text-brand-navy text-[11px] font-semibold tabular-nums">
+                <span className="px-2 py-0.5 rounded-md bg-brand-navy/5 border border-brand-navy/15 text-brand-navy text-[12px] sm:text-[11px] font-semibold tabular-nums">
                   {globalCounts.enabled} / {globalCounts.total} active
                 </span>
                 {isDirty && (
-                  <span className="px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-medium">
+                  <span className="px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-800 text-[12px] sm:text-[11px] font-medium">
                     Modificări nesalvate
                   </span>
                 )}
               </div>
-              <p className="text-xs text-gray-500 mt-1 max-w-2xl leading-relaxed">
+              <p className="text-[12px] sm:text-xs text-gray-500 mt-1 max-w-2xl leading-relaxed">
                 Configurează exact regulile de retușare, iluminare și curățare de obiecte aplicate
                 de AI atunci când echipa îmbunătățește fotografiile din{" "}
                 <span className="font-medium text-gray-700">Detalii Proprietate → Fotografii</span>.
@@ -228,14 +228,14 @@ export const CmpPhotoAutomationEditor: React.FC<CmpPhotoAutomationEditorProps> =
             <button
               type="button"
               onClick={() => setAllExpanded(true)}
-              className="h-8 px-2.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 text-[11px] font-medium transition-colors cursor-pointer"
+              className="h-8 px-2.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 text-[12px] sm:text-[11px] font-medium transition-colors cursor-pointer"
             >
               Extinde tot
             </button>
             <button
               type="button"
               onClick={() => setAllExpanded(false)}
-              className="h-8 px-2.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 text-[11px] font-medium transition-colors cursor-pointer"
+              className="h-8 px-2.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 text-[12px] sm:text-[11px] font-medium transition-colors cursor-pointer"
             >
               Restrânge tot
             </button>
@@ -243,7 +243,7 @@ export const CmpPhotoAutomationEditor: React.FC<CmpPhotoAutomationEditorProps> =
               type="button"
               onClick={onReset}
               disabled={isSaving}
-              className="h-9 px-3 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+              className="h-[48px] sm:h-9 px-3 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-[12px] sm:text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
             >
               <RotateCcw size={13} />
               <span>Resetează</span>
@@ -251,7 +251,7 @@ export const CmpPhotoAutomationEditor: React.FC<CmpPhotoAutomationEditorProps> =
             <button
               type="submit"
               disabled={isSaving}
-              className="h-9 px-4 rounded-lg bg-brand-navy hover:bg-brand-navy-hover text-white text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs disabled:opacity-60"
+              className="h-[48px] sm:h-9 px-4 rounded-lg bg-brand-navy hover:bg-brand-navy-hover text-white text-[12px] sm:text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs disabled:opacity-60"
             >
               {isSaving ? (
                 <>
@@ -269,14 +269,14 @@ export const CmpPhotoAutomationEditor: React.FC<CmpPhotoAutomationEditorProps> =
         </div>
 
         {error && (
-          <div className="mt-4 px-3.5 py-2.5 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
+          <div className="mt-4 px-3.5 py-2.5 rounded-lg bg-red-50 border border-red-200 text-red-700 text-[12px] sm:text-xs flex items-center gap-2">
             <AlertCircle size={15} className="shrink-0" />
             <span>{error}</span>
           </div>
         )}
 
         {saveSuccess && !error && (
-          <div className="mt-4 px-3.5 py-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2">
+          <div className="mt-4 px-3.5 py-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[12px] sm:text-xs flex items-center gap-2">
             <CheckCircle2 size={15} className="shrink-0" />
             <span>
               Presetul AI pentru fotografii a fost salvat la nivel de agenție și este activ imediat.
@@ -310,7 +310,7 @@ export const CmpPhotoAutomationEditor: React.FC<CmpPhotoAutomationEditorProps> =
                     {isExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
                   </div>
                   <div
-                    className={`w-7 h-7 rounded-md text-xs font-bold flex items-center justify-center shrink-0 ${
+                    className={`w-7 h-7 rounded-md text-[12px] sm:text-xs font-bold flex items-center justify-center shrink-0 ${
                       allOn || partialOn
                         ? "bg-brand-navy text-brand-gold"
                         : "bg-gray-200 text-gray-600"
@@ -320,26 +320,26 @@ export const CmpPhotoAutomationEditor: React.FC<CmpPhotoAutomationEditorProps> =
                   </div>
                   <div className="min-w-0">
                     <div className="flex items-center flex-wrap gap-2">
-                      <h3 className="font-title text-[13px] font-semibold text-brand-navy">
+                      <h3 className="font-title text-[14px] sm:text-[13px] font-semibold text-brand-navy">
                         {category.title}
                       </h3>
-                      <span className="text-[11px] text-gray-400 font-normal">
+                      <span className="text-[12px] sm:text-[11px] text-gray-400 font-normal">
                         {category.subtitle}
                       </span>
                       {isStructuralWarning && counts.enabled > 0 && (
-                        <span className="px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-medium">
+                        <span className="px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-[11px] sm:text-[10px] font-medium">
                           Modifică mobilierul / finisajele
                         </span>
                       )}
                     </div>
-                    <p className="text-[11px] text-gray-500 mt-0.5 leading-snug">
+                    <p className="text-[12px] sm:text-[11px] text-gray-500 mt-0.5 leading-snug">
                       {category.description}
                     </p>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-3 shrink-0">
-                  <span className="text-[11px] font-medium text-gray-500 tabular-nums hidden sm:inline">
+                  <span className="text-[12px] sm:text-[11px] font-medium text-gray-500 tabular-nums hidden sm:inline">
                     {counts.enabled} / {counts.total}
                   </span>
                   <ToggleSwitch
@@ -370,10 +370,10 @@ export const CmpPhotoAutomationEditor: React.FC<CmpPhotoAutomationEditorProps> =
                           <div className="flex items-center justify-between gap-3 pb-1.5 border-b border-dashed border-gray-200">
                             <div className="flex items-center gap-2">
                               <span className="w-1.5 h-1.5 rounded-full bg-brand-gold" />
-                              <span className="text-[11px] font-semibold uppercase tracking-wider text-brand-navy">
+                              <span className="text-[12px] sm:text-[11px] font-semibold uppercase tracking-wider text-brand-navy">
                                 {group.subGroup}
                               </span>
-                              <span className="text-[10px] text-gray-400 tabular-nums">
+                              <span className="text-[11px] sm:text-[10px] text-gray-400 tabular-nums">
                                 ({groupEnabledCount}/{group.items.length})
                               </span>
                             </div>
@@ -399,13 +399,13 @@ export const CmpPhotoAutomationEditor: React.FC<CmpPhotoAutomationEditorProps> =
                               >
                                 <div className="min-w-0 flex-1">
                                   <div
-                                    className={`text-xs font-medium transition-colors ${
+                                    className={`text-[12px] sm:text-xs font-medium transition-colors ${
                                       isEnabled ? "text-brand-navy" : "text-gray-500"
                                     }`}
                                   >
                                     {item.label}
                                   </div>
-                                  <p className="text-[11px] text-gray-400 mt-0.5 leading-relaxed">
+                                  <p className="text-[12px] sm:text-[11px] text-gray-400 mt-0.5 leading-relaxed">
                                     {item.promptSnippet}
                                   </p>
                                 </div>
@@ -441,10 +441,10 @@ export const CmpPhotoAutomationEditor: React.FC<CmpPhotoAutomationEditorProps> =
         >
           <div className="flex items-center gap-2.5">
             <Code2 size={15} className="text-brand-gold" />
-            <span className="font-title text-xs font-semibold text-brand-navy">
+            <span className="font-title text-[12px] sm:text-xs font-semibold text-brand-navy">
               Previzualizare Prompt AI Generat Dinamic
             </span>
-            <span className="text-[11px] text-gray-500">
+            <span className="text-[12px] sm:text-[11px] text-gray-500">
               ({promptPreview.enabledCount} reguli incluse)
             </span>
           </div>
@@ -456,7 +456,7 @@ export const CmpPhotoAutomationEditor: React.FC<CmpPhotoAutomationEditorProps> =
         </button>
         {showPromptPreview && (
           <div className="p-4 bg-brand-navy/[0.02] border-t border-gray-100">
-            <pre className="text-[11px] leading-relaxed text-slate-700 whitespace-pre-wrap font-mono bg-white border border-gray-200 rounded-lg p-3.5 max-h-72 overflow-y-auto">
+            <pre className="text-[12px] sm:text-[11px] leading-relaxed text-slate-700 whitespace-pre-wrap font-mono bg-white border border-gray-200 rounded-lg p-3.5 max-h-72 overflow-y-auto">
               {promptPreview.prompt}
             </pre>
           </div>
@@ -465,7 +465,7 @@ export const CmpPhotoAutomationEditor: React.FC<CmpPhotoAutomationEditorProps> =
 
       {/* Bottom Save Footer */}
       <div className="flex items-center justify-between gap-3 pt-1">
-        <div className="flex items-center gap-2 text-[11px] text-gray-500">
+        <div className="flex items-center gap-2 text-[12px] sm:text-[11px] text-gray-500">
           <Sparkles size={13} className="text-brand-gold" />
           <span>
             Promptul final este asamblat dinamic pe server din opțiunile active ale agenției.
@@ -474,7 +474,7 @@ export const CmpPhotoAutomationEditor: React.FC<CmpPhotoAutomationEditorProps> =
         <button
           type="submit"
           disabled={isSaving}
-          className="h-9 px-4 rounded-lg bg-brand-navy hover:bg-brand-navy-hover text-white text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs disabled:opacity-60"
+          className="h-[48px] sm:h-9 px-4 rounded-lg bg-brand-navy hover:bg-brand-navy-hover text-white text-[12px] sm:text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs disabled:opacity-60"
         >
           {isSaving ? (
             <>

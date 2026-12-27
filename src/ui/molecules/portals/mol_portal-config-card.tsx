@@ -166,22 +166,22 @@ export const MolPortalConfigCard: React.FC<MolPortalConfigCardProps> = React.mem
             <AtmPortalBrandBadge entry={entry} />
             <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="font-title text-[14px] font-semibold text-brand-navy">
+                <h3 className="font-title text-[15px] sm:text-[14px] font-semibold text-brand-navy">
                   {entry.displayName}
                 </h3>
-                <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-medium ${statusBadge.cls}`}>
+                <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[12px] sm:text-[11px] font-medium ${statusBadge.cls}`}>
                   {statusBadge.label}
                 </span>
               </div>
-              <p className="text-xs text-gray-600 leading-relaxed">{entry.tagline}</p>
+              <p className="text-[12px] sm:text-xs text-gray-600 leading-relaxed">{entry.tagline}</p>
               {state?.accountLabel && hasCredentials && (
-                <p className="text-[11px] text-gray-500 flex items-center gap-1.5">
+                <p className="text-[12px] sm:text-[11px] text-gray-500 flex items-center gap-1.5">
                   <ShieldCheck size={12} className="text-emerald-600 shrink-0" />
                   <span>Cont conectat: <strong className="font-medium text-gray-700">{state.accountLabel}</strong></span>
                 </p>
               )}
               {state?.lastError && (
-                <p className="text-[11px] text-red-700">{state.lastError}</p>
+                <p className="text-[12px] sm:text-[11px] text-red-700">{state.lastError}</p>
               )}
             </div>
           </div>
@@ -193,7 +193,7 @@ export const MolPortalConfigCard: React.FC<MolPortalConfigCardProps> = React.mem
                   type="button"
                   onClick={() => setExpanded((v) => !v)}
                   aria-expanded={expanded}
-                  className="h-8 px-3 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-xs font-medium text-brand-navy inline-flex items-center gap-1.5 cursor-pointer"
+                  className="h-8 px-3 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-[12px] sm:text-xs font-medium text-brand-navy inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <KeyRound size={13} />
                   <span>{hasCredentials ? "Setări cont" : "Configurează"}</span>
@@ -201,7 +201,7 @@ export const MolPortalConfigCard: React.FC<MolPortalConfigCardProps> = React.mem
                 </button>
 
                 <div className="flex items-center gap-2 pl-2 border-l border-gray-200">
-                  <span className="text-[11px] font-medium text-gray-500">
+                  <span className="text-[12px] sm:text-[11px] font-medium text-gray-500">
                     {isEnabled ? "ON" : "OFF"}
                   </span>
                   <AtmPortalToggle
@@ -227,7 +227,7 @@ export const MolPortalConfigCard: React.FC<MolPortalConfigCardProps> = React.mem
         {!isComingSoon && expanded && (
           <form onSubmit={handleSave} className="border-t border-gray-100 bg-gray-50/70 px-4 sm:px-5 py-4 space-y-4">
             {entry.partnerNetworkNote && (
-              <div className="rounded-lg border border-amber-200 bg-amber-50/80 px-3 py-2 text-xs text-amber-900">
+              <div className="rounded-lg border border-amber-200 bg-amber-50/80 px-3 py-2 text-[12px] sm:text-xs text-amber-900">
                 {entry.partnerNetworkNote}
               </div>
             )}
@@ -243,12 +243,12 @@ export const MolPortalConfigCard: React.FC<MolPortalConfigCardProps> = React.mem
                 return (
                   <div key={field.key} className="space-y-1">
                     <div className="flex items-center justify-between gap-2">
-                      <label className="block text-xs font-medium text-gray-700">
+                      <label className="block text-[12px] sm:text-xs font-medium text-gray-700">
                         {field.label}
                         {field.required && <span className="text-red-500 ml-0.5">*</span>}
                       </label>
                       {isSecretSaved && (
-                        <span className="inline-flex items-center gap-1 rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700">
+                        <span className="inline-flex items-center gap-1 rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[11px] sm:text-[10px] font-medium text-emerald-700">
                           <ShieldCheck size={10} />
                           <span>Salvat criptat</span>
                         </span>
@@ -258,7 +258,7 @@ export const MolPortalConfigCard: React.FC<MolPortalConfigCardProps> = React.mem
                       <select
                         value={formValues[field.key] || ""}
                         onChange={(e) => setFormValues((p) => ({ ...p, [field.key]: e.target.value }))}
-                        className="w-full h-9 rounded-lg border border-gray-300 bg-white px-3 text-xs text-gray-800 focus:border-brand-navy focus:outline-none"
+                        className="w-full h-[48px] sm:h-9 rounded-lg border border-gray-300 bg-white px-3 text-[12px] sm:text-xs text-gray-800 focus:border-brand-navy focus:outline-none"
                       >
                         {(field.options || []).map((opt) => (
                           <option key={opt.value} value={opt.value}>{opt.label}</option>
@@ -275,11 +275,11 @@ export const MolPortalConfigCard: React.FC<MolPortalConfigCardProps> = React.mem
                             ? "•••••••••••••••• (salvat criptat — lăsați gol pentru a păstra)"
                             : field.placeholder
                         }
-                        className="w-full h-9 rounded-lg border border-gray-300 bg-white px-3 text-xs text-gray-800 focus:border-brand-navy focus:outline-none"
+                        className="w-full h-[48px] sm:h-9 rounded-lg border border-gray-300 bg-white px-3 text-[12px] sm:text-xs text-gray-800 focus:border-brand-navy focus:outline-none"
                       />
                     )}
                     {field.helperText && (
-                      <p className="text-[11px] text-gray-500">{field.helperText}</p>
+                      <p className="text-[12px] sm:text-[11px] text-gray-500">{field.helperText}</p>
                     )}
                   </div>
                 );
@@ -291,7 +291,7 @@ export const MolPortalConfigCard: React.FC<MolPortalConfigCardProps> = React.mem
                 <button
                   type="submit"
                   disabled={busy || !canSubmitCredentials}
-                  className="h-8 px-3.5 rounded-lg bg-brand-navy hover:bg-brand-navy-hover text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  className="h-8 px-3.5 rounded-lg bg-brand-navy hover:bg-brand-navy-hover text-white text-[12px] sm:text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
                   {busy ? <Loader2 size={13} className="animate-spin" /> : <CheckCircle2 size={13} />}
                   <span>{hasCredentials ? "Actualizează datele" : "Salvează datele contului"}</span>
@@ -312,7 +312,7 @@ export const MolPortalConfigCard: React.FC<MolPortalConfigCardProps> = React.mem
                       });
                     }
                   }}
-                  className="h-8 px-3 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-xs font-medium text-brand-navy inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  className="h-8 px-3 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-[12px] sm:text-xs font-medium text-brand-navy inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
                   <PlugZap size={13} />
                   <span>Testează conexiunea</span>
@@ -327,7 +327,7 @@ export const MolPortalConfigCard: React.FC<MolPortalConfigCardProps> = React.mem
                     const ok = await onDisconnect(entry.providerId);
                     if (ok) setFormValues(buildInitialFormValues(entry, undefined));
                   }}
-                  className="h-8 px-3 rounded-lg border border-red-200 bg-white hover:bg-red-50 text-xs font-medium text-red-700 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  className="h-8 px-3 rounded-lg border border-red-200 bg-white hover:bg-red-50 text-[12px] sm:text-xs font-medium text-red-700 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
                   <Trash2 size={13} />
                   <span>Deconectează contul</span>

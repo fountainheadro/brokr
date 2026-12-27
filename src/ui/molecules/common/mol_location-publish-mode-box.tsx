@@ -72,7 +72,7 @@ export const LocationPublishModeBox: React.FC<LocationPublishModeBoxProps> = Rea
 
         <label
           className={`flex items-center gap-1.5 font-semibold text-brand-navy select-none ${
-            compact ? "text-[11px] leading-4 mb-1" : "text-[12px] leading-4 mb-1.5"
+            compact ? "text-[12px] sm:text-[11px] leading-4 mb-1" : "text-[13px] sm:text-[12px] leading-4 mb-1.5"
           }`}
         >
           <ModeIcon size={12} className={`shrink-0 ${iconColorClass}`} />
@@ -84,8 +84,8 @@ export const LocationPublishModeBox: React.FC<LocationPublishModeBoxProps> = Rea
             value={mode}
             disabled={disabled}
             onChange={(e) => onChange(normalizeLocationPublishMode(e.target.value))}
-            className={`w-full px-2.5 text-xs font-medium text-brand-navy bg-white border border-gray-300 rounded-md focus:outline-none focus:border-brand-gold focus:ring-1 focus:ring-brand-gold cursor-pointer disabled:opacity-60 ${
-              compact ? "h-8" : "h-9"
+            className={`w-full px-2.5 text-[12px] sm:text-xs font-medium text-brand-navy bg-white border border-gray-300 rounded-md focus:outline-none focus:border-brand-gold focus:ring-1 focus:ring-brand-gold cursor-pointer disabled:opacity-60 ${
+              compact ? "h-8" : "h-[48px] sm:h-9"
             }`}
           >
             {LOCATION_PUBLISH_MODE_OPTIONS.map((opt) => (
@@ -95,7 +95,7 @@ export const LocationPublishModeBox: React.FC<LocationPublishModeBoxProps> = Rea
             ))}
           </select>
         ) : (
-          <div className="min-h-8 py-1.5 px-2.5 rounded-md bg-white border border-gray-200/90 text-[12px] leading-[18px] font-medium text-brand-navy flex items-center">
+          <div className="min-h-8 py-1.5 px-2.5 rounded-md bg-white border border-gray-200/90 text-[13px] sm:text-[12px] leading-[18px] font-medium text-brand-navy flex items-center">
             {labelText}
           </div>
         )}

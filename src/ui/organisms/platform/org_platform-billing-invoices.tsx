@@ -182,13 +182,13 @@ export const OrgPlatformBillingInvoices: React.FC<OrgPlatformBillingInvoicesProp
       <div className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-xs">
         <div className="px-4 py-3 bg-gray-50/70 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <h3 className="font-title text-xs font-semibold text-brand-navy">
+            <h3 className="font-title text-[12px] sm:text-xs font-semibold text-brand-navy">
               Facturi Emise — Toate Agențiile
             </h3>
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="h-7 px-2 bg-white border border-gray-200 rounded text-[11px] text-gray-700"
+              className="h-7 px-2 bg-white border border-gray-200 rounded text-[12px] sm:text-[11px] text-gray-700"
             >
               <option value="all">Toate statusurile</option>
               <option value="paid">Plătite</option>
@@ -202,7 +202,7 @@ export const OrgPlatformBillingInvoices: React.FC<OrgPlatformBillingInvoicesProp
               type="button"
               disabled={busyId === "export_csv"}
               onClick={handleExportCsv}
-              className="h-7 px-2.5 bg-white hover:bg-gray-50 border border-gray-200 text-brand-navy rounded-md text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              className="h-7 px-2.5 bg-white hover:bg-gray-50 border border-gray-200 text-brand-navy rounded-md text-[12px] sm:text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
               {busyId === "export_csv" ? (
                 <Loader2 size={12} className="animate-spin text-brand-gold" />
@@ -214,7 +214,7 @@ export const OrgPlatformBillingInvoices: React.FC<OrgPlatformBillingInvoicesProp
             <button
               type="button"
               onClick={() => setIsFormOpen((v) => !v)}
-              className="h-7 px-3 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              className="h-7 px-3 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md text-[12px] sm:text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <FilePlus2 size={13} className="text-brand-gold" />
               <span>{isFormOpen ? "Închide Formular" : "Emite Factură / Proformă"}</span>
@@ -225,7 +225,7 @@ export const OrgPlatformBillingInvoices: React.FC<OrgPlatformBillingInvoicesProp
         {isFormOpen && (
           <form
             onSubmit={handleIssueManual}
-            className="p-4 bg-gray-50/80 border-b border-gray-200 grid grid-cols-1 md:grid-cols-6 gap-3 text-xs"
+            className="p-4 bg-gray-50/80 border-b border-gray-200 grid grid-cols-1 md:grid-cols-6 gap-3 text-[12px] sm:text-xs"
           >
             <div className="md:col-span-2">
               <label className="block font-semibold text-gray-700 mb-1">Agenție *</label>
@@ -311,20 +311,20 @@ export const OrgPlatformBillingInvoices: React.FC<OrgPlatformBillingInvoicesProp
         )}
 
         {error && (
-          <div className="p-3 bg-rose-50 border-b border-rose-200 text-rose-700 text-xs">{error}</div>
+          <div className="p-3 bg-rose-50 border-b border-rose-200 text-rose-700 text-[12px] sm:text-xs">{error}</div>
         )}
 
         {isLoading ? (
-          <div className="p-10 text-center text-xs text-gray-400">Se încarcă facturile...</div>
+          <div className="p-10 text-center text-[12px] sm:text-xs text-gray-400">Se încarcă facturile...</div>
         ) : invoices.length === 0 ? (
-          <div className="p-10 text-center text-xs text-gray-400">
+          <div className="p-10 text-center text-[12px] sm:text-xs text-gray-400">
             Nu există încă facturi emise în sistem.
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
+            <table className="w-full text-left border-collapse text-[12px] sm:text-xs">
               <thead>
-                <tr className="bg-gray-50/80 border-b border-gray-200 text-[11px] font-semibold text-gray-500">
+                <tr className="bg-gray-50/80 border-b border-gray-200 text-[12px] sm:text-[11px] font-semibold text-gray-500">
                   <th className="py-2.5 px-4">Număr</th>
                   <th className="py-2.5 px-4">Agenție / CUI</th>
                   <th className="py-2.5 px-4">Plan & Locuri</th>
@@ -339,17 +339,17 @@ export const OrgPlatformBillingInvoices: React.FC<OrgPlatformBillingInvoicesProp
                   <tr key={inv.id} className="hover:bg-gray-50/70 transition-colors">
                     <td className="py-2.5 px-4">
                       <span className="table-id-badge">{inv.invoiceNumber}</span>
-                      <div className="text-[10px] text-gray-400 mt-0.5 uppercase">{inv.type}</div>
+                      <div className="text-[11px] sm:text-[10px] text-gray-400 mt-0.5 uppercase">{inv.type}</div>
                     </td>
                     <td className="py-2.5 px-4">
                       <div className="font-semibold text-brand-navy">{inv.agencyName}</div>
-                      <div className="text-[10px] text-gray-500 tabular-nums">
+                      <div className="text-[11px] sm:text-[10px] text-gray-500 tabular-nums">
                         {inv.customer?.cui || "Fără CUI"}
                       </div>
                     </td>
                     <td className="py-2.5 px-4">
                       <div className="text-gray-800">{inv.planDisplayName}</div>
-                      <div className="text-[10px] text-gray-500 tabular-nums">
+                      <div className="text-[11px] sm:text-[10px] text-gray-500 tabular-nums">
                         {inv.seatCount} {inv.seatCount === 1 ? "agent" : "agenți"} •{" "}
                         {inv.billingInterval === "year" ? "Anual" : "Lunar"}
                       </div>
@@ -358,7 +358,7 @@ export const OrgPlatformBillingInvoices: React.FC<OrgPlatformBillingInvoicesProp
                       <div className="font-semibold text-brand-navy">
                         {inv.totalGross.toFixed(2)} {inv.currency}
                       </div>
-                      <div className="text-[10px] text-gray-400">
+                      <div className="text-[11px] sm:text-[10px] text-gray-400">
                         Net {inv.subtotalNet.toFixed(2)} + TVA {inv.vatAmount.toFixed(2)}
                       </div>
                     </td>
@@ -367,7 +367,7 @@ export const OrgPlatformBillingInvoices: React.FC<OrgPlatformBillingInvoicesProp
                     </td>
                     <td className="py-2.5 px-4">
                       <span
-                        className={`px-2 py-0.5 rounded text-[10px] font-medium border ${
+                        className={`px-2 py-0.5 rounded text-[11px] sm:text-[10px] font-medium border ${
                           inv.status === "paid"
                             ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                             : inv.status === "void"
@@ -396,7 +396,7 @@ export const OrgPlatformBillingInvoices: React.FC<OrgPlatformBillingInvoicesProp
                             disabled={busyId === inv.id}
                             onClick={() => handleUpdateStatus(inv, "paid")}
                             title="Marchează Plătită"
-                            className="h-7 px-2 rounded border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                            className="h-7 px-2 rounded border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] sm:text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer"
                           >
                             <CheckCircle2 size={11} />
                             <span>Încasată</span>
@@ -408,7 +408,7 @@ export const OrgPlatformBillingInvoices: React.FC<OrgPlatformBillingInvoicesProp
                             disabled={busyId === inv.id}
                             onClick={() => handleUpdateStatus(inv, "void")}
                             title="Anulează Factura"
-                            className="h-7 px-2 rounded border border-gray-200 bg-white hover:bg-rose-50 hover:border-rose-200 text-gray-600 hover:text-rose-700 text-[10px] font-medium inline-flex items-center gap-1 cursor-pointer"
+                            className="h-7 px-2 rounded border border-gray-200 bg-white hover:bg-rose-50 hover:border-rose-200 text-gray-600 hover:text-rose-700 text-[11px] sm:text-[10px] font-medium inline-flex items-center gap-1 cursor-pointer"
                           >
                             <XCircle size={11} />
                             <span>Anulează</span>
@@ -418,7 +418,7 @@ export const OrgPlatformBillingInvoices: React.FC<OrgPlatformBillingInvoicesProp
                           type="button"
                           disabled={busyId === inv.id}
                           onClick={() => handleDownloadPdf(inv)}
-                          className="h-7 px-2.5 rounded border border-gray-200 bg-white hover:bg-gray-50 text-brand-navy text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                          className="h-7 px-2.5 rounded border border-gray-200 bg-white hover:bg-gray-50 text-brand-navy text-[11px] sm:text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer"
                         >
                           {busyId === inv.id ? (
                             <Loader2 size={11} className="animate-spin text-brand-gold" />

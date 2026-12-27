@@ -42,7 +42,7 @@ export const MolReportVerticalTabs: React.FC<MolReportVerticalTabsProps> = React
             type="button"
             onClick={() => onChange(opt.key)}
             className={`${
-              compact ? "px-1.5 py-0.5 text-[10px]" : "px-2 py-1 text-[11px]"
+              compact ? "px-1.5 py-0.5 text-[11px] sm:text-[10px]" : "px-2 py-1 text-[12px] sm:text-[11px]"
             } rounded font-medium transition-colors cursor-pointer select-none ${
               value === opt.key
                 ? "bg-brand-navy text-white shadow-2xs"

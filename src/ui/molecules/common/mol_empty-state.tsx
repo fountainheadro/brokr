@@ -40,9 +40,9 @@ export const MolEmptyState: React.FC<MolEmptyStateProps> = React.memo(
           <div className="w-11 h-11 rounded-lg bg-white border border-gray-200 flex items-center justify-center text-brand-gold shadow-xs">
             {icon ?? <Inbox size={20} />}
           </div>
-          <h2 className="text-[14px] font-semibold text-brand-navy">{title}</h2>
+          <h2 className="text-[15px] sm:text-[14px] font-semibold text-brand-navy">{title}</h2>
           {description && (
-            <p className="text-[12px] text-gray-500 leading-relaxed">{description}</p>
+            <p className="text-[13px] sm:text-[12px] text-gray-500 leading-relaxed">{description}</p>
           )}
           {(actions || (actionLabel && onAction)) && (
             <div className="mt-2 flex flex-wrap items-center justify-center gap-2">

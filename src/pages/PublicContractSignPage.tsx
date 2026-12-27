@@ -29,16 +29,16 @@ import { ALL_COUNTRIES_RO, ROMANIAN_COUNTIES } from "../data/geoRegions";
 import { CONTACT_DOCUMENT_TYPE_OPTIONS } from "../components/ManualContactFields";
 
 const BASE_INPUT_CLASS =
-  "w-full h-9 px-3 rounded-md border bg-white text-xs font-normal text-gray-900 placeholder:text-gray-400 focus:outline-none transition-colors";
+  "w-full h-[48px] sm:h-9 px-3 rounded-md border bg-white text-[12px] sm:text-xs font-normal text-gray-900 placeholder:text-gray-400 focus:outline-none transition-colors";
 const INPUT_NORMAL_CLASS = `${BASE_INPUT_CLASS} border-gray-200 focus:border-brand-gold focus:ring-1 focus:ring-brand-gold`;
 const INPUT_ERROR_CLASS = `${BASE_INPUT_CLASS} border-red-400 bg-red-50/30 focus:border-red-500 focus:ring-1 focus:ring-red-200`;
 
 const BASE_SELECT_CLASS =
-  "w-full h-9 pl-3 pr-8 rounded-md border bg-white text-xs font-normal text-gray-900 focus:outline-none appearance-none transition-colors disabled:bg-gray-100 disabled:text-gray-400 disabled:cursor-not-allowed";
+  "w-full h-[48px] sm:h-9 pl-3 pr-8 rounded-md border bg-white text-[12px] sm:text-xs font-normal text-gray-900 focus:outline-none appearance-none transition-colors disabled:bg-gray-100 disabled:text-gray-400 disabled:cursor-not-allowed";
 const SELECT_NORMAL_CLASS = `${BASE_SELECT_CLASS} border-gray-200 focus:border-brand-gold focus:ring-1 focus:ring-brand-gold`;
 const SELECT_ERROR_CLASS = `${BASE_SELECT_CLASS} border-red-400 bg-red-50/30 focus:border-red-500 focus:ring-1 focus:ring-red-200`;
 
-const LABEL_CLASS = "text-[12px] leading-4 mb-1 font-semibold text-brand-navy block select-none";
+const LABEL_CLASS = "text-[13px] sm:text-[12px] leading-4 mb-1 font-semibold text-brand-navy block select-none";
 
 const CARD_SHELL_CLASS =
   "bg-white rounded-xl border border-gray-200 shadow-xs overflow-hidden flex flex-col";
@@ -644,7 +644,7 @@ export const PublicContractSignPage: React.FC = () => {
     return (
       <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center p-6 font-sans">
         <Loader2 size={24} className="animate-spin text-brand-gold mb-2.5" />
-        <p className="text-xs text-gray-500">Se încarcă documentul...</p>
+        <p className="text-[12px] sm:text-xs text-gray-500">Se încarcă documentul...</p>
       </div>
     );
   }
@@ -656,10 +656,10 @@ export const PublicContractSignPage: React.FC = () => {
           <div className="w-10 h-10 rounded-lg bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center mx-auto">
             <AlertTriangle size={18} />
           </div>
-          <h1 className="font-title text-[14px] font-semibold text-brand-navy">
+          <h1 className="font-title text-[15px] sm:text-[14px] font-semibold text-brand-navy">
             Link indisponibil
           </h1>
-          <p className="text-xs text-gray-500">
+          <p className="text-[12px] sm:text-xs text-gray-500">
             {loadError || "Link-ul de semnare nu a fost găsit."}
           </p>
         </div>
@@ -693,10 +693,10 @@ export const PublicContractSignPage: React.FC = () => {
   return (
     <div className="min-h-screen w-full bg-gray-50 font-sans flex flex-col">
       {/* Top Header — centered, showing only Agency Name: Contract Name */}
-      <header className="h-12 bg-white border-b border-gray-200 sticky top-0 z-30 shrink-0">
+      <header className="h-[56px] sm:h-12 bg-white border-b border-gray-200 sticky top-0 z-30 shrink-0">
         <div className="max-w-[1160px] h-full mx-auto px-4 sm:px-6 flex items-center justify-center">
           <h1
-            className="font-title text-[14px] sm:text-[15px] font-semibold tracking-tight text-brand-navy leading-none truncate text-center"
+            className="font-title text-[15px] sm:text-[15px] font-semibold tracking-tight text-brand-navy leading-none truncate text-center"
             title={headerContractTitle}
           >
             {headerContractTitle}
@@ -710,10 +710,10 @@ export const PublicContractSignPage: React.FC = () => {
           <div className="space-y-4">
             <div className={`${CARD_SHELL_CLASS} max-w-xl mx-auto`}>
               <div className={CARD_META_BAR_CLASS}>
-                <span className="font-title text-[12px] font-normal text-gray-900 leading-snug tabular-nums truncate">
+                <span className="font-title text-[13px] sm:text-[12px] font-normal text-gray-900 leading-snug tabular-nums truncate">
                   #{finalCode}
                 </span>
-                <span className="font-title text-[12px] font-normal px-2 py-0.5 leading-snug rounded border bg-emerald-50 text-emerald-800 border-emerald-200 shrink-0">
+                <span className="font-title text-[13px] sm:text-[12px] font-normal px-2 py-0.5 leading-snug rounded border bg-emerald-50 text-emerald-800 border-emerald-200 shrink-0">
                   Semnat
                 </span>
               </div>
@@ -724,16 +724,16 @@ export const PublicContractSignPage: React.FC = () => {
                 </div>
 
                 <div>
-                  <h1 className="font-title text-[16px] font-semibold text-brand-navy">
+                  <h1 className="font-title text-[17px] sm:text-[16px] font-semibold text-brand-navy">
                     Contract semnat cu succes
                   </h1>
-                  <p className="text-[12px] text-gray-500 mt-1">{finalTitle}</p>
+                  <p className="text-[13px] sm:text-[12px] text-gray-500 mt-1">{finalTitle}</p>
                 </div>
 
-                <div className="bg-gray-50/70 border border-gray-200 rounded-lg p-3.5 text-left space-y-2 text-xs">
+                <div className="bg-gray-50/70 border border-gray-200 rounded-lg p-3.5 text-left space-y-2 text-[12px] sm:text-xs">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-gray-500">Contract</span>
-                    <span className="font-title text-[12px] font-semibold text-brand-navy tabular-nums">
+                    <span className="font-title text-[13px] sm:text-[12px] font-semibold text-brand-navy tabular-nums">
                       #{finalCode}
                     </span>
                   </div>
@@ -747,13 +747,13 @@ export const PublicContractSignPage: React.FC = () => {
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-gray-500">Cod verificare</span>
-                    <span className="px-2 py-0.5 rounded bg-brand-gold/15 text-brand-navy border border-brand-gold/30 font-mono text-[11px] font-semibold tabular-nums">
+                    <span className="px-2 py-0.5 rounded bg-brand-gold/15 text-brand-navy border border-brand-gold/30 font-mono text-[12px] sm:text-[11px] font-semibold tabular-nums">
                       {finalShortHash}
                     </span>
                   </div>
                   {finalDocHash && (
                     <div className="pt-2 border-t border-gray-200">
-                      <code className="block text-[10px] text-gray-500 font-mono break-all">
+                      <code className="block text-[11px] sm:text-[10px] text-gray-500 font-mono break-all">
                         SHA-256: {finalDocHash}
                       </code>
                     </div>
@@ -764,7 +764,7 @@ export const PublicContractSignPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleDownloadSignedPdf}
-                    className="h-9 px-4 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                    className="h-[48px] sm:h-9 px-4 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[12px] sm:text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
                   >
                     <Download size={14} className="text-brand-gold" />
                     <span>Descarcă PDF</span>
@@ -774,7 +774,7 @@ export const PublicContractSignPage: React.FC = () => {
                     href={confirmWhatsAppUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="h-9 px-4 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
+                    className="h-[48px] sm:h-9 px-4 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[12px] sm:text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
                   >
                     <MessageCircle size={14} />
                     <span>Confirmă pe WhatsApp</span>
@@ -787,11 +787,11 @@ export const PublicContractSignPage: React.FC = () => {
               <div className={CARD_META_BAR_CLASS}>
                 <div className="flex items-center gap-2 min-w-0">
                   <ShieldCheck size={14} className="text-emerald-600 shrink-0" />
-                  <h2 className="font-title text-[12px] font-semibold text-brand-navy truncate">
+                  <h2 className="font-title text-[13px] sm:text-[12px] font-semibold text-brand-navy truncate">
                     Document semnat
                   </h2>
                 </div>
-                <span className="font-title text-[12px] font-normal px-2 py-0.5 leading-snug rounded border bg-amber-50 text-amber-800 border-amber-200 shrink-0">
+                <span className="font-title text-[13px] sm:text-[12px] font-normal px-2 py-0.5 leading-snug rounded border bg-amber-50 text-amber-800 border-amber-200 shrink-0">
                   {finalDocType}
                 </span>
               </div>
@@ -809,10 +809,10 @@ export const PublicContractSignPage: React.FC = () => {
           >
             {/* Card Top Meta Bar (matches LeadCard) */}
             <div className={CARD_META_BAR_CLASS}>
-              <span className="font-title text-[12px] font-normal text-gray-900 leading-snug tabular-nums truncate">
+              <span className="font-title text-[13px] sm:text-[12px] font-normal text-gray-900 leading-snug tabular-nums truncate">
                 #{finalCode}
               </span>
-              <span className="font-title text-[12px] font-normal px-2 py-0.5 leading-snug rounded border bg-amber-50 text-amber-800 border-amber-200 shrink-0">
+              <span className="font-title text-[13px] sm:text-[12px] font-normal px-2 py-0.5 leading-snug rounded border bg-amber-50 text-amber-800 border-amber-200 shrink-0">
                 {finalDocType}
               </span>
             </div>
@@ -821,10 +821,10 @@ export const PublicContractSignPage: React.FC = () => {
             <div className="p-4 sm:p-5 bg-white space-y-5">
               {/* Document Title & Subtitle (matches Lead Details section heading style) */}
               <div className="space-y-1">
-                <h1 className="font-title text-[15px] font-semibold text-brand-navy leading-snug">
+                <h1 className="font-title text-[16px] sm:text-[15px] font-semibold text-brand-navy leading-snug">
                   {finalTitle}
                 </h1>
-                <p className="text-[12px] text-gray-500 font-normal">
+                <p className="text-[13px] sm:text-[12px] text-gray-500 font-normal">
                   Completează datele de mai jos pentru a genera documentul spre semnare.
                 </p>
               </div>
@@ -835,7 +835,7 @@ export const PublicContractSignPage: React.FC = () => {
                 <div key={section.group} className="space-y-3">
                   {sIdx > 0 && <DashedDivider />}
                   <div className={sIdx > 0 ? "pt-1" : ""}>
-                    <h2 className="font-title text-[13px] font-semibold text-brand-navy">
+                    <h2 className="font-title text-[14px] sm:text-[13px] font-semibold text-brand-navy">
                       {section.group}
                     </h2>
                   </div>
@@ -870,7 +870,7 @@ export const PublicContractSignPage: React.FC = () => {
                           {errorMsg && (
                             <p
                               role="alert"
-                              className="mt-1 text-[11px] leading-snug text-red-600 flex items-start gap-1"
+                              className="mt-1 text-[12px] sm:text-[11px] leading-snug text-red-600 flex items-start gap-1"
                             >
                               <AlertCircle size={12} className="shrink-0 mt-0.5" />
                               <span>{errorMsg}</span>
@@ -884,7 +884,7 @@ export const PublicContractSignPage: React.FC = () => {
               ))}
 
               {step1ApiError && (
-                <div className="p-2.5 rounded-md bg-red-50 border border-red-200 text-red-700 text-xs flex items-start gap-2">
+                <div className="p-2.5 rounded-md bg-red-50 border border-red-200 text-red-700 text-[12px] sm:text-xs flex items-start gap-2">
                   <AlertCircle size={14} className="shrink-0 mt-0.5" />
                   <span>{step1ApiError}</span>
                 </div>
@@ -893,7 +893,7 @@ export const PublicContractSignPage: React.FC = () => {
 
             {/* Card Footer Bar (matches LeadCard footer bar) */}
             <div className="px-4 py-3 bg-gray-50/70 border-t border-gray-100 flex items-center justify-between gap-3">
-              <div className="text-[11px] text-gray-500">
+              <div className="text-[12px] sm:text-[11px] text-gray-500">
                 {Object.keys(fieldErrors).length > 0 ? (
                   <span className="text-red-600 font-medium">
                     {Object.keys(fieldErrors).length === 1
@@ -908,7 +908,7 @@ export const PublicContractSignPage: React.FC = () => {
               <button
                 type="submit"
                 disabled={loadingPreview}
-                className="h-9 px-5 rounded-md bg-brand-navy hover:bg-brand-navy-hover disabled:opacity-50 text-white text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer shrink-0"
+                className="h-[48px] sm:h-9 px-5 rounded-md bg-brand-navy hover:bg-brand-navy-hover disabled:opacity-50 text-white text-[12px] sm:text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer shrink-0"
               >
                 {loadingPreview ? (
                   <>
@@ -933,7 +933,7 @@ export const PublicContractSignPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setStep(1)}
-                  className="h-9 px-3.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+                  className="h-[48px] sm:h-9 px-3.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-[12px] sm:text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
                 >
                   <ArrowLeft size={13} />
                   <span>Modifică datele</span>
@@ -947,7 +947,7 @@ export const PublicContractSignPage: React.FC = () => {
                 onClick={() => setShowContractModal(true)}
                 className={`${
                   hasStep1 ? "" : "w-full"
-                } h-9 px-4 rounded-md border border-gray-200 bg-white hover:border-brand-gold hover:bg-gray-50 text-brand-navy text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs`}
+                } h-[48px] sm:h-9 px-4 rounded-md border border-gray-200 bg-white hover:border-brand-gold hover:bg-gray-50 text-brand-navy text-[12px] sm:text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs`}
               >
                 <Eye size={14} className="text-brand-gold" />
                 <span>Vizualizează contractul</span>
@@ -959,7 +959,7 @@ export const PublicContractSignPage: React.FC = () => {
               <div className={CARD_META_BAR_CLASS}>
                 <div className="flex items-center gap-2 min-w-0">
                   <PenTool size={13} className="text-brand-gold shrink-0" />
-                  <h2 className="font-title text-[12px] font-semibold text-brand-navy truncate">
+                  <h2 className="font-title text-[13px] sm:text-[12px] font-semibold text-brand-navy truncate">
                     Semnează în caseta de mai jos
                   </h2>
                 </div>
@@ -982,7 +982,7 @@ export const PublicContractSignPage: React.FC = () => {
                     />
                     {!hasDrawnSignature && (
                       <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                        <span className="text-xs text-gray-300">Desenează semnătura</span>
+                        <span className="text-[12px] sm:text-xs text-gray-300">Desenează semnătura</span>
                       </div>
                     )}
                     <div className="absolute bottom-3 left-5 right-5 border-b border-gray-200 pointer-events-none" />
@@ -992,7 +992,7 @@ export const PublicContractSignPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={handleClearSignature}
-                      className="h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[11px] font-medium text-gray-600 hover:text-brand-navy flex items-center gap-1.5 transition-colors cursor-pointer"
+                      className="h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[12px] sm:text-[11px] font-medium text-gray-600 hover:text-brand-navy flex items-center gap-1.5 transition-colors cursor-pointer"
                     >
                       <RotateCcw size={11} />
                       <span>Șterge</span>
@@ -1014,13 +1014,13 @@ export const PublicContractSignPage: React.FC = () => {
                     }}
                     className="mt-0.5 h-4 w-4 rounded border-gray-300 accent-brand-navy cursor-pointer shrink-0"
                   />
-                  <span className="text-xs text-gray-700 leading-snug">
+                  <span className="text-[12px] sm:text-xs text-gray-700 leading-snug">
                     Am citit și sunt de acord cu termenii contractului
                   </span>
                 </label>
 
                 {submitError && (
-                  <div className="p-2.5 rounded-md bg-red-50 border border-red-200 text-red-700 text-xs flex items-start gap-2">
+                  <div className="p-2.5 rounded-md bg-red-50 border border-red-200 text-red-700 text-[12px] sm:text-xs flex items-start gap-2">
                     <AlertCircle size={14} className="shrink-0 mt-0.5" />
                     <span>{submitError}</span>
                   </div>
@@ -1030,7 +1030,7 @@ export const PublicContractSignPage: React.FC = () => {
                   type="button"
                   onClick={handleSubmitSignature}
                   disabled={submitting || !acceptedTerms || !hasDrawnSignature}
-                  className={`w-full h-9 rounded-md bg-brand-navy hover:bg-brand-navy-hover disabled:opacity-50 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                  className={`w-full h-[48px] sm:h-9 rounded-md bg-brand-navy hover:bg-brand-navy-hover disabled:opacity-50 text-white text-[12px] sm:text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer ${
                     activeSignGuide === "submit" ? "sign-guide-pulse" : ""
                   }`}
                 >
@@ -1068,13 +1068,13 @@ export const PublicContractSignPage: React.FC = () => {
             <div className="px-4 py-3 bg-gray-50/80 border-b border-gray-200 flex items-center justify-between gap-3 shrink-0">
               <div className="flex items-center gap-2 min-w-0">
                 <FileText size={14} className="text-brand-gold shrink-0" />
-                <h2 className="font-title text-[13px] font-semibold text-brand-navy truncate">
+                <h2 className="font-title text-[14px] sm:text-[13px] font-semibold text-brand-navy truncate">
                   {finalTitle}
                 </h2>
-                <span className="font-title text-[12px] font-normal text-gray-500 tabular-nums shrink-0">
+                <span className="font-title text-[13px] sm:text-[12px] font-normal text-gray-500 tabular-nums shrink-0">
                   #{finalCode}
                 </span>
-                <span className="hidden sm:inline-flex font-title text-[11px] font-normal px-2 py-0.5 leading-snug rounded border bg-amber-50 text-amber-800 border-amber-200 shrink-0">
+                <span className="hidden sm:inline-flex font-title text-[12px] sm:text-[11px] font-normal px-2 py-0.5 leading-snug rounded border bg-amber-50 text-amber-800 border-amber-200 shrink-0">
                   {finalDocType}
                 </span>
               </div>

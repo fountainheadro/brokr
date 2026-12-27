@@ -178,7 +178,7 @@ const SignatureSpotCard: React.FC<SignatureSpotCardProps> = ({
     >
       <div className="flex items-center justify-between gap-1.5 min-w-0">
         <span
-          className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-semibold truncate max-w-full ${palette.badge}`}
+          className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[12px] sm:text-[11px] font-semibold truncate max-w-full ${palette.badge}`}
         >
           <PenTool size={10} className="shrink-0" />
           <span className="truncate">
@@ -188,7 +188,7 @@ const SignatureSpotCard: React.FC<SignatureSpotCardProps> = ({
       </div>
 
       <div className="pt-2 border-t border-dashed border-gray-300/80 flex items-center justify-between gap-2">
-        <span className={`text-[11px] font-normal leading-none ${palette.text}`}>
+        <span className={`text-[12px] sm:text-[11px] font-normal leading-none ${palette.text}`}>
           Semnătură electronică
         </span>
       </div>
@@ -217,7 +217,7 @@ const ResponsiveCellContent: React.FC<CellRenderProps> = ({
   return (
     <div className={`space-y-1.5 ${getAlignClass(cell.align)}`}>
       {hasVisibleText && (
-        <div className="text-[11px] font-normal text-gray-700 leading-[1.55] break-words [overflow-wrap:anywhere] whitespace-pre-wrap">
+        <div className="text-[12px] sm:text-[11px] font-normal text-gray-700 leading-[1.55] break-words [overflow-wrap:anywhere] whitespace-pre-wrap">
           {renderRunsOrText(cleanedText, cleanedRuns, keyPrefix)}
         </div>
       )}
@@ -361,7 +361,7 @@ const ContractBlockView: React.FC<BlockRendererProps> = ({
                 return (
                   <div
                     key={`b-${blockIndex}-stack-${rIdx}-${cIdx}`}
-                    className="text-[11px] font-normal text-gray-700 leading-[1.5] break-words [overflow-wrap:anywhere]"
+                    className="text-[12px] sm:text-[11px] font-normal text-gray-700 leading-[1.5] break-words [overflow-wrap:anywhere]"
                   >
                     {label && (
                       <span className="font-semibold text-brand-navy mr-1">{label}:</span>
@@ -380,7 +380,7 @@ const ContractBlockView: React.FC<BlockRendererProps> = ({
 
     return (
       <div className="my-2 w-full">
-        <table className="w-full border-collapse table-fixed text-[11px]">
+        <table className="w-full border-collapse table-fixed text-[12px] sm:text-[11px]">
           <tbody>
             {rows.map((row, rIdx) => (
               <tr key={`b-${blockIndex}-tr-${rIdx}`} className={rIdx === 0 ? "bg-gray-50/80" : ""}>
@@ -392,7 +392,7 @@ const ContractBlockView: React.FC<BlockRendererProps> = ({
                   return (
                     <td
                       key={`b-${blockIndex}-td-${rIdx}-${cIdx}`}
-                      className={`border border-gray-200 px-2 py-1.5 align-top text-[11px] font-normal text-gray-700 leading-[1.45] break-words [overflow-wrap:anywhere] whitespace-pre-wrap ${getAlignClass(
+                      className={`border border-gray-200 px-2 py-1.5 align-top text-[12px] sm:text-[11px] font-normal text-gray-700 leading-[1.45] break-words [overflow-wrap:anywhere] whitespace-pre-wrap ${getAlignClass(
                         cell.align
                       )}`}
                     >
@@ -427,7 +427,7 @@ const ContractBlockView: React.FC<BlockRendererProps> = ({
       <div className="pt-1.5 pb-0.5 space-y-1.5">
         {hasVisibleText && (
           <h4
-            className={`font-title text-[12px] font-semibold text-brand-navy leading-snug break-words [overflow-wrap:anywhere] whitespace-pre-wrap ${alignClass}`}
+            className={`font-title text-[13px] sm:text-[12px] font-semibold text-brand-navy leading-snug break-words [overflow-wrap:anywhere] whitespace-pre-wrap ${alignClass}`}
           >
             {renderRunsOrText(cleanedText, cleanedRuns, `b-${blockIndex}`)}
           </h4>
@@ -453,7 +453,7 @@ const ContractBlockView: React.FC<BlockRendererProps> = ({
       <div className="py-0.5 space-y-1.5">
         {hasVisibleText && (
           <div
-            className={`flex items-start gap-1.5 text-[11px] font-normal text-gray-700 leading-[1.55] ${alignClass}`}
+            className={`flex items-start gap-1.5 text-[12px] sm:text-[11px] font-normal text-gray-700 leading-[1.55] ${alignClass}`}
           >
             <span className="text-brand-gold font-semibold shrink-0 select-none leading-[1.55]">
               •
@@ -483,7 +483,7 @@ const ContractBlockView: React.FC<BlockRendererProps> = ({
     <div className="py-0.5 space-y-1.5">
       {hasVisibleText && (
         <p
-          className={`text-[11px] font-normal text-gray-700 leading-[1.55] break-words [overflow-wrap:anywhere] whitespace-pre-wrap ${alignClass}`}
+          className={`text-[12px] sm:text-[11px] font-normal text-gray-700 leading-[1.55] break-words [overflow-wrap:anywhere] whitespace-pre-wrap ${alignClass}`}
         >
           {renderRunsOrText(cleanedText, cleanedRuns, `b-${blockIndex}`)}
         </p>
@@ -590,7 +590,7 @@ export const ContractResponsivePreview: React.FC<ContractResponsivePreviewProps>
     return (
       <div className="flex flex-col items-center justify-center py-16 px-4 text-gray-500 gap-2.5">
         <Loader2 size={22} className="animate-spin text-brand-gold" />
-        <span className="text-[11px] font-normal text-center">
+        <span className="text-[12px] sm:text-[11px] font-normal text-center">
           Se încarcă previzualizarea documentului...
         </span>
       </div>
@@ -600,7 +600,7 @@ export const ContractResponsivePreview: React.FC<ContractResponsivePreviewProps>
   if (blocks.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-16 px-4 text-center text-gray-400">
-        <p className="text-[11px] font-normal">
+        <p className="text-[12px] sm:text-[11px] font-normal">
           Nu există conținut disponibil pentru previzualizare.
         </p>
       </div>
@@ -651,7 +651,7 @@ export const ContractResponsivePreview: React.FC<ContractResponsivePreviewProps>
 
               {/* Pagination footer — exact same 11px font size as normal document body text */}
               <div className="mt-4 pt-2 border-t border-gray-100 flex items-center justify-end">
-                <span className="text-[11px] font-normal text-gray-500 tabular-nums">
+                <span className="text-[12px] sm:text-[11px] font-normal text-gray-500 tabular-nums">
                   Pagina {pageNumber} din {realPages.length}
                 </span>
               </div>

@@ -99,7 +99,7 @@ export const OrgPlatformGoLiveReadiness: React.FC = React.memo(() => {
 
   if (isLoading) {
     return (
-      <div className="bg-white border border-gray-200 rounded-xl p-10 text-center text-xs text-gray-400">
+      <div className="bg-white border border-gray-200 rounded-xl p-10 text-center text-[12px] sm:text-xs text-gray-400">
         Se evaluează starea integrărilor comerciale pentru lansarea în producție...
       </div>
     );
@@ -107,7 +107,7 @@ export const OrgPlatformGoLiveReadiness: React.FC = React.memo(() => {
 
   if (!report) {
     return (
-      <div className="bg-rose-50 border border-rose-200 rounded-xl p-4 text-xs text-rose-700">
+      <div className="bg-rose-50 border border-rose-200 rounded-xl p-4 text-[12px] sm:text-xs text-rose-700">
         {error || "Raportul Go-Live nu este disponibil."}
       </div>
     );
@@ -116,7 +116,7 @@ export const OrgPlatformGoLiveReadiness: React.FC = React.memo(() => {
   return (
     <div className="space-y-4">
       {error && (
-        <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl">
+        <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-[12px] sm:text-xs rounded-xl">
           {error}
         </div>
       )}
@@ -129,11 +129,11 @@ export const OrgPlatformGoLiveReadiness: React.FC = React.memo(() => {
           </div>
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="font-title text-sm font-semibold text-brand-navy">
+              <h3 className="font-title text-[13px] sm:text-sm font-semibold text-brand-navy">
                 Pregătire Lansare Comercială (Go-Live)
               </h3>
               <span
-                className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${
+                className={`px-2 py-0.5 rounded text-[11px] sm:text-[10px] font-semibold border ${
                   report.summary.productionReadyAll
                     ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                     : report.summary.actionRequiredCount > 0
@@ -148,7 +148,7 @@ export const OrgPlatformGoLiveReadiness: React.FC = React.memo(() => {
                     : `Operațional Mock/Dev • ${report.summary.productionReadyCount}/${report.summary.totalPillars} Live`}
               </span>
             </div>
-            <p className="text-xs text-gray-500 mt-1">
+            <p className="text-[12px] sm:text-xs text-gray-500 mt-1">
               Verificați și testați conectorii externi (Stripe, SmartBill, Resend, PDF A4, DNS) înainte de a activa încasările live pentru agenții.
             </p>
           </div>
@@ -156,17 +156,17 @@ export const OrgPlatformGoLiveReadiness: React.FC = React.memo(() => {
 
         <div className="flex items-center gap-3 shrink-0">
           <div className="text-right tabular-nums">
-            <div className="text-lg font-semibold text-brand-navy">
+            <div className="text-[17px] sm:text-lg font-semibold text-brand-navy">
               {report.summary.readinessScorePct}%
             </div>
-            <div className="text-[10px] text-gray-400 uppercase tracking-wide">
+            <div className="text-[11px] sm:text-[10px] text-gray-400 uppercase tracking-wide">
               Scor Live Producție
             </div>
           </div>
           <button
             type="button"
             onClick={loadReport}
-            className="h-8 px-3 bg-white hover:bg-gray-50 border border-gray-200 rounded-md text-xs font-medium text-gray-700 inline-flex items-center gap-1.5 cursor-pointer"
+            className="h-8 px-3 bg-white hover:bg-gray-50 border border-gray-200 rounded-md text-[12px] sm:text-xs font-medium text-gray-700 inline-flex items-center gap-1.5 cursor-pointer"
           >
             <RefreshCw size={13} className="text-brand-gold" />
             <span>Reevaluează</span>
@@ -187,11 +187,11 @@ export const OrgPlatformGoLiveReadiness: React.FC = React.memo(() => {
             >
               <div>
                 <div className="flex items-start justify-between gap-2">
-                  <div className="font-title text-xs font-semibold text-brand-navy">
+                  <div className="font-title text-[12px] sm:text-xs font-semibold text-brand-navy">
                     {pillar.title}
                   </div>
                   <span
-                    className={`px-2 py-0.5 rounded text-[10px] font-semibold border shrink-0 ${
+                    className={`px-2 py-0.5 rounded text-[11px] sm:text-[10px] font-semibold border shrink-0 ${
                       pillar.status === "production_ready"
                         ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                         : pillar.status === "action_required"
@@ -202,11 +202,11 @@ export const OrgPlatformGoLiveReadiness: React.FC = React.memo(() => {
                     {pillar.modeLabel}
                   </span>
                 </div>
-                <p className="text-[11px] text-gray-600 mt-1.5 leading-relaxed">
+                <p className="text-[12px] sm:text-[11px] text-gray-600 mt-1.5 leading-relaxed">
                   {pillar.summary}
                 </p>
                 {pillar.actionHint && (
-                  <p className="text-[11px] text-[#8A6736] mt-1.5 leading-relaxed">
+                  <p className="text-[12px] sm:text-[11px] text-[#8A6736] mt-1.5 leading-relaxed">
                     {pillar.actionHint}
                   </p>
                 )}
@@ -214,7 +214,7 @@ export const OrgPlatformGoLiveReadiness: React.FC = React.memo(() => {
 
               {diag && (
                 <div
-                  className={`p-2.5 rounded-lg border text-[11px] flex items-start gap-2 ${
+                  className={`p-2.5 rounded-lg border text-[12px] sm:text-[11px] flex items-start gap-2 ${
                     diag.ok
                       ? "bg-emerald-50/70 border-emerald-200 text-emerald-800"
                       : "bg-rose-50 border-rose-200 text-rose-800"
@@ -229,7 +229,7 @@ export const OrgPlatformGoLiveReadiness: React.FC = React.memo(() => {
                     <div className="font-semibold">
                       {diag.ok ? "Verificat cu succes" : "Verificare eșuată"} ({diag.latencyMs} ms)
                     </div>
-                    <div className="text-[10px] mt-0.5">{diag.message}</div>
+                    <div className="text-[11px] sm:text-[10px] mt-0.5">{diag.message}</div>
                   </div>
                 </div>
               )}
@@ -240,7 +240,7 @@ export const OrgPlatformGoLiveReadiness: React.FC = React.memo(() => {
                     type="button"
                     disabled={isTesting}
                     onClick={() => handleTestConnector(pillar.connectorId!)}
-                    className="h-7 px-2.5 bg-white hover:bg-gray-50 border border-gray-200 rounded-md text-[11px] font-semibold text-brand-navy inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    className="h-7 px-2.5 bg-white hover:bg-gray-50 border border-gray-200 rounded-md text-[12px] sm:text-[11px] font-semibold text-brand-navy inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                   >
                     {isTesting ? (
                       <Loader2 size={12} className="animate-spin text-brand-gold" />
@@ -261,12 +261,12 @@ export const OrgPlatformGoLiveReadiness: React.FC = React.memo(() => {
         {/* Webhook Endpoint & Events */}
         <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-xs space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <h4 className="font-title text-xs font-semibold text-brand-navy inline-flex items-center gap-1.5">
+            <h4 className="font-title text-[12px] sm:text-xs font-semibold text-brand-navy inline-flex items-center gap-1.5">
               <ShieldCheck size={14} className="text-brand-gold" />
               <span>Configurare Webhook Stripe & Scheduler</span>
             </h4>
             <span
-              className={`px-2 py-0.5 rounded text-[10px] font-medium border ${
+              className={`px-2 py-0.5 rounded text-[11px] sm:text-[10px] font-medium border ${
                 report.webhook.signingSecretConfigured
                   ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                   : "bg-gray-100 text-gray-600 border-gray-200"
@@ -279,17 +279,17 @@ export const OrgPlatformGoLiveReadiness: React.FC = React.memo(() => {
           </div>
 
           <div>
-            <div className="text-[11px] font-medium text-gray-500 mb-1">
+            <div className="text-[12px] sm:text-[11px] font-medium text-gray-500 mb-1">
               URL Webhook (Stripe Dashboard → Developers → Webhooks)
             </div>
             <div className="flex items-center gap-2">
-              <code className="flex-1 px-2.5 py-1.5 bg-gray-50 border border-gray-200 rounded text-[11px] text-brand-navy truncate">
+              <code className="flex-1 px-2.5 py-1.5 bg-gray-50 border border-gray-200 rounded text-[12px] sm:text-[11px] text-brand-navy truncate">
                 {report.webhook.endpointUrl}
               </code>
               <button
                 type="button"
                 onClick={() => handleCopyWebhook(report.webhook.endpointUrl)}
-                className="h-7 px-2.5 bg-white hover:bg-gray-50 border border-gray-200 rounded text-[11px] font-medium text-gray-700 inline-flex items-center gap-1 cursor-pointer shrink-0"
+                className="h-7 px-2.5 bg-white hover:bg-gray-50 border border-gray-200 rounded text-[12px] sm:text-[11px] font-medium text-gray-700 inline-flex items-center gap-1 cursor-pointer shrink-0"
               >
                 {copiedWebhook ? (
                   <ClipboardCheck size={12} className="text-emerald-600" />
@@ -302,14 +302,14 @@ export const OrgPlatformGoLiveReadiness: React.FC = React.memo(() => {
           </div>
 
           <div>
-            <div className="text-[11px] font-medium text-gray-500 mb-1.5">
+            <div className="text-[12px] sm:text-[11px] font-medium text-gray-500 mb-1.5">
               Evenimente obligatorii Stripe
             </div>
             <div className="flex flex-wrap gap-1.5">
               {report.webhook.requiredEvents.map((evt) => (
                 <code
                   key={evt}
-                  className="px-2 py-0.5 rounded bg-gray-100 border border-gray-200 text-[10px] text-brand-navy"
+                  className="px-2 py-0.5 rounded bg-gray-100 border border-gray-200 text-[11px] sm:text-[10px] text-brand-navy"
                 >
                   {evt}
                 </code>
@@ -317,22 +317,22 @@ export const OrgPlatformGoLiveReadiness: React.FC = React.memo(() => {
             </div>
           </div>
 
-          <div className="pt-2 border-t border-gray-100 text-[11px] text-gray-500">
+          <div className="pt-2 border-t border-gray-100 text-[12px] sm:text-[11px] text-gray-500">
             <span className="font-semibold text-brand-navy">Cloud Scheduler zilnic:</span>{" "}
-            <code className="text-[10px] bg-gray-100 px-1.5 py-0.5 rounded">
+            <code className="text-[11px] sm:text-[10px] bg-gray-100 px-1.5 py-0.5 rounded">
               POST {report.lifecycleScheduler.endpointPath}
             </code>{" "}
-            cu antetul <code className="text-[10px] bg-gray-100 px-1 py-0.5 rounded">x-internal-worker-secret</code>.
+            cu antetul <code className="text-[11px] sm:text-[10px] bg-gray-100 px-1 py-0.5 rounded">x-internal-worker-secret</code>.
           </div>
         </div>
 
         {/* Environment Variables Readiness Matrix */}
         <div className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-xs">
           <div className="px-4 py-3 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between">
-            <h4 className="font-title text-xs font-semibold text-brand-navy">
+            <h4 className="font-title text-[12px] sm:text-xs font-semibold text-brand-navy">
               Matrice Variabile Mediu (fără expunere secrete)
             </h4>
-            <span className="text-[10px] text-gray-500 tabular-nums">
+            <span className="text-[11px] sm:text-[10px] text-gray-500 tabular-nums">
               {report.envStatus.filter((v) => v.configured).length}/{report.envStatus.length} setate
             </span>
           </div>
@@ -340,19 +340,19 @@ export const OrgPlatformGoLiveReadiness: React.FC = React.memo(() => {
             {report.envStatus.map((envVar) => (
               <div
                 key={envVar.name}
-                className="px-4 py-2 flex items-center justify-between gap-3 text-xs"
+                className="px-4 py-2 flex items-center justify-between gap-3 text-[12px] sm:text-xs"
               >
                 <div className="min-w-0">
-                  <code className="text-[11px] font-semibold text-brand-navy">{envVar.name}</code>
-                  <div className="text-[10px] text-gray-500 truncate">{envVar.description}</div>
+                  <code className="text-[12px] sm:text-[11px] font-semibold text-brand-navy">{envVar.name}</code>
+                  <div className="text-[11px] sm:text-[10px] text-gray-500 truncate">{envVar.description}</div>
                 </div>
                 {envVar.configured ? (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] sm:text-[10px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
                     <CheckCircle2 size={10} />
                     <span>Configurat</span>
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium bg-amber-50 text-amber-800 border border-amber-200 shrink-0">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] sm:text-[10px] font-medium bg-amber-50 text-amber-800 border border-amber-200 shrink-0">
                     <AlertTriangle size={10} />
                     <span>{envVar.requiredForLive ? "Necesar Live" : "Opțional"}</span>
                   </span>

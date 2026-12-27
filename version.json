@@ -2,10 +2,49 @@
   "scheme": "option-b-weighted-semantic-3level",
   "major": 0,
   "minor": 71,
-  "patch": 176,
-  "aiInputsCount": 617,
-  "builtAt": "2026-12-26T23:45:52.470Z",
+  "patch": 426,
+  "aiInputsCount": 620,
+  "builtAt": "2026-12-27T00:29:12.719Z",
   "history": [
+    {
+      "version": "0.71.426",
+      "aiInputsCount": 620,
+      "builtAt": "2026-12-27T00:29:12.719Z",
+      "bumpType": "patch",
+      "updateType": "modification",
+      "pointsAdded": 250,
+      "filesAdded": 0,
+      "filesModified": 288,
+      "filesDeleted": 0,
+      "linesChanged": 23896,
+      "summary": "Scalare responsive pe mobil (<640px) pentru fonturi (+1px proporțional rotunjit) și înălțimi meniuri/bare (64px / 56px / 48px) în toată aplicația"
+    },
+    {
+      "version": "0.71.176",
+      "aiInputsCount": 619,
+      "builtAt": "2026-12-27T00:18:44.544Z",
+      "bumpType": "input",
+      "updateType": "query",
+      "pointsAdded": 0,
+      "filesAdded": 0,
+      "filesModified": 0,
+      "filesDeleted": 0,
+      "linesChanged": 0,
+      "summary": "Răspuns tehnic privind scalarea CSS-only a fonturilor și înălțimilor meniului pe telefon"
+    },
+    {
+      "version": "0.71.176",
+      "aiInputsCount": 618,
+      "builtAt": "2026-12-27T00:00:56.545Z",
+      "bumpType": "input",
+      "updateType": "query",
+      "pointsAdded": 0,
+      "filesAdded": 0,
+      "filesModified": 0,
+      "filesDeleted": 0,
+      "linesChanged": 0,
+      "summary": "Verificare scară hartă (300 m) vs rază cerc aproximativ (260 m / diametru 520 m)"
+    },
     {
       "version": "0.71.176",
       "aiInputsCount": 617,
@@ -356,45 +395,6 @@
       "filesDeleted": 0,
       "linesChanged": 1815,
       "summary": "Switch-uri sub Descriere pentru adăugare automată date Apartament, Bloc, Cartier și Transport la publicarea pe platforme"
-    },
-    {
-      "version": "0.68.764",
-      "aiInputsCount": 590,
-      "builtAt": "2026-12-25T14:47:26.890Z",
-      "bumpType": "patch",
-      "updateType": "addition",
-      "pointsAdded": 20,
-      "filesAdded": 0,
-      "filesModified": 2,
-      "filesDeleted": 0,
-      "linesChanged": 376,
-      "summary": "Contor caractere în modul de editare titlu proprietate și evidențiere portocalie a depășirii limitei portalurilor"
-    },
-    {
-      "version": "0.68.744",
-      "aiInputsCount": 589,
-      "builtAt": "2026-12-25T14:36:20.050Z",
-      "bumpType": "patch",
-      "updateType": "modification",
-      "pointsAdded": 71,
-      "filesAdded": 0,
-      "filesModified": 9,
-      "filesDeleted": 0,
-      "linesChanged": 1528,
-      "summary": "Mutare Note (non-public) pe același rând cu Preț și condiții și ascundere pe pagina publică"
-    },
-    {
-      "version": "0.68.673",
-      "aiInputsCount": 588,
-      "builtAt": "2026-12-25T13:54:07.304Z",
-      "bumpType": "patch",
-      "updateType": "modification",
-      "pointsAdded": 164,
-      "filesAdded": 1,
-      "filesModified": 9,
-      "filesDeleted": 0,
-      "linesChanged": 4610,
-      "summary": "Hartă publică cu cerc ca la agent, mod exact cu date Map Editor și markere POI din editor"
     }
   ]
 }

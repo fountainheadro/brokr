@@ -251,9 +251,9 @@ export const OrgMatchingListView: React.FC<OrgMatchingListViewProps> = React.mem
       return (
         <div ref={scrollContainerRef} className="p-6 overflow-y-auto h-full custom-scrollbar">
           <div className="bg-white rounded-xl border border-gray-200 overflow-x-auto shadow-xs">
-            <table className="w-full table-auto text-left border-collapse text-xs">
+            <table className="w-full table-auto text-left border-collapse text-[12px] sm:text-xs">
               <thead>
-                <tr className="bg-gray-50/80 border-b border-gray-200 text-[11px] font-semibold text-gray-500">
+                <tr className="bg-gray-50/80 border-b border-gray-200 text-[12px] sm:text-[11px] font-semibold text-gray-500">
                   <AtmSortableTh label="ID" sortKey="id" activeSort={sortState} onSort={handleSort} compact />
                   <AtmSortableTh label="Cerere" sortKey="cerere" activeSort={sortState} onSort={handleSort} compact />
                   <AtmSortableTh label="Potrivire" sortKey="score" activeSort={sortState} onSort={handleSort} compact />
@@ -341,14 +341,14 @@ export const OrgMatchingListView: React.FC<OrgMatchingListViewProps> = React.mem
                             <span>{cerereCodeClean}</span>
                           </button>
                         ) : (
-                          <span className="text-gray-400 italic text-[11px]">-</span>
+                          <span className="text-gray-400 italic text-[12px] sm:text-[11px]">-</span>
                         )}
                       </td>
 
                       {/* Potrivire (%) */}
                       <td className="py-3 px-4 whitespace-nowrap w-[1%]">
                         <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded border text-[11px] font-semibold tabular-nums whitespace-nowrap ${scoreBand.badgeClass}`}
+                          className={`inline-flex items-center px-2 py-0.5 rounded border text-[12px] sm:text-[11px] font-semibold tabular-nums whitespace-nowrap ${scoreBand.badgeClass}`}
                           title={`Potrivire maximă: ${scoreDisplay} (${scoreBand.label})`}
                         >
                           {scoreDisplay}
@@ -404,7 +404,7 @@ export const OrgMatchingListView: React.FC<OrgMatchingListViewProps> = React.mem
                             <span className="truncate">{contactLabel}</span>
                           </button>
                         ) : (
-                          <span className="text-gray-400 italic text-[11px]">-</span>
+                          <span className="text-gray-400 italic text-[12px] sm:text-[11px]">-</span>
                         )}
                       </td>
 
@@ -434,7 +434,7 @@ export const OrgMatchingListView: React.FC<OrgMatchingListViewProps> = React.mem
                             <span className="truncate">{cerere.agentName}</span>
                           </button>
                         ) : (
-                          <span className="text-gray-400 italic text-[11px]">-</span>
+                          <span className="text-gray-400 italic text-[12px] sm:text-[11px]">-</span>
                         )}
                       </td>
 
@@ -449,7 +449,7 @@ export const OrgMatchingListView: React.FC<OrgMatchingListViewProps> = React.mem
                             <span className="table-cell-clamp">{zoneDisplay}</span>
                           </div>
                         ) : (
-                          <span className="text-gray-400 italic text-[11px]">-</span>
+                          <span className="text-gray-400 italic text-[12px] sm:text-[11px]">-</span>
                         )}
                       </td>
 
@@ -499,7 +499,7 @@ export const OrgMatchingListView: React.FC<OrgMatchingListViewProps> = React.mem
                             )}
                           </div>
                         ) : (
-                          <span className="text-gray-400 italic text-[11px]">-</span>
+                          <span className="text-gray-400 italic text-[12px] sm:text-[11px]">-</span>
                         )}
                       </td>
 
@@ -598,10 +598,10 @@ export const OrgMatchingListView: React.FC<OrgMatchingListViewProps> = React.mem
             if (row.type === "header") {
               return (
                 <div ref={rowRef} className="flex items-center gap-2 px-1">
-                  <h3 className="font-title text-[11px] font-semibold text-gray-400 uppercase tracking-wider">
+                  <h3 className="font-title text-[12px] sm:text-[11px] font-semibold text-gray-400 uppercase tracking-wider">
                     {row.groupTitle}
                   </h3>
-                  <span className="text-[10px] font-sans font-normal tabular-nums text-gray-400 bg-gray-100 px-2 py-1 rounded">
+                  <span className="text-[11px] sm:text-[10px] font-sans font-normal tabular-nums text-gray-400 bg-gray-100 px-2 py-1 rounded">
                     {row.count}
                   </span>
                 </div>

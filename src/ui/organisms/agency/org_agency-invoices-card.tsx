@@ -89,7 +89,7 @@ export const OrgAgencyInvoicesCard: React.FC<OrgAgencyInvoicesCardProps> = React
       };
       const cfg = map[status] || map.issued;
       return (
-        <span className={`px-2 py-0.5 rounded text-[10px] font-medium border ${cfg.cls}`}>
+        <span className={`px-2 py-0.5 rounded text-[11px] sm:text-[10px] font-medium border ${cfg.cls}`}>
           {cfg.label}
         </span>
       );
@@ -101,10 +101,10 @@ export const OrgAgencyInvoicesCard: React.FC<OrgAgencyInvoicesCardProps> = React
           <div className="flex items-center gap-2 min-w-0">
             <FileText size={15} className="text-brand-gold shrink-0" />
             <div className="min-w-0">
-              <h3 className="font-title text-[13px] font-semibold text-brand-navy truncate">
+              <h3 className="font-title text-[14px] sm:text-[13px] font-semibold text-brand-navy truncate">
                 Istoric Facturi & Proforme
               </h3>
-              <p className="text-[11px] text-gray-500 truncate">
+              <p className="text-[12px] sm:text-[11px] text-gray-500 truncate">
                 Facturile emise automat la activarea sau reînnoirea abonamentului, gata pentru descărcare PDF.
               </p>
             </div>
@@ -112,7 +112,7 @@ export const OrgAgencyInvoicesCard: React.FC<OrgAgencyInvoicesCardProps> = React
           <button
             type="button"
             onClick={loadInvoices}
-            className="h-7 px-2.5 bg-white hover:bg-gray-50 border border-gray-200 rounded-md text-[11px] font-medium text-gray-700 inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+            className="h-7 px-2.5 bg-white hover:bg-gray-50 border border-gray-200 rounded-md text-[12px] sm:text-[11px] font-medium text-gray-700 inline-flex items-center gap-1.5 cursor-pointer shrink-0"
           >
             <RefreshCw size={12} className="text-brand-gold" />
             <span>Actualizează</span>
@@ -120,22 +120,22 @@ export const OrgAgencyInvoicesCard: React.FC<OrgAgencyInvoicesCardProps> = React
         </div>
 
         {error && (
-          <div className="mx-5 mt-4 p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-lg">
+          <div className="mx-5 mt-4 p-3 bg-rose-50 border border-rose-200 text-rose-700 text-[12px] sm:text-xs rounded-lg">
             {error}
           </div>
         )}
 
         {isLoading ? (
-          <div className="p-8 text-center text-xs text-gray-400">Se încarcă facturile...</div>
+          <div className="p-8 text-center text-[12px] sm:text-xs text-gray-400">Se încarcă facturile...</div>
         ) : invoices.length === 0 ? (
-          <div className="p-8 text-center text-xs text-gray-400">
+          <div className="p-8 text-center text-[12px] sm:text-xs text-gray-400">
             Nu există încă facturi emise pentru această agenție. Facturile sunt generate automat la activarea unui pachet plătit.
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
+            <table className="w-full text-left border-collapse text-[12px] sm:text-xs">
               <thead>
-                <tr className="bg-gray-50/80 border-b border-gray-200 text-[11px] font-semibold text-gray-500">
+                <tr className="bg-gray-50/80 border-b border-gray-200 text-[12px] sm:text-[11px] font-semibold text-gray-500">
                   <th className="py-2.5 px-4">Serie / Număr</th>
                   <th className="py-2.5 px-4">Tip</th>
                   <th className="py-2.5 px-4">Plan & Locuri</th>
@@ -156,7 +156,7 @@ export const OrgAgencyInvoicesCard: React.FC<OrgAgencyInvoicesCardProps> = React
                     </td>
                     <td className="py-2.5 px-4">
                       <div className="font-medium text-gray-800">{inv.planDisplayName}</div>
-                      <div className="text-[10px] text-gray-500 tabular-nums">
+                      <div className="text-[11px] sm:text-[10px] text-gray-500 tabular-nums">
                         {inv.seatCount} {inv.seatCount === 1 ? "agent" : "agenți"} •{" "}
                         {inv.billingInterval === "year" ? "Anual" : "Lunar"}
                       </div>
@@ -168,7 +168,7 @@ export const OrgAgencyInvoicesCard: React.FC<OrgAgencyInvoicesCardProps> = React
                       <div className="font-semibold text-brand-navy">
                         {inv.totalGross.toFixed(2)} {inv.currency}
                       </div>
-                      <div className="text-[10px] text-gray-400">
+                      <div className="text-[11px] sm:text-[10px] text-gray-400">
                         Net: {inv.subtotalNet.toFixed(2)} + TVA {inv.vatAmount.toFixed(2)}
                       </div>
                     </td>
@@ -178,7 +178,7 @@ export const OrgAgencyInvoicesCard: React.FC<OrgAgencyInvoicesCardProps> = React
                         type="button"
                         disabled={downloadingId === inv.id}
                         onClick={() => handleDownloadPdf(inv)}
-                        className="h-7 px-2.5 bg-white hover:bg-gray-50 border border-gray-200 rounded-md text-[11px] font-medium text-brand-navy inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                        className="h-7 px-2.5 bg-white hover:bg-gray-50 border border-gray-200 rounded-md text-[12px] sm:text-[11px] font-medium text-brand-navy inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                       >
                         {downloadingId === inv.id ? (
                           <Loader2 size={12} className="animate-spin text-brand-gold" />

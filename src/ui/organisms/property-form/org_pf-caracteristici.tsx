@@ -199,7 +199,7 @@ export const CaracteristiciSection: React.FC<CaracteristiciSectionProps> = React
                       onChange={(val) => onUpdate?.("crmData.caracteristici.alteDetalii.niveluriConstructie", val)}
                     />
                   </div>
-                  <span className="text-[13px] text-[#6a7282] font-normal">Etaje +</span>
+                  <span className="text-[14px] sm:text-[13px] text-[#6a7282] font-normal">Etaje +</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <FormCheckbox
@@ -302,7 +302,7 @@ export const CaracteristiciSection: React.FC<CaracteristiciSectionProps> = React
                     onChange={(val) => onUpdate?.("crmData.caracteristici.alteDetalii.niveluriConstructie", val)}
                   />
                 </div>
-                <span className="text-[13px] text-[#6a7282] font-normal">Etaje +</span>
+                <span className="text-[14px] sm:text-[13px] text-[#6a7282] font-normal">Etaje +</span>
               </div>
             </div>
           </div>

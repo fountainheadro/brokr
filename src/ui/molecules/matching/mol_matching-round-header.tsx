@@ -37,21 +37,21 @@ export const MolMatchingRoundHeader: React.FC<MolMatchingRoundHeaderProps> = Rea
       >
         <div className="flex items-baseline justify-between gap-2">
           <div className="flex items-baseline gap-2 min-w-0">
-            <span className="font-mono text-[11px] font-semibold text-brand-gold tabular-nums shrink-0">
+            <span className="font-mono text-[12px] sm:text-[11px] font-semibold text-brand-gold tabular-nums shrink-0">
               0{round}
             </span>
-            <h3 className="font-title text-[13px] font-semibold text-brand-navy truncate">
+            <h3 className="font-title text-[14px] sm:text-[13px] font-semibold text-brand-navy truncate">
               {meta.title}
             </h3>
           </div>
-          <span className="text-[11px] font-medium text-gray-500 tabular-nums whitespace-nowrap shrink-0">
+          <span className="text-[12px] sm:text-[11px] font-medium text-gray-500 tabular-nums whitespace-nowrap shrink-0">
             {stats.total} {stats.total === 1 ? "atribut" : "atribute"}
           </span>
         </div>
 
-        <p className="text-[11px] text-gray-500 leading-snug truncate">{meta.subtitle}</p>
+        <p className="text-[12px] sm:text-[11px] text-gray-500 leading-snug truncate">{meta.subtitle}</p>
 
-        <div className="flex items-center gap-2 pt-1 text-[11px] tabular-nums border-t border-gray-200/70">
+        <div className="flex items-center gap-2 pt-1 text-[12px] sm:text-[11px] tabular-nums border-t border-gray-200/70">
           <span
             className={
               stats.eliminatory > 0 ? "font-semibold text-rose-700" : "font-normal text-gray-400"

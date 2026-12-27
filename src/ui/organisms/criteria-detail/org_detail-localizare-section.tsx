@@ -86,7 +86,7 @@ export const DetailLocalizareSection: React.FC<DetailLocalizareSectionProps> = R
             <div className={iconBoxClass}>
               <MapPin size={15} />
             </div>
-            <h2 className="font-title text-[12px] font-semibold text-brand-navy truncate">
+            <h2 className="font-title text-[13px] sm:text-[12px] font-semibold text-brand-navy truncate">
               Localizare
             </h2>
           </div>

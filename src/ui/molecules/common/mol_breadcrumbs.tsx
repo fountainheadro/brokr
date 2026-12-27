@@ -16,7 +16,7 @@ export interface MolBreadcrumbsProps {
 
 export const MolBreadcrumbs: React.FC<MolBreadcrumbsProps> = ({ items, className = "" }) => {
   return (
-    <nav aria-label="Breadcrumb" className={`flex items-center gap-2 text-xs ${className}`}>
+    <nav aria-label="Breadcrumb" className={`flex items-center gap-2 text-[12px] sm:text-xs ${className}`}>
       {items.map((item, index) => {
         const isLast = index === items.length - 1;
 

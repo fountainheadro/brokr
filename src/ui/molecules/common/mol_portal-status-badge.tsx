@@ -73,11 +73,11 @@ export const MolPortalStatusBadge: React.FC<MolPortalStatusBadgeProps> = ({
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-medium leading-4 ${meta.className} ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[12px] sm:text-[11px] font-medium leading-4 ${meta.className} ${className}`}
     >
       <span>{meta.label}</span>
       {showVersionDrift && (
-        <span className="font-mono text-[10px] tabular-nums opacity-80">
+        <span className="font-mono text-[11px] sm:text-[10px] tabular-nums opacity-80">
           v{syncedVersion}→v{submittedVersion}
         </span>
       )}

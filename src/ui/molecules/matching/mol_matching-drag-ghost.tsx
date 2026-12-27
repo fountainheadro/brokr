@@ -49,10 +49,10 @@ export const MolMatchingDragGhost: React.FC<MolMatchingDragGhostProps> = React.m
         <div className="flex items-start gap-2">
           <GripVertical size={13} className="mt-0.5 text-brand-gold shrink-0" />
           <div className="min-w-0 flex-1">
-            <div className="text-[12px] font-semibold text-brand-navy leading-snug truncate">
+            <div className="text-[13px] sm:text-[12px] font-semibold text-brand-navy leading-snug truncate">
               {activeDrag.attributeLabel}
             </div>
-            <div className="mt-0.5 flex items-center justify-between gap-2 text-[10.5px] text-gray-500">
+            <div className="mt-0.5 flex items-center justify-between gap-2 text-[12px] sm:text-[10.5px] text-gray-500">
               <span className="truncate">{activeDrag.sectionLabel}</span>
               <span
                 className={
@@ -66,7 +66,7 @@ export const MolMatchingDragGhost: React.FC<MolMatchingDragGhostProps> = React.m
         </div>
 
         <div
-          className={`mt-2 pt-1.5 border-t border-gray-100 flex items-center gap-1.5 text-[11px] ${statusClass}`}
+          className={`mt-2 pt-1.5 border-t border-gray-100 flex items-center gap-1.5 text-[12px] sm:text-[11px] ${statusClass}`}
         >
           <StatusIcon size={12} className="shrink-0" />
           <span className="truncate">{statusText}</span>

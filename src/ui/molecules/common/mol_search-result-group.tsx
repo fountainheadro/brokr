@@ -12,7 +12,7 @@ export const MolSearchResultSection: React.FC<MolSearchResultSectionProps> = Rea
   ({ headerClassName, icon, title, rightAction, children }) => (
     <div>
       <div
-        className={`px-4 py-2 text-[10px] font-semibold uppercase tracking-wider border-b flex items-center justify-between ${headerClassName}`}
+        className={`px-4 py-2 text-[11px] sm:text-[10px] font-semibold uppercase tracking-wider border-b flex items-center justify-between ${headerClassName}`}
       >
         <span className="flex items-center gap-2">
           {icon}
@@ -64,11 +64,11 @@ export const MolSearchResultRow: React.FC<MolSearchResultRowProps> = React.memo(
           {icon}
         </div>
         <div className="flex-1 min-w-0">
-          <div className="text-xs font-semibold text-gray-900 truncate flex items-center gap-2">
+          <div className="text-[12px] sm:text-xs font-semibold text-gray-900 truncate flex items-center gap-2">
             <span className="truncate">{title}</span>
             {codeBadge && (
               <span
-                className={`inline-flex items-center gap-1 text-[10px] font-sans font-normal tabular-nums px-1.5 py-0 rounded border shrink-0 ${codeBadgeClassName}`}
+                className={`inline-flex items-center gap-1 text-[11px] sm:text-[10px] font-sans font-normal tabular-nums px-1.5 py-0 rounded border shrink-0 ${codeBadgeClassName}`}
               >
                 {codeBadgeIcon}
                 <span>{codeBadge.replace(/^#+/, "")}</span>
@@ -76,7 +76,7 @@ export const MolSearchResultRow: React.FC<MolSearchResultRowProps> = React.memo(
             )}
           </div>
           {subtitle && (
-            <div className="text-[11px] text-gray-500 font-normal truncate flex items-center gap-2 mt-1">
+            <div className="text-[12px] sm:text-[11px] text-gray-500 font-normal truncate flex items-center gap-2 mt-1">
               {subtitle}
             </div>
           )}

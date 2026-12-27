@@ -22,11 +22,11 @@ export const AtmAvatar: React.FC<AtmAvatarProps> = ({
   const [imageError, setImageError] = React.useState(false);
 
   const sizeStyles: Record<AvatarSize, { dimension: string; text: string; iconSize: number }> = {
-    xs: { dimension: "w-5 h-5", text: "text-[9px]", iconSize: 10 },
-    sm: { dimension: "w-7 h-7", text: "text-[11px]", iconSize: 13 },
-    md: { dimension: "w-9 h-9", text: "text-xs", iconSize: 16 },
-    lg: { dimension: "w-11 h-11", text: "text-sm", iconSize: 19 },
-    xl: { dimension: "w-14 h-14", text: "text-base", iconSize: 24 },
+    xs: { dimension: "w-5 h-5", text: "text-[10px] sm:text-[9px]", iconSize: 10 },
+    sm: { dimension: "w-7 h-7", text: "text-[12px] sm:text-[11px]", iconSize: 13 },
+    md: { dimension: "w-9 h-9", text: "text-[12px] sm:text-xs", iconSize: 16 },
+    lg: { dimension: "w-11 h-11", text: "text-[13px] sm:text-sm", iconSize: 19 },
+    xl: { dimension: "w-14 h-14", text: "text-[15px] sm:text-base", iconSize: 24 },
   };
 
   const getInitials = (n?: string) => {

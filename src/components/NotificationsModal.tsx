@@ -250,16 +250,16 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <h2 className="font-title text-[16px] font-semibold text-brand-navy">
+                    <h2 className="font-title text-[17px] sm:text-[16px] font-semibold text-brand-navy">
                       Notificări
                     </h2>
                     {unreadCount > 0 && (
-                      <span className="px-1.5 py-0.5 text-[11px] font-semibold rounded-md bg-brand-gold text-white tabular-nums">
+                      <span className="px-1.5 py-0.5 text-[12px] sm:text-[11px] font-semibold rounded-md bg-brand-gold text-white tabular-nums">
                         {unreadCount}
                       </span>
                     )}
                   </div>
-                  <p className="text-[11px] text-gray-500">
+                  <p className="text-[12px] sm:text-[11px] text-gray-500">
                     Click pe o notificare pentru a deschide detaliul direct
                   </p>
                 </div>
@@ -316,14 +316,14 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                 className="px-5 py-3.5 bg-slate-50 border-b border-gray-200 space-y-2.5 shrink-0"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+                  <span className="text-[12px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
                     <ShieldAlert size={13} />
                     Notificare Sistem (Super Admin)
                   </span>
                   <button
                     type="button"
                     onClick={() => setShowSystemComposer(false)}
-                    className="text-[11px] text-gray-500 hover:text-gray-800 cursor-pointer"
+                    className="text-[12px] sm:text-[11px] text-gray-500 hover:text-gray-800 cursor-pointer"
                   >
                     Anulează
                   </button>
@@ -333,7 +333,7 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                   <select
                     value={systemSubtype}
                     onChange={(e) => setSystemSubtype(e.target.value as SystemSubtypeId)}
-                    className="w-full h-8 px-2.5 text-[12px] bg-white border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold"
+                    className="w-full h-8 px-2.5 text-[13px] sm:text-[12px] bg-white border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold"
                     aria-label="Tip notificare sistem"
                   >
                     {SYSTEM_NOTIFICATION_SUBTYPES.map((s) => (
@@ -350,7 +350,7 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                   onChange={(e) => setBroadcastTitle(e.target.value)}
                   placeholder="Titlu notificare sistem..."
                   maxLength={140}
-                  className="w-full h-8 px-2.5 text-[12px] bg-white border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold"
+                  className="w-full h-8 px-2.5 text-[13px] sm:text-[12px] bg-white border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold"
                 />
 
                 <textarea
@@ -359,14 +359,14 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                   onChange={(e) => setBroadcastMessage(e.target.value)}
                   placeholder="Mesaj pentru utilizatori..."
                   maxLength={1000}
-                  className="w-full p-2.5 text-[12px] bg-white border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold resize-none"
+                  className="w-full p-2.5 text-[13px] sm:text-[12px] bg-white border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold resize-none"
                 />
 
                 <div className="flex justify-end">
                   <button
                     type="submit"
                     disabled={isSendingBroadcast}
-                    className="h-8 px-3.5 rounded-md bg-brand-navy text-white text-[12px] font-semibold hover:bg-brand-navy-hover transition-colors flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                    className="h-8 px-3.5 rounded-md bg-brand-navy text-white text-[13px] sm:text-[12px] font-semibold hover:bg-brand-navy-hover transition-colors flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
                   >
                     {isSendingBroadcast ? (
                       <Loader2 size={13} className="animate-spin" />
@@ -391,7 +391,7 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Caută după ID, categorie sau mesaj..."
-                  className="w-full h-8 pl-8 pr-3 text-[12px] bg-white border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold"
+                  className="w-full h-8 pl-8 pr-3 text-[13px] sm:text-[12px] bg-white border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold"
                 />
               </div>
 
@@ -399,7 +399,7 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setActiveFilter("all")}
-                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium whitespace-nowrap transition-colors cursor-pointer border ${
+                  className={`px-2.5 py-1 rounded-md text-[12px] sm:text-[11px] font-medium whitespace-nowrap transition-colors cursor-pointer border ${
                     activeFilter === "all"
                       ? "bg-brand-navy text-white border-brand-navy"
                       : "bg-white text-gray-600 border-gray-200 hover:bg-gray-100"
@@ -410,7 +410,7 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setActiveFilter("unread")}
-                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium whitespace-nowrap transition-colors cursor-pointer border ${
+                  className={`px-2.5 py-1 rounded-md text-[12px] sm:text-[11px] font-medium whitespace-nowrap transition-colors cursor-pointer border ${
                     activeFilter === "unread"
                       ? "bg-brand-navy text-white border-brand-navy"
                       : "bg-white text-gray-600 border-gray-200 hover:bg-gray-100"
@@ -427,7 +427,7 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                       key={catId}
                       type="button"
                       onClick={() => setActiveFilter(catId)}
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium whitespace-nowrap transition-colors cursor-pointer border ${
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[12px] sm:text-[11px] font-medium whitespace-nowrap transition-colors cursor-pointer border ${
                         isActive
                           ? "bg-brand-navy text-white border-brand-navy"
                           : "bg-white text-gray-600 border-gray-200 hover:bg-gray-100"
@@ -441,7 +441,7 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                       <span>{catMeta.shortLabel}</span>
                       {stats.unread > 0 && (
                         <span
-                          className={`px-1 rounded text-[10px] font-semibold tabular-nums ${
+                          className={`px-1 rounded text-[11px] sm:text-[10px] font-semibold tabular-nums ${
                             isActive
                               ? "bg-brand-gold text-white"
                               : "bg-brand-navy/10 text-brand-navy"
@@ -461,16 +461,16 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
               {preferences.muteAll ? (
                 <div className="p-10 text-center space-y-2">
                   <Bell size={28} className="mx-auto text-gray-300" />
-                  <p className="text-[13px] font-semibold text-gray-700">
+                  <p className="text-[14px] sm:text-[13px] font-semibold text-gray-700">
                     Notificările sunt oprite temporar
                   </p>
-                  <p className="text-[12px] text-gray-500">
+                  <p className="text-[13px] sm:text-[12px] text-gray-500">
                     Reactivează-le oricând din Setări Notificări.
                   </p>
                   <button
                     type="button"
                     onClick={openSettings}
-                    className="mt-2 px-3 py-1.5 rounded-md bg-brand-navy text-white text-[12px] font-semibold cursor-pointer"
+                    className="mt-2 px-3 py-1.5 rounded-md bg-brand-navy text-white text-[13px] sm:text-[12px] font-semibold cursor-pointer"
                   >
                     Deschide Setări
                   </button>
@@ -478,10 +478,10 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
               ) : filteredNotifications.length === 0 ? (
                 <div className="p-12 text-center space-y-2">
                   <Bell size={28} className="mx-auto text-gray-300" />
-                  <p className="text-[13px] font-semibold text-gray-700">
+                  <p className="text-[14px] sm:text-[13px] font-semibold text-gray-700">
                     Nu există notificări în această selecție
                   </p>
-                  <p className="text-[12px] text-gray-500">
+                  <p className="text-[13px] sm:text-[12px] text-gray-500">
                     Alertele noi vor apărea aici în timp real.
                   </p>
                 </div>
@@ -525,14 +525,14 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                         <div className="flex items-center justify-between gap-2 mb-1">
                           <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
                             <span
-                              className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border ${
+                              className={`inline-flex items-center px-1.5 py-0.5 rounded text-[11px] sm:text-[10px] font-semibold border ${
                                 systemBadgeClass || catMeta.badgeClass
                               }`}
                             >
                               {catMeta.label}
                             </span>
                             {subMeta && (
-                              <span className="text-[11px] font-medium text-gray-500 truncate">
+                              <span className="text-[12px] sm:text-[11px] font-medium text-gray-500 truncate">
                                 {subMeta.group ? `${subMeta.group} • ` : ""}
                                 {subMeta.label}
                               </span>
@@ -557,7 +557,7 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                         </div>
 
                         <p
-                          className={`text-[12.5px] leading-relaxed break-words ${
+                          className={`text-[14px] sm:text-[12.5px] leading-relaxed break-words ${
                             notification.read
                               ? "text-gray-600 font-normal"
                               : "text-gray-900 font-medium"
@@ -566,7 +566,7 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                           <NotificationMessageText message={notification.message} />
                         </p>
 
-                        <div className="mt-1.5 flex items-center gap-1.5 text-[11px] text-gray-400">
+                        <div className="mt-1.5 flex items-center gap-1.5 text-[12px] sm:text-[11px] text-gray-400">
                           <Clock size={11} />
                           <span>{formatNotificationTime(notification.createdAt)}</span>
                         </div>

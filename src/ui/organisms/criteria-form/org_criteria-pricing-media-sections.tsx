@@ -48,7 +48,7 @@ export const CriteriaPricingIntroSections: React.FC<CriteriaPricingIntroSections
       >
         <div className="grid grid-cols-1 gap-3">
           <div>
-            <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+            <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">
               {isPropertyInternal ? "Preț" : "Preț maxim"}
             </label>
             <input
@@ -61,7 +61,7 @@ export const CriteriaPricingIntroSections: React.FC<CriteriaPricingIntroSections
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+            <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">
               Disponibilitate
             </label>
             <input
@@ -78,7 +78,7 @@ export const CriteriaPricingIntroSections: React.FC<CriteriaPricingIntroSections
           <>
             <div className="grid grid-cols-1 gap-3">
               <div>
-                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">
                   Avans
                 </label>
                 <input
@@ -91,7 +91,7 @@ export const CriteriaPricingIntroSections: React.FC<CriteriaPricingIntroSections
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">
                   Garanție
                 </label>
                 <input
@@ -106,7 +106,7 @@ export const CriteriaPricingIntroSections: React.FC<CriteriaPricingIntroSections
 
             <div className="grid grid-cols-1 gap-3">
               <div>
-                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">
                   Durată minimă contract
                 </label>
                 <select
@@ -125,7 +125,7 @@ export const CriteriaPricingIntroSections: React.FC<CriteriaPricingIntroSections
 
               {!hideComision && (
                 <div>
-                  <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                  <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">
                     Comision
                   </label>
                   <input
@@ -142,7 +142,7 @@ export const CriteriaPricingIntroSections: React.FC<CriteriaPricingIntroSections
         ) : isOwnerVariant ? (
           <div className="grid grid-cols-1 gap-3">
             <div>
-              <label className="block text-[11px] font-semibold text-gray-700 mb-1">TVA</label>
+              <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">TVA</label>
               <input
                 type="text"
                 value={state.tva}
@@ -154,7 +154,7 @@ export const CriteriaPricingIntroSections: React.FC<CriteriaPricingIntroSections
 
             {!hideComision && (
               <div>
-                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">
                   Comision
                 </label>
                 <input
@@ -171,7 +171,7 @@ export const CriteriaPricingIntroSections: React.FC<CriteriaPricingIntroSections
           <>
             <div className="grid grid-cols-1 gap-3">
               <div>
-                <label className="block text-[11px] font-semibold text-gray-700 mb-1">TVA</label>
+                <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">TVA</label>
                 <input
                   type="text"
                   value={state.tva}
@@ -182,7 +182,7 @@ export const CriteriaPricingIntroSections: React.FC<CriteriaPricingIntroSections
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">
                   Finanțare
                 </label>
                 <input
@@ -197,7 +197,7 @@ export const CriteriaPricingIntroSections: React.FC<CriteriaPricingIntroSections
 
             {!hideComision && (
               <div>
-                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">
                   Comision
                 </label>
                 <input
@@ -220,7 +220,7 @@ export const CriteriaPricingIntroSections: React.FC<CriteriaPricingIntroSections
           onToggle={() => toggleSection("introducere")}
         >
           <div>
-            <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+            <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">
               Titlu proprietate
             </label>
             <input
@@ -232,7 +232,7 @@ export const CriteriaPricingIntroSections: React.FC<CriteriaPricingIntroSections
             />
           </div>
           <div>
-            <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+            <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">
               Descriere
             </label>
             <AutoResizeTextarea
@@ -321,7 +321,7 @@ export const CriteriaNotesMediaSections: React.FC<CriteriaNotesMediaSectionsProp
           onToggle={() => toggleSection("alteInformatii")}
         >
           <div>
-            <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+            <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">
               Note și observații
             </label>
             <AutoResizeTextarea
@@ -378,11 +378,11 @@ export const CriteriaNotesMediaSections: React.FC<CriteriaNotesMediaSectionsProp
                 }}
                 className="p-3 rounded-lg border border-dashed border-gray-300 bg-gray-50/70 hover:border-brand-gold hover:bg-amber-50/20 transition-colors cursor-pointer flex items-center justify-between gap-2"
               >
-                <div className="flex items-center gap-2 text-[11px] text-gray-600">
+                <div className="flex items-center gap-2 text-[12px] sm:text-[11px] text-gray-600">
                   <Upload size={13} className="text-brand-gold shrink-0" />
                   <span>Încarcă sau trage fotografii (JPG, PNG, WEBP)</span>
                 </div>
-                <span className="h-7 px-2.5 rounded-md bg-white border border-gray-200 text-[11px] font-semibold text-brand-navy flex items-center gap-1 shrink-0">
+                <span className="h-7 px-2.5 rounded-md bg-white border border-gray-200 text-[12px] sm:text-[11px] font-semibold text-brand-navy flex items-center gap-1 shrink-0">
                   <Plus size={11} className="text-brand-gold" />
                   <span>Adaugă</span>
                 </span>
@@ -418,13 +418,13 @@ export const CriteriaNotesMediaSections: React.FC<CriteriaNotesMediaSectionsProp
                       }
                     }}
                     placeholder="Sau lipește URL imagine (https://...)"
-                    className="w-full h-8 pl-7 pr-2.5 text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold focus:ring-1 focus:ring-brand-gold"
+                    className="w-full h-8 pl-7 pr-2.5 text-[12px] sm:text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold focus:ring-1 focus:ring-brand-gold"
                   />
                 </div>
                 <button
                   type="button"
                   onClick={handleAddManualPhotoUrl}
-                  className="h-8 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[11px] font-semibold text-brand-navy cursor-pointer shrink-0"
+                  className="h-8 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[12px] sm:text-[11px] font-semibold text-brand-navy cursor-pointer shrink-0"
                 >
                   Adaugă URL
                 </button>
@@ -443,7 +443,7 @@ export const CriteriaNotesMediaSections: React.FC<CriteriaNotesMediaSectionsProp
                         className="w-full h-full object-cover"
                         referrerPolicy="no-referrer"
                       />
-                      <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-black/65 text-white text-[9px] tabular-nums">
+                      <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-black/65 text-white text-[10px] sm:text-[9px] tabular-nums">
                         {idx === 0 ? "Copertă" : `#${idx + 1}`}
                       </span>
                       <button
@@ -460,7 +460,7 @@ export const CriteriaNotesMediaSections: React.FC<CriteriaNotesMediaSectionsProp
                   ))}
                 </div>
               ) : (
-                <div className="py-4 text-center rounded-md border border-dashed border-gray-200 bg-gray-50/50 text-[11px] text-gray-400 flex flex-col items-center gap-1">
+                <div className="py-4 text-center rounded-md border border-dashed border-gray-200 bg-gray-50/50 text-[12px] sm:text-[11px] text-gray-400 flex flex-col items-center gap-1">
                   <ImageIcon size={16} className="text-gray-300" />
                   <span>Nicio fotografie atașată</span>
                 </div>

@@ -476,20 +476,20 @@ export const PgPlatformAutoCrawl: React.FC = () => {
               <div className="w-7 h-7 rounded-md bg-brand-navy/5 border border-brand-navy/10 flex items-center justify-center shrink-0">
                 <Radar size={15} className={config.scanIntervalMinutes > 0 ? "text-brand-gold" : "text-brand-navy"} />
               </div>
-              <h2 className="text-xs font-semibold text-brand-navy">
+              <h2 className="text-[12px] sm:text-xs font-semibold text-brand-navy">
                 Auto Crawl Global — OLX.ro, Storia.ro & Publi24.ro
               </h2>
               {config.scanIntervalMinutes > 0 ? (
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">
+                <span className="inline-flex items-center gap-1.5 text-[12px] sm:text-[11px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                   Activ (la {config.scanIntervalMinutes} min)
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-gray-600 bg-gray-100 border border-gray-200 px-2 py-0.5 rounded">
+                <span className="inline-flex items-center gap-1 text-[12px] sm:text-[11px] font-medium text-gray-600 bg-gray-100 border border-gray-200 px-2 py-0.5 rounded">
                   Manual / Oprit
                 </span>
               )}
-              <span className="text-[11px] font-medium text-brand-navy bg-brand-gold/15 border border-brand-gold/30 px-2 py-0.5 rounded tabular-nums">
+              <span className="text-[12px] sm:text-[11px] font-medium text-brand-navy bg-brand-gold/15 border border-brand-gold/30 px-2 py-0.5 rounded tabular-nums">
                 {enabledPortalCount}/3 portale active
               </span>
             </div>
@@ -499,7 +499,7 @@ export const PgPlatformAutoCrawl: React.FC = () => {
                 type="button"
                 onClick={() => void persistConfig(config, true)}
                 disabled={isSavingConfig || isLoadingConfig}
-                className="h-8 px-3 inline-flex items-center gap-1.5 text-xs font-medium text-gray-700 hover:text-brand-navy bg-white border border-gray-200 hover:bg-gray-50 rounded-md transition-colors cursor-pointer disabled:opacity-60"
+                className="h-8 px-3 inline-flex items-center gap-1.5 text-[12px] sm:text-xs font-medium text-gray-700 hover:text-brand-navy bg-white border border-gray-200 hover:bg-gray-50 rounded-md transition-colors cursor-pointer disabled:opacity-60"
               >
                 {isSavingConfig ? <Loader2 size={13} className="animate-spin text-brand-gold" /> : <Save size={13} className="text-brand-gold" />}
                 <span>Salvează filtrele</span>
@@ -508,7 +508,7 @@ export const PgPlatformAutoCrawl: React.FC = () => {
                 type="button"
                 onClick={() => void runScan(true)}
                 disabled={isScanning || isLoadingConfig || enabledPortalCount === 0}
-                className="h-8 px-3.5 inline-flex items-center gap-2 text-xs font-semibold text-white bg-brand-navy hover:bg-brand-navy-hover rounded-md transition-colors cursor-pointer shadow-xs disabled:opacity-60"
+                className="h-8 px-3.5 inline-flex items-center gap-2 text-[12px] sm:text-xs font-semibold text-white bg-brand-navy hover:bg-brand-navy-hover rounded-md transition-colors cursor-pointer shadow-xs disabled:opacity-60"
               >
                 {isScanning ? <Loader2 size={13} className="animate-spin text-brand-gold" /> : <Play size={13} className="text-brand-gold" />}
                 <span>
@@ -522,7 +522,7 @@ export const PgPlatformAutoCrawl: React.FC = () => {
             </div>
           </div>
           <div className="p-4 bg-white">
-            <p className="text-xs text-gray-500 max-w-3xl leading-relaxed">
+            <p className="text-[12px] sm:text-xs text-gray-500 max-w-3xl leading-relaxed">
               Toate anunțurile preluate de pe OLX.ro, Storia.ro și Publi24.ro sunt salvate o singură dată la nivel de platformă și apar automat, complet și identic în secțiunea <strong className="text-brand-navy">Administrare Agenție → Piața Imobiliară</strong> pentru fiecare agenție.
             </p>
           </div>
@@ -532,7 +532,7 @@ export const PgPlatformAutoCrawl: React.FC = () => {
         {config.lastScanNotice && (
           <div
             role={config.lastScanNotice.type === "error" ? "alert" : "status"}
-            className={`flex items-start justify-between gap-3 px-4 py-3 rounded-xl border text-xs ${
+            className={`flex items-start justify-between gap-3 px-4 py-3 rounded-xl border text-[12px] sm:text-xs ${
               config.lastScanNotice.type === "error"
                 ? "bg-red-50 border-red-200 text-red-900"
                 : config.lastScanNotice.type === "success"
@@ -551,17 +551,17 @@ export const PgPlatformAutoCrawl: React.FC = () => {
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="font-semibold">{config.lastScanNotice.title}</span>
-                  <span className="text-[10px] opacity-70 tabular-nums">
+                  <span className="text-[11px] sm:text-[10px] opacity-70 tabular-nums">
                     {new Date(config.lastScanNotice.timestamp).toLocaleString("ro-RO")}
                   </span>
                 </div>
-                <p className="text-[11px] mt-0.5 opacity-90">{config.lastScanNotice.message}</p>
+                <p className="text-[12px] sm:text-[11px] mt-0.5 opacity-90">{config.lastScanNotice.message}</p>
               </div>
             </div>
             <button
               type="button"
               onClick={() => void persistConfig({ ...config, lastScanNotice: null }, false)}
-              className="text-[11px] font-medium underline opacity-75 hover:opacity-100 cursor-pointer shrink-0"
+              className="text-[12px] sm:text-[11px] font-medium underline opacity-75 hover:opacity-100 cursor-pointer shrink-0"
             >
               Ascunde
             </button>
@@ -577,14 +577,14 @@ export const PgPlatformAutoCrawl: React.FC = () => {
               <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <Link2 size={14} className="text-brand-gold" />
-                  <h3 className="text-xs font-semibold text-brand-navy">
+                  <h3 className="text-[12px] sm:text-xs font-semibold text-brand-navy">
                     Import Manual URL (Un singur anunț)
                   </h3>
                 </div>
                 <button
                   type="button"
                   onClick={() => setShowManualHtmlFallback((prev) => !prev)}
-                  className={`h-7 px-2.5 inline-flex items-center gap-1 text-[11px] font-medium rounded-md border transition-colors cursor-pointer ${
+                  className={`h-7 px-2.5 inline-flex items-center gap-1 text-[12px] sm:text-[11px] font-medium rounded-md border transition-colors cursor-pointer ${
                     showManualHtmlFallback
                       ? "text-brand-navy bg-brand-gold/15 border-brand-gold/30"
                       : "text-gray-600 hover:text-brand-navy bg-white hover:bg-gray-50 border-gray-200"
@@ -596,7 +596,7 @@ export const PgPlatformAutoCrawl: React.FC = () => {
               </div>
 
               <div className="p-4 bg-white space-y-3">
-                <p className="text-[11px] text-gray-500 leading-relaxed">
+                <p className="text-[12px] sm:text-[11px] text-gray-500 leading-relaxed">
                   Lipește link-ul direct al unui anunț (OLX.ro, Storia.ro, Publi24.ro etc.) pentru a-l extrage cu titlul și descrierea originală și a-l distribui imediat către toate agențiile.
                 </p>
 
@@ -612,12 +612,12 @@ export const PgPlatformAutoCrawl: React.FC = () => {
                       placeholder="https://www.olx.ro/... / storia.ro/... / publi24.ro/..."
                       disabled={isImportingUrl}
                       aria-label="URL anunț de importat manual"
-                      className="flex-1 h-8 px-3 text-xs bg-gray-50 border border-gray-200 rounded-md text-gray-800 placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-brand-gold transition-colors disabled:opacity-60"
+                      className="flex-1 h-8 px-3 text-[12px] sm:text-xs bg-gray-50 border border-gray-200 rounded-md text-gray-800 placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-brand-gold transition-colors disabled:opacity-60"
                     />
                     <button
                       type="submit"
                       disabled={isImportingUrl || !manualUrl.trim()}
-                      className="h-8 px-3.5 inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-white bg-brand-navy hover:bg-brand-navy-hover rounded-md transition-colors cursor-pointer shadow-xs disabled:opacity-50 shrink-0"
+                      className="h-8 px-3.5 inline-flex items-center justify-center gap-1.5 text-[12px] sm:text-xs font-semibold text-white bg-brand-navy hover:bg-brand-navy-hover rounded-md transition-colors cursor-pointer shadow-xs disabled:opacity-50 shrink-0"
                     >
                       {isImportingUrl ? (
                         <>
@@ -637,7 +637,7 @@ export const PgPlatformAutoCrawl: React.FC = () => {
                     <div className="space-y-1.5 pt-1">
                       <label
                         htmlFor="platform-manual-html-input"
-                        className="block text-[11px] font-medium text-brand-navy"
+                        className="block text-[12px] sm:text-[11px] font-medium text-brand-navy"
                       >
                         Cod sursă HTML (opțional — util dacă site-ul blochează accesul direct)
                       </label>
@@ -648,7 +648,7 @@ export const PgPlatformAutoCrawl: React.FC = () => {
                         onChange={(e) => setManualHtml(e.target.value)}
                         disabled={isImportingUrl}
                         placeholder="Deschide anunțul în browser, apasă Ctrl+U (sau Inspect → Copy outerHTML) și lipește aici conținutul HTML..."
-                        className="w-full p-2.5 text-[11px] font-mono bg-gray-50 border border-gray-200 rounded-md text-gray-800 placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-brand-gold transition-colors resize-y disabled:opacity-60"
+                        className="w-full p-2.5 text-[12px] sm:text-[11px] font-mono bg-gray-50 border border-gray-200 rounded-md text-gray-800 placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-brand-gold transition-colors resize-y disabled:opacity-60"
                       />
                     </div>
                   )}
@@ -656,7 +656,7 @@ export const PgPlatformAutoCrawl: React.FC = () => {
                   {manualUrlError && (
                     <div
                       role="alert"
-                      className="flex items-start gap-2 px-3 py-2 rounded-md bg-red-50 border border-red-200 text-[11px] text-red-800"
+                      className="flex items-start gap-2 px-3 py-2 rounded-md bg-red-50 border border-red-200 text-[12px] sm:text-[11px] text-red-800"
                     >
                       <AlertCircle size={14} className="text-red-600 shrink-0 mt-0.5" />
                       <span className="leading-relaxed">{manualUrlError}</span>
@@ -671,14 +671,14 @@ export const PgPlatformAutoCrawl: React.FC = () => {
               <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <Timer size={14} className="text-brand-gold" />
-                  <h3 className="text-xs font-semibold text-brand-navy">
+                  <h3 className="text-[12px] sm:text-xs font-semibold text-brand-navy">
                     Programare & Limită Scanare
                   </h3>
                 </div>
                 <button
                   type="button"
                   onClick={handleReset}
-                  className="h-7 px-2.5 inline-flex items-center gap-1 text-[11px] font-medium text-gray-600 hover:text-brand-navy bg-white hover:bg-gray-50 border border-gray-200 rounded-md transition-colors cursor-pointer"
+                  className="h-7 px-2.5 inline-flex items-center gap-1 text-[12px] sm:text-[11px] font-medium text-gray-600 hover:text-brand-navy bg-white hover:bg-gray-50 border border-gray-200 rounded-md transition-colors cursor-pointer"
                 >
                   <RotateCcw size={12} className="text-brand-gold" />
                   <span>Resetează</span>
@@ -688,13 +688,13 @@ export const PgPlatformAutoCrawl: React.FC = () => {
               <div className="p-4 bg-white space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div className="sm:col-span-2 space-y-1.5">
-                    <label className="block text-[11px] font-semibold text-brand-navy">
+                    <label className="block text-[12px] sm:text-[11px] font-semibold text-brand-navy">
                       Interval scanare automată
                     </label>
                     <select
                       value={config.scanIntervalMinutes}
                       onChange={(e) => handleIntervalChange(Number(e.target.value))}
-                      className="w-full h-9 px-2.5 text-xs bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-brand-gold transition-colors cursor-pointer"
+                      className="w-full h-[48px] sm:h-9 px-2.5 text-[12px] sm:text-xs bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-brand-gold transition-colors cursor-pointer"
                     >
                       {OLX_SCAN_INTERVAL_OPTIONS.map((opt) => (
                         <option key={opt.value} value={opt.value}>
@@ -705,7 +705,7 @@ export const PgPlatformAutoCrawl: React.FC = () => {
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="block text-[11px] font-semibold text-brand-navy">
+                    <label className="block text-[12px] sm:text-[11px] font-semibold text-brand-navy">
                       Anunțuri / rulare
                     </label>
                     <select
@@ -713,7 +713,7 @@ export const PgPlatformAutoCrawl: React.FC = () => {
                       onChange={(e) =>
                         setConfig((prev) => ({ ...prev, scanLimit: Number(e.target.value) }))
                       }
-                      className="w-full h-9 px-2.5 text-xs bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-brand-gold transition-colors cursor-pointer tabular-nums"
+                      className="w-full h-[48px] sm:h-9 px-2.5 text-[12px] sm:text-xs bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-brand-gold transition-colors cursor-pointer tabular-nums"
                     >
                       {OLX_SCAN_COUNT_OPTIONS.map((count) => (
                         <option key={count} value={count}>
@@ -727,11 +727,11 @@ export const PgPlatformAutoCrawl: React.FC = () => {
                 {/* Dual-Knob Ad Age Range Slider */}
                 <div className="pt-3 border-t border-gray-100 space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="flex items-center gap-1.5 text-[11px] font-semibold text-brand-navy">
+                    <span className="flex items-center gap-1.5 text-[12px] sm:text-[11px] font-semibold text-brand-navy">
                       <Clock size={12} className="text-brand-gold" />
                       <span>Vechime anunț (de la publicare)</span>
                     </span>
-                    <span className="text-[11px] font-semibold text-brand-navy bg-gray-50 border border-gray-200 px-2 py-0.5 rounded tabular-nums shrink-0">
+                    <span className="text-[12px] sm:text-[11px] font-semibold text-brand-navy bg-gray-50 border border-gray-200 px-2 py-0.5 rounded tabular-nums shrink-0">
                       {minAgeStep.label} – {maxAgeStep.label}
                     </span>
                   </div>
@@ -780,7 +780,7 @@ export const PgPlatformAutoCrawl: React.FC = () => {
                           type="button"
                           onClick={() => handleStepLabelClick(idx)}
                           title={step.label}
-                          className={`text-[9px] text-center py-0.5 rounded transition-colors cursor-pointer tabular-nums ${
+                          className={`text-[10px] sm:text-[9px] text-center py-0.5 rounded transition-colors cursor-pointer tabular-nums ${
                             isEndpoint
                               ? "font-bold text-brand-navy bg-brand-gold/25"
                               : isInRange
@@ -797,7 +797,7 @@ export const PgPlatformAutoCrawl: React.FC = () => {
               </div>
 
               {config.lastScanAt && (
-                <div className="px-4 py-2 bg-gray-50/70 border-t border-gray-100 text-[11px] text-gray-500 flex items-center justify-between">
+                <div className="px-4 py-2 bg-gray-50/70 border-t border-gray-100 text-[12px] sm:text-[11px] text-gray-500 flex items-center justify-between">
                   <span>Ultima scanare executată:</span>
                   <span className="font-medium text-brand-navy tabular-nums">
                     {new Date(config.lastScanAt).toLocaleString("ro-RO")}
@@ -850,14 +850,14 @@ export const PgPlatformAutoCrawl: React.FC = () => {
                             portalSettings.enabled ? "text-brand-gold shrink-0" : "text-gray-400 shrink-0"
                           }
                         />
-                        <h3 className="text-xs font-semibold text-brand-navy truncate">
+                        <h3 className="text-[12px] sm:text-xs font-semibold text-brand-navy truncate">
                           Filtre de Extragere {meta.label}
                         </h3>
                       </div>
 
                       <div className="flex items-center gap-2 shrink-0">
                         {portalFilterCount > 0 && (
-                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-brand-gold/15 text-brand-navy border border-brand-gold/30 tabular-nums">
+                          <span className="text-[11px] sm:text-[10px] font-semibold px-2 py-0.5 rounded bg-brand-gold/15 text-brand-navy border border-brand-gold/30 tabular-nums">
                             {portalFilterCount} active
                           </span>
                         )}
@@ -872,7 +872,7 @@ export const PgPlatformAutoCrawl: React.FC = () => {
                               ? `Dezactivează scanarea automată pentru ${meta.label}`
                               : `Activează scanarea automată pentru ${meta.label}`
                           }
-                          className={`text-[10px] font-semibold px-2 py-0.5 rounded border transition-colors cursor-pointer ${
+                          className={`text-[11px] sm:text-[10px] font-semibold px-2 py-0.5 rounded border transition-colors cursor-pointer ${
                             portalSettings.enabled
                               ? "text-emerald-700 bg-emerald-50 border-emerald-200 hover:bg-emerald-100"
                               : "text-gray-500 bg-gray-100 border-gray-200 hover:bg-gray-200"
@@ -895,7 +895,7 @@ export const PgPlatformAutoCrawl: React.FC = () => {
                         className="border-t border-gray-100 bg-white"
                       >
                         <div className="px-4 py-2 bg-gray-50/40 border-b border-gray-100 flex items-center justify-between gap-2 flex-wrap">
-                          <span className="text-[11px] text-gray-500">
+                          <span className="text-[12px] sm:text-[11px] text-gray-500">
                             Filtre dedicate exclusiv pentru <strong className="text-brand-navy">{meta.label}</strong>
                           </span>
                           <div className="flex items-center gap-1.5">
@@ -903,7 +903,7 @@ export const PgPlatformAutoCrawl: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => handleResetPortalFilters(portalId)}
-                                className="h-7 px-2.5 inline-flex items-center gap-1 text-[11px] font-medium text-gray-600 hover:text-brand-navy bg-white hover:bg-gray-50 border border-gray-200 rounded-md transition-colors cursor-pointer"
+                                className="h-7 px-2.5 inline-flex items-center gap-1 text-[12px] sm:text-[11px] font-medium text-gray-600 hover:text-brand-navy bg-white hover:bg-gray-50 border border-gray-200 rounded-md transition-colors cursor-pointer"
                               >
                                 <RotateCcw size={11} className="text-brand-gold" />
                                 <span>Resetează</span>
@@ -913,7 +913,7 @@ export const PgPlatformAutoCrawl: React.FC = () => {
                               type="button"
                               onClick={() => void runScan(true, portalId)}
                               disabled={isScanning || isLoadingConfig}
-                              className="h-7 px-2.5 inline-flex items-center gap-1.5 text-[11px] font-semibold text-white bg-brand-navy hover:bg-brand-navy-hover rounded-md transition-colors cursor-pointer disabled:opacity-60"
+                              className="h-7 px-2.5 inline-flex items-center gap-1.5 text-[12px] sm:text-[11px] font-semibold text-white bg-brand-navy hover:bg-brand-navy-hover rounded-md transition-colors cursor-pointer disabled:opacity-60"
                             >
                               {isScanningThisPortal ? (
                                 <Loader2 size={11} className="animate-spin text-brand-gold" />
@@ -945,15 +945,15 @@ export const PgPlatformAutoCrawl: React.FC = () => {
           <div className="xl:col-span-7 bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden">
             <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-3 flex-wrap">
               <div>
-                <h3 className="text-xs font-semibold text-brand-navy flex items-center gap-2">
+                <h3 className="text-[12px] sm:text-xs font-semibold text-brand-navy flex items-center gap-2">
                   <span>Lead-uri Globale Importate</span>
-                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-brand-navy text-white tabular-nums">
+                  <span className="text-[11px] sm:text-[10px] font-semibold px-2 py-0.5 rounded bg-brand-navy text-white tabular-nums">
                     {totalSharedLeadsCount !== null
                       ? Math.max(totalSharedLeadsCount, sharedLeads.length)
                       : sharedLeads.length}
                   </span>
                 </h3>
-                <p className="text-[11px] text-gray-500 mt-0.5">
+                <p className="text-[12px] sm:text-[11px] text-gray-500 mt-0.5">
                   Toate agențiile primesc automat exact aceste înregistrări în secțiunea Lead-uri.
                 </p>
               </div>
@@ -966,7 +966,7 @@ export const PgPlatformAutoCrawl: React.FC = () => {
                         type="button"
                         onClick={() => setConfirmClearAll(false)}
                         disabled={isClearingAll}
-                        className="h-8 px-3 text-xs font-medium text-gray-700 bg-white border border-gray-200 hover:bg-gray-50 rounded-md cursor-pointer"
+                        className="h-8 px-3 text-[12px] sm:text-xs font-medium text-gray-700 bg-white border border-gray-200 hover:bg-gray-50 rounded-md cursor-pointer"
                       >
                         Anulează
                       </button>
@@ -974,7 +974,7 @@ export const PgPlatformAutoCrawl: React.FC = () => {
                         type="button"
                         onClick={() => void handleClearAllShared()}
                         disabled={isClearingAll}
-                        className="h-8 px-3 inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-md cursor-pointer disabled:opacity-60"
+                        className="h-8 px-3 inline-flex items-center gap-1.5 text-[12px] sm:text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-md cursor-pointer disabled:opacity-60"
                       >
                         {isClearingAll ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={12} />}
                         <span>Confirmă ștergerea tuturor</span>
@@ -984,7 +984,7 @@ export const PgPlatformAutoCrawl: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setConfirmClearAll(true)}
-                      className="h-8 px-3 inline-flex items-center gap-1.5 text-xs font-medium text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 rounded-md transition-colors cursor-pointer"
+                      className="h-8 px-3 inline-flex items-center gap-1.5 text-[12px] sm:text-xs font-medium text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 rounded-md transition-colors cursor-pointer"
                     >
                       <Trash2 size={12} />
                       <span>Golește lista</span>
@@ -999,10 +999,10 @@ export const PgPlatformAutoCrawl: React.FC = () => {
                 <div className="w-12 h-12 rounded-full bg-gray-50 border border-gray-200 flex items-center justify-center text-gray-400 mb-3">
                   <Radar size={22} />
                 </div>
-                <p className="text-xs font-semibold text-gray-700">
+                <p className="text-[12px] sm:text-xs font-semibold text-gray-700">
                   Nu există încă lead-uri importate prin Auto Crawl
                 </p>
-                <p className="text-[11px] text-gray-500 mt-1 max-w-sm">
+                <p className="text-[12px] sm:text-[11px] text-gray-500 mt-1 max-w-sm">
                   Configurează filtrele din stânga și apasă <strong>Scanează acum</strong> sau activează un interval automat. Anunțurile vor apărea imediat în secțiunea Lead-uri a fiecărei agenții.
                 </p>
               </div>
@@ -1048,35 +1048,35 @@ export const PgPlatformAutoCrawl: React.FC = () => {
                                 </span>
                               )}
                               {portalLabel && (
-                                <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-brand-navy/5 text-brand-navy border border-brand-navy/15">
+                                <span className="text-[11px] sm:text-[10px] font-semibold px-1.5 py-0.5 rounded bg-brand-navy/5 text-brand-navy border border-brand-navy/15">
                                   {portalLabel}
                                 </span>
                               )}
                               {lead.source === "platform_manual_crawl" && (
-                                <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-gray-100 text-gray-700 border border-gray-200">
+                                <span className="text-[11px] sm:text-[10px] font-medium px-1.5 py-0.5 rounded bg-gray-100 text-gray-700 border border-gray-200">
                                   Manual
                                 </span>
                               )}
-                              <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-brand-gold/15 text-brand-navy border border-brand-gold/30">
+                              <span className="text-[11px] sm:text-[10px] font-medium px-1.5 py-0.5 rounded bg-brand-gold/15 text-brand-navy border border-brand-gold/30">
                                 {lead.transactionType}
                               </span>
                               {lead.categoria && (
-                                <span className="text-[10px] font-medium text-gray-500">
+                                <span className="text-[11px] sm:text-[10px] font-medium text-gray-500">
                                   {lead.categoria}
                                 </span>
                               )}
                             </div>
-                            <h4 className="text-xs font-semibold text-brand-navy mt-1 line-clamp-1">
+                            <h4 className="text-[12px] sm:text-xs font-semibold text-brand-navy mt-1 line-clamp-1">
                               {lead.title}
                             </h4>
                           </div>
 
                           <div className="text-right shrink-0">
-                            <div className="text-xs font-bold text-brand-navy tabular-nums">
+                            <div className="text-[12px] sm:text-xs font-bold text-brand-navy tabular-nums">
                               {lead.price}
                             </div>
                             {createdDate && !Number.isNaN(createdDate.getTime()) && (
-                              <div className="text-[10px] text-gray-400 tabular-nums mt-0.5">
+                              <div className="text-[11px] sm:text-[10px] text-gray-400 tabular-nums mt-0.5">
                                 {createdDate.toLocaleString("ro-RO", {
                                   day: "2-digit",
                                   month: "2-digit",
@@ -1088,7 +1088,7 @@ export const PgPlatformAutoCrawl: React.FC = () => {
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-3 flex-wrap mt-2 text-[11px] text-gray-500">
+                        <div className="flex items-center gap-3 flex-wrap mt-2 text-[12px] sm:text-[11px] text-gray-500">
                           <span className="inline-flex items-center gap-1">
                             <MapPin size={11} className="text-brand-gold" />
                             <span className="truncate max-w-[160px]">{resolveLeadDisplayArea(lead)}</span>

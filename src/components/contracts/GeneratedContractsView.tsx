@@ -303,7 +303,7 @@ export const GeneratedContractsTable: React.FC<GeneratedContractsTableProps> = (
             <button
               type="button"
               onClick={onGoToTemplates}
-              className="h-8 px-4 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-xs font-medium transition-colors cursor-pointer"
+              className="h-8 px-4 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[12px] sm:text-xs font-medium transition-colors cursor-pointer"
             >
               Mergi la Șabloane
             </button>
@@ -315,9 +315,9 @@ export const GeneratedContractsTable: React.FC<GeneratedContractsTableProps> = (
 
   return (
     <div className="bg-white rounded-xl border border-gray-200 overflow-visible shadow-xs">
-      <table className="w-full table-auto text-left border-collapse text-xs">
+      <table className="w-full table-auto text-left border-collapse text-[12px] sm:text-xs">
         <thead>
-          <tr className="bg-gray-50/80 border-b border-gray-200 text-[11px] font-semibold text-gray-500">
+          <tr className="bg-gray-50/80 border-b border-gray-200 text-[12px] sm:text-[11px] font-semibold text-gray-500">
             <AtmSortableTh
               label="ID"
               sortKey="id"
@@ -404,7 +404,7 @@ export const GeneratedContractsTable: React.FC<GeneratedContractsTableProps> = (
                 <td className="py-3 px-4" onClick={(e) => e.stopPropagation()}>
                   <div className="flex flex-wrap items-center gap-1.5 max-w-[240px]">
                     {signers.length === 0 ? (
-                      <span className="text-gray-400 italic text-[11px]">-</span>
+                      <span className="text-gray-400 italic text-[12px] sm:text-[11px]">-</span>
                     ) : (
                       signers.slice(0, 2).map((s) => {
                         const canNavigate =
@@ -415,7 +415,7 @@ export const GeneratedContractsTable: React.FC<GeneratedContractsTableProps> = (
                               s.agentDisplayId ||
                               isMeaningfulPersonLabel(s.fullName)
                           );
-                        const chipClass = `inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-normal border max-w-[200px] ${
+                        const chipClass = `inline-flex items-center gap-1 px-2 py-1 rounded text-[12px] sm:text-[11px] font-normal border max-w-[200px] ${
                           s.status === "signed"
                             ? "bg-emerald-50 text-emerald-800 border-emerald-200"
                             : "bg-gray-50 text-gray-700 border-gray-200"
@@ -475,7 +475,7 @@ export const GeneratedContractsTable: React.FC<GeneratedContractsTableProps> = (
                       })
                     )}
                     {signers.length > 2 && (
-                      <span className="text-[11px] text-gray-400 font-normal">
+                      <span className="text-[12px] sm:text-[11px] text-gray-400 font-normal">
                         +{signers.length - 2}
                       </span>
                     )}
@@ -485,7 +485,7 @@ export const GeneratedContractsTable: React.FC<GeneratedContractsTableProps> = (
                 {/* Status badge */}
                 <td className="py-3 px-4 whitespace-nowrap w-[1%]">
                   <span
-                    className={`inline-flex items-center px-2 py-1 rounded text-[11px] font-normal border tabular-nums ${
+                    className={`inline-flex items-center px-2 py-1 rounded text-[12px] sm:text-[11px] font-normal border tabular-nums ${
                       STATUS_BADGE_STYLES[progress.category] ||
                       "bg-gray-100 text-gray-700 border-gray-200"
                     }`}
@@ -499,7 +499,7 @@ export const GeneratedContractsTable: React.FC<GeneratedContractsTableProps> = (
                   {signedAtDisplay ? (
                     <span>{signedAtDisplay}</span>
                   ) : (
-                    <span className="text-gray-400 italic text-[11px]">-</span>
+                    <span className="text-gray-400 italic text-[12px] sm:text-[11px]">-</span>
                   )}
                 </td>
 
@@ -549,7 +549,7 @@ export const GeneratedContractsTable: React.FC<GeneratedContractsTableProps> = (
                             ref={popoverContainerRef}
                             className="absolute right-0 mt-1 w-60 bg-white border border-gray-200 rounded-lg shadow-xl z-30 p-1.5 text-left"
                           >
-                            <div className="px-2 py-1 text-[10px] font-semibold text-gray-500 uppercase">
+                            <div className="px-2 py-1 text-[11px] sm:text-[10px] font-semibold text-gray-500 uppercase">
                               Alege semnatarul
                             </div>
                             {activeLinkSigners.map((s) => (
@@ -557,7 +557,7 @@ export const GeneratedContractsTable: React.FC<GeneratedContractsTableProps> = (
                                 key={s.token}
                                 type="button"
                                 onClick={() => copySignerLink(s, `${rowId}-copy-${s.signerIndex}`)}
-                                className="w-full px-2.5 py-1.5 rounded hover:bg-gray-50 flex items-center justify-between gap-2 text-xs text-gray-800 cursor-pointer"
+                                className="w-full px-2.5 py-1.5 rounded hover:bg-gray-50 flex items-center justify-between gap-2 text-[12px] sm:text-xs text-gray-800 cursor-pointer"
                               >
                                 <span className="truncate">
                                   S{s.signerIndex}: {s.fullName}
@@ -606,7 +606,7 @@ export const GeneratedContractsTable: React.FC<GeneratedContractsTableProps> = (
                             ref={popoverContainerRef}
                             className="absolute right-0 mt-1 w-64 bg-white border border-gray-200 rounded-lg shadow-xl z-30 p-1.5 text-left"
                           >
-                            <div className="px-2 py-1 text-[10px] font-semibold text-gray-500 uppercase">
+                            <div className="px-2 py-1 text-[11px] sm:text-[10px] font-semibold text-gray-500 uppercase">
                               Trimite pe WhatsApp către
                             </div>
                             {activeLinkSigners.map((s) => (
@@ -616,7 +616,7 @@ export const GeneratedContractsTable: React.FC<GeneratedContractsTableProps> = (
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 onClick={() => setOpenPopover(null)}
-                                className="w-full px-2.5 py-1.5 rounded hover:bg-gray-50 flex items-center justify-between gap-2 text-xs text-gray-800"
+                                className="w-full px-2.5 py-1.5 rounded hover:bg-gray-50 flex items-center justify-between gap-2 text-[12px] sm:text-xs text-gray-800"
                               >
                                 <span className="truncate">
                                   S{s.signerIndex}: {s.fullName}
@@ -666,14 +666,14 @@ export const GeneratedContractsTable: React.FC<GeneratedContractsTableProps> = (
                           <button
                             type="button"
                             onClick={() => handleDelete(contract.id!)}
-                            className="px-2 py-1 bg-red-600 text-white text-[10px] font-semibold rounded hover:bg-red-700 cursor-pointer"
+                            className="px-2 py-1 bg-red-600 text-white text-[11px] sm:text-[10px] font-semibold rounded hover:bg-red-700 cursor-pointer"
                           >
                             Șterge
                           </button>
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteId(null)}
-                            className="px-2 py-1 bg-gray-200 text-gray-700 text-[10px] rounded hover:bg-gray-300 cursor-pointer"
+                            className="px-2 py-1 bg-gray-200 text-gray-700 text-[11px] sm:text-[10px] rounded hover:bg-gray-300 cursor-pointer"
                           >
                             Nu
                           </button>
@@ -762,7 +762,7 @@ export const GeneratedContractsView: React.FC<GeneratedContractsViewProps> = ({
               type="button"
               onClick={() => handleSync(false)}
               disabled={syncing}
-              className="h-8 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="h-8 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-[12px] sm:text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <RefreshCw
                 size={13}

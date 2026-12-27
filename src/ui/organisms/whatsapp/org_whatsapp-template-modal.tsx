@@ -85,10 +85,10 @@ export const OrgWhatsAppTemplateModal: React.FC<OrgWhatsAppTemplateModalProps> =
                 <FileText size={16} className="text-brand-gold" />
               </div>
               <div>
-                <h3 className="text-[14px] font-semibold text-brand-navy">
+                <h3 className="text-[15px] sm:text-[14px] font-semibold text-brand-navy">
                   Trimite șablon WhatsApp aprobat
                 </h3>
-                <p className="text-[11px] text-gray-500">
+                <p className="text-[12px] sm:text-[11px] text-gray-500">
                   Necesar pentru inițierea conversației sau după expirarea ferestrei de 24 ore.
                 </p>
               </div>
@@ -104,14 +104,14 @@ export const OrgWhatsAppTemplateModal: React.FC<OrgWhatsAppTemplateModalProps> =
 
           <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-5 space-y-4">
             {approvedTemplates.length === 0 ? (
-              <div className="p-6 text-center text-[13px] text-gray-500 bg-gray-50 rounded-lg border border-gray-200">
+              <div className="p-6 text-center text-[14px] sm:text-[13px] text-gray-500 bg-gray-50 rounded-lg border border-gray-200">
                 Nu există șabloane aprobate configurate. Le poți adăuga sau sincroniza din
                 Administrativ → Configurare → WhatsApp.
               </div>
             ) : (
               <>
                 <div>
-                  <label className="block text-[12px] font-medium text-gray-700 mb-1.5">
+                  <label className="block text-[13px] sm:text-[12px] font-medium text-gray-700 mb-1.5">
                     Alege șablonul
                   </label>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -129,14 +129,14 @@ export const OrgWhatsAppTemplateModal: React.FC<OrgWhatsAppTemplateModalProps> =
                           }`}
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-[12px] font-semibold text-brand-navy truncate">
+                            <span className="text-[13px] sm:text-[12px] font-semibold text-brand-navy truncate">
                               {tpl.label}
                             </span>
-                            <span className="text-[10px] font-medium uppercase px-1.5 py-0.5 rounded bg-gray-100 text-gray-600 shrink-0">
+                            <span className="text-[11px] sm:text-[10px] font-medium uppercase px-1.5 py-0.5 rounded bg-gray-100 text-gray-600 shrink-0">
                               {tpl.category}
                             </span>
                           </div>
-                          <p className="text-[11px] text-gray-400 font-mono truncate mt-0.5">
+                          <p className="text-[12px] sm:text-[11px] text-gray-400 font-mono truncate mt-0.5">
                             {tpl.name}
                           </p>
                         </button>
@@ -147,12 +147,12 @@ export const OrgWhatsAppTemplateModal: React.FC<OrgWhatsAppTemplateModalProps> =
 
                 {activeTemplate && activeTemplate.variables.length > 0 && (
                   <div className="space-y-2.5">
-                    <label className="block text-[12px] font-medium text-gray-700">
+                    <label className="block text-[13px] sm:text-[12px] font-medium text-gray-700">
                       Completează variabilele șablonului
                     </label>
                     {activeTemplate.variables.map((varLabel, idx) => (
                       <div key={`${activeTemplate.id}-${idx}`}>
-                        <label className="block text-[11px] text-gray-500 mb-1">
+                        <label className="block text-[12px] sm:text-[11px] text-gray-500 mb-1">
                           {`{{${idx + 1}}}`} — {varLabel}
                         </label>
                         <input
@@ -164,7 +164,7 @@ export const OrgWhatsAppTemplateModal: React.FC<OrgWhatsAppTemplateModalProps> =
                             setParams(next);
                           }}
                           placeholder={`Introdu ${varLabel.toLowerCase()}...`}
-                          className="w-full h-9 px-3 text-[13px] border border-gray-200 rounded-lg focus:outline-none focus:border-brand-navy/50"
+                          className="w-full h-[48px] sm:h-9 px-3 text-[14px] sm:text-[13px] border border-gray-200 rounded-lg focus:outline-none focus:border-brand-navy/50"
                         />
                       </div>
                     ))}
@@ -173,11 +173,11 @@ export const OrgWhatsAppTemplateModal: React.FC<OrgWhatsAppTemplateModalProps> =
 
                 {activeTemplate && (
                   <div className="bg-gray-50 border border-gray-200 rounded-lg p-3.5">
-                    <div className="flex items-center gap-1.5 text-[11px] font-semibold text-brand-navy mb-1.5">
+                    <div className="flex items-center gap-1.5 text-[12px] sm:text-[11px] font-semibold text-brand-navy mb-1.5">
                       <Sparkles size={12} className="text-brand-gold" />
                       <span>Previzualizare mesaj WhatsApp</span>
                     </div>
-                    <div className="bg-white border border-brand-gold/30 rounded-lg p-3 text-[13px] text-gray-800 whitespace-pre-wrap leading-relaxed shadow-2xs">
+                    <div className="bg-white border border-brand-gold/30 rounded-lg p-3 text-[14px] sm:text-[13px] text-gray-800 whitespace-pre-wrap leading-relaxed shadow-2xs">
                       {renderedPreview}
                     </div>
                   </div>
@@ -189,14 +189,14 @@ export const OrgWhatsAppTemplateModal: React.FC<OrgWhatsAppTemplateModalProps> =
               <button
                 type="button"
                 onClick={onClose}
-                className="px-3.5 py-2 rounded-lg text-[12px] font-medium text-gray-600 hover:bg-gray-100 cursor-pointer"
+                className="px-3.5 py-2 rounded-lg text-[13px] sm:text-[12px] font-medium text-gray-600 hover:bg-gray-100 cursor-pointer"
               >
                 Anulează
               </button>
               <button
                 type="submit"
                 disabled={!activeTemplate || isSending}
-                className="px-4 py-2 rounded-lg bg-brand-navy text-white text-[12px] font-medium hover:bg-brand-navy/90 disabled:opacity-50 inline-flex items-center gap-1.5 cursor-pointer"
+                className="px-4 py-2 rounded-lg bg-brand-navy text-white text-[13px] sm:text-[12px] font-medium hover:bg-brand-navy/90 disabled:opacity-50 inline-flex items-center gap-1.5 cursor-pointer"
               >
                 {isSending ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
                 <span>Trimite șablon</span>

@@ -73,7 +73,7 @@ export const MolGeoReferenceImagePanel: React.FC<MolGeoReferenceImagePanelProps>
     };
 
     return (
-      <div className="w-72 sm:w-80 bg-white/98 backdrop-blur-xs border border-gray-200 rounded-xl shadow-lg p-3 space-y-2.5 text-xs">
+      <div className="w-72 sm:w-80 bg-white/98 backdrop-blur-xs border border-gray-200 rounded-xl shadow-lg p-3 space-y-2.5 text-[12px] sm:text-xs">
         <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-gray-100">
           <div className="font-semibold text-brand-navy">Imagine referință (între hartă și celule)</div>
           <button
@@ -97,13 +97,13 @@ export const MolGeoReferenceImagePanel: React.FC<MolGeoReferenceImagePanelProps>
 
         {!imageState ? (
           <div className="space-y-2">
-            <p className="text-[11px] text-gray-500 leading-snug">
+            <p className="text-[12px] sm:text-[11px] text-gray-500 leading-snug">
               Încarcă o hartă de cartiere sau plan (PNG/JPG/WebP). O poți poziționa, redimensiona și roti direct peste hartă, sub celulele H3 Res 10.
             </p>
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="w-full h-8 px-3 rounded-lg bg-brand-navy hover:bg-brand-navy-hover text-white text-[11px] font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+              className="w-full h-8 px-3 rounded-lg bg-brand-navy hover:bg-brand-navy-hover text-white text-[12px] sm:text-[11px] font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <ImagePlus size={13} />
               <span>Încarcă imagine</span>
@@ -113,7 +113,7 @@ export const MolGeoReferenceImagePanel: React.FC<MolGeoReferenceImagePanelProps>
           <div className="space-y-2.5">
             {/* File header + replace/visibility/remove */}
             <div className="flex items-center justify-between gap-1.5 bg-gray-50 border border-gray-200 rounded-lg px-2 py-1.5">
-              <span className="text-[11px] font-medium text-gray-700 truncate" title={imageState.fileName}>
+              <span className="text-[12px] sm:text-[11px] font-medium text-gray-700 truncate" title={imageState.fileName}>
                 {imageState.fileName}
               </span>
               <div className="flex items-center gap-1 shrink-0">
@@ -154,7 +154,7 @@ export const MolGeoReferenceImagePanel: React.FC<MolGeoReferenceImagePanelProps>
                 disabled={isAiAligning}
                 onClick={onAutoAlignAi}
                 title="Folosește AI pentru a potrivi automat poziția, dimensiunea și rotația cu drumurile, lacurile și formele OpenStreetMap"
-                className="w-full h-8 px-3 rounded-lg bg-brand-navy hover:bg-brand-navy-hover disabled:opacity-60 text-white text-[11px] font-semibold flex items-center justify-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
+                className="w-full h-8 px-3 rounded-lg bg-brand-navy hover:bg-brand-navy-hover disabled:opacity-60 text-white text-[12px] sm:text-[11px] font-semibold flex items-center justify-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
               >
                 {isAiAligning ? (
                   <>
@@ -173,7 +173,7 @@ export const MolGeoReferenceImagePanel: React.FC<MolGeoReferenceImagePanelProps>
                 <div
                   role="status"
                   aria-live="polite"
-                  className={`rounded-lg border px-2 py-1.5 text-[10px] leading-snug space-y-0.5 ${
+                  className={`rounded-lg border px-2 py-1.5 text-[11px] sm:text-[10px] leading-snug space-y-0.5 ${
                     aiAlignFeedback.status === "success"
                       ? "bg-emerald-50 border-emerald-200 text-emerald-900"
                       : "bg-rose-50 border-rose-200 text-rose-800"
@@ -188,7 +188,7 @@ export const MolGeoReferenceImagePanel: React.FC<MolGeoReferenceImagePanelProps>
                     <span>{aiAlignFeedback.message}</span>
                   </div>
                   {aiAlignFeedback.landmarks && aiAlignFeedback.landmarks.length > 0 && (
-                    <div className="text-[10px] text-emerald-800/85 pl-4 truncate" title={aiAlignFeedback.landmarks.join(", ")}>
+                    <div className="text-[11px] sm:text-[10px] text-emerald-800/85 pl-4 truncate" title={aiAlignFeedback.landmarks.join(", ")}>
                       Repere: {aiAlignFeedback.landmarks.join(", ")}
                     </div>
                   )}
@@ -201,7 +201,7 @@ export const MolGeoReferenceImagePanel: React.FC<MolGeoReferenceImagePanelProps>
               <button
                 type="button"
                 onClick={() => onPatch({ locked: !imageState.locked })}
-                className={`h-8 px-2.5 rounded-lg text-[11px] font-semibold flex items-center justify-center gap-1.5 border transition-colors cursor-pointer ${
+                className={`h-8 px-2.5 rounded-lg text-[12px] sm:text-[11px] font-semibold flex items-center justify-center gap-1.5 border transition-colors cursor-pointer ${
                   imageState.locked
                     ? "bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600"
                     : "bg-amber-50 hover:bg-amber-100 text-amber-900 border-amber-300"
@@ -212,11 +212,11 @@ export const MolGeoReferenceImagePanel: React.FC<MolGeoReferenceImagePanelProps>
               </button>
 
               <div className="flex items-center gap-1.5 bg-white border border-gray-300 rounded-lg px-2 h-8">
-                <span className="text-[10px] font-semibold text-gray-500 shrink-0">Opacitate</span>
+                <span className="text-[11px] sm:text-[10px] font-semibold text-gray-500 shrink-0">Opacitate</span>
                 <select
                   value={imageState.opacityPct}
                   onChange={(e) => onPatch({ opacityPct: Number(e.target.value) })}
-                  className="flex-1 bg-transparent text-[11px] font-semibold text-brand-navy focus:outline-none cursor-pointer"
+                  className="flex-1 bg-transparent text-[12px] sm:text-[11px] font-semibold text-brand-navy focus:outline-none cursor-pointer"
                 >
                   {REFERENCE_IMAGE_OPACITY_STEPS.map((pct) => (
                     <option key={pct} value={pct}>
@@ -229,9 +229,9 @@ export const MolGeoReferenceImagePanel: React.FC<MolGeoReferenceImagePanelProps>
 
             {/* Size / Dimension */}
             <div className={`space-y-1 ${imageState.locked ? "opacity-50 pointer-events-none" : ""}`}>
-              <div className="flex items-center justify-between text-[11px]">
+              <div className="flex items-center justify-between text-[12px] sm:text-[11px]">
                 <span className="font-semibold text-gray-700">Dimensiune (lățime)</span>
-                <span className="font-mono text-[10px] text-brand-navy font-semibold">
+                <span className="font-mono text-[11px] sm:text-[10px] text-brand-navy font-semibold">
                   {formatWidthMeters(imageState.widthMeters)}
                 </span>
               </div>
@@ -266,10 +266,10 @@ export const MolGeoReferenceImagePanel: React.FC<MolGeoReferenceImagePanelProps>
 
             {/* Rotation */}
             <div className={`space-y-1 ${imageState.locked ? "opacity-50 pointer-events-none" : ""}`}>
-              <div className="flex items-center justify-between text-[11px]">
+              <div className="flex items-center justify-between text-[12px] sm:text-[11px]">
                 <span className="font-semibold text-gray-700">Rotație</span>
                 <div className="flex items-center gap-1">
-                  <span className="font-mono text-[10px] text-brand-navy font-semibold">
+                  <span className="font-mono text-[11px] sm:text-[10px] text-brand-navy font-semibold">
                     {imageState.rotationDeg}°
                   </span>
                   <button
@@ -286,7 +286,7 @@ export const MolGeoReferenceImagePanel: React.FC<MolGeoReferenceImagePanelProps>
                 <button
                   type="button"
                   onClick={() => onPatch({ rotationDeg: normalizeRotationDeg(imageState.rotationDeg - 1) })}
-                  className="h-6 px-1.5 rounded border border-gray-300 text-[10px] font-semibold text-gray-700 hover:bg-gray-100 cursor-pointer shrink-0"
+                  className="h-6 px-1.5 rounded border border-gray-300 text-[11px] sm:text-[10px] font-semibold text-gray-700 hover:bg-gray-100 cursor-pointer shrink-0"
                 >
                   -1°
                 </button>
@@ -302,14 +302,14 @@ export const MolGeoReferenceImagePanel: React.FC<MolGeoReferenceImagePanelProps>
                 <button
                   type="button"
                   onClick={() => onPatch({ rotationDeg: normalizeRotationDeg(imageState.rotationDeg + 1) })}
-                  className="h-6 px-1.5 rounded border border-gray-300 text-[10px] font-semibold text-gray-700 hover:bg-gray-100 cursor-pointer shrink-0"
+                  className="h-6 px-1.5 rounded border border-gray-300 text-[11px] sm:text-[10px] font-semibold text-gray-700 hover:bg-gray-100 cursor-pointer shrink-0"
                 >
                   +1°
                 </button>
               </div>
             </div>
 
-            <p className="text-[10px] text-gray-500 leading-snug pt-0.5">
+            <p className="text-[11px] sm:text-[10px] text-gray-500 leading-snug pt-0.5">
               {imageState.locked
                 ? "Imaginea este blocată geografic sub celulele H3 Res 10. Poți picta cartiere și ajusta opacitatea oricând."
                 : "Trage imaginea direct pe hartă pentru mutare, colțurile pentru redimensionare sau punctul auriu de sus pentru rotație."}

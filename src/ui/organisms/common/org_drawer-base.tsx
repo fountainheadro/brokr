@@ -55,7 +55,7 @@ export const OrgDrawerBase: React.FC<OrgDrawerBaseProps> = ({
       >
         {/* Drawer Header */}
         {(title || subtitle) && (
-          <div className="h-12 px-5 border-b border-gray-100 flex items-center justify-between gap-2 bg-white shrink-0 select-none">
+          <div className="h-[56px] sm:h-12 px-5 border-b border-gray-100 flex items-center justify-between gap-2 bg-white shrink-0 select-none">
             <div className="flex items-center gap-2 min-w-0 flex-1">
               {icon && (
                 <span className="w-7 h-7 rounded-md bg-brand-navy/5 border border-brand-navy/15 flex items-center justify-center text-brand-navy shrink-0">
@@ -64,12 +64,12 @@ export const OrgDrawerBase: React.FC<OrgDrawerBaseProps> = ({
               )}
               <div className="min-w-0 flex-1">
                 {title && (
-                  <h3 className="text-[13px] font-semibold text-brand-navy truncate">
+                  <h3 className="text-[14px] sm:text-[13px] font-semibold text-brand-navy truncate">
                     {title}
                   </h3>
                 )}
                 {subtitle && (
-                  <p className="text-[11px] text-gray-500 font-normal truncate">{subtitle}</p>
+                  <p className="text-[12px] sm:text-[11px] text-gray-500 font-normal truncate">{subtitle}</p>
                 )}
               </div>
             </div>
@@ -87,7 +87,7 @@ export const OrgDrawerBase: React.FC<OrgDrawerBaseProps> = ({
         )}
 
         {/* Drawer Body */}
-        <div className="p-5 space-y-4 overflow-y-auto flex-1 custom-scrollbar text-xs text-gray-700">
+        <div className="p-5 space-y-4 overflow-y-auto flex-1 custom-scrollbar text-[12px] sm:text-xs text-gray-700">
           {children}
         </div>
 

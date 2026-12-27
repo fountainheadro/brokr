@@ -125,10 +125,10 @@ export const OrgAdministrativModulesConfig: React.FC = React.memo(() => {
     <main className="flex-1 overflow-y-auto p-6 custom-scrollbar bg-gray-50">
       <div className="max-w-4xl mx-auto space-y-4">
         <div className="space-y-1">
-          <h1 className="font-title text-[16px] font-semibold text-brand-navy tracking-tight">
+          <h1 className="font-title text-[17px] sm:text-[16px] font-semibold text-brand-navy tracking-tight">
             Module operaționale
           </h1>
-          <p className="text-xs text-gray-500 leading-relaxed">
+          <p className="text-[12px] sm:text-xs text-gray-500 leading-relaxed">
             Activează sau dezactivează vizibilitatea modulelor din zona Operațional pentru toți
             utilizatorii agenției {tenant?.name || "curente"}. Sunt afișate exclusiv modulele
             activate la nivel de platformă pentru agenție.
@@ -136,12 +136,12 @@ export const OrgAdministrativModulesConfig: React.FC = React.memo(() => {
         </div>
 
         {isLoading && entitledModules.length === 0 ? (
-          <div className="bg-white border border-gray-200 rounded-lg p-6 flex items-center justify-center gap-2 text-xs text-gray-500">
+          <div className="bg-white border border-gray-200 rounded-lg p-6 flex items-center justify-center gap-2 text-[12px] sm:text-xs text-gray-500">
             <Loader2 size={14} className="animate-spin text-brand-gold" />
             <span>Se încarcă modulele agenției...</span>
           </div>
         ) : entitledModules.length === 0 ? (
-          <div className="bg-white border border-gray-200 rounded-lg p-6 text-center text-xs text-gray-500">
+          <div className="bg-white border border-gray-200 rounded-lg p-6 text-center text-[12px] sm:text-xs text-gray-500">
             Nu există module activate pentru această agenție în configurarea platformei.
           </div>
         ) : (
@@ -164,18 +164,18 @@ export const OrgAdministrativModulesConfig: React.FC = React.memo(() => {
                     onClick={() => toggleAccordion(mod.id)}
                     aria-expanded={isOpen}
                     aria-controls={`module-accordion-panel-${mod.id}`}
-                    className={`w-full h-9 px-3.5 flex items-center justify-between text-left bg-gray-50/80 hover:bg-gray-100/80 transition-[background-color] cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-gold/50 border-b ${
+                    className={`w-full h-[48px] sm:h-9 px-3.5 flex items-center justify-between text-left bg-gray-50/80 hover:bg-gray-100/80 transition-[background-color] cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-gold/50 border-b ${
                       isOpen
                         ? "rounded-t-lg border-gray-200"
                         : "rounded-lg border-transparent"
                     }`}
                   >
-                    <span className="text-[12px] font-semibold text-brand-navy truncate pr-3">
+                    <span className="text-[13px] sm:text-[12px] font-semibold text-brand-navy truncate pr-3">
                       {mod.name}
                     </span>
                     <div className="flex items-center gap-2.5 shrink-0">
                       <span
-                        className={`text-[11px] font-medium ${
+                        className={`text-[12px] sm:text-[11px] font-medium ${
                           isEnabled ? "text-emerald-700" : "text-gray-400"
                         }`}
                       >
@@ -197,12 +197,12 @@ export const OrgAdministrativModulesConfig: React.FC = React.memo(() => {
                       aria-labelledby={`module-accordion-trigger-${mod.id}`}
                       className="p-3.5 space-y-3"
                     >
-                      <p className="text-[12px] text-gray-600 leading-relaxed">
+                      <p className="text-[13px] sm:text-[12px] text-gray-600 leading-relaxed">
                         {briefDescription}
                       </p>
 
                       <div className="pt-2.5 border-t border-gray-100 flex items-center justify-between gap-4">
-                        <span className="text-[12px] font-medium text-brand-navy">
+                        <span className="text-[13px] sm:text-[12px] font-medium text-brand-navy">
                           {isEnabled
                             ? "Activ în Operațional pentru toți utilizatorii"
                             : "Dezactivat în Operațional pentru toți utilizatorii"}

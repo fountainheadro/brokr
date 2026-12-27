@@ -71,10 +71,10 @@ export const OrgWhatsAppNewChatModal: React.FC<OrgWhatsAppNewChatModalProps> = R
                 <MessageSquarePlus size={16} className="text-brand-gold" />
               </div>
               <div>
-                <h3 className="text-[14px] font-semibold text-brand-navy">
+                <h3 className="text-[15px] sm:text-[14px] font-semibold text-brand-navy">
                   Conversație WhatsApp nouă
                 </h3>
-                <p className="text-[11px] text-gray-500">
+                <p className="text-[12px] sm:text-[11px] text-gray-500">
                   Alege un contact din CRM sau introdu direct un număr de telefon.
                 </p>
               </div>
@@ -91,7 +91,7 @@ export const OrgWhatsAppNewChatModal: React.FC<OrgWhatsAppNewChatModalProps> = R
           <div className="p-5 space-y-4 overflow-y-auto flex-1">
             {/* Manual phone form */}
             <form onSubmit={handleManualSubmit} className="bg-gray-50 border border-gray-200 rounded-lg p-3.5 space-y-2.5">
-              <div className="text-[12px] font-semibold text-brand-navy flex items-center gap-1.5">
+              <div className="text-[13px] sm:text-[12px] font-semibold text-brand-navy flex items-center gap-1.5">
                 <Phone size={13} className="text-brand-gold" />
                 <span>Scrie către un număr de telefon</span>
               </div>
@@ -104,22 +104,22 @@ export const OrgWhatsAppNewChatModal: React.FC<OrgWhatsAppNewChatModalProps> = R
                     if (error) setError(null);
                   }}
                   placeholder="07xx xxx xxx sau +40..."
-                  className="h-9 px-3 text-[13px] bg-white border border-gray-200 rounded-lg focus:outline-none focus:border-brand-navy/50"
+                  className="h-[48px] sm:h-9 px-3 text-[14px] sm:text-[13px] bg-white border border-gray-200 rounded-lg focus:outline-none focus:border-brand-navy/50"
                 />
                 <input
                   type="text"
                   value={manualName}
                   onChange={(e) => setManualName(e.target.value)}
                   placeholder="Nume (opțional)"
-                  className="h-9 px-3 text-[13px] bg-white border border-gray-200 rounded-lg focus:outline-none focus:border-brand-navy/50"
+                  className="h-[48px] sm:h-9 px-3 text-[14px] sm:text-[13px] bg-white border border-gray-200 rounded-lg focus:outline-none focus:border-brand-navy/50"
                 />
               </div>
-              {error && <p className="text-[11px] text-red-600">{error}</p>}
+              {error && <p className="text-[12px] sm:text-[11px] text-red-600">{error}</p>}
               <div className="flex justify-end">
                 <button
                   type="submit"
                   disabled={isSubmitting || !manualPhone.trim()}
-                  className="px-3.5 py-1.5 rounded-lg bg-brand-navy text-white text-[12px] font-medium hover:bg-brand-navy/90 disabled:opacity-50 inline-flex items-center gap-1.5 cursor-pointer"
+                  className="px-3.5 py-1.5 rounded-lg bg-brand-navy text-white text-[13px] sm:text-[12px] font-medium hover:bg-brand-navy/90 disabled:opacity-50 inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   {isSubmitting && <Loader2 size={13} className="animate-spin" />}
                   <span>Deschide chat</span>
@@ -130,11 +130,11 @@ export const OrgWhatsAppNewChatModal: React.FC<OrgWhatsAppNewChatModalProps> = R
             {/* CRM Contacts picker */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[12px] font-semibold text-brand-navy flex items-center gap-1.5">
+                <span className="text-[13px] sm:text-[12px] font-semibold text-brand-navy flex items-center gap-1.5">
                   <User size={13} className="text-brand-gold" />
                   <span>Contacte din CRM</span>
                 </span>
-                <span className="text-[11px] text-gray-400">
+                <span className="text-[12px] sm:text-[11px] text-gray-400">
                   {contactsWithPhone.length} afișate
                 </span>
               </div>
@@ -148,12 +148,12 @@ export const OrgWhatsAppNewChatModal: React.FC<OrgWhatsAppNewChatModalProps> = R
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Filtrează după nume, telefon sau cod contact..."
-                  className="w-full h-9 pl-9 pr-3 text-[13px] bg-white border border-gray-200 rounded-lg focus:outline-none focus:border-brand-navy/50"
+                  className="w-full h-[48px] sm:h-9 pl-9 pr-3 text-[14px] sm:text-[13px] bg-white border border-gray-200 rounded-lg focus:outline-none focus:border-brand-navy/50"
                 />
               </div>
               <div className="border border-gray-200 rounded-lg divide-y divide-gray-100 max-h-[250px] overflow-y-auto">
                 {contactsWithPhone.length === 0 ? (
-                  <div className="p-5 text-center text-[12px] text-gray-400">
+                  <div className="p-5 text-center text-[13px] sm:text-[12px] text-gray-400">
                     Niciun contact cu număr de telefon găsit.
                   </div>
                 ) : (
@@ -175,20 +175,20 @@ export const OrgWhatsAppNewChatModal: React.FC<OrgWhatsAppNewChatModalProps> = R
                         className="w-full px-3 py-2.5 flex items-center justify-between gap-3 hover:bg-gray-50 text-left transition-colors cursor-pointer disabled:opacity-50"
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="w-8 h-8 rounded-full bg-brand-navy text-white text-[11px] font-bold flex items-center justify-center shrink-0">
+                          <div className="w-8 h-8 rounded-full bg-brand-navy text-white text-[12px] sm:text-[11px] font-bold flex items-center justify-center shrink-0">
                             {getInitials(fullName || c.phone)}
                           </div>
                           <div className="min-w-0">
-                            <div className="text-[13px] font-medium text-brand-navy truncate">
+                            <div className="text-[14px] sm:text-[13px] font-medium text-brand-navy truncate">
                               {fullName || "Contact fără nume"}
                             </div>
-                            <div className="text-[11px] text-gray-500 tabular-nums">
+                            <div className="text-[12px] sm:text-[11px] text-gray-500 tabular-nums">
                               {formatPhoneForDisplay(c.phone)}
                             </div>
                           </div>
                         </div>
                         {c.contactId && (
-                          <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-gray-100 text-gray-600 shrink-0">
+                          <span className="text-[11px] sm:text-[10px] font-medium px-1.5 py-0.5 rounded bg-gray-100 text-gray-600 shrink-0">
                             {c.contactId}
                           </span>
                         )}

@@ -201,12 +201,12 @@ export const MolReportCategoryEvolutionChart: React.FC<MolReportCategoryEvolutio
         <div className="flex flex-wrap items-start justify-between gap-3 pb-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h4 className="font-title text-[13px] font-bold text-brand-navy leading-tight truncate">
+              <h4 className="font-title text-[14px] sm:text-[13px] font-bold text-brand-navy leading-tight truncate">
                 {title}
               </h4>
               {isComparing && overallDelta && (
                 <span
-                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-semibold tabular-nums ${overallDelta.className}`}
+                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[11px] sm:text-[10px] font-semibold tabular-nums ${overallDelta.className}`}
                   title={`Comparație față de perioada precedentă (${activeSeries.previousPeriodLabel}): ${totals.cur.total} vs ${totals.prev.total}`}
                 >
                   <span>{overallDelta.text}</span>
@@ -216,7 +216,7 @@ export const MolReportCategoryEvolutionChart: React.FC<MolReportCategoryEvolutio
                 </span>
               )}
             </div>
-            <p className="text-[11px] text-gray-500 truncate mt-0.5">{subtitle}</p>
+            <p className="text-[12px] sm:text-[11px] text-gray-500 truncate mt-0.5">{subtitle}</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -229,7 +229,7 @@ export const MolReportCategoryEvolutionChart: React.FC<MolReportCategoryEvolutio
                   ? `Compară cu perioada precedentă (${activeSeries.previousPeriodLabel})`
                   : "Selectează o perioadă din filtru pentru a compara cu perioada precedentă"
               }
-              className={`h-[26px] px-2 rounded-md border text-[11px] font-medium inline-flex items-center gap-1.5 transition-colors select-none ${
+              className={`h-[26px] px-2 rounded-md border text-[12px] sm:text-[11px] font-medium inline-flex items-center gap-1.5 transition-colors select-none ${
                 !canCompare
                   ? "bg-gray-50 text-gray-400 border-gray-200 cursor-not-allowed opacity-70"
                   : isComparing
@@ -252,7 +252,7 @@ export const MolReportCategoryEvolutionChart: React.FC<MolReportCategoryEvolutio
         </div>
 
         {/* Series legend */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 text-[11px]">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 text-[12px] sm:text-[11px]">
           <div className="flex flex-wrap items-center gap-3">
             {SERIES_LIST.map((series) => {
               const curVal = totals.cur[series.key];
@@ -266,7 +266,7 @@ export const MolReportCategoryEvolutionChart: React.FC<MolReportCategoryEvolutio
                   <span>{series.label}</span>
                   <span className="font-semibold text-brand-navy tabular-nums">({curVal})</span>
                   {isComparing && (
-                    <span className="text-[10px] text-gray-400 tabular-nums">
+                    <span className="text-[11px] sm:text-[10px] text-gray-400 tabular-nums">
                       ant. {prevVal}
                     </span>
                   )}
@@ -276,7 +276,7 @@ export const MolReportCategoryEvolutionChart: React.FC<MolReportCategoryEvolutio
           </div>
 
           {isComparing && (
-            <span className="inline-flex items-center gap-1.5 text-[10px] text-gray-500">
+            <span className="inline-flex items-center gap-1.5 text-[11px] sm:text-[10px] text-gray-500">
               <span className="w-4 border-t border-dashed border-gray-400 inline-block" />
               <span>Linie întreruptă = perioada precedentă ({activeSeries.previousPeriodLabel})</span>
             </span>
@@ -284,7 +284,7 @@ export const MolReportCategoryEvolutionChart: React.FC<MolReportCategoryEvolutio
         </div>
 
         {points.length === 0 || !hasAnyValues ? (
-          <div className="h-[150px] rounded-md bg-gray-50/70 border border-dashed border-gray-200 flex items-center justify-center text-[12px] text-gray-400">
+          <div className="h-[150px] rounded-md bg-gray-50/70 border border-dashed border-gray-200 flex items-center justify-center text-[13px] sm:text-[12px] text-gray-400">
             Nu există înregistrări pentru graficul de evoluție în perioada selectată.
           </div>
         ) : (
@@ -314,7 +314,7 @@ export const MolReportCategoryEvolutionChart: React.FC<MolReportCategoryEvolutio
                       x={PAD_LEFT - 8}
                       y={y + 3.5}
                       textAnchor="end"
-                      className="fill-gray-400 text-[10px] tabular-nums"
+                      className="fill-gray-400 text-[11px] sm:text-[10px] tabular-nums"
                     >
                       {tick}
                     </text>
@@ -361,7 +361,7 @@ export const MolReportCategoryEvolutionChart: React.FC<MolReportCategoryEvolutio
                     x={x}
                     y={CHART_HEIGHT - 8}
                     textAnchor="middle"
-                    className="fill-gray-400 text-[10px] tabular-nums"
+                    className="fill-gray-400 text-[11px] sm:text-[10px] tabular-nums"
                   >
                     {pt.label}
                   </text>
@@ -422,7 +422,7 @@ export const MolReportCategoryEvolutionChart: React.FC<MolReportCategoryEvolutio
             {/* Floating hover tooltip */}
             {activePoint && hoveredIdx !== null && (
               <div
-                className="pointer-events-none absolute top-2 z-10 bg-white/95 backdrop-blur-xs border border-gray-200 rounded-md shadow-md px-2.5 py-2 text-[11px] min-w-[184px]"
+                className="pointer-events-none absolute top-2 z-10 bg-white/95 backdrop-blur-xs border border-gray-200 rounded-md shadow-md px-2.5 py-2 text-[12px] sm:text-[11px] min-w-[184px]"
                 style={{
                   left: tooltipAlignRight
                     ? undefined
@@ -435,7 +435,7 @@ export const MolReportCategoryEvolutionChart: React.FC<MolReportCategoryEvolutio
                 <div className="font-semibold text-brand-navy pb-1 mb-1 border-b border-gray-100 flex items-center justify-between gap-2">
                   <span>{activePoint.label}</span>
                   {activePrevPoint && (
-                    <span className="text-[10px] font-normal text-gray-400">
+                    <span className="text-[11px] sm:text-[10px] font-normal text-gray-400">
                       vs. {activePrevPoint.label}
                     </span>
                   )}
@@ -453,7 +453,7 @@ export const MolReportCategoryEvolutionChart: React.FC<MolReportCategoryEvolutio
                       <span className="font-semibold text-brand-navy">
                         {activePoint[series.key]}
                         {activePrevPoint && (
-                          <span className="text-[10px] font-normal text-gray-400 ml-1">
+                          <span className="text-[11px] sm:text-[10px] font-normal text-gray-400 ml-1">
                             (ant. {activePrevPoint[series.key]})
                           </span>
                         )}

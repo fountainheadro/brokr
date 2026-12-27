@@ -73,7 +73,7 @@ export const OrgHeaderGlobalSearch: React.FC<OrgHeaderGlobalSearchProps> = React
             }
           }}
           placeholder="Cauta ID, nume, telefon, zonă, preț sau orice altceva.."
-          className="w-full h-full pl-11 pr-10 py-0 text-[13px] leading-normal text-gray-900 placeholder:text-[13px] placeholder:leading-normal placeholder:text-gray-400 bg-transparent border-0 rounded-none focus:outline-none focus:ring-0 font-sans cursor-text"
+          className="w-full h-full pl-11 pr-10 py-0 text-[14px] sm:text-[13px] leading-normal text-gray-900 placeholder:text-[13px] placeholder:leading-normal placeholder:text-gray-400 bg-transparent border-0 rounded-none focus:outline-none focus:ring-0 font-sans cursor-text"
         />
         {localQuery && (
           <div className="absolute inset-y-0 right-3 flex items-center justify-center">

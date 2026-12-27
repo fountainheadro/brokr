@@ -152,11 +152,11 @@ export const OrgDashboardAgencyNewsRow: React.FC<OrgDashboardAgencyNewsRowProps>
         <div className="px-4 py-3 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <Megaphone size={16} className="text-brand-gold shrink-0" />
-            <h3 className="font-title text-[14px] font-bold text-brand-navy truncate">
+            <h3 className="font-title text-[15px] sm:text-[14px] font-bold text-brand-navy truncate">
               Știri agenție
             </h3>
             {unreadCount > 0 && (
-              <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-brand-gold/15 text-brand-navy tabular-nums">
+              <span className="text-[11px] sm:text-[10px] font-semibold px-2 py-0.5 rounded bg-brand-gold/15 text-brand-navy tabular-nums">
                 {unreadCount} necitite
               </span>
             )}
@@ -166,7 +166,7 @@ export const OrgDashboardAgencyNewsRow: React.FC<OrgDashboardAgencyNewsRowProps>
             <button
               type="button"
               onClick={openCreateModal}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[12px] font-semibold transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-[12px] font-semibold transition-colors cursor-pointer"
             >
               <Plus size={14} />
               <span>Publică anunț</span>
@@ -177,10 +177,10 @@ export const OrgDashboardAgencyNewsRow: React.FC<OrgDashboardAgencyNewsRowProps>
         {items.length === 0 ? (
           <div className="p-8 text-center">
             <Megaphone size={24} className="mx-auto text-gray-300 mb-2" />
-            <p className="text-[13px] font-medium text-gray-700">
+            <p className="text-[14px] sm:text-[13px] font-medium text-gray-700">
               Nu există comunicări interne publicate încă
             </p>
-            <p className="text-[12px] text-gray-400 mt-1">
+            <p className="text-[13px] sm:text-[12px] text-gray-400 mt-1">
               Anunțurile administrative, obiectivele și noutățile agenției vor apărea aici.
             </p>
           </div>
@@ -197,15 +197,15 @@ export const OrgDashboardAgencyNewsRow: React.FC<OrgDashboardAgencyNewsRowProps>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 flex-wrap mb-1">
                       {item.pinned && (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-brand-navy text-brand-gold">
+                        <span className="inline-flex items-center gap-1 text-[11px] sm:text-[10px] font-semibold px-1.5 py-0.5 rounded bg-brand-navy text-brand-gold">
                           <Pin size={10} />
                           Fixat
                         </span>
                       )}
-                      <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-gray-100 text-gray-700">
+                      <span className="text-[11px] sm:text-[10px] font-semibold px-1.5 py-0.5 rounded bg-gray-100 text-gray-700">
                         {item.category}
                       </span>
-                      <span className="text-[11px] text-gray-400">
+                      <span className="text-[12px] sm:text-[11px] text-gray-400">
                         {entityNav.isAvailable && isMeaningfulPersonLabel(item.authorName) ? (
                           <button
                             type="button"
@@ -227,15 +227,15 @@ export const OrgDashboardAgencyNewsRow: React.FC<OrgDashboardAgencyNewsRowProps>
                       </span>
                     </div>
 
-                    <h4 className="text-[14px] font-semibold text-brand-navy">{item.title}</h4>
-                    <p className="text-[13px] text-gray-600 mt-1 whitespace-pre-line leading-relaxed">
+                    <h4 className="text-[15px] sm:text-[14px] font-semibold text-brand-navy">{item.title}</h4>
+                    <p className="text-[14px] sm:text-[13px] text-gray-600 mt-1 whitespace-pre-line leading-relaxed">
                       {item.content}
                     </p>
                   </div>
 
                   <div className="flex items-center gap-1.5 shrink-0">
                     {item.isRead ? (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-1 rounded">
+                      <span className="inline-flex items-center gap-1 text-[12px] sm:text-[11px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-1 rounded">
                         <CheckCheck size={13} />
                         Citit
                       </span>
@@ -244,7 +244,7 @@ export const OrgDashboardAgencyNewsRow: React.FC<OrgDashboardAgencyNewsRowProps>
                         type="button"
                         disabled={acknowledgingId === item.id}
                         onClick={() => handleConfirmRead(item.id)}
-                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand-navy bg-white hover:bg-gray-50 border border-gray-300 px-2.5 py-1 rounded transition-colors cursor-pointer disabled:opacity-60"
+                        className="inline-flex items-center gap-1 text-[12px] sm:text-[11px] font-semibold text-brand-navy bg-white hover:bg-gray-50 border border-gray-300 px-2.5 py-1 rounded transition-colors cursor-pointer disabled:opacity-60"
                       >
                         {acknowledgingId === item.id ? (
                           <Loader2 size={12} className="animate-spin" />
@@ -292,7 +292,7 @@ export const OrgDashboardAgencyNewsRow: React.FC<OrgDashboardAgencyNewsRowProps>
           <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
             <div className="bg-white rounded-lg border border-gray-200 shadow-xl w-full max-w-lg overflow-hidden">
               <div className="px-5 py-3.5 border-b border-gray-200 flex items-center justify-between">
-                <h4 className="font-title text-[15px] font-bold text-brand-navy">
+                <h4 className="font-title text-[16px] sm:text-[15px] font-bold text-brand-navy">
                   {editingItem ? "Editează anunț agenție" : "Publică anunț intern"}
                 </h4>
                 <button
@@ -306,7 +306,7 @@ export const OrgDashboardAgencyNewsRow: React.FC<OrgDashboardAgencyNewsRowProps>
 
               <form onSubmit={handleSave} className="p-5 space-y-4">
                 <div>
-                  <label className="block text-[12px] font-semibold text-gray-700 mb-1">
+                  <label className="block text-[13px] sm:text-[12px] font-semibold text-gray-700 mb-1">
                     Titlu
                   </label>
                   <input
@@ -316,19 +316,19 @@ export const OrgDashboardAgencyNewsRow: React.FC<OrgDashboardAgencyNewsRowProps>
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="Ex: Obiective trimestrul curent / Procedură nouă"
-                    className="w-full px-3 py-2 text-[13px] border border-gray-300 rounded-md focus:outline-none focus:border-brand-navy"
+                    className="w-full px-3 py-2 text-[14px] sm:text-[13px] border border-gray-300 rounded-md focus:outline-none focus:border-brand-navy"
                   />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[12px] font-semibold text-gray-700 mb-1">
+                    <label className="block text-[13px] sm:text-[12px] font-semibold text-gray-700 mb-1">
                       Categorie
                     </label>
                     <select
                       value={category}
                       onChange={(e) => setCategory(e.target.value as AgencyNewsCategory)}
-                      className="w-full px-3 py-2 text-[13px] border border-gray-300 rounded-md bg-white focus:outline-none focus:border-brand-navy"
+                      className="w-full px-3 py-2 text-[14px] sm:text-[13px] border border-gray-300 rounded-md bg-white focus:outline-none focus:border-brand-navy"
                     >
                       {AGENCY_CATEGORIES.map((cat) => (
                         <option key={cat} value={cat}>
@@ -339,7 +339,7 @@ export const OrgDashboardAgencyNewsRow: React.FC<OrgDashboardAgencyNewsRowProps>
                   </div>
 
                   <div className="flex items-end pb-1.5">
-                    <label className="inline-flex items-center gap-2 text-[13px] text-gray-700 cursor-pointer select-none">
+                    <label className="inline-flex items-center gap-2 text-[14px] sm:text-[13px] text-gray-700 cursor-pointer select-none">
                       <input
                         type="checkbox"
                         checked={pinned}
@@ -352,7 +352,7 @@ export const OrgDashboardAgencyNewsRow: React.FC<OrgDashboardAgencyNewsRowProps>
                 </div>
 
                 <div>
-                  <label className="block text-[12px] font-semibold text-gray-700 mb-1">
+                  <label className="block text-[13px] sm:text-[12px] font-semibold text-gray-700 mb-1">
                     Mesaj
                   </label>
                   <textarea
@@ -362,7 +362,7 @@ export const OrgDashboardAgencyNewsRow: React.FC<OrgDashboardAgencyNewsRowProps>
                     value={content}
                     onChange={(e) => setContent(e.target.value)}
                     placeholder="Scrie comunicarea internă pentru echipa agenției..."
-                    className="w-full px-3 py-2 text-[13px] border border-gray-300 rounded-md focus:outline-none focus:border-brand-navy resize-y"
+                    className="w-full px-3 py-2 text-[14px] sm:text-[13px] border border-gray-300 rounded-md focus:outline-none focus:border-brand-navy resize-y"
                   />
                 </div>
 
@@ -370,14 +370,14 @@ export const OrgDashboardAgencyNewsRow: React.FC<OrgDashboardAgencyNewsRowProps>
                   <button
                     type="button"
                     onClick={() => setIsModalOpen(false)}
-                    className="px-3.5 py-2 text-[12px] font-medium text-gray-700 bg-white border border-gray-300 hover:bg-gray-50 rounded-md cursor-pointer"
+                    className="px-3.5 py-2 text-[13px] sm:text-[12px] font-medium text-gray-700 bg-white border border-gray-300 hover:bg-gray-50 rounded-md cursor-pointer"
                   >
                     Anulează
                   </button>
                   <button
                     type="submit"
                     disabled={isSaving}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 text-[12px] font-semibold text-white bg-brand-navy hover:bg-brand-navy-hover rounded-md cursor-pointer disabled:opacity-60"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-[13px] sm:text-[12px] font-semibold text-white bg-brand-navy hover:bg-brand-navy-hover rounded-md cursor-pointer disabled:opacity-60"
                   >
                     {isSaving && <Loader2 size={13} className="animate-spin" />}
                     <span>{editingItem ? "Salvează modificările" : "Publică"}</span>

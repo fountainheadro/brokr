@@ -166,7 +166,7 @@ export const OrgHeaderSearchDropdown: React.FC<OrgHeaderSearchDropdownProps> = R
                   e.stopPropagation();
                   onClearRecents();
                 }}
-                className="text-[10px] font-medium normal-case tracking-normal text-gray-400 hover:text-gray-700 cursor-pointer"
+                className="text-[11px] sm:text-[10px] font-medium normal-case tracking-normal text-gray-400 hover:text-gray-700 cursor-pointer"
               >
                 Șterge
               </button>
@@ -185,7 +185,7 @@ export const OrgHeaderSearchDropdown: React.FC<OrgHeaderSearchDropdownProps> = R
                 subtitle={entry.subtitle ? <span>{entry.subtitle}</span> : undefined}
                 trailing={
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-[10px] font-normal px-2 py-0.5 rounded border border-gray-200 bg-gray-50 text-gray-600">
+                    <span className="text-[11px] sm:text-[10px] font-normal px-2 py-0.5 rounded border border-gray-200 bg-gray-50 text-gray-600">
                       {getRecentKindLabel(entry.kind)}
                     </span>
                     <button
@@ -209,13 +209,13 @@ export const OrgHeaderSearchDropdown: React.FC<OrgHeaderSearchDropdownProps> = R
         {trimmedQuery.length > 0 &&
           (totalResults === 0 ? (
             isSearchingLeads ? (
-              <div className="py-6 px-4 text-center flex items-center justify-center gap-2 text-xs text-gray-500">
+              <div className="py-6 px-4 text-center flex items-center justify-center gap-2 text-[12px] sm:text-xs text-gray-500">
                 <Loader2 size={14} className="animate-spin text-gray-400" />
                 <span>Se caută în baza de date...</span>
               </div>
             ) : (
               <div className="py-6 px-4 text-center space-y-2">
-                <div className="text-xs text-gray-500">
+                <div className="text-[12px] sm:text-xs text-gray-500">
                   {trimmedQuery.length < 2 ? (
                     <>Introduceți cel puțin 2 caractere pentru căutare.</>
                   ) : (
@@ -232,7 +232,7 @@ export const OrgHeaderSearchDropdown: React.FC<OrgHeaderSearchDropdownProps> = R
                       onCommitFreeText(localQuery);
                       onClose();
                     }}
-                    className="inline-flex items-center gap-1.5 text-[11px] font-medium text-brand-navy bg-gray-100 hover:bg-gray-200 px-3 py-1 rounded-md cursor-pointer transition-colors"
+                    className="inline-flex items-center gap-1.5 text-[12px] sm:text-[11px] font-medium text-brand-navy bg-gray-100 hover:bg-gray-200 px-3 py-1 rounded-md cursor-pointer transition-colors"
                   >
                     <CornerDownLeft size={11} />
                     <span>Salvează căutarea „{trimmedQuery}”</span>
@@ -268,7 +268,7 @@ export const OrgHeaderSearchDropdown: React.FC<OrgHeaderSearchDropdownProps> = R
                         </>
                       }
                       trailing={
-                        <span className="text-[10px] font-normal px-2 py-1 rounded border border-gray-200 bg-gray-50 text-gray-600 shrink-0">
+                        <span className="text-[11px] sm:text-[10px] font-normal px-2 py-1 rounded border border-gray-200 bg-gray-50 text-gray-600 shrink-0">
                           {getPropertyStage(lead)}
                         </span>
                       }
@@ -303,7 +303,7 @@ export const OrgHeaderSearchDropdown: React.FC<OrgHeaderSearchDropdownProps> = R
                       }
                       trailing={
                         <span
-                          className={`text-[10px] font-normal px-2 py-1 rounded border shrink-0 ${getRoleTagClasses(
+                          className={`text-[11px] sm:text-[10px] font-normal px-2 py-1 rounded border shrink-0 ${getRoleTagClasses(
                             getLeadRole(lead),
                             getRecordTransactionSection(lead)
                           )}`}
@@ -347,7 +347,7 @@ export const OrgHeaderSearchDropdown: React.FC<OrgHeaderSearchDropdownProps> = R
                       }
                       trailing={
                         <span
-                          className={`text-[10px] font-normal px-2 py-1 rounded border shrink-0 ${getRoleTagClasses(
+                          className={`text-[11px] sm:text-[10px] font-normal px-2 py-1 rounded border shrink-0 ${getRoleTagClasses(
                             getLeadRole(cerere),
                             getRecordTransactionSection(cerere)
                           )}`}
@@ -382,7 +382,7 @@ export const OrgHeaderSearchDropdown: React.FC<OrgHeaderSearchDropdownProps> = R
                         subtitle={<span className="font-sans tabular-nums">{contact.phone}</span>}
                         trailing={
                           <span
-                            className={`text-[10px] font-normal px-2 py-1 rounded border shrink-0 ${
+                            className={`text-[11px] sm:text-[10px] font-normal px-2 py-1 rounded border shrink-0 ${
                               contact.type === "Agent"
                                 ? "bg-amber-50 text-[#364153] border-amber-200 font-normal"
                                 : getRoleTagClasses(
@@ -427,7 +427,7 @@ export const OrgHeaderSearchDropdown: React.FC<OrgHeaderSearchDropdownProps> = R
                           </>
                         }
                         trailing={
-                          <span className="text-[10px] font-normal px-2 py-1 rounded border border-emerald-200 bg-emerald-50 text-emerald-700 shrink-0">
+                          <span className="text-[11px] sm:text-[10px] font-normal px-2 py-1 rounded border border-emerald-200 bg-emerald-50 text-emerald-700 shrink-0">
                             {member.status}
                           </span>
                         }
@@ -475,7 +475,7 @@ export const OrgHeaderSearchDropdown: React.FC<OrgHeaderSearchDropdownProps> = R
                           </>
                         }
                         trailing={
-                          <span className="text-[10px] font-normal px-2 py-1 rounded border border-blue-200 bg-blue-50 text-blue-700 shrink-0">
+                          <span className="text-[11px] sm:text-[10px] font-normal px-2 py-1 rounded border border-blue-200 bg-blue-50 text-blue-700 shrink-0">
                             {progress.displayLabel}
                           </span>
                         }
@@ -508,7 +508,7 @@ export const OrgHeaderSearchDropdown: React.FC<OrgHeaderSearchDropdownProps> = R
                         </>
                       }
                       trailing={
-                        <span className="text-[10px] font-normal px-2 py-1 rounded border border-blue-200 bg-blue-50 text-blue-700 shrink-0">
+                        <span className="text-[11px] sm:text-[10px] font-normal px-2 py-1 rounded border border-blue-200 bg-blue-50 text-blue-700 shrink-0">
                           Model
                         </span>
                       }
@@ -538,7 +538,7 @@ export const OrgHeaderSearchDropdown: React.FC<OrgHeaderSearchDropdownProps> = R
                         </>
                       }
                       trailing={
-                        <span className="text-[10px] font-normal px-2 py-1 rounded border border-blue-200 bg-blue-50 text-blue-700 shrink-0">
+                        <span className="text-[11px] sm:text-[10px] font-normal px-2 py-1 rounded border border-blue-200 bg-blue-50 text-blue-700 shrink-0">
                           Document
                         </span>
                       }
@@ -580,7 +580,7 @@ export const OrgHeaderSearchDropdown: React.FC<OrgHeaderSearchDropdownProps> = R
                           </>
                         }
                         trailing={
-                          <span className="text-[10px] font-normal px-2 py-1 rounded border border-brand-gold/30 bg-brand-gold/10 text-brand-navy shrink-0">
+                          <span className="text-[11px] sm:text-[10px] font-normal px-2 py-1 rounded border border-brand-gold/30 bg-brand-gold/10 text-brand-navy shrink-0">
                             {act.type || "Activitate"}
                           </span>
                         }
@@ -596,7 +596,7 @@ export const OrgHeaderSearchDropdown: React.FC<OrgHeaderSearchDropdownProps> = R
                     onCommitFreeText(localQuery);
                     onClose();
                   }}
-                  className="px-4 py-2 bg-gray-50/70 hover:bg-gray-100/80 transition-colors cursor-pointer flex items-center justify-between gap-2 text-[11px] text-brand-navy"
+                  className="px-4 py-2 bg-gray-50/70 hover:bg-gray-100/80 transition-colors cursor-pointer flex items-center justify-between gap-2 text-[12px] sm:text-[11px] text-brand-navy"
                 >
                   <span className="flex items-center gap-2 truncate">
                     <Search size={12} className="text-brand-gold shrink-0" />
@@ -605,7 +605,7 @@ export const OrgHeaderSearchDropdown: React.FC<OrgHeaderSearchDropdownProps> = R
                       <strong className="font-semibold">„{trimmedQuery}”</strong>
                     </span>
                   </span>
-                  <span className="inline-flex items-center gap-1 text-[10px] text-gray-400 shrink-0">
+                  <span className="inline-flex items-center gap-1 text-[11px] sm:text-[10px] text-gray-400 shrink-0">
                     <CornerDownLeft size={10} />
                     Enter
                   </span>

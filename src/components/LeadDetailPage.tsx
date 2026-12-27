@@ -195,7 +195,7 @@ export const LeadDetailPage: React.FC<LeadDetailPageProps> = ({
       ref={mainScrollRef}
       className="w-full flex-1 min-h-0 overflow-y-auto bg-gray-50 scroll-smooth custom-scrollbar"
     >
-      <div className="max-w-6xl mx-auto p-4 sm:p-6 flex items-start gap-8 text-xs">
+      <div className="max-w-6xl mx-auto p-4 sm:p-6 flex items-start gap-8 text-[12px] sm:text-xs">
         <div className="flex-1 min-w-0 space-y-4">
           <CriteriaDetailSections
             lead={lead}
@@ -224,7 +224,7 @@ export const LeadDetailPage: React.FC<LeadDetailPageProps> = ({
                 <button
                   type="button"
                   onClick={() => setConfirmDelete(true)}
-                  className="h-8 px-3 rounded-md bg-red-600 hover:bg-red-700 text-white text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1.5 shadow-2xs"
+                  className="h-8 px-3 rounded-md bg-red-600 hover:bg-red-700 text-white text-[12px] sm:text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1.5 shadow-2xs"
                 >
                   <Trash2 size={12} />
                   <span>Șterge definitiv</span>
@@ -244,14 +244,14 @@ export const LeadDetailPage: React.FC<LeadDetailPageProps> = ({
                         setDeleting(false);
                       }
                     }}
-                    className="h-8 px-3 rounded-md bg-red-600 hover:bg-red-700 text-white text-xs font-semibold transition-colors cursor-pointer"
+                    className="h-8 px-3 rounded-md bg-red-600 hover:bg-red-700 text-white text-[12px] sm:text-xs font-semibold transition-colors cursor-pointer"
                   >
                     {deleting ? "Se șterge..." : "Confirmă ștergerea"}
                   </button>
                   <button
                     type="button"
                     onClick={() => setConfirmDelete(false)}
-                    className="h-8 px-3 rounded-md border border-gray-200 bg-white text-gray-600 text-xs font-semibold hover:bg-gray-50 cursor-pointer"
+                    className="h-8 px-3 rounded-md border border-gray-200 bg-white text-gray-600 text-[12px] sm:text-xs font-semibold hover:bg-gray-50 cursor-pointer"
                   >
                     Anulează
                   </button>

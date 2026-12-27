@@ -389,7 +389,7 @@ export const OrgPropertyPublicMap: React.FC<OrgPropertyPublicMapProps> = React.m
                 <button
                   type="button"
                   onClick={() => toggleGroup(allTransportCats)}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold border transition-colors cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[12px] sm:text-[11px] font-semibold border transition-colors cursor-pointer ${
                     allTransportActive
                       ? "bg-brand-navy text-white border-brand-navy"
                       : "bg-white text-gray-700 border-gray-200 hover:bg-gray-100"
@@ -405,7 +405,7 @@ export const OrgPropertyPublicMap: React.FC<OrgPropertyPublicMapProps> = React.m
                       key={cat.id}
                       type="button"
                       onClick={() => toggleCategory(cat.id)}
-                      className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-[11px] font-medium border transition-colors cursor-pointer ${
+                      className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-[12px] sm:text-[11px] font-medium border transition-colors cursor-pointer ${
                         active
                           ? "bg-white text-gray-900 border-gray-300 shadow-2xs"
                           : "bg-gray-100/70 text-gray-400 border-gray-200 hover:text-gray-600"
@@ -416,7 +416,7 @@ export const OrgPropertyPublicMap: React.FC<OrgPropertyPublicMapProps> = React.m
                         style={{ backgroundColor: active ? cat.color : "#cbd5e1" }}
                       />
                       <span>{cat.label}</span>
-                      <span className="text-[10px] text-gray-400">({cat.count})</span>
+                      <span className="text-[11px] sm:text-[10px] text-gray-400">({cat.count})</span>
                     </button>
                   );
                 })}
@@ -428,7 +428,7 @@ export const OrgPropertyPublicMap: React.FC<OrgPropertyPublicMapProps> = React.m
                 <button
                   type="button"
                   onClick={() => toggleGroup(allCartierCats)}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold border transition-colors cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[12px] sm:text-[11px] font-semibold border transition-colors cursor-pointer ${
                     allCartierActive
                       ? "bg-brand-navy text-white border-brand-navy"
                       : "bg-white text-gray-700 border-gray-200 hover:bg-gray-100"
@@ -444,7 +444,7 @@ export const OrgPropertyPublicMap: React.FC<OrgPropertyPublicMapProps> = React.m
                       key={cat.id}
                       type="button"
                       onClick={() => toggleCategory(cat.id)}
-                      className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-[11px] font-medium border transition-colors cursor-pointer ${
+                      className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-[12px] sm:text-[11px] font-medium border transition-colors cursor-pointer ${
                         active
                           ? "bg-white text-gray-900 border-gray-300 shadow-2xs"
                           : "bg-gray-100/70 text-gray-400 border-gray-200 hover:text-gray-600"
@@ -455,7 +455,7 @@ export const OrgPropertyPublicMap: React.FC<OrgPropertyPublicMapProps> = React.m
                         style={{ backgroundColor: active ? cat.color : "#cbd5e1" }}
                       />
                       <span>{cat.label}</span>
-                      <span className="text-[10px] text-gray-400">({cat.count})</span>
+                      <span className="text-[11px] sm:text-[10px] text-gray-400">({cat.count})</span>
                     </button>
                   );
                 })}
@@ -467,7 +467,7 @@ export const OrgPropertyPublicMap: React.FC<OrgPropertyPublicMapProps> = React.m
         <div className="relative w-full h-[310px] sm:h-[360px] rounded-lg border border-gray-200 overflow-hidden bg-gray-50">
           <div ref={containerRef} className="w-full h-full z-0" />
           {!mapReady && (
-            <div className="absolute inset-0 flex items-center justify-center gap-2 text-xs text-gray-500 bg-gray-50">
+            <div className="absolute inset-0 flex items-center justify-center gap-2 text-[12px] sm:text-xs text-gray-500 bg-gray-50">
               <Loader2 size={14} className="animate-spin text-brand-gold" />
               <span>Se încarcă harta...</span>
             </div>
@@ -477,7 +477,7 @@ export const OrgPropertyPublicMap: React.FC<OrgPropertyPublicMapProps> = React.m
               <button
                 type="button"
                 onClick={() => setMapStyle("street")}
-                className={`h-6 px-2 rounded text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer ${
+                className={`h-6 px-2 rounded text-[12px] sm:text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer ${
                   mapStyle === "street"
                     ? "bg-brand-navy text-white"
                     : "text-brand-navy hover:bg-gray-100"
@@ -490,7 +490,7 @@ export const OrgPropertyPublicMap: React.FC<OrgPropertyPublicMapProps> = React.m
               <button
                 type="button"
                 onClick={() => setMapStyle("satellite")}
-                className={`h-6 px-2 rounded text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer ${
+                className={`h-6 px-2 rounded text-[12px] sm:text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer ${
                   mapStyle === "satellite"
                     ? "bg-brand-navy text-white"
                     : "text-brand-navy hover:bg-gray-100"
@@ -504,7 +504,7 @@ export const OrgPropertyPublicMap: React.FC<OrgPropertyPublicMapProps> = React.m
           )}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-gray-600">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] sm:text-[11px] text-gray-600">
           {publicLocation.mode === "exact" ? (
             <div className="inline-flex items-center gap-1.5">
               <MapPin size={13} className="text-brand-gold shrink-0" />

@@ -713,15 +713,15 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-1.5 mb-0.5 flex-wrap">
                         <span
-                          className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border ${catMeta.badgeClass}`}
+                          className={`inline-flex items-center px-1.5 py-0.5 rounded text-[11px] sm:text-[10px] font-semibold border ${catMeta.badgeClass}`}
                         >
                           {catMeta.label}
                         </span>
-                        <span className="text-[11px] font-medium text-gray-500 truncate">
+                        <span className="text-[12px] sm:text-[11px] font-medium text-gray-500 truncate">
                           {subMeta.label}
                         </span>
                       </div>
-                      <p className="text-[12.5px] leading-relaxed text-gray-800 group-hover:text-brand-navy transition-colors break-words">
+                      <p className="text-[14px] sm:text-[12.5px] leading-relaxed text-gray-800 group-hover:text-brand-navy transition-colors break-words">
                         <NotificationMessageText message={alert.notification.message} />
                       </p>
                     </div>
@@ -767,10 +767,10 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
                     <Settings2 size={18} />
                   </div>
                   <div className="min-w-0">
-                    <h2 className="font-title text-[16px] font-semibold text-brand-navy truncate">
+                    <h2 className="font-title text-[17px] sm:text-[16px] font-semibold text-brand-navy truncate">
                       Setări Notificări
                     </h2>
-                    <p className="text-[12px] text-gray-500">
+                    <p className="text-[13px] sm:text-[12px] text-gray-500">
                       Activează sau dezactivează individual fiecare categorie și tip de mesaj ({enabledSubtypesTotal}/{NOTIFICATION_SUBTYPES.length} active)
                     </p>
                   </div>
@@ -805,12 +805,12 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
                         )}
                       </div>
                       <div className="min-w-0">
-                        <p className="text-[12.5px] font-semibold text-gray-900">
+                        <p className="text-[14px] sm:text-[12.5px] font-semibold text-gray-900">
                           {permission === "granted"
                             ? "Notificări browser / sistem active"
                             : "Activează notificările native în browser"}
                         </p>
-                        <p className="text-[11px] text-gray-500">
+                        <p className="text-[12px] sm:text-[11px] text-gray-500">
                           {permission === "granted"
                             ? "Vei primi alerte desktop și cu aplicația în fundal."
                             : "Permite primirea alertelor instant chiar și când tab-ul nu este activ."}
@@ -821,7 +821,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
                       <button
                         type="button"
                         onClick={() => void requestSystemPermission()}
-                        className="px-3 py-1.5 rounded-md bg-brand-navy text-white text-[12px] font-semibold hover:bg-brand-navy-hover transition-colors cursor-pointer shrink-0"
+                        className="px-3 py-1.5 rounded-md bg-brand-navy text-white text-[13px] sm:text-[12px] font-semibold hover:bg-brand-navy-hover transition-colors cursor-pointer shrink-0"
                       >
                         Activează alerte browser
                       </button>
@@ -842,10 +842,10 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
                       {preferences.muteAll ? <BellOff size={16} /> : <Bell size={16} />}
                     </div>
                     <div>
-                      <p className="text-[13px] font-semibold text-gray-900">
+                      <p className="text-[14px] sm:text-[13px] font-semibold text-gray-900">
                         Oprește temporar toate notificările
                       </p>
-                      <p className="text-[11px] text-gray-500">
+                      <p className="text-[12px] sm:text-[11px] text-gray-500">
                         Dezactivează toate categoriile și mesajele din contul tău
                       </p>
                     </div>
@@ -916,14 +916,14 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
                             </div>
                             <div className="min-w-0">
                               <div className="flex items-center gap-2">
-                                <span className="text-[13px] font-semibold text-gray-900">
+                                <span className="text-[14px] sm:text-[13px] font-semibold text-gray-900">
                                   {catMeta.label}
                                 </span>
-                                <span className="text-[11px] font-medium text-gray-500 tabular-nums">
+                                <span className="text-[12px] sm:text-[11px] font-medium text-gray-500 tabular-nums">
                                   {activeSubCount}/{subtypes.length}
                                 </span>
                               </div>
-                              <p className="text-[11px] text-gray-500 truncate">
+                              <p className="text-[12px] sm:text-[11px] text-gray-500 truncate">
                                 {catMeta.description}
                               </p>
                             </div>
@@ -957,7 +957,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
                             {grouped.map((groupBlock, gIdx) => (
                               <div key={groupBlock.groupName || `g-${gIdx}`} className="space-y-1.5">
                                 {groupBlock.groupName && (
-                                  <div className="text-[10px] font-semibold uppercase tracking-wider text-gray-400 px-1 pt-0.5">
+                                  <div className="text-[11px] sm:text-[10px] font-semibold uppercase tracking-wider text-gray-400 px-1 pt-0.5">
                                     {groupBlock.groupName}
                                   </div>
                                 )}
@@ -971,10 +971,10 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
                                         className="flex items-center justify-between gap-3 px-2.5 py-2 rounded-md bg-white border border-gray-100 hover:border-gray-200 transition-colors"
                                       >
                                         <div className="min-w-0 flex-1">
-                                          <p className="text-[12px] font-medium text-gray-800">
+                                          <p className="text-[13px] sm:text-[12px] font-medium text-gray-800">
                                             {sub.label}
                                           </p>
-                                          <p className="text-[11px] text-gray-500 truncate">
+                                          <p className="text-[12px] sm:text-[11px] text-gray-500 truncate">
                                             {sub.description}
                                           </p>
                                         </div>
@@ -1013,14 +1013,14 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
                 <button
                   type="button"
                   onClick={enableAllNotifications}
-                  className="text-[12px] font-medium text-brand-navy hover:text-brand-gold transition-colors cursor-pointer"
+                  className="text-[13px] sm:text-[12px] font-medium text-brand-navy hover:text-brand-gold transition-colors cursor-pointer"
                 >
                   Activează toate notificările
                 </button>
                 <button
                   type="button"
                   onClick={() => setIsSettingsOpen(false)}
-                  className="px-4 py-1.5 rounded-md bg-brand-navy text-white text-[12px] font-semibold hover:bg-brand-navy-hover transition-colors cursor-pointer"
+                  className="px-4 py-1.5 rounded-md bg-brand-navy text-white text-[13px] sm:text-[12px] font-semibold hover:bg-brand-navy-hover transition-colors cursor-pointer"
                 >
                   Salvează și închide
                 </button>

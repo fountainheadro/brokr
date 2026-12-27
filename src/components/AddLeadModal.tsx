@@ -696,12 +696,12 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
             className="fixed inset-y-0 right-0 w-[30%] min-w-[320px] max-w-[30%] bg-white shadow-2xl z-[301] flex flex-col border-l border-gray-200"
           >
             {/* Header */}
-            <div className="h-12 px-5 border-b border-gray-100 flex items-center justify-between shrink-0 bg-white">
+            <div className="h-[56px] sm:h-12 px-5 border-b border-gray-100 flex items-center justify-between shrink-0 bg-white">
               <div className="flex items-center gap-2 min-w-0">
                 <span className="w-7 h-7 rounded-md bg-brand-navy/5 border border-brand-navy/15 flex items-center justify-center text-brand-navy shrink-0">
                   <Building2 size={14} />
                 </span>
-                <h3 className="text-[13px] font-semibold text-brand-navy truncate">
+                <h3 className="text-[14px] sm:text-[13px] font-semibold text-brand-navy truncate">
                   {resolvedActionLabel}
                 </h3>
               </div>
@@ -717,7 +717,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
 
             {/* Horizontal Tabs right under the header — Proprietari | Chiriași/Cumpărători (Lead-uri & Cereri) */}
             {showTypeTabs && (
-              <div className="h-10 border-b border-gray-200 bg-white flex items-stretch shrink-0 overflow-x-auto no-scrollbar">
+              <div className="h-[48px] sm:h-10 border-b border-gray-200 bg-white flex items-stretch shrink-0 overflow-x-auto no-scrollbar">
                 <div className="flex items-stretch h-full divide-x divide-gray-100 border-r border-gray-100 font-sans">
                   {propertyOnly
                     ? (
@@ -733,7 +733,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                             type="button"
                             disabled={loading}
                             onClick={() => setManualPropertyTx(tab.id)}
-                            className={`h-full px-4 rounded-none bg-transparent flex items-center justify-center whitespace-nowrap transition-colors cursor-pointer select-none font-sans text-[13px] border-b-4 disabled:opacity-60 ${
+                            className={`h-full px-4 rounded-none bg-transparent flex items-center justify-center whitespace-nowrap transition-colors cursor-pointer select-none font-sans text-[14px] sm:text-[13px] border-b-4 disabled:opacity-60 ${
                               isActive
                                 ? "text-gray-900 font-semibold border-b-brand-gold"
                                 : "text-gray-600 font-medium hover:text-gray-900 border-b-transparent"
@@ -761,7 +761,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                             type="button"
                             disabled={loading}
                             onClick={() => setLeadRole(tab.id)}
-                            className={`h-full px-4 rounded-none bg-transparent flex items-center justify-center whitespace-nowrap transition-colors cursor-pointer select-none font-sans text-[13px] border-b-4 disabled:opacity-60 ${
+                            className={`h-full px-4 rounded-none bg-transparent flex items-center justify-center whitespace-nowrap transition-colors cursor-pointer select-none font-sans text-[14px] sm:text-[13px] border-b-4 disabled:opacity-60 ${
                               isActive
                                 ? "text-gray-900 font-semibold border-b-brand-gold"
                                 : "text-gray-600 font-medium hover:text-gray-900 border-b-transparent"
@@ -778,7 +778,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
             {/* Form wrapping scrollable body + pinned footer */}
             <form onSubmit={handleSubmit} className="flex-1 flex flex-col min-h-0">
               {/* Scrollable Body */}
-              <div className="flex-1 overflow-y-auto p-5 space-y-4 text-xs custom-scrollbar">
+              <div className="flex-1 overflow-y-auto p-5 space-y-4 text-[12px] sm:text-xs custom-scrollbar">
                 <fieldset disabled={loading} className="border-0 p-0 m-0 min-w-0 space-y-4">
                   {effectiveLeadRole === "Proprietar" ? (
                     <>
@@ -788,7 +788,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                           type="button"
                           disabled={loading}
                           onClick={() => setPropertyInputMode("url")}
-                          className={`h-7 px-2 text-[11px] font-semibold rounded-md transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60 ${
+                          className={`h-7 px-2 text-[12px] sm:text-[11px] font-semibold rounded-md transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60 ${
                             propertyInputMode === "url"
                               ? "bg-white text-brand-navy shadow-xs"
                               : "text-gray-600 hover:text-brand-navy"
@@ -801,7 +801,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                           type="button"
                           disabled={loading}
                           onClick={() => setPropertyInputMode("manual")}
-                          className={`h-7 px-2 text-[11px] font-semibold rounded-md transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60 ${
+                          className={`h-7 px-2 text-[12px] sm:text-[11px] font-semibold rounded-md transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60 ${
                             propertyInputMode === "manual"
                               ? "bg-white text-brand-navy shadow-xs"
                               : "text-gray-600 hover:text-brand-navy"
@@ -817,7 +817,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                       {propertyInputMode === "url" ? (
                         <>
                           <div>
-                            <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                            <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">
                               Link Anunț Imobiliar{" "}
                               <span className="font-normal text-gray-400">
                                 (sau lipește sursa paginii mai jos)
@@ -839,10 +839,10 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                                   if (wasBlocked) setWasBlocked(false);
                                   if (policyRefusal) setPolicyRefusal(null);
                                 }}
-                                className="w-full h-8 pl-8 pr-3 text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold focus:ring-1 focus:ring-brand-gold"
+                                className="w-full h-8 pl-8 pr-3 text-[12px] sm:text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold focus:ring-1 focus:ring-brand-gold"
                               />
                             </div>
-                            <p className="text-[11px] text-gray-400 font-normal mt-2 leading-relaxed">
+                            <p className="text-[12px] sm:text-[11px] text-gray-400 font-normal mt-2 leading-relaxed">
                               Se verifică mai întâi baza agenției, apoi pool-ul global (conform filtrelor agenției), și doar la final se extrage live.
                             </p>
                           </div>
@@ -852,14 +852,14 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                               <div className="flex items-start gap-2">
                                 <AlertTriangle size={14} className="text-red-600 shrink-0 mt-0.5" />
                                 <div className="min-w-0 flex-1 space-y-1">
-                                  <p className="text-[11px] font-semibold text-red-900">
+                                  <p className="text-[12px] sm:text-[11px] font-semibold text-red-900">
                                     Import refuzat conform politicii agenției
                                   </p>
-                                  <p className="text-[11px] text-red-800 leading-relaxed">
+                                  <p className="text-[12px] sm:text-[11px] text-red-800 leading-relaxed">
                                     {policyRefusal.message}
                                   </p>
                                   {(policyRefusal.title || policyRefusal.zone || policyRefusal.price) && (
-                                    <p className="text-[10px] text-red-700 font-medium">
+                                    <p className="text-[11px] sm:text-[10px] text-red-700 font-medium">
                                       Anunț găsit în pool-ul global:{" "}
                                       {[policyRefusal.title, policyRefusal.zone, policyRefusal.price]
                                         .filter(Boolean)
@@ -867,7 +867,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                                     </p>
                                   )}
                                   {policyRefusal.reasons.length > 0 && (
-                                    <ul className="list-disc pl-4 space-y-0.5 text-[11px] text-red-800 pt-1">
+                                    <ul className="list-disc pl-4 space-y-0.5 text-[12px] sm:text-[11px] text-red-800 pt-1">
                                       {policyRefusal.reasons.map((reason, idx) => (
                                         <li key={idx}>{reason}</li>
                                       ))}
@@ -899,12 +899,12 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                                 />
                               )}
                               <div className="min-w-0 flex-1">
-                                <p className="text-[11px] font-semibold text-brand-navy">
+                                <p className="text-[12px] sm:text-[11px] font-semibold text-brand-navy">
                                   {wasBlocked
                                     ? "Site-ul a blocat serverul (HTTP 403) — Importă direct din browser"
                                     : "Import rapid 1-Click din browser (Anti-blocare OLX)"}
                                 </p>
-                                <p className="text-[11px] text-gray-600 leading-relaxed mt-0.5">
+                                <p className="text-[12px] sm:text-[11px] text-gray-600 leading-relaxed mt-0.5">
                                   Trage butonul de mai jos în bara de marcaje Chrome (o singură dată). Apoi apasă-l direct când ești pe orice anunț OLX, Storia sau Imobiliare.ro:
                                 </p>
                               </div>
@@ -921,13 +921,13 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                                     { icon: "📌" }
                                   );
                                 }}
-                                className="inline-flex items-center gap-1.5 h-7 px-3 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[11px] font-semibold cursor-grab active:cursor-grabbing shadow-2xs select-none"
+                                className="inline-flex items-center gap-1.5 h-7 px-3 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[12px] sm:text-[11px] font-semibold cursor-grab active:cursor-grabbing shadow-2xs select-none"
                                 title="Trage în bara de marcaje Chrome"
                               >
                                 <Bookmark size={12} className="text-brand-gold" />
                                 <span>Importă în CRM</span>
                               </a>
-                              <span className="text-[10px] text-gray-500">
+                              <span className="text-[11px] sm:text-[10px] text-gray-500">
                                 ← Trage în bara de marcaje (Ctrl+Shift+B)
                               </span>
                             </div>
@@ -936,7 +936,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                               <button
                                 type="button"
                                 onClick={() => setShowHtmlFallback((v) => !v)}
-                                className="w-full flex items-center justify-between text-[11px] font-medium text-gray-600 hover:text-brand-navy py-1 cursor-pointer"
+                                className="w-full flex items-center justify-between text-[12px] sm:text-[11px] font-medium text-gray-600 hover:text-brand-navy py-1 cursor-pointer"
                               >
                                 <span className="flex items-center gap-1.5">
                                   <Code2 size={12} />
@@ -958,10 +958,10 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                                     value={pastedHtml}
                                     onChange={(e) => setPastedHtml(e.target.value)}
                                     placeholder="Deschide anunțul OLX în browser, apasă Ctrl+U, apoi Ctrl+A, Ctrl+C și lipește aici..."
-                                    className="w-full px-2.5 py-2 text-[11px] font-mono bg-white border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold focus:ring-1 focus:ring-brand-gold resize-none"
+                                    className="w-full px-2.5 py-2 text-[12px] sm:text-[11px] font-mono bg-white border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold focus:ring-1 focus:ring-brand-gold resize-none"
                                   />
                                   {pastedHtml.trim().length > 0 && (
-                                    <p className="text-[10px] text-emerald-700 font-medium">
+                                    <p className="text-[11px] sm:text-[10px] text-emerald-700 font-medium">
                                       Sursă HTML pregătită ({Math.round(pastedHtml.length / 1024)} KB) — apasă „{resolvedActionLabel}”.
                                     </p>
                                   )}
@@ -971,7 +971,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                           </div>
 
                           {loading && status && (
-                            <div className="flex items-center gap-2 px-3 py-2 bg-brand-gold/10 border border-brand-gold/20 rounded-lg text-xs text-brand-navy">
+                            <div className="flex items-center gap-2 px-3 py-2 bg-brand-gold/10 border border-brand-gold/20 rounded-lg text-[12px] sm:text-xs text-brand-navy">
                               <Loader2
                                 size={14}
                                 className="animate-spin text-brand-gold shrink-0"
@@ -984,14 +984,14 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                         <>
                           {!propertyOnly && (
                             <div>
-                              <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                              <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">
                                 Sursă solicitare
                               </label>
                               <select
                                 value={selectedSource}
                                 onChange={(e) => setSelectedSource(e.target.value)}
                                 disabled={loading}
-                                className="w-full h-8 px-2.5 text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors"
+                                className="w-full h-8 px-2.5 text-[13px] sm:text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors"
                               >
                                 <option value="">Selectează sursa...</option>
                                 {sourcePortals.length > 0 && (
@@ -1044,14 +1044,14 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                   ) : (
                     <>
                       <div>
-                        <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                        <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">
                           Sursă solicitare
                         </label>
                         <select
                           value={selectedSource}
                           onChange={(e) => setSelectedSource(e.target.value)}
                           disabled={loading}
-                          className="w-full h-8 px-2.5 text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors"
+                          className="w-full h-8 px-2.5 text-[13px] sm:text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors"
                         >
                           <option value="">Selectează sursa...</option>
                           {sourcePortals.length > 0 && (
@@ -1112,7 +1112,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                   type="button"
                   onClick={onClose}
                   disabled={loading}
-                  className="h-8 px-3 text-[12px] font-normal text-gray-600 hover:text-brand-navy bg-white border border-gray-200 hover:bg-gray-100 rounded-md transition-colors disabled:opacity-50 cursor-pointer"
+                  className="h-8 px-3 text-[13px] sm:text-[12px] font-normal text-gray-600 hover:text-brand-navy bg-white border border-gray-200 hover:bg-gray-100 rounded-md transition-colors disabled:opacity-50 cursor-pointer"
                 >
                   Anulează
                 </button>
@@ -1125,7 +1125,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                       !url.trim() &&
                       !pastedHtml.trim())
                   }
-                  className="h-8 px-4 text-[12px] font-semibold bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md transition-colors flex items-center gap-2 disabled:opacity-50 cursor-pointer shadow-xs"
+                  className="h-8 px-4 text-[13px] sm:text-[12px] font-semibold bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md transition-colors flex items-center gap-2 disabled:opacity-50 cursor-pointer shadow-xs"
                 >
                   {loading ? (
                     <>

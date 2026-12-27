@@ -241,16 +241,16 @@ export const OlxLeadDrawer: React.FC<OlxLeadDrawerProps> = ({
             className="fixed inset-y-0 right-0 w-[30%] min-w-[320px] max-w-[30%] bg-white shadow-2xl z-[301] flex flex-col border-l border-gray-200"
           >
             {/* Header */}
-            <div className="h-12 px-5 border-b border-gray-100 flex items-center justify-between shrink-0 bg-white">
+            <div className="h-[56px] sm:h-12 px-5 border-b border-gray-100 flex items-center justify-between shrink-0 bg-white">
               <div className="flex items-center gap-2 min-w-0">
                 <span className="w-7 h-7 rounded-md bg-brand-navy/5 border border-brand-navy/15 flex items-center justify-center text-brand-navy shrink-0">
                   {isAutoScan ? <Timer size={14} /> : <SlidersHorizontal size={14} />}
                 </span>
-                <h3 className="text-[13px] font-semibold text-brand-navy truncate">
+                <h3 className="text-[14px] sm:text-[13px] font-semibold text-brand-navy truncate">
                   {drawerTitle}
                 </h3>
                 {activeCount > 0 && (
-                  <span className="text-[11px] font-normal px-2 py-0.5 rounded bg-brand-navy/10 text-brand-navy tabular-nums shrink-0">
+                  <span className="text-[12px] sm:text-[11px] font-normal px-2 py-0.5 rounded bg-brand-navy/10 text-brand-navy tabular-nums shrink-0">
                     {activeCount}
                   </span>
                 )}
@@ -274,12 +274,12 @@ export const OlxLeadDrawer: React.FC<OlxLeadDrawerProps> = ({
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <Timer size={14} className="text-brand-gold" />
-                      <span className="text-[12px] font-semibold text-brand-navy">
+                      <span className="text-[13px] sm:text-[12px] font-semibold text-brand-navy">
                         Timer scanare anunțuri noi
                       </span>
                     </div>
                     {scanIntervalMinutes > 0 && (
-                      <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">
+                      <span className="text-[11px] sm:text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">
                         Activ ({scanIntervalMinutes} min)
                       </span>
                     )}
@@ -289,7 +289,7 @@ export const OlxLeadDrawer: React.FC<OlxLeadDrawerProps> = ({
                     <select
                       value={scanIntervalMinutes}
                       onChange={(e) => onScanIntervalChange?.(Number(e.target.value))}
-                      className="flex-1 min-w-0 h-8 px-2.5 text-[12px] font-normal bg-white border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:border-brand-navy transition-colors cursor-pointer"
+                      className="flex-1 min-w-0 h-8 px-2.5 text-[13px] sm:text-[12px] font-normal bg-white border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:border-brand-navy transition-colors cursor-pointer"
                     >
                       {OLX_SCAN_INTERVAL_OPTIONS.map((opt) => (
                         <option key={opt.value} value={opt.value}>
@@ -303,7 +303,7 @@ export const OlxLeadDrawer: React.FC<OlxLeadDrawerProps> = ({
                       onChange={(e) => onScanLimitChange?.(Number(e.target.value))}
                       title="Număr anunțuri preluate per interval"
                       aria-label="Număr anunțuri preluate per interval"
-                      className="h-8 px-2 text-[12px] font-normal bg-white border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:border-brand-navy transition-colors cursor-pointer shrink-0 tabular-nums"
+                      className="h-8 px-2 text-[13px] sm:text-[12px] font-normal bg-white border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:border-brand-navy transition-colors cursor-pointer shrink-0 tabular-nums"
                     >
                       {OLX_SCAN_COUNT_OPTIONS.map((count) => (
                         <option key={count} value={count}>
@@ -316,11 +316,11 @@ export const OlxLeadDrawer: React.FC<OlxLeadDrawerProps> = ({
                   {/* Dual-Knob Ad Age Range Slider */}
                   <div className="pt-2 border-t border-gray-200/70 space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="flex items-center gap-1.5 text-[11px] font-semibold text-brand-navy">
+                      <span className="flex items-center gap-1.5 text-[12px] sm:text-[11px] font-semibold text-brand-navy">
                         <Clock size={12} className="text-brand-gold" />
                         <span>Vechime anunț (de la publicare)</span>
                       </span>
-                      <span className="text-[11px] font-semibold text-brand-navy bg-white border border-gray-200 px-2 py-0.5 rounded tabular-nums shrink-0">
+                      <span className="text-[12px] sm:text-[11px] font-semibold text-brand-navy bg-white border border-gray-200 px-2 py-0.5 rounded tabular-nums shrink-0">
                         {minAgeStep.label} – {maxAgeStep.label}
                       </span>
                     </div>
@@ -375,7 +375,7 @@ export const OlxLeadDrawer: React.FC<OlxLeadDrawerProps> = ({
                             type="button"
                             onClick={() => handleStepLabelClick(idx)}
                             title={step.label}
-                            className={`text-[9px] text-center py-0.5 rounded transition-colors cursor-pointer tabular-nums ${
+                            className={`text-[10px] sm:text-[9px] text-center py-0.5 rounded transition-colors cursor-pointer tabular-nums ${
                               isEndpoint
                                 ? "font-bold text-brand-navy bg-brand-gold/25"
                                 : isInRange
@@ -390,10 +390,10 @@ export const OlxLeadDrawer: React.FC<OlxLeadDrawerProps> = ({
                     </div>
                   </div>
 
-                  <p className="text-[11px] font-normal text-gray-500 leading-relaxed">
+                  <p className="text-[12px] sm:text-[11px] font-normal text-gray-500 leading-relaxed">
                     Scanează periodic pagina OLX.ro conform filtrelor și intervalului de vechime selectat, adăugând automat anunțurile noi în <strong className="font-semibold text-brand-navy">Piața Imobiliară</strong>.
                     {lastScanAt && (
-                      <span className="block mt-1 text-[10px] text-gray-400">
+                      <span className="block mt-1 text-[11px] sm:text-[10px] text-gray-400">
                         Ultima scanare: {new Date(lastScanAt).toLocaleTimeString("ro-RO", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
                       </span>
                     )}
@@ -424,13 +424,13 @@ export const OlxLeadDrawer: React.FC<OlxLeadDrawerProps> = ({
                 <button
                   type="button"
                   onClick={handleResetDraft}
-                  className="h-8 px-3 flex items-center gap-1.5 text-[12px] font-normal text-gray-600 hover:text-brand-navy bg-white border border-gray-200 hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
+                  className="h-8 px-3 flex items-center gap-1.5 text-[13px] sm:text-[12px] font-normal text-gray-600 hover:text-brand-navy bg-white border border-gray-200 hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
                 >
                   <RotateCcw size={12} />
                   <span>Resetează</span>
                 </button>
               ) : (
-                <span className="text-[11px] text-gray-400">
+                <span className="text-[12px] sm:text-[11px] text-gray-400">
                   {isAutoScan ? "Selectează filtrele și intervalul" : "Selectează filtrele dorite"}
                 </span>
               )}
@@ -438,7 +438,7 @@ export const OlxLeadDrawer: React.FC<OlxLeadDrawerProps> = ({
               <button
                 type="button"
                 onClick={handleApplyFilters}
-                className="h-8 px-4 text-[12px] font-semibold bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md transition-colors cursor-pointer shadow-xs"
+                className="h-8 px-4 text-[13px] sm:text-[12px] font-semibold bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md transition-colors cursor-pointer shadow-xs"
               >
                 Aplică filtrare
               </button>

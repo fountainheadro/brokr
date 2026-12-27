@@ -701,11 +701,11 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               }`}
               title={`Deschide ziua ${format(day, "d MMMM yyyy", { locale: ro })}`}
             >
-              <span className="text-[10px] font-semibold text-gray-500 uppercase tracking-wider leading-none">
+              <span className="text-[11px] sm:text-[10px] font-semibold text-gray-500 uppercase tracking-wider leading-none">
                 {format(day, "EEE", { locale: ro })}
               </span>
               <span
-                className={`text-xs font-normal tabular-nums inline-flex items-center justify-center w-6 h-6 rounded-md mt-1 ${
+                className={`text-[12px] sm:text-xs font-normal tabular-nums inline-flex items-center justify-center w-6 h-6 rounded-md mt-1 ${
                   isToday ? "bg-brand-navy text-white shadow-xs" : "text-gray-900"
                 }`}
               >
@@ -725,19 +725,19 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                       className="p-2 rounded-lg bg-white border border-gray-200 hover:border-brand-navy/30 hover:shadow-xs transition-all cursor-pointer text-left group"
                     >
                       <div className="flex items-center justify-between gap-1.5 mb-0.5">
-                        <span className="text-[10px] font-sans tabular-nums font-normal text-brand-gold flex items-center gap-1 shrink-0">
+                        <span className="text-[11px] sm:text-[10px] font-sans tabular-nums font-normal text-brand-gold flex items-center gap-1 shrink-0">
                           <Clock size={10} />
                           {viewing.hour}
                         </span>
                         <div className="flex items-center gap-1 min-w-0">
                           {viewing.activityId && (
-                            <span className="inline-flex items-center gap-1 text-[9px] font-sans tabular-nums font-normal px-1 rounded bg-brand-gold/10 text-brand-navy border border-brand-gold/25">
+                            <span className="inline-flex items-center gap-1 text-[10px] sm:text-[9px] font-sans tabular-nums font-normal px-1 rounded bg-brand-gold/10 text-brand-navy border border-brand-gold/25">
                               <CalendarIcon size={9} className="text-brand-gold shrink-0" />
                               <span>{viewing.activityId.replace(/^#+/, "")}</span>
                             </span>
                           )}
                           {propertyId && (
-                            <span className="inline-flex items-center gap-1 text-[9px] font-sans tabular-nums font-normal px-1 rounded bg-brand-navy/5 text-brand-navy border border-brand-navy/15">
+                            <span className="inline-flex items-center gap-1 text-[10px] sm:text-[9px] font-sans tabular-nums font-normal px-1 rounded bg-brand-navy/5 text-brand-navy border border-brand-navy/15">
                               <Building2 size={9} className="text-gray-400 shrink-0" />
                               <span>{propertyId.replace(/^#+/, "")}</span>
                             </span>
@@ -759,24 +759,24 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                               roleHint: "client",
                             });
                           }}
-                          className="font-title text-[11px] font-semibold text-gray-900 hover:text-brand-navy hover:underline leading-tight truncate text-left cursor-pointer max-w-full block"
+                          className="font-title text-[12px] sm:text-[11px] font-semibold text-gray-900 hover:text-brand-navy hover:underline leading-tight truncate text-left cursor-pointer max-w-full block"
                           title={`Deschide detalii contact: ${viewing.contactName}`}
                         >
                           {viewing.contactName}
                         </button>
                       ) : (
-                        <h4 className="font-title text-[11px] font-semibold text-gray-900 leading-tight group-hover:text-brand-navy truncate">
+                        <h4 className="font-title text-[12px] sm:text-[11px] font-semibold text-gray-900 leading-tight group-hover:text-brand-navy truncate">
                           {viewing.contactName || "Activitate"}
                         </h4>
                       )}
 
                       {address && (
-                        <p className="text-[10px] font-normal text-gray-500 truncate mt-0.5">
+                        <p className="text-[11px] sm:text-[10px] font-normal text-gray-500 truncate mt-0.5">
                           {address}
                         </p>
                       )}
 
-                      <div className="mt-1.5 pt-1.5 border-t border-gray-100 flex items-center justify-between text-[9px] text-gray-400">
+                      <div className="mt-1.5 pt-1.5 border-t border-gray-100 flex items-center justify-between text-[10px] sm:text-[9px] text-gray-400">
                         <span className="font-semibold text-gray-600">{activityType}</span>
                         {contact?.phone && (
                           <span className="text-emerald-700 font-sans">WhatsApp</span>
@@ -786,7 +786,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   );
                 })
               ) : (
-                <div className="min-h-[46px] px-2.5 py-2 rounded-lg border border-gray-100 bg-gray-50/60 flex items-center text-[11px] text-gray-400">
+                <div className="min-h-[46px] px-2.5 py-2 rounded-lg border border-gray-100 bg-gray-50/60 flex items-center text-[12px] sm:text-[11px] text-gray-400">
                   Fără activități
                 </div>
               )}
@@ -834,7 +834,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             {weekHeaders.map((dayName, idx) => (
               <div
                 key={idx}
-                className="py-2.5 bg-gray-50/95 text-center text-[11px] font-semibold text-gray-500 uppercase tracking-wider"
+                className="py-2.5 bg-gray-50/95 text-center text-[12px] sm:text-[11px] font-semibold text-gray-500 uppercase tracking-wider"
               >
                 <span className="hidden sm:inline">{dayName}</span>
                 <span className="sm:hidden">{dayName.slice(0, 2)}</span>
@@ -878,7 +878,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   {/* Day Number Header */}
                   <div className="flex items-center justify-between mb-1 shrink-0">
                     <span
-                      className={`text-xs font-normal w-6 h-6 rounded-md flex items-center justify-center transition-all tabular-nums ${
+                      className={`text-[12px] sm:text-xs font-normal w-6 h-6 rounded-md flex items-center justify-center transition-all tabular-nums ${
                         isToday
                           ? "bg-brand-navy text-white shadow-xs"
                           : isCurrentMonth
@@ -890,7 +890,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                     </span>
 
                     {dayViewings.length > 0 && (
-                      <span className="text-[10px] font-sans tabular-nums font-normal px-1.5 py-0.5 rounded bg-brand-gold/15 text-brand-navy border border-brand-gold/30 leading-none">
+                      <span className="text-[11px] sm:text-[10px] font-sans tabular-nums font-normal px-1.5 py-0.5 rounded bg-brand-gold/15 text-brand-navy border border-brand-gold/30 leading-none">
                         {dayViewings.length}
                       </span>
                     )}
@@ -907,8 +907,8 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                           className="px-1.5 py-1 rounded bg-gray-50 hover:bg-brand-navy/5 border border-gray-200 hover:border-brand-navy/30 text-left transition-colors cursor-pointer truncate"
                           title={`${viewing.hour} - ${viewing.contactName} ${address ? `(${address})` : ""}`}
                         >
-                          <div className="flex items-center gap-1.5 text-[11px] font-normal text-gray-800 leading-tight truncate">
-                            <span className="text-brand-gold font-sans tabular-nums text-[10px] shrink-0">
+                          <div className="flex items-center gap-1.5 text-[12px] sm:text-[11px] font-normal text-gray-800 leading-tight truncate">
+                            <span className="text-brand-gold font-sans tabular-nums text-[11px] sm:text-[10px] shrink-0">
                               {viewing.hour}
                             </span>
                             {entityNav.isAvailable && (contact || isMeaningfulPersonLabel(viewing.contactName)) ? (
@@ -975,11 +975,11 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                     isToday ? "bg-brand-gold/[0.08]" : ""
                   }`}
                 >
-                  <div className="text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
+                  <div className="text-[12px] sm:text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
                     {format(day, "EEE", { locale: ro })}
                   </div>
                   <div
-                    className={`text-xs font-normal tabular-nums inline-flex items-center justify-center w-6 h-6 rounded-md mt-1 ${
+                    className={`text-[12px] sm:text-xs font-normal tabular-nums inline-flex items-center justify-center w-6 h-6 rounded-md mt-1 ${
                       isToday ? "bg-brand-navy text-white shadow-xs" : "text-gray-900"
                     }`}
                   >
@@ -1023,19 +1023,19 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                             className="p-2.5 rounded-lg bg-white border border-gray-200 hover:border-brand-navy/30 hover:shadow-xs transition-all cursor-pointer text-left group"
                           >
                             <div className="flex items-center justify-between gap-1 mb-1">
-                              <span className="text-[10px] font-sans tabular-nums font-normal text-brand-gold flex items-center gap-1">
+                              <span className="text-[11px] sm:text-[10px] font-sans tabular-nums font-normal text-brand-gold flex items-center gap-1">
                                 <Clock size={10} />
                                 {viewing.hour}
                               </span>
                               <div className="flex items-center gap-1">
                                 {viewing.activityId && (
-                                  <span className="inline-flex items-center gap-1 text-[9px] font-sans tabular-nums font-normal px-1 rounded bg-brand-gold/10 text-brand-navy border border-brand-gold/25">
+                                  <span className="inline-flex items-center gap-1 text-[10px] sm:text-[9px] font-sans tabular-nums font-normal px-1 rounded bg-brand-gold/10 text-brand-navy border border-brand-gold/25">
                                     <CalendarIcon size={9} className="text-brand-gold shrink-0" />
                                     <span>{viewing.activityId.replace(/^#+/, "")}</span>
                                   </span>
                                 )}
                                 {propertyId && (
-                                  <span className="inline-flex items-center gap-1 text-[9px] font-sans tabular-nums font-normal px-1 rounded bg-brand-navy/5 text-brand-navy border border-brand-navy/15">
+                                  <span className="inline-flex items-center gap-1 text-[10px] sm:text-[9px] font-sans tabular-nums font-normal px-1 rounded bg-brand-navy/5 text-brand-navy border border-brand-navy/15">
                                     <Building2 size={9} className="text-gray-400 shrink-0" />
                                     <span>{propertyId.replace(/^#+/, "")}</span>
                                   </span>
@@ -1057,24 +1057,24 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                                     roleHint: "client",
                                   });
                                 }}
-                                className="font-title text-[11px] font-semibold text-gray-900 hover:text-brand-navy hover:underline leading-tight truncate text-left cursor-pointer max-w-full block"
+                                className="font-title text-[12px] sm:text-[11px] font-semibold text-gray-900 hover:text-brand-navy hover:underline leading-tight truncate text-left cursor-pointer max-w-full block"
                                 title={`Deschide detalii contact: ${viewing.contactName}`}
                               >
                                 {viewing.contactName}
                               </button>
                             ) : (
-                              <h4 className="font-title text-[11px] font-semibold text-gray-900 leading-tight group-hover:text-brand-navy truncate">
+                              <h4 className="font-title text-[12px] sm:text-[11px] font-semibold text-gray-900 leading-tight group-hover:text-brand-navy truncate">
                                 {viewing.contactName}
                               </h4>
                             )}
 
                             {address && (
-                              <p className="text-[10px] font-normal text-gray-500 truncate mt-1">
+                              <p className="text-[11px] sm:text-[10px] font-normal text-gray-500 truncate mt-1">
                                 {address}
                               </p>
                             )}
 
-                            <div className="mt-2 pt-2 border-t border-gray-100 flex items-center justify-between text-[9px] text-gray-400">
+                            <div className="mt-2 pt-2 border-t border-gray-100 flex items-center justify-between text-[10px] sm:text-[9px] text-gray-400">
                               <span className="font-semibold text-gray-600">{getViewingMeta(viewing).activityType}</span>
                               {contact?.phone && (
                                 <span className="text-emerald-700 font-sans">WhatsApp</span>
@@ -1086,7 +1086,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                       <button
                         type="button"
                         onClick={() => onAddActivityClick?.(format(day, "yyyy-MM-dd"))}
-                        className="mt-1 py-1.5 px-2 rounded border border-dashed border-gray-200 hover:border-brand-gold hover:bg-brand-gold/5 text-[10px] text-gray-400 hover:text-gray-700 font-semibold flex items-center justify-center gap-1 transition-colors cursor-pointer"
+                        className="mt-1 py-1.5 px-2 rounded border border-dashed border-gray-200 hover:border-brand-gold hover:bg-brand-gold/5 text-[11px] sm:text-[10px] text-gray-400 hover:text-gray-700 font-semibold flex items-center justify-center gap-1 transition-colors cursor-pointer"
                       >
                         <Plus size={11} />
                         <span>Adaugă</span>
@@ -1098,7 +1098,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                       className="flex-1 flex flex-col items-center justify-center p-3 rounded border border-dashed border-gray-200 hover:border-brand-gold hover:bg-brand-gold/5 transition-colors cursor-pointer text-center group"
                     >
                       <Plus size={14} className="text-gray-300 group-hover:text-brand-gold mb-1" />
-                      <span className="text-[10px] text-gray-400 group-hover:text-gray-700 font-semibold">
+                      <span className="text-[11px] sm:text-[10px] text-gray-400 group-hover:text-gray-700 font-semibold">
                         Adaugă
                       </span>
                     </div>
@@ -1146,16 +1146,16 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
         <div className="px-5 py-3 border-b border-gray-200 bg-gray-50/70 flex items-center justify-between shrink-0">
           <div>
             <div className="flex items-center gap-2">
-              <h3 className="font-title text-sm font-semibold text-gray-900 capitalize">
+              <h3 className="font-title text-[13px] sm:text-sm font-semibold text-gray-900 capitalize">
                 {format(currentDate, "EEEE, d MMMM yyyy", { locale: ro })}
               </h3>
               {isToday && (
-                <span className="text-[10px] font-semibold px-2 py-1 rounded-full bg-brand-navy text-white leading-none">
+                <span className="text-[11px] sm:text-[10px] font-semibold px-2 py-1 rounded-full bg-brand-navy text-white leading-none">
                   Azi
                 </span>
               )}
             </div>
-            <p className="text-[11px] text-gray-500 font-normal mt-1">
+            <p className="text-[12px] sm:text-[11px] text-gray-500 font-normal mt-1">
               {dayViewings.length === 0
                 ? "Nicio activitate programată pentru această zi"
                 : `${dayViewings.length} ${
@@ -1196,12 +1196,12 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                 {/* Time Label */}
                 <div className="w-12 text-right shrink-0 pt-1 select-none">
                   <span
-                    className={`font-sans tabular-nums text-xs ${
+                    className={`font-sans tabular-nums text-[12px] sm:text-xs ${
                       isCurrentInterval
                         ? "font-semibold text-brand-navy"
                         : isFullHour
                           ? "font-semibold text-gray-800"
-                          : "font-normal text-gray-400 text-[11px]"
+                          : "font-normal text-gray-400 text-[12px] sm:text-[11px]"
                     }`}
                   >
                     {hourSlot}
@@ -1241,27 +1241,27 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                                             roleHint: "client",
                                           });
                                         }}
-                                        className="font-title text-xs font-semibold text-gray-900 hover:text-brand-navy hover:underline truncate text-left cursor-pointer"
+                                        className="font-title text-[12px] sm:text-xs font-semibold text-gray-900 hover:text-brand-navy hover:underline truncate text-left cursor-pointer"
                                         title={`Deschide detalii contact: ${viewing.contactName}`}
                                       >
                                         {viewing.contactName}
                                       </button>
                                     ) : (
-                                      <h4 className="font-title text-xs font-semibold text-gray-900 group-hover:text-brand-navy truncate">
+                                      <h4 className="font-title text-[12px] sm:text-xs font-semibold text-gray-900 group-hover:text-brand-navy truncate">
                                         {viewing.contactName}
                                       </h4>
                                     )}
-                                    <span className="text-[10px] font-sans tabular-nums px-2 py-1 rounded bg-brand-gold/15 text-brand-navy border border-brand-gold/30 font-normal leading-none">
+                                    <span className="text-[11px] sm:text-[10px] font-sans tabular-nums px-2 py-1 rounded bg-brand-gold/15 text-brand-navy border border-brand-gold/30 font-normal leading-none">
                                       {viewing.hour}
                                     </span>
                                     {viewing.activityId && (
-                                      <span className="inline-flex items-center gap-1 text-[10px] font-sans tabular-nums px-2 py-1 rounded bg-brand-gold/10 text-brand-navy border border-brand-gold/25 font-normal leading-none">
+                                      <span className="inline-flex items-center gap-1 text-[11px] sm:text-[10px] font-sans tabular-nums px-2 py-1 rounded bg-brand-gold/10 text-brand-navy border border-brand-gold/25 font-normal leading-none">
                                         <CalendarIcon size={10} className="text-brand-gold shrink-0" />
                                         <span>{viewing.activityId.replace(/^#+/, "")}</span>
                                       </span>
                                     )}
                                     {propertyId && (
-                                      <span className="inline-flex items-center gap-1 text-[10px] font-sans tabular-nums px-2 py-1 rounded bg-brand-navy/5 text-brand-navy border border-brand-navy/15 font-normal leading-none">
+                                      <span className="inline-flex items-center gap-1 text-[11px] sm:text-[10px] font-sans tabular-nums px-2 py-1 rounded bg-brand-navy/5 text-brand-navy border border-brand-navy/15 font-normal leading-none">
                                         <Building2 size={10} className="text-gray-400 shrink-0" />
                                         <span>{propertyId.replace(/^#+/, "")}</span>
                                       </span>
@@ -1269,14 +1269,14 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                                   </div>
 
                                   {address && (
-                                    <p className="text-[11px] text-gray-600 flex items-center gap-2 mt-1 font-normal truncate">
+                                    <p className="text-[12px] sm:text-[11px] text-gray-600 flex items-center gap-2 mt-1 font-normal truncate">
                                       <MapPin size={11} className="text-gray-400 shrink-0" />
                                       <span className="truncate">{address}</span>
                                     </p>
                                   )}
 
                                   {viewing.agentName && (
-                                    <p className="text-[10px] text-gray-400 mt-1">
+                                    <p className="text-[11px] sm:text-[10px] text-gray-400 mt-1">
                                       <span className="font-semibold">Agent:</span>{" "}
                                       {entityNav.isAvailable && isMeaningfulPersonLabel(viewing.agentName) ? (
                                         <button
@@ -1308,7 +1308,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   onClick={(e) => e.stopPropagation()}
-                                  className="h-7 px-3 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-100 text-[11px] font-semibold flex items-center gap-2 transition-colors shrink-0"
+                                  className="h-7 px-3 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-100 text-[12px] sm:text-[11px] font-semibold flex items-center gap-2 transition-colors shrink-0"
                                   title="Trimite mesaj WhatsApp"
                                 >
                                   <MessageSquare size={12} />
@@ -1323,7 +1323,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   ) : (
                     <div
                       onClick={() => onAddActivityClick?.(format(currentDate, "yyyy-MM-dd"), hourSlot)}
-                      className={`h-7 px-3 rounded-md border border-dashed flex items-center text-xs font-normal cursor-pointer transition-colors group ${
+                      className={`h-7 px-3 rounded-md border border-dashed flex items-center text-[12px] sm:text-xs font-normal cursor-pointer transition-colors group ${
                         isCurrentInterval
                           ? "border-gray-300 bg-gray-100/70 text-brand-navy"
                           : "border-gray-200 hover:border-brand-navy/30 hover:bg-gray-50 text-gray-400 hover:text-gray-700"
@@ -1332,7 +1332,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                       <span
                         className={`${
                           isCurrentInterval ? "opacity-100" : "opacity-0 group-hover:opacity-100"
-                        } transition-opacity flex items-center gap-2 text-[11px]`}
+                        } transition-opacity flex items-center gap-2 text-[12px] sm:text-[11px]`}
                       >
                         <Plus size={11} className="text-brand-gold" />
                         Programează activitate la {hourSlot}
@@ -1398,7 +1398,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             <button
               type="button"
               onClick={handleToday}
-              className="h-7 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-xs font-semibold transition-colors cursor-pointer"
+              className="h-7 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-[12px] sm:text-xs font-semibold transition-colors cursor-pointer"
             >
               Azi
             </button>
@@ -1413,7 +1413,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                 <ChevronLeft size={14} />
               </button>
 
-              <span className="text-[11px] font-semibold text-brand-navy px-2 min-w-[140px] text-center capitalize select-none">
+              <span className="text-[12px] sm:text-[11px] font-semibold text-brand-navy px-2 min-w-[140px] text-center capitalize select-none">
                 {currentPeriodLabel}
               </span>
 

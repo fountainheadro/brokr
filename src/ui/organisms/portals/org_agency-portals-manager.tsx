@@ -60,10 +60,10 @@ export const OrgAgencyPortalsManager: React.FC = React.memo(() => {
             <Globe size={18} />
           </div>
           <div className="space-y-1">
-            <h2 className="font-title text-[16px] font-semibold text-brand-navy">
+            <h2 className="font-title text-[17px] sm:text-[16px] font-semibold text-brand-navy">
               Platforme de publicare externe
             </h2>
-            <p className="text-xs text-gray-600 max-w-2xl leading-relaxed">
+            <p className="text-[12px] sm:text-xs text-gray-600 max-w-2xl leading-relaxed">
               Configurați conturile agenției pentru portalurile imobiliare și controlați ce platforme sunt
               active. Toate platformele sunt dezactivate implicit până când salvați datele de conectare și
               le activați manual.
@@ -73,8 +73,8 @@ export const OrgAgencyPortalsManager: React.FC = React.memo(() => {
 
         <div className="flex items-center gap-3 shrink-0 self-end sm:self-center">
           <div className="text-right">
-            <p className="text-[11px] text-gray-500">Active / Configurate</p>
-            <p className="text-sm font-semibold text-brand-navy tabular-nums">
+            <p className="text-[12px] sm:text-[11px] text-gray-500">Active / Configurate</p>
+            <p className="text-[13px] sm:text-sm font-semibold text-brand-navy tabular-nums">
               {activeCount} / {configuredCount}
             </p>
           </div>
@@ -82,7 +82,7 @@ export const OrgAgencyPortalsManager: React.FC = React.memo(() => {
             type="button"
             onClick={() => void reload()}
             disabled={loading}
-            className="h-9 px-3 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-xs font-medium text-gray-700 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            className="h-[48px] sm:h-9 px-3 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-[12px] sm:text-xs font-medium text-gray-700 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
             <RefreshCw size={13} className={loading ? "animate-spin" : ""} />
             <span>Reîmprospătează</span>
@@ -90,7 +90,7 @@ export const OrgAgencyPortalsManager: React.FC = React.memo(() => {
         </div>
       </div>
 
-      <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/50 px-4 py-3 flex items-start gap-2.5 text-xs text-emerald-900">
+      <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/50 px-4 py-3 flex items-start gap-2.5 text-[12px] sm:text-xs text-emerald-900">
         <ShieldCheck size={15} className="text-emerald-700 shrink-0 mt-0.5" />
         <p className="leading-relaxed">
           Cheile API și credențialele fiecărei agenții sunt criptate separat pe server (izolare per agenție)
@@ -100,22 +100,22 @@ export const OrgAgencyPortalsManager: React.FC = React.memo(() => {
       </div>
 
       {error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">
+        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[12px] sm:text-xs text-red-700">
           {error}
         </div>
       )}
 
       {loading && providers.length === 0 ? (
-        <div className="rounded-xl border border-gray-200 bg-white p-10 flex items-center justify-center gap-2 text-xs text-gray-500">
+        <div className="rounded-xl border border-gray-200 bg-white p-10 flex items-center justify-center gap-2 text-[12px] sm:text-xs text-gray-500">
           <Loader2 size={16} className="animate-spin text-brand-navy" />
           <span>Se încarcă platformele de publicare...</span>
         </div>
       ) : visibleCatalog.length === 0 ? (
         <div className="rounded-xl border border-dashed border-gray-200 bg-white p-10 text-center space-y-1.5">
-          <p className="text-sm font-medium text-brand-navy">
+          <p className="text-[13px] sm:text-sm font-medium text-brand-navy">
             Nicio platformă de publicare activată momentan
           </p>
-          <p className="text-xs text-gray-500">
+          <p className="text-[12px] sm:text-xs text-gray-500">
             Platformele externe devin disponibile aici imediat ce sunt activate de administratorul
             platformei.
           </p>

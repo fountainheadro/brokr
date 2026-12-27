@@ -148,16 +148,16 @@ export const PgPlatformModules: React.FC<PgPlatformModulesProps> = ({ embedded =
         {/* Modules Section */}
         <div className="space-y-4">
           <div className="bg-white p-4 border border-gray-200 rounded-xl shadow-xs">
-            <h2 className="font-title text-sm font-semibold text-brand-navy">Catalog Module Funcționale CRM</h2>
-            <p className="text-xs text-gray-500 mt-0.5">
+            <h2 className="font-title text-[13px] sm:text-sm font-semibold text-brand-navy">Catalog Module Funcționale CRM</h2>
+            <p className="text-[12px] sm:text-xs text-gray-500 mt-0.5">
               Configurează disponibilitatea și tarifele lunare per modul. Contactele sunt incluse gratuit în toate planurile și pachetele personalizate.
             </p>
           </div>
 
           {isLoading ? (
-            <div className="p-12 text-center text-xs text-gray-400">Se încarcă catalogul...</div>
+            <div className="p-12 text-center text-[12px] sm:text-xs text-gray-400">Se încarcă catalogul...</div>
           ) : error ? (
-            <div className="p-4 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl">{error}</div>
+            <div className="p-4 bg-rose-50 border border-rose-200 text-rose-700 text-[12px] sm:text-xs rounded-xl">{error}</div>
           ) : (
             <div className={`${RESPONSIVE_CARD_GRID_COLS} gap-4`}>
               {primaryModules.map((m) => {
@@ -177,12 +177,12 @@ export const PgPlatformModules: React.FC<PgPlatformModulesProps> = ({ embedded =
                       <span className="table-id-badge truncate max-w-[160px]">{m.id}</span>
                       <div className="flex items-center gap-1.5">
                         {m.isCoreFree && (
-                          <span className="font-title text-[10px] px-2 py-0.5 leading-snug rounded border bg-brand-gold/15 text-brand-navy border-brand-gold/30">
+                          <span className="font-title text-[11px] sm:text-[10px] px-2 py-0.5 leading-snug rounded border bg-brand-gold/15 text-brand-navy border-brand-gold/30">
                             Core • Gratuit
                           </span>
                         )}
                         <span
-                          className={`font-title text-[11px] px-2 py-0.5 leading-snug rounded border ${
+                          className={`font-title text-[12px] sm:text-[11px] px-2 py-0.5 leading-snug rounded border ${
                             m.isActive
                               ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                               : "bg-gray-100 text-gray-600 border-gray-200"
@@ -196,15 +196,15 @@ export const PgPlatformModules: React.FC<PgPlatformModulesProps> = ({ embedded =
                     {/* Body */}
                     <div className="p-4 flex-1 flex flex-col justify-between space-y-3">
                       <div>
-                        <h3 className="font-title text-sm font-semibold text-brand-navy mb-1">{m.name}</h3>
-                        <p className="text-xs text-gray-500 leading-relaxed">{m.description}</p>
+                        <h3 className="font-title text-[13px] sm:text-sm font-semibold text-brand-navy mb-1">{m.name}</h3>
+                        <p className="text-[12px] sm:text-xs text-gray-500 leading-relaxed">{m.description}</p>
                       </div>
 
-                      <div className="space-y-3 text-xs">
+                      <div className="space-y-3 text-[12px] sm:text-xs">
                         {/* Per-module monthly price editor */}
                         {!m.isCoreFree ? (
                           <div className="p-2.5 rounded-lg bg-gray-50/80 border border-gray-100 flex items-center justify-between gap-2">
-                            <span className="text-[11px] font-medium text-gray-600">Preț modular / lună</span>
+                            <span className="text-[12px] sm:text-[11px] font-medium text-gray-600">Preț modular / lună</span>
                             <div className="flex items-center gap-1.5">
                               <input
                                 type="number"
@@ -213,15 +213,15 @@ export const PgPlatformModules: React.FC<PgPlatformModulesProps> = ({ embedded =
                                 onChange={(e) =>
                                   setPriceDrafts((prev) => ({ ...prev, [m.id]: e.target.value }))
                                 }
-                                className="w-20 h-7 px-2 bg-white border border-gray-200 rounded text-xs text-right tabular-nums focus:outline-none focus:border-brand-gold"
+                                className="w-20 h-7 px-2 bg-white border border-gray-200 rounded text-[12px] sm:text-xs text-right tabular-nums focus:outline-none focus:border-brand-gold"
                               />
-                              <span className="text-[11px] text-gray-500">{m.currency || "RON"}</span>
+                              <span className="text-[12px] sm:text-[11px] text-gray-500">{m.currency || "RON"}</span>
                               {priceChanged && (
                                 <button
                                   type="button"
                                   disabled={savingId === m.id}
                                   onClick={() => handleSaveModulePrice(m)}
-                                  className="h-7 px-2 bg-brand-navy hover:bg-brand-navy-hover text-white rounded text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                                  className="h-7 px-2 bg-brand-navy hover:bg-brand-navy-hover text-white rounded text-[12px] sm:text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                                   title="Salvează prețul lunar"
                                 >
                                   <Save size={11} />
@@ -231,23 +231,23 @@ export const PgPlatformModules: React.FC<PgPlatformModulesProps> = ({ embedded =
                           </div>
                         ) : (
                           <div className="p-2.5 rounded-lg bg-emerald-50/50 border border-emerald-200/70 flex items-center justify-between gap-2 text-emerald-800">
-                            <span className="text-[11px] font-medium flex items-center gap-1.5">
+                            <span className="text-[12px] sm:text-[11px] font-medium flex items-center gap-1.5">
                               <Check size={12} />
                               Inclus gratuit pentru orice agenție
                             </span>
-                            <span className="text-[11px] font-semibold tabular-nums">0 RON</span>
+                            <span className="text-[12px] sm:text-[11px] font-semibold tabular-nums">0 RON</span>
                           </div>
                         )}
 
                         {/* Included in Plans */}
-                        <div className="text-[11px]">
+                        <div className="text-[12px] sm:text-[11px]">
                           <span className="font-semibold text-brand-navy block mb-1.5">Inclus în planurile:</span>
                           <div className="flex flex-wrap gap-1.5">
                             {m.includedInPlans.length > 0 ? (
                               m.includedInPlans.map((p) => (
                                 <span
                                   key={p.id}
-                                  className="px-2 py-0.5 leading-snug rounded text-[10px] font-medium bg-brand-gold/15 border border-brand-gold/30 text-brand-navy"
+                                  className="px-2 py-0.5 leading-snug rounded text-[11px] sm:text-[10px] font-medium bg-brand-gold/15 border border-brand-gold/30 text-brand-navy"
                                 >
                                   {p.displayName}
                                 </span>
@@ -261,8 +261,8 @@ export const PgPlatformModules: React.FC<PgPlatformModulesProps> = ({ embedded =
                     </div>
 
                     {/* Footer Bar */}
-                    <div className="px-4 py-2.5 bg-gray-50/70 border-t border-gray-100 flex items-center justify-between gap-2 text-xs">
-                      <span className="text-[11px] text-gray-500">
+                    <div className="px-4 py-2.5 bg-gray-50/70 border-t border-gray-100 flex items-center justify-between gap-2 text-[12px] sm:text-xs">
+                      <span className="text-[12px] sm:text-[11px] text-gray-500">
                         {m.isCoreFree
                           ? "Obligatoriu • Core gratuit"
                           : m.canBePurchasedAsAddon
@@ -270,7 +270,7 @@ export const PgPlatformModules: React.FC<PgPlatformModulesProps> = ({ embedded =
                             : "Inclus exclusiv în plan"}
                       </span>
                       {m.isCoreFree ? (
-                        <span className="inline-flex items-center gap-1 text-[11px] text-gray-400">
+                        <span className="inline-flex items-center gap-1 text-[12px] sm:text-[11px] text-gray-400">
                           <Lock size={11} />
                           Activ permanent
                         </span>
@@ -279,7 +279,7 @@ export const PgPlatformModules: React.FC<PgPlatformModulesProps> = ({ embedded =
                           type="button"
                           disabled={savingId === m.id}
                           onClick={() => handleToggleModule(m)}
-                          className={`text-xs font-semibold cursor-pointer transition-colors disabled:opacity-50 ${
+                          className={`text-[12px] sm:text-xs font-semibold cursor-pointer transition-colors disabled:opacity-50 ${
                             m.isActive ? "text-rose-600 hover:text-rose-800" : "text-emerald-600 hover:text-emerald-800"
                           }`}
                         >
@@ -297,8 +297,8 @@ export const PgPlatformModules: React.FC<PgPlatformModulesProps> = ({ embedded =
         {/* Addons Section */}
         <div className="space-y-4">
           <div className="bg-white p-4 border border-gray-200 rounded-xl shadow-xs">
-            <h2 className="font-title text-sm font-semibold text-brand-navy">Pachete Add-on Resurse pentru Agenții</h2>
-            <p className="text-xs text-gray-500 mt-0.5">
+            <h2 className="font-title text-[13px] sm:text-sm font-semibold text-brand-navy">Pachete Add-on Resurse pentru Agenții</h2>
+            <p className="text-[12px] sm:text-xs text-gray-500 mt-0.5">
               Extensii de capacitate (brokeri suplimentari, proprietăți, tokeni AI, stocare cloud) ce pot fi adăugate independent de planul de bază.
             </p>
           </div>
@@ -311,19 +311,19 @@ export const PgPlatformModules: React.FC<PgPlatformModulesProps> = ({ embedded =
               >
                 <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-2">
                   <span className="table-id-badge truncate max-w-[140px]">{a.id}</span>
-                  <span className="font-title text-[11px] px-2 py-0.5 leading-snug rounded border bg-emerald-50 text-emerald-700 border-emerald-200">
+                  <span className="font-title text-[12px] sm:text-[11px] px-2 py-0.5 leading-snug rounded border bg-emerald-50 text-emerald-700 border-emerald-200">
                     Disponibil
                   </span>
                 </div>
 
                 <div className="p-4 flex-1">
-                  <h4 className="font-title text-sm font-semibold text-brand-navy mb-1">{a.name}</h4>
-                  <p className="text-xs text-gray-500 leading-relaxed">{a.description}</p>
+                  <h4 className="font-title text-[13px] sm:text-sm font-semibold text-brand-navy mb-1">{a.name}</h4>
+                  <p className="text-[12px] sm:text-xs text-gray-500 leading-relaxed">{a.description}</p>
                 </div>
 
                 <div className="px-4 py-2.5 bg-gray-50/70 border-t border-gray-100 flex items-center justify-between">
-                  <span className="text-sm font-semibold tabular-nums text-brand-navy">
-                    {a.priceMonthly} {a.currency} <span className="text-xs font-normal text-gray-500">/ lună</span>
+                  <span className="text-[13px] sm:text-sm font-semibold tabular-nums text-brand-navy">
+                    {a.priceMonthly} {a.currency} <span className="text-[12px] sm:text-xs font-normal text-gray-500">/ lună</span>
                   </span>
                 </div>
               </div>

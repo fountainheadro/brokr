@@ -323,16 +323,16 @@ export const PgAgencyAdminSettings: React.FC<PgAgencyAdminSettingsProps> = ({
                 <Building2 size={14} />
               </div>
               <div className="min-w-0">
-                <h2 className="font-title text-[13px] font-semibold text-brand-navy truncate">
+                <h2 className="font-title text-[14px] sm:text-[13px] font-semibold text-brand-navy truncate">
                   Generale
                 </h2>
-                <p className="text-[11px] text-gray-500 truncate">
+                <p className="text-[12px] sm:text-[11px] text-gray-500 truncate">
                   Denumirea agenției și datele oficiale de contact.
                 </p>
               </div>
             </div>
             {isGeneralSaved && (
-              <span className="font-title flex items-center gap-1 text-[11px] font-normal text-emerald-700 bg-emerald-50 px-2.5 py-0.5 leading-snug rounded border border-emerald-200 shrink-0">
+              <span className="font-title flex items-center gap-1 text-[12px] sm:text-[11px] font-normal text-emerald-700 bg-emerald-50 px-2.5 py-0.5 leading-snug rounded border border-emerald-200 shrink-0">
                 <Check size={12} />
                 <span>Modificări salvate</span>
               </span>
@@ -341,13 +341,13 @@ export const PgAgencyAdminSettings: React.FC<PgAgencyAdminSettingsProps> = ({
 
           <div className="p-5 space-y-4">
             {generalError && (
-              <div className="flex items-center gap-2 text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+              <div className="flex items-center gap-2 text-[12px] sm:text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
                 <AlertCircle size={14} className="shrink-0" />
                 <span>{generalError}</span>
               </div>
             )}
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-[12px] sm:text-xs">
               <div className="space-y-1.5">
                 <label className="font-semibold text-gray-700 block">Nume Agenție</label>
                 <div className="relative">
@@ -360,7 +360,7 @@ export const PgAgencyAdminSettings: React.FC<PgAgencyAdminSettingsProps> = ({
                     required
                     value={agencyName}
                     onChange={(e) => setAgencyName(e.target.value)}
-                    className="w-full h-9 pl-9 pr-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal focus:bg-white focus:outline-none focus:border-brand-gold transition-colors"
+                    className="w-full h-[48px] sm:h-9 pl-9 pr-3 bg-gray-50 border border-gray-200 rounded-md text-[12px] sm:text-xs font-normal focus:bg-white focus:outline-none focus:border-brand-gold transition-colors"
                   />
                 </div>
               </div>
@@ -373,7 +373,7 @@ export const PgAgencyAdminSettings: React.FC<PgAgencyAdminSettingsProps> = ({
                   type="text"
                   disabled
                   value={tenant?.id || "ten_brokr_default"}
-                  className="w-full h-9 px-3 bg-gray-100 border border-gray-200 rounded-md text-xs font-sans font-normal text-gray-500 cursor-not-allowed"
+                  className="w-full h-[48px] sm:h-9 px-3 bg-gray-100 border border-gray-200 rounded-md text-[12px] sm:text-xs font-sans font-normal text-gray-500 cursor-not-allowed"
                 />
               </div>
 
@@ -388,7 +388,7 @@ export const PgAgencyAdminSettings: React.FC<PgAgencyAdminSettingsProps> = ({
                     type="email"
                     value={contactEmail}
                     onChange={(e) => setContactEmail(e.target.value)}
-                    className="w-full h-9 pl-9 pr-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal focus:bg-white focus:outline-none focus:border-brand-gold transition-colors"
+                    className="w-full h-[48px] sm:h-9 pl-9 pr-3 bg-gray-50 border border-gray-200 rounded-md text-[12px] sm:text-xs font-normal focus:bg-white focus:outline-none focus:border-brand-gold transition-colors"
                   />
                 </div>
               </div>
@@ -406,7 +406,7 @@ export const PgAgencyAdminSettings: React.FC<PgAgencyAdminSettingsProps> = ({
                     type="text"
                     value={contactPhone}
                     onChange={(e) => setContactPhone(e.target.value)}
-                    className="w-full h-9 pl-9 pr-3 bg-gray-50 border border-gray-200 rounded-md text-xs font-normal focus:bg-white focus:outline-none focus:border-brand-gold transition-colors"
+                    className="w-full h-[48px] sm:h-9 pl-9 pr-3 bg-gray-50 border border-gray-200 rounded-md text-[12px] sm:text-xs font-normal focus:bg-white focus:outline-none focus:border-brand-gold transition-colors"
                   />
                 </div>
               </div>
@@ -417,7 +417,7 @@ export const PgAgencyAdminSettings: React.FC<PgAgencyAdminSettingsProps> = ({
             <button
               type="submit"
               disabled={isSavingGeneral}
-              className="h-8 px-3.5 bg-brand-navy hover:bg-brand-navy-hover disabled:opacity-60 text-white rounded-md font-semibold text-xs flex items-center gap-2 shadow-xs transition-colors cursor-pointer"
+              className="h-8 px-3.5 bg-brand-navy hover:bg-brand-navy-hover disabled:opacity-60 text-white rounded-md font-semibold text-[12px] sm:text-xs flex items-center gap-2 shadow-xs transition-colors cursor-pointer"
             >
               {isSavingGeneral ? (
                 <Loader2 size={13} className="animate-spin text-brand-gold" />
@@ -442,16 +442,16 @@ export const PgAgencyAdminSettings: React.FC<PgAgencyAdminSettingsProps> = ({
                 <Palette size={14} />
               </div>
               <div className="min-w-0">
-                <h2 className="font-title text-[13px] font-semibold text-brand-navy truncate">
+                <h2 className="font-title text-[14px] sm:text-[13px] font-semibold text-brand-navy truncate">
                   Brand
                 </h2>
-                <p className="text-[11px] text-gray-500 truncate">
+                <p className="text-[12px] sm:text-[11px] text-gray-500 truncate">
                   Logo-urile oficiale și culorile de brand aplicate dinamic în întreaga aplicație.
                 </p>
               </div>
             </div>
             {isBrandSaved && (
-              <span className="font-title flex items-center gap-1 text-[11px] font-normal text-emerald-700 bg-emerald-50 px-2.5 py-0.5 leading-snug rounded border border-emerald-200 shrink-0">
+              <span className="font-title flex items-center gap-1 text-[12px] sm:text-[11px] font-normal text-emerald-700 bg-emerald-50 px-2.5 py-0.5 leading-snug rounded border border-emerald-200 shrink-0">
                 <Check size={12} />
                 <span>Brand actualizat</span>
               </span>
@@ -460,7 +460,7 @@ export const PgAgencyAdminSettings: React.FC<PgAgencyAdminSettingsProps> = ({
 
           <div className="p-5 space-y-6">
             {brandError && (
-              <div className="flex items-center gap-2 text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+              <div className="flex items-center gap-2 text-[12px] sm:text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
                 <AlertCircle size={14} className="shrink-0" />
                 <span>{brandError}</span>
               </div>
@@ -468,7 +468,7 @@ export const PgAgencyAdminSettings: React.FC<PgAgencyAdminSettingsProps> = ({
 
             {/* First Element in Brand: Primary Logo + Watermark Logo */}
             <div>
-              <h3 className="font-title text-[12px] font-semibold text-brand-navy mb-3 flex items-center gap-2">
+              <h3 className="font-title text-[13px] sm:text-[12px] font-semibold text-brand-navy mb-3 flex items-center gap-2">
                 <ImageIcon size={14} className="text-brand-gold" />
                 <span>Logo Primar & Logo Watermark</span>
               </h3>
@@ -499,7 +499,7 @@ export const PgAgencyAdminSettings: React.FC<PgAgencyAdminSettingsProps> = ({
             {/* Second Element in Brand: Brand Colors */}
             <div className="pt-5 border-t border-gray-100">
               <div className="flex items-center justify-between gap-3 mb-3">
-                <h3 className="font-title text-[12px] font-semibold text-brand-navy flex items-center gap-2">
+                <h3 className="font-title text-[13px] sm:text-[12px] font-semibold text-brand-navy flex items-center gap-2">
                   <Palette size={14} className="text-brand-gold" />
                   <span>Culori de Brand & Accente Vizuale</span>
                 </h3>
@@ -507,7 +507,7 @@ export const PgAgencyAdminSettings: React.FC<PgAgencyAdminSettingsProps> = ({
                   <button
                     type="button"
                     onClick={handleResetDefaultColors}
-                    className="h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[11px] font-medium text-gray-600 hover:text-brand-navy inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                    className="h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[12px] sm:text-[11px] font-medium text-gray-600 hover:text-brand-navy inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <RotateCcw size={11} className="text-brand-gold" />
                     <span>Resetează la implicit</span>
@@ -515,7 +515,7 @@ export const PgAgencyAdminSettings: React.FC<PgAgencyAdminSettingsProps> = ({
                 )}
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-[12px] sm:text-xs">
                 <div className="flex items-center justify-between gap-3 p-3 bg-gray-50/70 border border-gray-200 rounded-lg">
                   <div className="flex items-center gap-3 min-w-0">
                     <input
@@ -531,7 +531,7 @@ export const PgAgencyAdminSettings: React.FC<PgAgencyAdminSettingsProps> = ({
                     />
                     <div className="min-w-0">
                       <span className="font-semibold text-brand-navy block">Culoare Primară</span>
-                      <span className="text-[11px] text-gray-500 block">
+                      <span className="text-[12px] sm:text-[11px] text-gray-500 block">
                         Implicit: {DEFAULT_BRAND_PRIMARY}
                       </span>
                     </div>
@@ -548,7 +548,7 @@ export const PgAgencyAdminSettings: React.FC<PgAgencyAdminSettingsProps> = ({
                       }
                     }}
                     onBlur={() => setPrimaryColorInput(primaryColor)}
-                    className="w-24 h-8 px-2 bg-white border border-gray-200 rounded-md text-xs font-mono uppercase text-center tabular-nums"
+                    className="w-24 h-8 px-2 bg-white border border-gray-200 rounded-md text-[12px] sm:text-xs font-mono uppercase text-center tabular-nums"
                     aria-label="Cod hex Culoare Primară"
                   />
                 </div>
@@ -568,7 +568,7 @@ export const PgAgencyAdminSettings: React.FC<PgAgencyAdminSettingsProps> = ({
                     />
                     <div className="min-w-0">
                       <span className="font-semibold text-brand-navy block">Culoare Accent</span>
-                      <span className="text-[11px] text-gray-500 block">
+                      <span className="text-[12px] sm:text-[11px] text-gray-500 block">
                         Implicit: {DEFAULT_BRAND_ACCENT}
                       </span>
                     </div>
@@ -585,7 +585,7 @@ export const PgAgencyAdminSettings: React.FC<PgAgencyAdminSettingsProps> = ({
                       }
                     }}
                     onBlur={() => setAccentColorInput(accentColor)}
-                    className="w-24 h-8 px-2 bg-white border border-gray-200 rounded-md text-xs font-mono uppercase text-center tabular-nums"
+                    className="w-24 h-8 px-2 bg-white border border-gray-200 rounded-md text-[12px] sm:text-xs font-mono uppercase text-center tabular-nums"
                     aria-label="Cod hex Culoare Accent"
                   />
                 </div>
@@ -597,7 +597,7 @@ export const PgAgencyAdminSettings: React.FC<PgAgencyAdminSettingsProps> = ({
             <button
               type="submit"
               disabled={isSavingBrand}
-              className="h-8 px-3.5 bg-brand-navy hover:bg-brand-navy-hover disabled:opacity-60 text-white rounded-md font-semibold text-xs flex items-center gap-2 shadow-xs transition-colors cursor-pointer"
+              className="h-8 px-3.5 bg-brand-navy hover:bg-brand-navy-hover disabled:opacity-60 text-white rounded-md font-semibold text-[12px] sm:text-xs flex items-center gap-2 shadow-xs transition-colors cursor-pointer"
             >
               {isSavingBrand ? (
                 <Loader2 size={13} className="animate-spin text-brand-gold" />

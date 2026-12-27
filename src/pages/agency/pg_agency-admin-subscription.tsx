@@ -236,7 +236,7 @@ export const PgAgencyAdminSubscription: React.FC = () => {
     if (max === null || max === -1) {
       return (
         <div className="space-y-1">
-          <div className="flex justify-between text-xs">
+          <div className="flex justify-between text-[12px] sm:text-xs">
             <span className="font-normal text-gray-900">
               {current.toLocaleString()} {unit}
             </span>
@@ -255,7 +255,7 @@ export const PgAgencyAdminSubscription: React.FC = () => {
 
     return (
       <div className="space-y-1">
-        <div className="flex justify-between text-xs">
+        <div className="flex justify-between text-[12px] sm:text-xs">
           <span className="font-normal text-gray-900">
             {current.toLocaleString()} / {max.toLocaleString()} {unit}
           </span>
@@ -288,7 +288,7 @@ export const PgAgencyAdminSubscription: React.FC = () => {
     <CmpAgencyAdminLayout title="Abonament">
       <div className="max-w-5xl w-full mx-auto space-y-4">
         {notice && (
-          <div className="p-3.5 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs rounded-xl flex items-center justify-between gap-3">
+          <div className="p-3.5 bg-emerald-50 border border-emerald-200 text-emerald-800 text-[12px] sm:text-xs rounded-xl flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <CheckCircle2 size={15} className="text-emerald-600 shrink-0" />
               <span>{notice}</span>
@@ -296,7 +296,7 @@ export const PgAgencyAdminSubscription: React.FC = () => {
             <button
               type="button"
               onClick={() => setNotice(null)}
-              className="text-[11px] font-semibold text-emerald-700 hover:underline cursor-pointer shrink-0"
+              className="text-[12px] sm:text-[11px] font-semibold text-emerald-700 hover:underline cursor-pointer shrink-0"
             >
               Închide
             </button>
@@ -304,12 +304,12 @@ export const PgAgencyAdminSubscription: React.FC = () => {
         )}
 
         {error && (
-          <div className="p-3.5 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl flex items-center justify-between gap-3">
+          <div className="p-3.5 bg-rose-50 border border-rose-200 text-rose-700 text-[12px] sm:text-xs rounded-xl flex items-center justify-between gap-3">
             <span>{error}</span>
             <button
               type="button"
               onClick={() => setError(null)}
-              className="text-[11px] font-semibold text-rose-700 hover:underline cursor-pointer shrink-0"
+              className="text-[12px] sm:text-[11px] font-semibold text-rose-700 hover:underline cursor-pointer shrink-0"
             >
               Închide
             </button>
@@ -317,7 +317,7 @@ export const PgAgencyAdminSubscription: React.FC = () => {
         )}
 
         {isLoading ? (
-          <div className="p-16 text-center text-xs text-gray-400">
+          <div className="p-16 text-center text-[12px] sm:text-xs text-gray-400">
             Se încarcă detaliile abonamentului...
           </div>
         ) : entitlements ? (
@@ -325,11 +325,11 @@ export const PgAgencyAdminSubscription: React.FC = () => {
             {/* Top Warnings if any */}
             {entitlements.warnings.length > 0 && (
               <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 space-y-2">
-                <div className="flex items-center gap-2 text-amber-900 font-semibold text-xs">
+                <div className="flex items-center gap-2 text-amber-900 font-semibold text-[12px] sm:text-xs">
                   <AlertTriangle size={15} className="text-amber-600" />
                   <span>Atenție: Una sau mai multe cote de utilizare sunt aproape de limită</span>
                 </div>
-                <ul className="list-disc list-inside text-xs text-amber-800 space-y-1 pl-1">
+                <ul className="list-disc list-inside text-[12px] sm:text-xs text-amber-800 space-y-1 pl-1">
                   {entitlements.warnings.map((w, idx) => (
                     <li key={idx}>{w}</li>
                   ))}
@@ -342,7 +342,7 @@ export const PgAgencyAdminSubscription: React.FC = () => {
               entitlements.subscriptionStatus === "past_due" ||
               entitlements.subscriptionStatus === "suspended") && (
               <div className="bg-rose-50 border border-rose-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-start gap-2.5 text-rose-900 text-xs">
+                <div className="flex items-start gap-2.5 text-rose-900 text-[12px] sm:text-xs">
                   <AlertTriangle size={16} className="text-rose-600 shrink-0 mt-0.5" />
                   <div>
                     <div className="font-semibold">
@@ -360,7 +360,7 @@ export const PgAgencyAdminSubscription: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsConfiguratorOpen(true)}
-                  className="h-8 px-3.5 bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold rounded-md shrink-0 cursor-pointer transition-colors"
+                  className="h-8 px-3.5 bg-rose-700 hover:bg-rose-800 text-white text-[12px] sm:text-xs font-semibold rounded-md shrink-0 cursor-pointer transition-colors"
                 >
                   Activează Abonamentul
                 </button>
@@ -372,11 +372,11 @@ export const PgAgencyAdminSubscription: React.FC = () => {
               <div className="px-5 py-4 bg-gray-50/70 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <div className="flex items-center gap-2 mb-1 flex-wrap">
-                    <span className="font-title text-[12px] font-normal text-gray-500">
+                    <span className="font-title text-[13px] sm:text-[12px] font-normal text-gray-500">
                       Plan activ
                     </span>
                     <span
-                      className={`font-title px-2 py-0.5 leading-snug rounded text-[11px] font-normal border ${
+                      className={`font-title px-2 py-0.5 leading-snug rounded text-[12px] sm:text-[11px] font-normal border ${
                         entitlements.subscriptionStatus === "active"
                           ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                           : entitlements.subscriptionStatus === "trialing"
@@ -391,22 +391,22 @@ export const PgAgencyAdminSubscription: React.FC = () => {
                         `Plată restantă (${entitlements.daysRemainingInGrace ?? 0} zile grație)`}
                       {entitlements.subscriptionStatus === "suspended" && "Suspendat"}
                     </span>
-                    <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-brand-navy/5 text-brand-navy border border-brand-navy/15 tabular-nums">
+                    <span className="px-2 py-0.5 rounded text-[12px] sm:text-[11px] font-medium bg-brand-navy/5 text-brand-navy border border-brand-navy/15 tabular-nums">
                       {entitlements.seatCount || 1}{" "}
                       {(entitlements.seatCount || 1) === 1 ? "loc agent" : "locuri agenți"}
                     </span>
                   </div>
                   <div className="flex items-center gap-2 flex-wrap">
-                    <h2 className="font-title text-lg font-semibold text-brand-navy">
+                    <h2 className="font-title text-[17px] sm:text-lg font-semibold text-brand-navy">
                       {entitlements.planDisplayName}
                     </h2>
                     {entitlements.moduleOverrideMode === "exact" && (
-                      <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-brand-gold/15 text-brand-navy border border-brand-gold/30">
+                      <span className="px-2 py-0.5 rounded text-[12px] sm:text-[11px] font-medium bg-brand-gold/15 text-brand-navy border border-brand-gold/30">
                         Combinație Personalizată de Module
                       </span>
                     )}
                   </div>
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-gray-500 mt-1 tabular-nums">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] sm:text-[11px] text-gray-500 mt-1 tabular-nums">
                     <span>
                       Tarif:{" "}
                       <strong className="text-brand-navy">
@@ -437,7 +437,7 @@ export const PgAgencyAdminSubscription: React.FC = () => {
                     type="button"
                     disabled={isOpeningPortal}
                     onClick={handleOpenBillingPortal}
-                    className="h-8 px-3 inline-flex items-center gap-1.5 bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 hover:text-brand-navy text-xs font-medium rounded-md transition-colors cursor-pointer disabled:opacity-50"
+                    className="h-8 px-3 inline-flex items-center gap-1.5 bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 hover:text-brand-navy text-[12px] sm:text-xs font-medium rounded-md transition-colors cursor-pointer disabled:opacity-50"
                   >
                     {isOpeningPortal ? (
                       <Loader2 size={13} className="animate-spin text-brand-gold" />
@@ -449,7 +449,7 @@ export const PgAgencyAdminSubscription: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setIsConfiguratorOpen(true)}
-                    className="h-8 px-3.5 inline-flex items-center gap-2 bg-brand-navy hover:bg-brand-navy-hover text-white text-xs font-semibold rounded-md shadow-xs transition-colors cursor-pointer"
+                    className="h-8 px-3.5 inline-flex items-center gap-2 bg-brand-navy hover:bg-brand-navy-hover text-white text-[12px] sm:text-xs font-semibold rounded-md shadow-xs transition-colors cursor-pointer"
                   >
                     <Sparkles size={13} className="text-brand-gold" />
                     <span>Configurează Plan sau Module</span>
@@ -459,7 +459,7 @@ export const PgAgencyAdminSubscription: React.FC = () => {
 
               {/* Resource Quotas Grid */}
               <div className="p-5">
-                <h3 className="font-title text-[13px] font-semibold text-brand-navy mb-3.5">
+                <h3 className="font-title text-[14px] sm:text-[13px] font-semibold text-brand-navy mb-3.5">
                   Cote și Utilizare Resurse
                 </h3>
 
@@ -542,7 +542,7 @@ export const PgAgencyAdminSubscription: React.FC = () => {
                       className="bg-white rounded-xl border border-gray-200 hover:border-brand-gold/50 hover:shadow-md transition-all overflow-hidden shadow-xs flex flex-col"
                     >
                       <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-2">
-                        <span className="font-title text-[12px] font-normal text-gray-900 truncate">
+                        <span className="font-title text-[13px] sm:text-[12px] font-normal text-gray-900 truncate">
                           {quota.label}
                         </span>
                         {quota.icon}
@@ -561,12 +561,12 @@ export const PgAgencyAdminSubscription: React.FC = () => {
                     entitlements.planId
                   );
                   return (
-                    <div className="mt-4 px-4 py-3 bg-gray-50/80 border border-gray-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                    <div className="mt-4 px-4 py-3 bg-gray-50/80 border border-gray-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[12px] sm:text-xs">
                       <div className="flex items-center gap-2 text-brand-navy">
                         <ShieldCheck size={15} className="text-brand-gold shrink-0" />
                         <span className="font-semibold">Capacitate Workeri Izolată per Agenție</span>
                       </div>
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-gray-600 tabular-nums">
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] sm:text-[11px] text-gray-600 tabular-nums">
                         <span>
                           Job-uri simultane:{" "}
                           <strong className="text-brand-navy">{wl.maxConcurrentJobs}</strong>
@@ -595,19 +595,19 @@ export const PgAgencyAdminSubscription: React.FC = () => {
                 <div className="bg-white rounded-xl border border-gray-200 shadow-xs overflow-hidden">
                   <div className="px-5 py-3 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-2">
                     <div>
-                      <h3 className="font-title text-[13px] font-semibold text-brand-navy">
+                      <h3 className="font-title text-[14px] sm:text-[13px] font-semibold text-brand-navy">
                         Module Funcționale CRM
                       </h3>
-                      <p className="text-[11px] text-gray-500 mt-0.5">
+                      <p className="text-[12px] sm:text-[11px] text-gray-500 mt-0.5">
                         Contactele sunt incluse gratuit. Puteți combina module individuale sau alege un plan predefinit din configurator.
                       </p>
                     </div>
-                    <span className="text-[11px] font-medium text-brand-navy tabular-nums shrink-0">
+                    <span className="text-[12px] sm:text-[11px] font-medium text-brand-navy tabular-nums shrink-0">
                       {activeCount} / {displayCatalogModules.length} active
                     </span>
                   </div>
 
-                  <div className={`p-5 ${RESPONSIVE_CARD_GRID_COLS} gap-3 text-xs`}>
+                  <div className={`p-5 ${RESPONSIVE_CARD_GRID_COLS} gap-3 text-[12px] sm:text-xs`}>
                     {displayCatalogModules.map((mod) => {
                       const isActive = hasModuleAccess(entitlements.effectiveModules, mod.id);
                       return (
@@ -631,20 +631,20 @@ export const PgAgencyAdminSubscription: React.FC = () => {
                               )}
                               <div className="min-w-0">
                                 <div
-                                  className={`font-semibold text-xs leading-snug ${
+                                  className={`font-semibold text-[12px] sm:text-xs leading-snug ${
                                     isActive ? "text-brand-navy" : "text-gray-700"
                                   }`}
                                 >
                                   {mod.name}
                                 </div>
-                                <p className="text-[11px] text-gray-500 leading-relaxed mt-0.5 line-clamp-2">
+                                <p className="text-[12px] sm:text-[11px] text-gray-500 leading-relaxed mt-0.5 line-clamp-2">
                                   {mod.description}
                                 </p>
                               </div>
                             </div>
                           </div>
 
-                          <div className="flex items-center justify-between pt-1.5 border-t border-black/5 text-[10px]">
+                          <div className="flex items-center justify-between pt-1.5 border-t border-black/5 text-[11px] sm:text-[10px]">
                             {mod.isCoreFree ? (
                               <span className="font-semibold text-emerald-700">Inclus gratuit</span>
                             ) : isActive ? (

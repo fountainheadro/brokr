@@ -119,7 +119,7 @@ export const MolCoverBeforeAfter: React.FC<MolCoverBeforeAfterProps> = React.mem
           onPointerDown={(e) => e.stopPropagation()}
           onClick={(e) => e.stopPropagation()}
         >
-          <span className="h-7 px-2.5 rounded-md bg-black/75 text-white text-[10px] font-semibold tracking-wide backdrop-blur-xs flex items-center pointer-events-none">
+          <span className="h-7 px-2.5 rounded-md bg-black/75 text-white text-[11px] sm:text-[10px] font-semibold tracking-wide backdrop-blur-xs flex items-center pointer-events-none">
             Înainte (Original)
           </span>
           {onKeepBefore && (
@@ -131,7 +131,7 @@ export const MolCoverBeforeAfter: React.FC<MolCoverBeforeAfterProps> = React.mem
                 e.stopPropagation();
                 onKeepBefore();
               }}
-              className="h-7 px-2.5 rounded-md bg-white/95 hover:bg-white text-brand-navy border border-gray-300 text-[11px] font-semibold backdrop-blur-xs flex items-center gap-1 shadow-sm transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+              className="h-7 px-2.5 rounded-md bg-white/95 hover:bg-white text-brand-navy border border-gray-300 text-[12px] sm:text-[11px] font-semibold backdrop-blur-xs flex items-center gap-1 shadow-sm transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
               title="Păstrează fotografia originală"
             >
               {isKeepingBefore ? (
@@ -159,7 +159,7 @@ export const MolCoverBeforeAfter: React.FC<MolCoverBeforeAfterProps> = React.mem
                 e.stopPropagation();
                 onKeepAfter();
               }}
-              className="h-7 px-2.5 rounded-md bg-brand-gold hover:bg-brand-gold-hover text-brand-navy border border-brand-gold text-[11px] font-semibold backdrop-blur-xs flex items-center gap-1 shadow-sm transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+              className="h-7 px-2.5 rounded-md bg-brand-gold hover:bg-brand-gold-hover text-brand-navy border border-brand-gold text-[12px] sm:text-[11px] font-semibold backdrop-blur-xs flex items-center gap-1 shadow-sm transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
               title="Păstrează fotografia îmbunătățită AI"
             >
               {isKeepingAfter ? (
@@ -170,7 +170,7 @@ export const MolCoverBeforeAfter: React.FC<MolCoverBeforeAfterProps> = React.mem
               <span>Păstrează</span>
             </button>
           )}
-          <span className="h-7 px-2.5 rounded-md bg-brand-navy/85 border border-brand-gold/60 text-white text-[10px] font-semibold tracking-wide backdrop-blur-xs flex items-center pointer-events-none">
+          <span className="h-7 px-2.5 rounded-md bg-brand-navy/85 border border-brand-gold/60 text-white text-[11px] sm:text-[10px] font-semibold tracking-wide backdrop-blur-xs flex items-center pointer-events-none">
             După ({modeLabel || "AI 1024px"})
           </span>
         </div>

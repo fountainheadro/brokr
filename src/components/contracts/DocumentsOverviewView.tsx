@@ -201,7 +201,7 @@ export const DocumentsOverviewView: React.FC<DocumentsOverviewViewProps> = ({
             type="button"
             onClick={handleSyncStatuses}
             disabled={syncing}
-            className="h-8 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="h-8 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-[12px] sm:text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
           >
             <RefreshCw
               size={13}
@@ -218,8 +218,8 @@ export const DocumentsOverviewView: React.FC<DocumentsOverviewViewProps> = ({
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <NotepadTextDashed size={14} className="text-brand-gold" />
-              <h2 className="font-title text-[13px] font-semibold text-brand-navy">Șabloane</h2>
-              <span className="px-1.5 py-0.5 rounded bg-gray-200/80 text-gray-700 text-[10px] font-semibold tabular-nums">
+              <h2 className="font-title text-[14px] sm:text-[13px] font-semibold text-brand-navy">Șabloane</h2>
+              <span className="px-1.5 py-0.5 rounded bg-gray-200/80 text-gray-700 text-[11px] sm:text-[10px] font-semibold tabular-nums">
                 {totalTemplatesCount ?? templates.length}
               </span>
             </div>
@@ -228,7 +228,7 @@ export const DocumentsOverviewView: React.FC<DocumentsOverviewViewProps> = ({
               <button
                 type="button"
                 onClick={onGoToTemplates}
-                className="text-xs font-medium text-brand-navy hover:text-brand-gold flex items-center gap-1 transition-colors cursor-pointer"
+                className="text-[12px] sm:text-xs font-medium text-brand-navy hover:text-brand-gold flex items-center gap-1 transition-colors cursor-pointer"
               >
                 <span>Vezi toate șabloanele</span>
                 <ArrowRight size={13} />
@@ -273,10 +273,10 @@ export const DocumentsOverviewView: React.FC<DocumentsOverviewViewProps> = ({
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Signature size={14} className="text-brand-gold" />
-              <h2 className="font-title text-[13px] font-semibold text-brand-navy">
+              <h2 className="font-title text-[14px] sm:text-[13px] font-semibold text-brand-navy">
                 Generate
               </h2>
-              <span className="px-1.5 py-0.5 rounded bg-gray-200/80 text-gray-700 text-[10px] font-semibold tabular-nums">
+              <span className="px-1.5 py-0.5 rounded bg-gray-200/80 text-gray-700 text-[11px] sm:text-[10px] font-semibold tabular-nums">
                 {totalContractsCount ?? contracts.length}
               </span>
             </div>
@@ -285,7 +285,7 @@ export const DocumentsOverviewView: React.FC<DocumentsOverviewViewProps> = ({
               <button
                 type="button"
                 onClick={onGoToGenerated}
-                className="text-xs font-medium text-brand-navy hover:text-brand-gold flex items-center gap-1 transition-colors cursor-pointer"
+                className="text-[12px] sm:text-xs font-medium text-brand-navy hover:text-brand-gold flex items-center gap-1 transition-colors cursor-pointer"
               >
                 <span>Vezi toate generate</span>
                 <ArrowRight size={13} />

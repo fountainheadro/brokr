@@ -65,16 +65,21 @@
 @utility input-base {
   border: 1px solid var(--color-border);
   background-color: #ffffff;
-  font-size: 13px;
+  font-size: 14px;
   font-family: var(--font-sans);
   font-weight: 400;
   color: var(--color-brand-navy);
   outline: none;
   transition: all 0.15s ease-in-out;
   border-radius: var(--radius-standard);
-  height: 36px;
+  height: 48px;
   padding-left: 0.75rem;
   padding-right: 0.75rem;
+
+  @media (min-width: 640px) {
+    font-size: 13px;
+    height: 36px;
+  }
 
   &:hover {
     border: 1px solid var(--color-border-hover);
@@ -91,24 +96,24 @@
 }
 
 @utility button-base {
-  @apply h-9 px-3 text-[13px] font-medium transition-all flex items-center justify-center gap-2 cursor-pointer;
+  @apply h-[48px] sm:h-9 px-3 text-[14px] sm:text-[13px] font-medium transition-all flex items-center justify-center gap-2 cursor-pointer;
   border-radius: var(--radius-standard);
 }
 
 @utility btn-brand-primary {
-  @apply h-9 px-4 text-[12px] font-medium bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md transition-all flex items-center justify-center gap-2 shadow-xs cursor-pointer disabled:opacity-50;
+  @apply h-[48px] sm:h-9 px-4 text-[13px] sm:text-[12px] font-medium bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md transition-all flex items-center justify-center gap-2 shadow-xs cursor-pointer disabled:opacity-50;
 }
 
 @utility btn-brand-accent {
-  @apply h-9 px-4 text-[12px] font-medium bg-brand-gold hover:bg-brand-gold-hover text-white rounded-md transition-all flex items-center justify-center gap-2 shadow-xs cursor-pointer disabled:opacity-50;
+  @apply h-[48px] sm:h-9 px-4 text-[13px] sm:text-[12px] font-medium bg-brand-gold hover:bg-brand-gold-hover text-white rounded-md transition-all flex items-center justify-center gap-2 shadow-xs cursor-pointer disabled:opacity-50;
 }
 
 @utility badge-brand-gold {
-  @apply text-[10px] font-mono font-semibold px-2 py-1 rounded bg-brand-gold-light text-brand-navy border border-brand-gold-border shrink-0;
+  @apply text-[11px] sm:text-[10px] font-mono font-semibold px-2 py-1 rounded bg-brand-gold-light text-brand-navy border border-brand-gold-border shrink-0;
 }
 
 @utility badge-brand-navy {
-  @apply text-[10px] font-mono font-semibold px-2 py-1 rounded bg-brand-navy text-white shrink-0;
+  @apply text-[11px] sm:text-[10px] font-mono font-semibold px-2 py-1 rounded bg-brand-navy text-white shrink-0;
 }
 
 @utility icon-brand-gold {
@@ -124,11 +129,11 @@
 }
 
 @utility table-id-badge {
-  @apply inline-flex items-center gap-1 bg-gray-100 text-gray-700 border border-gray-200 px-2 py-1 rounded text-[11px] font-normal tabular-nums whitespace-nowrap;
+  @apply inline-flex items-center gap-1 bg-gray-100 text-gray-700 border border-gray-200 px-2 py-1 rounded text-[12px] sm:text-[11px] font-normal tabular-nums whitespace-nowrap;
 }
 
 @utility table-id-badge-interactive {
-  @apply inline-flex items-center gap-1 bg-gray-100 text-gray-700 border border-gray-200 px-2 py-1 rounded text-[11px] font-normal tabular-nums whitespace-nowrap transition-colors cursor-pointer hover:bg-gray-200/80 hover:border-gray-300 hover:text-brand-navy;
+  @apply inline-flex items-center gap-1 bg-gray-100 text-gray-700 border border-gray-200 px-2 py-1 rounded text-[12px] sm:text-[11px] font-normal tabular-nums whitespace-nowrap transition-colors cursor-pointer hover:bg-gray-200/80 hover:border-gray-300 hover:text-brand-navy;
 }
 
 @utility table-cell-clamp {
@@ -167,7 +172,13 @@
   input::placeholder {
     color: #9ca3af;
     opacity: 1;
-    font-size: 13px;
+    font-size: 14px;
+  }
+
+  @media (min-width: 640px) {
+    input::placeholder {
+      font-size: 13px;
+    }
   }
   
   /* Hide number input arrows */
@@ -184,7 +195,7 @@
     background-color: var(--color-bg-app);
     color: var(--color-text-main);
     font-family: var(--font-sans);
-    font-size: 13px;
+    font-size: 14px;
     line-height: 1.45;
     user-select: text;
     -webkit-user-select: text;
@@ -196,6 +207,12 @@
     overflow: hidden;
     height: 100%;
     width: 100%;
+  }
+
+  @media (min-width: 640px) {
+    body {
+      font-size: 13px;
+    }
   }
 
   html {
@@ -233,11 +250,11 @@
   }
   
   h1, h2 {
-    @apply font-title font-semibold text-brand-navy text-[16px] tracking-tight;
+    @apply font-title font-semibold text-brand-navy text-[17px] sm:text-[16px] tracking-tight;
   }
 
   h3 {
-    @apply font-title font-semibold text-brand-navy text-[14px] tracking-tight;
+    @apply font-title font-semibold text-brand-navy text-[15px] sm:text-[14px] tracking-tight;
   }
 
   h4 {
@@ -245,7 +262,7 @@
   }
 
   p {
-    @apply text-[--color-text-secondary] font-normal text-[13px];
+    @apply text-[--color-text-secondary] font-normal text-[14px] sm:text-[13px];
   }
 
   input[type="text"]:not([data-tag-inline="true"]),
@@ -255,7 +272,18 @@
   input[type="email"],
   select {
     @apply input-base;
-    height: 36px;
+    height: 48px;
+  }
+
+  @media (min-width: 640px) {
+    input[type="text"]:not([data-tag-inline="true"]),
+    input[type="password"],
+    input[type="number"],
+    input[type="tel"],
+    input[type="email"],
+    select {
+      height: 36px;
+    }
   }
 
   input[data-tag-inline="true"] {

@@ -183,13 +183,13 @@ export const MolPropertyPortalRow: React.FC<MolPropertyPortalRowProps> = React.m
             <AtmPortalBrandBadge entry={entry} size="sm" />
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-semibold text-brand-navy">{entry.displayName}</span>
+                <span className="text-[12px] sm:text-xs font-semibold text-brand-navy">{entry.displayName}</span>
                 {isComingSoon ? (
-                  <span className="inline-flex items-center rounded-md border border-gray-200 bg-gray-100 px-2 py-0.5 text-[10px] font-medium text-gray-500">
+                  <span className="inline-flex items-center rounded-md border border-gray-200 bg-gray-100 px-2 py-0.5 text-[11px] sm:text-[10px] font-medium text-gray-500">
                     În curând
                   </span>
                 ) : !isReadyForAgency ? (
-                  <span className="inline-flex items-center rounded-md border border-gray-200 bg-gray-100 px-2 py-0.5 text-[10px] font-medium text-gray-600">
+                  <span className="inline-flex items-center rounded-md border border-gray-200 bg-gray-100 px-2 py-0.5 text-[11px] sm:text-[10px] font-medium text-gray-600">
                     {hasCredentials ? "Dezactivat în Admin" : "Neconfigurat în Admin"}
                   </span>
                 ) : mode === "live" ? (
@@ -199,16 +199,16 @@ export const MolPropertyPortalRow: React.FC<MolPropertyPortalRowProps> = React.m
                     submittedVersion={publication?.submittedVersion}
                   />
                 ) : (
-                  <span className="inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700">
+                  <span className="inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] sm:text-[10px] font-medium text-emerald-700">
                     Conectat
                   </span>
                 )}
               </div>
-              <p className="text-[11px] text-gray-500 truncate">
+              <p className="text-[12px] sm:text-[11px] text-gray-500 truncate">
                 {entry.partnerNetworkNote || entry.tagline}
               </p>
               {mode === "live" && publication?.externalListingId && (
-                <p className="text-[10px] text-gray-500 mt-0.5">
+                <p className="text-[11px] sm:text-[10px] text-gray-500 mt-0.5">
                   ID extern: <span className="font-mono">{publication.externalListingId}</span>
                   {typeof publication.providerMeta?.picturesSentCount === "number"
                     ? ` · ${publication.providerMeta.picturesSentCount} poze`
@@ -244,7 +244,7 @@ export const MolPropertyPortalRow: React.FC<MolPropertyPortalRowProps> = React.m
                       href={publication.externalUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[11px] text-brand-navy inline-flex items-center gap-1"
+                      className="h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[12px] sm:text-[11px] text-brand-navy inline-flex items-center gap-1"
                       title={`Deschide anunțul publicat pe ${entry.displayName}`}
                     >
                       <ExternalLink size={12} />
@@ -260,7 +260,7 @@ export const MolPropertyPortalRow: React.FC<MolPropertyPortalRowProps> = React.m
                         ? "Nu există modificări ale proprietății de la ultima publicare"
                         : undefined
                     }
-                    className="h-7 px-2.5 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                    className="h-7 px-2.5 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[12px] sm:text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                   >
                     {busy ? <Loader2 size={12} className="animate-spin" /> : <Send size={12} />}
                     <span>{isUpdateAction ? "Actualizează" : "Publică"}</span>
@@ -270,7 +270,7 @@ export const MolPropertyPortalRow: React.FC<MolPropertyPortalRowProps> = React.m
                       type="button"
                       disabled={busy}
                       onClick={() => onRunAction?.(entry.providerId, "pause")}
-                      className="h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[11px] text-gray-700 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                      className="h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[12px] sm:text-[11px] text-gray-700 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                     >
                       <PauseCircle size={12} />
                       <span>Pauză</span>
@@ -283,7 +283,7 @@ export const MolPropertyPortalRow: React.FC<MolPropertyPortalRowProps> = React.m
                         disabled={busy}
                         onClick={() => onRunAction?.(entry.providerId, "sync-status")}
                         title="Sincronizează statusul din portal"
-                        className="h-7 px-2 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[11px] text-gray-700 inline-flex items-center cursor-pointer disabled:opacity-50"
+                        className="h-7 px-2 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[12px] sm:text-[11px] text-gray-700 inline-flex items-center cursor-pointer disabled:opacity-50"
                       >
                         <RefreshCw size={12} />
                       </button>
@@ -291,7 +291,7 @@ export const MolPropertyPortalRow: React.FC<MolPropertyPortalRowProps> = React.m
                         type="button"
                         disabled={busy}
                         onClick={() => onRunAction?.(entry.providerId, "withdraw")}
-                        className="h-7 px-2.5 rounded-md border border-red-200 bg-white hover:bg-red-50 text-[11px] text-red-700 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                        className="h-7 px-2.5 rounded-md border border-red-200 bg-white hover:bg-red-50 text-[12px] sm:text-[11px] text-red-700 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                       >
                         <Trash2 size={12} />
                         <span>Retrage</span>
@@ -305,7 +305,7 @@ export const MolPropertyPortalRow: React.FC<MolPropertyPortalRowProps> = React.m
         </div>
 
         {showPublishedUrlRow && (
-          <div className="pt-2 border-t border-gray-100 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+          <div className="pt-2 border-t border-gray-100 flex flex-wrap items-center justify-between gap-2 text-[12px] sm:text-[11px]">
             {isEditingUrl ? (
               <div className="flex flex-1 flex-wrap items-center gap-1.5 min-w-0">
                 <input
@@ -321,14 +321,14 @@ export const MolPropertyPortalRow: React.FC<MolPropertyPortalRowProps> = React.m
                     }
                   }}
                   placeholder={`https://... (linkul anunțului pe ${entry.displayName})`}
-                  className="flex-1 min-w-[200px] h-7 px-2 rounded-md border border-gray-300 bg-white text-[11px] text-gray-800 focus:outline-none focus:border-brand-navy"
+                  className="flex-1 min-w-[200px] h-7 px-2 rounded-md border border-gray-300 bg-white text-[12px] sm:text-[11px] text-gray-800 focus:outline-none focus:border-brand-navy"
                   autoFocus
                 />
                 <button
                   type="button"
                   disabled={busy}
                   onClick={() => void handleSaveUrl()}
-                  className="h-7 px-2.5 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                  className="h-7 px-2.5 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[12px] sm:text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                 >
                   <Check size={11} />
                   <span>Salvează</span>
@@ -337,7 +337,7 @@ export const MolPropertyPortalRow: React.FC<MolPropertyPortalRowProps> = React.m
                   type="button"
                   disabled={busy}
                   onClick={() => setIsEditingUrl(false)}
-                  className="h-7 px-2 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 text-[11px] inline-flex items-center gap-1 cursor-pointer"
+                  className="h-7 px-2 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 text-[12px] sm:text-[11px] inline-flex items-center gap-1 cursor-pointer"
                 >
                   <X size={11} />
                   <span>Anulează</span>
@@ -351,7 +351,7 @@ export const MolPropertyPortalRow: React.FC<MolPropertyPortalRowProps> = React.m
                   target="_blank"
                   rel="noopener noreferrer"
                   title={publication.externalUrl}
-                  className="inline-flex items-center gap-1 text-brand-navy hover:underline truncate min-w-0 font-mono text-[11px]"
+                  className="inline-flex items-center gap-1 text-brand-navy hover:underline truncate min-w-0 font-mono text-[12px] sm:text-[11px]"
                 >
                   <ExternalLink size={12} className="shrink-0 text-brand-navy" />
                   <span className="truncate">{publication.externalUrl}</span>
@@ -393,7 +393,7 @@ export const MolPropertyPortalRow: React.FC<MolPropertyPortalRowProps> = React.m
                     type="button"
                     disabled={busy}
                     onClick={handleStartEditUrl}
-                    className="h-6 px-2 rounded border border-gray-200 bg-white hover:bg-gray-50 text-brand-navy text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer shrink-0 disabled:opacity-50"
+                    className="h-6 px-2 rounded border border-gray-200 bg-white hover:bg-gray-50 text-brand-navy text-[12px] sm:text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer shrink-0 disabled:opacity-50"
                   >
                     <Pencil size={10} />
                     <span>Adaugă URL</span>
@@ -407,7 +407,7 @@ export const MolPropertyPortalRow: React.FC<MolPropertyPortalRowProps> = React.m
         {showOptions && (
           <div className="flex flex-wrap items-center gap-4 pt-2 border-t border-gray-100">
             {(entry.publishOptions || []).map((opt) => (
-              <label key={opt.key} className="inline-flex items-center gap-2 text-xs text-gray-700 cursor-pointer">
+              <label key={opt.key} className="inline-flex items-center gap-2 text-[12px] sm:text-xs text-gray-700 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={Boolean(effectiveOptions[opt.key])}
@@ -421,7 +421,7 @@ export const MolPropertyPortalRow: React.FC<MolPropertyPortalRowProps> = React.m
         )}
 
         {mode === "live" && publication?.lastError && !isStaleRejected && (
-          <p className="text-[11px] text-red-700 bg-red-50 border border-red-200 rounded-md px-2.5 py-1.5">
+          <p className="text-[12px] sm:text-[11px] text-red-700 bg-red-50 border border-red-200 rounded-md px-2.5 py-1.5">
             {publication.lastError}
           </p>
         )}

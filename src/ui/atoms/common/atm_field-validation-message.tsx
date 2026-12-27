@@ -18,7 +18,7 @@ export const AtmFieldValidationMessage: React.FC<AtmFieldValidationMessageProps>
           return (
             <p
               key={`${issue.field}:${issue.code}:${issue.message}`}
-              className={`flex items-start gap-1 text-[11px] leading-snug ${
+              className={`flex items-start gap-1 text-[12px] sm:text-[11px] leading-snug ${
                 isError ? "text-red-600" : "text-amber-700"
               }`}
             >

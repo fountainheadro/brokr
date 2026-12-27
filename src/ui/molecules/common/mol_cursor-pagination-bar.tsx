@@ -24,9 +24,9 @@ export const MolCursorPaginationBar: React.FC<MolCursorPaginationBarProps> = ({
 }) => {
   return (
     <div
-      className={`flex flex-wrap items-center justify-between gap-3 border-t border-gray-200/80 bg-gray-50/60 px-4 py-2.5 text-xs font-sans ${className}`}
+      className={`flex flex-wrap items-center justify-between gap-3 border-t border-gray-200/80 bg-gray-50/60 px-4 py-2.5 text-[12px] sm:text-xs font-sans ${className}`}
     >
-      <span className="text-[11px] font-medium text-gray-500 tabular-nums">
+      <span className="text-[12px] sm:text-[11px] font-medium text-gray-500 tabular-nums">
         {loadedCount} {itemLabel}
       </span>
 
@@ -35,7 +35,7 @@ export const MolCursorPaginationBar: React.FC<MolCursorPaginationBarProps> = ({
           type="button"
           onClick={onLoadMore}
           disabled={isLoadingMore}
-          className="inline-flex items-center gap-1.5 rounded-md border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-brand-navy hover:bg-gray-50 hover:border-gray-300 disabled:opacity-60 disabled:cursor-not-allowed transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 rounded-md border border-gray-200 bg-white px-3 py-1.5 text-[12px] sm:text-xs font-semibold text-brand-navy hover:bg-gray-50 hover:border-gray-300 disabled:opacity-60 disabled:cursor-not-allowed transition-colors cursor-pointer"
         >
           {isLoadingMore ? (
             <>
@@ -50,7 +50,7 @@ export const MolCursorPaginationBar: React.FC<MolCursorPaginationBarProps> = ({
           )}
         </button>
       ) : (
-        <span className="text-[11px] text-gray-400">{endLabel}</span>
+        <span className="text-[12px] sm:text-[11px] text-gray-400">{endLabel}</span>
       )}
     </div>
   );
