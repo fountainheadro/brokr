@@ -33,7 +33,7 @@ export const MolPageSubmenuBar: React.FC<MolPageSubmenuBarProps> = ({
 
   return (
     <div
-      className={`${bgClass} border-b border-gray-200 shrink-0 px-4 sm:px-6 h-[56px] min-h-[56px] max-h-[56px] sm:h-[42px] sm:min-h-[42px] sm:max-h-[42px] box-border flex items-center justify-between gap-3 overflow-hidden ${className}`.trim()}
+      className={`${bgClass} border-b border-gray-200 shrink-0 px-4 sm:px-6 h-[56px] min-h-[56px] max-h-[56px] sm:h-12 sm:min-h-12 sm:max-h-12 box-border flex items-center justify-between gap-3 overflow-hidden ${className}`.trim()}
     >
       {children ?? (
         <>

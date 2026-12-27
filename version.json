@@ -2,10 +2,23 @@
   "scheme": "option-b-weighted-semantic-3level",
   "major": 0,
   "minor": 71,
-  "patch": 926,
-  "aiInputsCount": 622,
-  "builtAt": "2026-12-27T01:02:53.702Z",
+  "patch": 932,
+  "aiInputsCount": 623,
+  "builtAt": "2026-12-27T01:42:26.274Z",
   "history": [
+    {
+      "version": "0.71.932",
+      "aiInputsCount": 623,
+      "builtAt": "2026-12-27T01:42:26.274Z",
+      "bumpType": "patch",
+      "updateType": "modification",
+      "pointsAdded": 6,
+      "filesAdded": 0,
+      "filesModified": 4,
+      "filesDeleted": 0,
+      "linesChanged": 72,
+      "summary": "Aliniere înălțime bară statusuri/tab-uri în paginile de detalii la înălțimea elementului părinte din meniul principal (56px mobil / h-12 desktop)"
+    },
     {
       "version": "0.71.926",
       "aiInputsCount": 622,
@@ -382,19 +395,6 @@
       "filesDeleted": 0,
       "linesChanged": 0,
       "summary": "Clarificare secțiune de ascuns pe pagina publică a proprietății (inote)"
-    },
-    {
-      "version": "0.68.864",
-      "aiInputsCount": 593,
-      "builtAt": "2026-12-25T15:04:12.547Z",
-      "bumpType": "patch",
-      "updateType": "modification",
-      "pointsAdded": 20,
-      "filesAdded": 0,
-      "filesModified": 1,
-      "filesDeleted": 0,
-      "linesChanged": 480,
-      "summary": "Includere secțiuni bifate (Apartament, Bloc, Cartier, Transport) și în descrierea paginii publice de share"
     }
   ]
 }

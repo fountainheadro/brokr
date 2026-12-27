@@ -577,8 +577,8 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
           ref={nav.mainScrollRef}
           className={
             showTopNavbar
-              ? "w-full bg-transparent overflow-visible pt-[134px] sm:pt-[6.5rem]"
-              : "w-full bg-transparent overflow-visible pt-[70px] sm:pt-[3.5rem]"
+              ? "w-full bg-transparent overflow-visible pt-[134px] sm:pt-[7rem]"
+              : "w-full bg-transparent overflow-visible pt-[70px] sm:pt-[4rem]"
           }
         >
           <div className="w-full max-w-[1024px] mx-auto px-4 sm:px-6 lg:px-0 pb-10 space-y-4">
@@ -605,7 +605,7 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
                 pretConditiiData={sections.sectionData.pret_conditii}
               />
 
-              <div className="h-[calc(100vh-6.5rem)] pointer-events-none" aria-hidden="true" />
+              <div className="h-[calc(100vh-7rem)] pointer-events-none" aria-hidden="true" />
             </div>
           </div>
         </main>

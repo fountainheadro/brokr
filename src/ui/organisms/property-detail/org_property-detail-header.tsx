@@ -131,10 +131,10 @@ export const OrgPropertyDetailHeader: React.FC<OrgPropertyDetailHeaderProps> = R
             </div>
           )}
 
-          <div className="w-full border-b border-gray-200 h-[56px] sm:h-10 bg-white">
+          <div className="w-full border-b border-gray-200 h-[56px] sm:h-12 box-border bg-white">
             <div
               ref={publicTabsContainerRef}
-              className="w-full max-w-[1024px] mx-auto px-4 sm:px-6 lg:px-0 h-[56px] sm:h-10 flex items-stretch justify-between gap-4 overflow-x-auto no-scrollbar"
+              className="w-full max-w-[1024px] mx-auto px-4 sm:px-6 lg:px-0 h-full flex items-stretch justify-between gap-4 overflow-x-auto no-scrollbar"
             >
               <div className="flex items-stretch shrink-0 overflow-x-auto no-scrollbar">
                 {visiblePublicNavSections.map((sect) => {

@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-27T01:02:53.702Z",
+  "updatedAt": "2026-12-27T01:42:26.274Z",
   "files": {
     "src/App.tsx": {
       "hash": "03545c8a223f40cf",
@@ -2324,7 +2324,7 @@
       ]
     },
     "src/components/PropertyDetailView.tsx": {
-      "hash": "b5e6e33d57d03846",
+      "hash": "46ec50a4ddb5320f",
       "lines": 642,
       "blockHashes": [
         "7d18c85d",
@@ -2384,10 +2384,10 @@
         "7440b4a8",
         "230054e8",
         "738ae7ff",
-        "bf8ad8a2",
-        "e9471a12",
+        "2efc1cd4",
+        "9674a71a",
         "86b2513e",
-        "8311777e",
+        "8f02517f",
         "6fc3d810",
         "733859bc",
         "66f8c25b",
@@ -18944,13 +18944,13 @@
       ]
     },
     "src/ui/molecules/common/mol_page-submenu-bar.tsx": {
-      "hash": "a33148ff8ee40d7b",
+      "hash": "54baf7fb108b55fd",
       "lines": 49,
       "blockHashes": [
         "e1b42648",
         "4c297e5f",
         "a19d0309",
-        "d3e028d1",
+        "232f5f55",
         "633002dc"
       ]
     },
@@ -23224,7 +23224,7 @@
       ]
     },
     "src/ui/organisms/property-detail/org_property-detail-header.tsx": {
-      "hash": "85166366c9c95852",
+      "hash": "eb67018218837cf7",
       "lines": 291,
       "blockHashes": [
         "74181a9a",
@@ -23240,7 +23240,7 @@
         "549c580b",
         "f6e1f6e0",
         "3e38de1a",
-        "5b389c07",
+        "42304c1a",
         "242d08e2",
         "10fb3c2b",
         "a65171cf",
@@ -24022,7 +24022,7 @@
       ]
     },
     "src/ui/organisms/workspace/org_property-edit-form.tsx": {
-      "hash": "8d0ee90e15aa23c9",
+      "hash": "32e4fc1acb311f0f",
       "lines": 492,
       "blockHashes": [
         "66d366c1",
@@ -24046,10 +24046,10 @@
         "699062ce",
         "c95b4d5b",
         "4c8e04c0",
-        "333644cd",
-        "8dac0d1c",
-        "fee2ac4c",
-        "55429d18",
+        "d7ae0a18",
+        "13ee01c0",
+        "ad5a1aca",
+        "0e4645b1",
         "beae7658",
         "8fb6818b",
         "3be092ca",
