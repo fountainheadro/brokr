@@ -85,7 +85,7 @@ export const MolMatchingMapCerereCard: React.FC<MolMatchingMapCerereCardProps> =
 
           <div className="flex items-center gap-1.5 shrink-0">
             <span
-              className={`inline-flex items-center px-1.5 py-0.5 rounded border text-[12px] sm:text-[10.5px] font-semibold tabular-nums leading-none ${scoreBand.badgeClass}`}
+              className={`inline-flex items-center px-1.5 py-0.5 rounded border text-[13px] sm:text-[10.5px] font-semibold tabular-nums leading-none ${scoreBand.badgeClass}`}
               title={`Cea mai bună potrivire: ${formatMatchingScorePercent(bestScore)}`}
             >
               {formatMatchingScorePercent(bestScore)}
@@ -106,17 +106,17 @@ export const MolMatchingMapCerereCard: React.FC<MolMatchingMapCerereCardProps> =
           <button
             type="button"
             onClick={() => (onOpenDetails ? onOpenDetails(cerere.id) : onOpenRecord?.(cerere.id))}
-            className="block w-full text-left font-title text-[13px] sm:text-[12px] font-semibold text-gray-900 hover:text-brand-navy leading-snug line-clamp-2 cursor-pointer"
+            className="block w-full text-left font-title text-[14px] sm:text-[12px] font-semibold text-gray-900 hover:text-brand-navy leading-snug line-clamp-2 cursor-pointer"
             title={cerere.title}
           >
             {cerere.title}
           </button>
 
-          <div className="text-[13px] sm:text-[12px] font-semibold text-brand-navy tabular-nums leading-snug">
+          <div className="text-[14px] sm:text-[12px] font-semibold text-brand-navy tabular-nums leading-snug">
             {priceDisplay}
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] sm:text-[11px] text-gray-600">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] sm:text-[11px] text-gray-600">
             {clientLabel && (
               <button
                 type="button"
@@ -163,13 +163,13 @@ export const MolMatchingMapCerereCard: React.FC<MolMatchingMapCerereCardProps> =
           </div>
 
           {zoneLabel && (
-            <div className="text-[12px] sm:text-[10.5px] text-gray-500 flex items-center gap-1 truncate">
+            <div className="text-[13px] sm:text-[10.5px] text-gray-500 flex items-center gap-1 truncate">
               <MapPin size={10} className="text-brand-gold shrink-0" />
               <span className="truncate">{zoneLabel}</span>
             </div>
           )}
 
-          <div className="text-[12px] sm:text-[10.5px] text-gray-500 tabular-nums pt-0.5">
+          <div className="text-[13px] sm:text-[10.5px] text-gray-500 tabular-nums pt-0.5">
             <span className="font-semibold text-brand-navy">{matchedPropertiesCount}</span>{" "}
             {matchedPropertiesCount === 1
               ? "proprietate potrivită pe hartă"
@@ -183,7 +183,7 @@ export const MolMatchingMapCerereCard: React.FC<MolMatchingMapCerereCardProps> =
             <button
               type="button"
               onClick={() => onOpenRecord(cerere.id)}
-              className="h-6 px-2 rounded-md border border-gray-200 bg-white text-brand-navy text-[12px] sm:text-[10.5px] font-medium hover:bg-gray-100 transition-colors inline-flex items-center gap-1 cursor-pointer"
+              className="h-6 px-2 rounded-md border border-gray-200 bg-white text-brand-navy text-[13px] sm:text-[10.5px] font-medium hover:bg-gray-100 transition-colors inline-flex items-center gap-1 cursor-pointer"
             >
               <ClipboardList size={10} />
               <span>Fișă cerere</span>
@@ -193,7 +193,7 @@ export const MolMatchingMapCerereCard: React.FC<MolMatchingMapCerereCardProps> =
             <button
               type="button"
               onClick={() => onOpenDetails(cerere.id)}
-              className="h-6 px-2.5 rounded-md bg-brand-navy text-white text-[12px] sm:text-[10.5px] font-medium hover:bg-brand-navy-hover transition-colors inline-flex items-center gap-1 cursor-pointer"
+              className="h-6 px-2.5 rounded-md bg-brand-navy text-white text-[13px] sm:text-[10.5px] font-medium hover:bg-brand-navy-hover transition-colors inline-flex items-center gap-1 cursor-pointer"
             >
               <Eye size={10} />
               <span>Detalii matching</span>
@@ -256,14 +256,14 @@ export const MolMatchingMapPropertyCard: React.FC<MolMatchingMapPropertyCardProp
               <Building2 size={10} className="text-gray-400 shrink-0" />
               <span>{propCodeClean || "Proprietate"}</span>
             </span>
-            <span className="text-[11px] sm:text-[10px] text-gray-500 tabular-nums truncate">
+            <span className="text-[12px] sm:text-[10px] text-gray-500 tabular-nums truncate">
               {evaluation.totalMatchedAttributes}/{evaluation.totalFilledAttributes} atr.
             </span>
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
             <span
-              className={`inline-flex items-center px-1.5 py-0.5 rounded border text-[12px] sm:text-[10.5px] font-semibold tabular-nums leading-none ${scoreBand.badgeClass}`}
+              className={`inline-flex items-center px-1.5 py-0.5 rounded border text-[13px] sm:text-[10.5px] font-semibold tabular-nums leading-none ${scoreBand.badgeClass}`}
               title={`Potrivire cu cererea: ${formatMatchingScorePercent(evaluation.overallScore)}`}
             >
               {formatMatchingScorePercent(evaluation.overallScore)}
@@ -299,20 +299,20 @@ export const MolMatchingMapPropertyCard: React.FC<MolMatchingMapPropertyCardProp
             <button
               type="button"
               onClick={() => onOpenRecord?.(property.id)}
-              className="block w-full text-left font-title text-[13px] sm:text-[12px] font-semibold text-gray-900 hover:text-brand-navy leading-snug line-clamp-2 cursor-pointer"
+              className="block w-full text-left font-title text-[14px] sm:text-[12px] font-semibold text-gray-900 hover:text-brand-navy leading-snug line-clamp-2 cursor-pointer"
               title={property.title}
             >
               {property.title}
             </button>
 
-            <div className="mt-1 flex items-center gap-1.5 text-[12px] sm:text-[11px] text-gray-600 truncate">
+            <div className="mt-1 flex items-center gap-1.5 text-[13px] sm:text-[11px] text-gray-600 truncate">
               <span className="font-semibold text-brand-navy tabular-nums shrink-0">
                 {formatCardPriceWithEuro(property.price, "La cerere")}
               </span>
               {specs.length > 0 && (
                 <>
                   <span className="text-gray-300">·</span>
-                  <span className="truncate text-[12px] sm:text-[10.5px] text-gray-500">{specs.join(" · ")}</span>
+                  <span className="truncate text-[13px] sm:text-[10.5px] text-gray-500">{specs.join(" · ")}</span>
                 </>
               )}
             </div>
@@ -320,11 +320,11 @@ export const MolMatchingMapPropertyCard: React.FC<MolMatchingMapPropertyCardProp
         </div>
 
         {locationText && (
-          <div className="px-2.5 pb-2 text-[12px] sm:text-[10.5px] text-gray-500 flex items-center gap-1 truncate">
+          <div className="px-2.5 pb-2 text-[13px] sm:text-[10.5px] text-gray-500 flex items-center gap-1 truncate">
             <MapPin size={10} className="text-brand-gold shrink-0" />
             <span className="truncate">{locationText}</span>
             {position.precision !== "exact" && (
-              <span className="text-[11px] sm:text-[10px] text-amber-700 shrink-0">· zonă estimată</span>
+              <span className="text-[12px] sm:text-[10px] text-amber-700 shrink-0">· zonă estimată</span>
             )}
           </div>
         )}
@@ -335,7 +335,7 @@ export const MolMatchingMapPropertyCard: React.FC<MolMatchingMapPropertyCardProp
             <button
               type="button"
               onClick={() => onOpenRecord(property.id)}
-              className="h-6 px-2.5 rounded-md bg-brand-navy text-white text-[12px] sm:text-[10.5px] font-medium hover:bg-brand-navy-hover transition-colors inline-flex items-center gap-1 cursor-pointer"
+              className="h-6 px-2.5 rounded-md bg-brand-navy text-white text-[13px] sm:text-[10.5px] font-medium hover:bg-brand-navy-hover transition-colors inline-flex items-center gap-1 cursor-pointer"
             >
               <ExternalLink size={10} />
               <span>Deschide</span>

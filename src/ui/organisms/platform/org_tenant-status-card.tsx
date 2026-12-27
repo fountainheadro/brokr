@@ -47,15 +47,15 @@ export const OrgTenantStatusCard: React.FC<OrgTenantStatusCardProps> = React.mem
             <Building2 size={14} />
           </div>
           <div className="min-w-0">
-            <h4 className="font-title text-[14px] sm:text-[13px] font-semibold text-gray-900 group-hover:text-brand-navy truncate tracking-tight">
+            <h4 className="font-title text-[15px] sm:text-[13px] font-semibold text-gray-900 group-hover:text-brand-navy truncate tracking-tight">
               {agencyName}
             </h4>
-            <p className="text-[12px] sm:text-[11px] text-gray-500 truncate">{subdomain}.ourcrm.com</p>
+            <p className="text-[13px] sm:text-[11px] text-gray-500 truncate">{subdomain}.ourcrm.com</p>
           </div>
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          <span className="font-title text-[12px] sm:text-[11px] font-normal text-brand-navy bg-brand-gold/15 border border-brand-gold/30 px-2 py-0.5 leading-snug rounded">
+          <span className="font-title text-[13px] sm:text-[11px] font-normal text-brand-navy bg-brand-gold/15 border border-brand-gold/30 px-2 py-0.5 leading-snug rounded">
             {planName}
           </span>
           <AtmPlatformBadge status={status} />
@@ -63,10 +63,10 @@ export const OrgTenantStatusCard: React.FC<OrgTenantStatusCardProps> = React.mem
       </div>
 
       {/* Quotas & Usage Metrics Body */}
-      <div className="p-4 flex-1 flex flex-col gap-3 bg-white text-[12px] sm:text-xs">
+      <div className="p-4 flex-1 flex flex-col gap-3 bg-white text-[13px] sm:text-xs">
         {/* Agents */}
         <div>
-          <div className="flex items-center justify-between text-[12px] sm:text-[11px] mb-1 text-gray-600">
+          <div className="flex items-center justify-between text-[13px] sm:text-[11px] mb-1 text-gray-600">
             <span className="flex items-center gap-1.5 font-medium">
               <Users size={12} className="text-brand-gold" />
               <span>Agenți activi</span>
@@ -80,7 +80,7 @@ export const OrgTenantStatusCard: React.FC<OrgTenantStatusCardProps> = React.mem
 
         {/* AI Tokens */}
         <div>
-          <div className="flex items-center justify-between text-[12px] sm:text-[11px] mb-1 text-gray-600">
+          <div className="flex items-center justify-between text-[13px] sm:text-[11px] mb-1 text-gray-600">
             <span className="flex items-center gap-1.5 font-medium">
               <Cpu size={12} className="text-brand-gold" />
               <span>Tokeni AI lunari</span>
@@ -99,7 +99,7 @@ export const OrgTenantStatusCard: React.FC<OrgTenantStatusCardProps> = React.mem
 
         {/* Storage */}
         <div>
-          <div className="flex items-center justify-between text-[12px] sm:text-[11px] mb-1 text-gray-600">
+          <div className="flex items-center justify-between text-[13px] sm:text-[11px] mb-1 text-gray-600">
             <span className="flex items-center gap-1.5 font-medium">
               <HardDrive size={12} className="text-brand-gold" />
               <span>Stocare documente</span>
@@ -114,12 +114,12 @@ export const OrgTenantStatusCard: React.FC<OrgTenantStatusCardProps> = React.mem
 
       {/* Footer Action Bar (LeadCard pattern) */}
       {onManageClick && (
-        <div className="px-4 py-2 bg-gray-50/70 border-t border-gray-100 flex items-center justify-between gap-2 text-[12px] sm:text-[11px]">
+        <div className="px-4 py-2 bg-gray-50/70 border-t border-gray-100 flex items-center justify-between gap-2 text-[13px] sm:text-[11px]">
           <span className="text-gray-400">Tenant activ</span>
           <button
             type="button"
             onClick={onManageClick}
-            className="text-[12px] sm:text-[11px] font-semibold text-brand-navy hover:text-brand-gold flex items-center gap-1 transition-colors cursor-pointer"
+            className="text-[13px] sm:text-[11px] font-semibold text-brand-navy hover:text-brand-gold flex items-center gap-1 transition-colors cursor-pointer"
           >
             <span>Gestionează agenția</span>
             <ChevronRight size={13} className="text-brand-gold" />

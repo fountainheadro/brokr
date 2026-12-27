@@ -65,7 +65,7 @@ export const CalendarAgentDropdown: React.FC<CalendarAgentDropdownProps> = ({
         aria-haspopup="listbox"
         aria-expanded={isOpen}
         onClick={() => setIsOpen((prev) => !prev)}
-        className={`${fullWidth ? "w-full" : "shrink-0"} ${heightClass} px-2.5 flex items-center justify-between gap-1.5 rounded-md border text-[12px] sm:text-xs transition-colors cursor-pointer focus:outline-none ${
+        className={`${fullWidth ? "w-full" : "shrink-0"} ${heightClass} px-2.5 flex items-center justify-between gap-1.5 rounded-md border text-[13px] sm:text-xs transition-colors cursor-pointer focus:outline-none ${
           isOpen
             ? "bg-white text-brand-navy border-brand-navy shadow-2xs"
             : "bg-gray-50 text-gray-600 border-gray-200 hover:text-brand-navy hover:bg-gray-100"
@@ -112,7 +112,7 @@ export const CalendarAgentDropdown: React.FC<CalendarAgentDropdownProps> = ({
                   onChange(agent.key);
                   setIsOpen(false);
                 }}
-                className={`w-full text-left px-3 py-1.5 text-[12px] sm:text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                className={`w-full text-left px-3 py-1.5 text-[13px] sm:text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer ${
                   isSelected
                     ? "bg-gray-100/80 text-brand-navy font-semibold"
                     : "text-gray-700 hover:bg-gray-100/70 hover:text-brand-navy font-normal"
@@ -134,7 +134,7 @@ export const CalendarAgentDropdown: React.FC<CalendarAgentDropdownProps> = ({
               onChange("all");
               setIsOpen(false);
             }}
-            className={`w-full text-left px-3 py-1.5 text-[12px] sm:text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+            className={`w-full text-left px-3 py-1.5 text-[13px] sm:text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer ${
               value === "all"
                 ? "bg-gray-100/80 text-brand-navy font-semibold"
                 : "text-gray-700 hover:bg-gray-100/70 hover:text-brand-navy font-normal"

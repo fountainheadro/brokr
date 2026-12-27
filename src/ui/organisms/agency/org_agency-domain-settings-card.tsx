@@ -314,17 +314,17 @@ export const OrgAgencyDomainSettingsCard: React.FC = () => {
             <Globe size={14} />
           </div>
           <div className="min-w-0">
-            <h2 className="font-title text-[14px] sm:text-[13px] font-semibold text-brand-navy truncate">
+            <h2 className="font-title text-[15px] sm:text-[13px] font-semibold text-brand-navy truncate">
               Domeniu & Subdomeniu Dedicat
             </h2>
-            <p className="text-[12px] sm:text-[11px] text-gray-500 truncate">
+            <p className="text-[13px] sm:text-[11px] text-gray-500 truncate">
               Adresa web dedicată a agenției și conectarea unui domeniu personalizat prin DNS.
             </p>
           </div>
         </div>
         {summary?.customDomain && (
           <span
-            className={`inline-flex items-center gap-1 px-2.5 py-0.5 leading-snug rounded text-[12px] sm:text-[11px] font-medium border shrink-0 ${
+            className={`inline-flex items-center gap-1 px-2.5 py-0.5 leading-snug rounded text-[13px] sm:text-[11px] font-medium border shrink-0 ${
               summary.customDomainStatus === "verified"
                 ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                 : summary.customDomainStatus === "error"
@@ -350,20 +350,20 @@ export const OrgAgencyDomainSettingsCard: React.FC = () => {
         )}
       </div>
 
-      <div className="p-5 space-y-5 text-[12px] sm:text-xs">
+      <div className="p-5 space-y-5 text-[13px] sm:text-xs">
         {isLoading ? (
           <div className="py-6 text-center text-gray-400">Se încarcă configurația de domeniu...</div>
         ) : (
           <>
             {error && (
-              <div className="flex items-start gap-2 text-[12px] sm:text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2.5">
+              <div className="flex items-start gap-2 text-[13px] sm:text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2.5">
                 <AlertCircle size={14} className="shrink-0 mt-0.5" />
                 <span>{error}</span>
               </div>
             )}
 
             {successMsg && (
-              <div className="flex items-start gap-2 text-[12px] sm:text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2.5">
+              <div className="flex items-start gap-2 text-[13px] sm:text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2.5">
                 <CheckCircle2 size={14} className="shrink-0 mt-0.5 text-emerald-600" />
                 <span>{successMsg}</span>
               </div>
@@ -414,9 +414,9 @@ export const OrgAgencyDomainSettingsCard: React.FC = () => {
                           aria-describedby={
                             subdomainInlineError ? "agency-subdomain-inline-error" : undefined
                           }
-                          className="flex-1 h-full px-3 bg-transparent text-[12px] sm:text-xs font-medium text-brand-navy focus:outline-none min-w-0"
+                          className="flex-1 h-full px-3 bg-transparent text-[13px] sm:text-xs font-medium text-brand-navy focus:outline-none min-w-0"
                         />
-                        <span className="h-full px-2.5 bg-gray-100/90 border-l border-gray-200 text-[12px] sm:text-[11px] font-medium text-gray-500 inline-flex items-center shrink-0 select-none">
+                        <span className="h-full px-2.5 bg-gray-100/90 border-l border-gray-200 text-[13px] sm:text-[11px] font-medium text-gray-500 inline-flex items-center shrink-0 select-none">
                           .{summary.rootDomain}
                         </span>
                         {subdomainCheckState === "checking" && (
@@ -445,7 +445,7 @@ export const OrgAgencyDomainSettingsCard: React.FC = () => {
                       <button
                         type="submit"
                         disabled={!canSaveSubdomain}
-                        className="h-[48px] sm:h-9 px-3.5 bg-brand-navy hover:bg-brand-navy-hover disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-md font-semibold text-[12px] sm:text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0 transition-colors"
+                        className="h-[48px] sm:h-9 px-3.5 bg-brand-navy hover:bg-brand-navy-hover disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-md font-semibold text-[13px] sm:text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0 transition-colors"
                       >
                         {isSavingSubdomain ? (
                           <Loader2 size={13} className="animate-spin text-brand-gold" />
@@ -461,7 +461,7 @@ export const OrgAgencyDomainSettingsCard: React.FC = () => {
                       <p
                         id="agency-subdomain-inline-error"
                         role="alert"
-                        className="flex items-start gap-1.5 text-[12px] sm:text-[11px] font-medium text-rose-600 pt-0.5"
+                        className="flex items-start gap-1.5 text-[13px] sm:text-[11px] font-medium text-rose-600 pt-0.5"
                       >
                         <AlertCircle size={13} className="shrink-0 mt-0.5" />
                         <span>{subdomainInlineError}</span>
@@ -469,7 +469,7 @@ export const OrgAgencyDomainSettingsCard: React.FC = () => {
                     )}
 
                     {!subdomainInlineError && subdomainCheckState === "available" && (
-                      <p className="flex items-center gap-1.5 text-[12px] sm:text-[11px] font-medium text-emerald-700 pt-0.5">
+                      <p className="flex items-center gap-1.5 text-[13px] sm:text-[11px] font-medium text-emerald-700 pt-0.5">
                         <CheckCircle2 size={13} className="shrink-0" />
                         <span>
                           Subdomeniul „{normalizedDraft}” este disponibil și poate fi salvat.
@@ -481,7 +481,7 @@ export const OrgAgencyDomainSettingsCard: React.FC = () => {
                   {/* Active Guaranteed-Working Agency URL */}
                   <div className="space-y-1.5">
                     <div className="flex items-center gap-2">
-                      <div className="flex-1 h-[48px] sm:h-9 px-3 bg-gray-50 border border-gray-200 rounded-md flex items-center justify-between gap-2 text-[12px] sm:text-xs text-brand-navy font-medium min-w-0">
+                      <div className="flex-1 h-[48px] sm:h-9 px-3 bg-gray-50 border border-gray-200 rounded-md flex items-center justify-between gap-2 text-[13px] sm:text-xs text-brand-navy font-medium min-w-0">
                         <a
                           href={workingUrl}
                           target="_blank"
@@ -491,7 +491,7 @@ export const OrgAgencyDomainSettingsCard: React.FC = () => {
                         >
                           {workingUrl}
                         </a>
-                        <span className="text-[11px] sm:text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded shrink-0">
+                        <span className="text-[12px] sm:text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded shrink-0">
                           Activ
                         </span>
                       </div>
@@ -519,7 +519,7 @@ export const OrgAgencyDomainSettingsCard: React.FC = () => {
                       </button>
                     </div>
                     {!summary.isWildcardSubdomainHost && (
-                      <p className="text-[12px] sm:text-[11px] text-gray-500">
+                      <p className="text-[13px] sm:text-[11px] text-gray-500">
                         Această adresă HTTPS funcționează imediat și se actualizează automat la fiecare modificare a subdomeniului. Accesul direct prin{" "}
                         <span className="font-mono text-gray-700">{summary.subdomainUrl}</span>{" "}
                         necesită rutare DNS wildcard (<span className="font-mono">*.{summary.rootDomain}</span>) cu SSL wildcard (Cloudflare / Load Balancer către Cloud Run), deoarece Firebase Hosting nu emite certificate wildcard.
@@ -541,13 +541,13 @@ export const OrgAgencyDomainSettingsCard: React.FC = () => {
                   value={customDomainInput}
                   onChange={(e) => setCustomDomainInput(e.target.value)}
                   placeholder="crm.agentia-ta.ro"
-                  className="flex-1 h-[48px] sm:h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-[12px] sm:text-xs font-normal focus:bg-white focus:outline-none focus:border-brand-gold transition-colors"
+                  className="flex-1 h-[48px] sm:h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-[13px] sm:text-xs font-normal focus:bg-white focus:outline-none focus:border-brand-gold transition-colors"
                 />
                 <div className="flex items-center gap-2 shrink-0">
                   <button
                     type="submit"
                     disabled={isSaving}
-                    className="h-[48px] sm:h-9 px-3.5 bg-brand-navy hover:bg-brand-navy-hover disabled:opacity-60 text-white rounded-md font-semibold text-[12px] sm:text-xs inline-flex items-center gap-1.5 cursor-pointer"
+                    className="h-[48px] sm:h-9 px-3.5 bg-brand-navy hover:bg-brand-navy-hover disabled:opacity-60 text-white rounded-md font-semibold text-[13px] sm:text-xs inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     {isSaving ? (
                       <Loader2 size={13} className="animate-spin text-brand-gold" />
@@ -569,7 +569,7 @@ export const OrgAgencyDomainSettingsCard: React.FC = () => {
                   )}
                 </div>
               </div>
-              <p className="text-[12px] sm:text-[11px] text-gray-500">
+              <p className="text-[13px] sm:text-[11px] text-gray-500">
                 Domeniul personalizat devine activ în rutare doar după ce confirmăm înregistrările DNS de mai jos.
               </p>
             </form>
@@ -579,10 +579,10 @@ export const OrgAgencyDomainSettingsCard: React.FC = () => {
               <div className="rounded-xl border border-gray-200 bg-gray-50/60 overflow-hidden">
                 <div className="px-4 py-2.5 border-b border-gray-200 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div>
-                    <h3 className="font-title text-[12px] sm:text-xs font-semibold text-brand-navy">
+                    <h3 className="font-title text-[13px] sm:text-xs font-semibold text-brand-navy">
                       Configurare DNS necesară pentru {summary.customDomain}
                     </h3>
-                    <p className="text-[12px] sm:text-[11px] text-gray-500">
+                    <p className="text-[13px] sm:text-[11px] text-gray-500">
                       Adăugați cel puțin una dintre înregistrările de mai jos la providerul DNS (Cloudflare, RoTLD, Namecheap etc.).
                     </p>
                   </div>
@@ -590,7 +590,7 @@ export const OrgAgencyDomainSettingsCard: React.FC = () => {
                     type="button"
                     disabled={isVerifying}
                     onClick={handleVerifyDns}
-                    className="h-8 px-3 bg-brand-navy hover:bg-brand-navy-hover disabled:opacity-60 text-white text-[12px] sm:text-xs font-semibold rounded-md inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                    className="h-8 px-3 bg-brand-navy hover:bg-brand-navy-hover disabled:opacity-60 text-white text-[13px] sm:text-xs font-semibold rounded-md inline-flex items-center gap-1.5 cursor-pointer shrink-0"
                   >
                     <RefreshCw
                       size={12}
@@ -601,8 +601,8 @@ export const OrgAgencyDomainSettingsCard: React.FC = () => {
                 </div>
 
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left text-[12px] sm:text-xs">
-                    <thead className="bg-gray-50 text-gray-500 text-[12px] sm:text-[11px] border-b border-gray-200">
+                  <table className="w-full text-left text-[13px] sm:text-xs">
+                    <thead className="bg-gray-50 text-gray-500 text-[13px] sm:text-[11px] border-b border-gray-200">
                       <tr>
                         <th className="py-2 px-3 font-semibold whitespace-nowrap w-[1%]">Tip</th>
                         <th className="py-2 px-3 font-semibold">Host / Nume</th>
@@ -616,16 +616,16 @@ export const OrgAgencyDomainSettingsCard: React.FC = () => {
                       {summary.dnsInstructions.map((rec) => (
                         <tr key={rec.type}>
                           <td className="py-2.5 px-3 whitespace-nowrap w-[1%]">
-                            <span className="px-2 py-0.5 rounded text-[12px] sm:text-[11px] font-semibold bg-brand-navy/5 text-brand-navy border border-gray-200">
+                            <span className="px-2 py-0.5 rounded text-[13px] sm:text-[11px] font-semibold bg-brand-navy/5 text-brand-navy border border-gray-200">
                               {rec.type}
                             </span>
                           </td>
-                          <td className="py-2.5 px-3 font-mono text-[12px] sm:text-[11px] text-gray-800 max-w-[220px]">
+                          <td className="py-2.5 px-3 font-mono text-[13px] sm:text-[11px] text-gray-800 max-w-[220px]">
                             <div className="truncate" title={rec.host}>
                               {rec.host}
                             </div>
                           </td>
-                          <td className="py-2.5 px-3 font-mono text-[12px] sm:text-[11px] text-brand-navy font-medium max-w-[220px]">
+                          <td className="py-2.5 px-3 font-mono text-[13px] sm:text-[11px] text-brand-navy font-medium max-w-[220px]">
                             <div className="truncate" title={rec.value}>
                               {rec.value}
                             </div>
@@ -634,7 +634,7 @@ export const OrgAgencyDomainSettingsCard: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => handleCopy(`${rec.type}-val`, rec.value)}
-                              className="h-7 px-2 bg-gray-50 hover:bg-gray-100 border border-gray-200 rounded text-[12px] sm:text-[11px] text-gray-700 inline-flex items-center gap-1 cursor-pointer"
+                              className="h-7 px-2 bg-gray-50 hover:bg-gray-100 border border-gray-200 rounded text-[13px] sm:text-[11px] text-gray-700 inline-flex items-center gap-1 cursor-pointer"
                             >
                               {copiedKey === `${rec.type}-val` ? (
                                 <Check size={11} className="text-emerald-600" />
@@ -651,7 +651,7 @@ export const OrgAgencyDomainSettingsCard: React.FC = () => {
                 </div>
 
                 {summary.customDomainLastCheckedAt && (
-                  <div className="px-4 py-2 bg-gray-50 border-t border-gray-200 text-[12px] sm:text-[11px] text-gray-500 flex flex-wrap items-center justify-between gap-2">
+                  <div className="px-4 py-2 bg-gray-50 border-t border-gray-200 text-[13px] sm:text-[11px] text-gray-500 flex flex-wrap items-center justify-between gap-2">
                     <span>
                       Ultima verificare:{" "}
                       {new Date(summary.customDomainLastCheckedAt).toLocaleString("ro-RO")}

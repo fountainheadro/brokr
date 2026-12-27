@@ -288,7 +288,7 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
 
                     <div className="flex-1 min-w-0 flex items-center gap-2">
                       <h2
-                        className="font-title text-[14px] sm:text-[13px] font-semibold text-gray-900 truncate tracking-tight leading-tight"
+                        className="font-title text-[15px] sm:text-[13px] font-semibold text-gray-900 truncate tracking-tight leading-tight"
                         title={detailHeaderTitle}
                       >
                         {detailHeaderTitle}
@@ -299,7 +299,7 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
                 rightSlot={
                   isEditingDetails ? (
                     <div className="flex items-center px-4 h-full shrink-0">
-                      <span className="text-[11px] sm:text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-50 text-brand-gold border border-brand-gold/30 shrink-0 leading-none">
+                      <span className="text-[12px] sm:text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-50 text-brand-gold border border-brand-gold/30 shrink-0 leading-none">
                         Mod editare
                       </span>
                     </div>
@@ -338,7 +338,7 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
                                   : null,
                               })
                             }
-                            className="h-8 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-brand-navy hover:text-white hover:border-brand-navy text-brand-navy text-[13px] sm:text-[12px] font-medium inline-flex items-center gap-1.5 transition-colors shadow-2xs cursor-pointer"
+                            className="h-8 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-brand-navy hover:text-white hover:border-brand-navy text-brand-navy text-[14px] sm:text-[12px] font-medium inline-flex items-center gap-1.5 transition-colors shadow-2xs cursor-pointer"
                             title={`Scrie pe WhatsApp către ${resolvedPhone}`}
                           >
                             <MessageSquare size={13} className="text-brand-gold shrink-0" />
@@ -379,7 +379,7 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
                       <button
                         type="button"
                         onClick={handleCancelEdit}
-                        className="h-full px-4 flex items-center gap-2 bg-white hover:bg-gray-50 text-gray-600 hover:text-gray-900 text-[12px] sm:text-xs font-semibold border-r border-gray-200 transition-colors cursor-pointer"
+                        className="h-full px-4 flex items-center gap-2 bg-white hover:bg-gray-50 text-gray-600 hover:text-gray-900 text-[13px] sm:text-xs font-semibold border-r border-gray-200 transition-colors cursor-pointer"
                       >
                         <X size={14} className="text-gray-400" />
                         <span>Cancel</span>
@@ -387,7 +387,7 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
                       <button
                         type="button"
                         onClick={() => void editFormSaveRef.current?.()}
-                        className="h-full px-4 bg-brand-navy hover:bg-brand-navy-hover text-white text-[12px] sm:text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer"
+                        className="h-full px-4 bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer"
                         title="Salvează modificările și revino la prezentare"
                       >
                         <Check size={14} className="text-brand-gold" />
@@ -456,7 +456,7 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
                             ? "Adaugă activitate pentru această cerere"
                             : "Adaugă activitate pentru acest lead"
                         }
-                        className="h-7 w-7 sm:w-auto px-0 sm:px-3 inline-flex items-center justify-center sm:gap-2 text-[12px] sm:text-xs font-medium bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md transition-colors cursor-pointer shrink-0 shadow-xs group"
+                        className="h-7 w-7 sm:w-auto px-0 sm:px-3 inline-flex items-center justify-center sm:gap-2 text-[13px] sm:text-xs font-medium bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md transition-colors cursor-pointer shrink-0 shadow-xs group"
                         title={
                           isCerere
                             ? "Adaugă activitate pentru această cerere"

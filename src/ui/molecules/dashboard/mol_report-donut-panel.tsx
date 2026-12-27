@@ -77,10 +77,10 @@ export const MolReportDonutPanel: React.FC<MolReportDonutPanelProps> = React.mem
       <div className="p-4 flex flex-col justify-between min-w-0">
         <div className="pb-2.5 border-b border-gray-100 flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
-            <h4 className="font-title text-[14px] sm:text-[13px] font-bold text-brand-navy leading-tight truncate">
+            <h4 className="font-title text-[15px] sm:text-[13px] font-bold text-brand-navy leading-tight truncate">
               {title}
             </h4>
-            <p className="text-[12px] sm:text-[11px] text-gray-500 truncate mt-0.5">{subtitle}</p>
+            <p className="text-[13px] sm:text-[11px] text-gray-500 truncate mt-0.5">{subtitle}</p>
           </div>
           {headerRight && <div className="shrink-0">{headerRight}</div>}
         </div>
@@ -121,10 +121,10 @@ export const MolReportDonutPanel: React.FC<MolReportDonutPanelProps> = React.mem
               ))}
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none px-4">
-              <span className="font-title text-[23px] sm:text-[21px] font-extrabold text-brand-navy leading-none tabular-nums">
+              <span className="font-title text-[25px] sm:text-[21px] font-extrabold text-brand-navy leading-none tabular-nums">
                 {activeHovered ? activeHovered.count : defaultCenterValue}
               </span>
-              <span className="text-[11px] sm:text-[10px] font-medium text-gray-500 mt-1 leading-tight truncate max-w-[82px]">
+              <span className="text-[12px] sm:text-[10px] font-medium text-gray-500 mt-1 leading-tight truncate max-w-[82px]">
                 {activeHovered
                   ? `${activeHovered.label} (${activeHovered.percent}%)`
                   : defaultCenterCaption}
@@ -134,7 +134,7 @@ export const MolReportDonutPanel: React.FC<MolReportDonutPanelProps> = React.mem
 
           <div className="flex-1 w-full min-w-0 space-y-1.5">
             {distribution.segments.length === 0 || (total === 0 && !showLegendWhenEmpty) ? (
-              <p className="text-[13px] sm:text-[12px] text-gray-400 text-center sm:text-left py-2">
+              <p className="text-[14px] sm:text-[12px] text-gray-400 text-center sm:text-left py-2">
                 {emptyMessage}
               </p>
             ) : (
@@ -146,7 +146,7 @@ export const MolReportDonutPanel: React.FC<MolReportDonutPanelProps> = React.mem
                       key={seg.status}
                       onMouseEnter={() => seg.count > 0 && setHoveredStatus(seg.status)}
                       onMouseLeave={() => setHoveredStatus(null)}
-                      className={`flex items-center justify-between gap-2 px-1.5 py-0.5 rounded text-[13px] sm:text-[12px] transition-colors ${
+                      className={`flex items-center justify-between gap-2 px-1.5 py-0.5 rounded text-[14px] sm:text-[12px] transition-colors ${
                         hoveredStatus === seg.status ? "bg-gray-100" : ""
                       } ${seg.count === 0 ? "opacity-55" : ""}`}
                     >
@@ -160,7 +160,7 @@ export const MolReportDonutPanel: React.FC<MolReportDonutPanelProps> = React.mem
                       <span className="font-semibold text-brand-navy tabular-nums shrink-0">
                         {seg.count}
                         {mode === "rate" && (
-                          <span className="text-[11px] sm:text-[10px] font-normal text-gray-400 ml-1">
+                          <span className="text-[12px] sm:text-[10px] font-normal text-gray-400 ml-1">
                             ({pct}%)
                           </span>
                         )}
@@ -169,7 +169,7 @@ export const MolReportDonutPanel: React.FC<MolReportDonutPanelProps> = React.mem
                   );
                 })}
                 {mode === "rate" && (
-                  <div className="pt-2 mt-2 border-t border-gray-100 flex items-center justify-between gap-2 px-1.5 text-[12px] sm:text-[11px] text-gray-500">
+                  <div className="pt-2 mt-2 border-t border-gray-100 flex items-center justify-between gap-2 px-1.5 text-[13px] sm:text-[11px] text-gray-500">
                     <span>Total perioadă</span>
                     <span className="font-semibold text-brand-navy tabular-nums">{total}</span>
                   </div>

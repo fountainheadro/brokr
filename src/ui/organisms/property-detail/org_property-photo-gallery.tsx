@@ -151,11 +151,11 @@ export const OrgPropertyPhotoGallery: React.FC<OrgPropertyPhotoGalleryProps> = R
                   className="group-hover:scale-102 transition-transform duration-300"
                 />
                 <div className="flex md:hidden absolute inset-0 bg-black/55 group-hover:bg-black/65 transition-colors flex-col items-center justify-center text-center p-2 cursor-pointer z-10">
-                  <span className="text-white text-[12px] sm:text-sm font-semibold underline underline-offset-4 decoration-2 font-sans tracking-wide leading-tight">
+                  <span className="text-white text-[13px] sm:text-sm font-semibold underline underline-offset-4 decoration-2 font-sans tracking-wide leading-tight">
                     Toate imaginile ({images.length})
                   </span>
                   {images.length > 3 && (
-                    <span className="text-gray-200 text-[12px] sm:text-xs mt-1 font-normal font-sans">
+                    <span className="text-gray-200 text-[13px] sm:text-xs mt-1 font-normal font-sans">
                       +{images.length - 2} imagini
                     </span>
                   )}
@@ -188,11 +188,11 @@ export const OrgPropertyPhotoGallery: React.FC<OrgPropertyPhotoGalleryProps> = R
                   className="group-hover:scale-102 transition-transform duration-300"
                 />
                 <div className="absolute inset-0 bg-black/55 group-hover:bg-black/65 transition-colors flex flex-col items-center justify-center text-center p-2 cursor-pointer z-10">
-                  <span className="text-white text-[13px] sm:text-base md:text-lg font-semibold underline underline-offset-4 decoration-2 font-sans tracking-wide">
+                  <span className="text-white text-[14px] sm:text-base md:text-lg font-semibold underline underline-offset-4 decoration-2 font-sans tracking-wide">
                     Toate imaginile ({images.length})
                   </span>
                   {images.length > 5 && (
-                    <span className="text-gray-200 text-[12px] sm:text-xs mt-1 font-normal font-sans">
+                    <span className="text-gray-200 text-[13px] sm:text-xs mt-1 font-normal font-sans">
                       +{images.length - 4} imagini
                     </span>
                   )}
@@ -201,25 +201,25 @@ export const OrgPropertyPhotoGallery: React.FC<OrgPropertyPhotoGalleryProps> = R
             </div>
           </div>
         ) : (
-          <div className="py-10 text-center bg-gray-50 text-[12px] sm:text-xs text-gray-500">
+          <div className="py-10 text-center bg-gray-50 text-[13px] sm:text-xs text-gray-500">
             Nu există fotografii disponibile momentan.
           </div>
         )}
 
         <div className="p-5 bg-white border-t border-gray-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1.5 min-w-0 flex-1">
-            <h1 className="font-title text-[21px] sm:text-[19px] font-semibold text-brand-navy leading-snug tracking-tight">
+            <h1 className="font-title text-[23px] sm:text-[19px] font-semibold text-brand-navy leading-snug tracking-tight">
               {heroTitle}
             </h1>
             <div className="flex items-baseline gap-2">
-              <span className="font-title text-[21px] sm:text-[19px] font-semibold text-brand-navy leading-snug tracking-tight tabular-nums">
+              <span className="font-title text-[23px] sm:text-[19px] font-semibold text-brand-navy leading-snug tracking-tight tabular-nums">
                 {priceAmount} €
               </span>
-              {isRent && <span className="text-[15px] sm:text-[14px] font-normal text-gray-500">/ lună</span>}
+              {isRent && <span className="text-[16px] sm:text-[14px] font-normal text-gray-500">/ lună</span>}
             </div>
           </div>
           <div className="flex items-center gap-4 shrink-0 sm:border-l border-gray-200 sm:pl-5 py-1">
-            <span className="font-title text-[15px] sm:text-[14px] font-normal text-gray-900 leading-snug tracking-tight tabular-nums">
+            <span className="font-title text-[16px] sm:text-[14px] font-normal text-gray-900 leading-snug tracking-tight tabular-nums">
               ID: {exactId}
             </span>
           </div>
@@ -312,15 +312,15 @@ export const OrgPropertyPhotoGallery: React.FC<OrgPropertyPhotoGalleryProps> = R
               <Camera size={16} />
             </div>
             <div>
-              <h2 className="font-title text-[13px] sm:text-[12px] font-semibold text-brand-navy">Galerie media</h2>
-              <span className="text-[11px] sm:text-[10px] text-gray-500 font-normal font-sans">
+              <h2 className="font-title text-[14px] sm:text-[12px] font-semibold text-brand-navy">Galerie media</h2>
+              <span className="text-[12px] sm:text-[10px] text-gray-500 font-normal font-sans">
                 {images.length} {images.length === 1 ? "fotografie" : "fotografii"}
               </span>
             </div>
           </div>
           <div className="flex items-center gap-2">
             {photoSaveNotice && !isSavingPhotos && !isPhotosDirty && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] sm:text-[10px] font-medium font-sans">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 text-[12px] sm:text-[10px] font-medium font-sans">
                 <Check size={11} />
                 <span>{photoSaveNotice}</span>
               </span>
@@ -376,10 +376,10 @@ export const OrgPropertyPhotoGallery: React.FC<OrgPropertyPhotoGalleryProps> = R
               <div className="w-12 h-12 rounded-full bg-brand-gold/20 text-brand-gold flex items-center justify-center mb-2 animate-bounce">
                 <Upload size={24} />
               </div>
-              <p className="font-title text-[13px] sm:text-sm font-semibold tracking-wide">
+              <p className="font-title text-[14px] sm:text-sm font-semibold tracking-wide">
                 Plasează fotografiile aici
               </p>
-              <p className="text-[12px] sm:text-xs text-gray-300 mt-1">
+              <p className="text-[13px] sm:text-xs text-gray-300 mt-1">
                 Trage fișierele pentru a le adăuga în galerie
               </p>
             </div>
@@ -469,7 +469,7 @@ export const OrgPropertyPhotoGallery: React.FC<OrgPropertyPhotoGalleryProps> = R
                         e.stopPropagation();
                         onDeletePhotoAt(safeIndex);
                       }}
-                      className="h-7 px-3 rounded-md bg-red-600 hover:bg-red-700 text-white text-[12px] sm:text-[11px] font-sans font-medium backdrop-blur-xs flex items-center gap-1 transition-colors cursor-pointer shadow-xs"
+                      className="h-7 px-3 rounded-md bg-red-600 hover:bg-red-700 text-white text-[13px] sm:text-[11px] font-sans font-medium backdrop-blur-xs flex items-center gap-1 transition-colors cursor-pointer shadow-xs"
                       title="Șterge fotografia curentă"
                     >
                       <X size={11} />
@@ -479,7 +479,7 @@ export const OrgPropertyPhotoGallery: React.FC<OrgPropertyPhotoGalleryProps> = R
                   <button
                     type="button"
                     onClick={() => onOpenLightbox(safeIndex)}
-                    className="h-7 px-2 rounded-md bg-black/65 hover:bg-black/85 text-white text-[12px] sm:text-[11px] font-normal backdrop-blur-xs flex items-center gap-1 transition-colors cursor-pointer tabular-nums"
+                    className="h-7 px-2 rounded-md bg-black/65 hover:bg-black/85 text-white text-[13px] sm:text-[11px] font-normal backdrop-blur-xs flex items-center gap-1 transition-colors cursor-pointer tabular-nums"
                     title="Deschide galeria completă"
                   >
                     <Camera size={11} className="text-brand-gold" />
@@ -519,7 +519,7 @@ export const OrgPropertyPhotoGallery: React.FC<OrgPropertyPhotoGalleryProps> = R
             ) : (
               <div className="w-full h-full flex flex-col items-center justify-center text-gray-400 gap-2 p-4 text-center">
                 <Camera size={32} className="text-gray-300" />
-                <span className="text-[12px] sm:text-xs font-normal">Nicio fotografie disponibilă</span>
+                <span className="text-[13px] sm:text-xs font-normal">Nicio fotografie disponibilă</span>
               </div>
             )}
           </div>
@@ -601,7 +601,7 @@ export const OrgPropertyPhotoGallery: React.FC<OrgPropertyPhotoGalleryProps> = R
                       referrerPolicy="no-referrer"
                     />
                     <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors pointer-events-none" />
-                    <span className="absolute bottom-1 left-1 px-1 py-0 rounded bg-black/60 text-white text-[10px] sm:text-[9px] pointer-events-none tabular-nums">
+                    <span className="absolute bottom-1 left-1 px-1 py-0 rounded bg-black/60 text-white text-[11px] sm:text-[9px] pointer-events-none tabular-nums">
                       {actualIndex + 1}
                     </span>
                     {isEditingPhotos && (
@@ -650,7 +650,7 @@ export const OrgPropertyPhotoGallery: React.FC<OrgPropertyPhotoGalleryProps> = R
             </div>
 
             {isSavingPhotos && !isRemovingWatermarks && (
-              <div className="mt-3 flex items-center gap-2 px-3.5 py-2.5 rounded-lg bg-amber-50/80 border border-amber-200/80 text-[12px] sm:text-xs text-brand-navy">
+              <div className="mt-3 flex items-center gap-2 px-3.5 py-2.5 rounded-lg bg-amber-50/80 border border-amber-200/80 text-[13px] sm:text-xs text-brand-navy">
                 <Loader2 size={14} className="animate-spin text-brand-gold shrink-0" />
                 <span className="font-medium">
                   Se încarcă și se salvează fotografiile pe proprietate...
@@ -659,7 +659,7 @@ export const OrgPropertyPhotoGallery: React.FC<OrgPropertyPhotoGalleryProps> = R
             )}
 
             {images.length > 0 && (
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-lg bg-gray-50/90 border border-gray-200 text-[12px] sm:text-xs">
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-lg bg-gray-50/90 border border-gray-200 text-[13px] sm:text-xs">
                 <div className="flex items-center gap-2 min-w-0 text-gray-600">
                   <Eraser size={14} className="text-brand-navy shrink-0" />
                   <span className="font-normal">
@@ -670,7 +670,7 @@ export const OrgPropertyPhotoGallery: React.FC<OrgPropertyPhotoGalleryProps> = R
                   type="button"
                   disabled={isRemovingWatermarks || isSavingPhotos}
                   onClick={onRemoveWatermarks}
-                  className="px-3 py-1.5 rounded-md text-[12px] sm:text-[11px] font-semibold bg-brand-navy hover:bg-brand-navy/90 disabled:opacity-50 disabled:cursor-not-allowed text-white transition-colors cursor-pointer flex items-center gap-1.5 shadow-2xs shrink-0"
+                  className="px-3 py-1.5 rounded-md text-[13px] sm:text-[11px] font-semibold bg-brand-navy hover:bg-brand-navy/90 disabled:opacity-50 disabled:cursor-not-allowed text-white transition-colors cursor-pointer flex items-center gap-1.5 shadow-2xs shrink-0"
                   title="Aplică eliminarea de watermark pe toate fotografiile adăugate"
                 >
                   {isRemovingWatermarks ? (
@@ -689,7 +689,7 @@ export const OrgPropertyPhotoGallery: React.FC<OrgPropertyPhotoGalleryProps> = R
             )}
 
             {!isSavingPhotos && !isRemovingWatermarks && !isPhotosDirty && photoSaveNotice && (
-              <div className="mt-3 flex items-center gap-2 px-3.5 py-2 rounded-lg bg-emerald-50/80 border border-emerald-200 text-[12px] sm:text-xs text-emerald-800">
+              <div className="mt-3 flex items-center gap-2 px-3.5 py-2 rounded-lg bg-emerald-50/80 border border-emerald-200 text-[13px] sm:text-xs text-emerald-800">
                 <Check size={14} className="text-emerald-600 shrink-0" />
                 <span className="font-medium">{photoSaveNotice}</span>
               </div>

@@ -321,7 +321,7 @@ export const PgPlatformAiUsage: React.FC = () => {
         {/* Compact Real-Time CRM Token Pool & Alert Strip (visible on non-monitor tabs) */}
         {activeTab !== "monitor" && health && (
           <div
-            className={`border rounded-xl px-4 py-2.5 shadow-xs flex flex-wrap items-center justify-between gap-3 text-[12px] sm:text-xs ${
+            className={`border rounded-xl px-4 py-2.5 shadow-xs flex flex-wrap items-center justify-between gap-3 text-[13px] sm:text-xs ${
               health.status === "critical"
                 ? "bg-red-50/90 border-red-200 text-red-900"
                 : health.status === "warning"
@@ -377,7 +377,7 @@ export const PgPlatformAiUsage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => handleSelectTab("monitor")}
-                className="h-7 px-2.5 rounded-md bg-white/90 hover:bg-white border border-gray-300 text-brand-navy text-[12px] sm:text-[11px] font-semibold cursor-pointer transition-colors"
+                className="h-7 px-2.5 rounded-md bg-white/90 hover:bg-white border border-gray-300 text-brand-navy text-[13px] sm:text-[11px] font-semibold cursor-pointer transition-colors"
               >
                 Monitorizare & Praguri
               </button>
@@ -388,7 +388,7 @@ export const PgPlatformAiUsage: React.FC = () => {
                 }
                 target="_blank"
                 rel="noopener noreferrer"
-                className="h-7 px-2.5 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[12px] sm:text-[11px] font-semibold inline-flex items-center gap-1 transition-colors"
+                className="h-7 px-2.5 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-[11px] font-semibold inline-flex items-center gap-1 transition-colors"
               >
                 <CreditCard size={11} className="text-brand-gold" />
                 Plăți Gemini
@@ -424,7 +424,7 @@ export const PgPlatformAiUsage: React.FC = () => {
                 </div>
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="font-title text-[15px] sm:text-[14px] font-semibold text-brand-navy">
+                    <h2 className="font-title text-[16px] sm:text-[14px] font-semibold text-brand-navy">
                       {activeTab === "errors"
                         ? "Jurnal Erori AI (Agenție › Agent)"
                         : activeFeatureDef
@@ -432,17 +432,17 @@ export const PgPlatformAiUsage: React.FC = () => {
                           : "Toate Funcționalitățile AI"}
                     </h2>
                     {activeFeatureDef && (
-                      <span className="font-mono text-[12px] sm:text-[11px] px-2 py-0.5 rounded bg-gray-100 text-gray-600">
+                      <span className="font-mono text-[13px] sm:text-[11px] px-2 py-0.5 rounded bg-gray-100 text-gray-600">
                         {activeFeatureDef.defaultModel}
                       </span>
                     )}
                     {activeFeatureDef?.isBatchDiscount && (
-                      <span className="text-[11px] sm:text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+                      <span className="text-[12px] sm:text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
                         Tarif Batch -50%
                       </span>
                     )}
                   </div>
-                  <p className="text-[12px] sm:text-xs text-gray-600 mt-0.5 leading-relaxed">
+                  <p className="text-[13px] sm:text-xs text-gray-600 mt-0.5 leading-relaxed">
                     {activeTab === "errors"
                       ? "Toate erorile AI și limitele temporare Gemini (429) înregistrate în aplicație, organizate pe Agenție › Agent cu mesajul exact și ora incidentului."
                       : activeFeatureDef
@@ -452,7 +452,7 @@ export const PgPlatformAiUsage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 text-[12px] sm:text-[11px] text-gray-500 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 shrink-0">
+              <div className="flex items-center gap-2 text-[13px] sm:text-[11px] text-gray-500 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 shrink-0">
                 <ShieldCheck size={14} className="text-emerald-600 shrink-0" />
                 <span>
                   Doar metadate (agenție, agent, tokeni, USD, cod eroare) · fără prompturi sau date private
@@ -472,7 +472,7 @@ export const PgPlatformAiUsage: React.FC = () => {
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
                   placeholder="Caută agenție, agent, email, model, mesaj eroare sau ID proprietate..."
-                  className="w-full h-[48px] sm:h-9 pl-8 pr-3 text-[12px] sm:text-xs border border-gray-200 rounded-lg bg-gray-50/60 focus:bg-white focus:outline-none focus:border-brand-navy transition-colors"
+                  className="w-full h-[48px] sm:h-9 pl-8 pr-3 text-[13px] sm:text-xs border border-gray-200 rounded-lg bg-gray-50/60 focus:bg-white focus:outline-none focus:border-brand-navy transition-colors"
                 />
               </div>
 
@@ -480,7 +480,7 @@ export const PgPlatformAiUsage: React.FC = () => {
                 value={selectedTenantId}
                 onChange={(e) => setSelectedTenantId(e.target.value)}
                 aria-label="Filtrează după agenție"
-                className="h-[48px] sm:h-9 px-3 text-[12px] sm:text-xs border border-gray-200 rounded-lg bg-white text-brand-navy focus:outline-none focus:border-brand-navy"
+                className="h-[48px] sm:h-9 px-3 text-[13px] sm:text-xs border border-gray-200 rounded-lg bg-white text-brand-navy focus:outline-none focus:border-brand-navy"
               >
                 <option value="all">Toate agențiile</option>
                 {(data?.agenciesFilterOptions || []).map((ag) => (
@@ -494,7 +494,7 @@ export const PgPlatformAiUsage: React.FC = () => {
                 value={timeframe}
                 onChange={(e) => setTimeframe(e.target.value as TimeframeOption)}
                 aria-label="Filtrează după perioadă"
-                className="h-[48px] sm:h-9 px-3 text-[12px] sm:text-xs border border-gray-200 rounded-lg bg-white text-brand-navy focus:outline-none focus:border-brand-navy"
+                className="h-[48px] sm:h-9 px-3 text-[13px] sm:text-xs border border-gray-200 rounded-lg bg-white text-brand-navy focus:outline-none focus:border-brand-navy"
               >
                 <option value="all">Tot istoricul</option>
                 <option value="1">Ultimele 24 ore</option>
@@ -512,7 +512,7 @@ export const PgPlatformAiUsage: React.FC = () => {
                     setTimeframe("all");
                     setSearchInput("");
                   }}
-                  className="h-[48px] sm:h-9 px-3 text-[12px] sm:text-xs font-medium text-gray-600 hover:text-brand-navy border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors cursor-pointer"
+                  className="h-[48px] sm:h-9 px-3 text-[13px] sm:text-xs font-medium text-gray-600 hover:text-brand-navy border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors cursor-pointer"
                 >
                   Resetează filtre
                 </button>
@@ -522,7 +522,7 @@ export const PgPlatformAiUsage: React.FC = () => {
                 type="button"
                 onClick={handleRefreshAll}
                 disabled={isRefreshing || isLoading}
-                className="h-[48px] sm:h-9 px-3 text-[12px] sm:text-xs font-medium text-brand-navy bg-gray-50 hover:bg-gray-100 border border-gray-200 rounded-lg inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer"
+                className="h-[48px] sm:h-9 px-3 text-[13px] sm:text-xs font-medium text-brand-navy bg-gray-50 hover:bg-gray-100 border border-gray-200 rounded-lg inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer"
               >
                 <RefreshCw
                   size={13}
@@ -533,7 +533,7 @@ export const PgPlatformAiUsage: React.FC = () => {
             </div>
 
             {errorMessage && (
-              <div className="bg-red-50 border border-red-200 text-red-700 rounded-xl px-4 py-3 text-[12px] sm:text-xs flex items-center gap-2">
+              <div className="bg-red-50 border border-red-200 text-red-700 rounded-xl px-4 py-3 text-[13px] sm:text-xs flex items-center gap-2">
                 <AlertTriangle size={14} className="shrink-0" />
                 <span>{errorMessage}</span>
               </div>
@@ -554,17 +554,17 @@ export const PgPlatformAiUsage: React.FC = () => {
                   {/* Cost USD */}
                   <div className="bg-white border border-gray-200 hover:border-brand-gold/50 hover:shadow-md rounded-xl overflow-hidden shadow-xs flex flex-col transition-all">
                     <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between">
-                      <span className="font-title text-[13px] sm:text-[12px] font-medium text-brand-navy">
+                      <span className="font-title text-[14px] sm:text-[12px] font-medium text-brand-navy">
                         Cost Total (USD)
                       </span>
                       <DollarSign size={14} className="text-emerald-600" />
                     </div>
                     <div className="p-4 flex-1">
-                      <p className="text-[23px] sm:text-2xl font-semibold text-emerald-700 font-mono tabular-nums">
+                      <p className="text-[25px] sm:text-2xl font-semibold text-emerald-700 font-mono tabular-nums">
                         {formatUsd(totals.costUsd)}
                       </p>
                     </div>
-                    <div className="px-4 py-2 bg-gray-50/70 border-t border-gray-100 text-[12px] sm:text-[11px] text-gray-500">
+                    <div className="px-4 py-2 bg-gray-50/70 border-t border-gray-100 text-[13px] sm:text-[11px] text-gray-500">
                       Tarife Gemini API · Batch -50% inclus
                     </div>
                   </div>
@@ -572,17 +572,17 @@ export const PgPlatformAiUsage: React.FC = () => {
                   {/* Tokens */}
                   <div className="bg-white border border-gray-200 hover:border-brand-gold/50 hover:shadow-md rounded-xl overflow-hidden shadow-xs flex flex-col transition-all">
                     <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between">
-                      <span className="font-title text-[13px] sm:text-[12px] font-medium text-brand-navy">
+                      <span className="font-title text-[14px] sm:text-[12px] font-medium text-brand-navy">
                         Tokeni Consumați
                       </span>
                       <Cpu size={14} className="text-brand-gold" />
                     </div>
                     <div className="p-4 flex-1">
-                      <p className="text-[23px] sm:text-2xl font-semibold text-brand-navy font-mono tabular-nums">
+                      <p className="text-[25px] sm:text-2xl font-semibold text-brand-navy font-mono tabular-nums">
                         {formatTokenCount(totals.totalTokens)}
                       </p>
                     </div>
-                    <div className="px-4 py-2 bg-gray-50/70 border-t border-gray-100 text-[12px] sm:text-[11px] text-gray-500 font-mono tabular-nums">
+                    <div className="px-4 py-2 bg-gray-50/70 border-t border-gray-100 text-[13px] sm:text-[11px] text-gray-500 font-mono tabular-nums">
                       {formatTokenCount(totals.promptTokens)} in ·{" "}
                       {formatTokenCount(totals.outputTokens)} out
                     </div>
@@ -591,7 +591,7 @@ export const PgPlatformAiUsage: React.FC = () => {
                   {/* Requests & 429 status */}
                   <div className="bg-white border border-gray-200 hover:border-brand-gold/50 hover:shadow-md rounded-xl overflow-hidden shadow-xs flex flex-col transition-all">
                     <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between">
-                      <span className="font-title text-[13px] sm:text-[12px] font-medium text-brand-navy">
+                      <span className="font-title text-[14px] sm:text-[12px] font-medium text-brand-navy">
                         Solicitări AI
                       </span>
                       {totals.rateLimitedCount > 0 ? (
@@ -601,11 +601,11 @@ export const PgPlatformAiUsage: React.FC = () => {
                       )}
                     </div>
                     <div className="p-4 flex-1">
-                      <p className="text-[23px] sm:text-2xl font-semibold text-brand-navy font-mono tabular-nums">
+                      <p className="text-[25px] sm:text-2xl font-semibold text-brand-navy font-mono tabular-nums">
                         {totals.requestsCount.toLocaleString("ro-RO")}
                       </p>
                     </div>
-                    <div className="px-4 py-2 bg-gray-50/70 border-t border-gray-100 text-[12px] sm:text-[11px] text-gray-500 flex items-center gap-2 font-mono tabular-nums">
+                    <div className="px-4 py-2 bg-gray-50/70 border-t border-gray-100 text-[13px] sm:text-[11px] text-gray-500 flex items-center gap-2 font-mono tabular-nums">
                       <span className="text-emerald-700">{totals.successCount} OK</span>
                       {totals.rateLimitedCount > 0 && (
                         <button
@@ -631,20 +631,20 @@ export const PgPlatformAiUsage: React.FC = () => {
                   {/* Agencies & Agents */}
                   <div className="bg-white border border-gray-200 hover:border-brand-gold/50 hover:shadow-md rounded-xl overflow-hidden shadow-xs flex flex-col transition-all">
                     <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between">
-                      <span className="font-title text-[13px] sm:text-[12px] font-medium text-brand-navy">
+                      <span className="font-title text-[14px] sm:text-[12px] font-medium text-brand-navy">
                         Agenții & Agenți Activi
                       </span>
                       <Building2 size={14} className="text-brand-gold" />
                     </div>
                     <div className="p-4 flex-1">
-                      <p className="text-[23px] sm:text-2xl font-semibold text-brand-navy font-mono tabular-nums">
+                      <p className="text-[25px] sm:text-2xl font-semibold text-brand-navy font-mono tabular-nums">
                         {totals.uniqueAgenciesCount}{" "}
-                        <span className="text-[13px] sm:text-sm font-normal text-gray-400">
+                        <span className="text-[14px] sm:text-sm font-normal text-gray-400">
                           / {totals.uniqueAgentsCount} agenți
                         </span>
                       </p>
                     </div>
-                    <div className="px-4 py-2 bg-gray-50/70 border-t border-gray-100 text-[12px] sm:text-[11px] text-gray-500">
+                    <div className="px-4 py-2 bg-gray-50/70 border-t border-gray-100 text-[13px] sm:text-[11px] text-gray-500">
                       Agenții și utilizatori unici în selecție
                     </div>
                   </div>

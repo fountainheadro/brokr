@@ -1339,10 +1339,10 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
             <span className="w-7 h-7 rounded-md bg-brand-navy/5 border border-brand-navy/15 flex items-center justify-center text-brand-navy shrink-0">
               <FileSignature size={14} />
             </span>
-            <h3 className="text-[14px] sm:text-[13px] font-semibold text-brand-navy truncate">
+            <h3 className="text-[15px] sm:text-[13px] font-semibold text-brand-navy truncate">
               {generatedResult ? "Contract generat" : "Folosește contract"}
             </h3>
-            <span className="inline-flex items-center gap-1 text-[12px] sm:text-[11px] font-normal px-2 py-0.5 rounded bg-brand-navy/10 text-brand-navy tabular-nums shrink-0">
+            <span className="inline-flex items-center gap-1 text-[13px] sm:text-[11px] font-normal px-2 py-0.5 rounded bg-brand-navy/10 text-brand-navy tabular-nums shrink-0">
               <FileSignature size={11} className="text-brand-navy/60 shrink-0" />
               <span>{(generatedResult?.contractCode || template.templateCode).replace(/^#+/, "")}</span>
             </span>
@@ -1359,7 +1359,7 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
         </div>
 
         {/* Template subtitle sub-bar */}
-        <div className="px-5 py-2 border-b border-gray-100 bg-gray-50/50 text-[12px] sm:text-[11px] text-gray-500 truncate shrink-0">
+        <div className="px-5 py-2 border-b border-gray-100 bg-gray-50/50 text-[13px] sm:text-[11px] text-gray-500 truncate shrink-0">
           {template.name} • {template.documentType}
         </div>
 
@@ -1371,10 +1371,10 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
               <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 flex items-start gap-3">
                 <CheckCircle2 size={20} className="text-emerald-600 shrink-0 mt-0.5" />
                 <div>
-                  <h3 className="text-[12px] sm:text-xs font-semibold text-emerald-900">
+                  <h3 className="text-[13px] sm:text-xs font-semibold text-emerald-900">
                     Contractul #{generatedResult.contractCode} a fost generat cu succes!
                   </h3>
-                  <p className="text-[12px] sm:text-[11px] text-emerald-800/80 mt-0.5 leading-relaxed">
+                  <p className="text-[13px] sm:text-[11px] text-emerald-800/80 mt-0.5 leading-relaxed">
                     Statusul contractului este <strong>Trimis</strong>. Trimite fiecărui semnatar link-ul
                     unic de mai jos prin WhatsApp sau copiază-l direct.
                   </p>
@@ -1403,14 +1403,14 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                       onToggle={() => toggleAccordion(genKey)}
                     >
                       {signer.phone && (
-                        <div className="text-[12px] sm:text-[11px] text-gray-500">
+                        <div className="text-[13px] sm:text-[11px] text-gray-500">
                           Telefon: <strong className="text-gray-700 tabular-nums">{signer.phone}</strong>
                         </div>
                       )}
 
                       {/* Read-only link + Copy button */}
                       <div>
-                        <label className="block text-[11px] sm:text-[10px] font-semibold text-gray-500 uppercase tracking-wide mb-1">
+                        <label className="block text-[12px] sm:text-[10px] font-semibold text-gray-500 uppercase tracking-wide mb-1">
                           {signer.isCurrentAgent
                             ? "Link separat de semnare (Agent)"
                             : "Link unic de semnare"}
@@ -1421,12 +1421,12 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                             readOnly
                             value={signUrl}
                             onFocus={(e) => e.currentTarget.select()}
-                            className="flex-1 h-[48px] sm:h-9 px-3 rounded-md border border-gray-200 bg-gray-50 text-[12px] sm:text-[11px] font-mono text-gray-700 focus:outline-none"
+                            className="flex-1 h-[48px] sm:h-9 px-3 rounded-md border border-gray-200 bg-gray-50 text-[13px] sm:text-[11px] font-mono text-gray-700 focus:outline-none"
                           />
                           <button
                             type="button"
                             onClick={() => handleCopyLink(signer.token)}
-                            className="h-[48px] sm:h-9 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-[12px] sm:text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+                            className="h-[48px] sm:h-9 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-[13px] sm:text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
                           >
                             {copiedToken === signer.token ? (
                               <>
@@ -1448,7 +1448,7 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                           href={signUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="w-full h-[48px] sm:h-9 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[12px] sm:text-xs font-semibold flex items-center justify-center gap-2 transition-colors shadow-xs"
+                          className="w-full h-[48px] sm:h-9 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-xs font-semibold flex items-center justify-center gap-2 transition-colors shadow-xs"
                         >
                           <ExternalLink size={14} className="text-brand-gold" />
                           <span>Deschide și semnează ca agent</span>
@@ -1458,7 +1458,7 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                           href={waUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="w-full h-[48px] sm:h-9 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[12px] sm:text-xs font-semibold flex items-center justify-center gap-2 transition-colors shadow-xs"
+                          className="w-full h-[48px] sm:h-9 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[13px] sm:text-xs font-semibold flex items-center justify-center gap-2 transition-colors shadow-xs"
                         >
                           <MessageCircle size={15} />
                           <span>Trimite pe WhatsApp</span>
@@ -1482,7 +1482,7 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                     const isGlobalOptional = !gf.required;
                     return (
                       <div key={gf.key} className="space-y-1.5">
-                        <label className="block text-[12px] sm:text-xs font-semibold text-brand-navy">
+                        <label className="block text-[13px] sm:text-xs font-semibold text-brand-navy">
                           {gf.label}
                           {isGlobalOptional ? (
                             <span className="text-gray-400 font-normal ml-1">(opțional)</span>
@@ -1497,7 +1497,7 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                             setGlobalFieldValues((prev) => ({ ...prev, [gf.key]: e.target.value }))
                           }
                           placeholder={gf.placeholder || ""}
-                          className="w-full h-[48px] sm:h-9 px-3 rounded-md border border-gray-200 bg-white text-[12px] sm:text-xs text-gray-900 focus:outline-none focus:border-brand-gold"
+                          className="w-full h-[48px] sm:h-9 px-3 rounded-md border border-gray-200 bg-white text-[13px] sm:text-xs text-gray-900 focus:outline-none focus:border-brand-gold"
                         />
                       </div>
                     );
@@ -1537,7 +1537,7 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
 
                   return (
                     <div key={field.tokenKey}>
-                      <label className="block text-[12px] sm:text-[11px] font-medium text-gray-600 truncate mb-1">
+                      <label className="block text-[13px] sm:text-[11px] font-medium text-gray-600 truncate mb-1">
                         {field.label}
                         {isOptional ? (
                           <span className="text-gray-400 font-normal ml-1">(opțional)</span>
@@ -1551,7 +1551,7 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                           onChange={(e) =>
                             updateSignerFieldValue(idx, field.tokenKey, field.fieldKey, e.target.value)
                           }
-                          className="w-full h-8 px-2 rounded-md border border-gray-200 bg-white text-[12px] sm:text-xs text-gray-900 focus:outline-none focus:border-brand-gold"
+                          className="w-full h-8 px-2 rounded-md border border-gray-200 bg-white text-[13px] sm:text-xs text-gray-900 focus:outline-none focus:border-brand-gold"
                         >
                           <option value="">Selectează...</option>
                           <option value="CI">Carte de identitate (CI)</option>
@@ -1575,7 +1575,7 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                             updateSignerFieldValue(idx, field.tokenKey, field.fieldKey, e.target.value)
                           }
                           placeholder={field.placeholder || ""}
-                          className="w-full h-8 px-2.5 rounded-md border border-gray-200 bg-white text-[12px] sm:text-xs text-gray-900 focus:outline-none focus:border-brand-gold"
+                          className="w-full h-8 px-2.5 rounded-md border border-gray-200 bg-white text-[13px] sm:text-xs text-gray-900 focus:outline-none focus:border-brand-gold"
                         />
                       )}
                     </div>
@@ -1593,7 +1593,7 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                           isOpen={openAccordionKey === agentKey}
                           onToggle={() => toggleAccordion(agentKey)}
                         >
-                          <p className="text-[12px] sm:text-[11px] text-gray-400">
+                          <p className="text-[13px] sm:text-[11px] text-gray-400">
                             Opțional acum sau la semnare
                           </p>
                           <div className="grid grid-cols-1 gap-3">
@@ -1637,7 +1637,7 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                           <button
                             type="button"
                             onClick={() => updateSigner(idx, { mode: "contact" })}
-                            className={`h-7 px-2 text-[12px] sm:text-[11px] font-semibold rounded-md transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                            className={`h-7 px-2 text-[13px] sm:text-[11px] font-semibold rounded-md transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                               signer.mode === "contact"
                                 ? "bg-white text-brand-navy shadow-xs"
                                 : "text-gray-600 hover:text-brand-navy"
@@ -1656,7 +1656,7 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                                 selectedContact: null,
                               })
                             }
-                            className={`h-7 px-2 text-[12px] sm:text-[11px] font-semibold rounded-md transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                            className={`h-7 px-2 text-[13px] sm:text-[11px] font-semibold rounded-md transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                               signer.mode === "manual"
                                 ? "bg-white text-brand-navy shadow-xs"
                                 : "text-gray-600 hover:text-brand-navy"
@@ -1675,7 +1675,7 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                                 selectedContact: null,
                               })
                             }
-                            className={`h-7 px-2 text-[12px] sm:text-[11px] font-semibold rounded-md transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                            className={`h-7 px-2 text-[13px] sm:text-[11px] font-semibold rounded-md transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                               signer.mode === "client_fills"
                                 ? "bg-white text-brand-navy shadow-xs"
                                 : "text-gray-600 hover:text-brand-navy"
@@ -1734,7 +1734,7 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                         {signer.mode === "manual" && (
                           <div className="grid grid-cols-1 gap-3">
                             <div>
-                              <label className="block text-[12px] sm:text-[11px] font-medium text-gray-600 mb-1">
+                              <label className="block text-[13px] sm:text-[11px] font-medium text-gray-600 mb-1">
                                 {isPj ? "Denumire societate" : "Nume"}{" "}
                                 {(() => {
                                   const nameField = templateFieldsForSlot.find(
@@ -1759,13 +1759,13 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                                   updateSignerFieldValue(idx, `${key}${signer.signerIndex}`, key, v);
                                 }}
                                 placeholder={isPj ? "ex: SC Exemplu SRL" : "ex: Popescu"}
-                                className="w-full h-8 px-2.5 rounded-md border border-gray-200 bg-white text-[12px] sm:text-xs text-gray-900 focus:outline-none focus:border-brand-gold"
+                                className="w-full h-8 px-2.5 rounded-md border border-gray-200 bg-white text-[13px] sm:text-xs text-gray-900 focus:outline-none focus:border-brand-gold"
                               />
                             </div>
 
                             {!isPj && (
                               <div>
-                                <label className="block text-[12px] sm:text-[11px] font-medium text-gray-600 mb-1">
+                                <label className="block text-[13px] sm:text-[11px] font-medium text-gray-600 mb-1">
                                   Prenume{" "}
                                   {templateFieldsForSlot.some(
                                     (f) =>
@@ -1789,13 +1789,13 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                                     )
                                   }
                                   placeholder="ex: Andrei"
-                                  className="w-full h-8 px-2.5 rounded-md border border-gray-200 bg-white text-[12px] sm:text-xs text-gray-900 focus:outline-none focus:border-brand-gold"
+                                  className="w-full h-8 px-2.5 rounded-md border border-gray-200 bg-white text-[13px] sm:text-xs text-gray-900 focus:outline-none focus:border-brand-gold"
                                 />
                               </div>
                             )}
 
                             <div>
-                              <label className="block text-[12px] sm:text-[11px] font-medium text-gray-600 mb-1">
+                              <label className="block text-[13px] sm:text-[11px] font-medium text-gray-600 mb-1">
                                 Telefon{" "}
                                 {(() => {
                                   const phoneField = templateFieldsForSlot.find(
@@ -1821,7 +1821,7 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                                   )
                                 }
                                 placeholder="ex: 0722 123 456"
-                                className="w-full h-8 px-2.5 rounded-md border border-gray-200 bg-white text-[12px] sm:text-xs text-gray-900 focus:outline-none focus:border-brand-gold"
+                                className="w-full h-8 px-2.5 rounded-md border border-gray-200 bg-white text-[13px] sm:text-xs text-gray-900 focus:outline-none focus:border-brand-gold"
                               />
                             </div>
 
@@ -1855,14 +1855,14 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                             <div className="rounded-lg border border-gray-200 bg-gray-50/70 p-3 space-y-2">
                               {templateFieldsForSlot.length > 0 ? (
                                 <>
-                                  <p className="text-[12px] sm:text-[11px] font-medium text-gray-700">
+                                  <p className="text-[13px] sm:text-[11px] font-medium text-gray-700">
                                     Clientul va completa înainte de semnare:
                                   </p>
                                   <div className="flex flex-wrap gap-1.5">
                                     {templateFieldsForSlot.map((field) => (
                                       <span
                                         key={field.tokenKey}
-                                        className="px-2 py-0.5 rounded bg-white border border-gray-200 text-[12px] sm:text-[11px] text-gray-700"
+                                        className="px-2 py-0.5 rounded bg-white border border-gray-200 text-[13px] sm:text-[11px] text-gray-700"
                                       >
                                         {field.label}
                                         {field.required === false && (
@@ -1873,14 +1873,14 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                                   </div>
                                 </>
                               ) : (
-                                <p className="text-[12px] sm:text-[11px] text-gray-600">
+                                <p className="text-[13px] sm:text-[11px] text-gray-600">
                                   Șablonul nu solicită câmpuri suplimentare pentru acest semnatar — clientul va citi și semna direct.
                                 </p>
                               )}
                             </div>
 
                             <div>
-                              <label className="block text-[12px] sm:text-[11px] font-medium text-gray-600 mb-1">
+                              <label className="block text-[13px] sm:text-[11px] font-medium text-gray-600 mb-1">
                                 Telefon <span className="text-gray-400 font-normal">(opțional — pentru trimitere WhatsApp)</span>
                               </label>
                               <input
@@ -1888,7 +1888,7 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                                 value={signer.phone}
                                 onChange={(e) => updateSigner(idx, { phone: e.target.value })}
                                 placeholder="ex: 0722 123 456"
-                                className="w-full h-8 px-2.5 rounded-md border border-gray-200 bg-white text-[12px] sm:text-xs text-gray-900 focus:outline-none focus:border-brand-gold"
+                                className="w-full h-8 px-2.5 rounded-md border border-gray-200 bg-white text-[13px] sm:text-xs text-gray-900 focus:outline-none focus:border-brand-gold"
                               />
                             </div>
                           </div>
@@ -1912,7 +1912,7 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                 type="button"
                 onClick={handleDownloadGeneratedPdf}
                 disabled={downloadingPdf}
-                className="h-8 px-3 text-[13px] sm:text-[12px] font-normal text-gray-600 hover:text-brand-navy bg-white border border-gray-200 hover:bg-gray-100 rounded-md transition-colors disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
+                className="h-8 px-3 text-[14px] sm:text-[12px] font-normal text-gray-600 hover:text-brand-navy bg-white border border-gray-200 hover:bg-gray-100 rounded-md transition-colors disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
               >
                 {downloadingPdf ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />}
                 <span>Descarcă PDF</span>
@@ -1920,7 +1920,7 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="h-8 px-4 text-[13px] sm:text-[12px] font-semibold bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md transition-colors cursor-pointer shadow-xs"
+                className="h-8 px-4 text-[14px] sm:text-[12px] font-semibold bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md transition-colors cursor-pointer shadow-xs"
               >
                 Închide
               </button>
@@ -1931,7 +1931,7 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                 type="button"
                 onClick={handleSaveDraft}
                 disabled={submitting !== null}
-                className="h-8 px-3 text-[13px] sm:text-[12px] font-normal text-gray-600 hover:text-brand-navy bg-white border border-gray-200 hover:bg-gray-100 rounded-md transition-colors disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
+                className="h-8 px-3 text-[14px] sm:text-[12px] font-normal text-gray-600 hover:text-brand-navy bg-white border border-gray-200 hover:bg-gray-100 rounded-md transition-colors disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
               >
                 {submitting === "draft" ? (
                   <Loader2 size={13} className="animate-spin" />
@@ -1945,7 +1945,7 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                 type="button"
                 onClick={handleGenerate}
                 disabled={submitting !== null}
-                className="h-8 px-4 text-[13px] sm:text-[12px] font-semibold bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md transition-colors flex items-center gap-2 disabled:opacity-50 cursor-pointer shadow-xs"
+                className="h-8 px-4 text-[14px] sm:text-[12px] font-semibold bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md transition-colors flex items-center gap-2 disabled:opacity-50 cursor-pointer shadow-xs"
               >
                 {submitting === "generate" ? (
                   <Loader2 size={13} className="animate-spin text-brand-gold" />

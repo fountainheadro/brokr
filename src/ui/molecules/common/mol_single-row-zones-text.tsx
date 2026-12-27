@@ -90,7 +90,7 @@ export const MolSingleRowZonesText: React.FC<MolSingleRowZonesTextProps> = React
 
     return (
       <div
-        className={`flex items-center ${gapClassName} text-[12px] sm:text-[11px] leading-snug min-w-0`}
+        className={`flex items-center ${gapClassName} text-[13px] sm:text-[11px] leading-snug min-w-0`}
         title={fullText ? `Zone: ${fullText}` : "Zone: -"}
       >
         <MapPin size={11} className="text-brand-gold shrink-0" />
@@ -120,7 +120,7 @@ export const MolSingleRowZonesText: React.FC<MolSingleRowZonesTextProps> = React
             <div
               ref={measureRef}
               aria-hidden="true"
-              className="invisible pointer-events-none select-none absolute top-0 left-0 w-max text-[12px] sm:text-[11px] font-normal leading-snug whitespace-nowrap"
+              className="invisible pointer-events-none select-none absolute top-0 left-0 w-max text-[13px] sm:text-[11px] font-normal leading-snug whitespace-nowrap"
             >
               <span data-zone-full="true" className="inline-block">
                 {fullText}

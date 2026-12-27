@@ -112,7 +112,7 @@ export const AddViewingModal: React.FC<AddViewingModalProps> = ({
             <div className="w-12 h-1 bg-gray-100 rounded-full mx-auto my-3 shrink-0" />
             
             <div className="p-5 flex items-center justify-between bg-white border-b border-gray-100 shrink-0">
-              <h2 className="font-title text-[17px] sm:text-[16px] font-semibold text-gray-900 tracking-tight">Programare Vizionare</h2>
+              <h2 className="font-title text-[18px] sm:text-[16px] font-semibold text-gray-900 tracking-tight">Programare Vizionare</h2>
               <button 
                 onClick={onClose}
                 className="w-10 h-10 flex items-center justify-center bg-white rounded-full text-gray-400 hover:text-gray-900 transition-colors border border-gray-100 shadow-sm"
@@ -125,13 +125,13 @@ export const AddViewingModal: React.FC<AddViewingModalProps> = ({
               {error && (
                 <div className="bg-red-50 border border-red-100 rounded-[16px] p-4 mb-6 flex items-start gap-3">
                   <AlertCircle size={18} className="text-red-500 shrink-0 mt-1" />
-                  <p className="text-[14px] sm:text-[13px] text-red-600 font-normal">{error}</p>
+                  <p className="text-[15px] sm:text-[13px] text-red-600 font-normal">{error}</p>
                 </div>
               )}
 
               <form onSubmit={handleSubmit} className="space-y-8">
                 <div>
-                  <label className="block text-[13px] sm:text-[12px] font-semibold text-gray-400 uppercase tracking-widest mb-4 ml-1">
+                  <label className="block text-[14px] sm:text-[12px] font-semibold text-gray-400 uppercase tracking-widest mb-4 ml-1">
                     Selectează Clientul
                   </label>
                   <div className="space-y-4">
@@ -156,8 +156,8 @@ export const AddViewingModal: React.FC<AddViewingModalProps> = ({
                               <User size={18} />
                             </div>
                             <div>
-                              <p className="text-[16px] sm:text-[15px] font-normal text-gray-900">{contact.firstName} {contact.lastName}</p>
-                              <p className="text-[12px] sm:text-[11px] font-semibold text-gray-400 uppercase tracking-wider">{contact.type}</p>
+                              <p className="text-[17px] sm:text-[15px] font-normal text-gray-900">{contact.firstName} {contact.lastName}</p>
+                              <p className="text-[13px] sm:text-[11px] font-semibold text-gray-400 uppercase tracking-wider">{contact.type}</p>
                             </div>
                           </div>
                           {selectedContactId === contact.id && (
@@ -170,7 +170,7 @@ export const AddViewingModal: React.FC<AddViewingModalProps> = ({
                     ) : (
                       <div className="p-12 text-center bg-gray-50/50 rounded-[16px] border border-dashed border-gray-200">
                         <User size={32} className="text-gray-200 mx-auto mb-3" />
-                        <p className="text-[15px] sm:text-[14px] text-gray-400 font-normal tracking-wider">Niciun client alocat</p>
+                        <p className="text-[16px] sm:text-[14px] text-gray-400 font-normal tracking-wider">Niciun client alocat</p>
                       </div>
                     )}
                   </div>
@@ -178,7 +178,7 @@ export const AddViewingModal: React.FC<AddViewingModalProps> = ({
 
                 {availableAgents.length > 0 && (
                   <div>
-                    <label className="block text-[13px] sm:text-[12px] font-semibold text-gray-400 uppercase tracking-widest mb-4 ml-1">
+                    <label className="block text-[14px] sm:text-[12px] font-semibold text-gray-400 uppercase tracking-widest mb-4 ml-1">
                       Asistent (Agent/Coleg) *
                     </label>
                     <div className="space-y-4">
@@ -202,8 +202,8 @@ export const AddViewingModal: React.FC<AddViewingModalProps> = ({
                               <User size={18} />
                             </div>
                             <div>
-                              <p className="text-[16px] sm:text-[15px] font-normal text-gray-900">{agent.firstName} {agent.lastName}</p>
-                              <p className="text-[12px] sm:text-[11px] font-normal text-gray-400 uppercase tracking-wider">{agent.phone}</p>
+                              <p className="text-[17px] sm:text-[15px] font-normal text-gray-900">{agent.firstName} {agent.lastName}</p>
+                              <p className="text-[13px] sm:text-[11px] font-normal text-gray-400 uppercase tracking-wider">{agent.phone}</p>
                             </div>
                           </div>
                           {selectedAgentId === agent.id && (
@@ -219,7 +219,7 @@ export const AddViewingModal: React.FC<AddViewingModalProps> = ({
 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-1">
-                    <label className="block text-[13px] sm:text-[12px] font-semibold text-[--color-text-placeholder] tracking-wider uppercase ml-1">
+                    <label className="block text-[14px] sm:text-[12px] font-semibold text-[--color-text-placeholder] tracking-wider uppercase ml-1">
                       Data
                     </label>
                     <div className="relative group">
@@ -229,12 +229,12 @@ export const AddViewingModal: React.FC<AddViewingModalProps> = ({
                         value={date}
                         onChange={(e) => setDate(e.target.value)}
                         required
-                        className="input-base w-full pl-14 pr-5 rounded-[8px] text-[15px] sm:text-base font-normal text-gray-900"
+                        className="input-base w-full pl-14 pr-5 rounded-[8px] text-[16px] sm:text-base font-normal text-gray-900"
                       />
                     </div>
                   </div>
                   <div className="space-y-1">
-                    <label className="block text-[13px] sm:text-[12px] font-semibold text-[--color-text-placeholder] tracking-wider uppercase ml-1">
+                    <label className="block text-[14px] sm:text-[12px] font-semibold text-[--color-text-placeholder] tracking-wider uppercase ml-1">
                       Ora
                     </label>
                     <div className="relative group">
@@ -244,7 +244,7 @@ export const AddViewingModal: React.FC<AddViewingModalProps> = ({
                         value={hour}
                         onChange={(e) => setHour(e.target.value)}
                         required
-                        className="input-base w-full pl-14 pr-5 rounded-[8px] text-[15px] sm:text-base font-normal text-gray-900"
+                        className="input-base w-full pl-14 pr-5 rounded-[8px] text-[16px] sm:text-base font-normal text-gray-900"
                       />
                     </div>
                   </div>
@@ -260,7 +260,7 @@ export const AddViewingModal: React.FC<AddViewingModalProps> = ({
                     !hour ||
                     (availableAgents.length > 0 && !selectedAgentId)
                   }
-                  className="w-full h-16 btn-brand-primary text-white rounded-full font-semibold text-[17px] sm:text-[16px] flex items-center justify-center gap-3 shadow-lg disabled:opacity-50 mt-4 cursor-pointer"
+                  className="w-full h-16 btn-brand-primary text-white rounded-full font-semibold text-[18px] sm:text-[16px] flex items-center justify-center gap-3 shadow-lg disabled:opacity-50 mt-4 cursor-pointer"
                 >
                   {isSubmitting ? (
                     <Loader2 size={24} className="animate-spin" />

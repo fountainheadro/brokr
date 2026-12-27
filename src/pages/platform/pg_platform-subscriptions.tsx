@@ -359,7 +359,7 @@ export const PgPlatformSubscriptions: React.FC = () => {
               placeholder="Caută după nume agenție, tenant ID sau plan..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full h-8 pl-8 pr-3 bg-gray-50 border border-gray-200 rounded-md text-[12px] sm:text-xs font-normal placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-brand-gold transition-colors"
+              className="w-full h-8 pl-8 pr-3 bg-gray-50 border border-gray-200 rounded-md text-[13px] sm:text-xs font-normal placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-brand-gold transition-colors"
             />
           </div>
 
@@ -374,7 +374,7 @@ export const PgPlatformSubscriptions: React.FC = () => {
               type="button"
               disabled={isSweeping}
               onClick={handleRunLifecycleSweep}
-              className="h-8 px-3 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[12px] sm:text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer shrink-0"
+              className="h-8 px-3 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer shrink-0"
               title="Verifică trial-urile și perioadele de grație expirate și actualizează statusurile"
             >
               <RefreshCw size={12} className={`text-brand-gold ${isSweeping ? "animate-spin" : ""}`} />
@@ -386,16 +386,16 @@ export const PgPlatformSubscriptions: React.FC = () => {
         {/* Subscriptions Table */}
         <div className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-xs">
           {isLoading ? (
-            <div className="p-12 text-center text-[12px] sm:text-xs text-gray-400">Se încarcă abonamentele agențiilor...</div>
+            <div className="p-12 text-center text-[13px] sm:text-xs text-gray-400">Se încarcă abonamentele agențiilor...</div>
           ) : error ? (
-            <div className="p-4 bg-rose-50 border border-rose-200 text-rose-700 text-[12px] sm:text-xs">{error}</div>
+            <div className="p-4 bg-rose-50 border border-rose-200 text-rose-700 text-[13px] sm:text-xs">{error}</div>
           ) : filtered.length === 0 ? (
-            <div className="p-10 text-center text-[12px] sm:text-xs text-gray-500">Nu au fost găsite abonamente conform filtrelor.</div>
+            <div className="p-10 text-center text-[13px] sm:text-xs text-gray-500">Nu au fost găsite abonamente conform filtrelor.</div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-[12px] sm:text-xs">
+              <table className="w-full text-left border-collapse text-[13px] sm:text-xs">
                 <thead>
-                  <tr className="bg-gray-50/80 border-b border-gray-200 text-[12px] sm:text-[11px] font-semibold text-gray-500">
+                  <tr className="bg-gray-50/80 border-b border-gray-200 text-[13px] sm:text-[11px] font-semibold text-gray-500">
                     <th className="py-3 px-4 font-semibold">Agenție / Tenant</th>
                     <th className="py-3 px-4 font-semibold">Plan & Module Active</th>
                     <th className="py-3 px-4 font-semibold">Status abonament</th>
@@ -429,16 +429,16 @@ export const PgPlatformSubscriptions: React.FC = () => {
                         <td className="py-3 px-4">
                           <div className="flex items-center gap-1.5 flex-wrap">
                             <span className="font-medium text-brand-navy">{sub.planDisplayName}</span>
-                            <span className="px-1.5 py-0.5 rounded text-[11px] sm:text-[10px] font-medium bg-brand-navy/5 text-brand-navy border border-brand-navy/15 tabular-nums">
+                            <span className="px-1.5 py-0.5 rounded text-[12px] sm:text-[10px] font-medium bg-brand-navy/5 text-brand-navy border border-brand-navy/15 tabular-nums">
                               {sub.seatCount ?? 1} {(sub.seatCount ?? 1) === 1 ? "loc" : "locuri"}
                             </span>
                             {isCustomBundle && (
-                              <span className="px-1.5 py-0.5 rounded text-[11px] sm:text-[10px] font-semibold bg-brand-gold/15 text-brand-navy border border-brand-gold/30">
+                              <span className="px-1.5 py-0.5 rounded text-[12px] sm:text-[10px] font-semibold bg-brand-gold/15 text-brand-navy border border-brand-gold/30">
                                 {sub.moduleOverrideMode === "exact" ? "Pachet Custom" : "Module Personalizate"}
                               </span>
                             )}
                           </div>
-                          <div className="text-[12px] sm:text-[11px] font-normal tabular-nums text-gray-500 mt-0.5">
+                          <div className="text-[13px] sm:text-[11px] font-normal tabular-nums text-gray-500 mt-0.5">
                             {(sub.estimatedPeriodNet ?? sub.priceMonthly * (sub.seatCount ?? 1)).toLocaleString("ro-RO", {
                               maximumFractionDigits: 2,
                             })}{" "}
@@ -453,7 +453,7 @@ export const PgPlatformSubscriptions: React.FC = () => {
 
                         <td className="py-3 px-4">
                           <span
-                            className={`inline-flex items-center gap-1 px-2 py-0.5 leading-snug rounded text-[12px] sm:text-[11px] font-medium ${
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 leading-snug rounded text-[13px] sm:text-[11px] font-medium ${
                               sub.status === "active"
                                 ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                                 : sub.status === "trialing"
@@ -470,18 +470,18 @@ export const PgPlatformSubscriptions: React.FC = () => {
                             <span className="capitalize">{sub.status}</span>
                           </span>
                           {sub.status === "past_due" && sub.daysRemainingInGrace !== null && sub.daysRemainingInGrace !== undefined && (
-                            <div className="text-[11px] sm:text-[10px] text-amber-700 font-medium tabular-nums mt-1">
+                            <div className="text-[12px] sm:text-[10px] text-amber-700 font-medium tabular-nums mt-1">
                               Grație: {sub.daysRemainingInGrace} zile rămase
                             </div>
                           )}
                           {sub.activeAddons.length > 0 && (
-                            <div className="text-[11px] sm:text-[10px] text-[#8A6736] font-medium tabular-nums mt-1">
+                            <div className="text-[12px] sm:text-[10px] text-[#8A6736] font-medium tabular-nums mt-1">
                               +{sub.activeAddons.length} pachete add-on
                             </div>
                           )}
                         </td>
 
-                        <td className="py-3 px-4 font-sans font-normal tabular-nums text-[12px] sm:text-[11px] text-gray-600 space-y-0.5">
+                        <td className="py-3 px-4 font-sans font-normal tabular-nums text-[13px] sm:text-[11px] text-gray-600 space-y-0.5">
                           <div>
                             Agenți:{" "}
                             <strong className="text-brand-navy">
@@ -492,10 +492,10 @@ export const PgPlatformSubscriptions: React.FC = () => {
                           <div>Tokeni AI: {(sub.usage?.aiTokens ?? 0).toLocaleString()}</div>
                         </td>
 
-                        <td className="py-3 px-4 text-gray-600 font-normal tabular-nums text-[12px] sm:text-[11px]">
+                        <td className="py-3 px-4 text-gray-600 font-normal tabular-nums text-[13px] sm:text-[11px]">
                           <div>{new Date(sub.currentPeriodEnd).toLocaleDateString("ro-RO")}</div>
                           {sub.trialEnd && sub.status === "trialing" && (
-                            <span className="text-[11px] sm:text-[10px] text-[#8A6736] font-medium block">
+                            <span className="text-[12px] sm:text-[10px] text-[#8A6736] font-medium block">
                               Trial până: {new Date(sub.trialEnd).toLocaleDateString("ro-RO")}
                             </span>
                           )}
@@ -506,7 +506,7 @@ export const PgPlatformSubscriptions: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => openCustomModulesDrawer(sub)}
-                              className="h-7 px-2.5 text-[12px] sm:text-[11px] font-semibold text-brand-navy bg-brand-navy/5 hover:bg-brand-navy/10 border border-brand-navy/20 rounded-md transition-colors cursor-pointer inline-flex items-center gap-1"
+                              className="h-7 px-2.5 text-[13px] sm:text-[11px] font-semibold text-brand-navy bg-brand-navy/5 hover:bg-brand-navy/10 border border-brand-navy/20 rounded-md transition-colors cursor-pointer inline-flex items-center gap-1"
                             >
                               <Sliders size={11} className="text-brand-gold" />
                               <span>Module</span>
@@ -519,7 +519,7 @@ export const PgPlatformSubscriptions: React.FC = () => {
                                 setSeatReason("");
                                 setActionType("change_seats");
                               }}
-                              className="h-7 px-2.5 text-[12px] sm:text-[11px] font-medium text-gray-700 hover:text-brand-navy bg-white hover:bg-gray-50 border border-gray-200 rounded-md transition-colors cursor-pointer inline-flex items-center gap-1"
+                              className="h-7 px-2.5 text-[13px] sm:text-[11px] font-medium text-gray-700 hover:text-brand-navy bg-white hover:bg-gray-50 border border-gray-200 rounded-md transition-colors cursor-pointer inline-flex items-center gap-1"
                             >
                               <Users size={11} className="text-brand-gold" />
                               <span>Locuri</span>
@@ -532,7 +532,7 @@ export const PgPlatformSubscriptions: React.FC = () => {
                                 setSelectedSeatCount(Math.max(1, sub.seatCount ?? 1, sub.usage?.agents ?? 1));
                                 setActionType("change_plan");
                               }}
-                              className="h-7 px-2.5 text-[12px] sm:text-[11px] font-medium text-gray-700 hover:text-brand-navy bg-white hover:bg-gray-50 border border-gray-200 rounded-md transition-colors cursor-pointer"
+                              className="h-7 px-2.5 text-[13px] sm:text-[11px] font-medium text-gray-700 hover:text-brand-navy bg-white hover:bg-gray-50 border border-gray-200 rounded-md transition-colors cursor-pointer"
                             >
                               Plan
                             </button>
@@ -544,7 +544,7 @@ export const PgPlatformSubscriptions: React.FC = () => {
                                 setStatusReason("");
                                 setActionType("change_status");
                               }}
-                              className="h-7 px-2.5 text-[12px] sm:text-[11px] font-medium text-gray-700 hover:text-brand-navy bg-white hover:bg-gray-50 border border-gray-200 rounded-md transition-colors cursor-pointer"
+                              className="h-7 px-2.5 text-[13px] sm:text-[11px] font-medium text-gray-700 hover:text-brand-navy bg-white hover:bg-gray-50 border border-gray-200 rounded-md transition-colors cursor-pointer"
                             >
                               Stare
                             </button>
@@ -556,7 +556,7 @@ export const PgPlatformSubscriptions: React.FC = () => {
                                 setAddonQuantity(1);
                                 setActionType("add_addon");
                               }}
-                              className="h-7 px-2.5 text-[12px] sm:text-[11px] font-semibold text-brand-navy bg-brand-gold/15 hover:bg-brand-gold/25 border border-brand-gold/30 rounded-md transition-colors cursor-pointer"
+                              className="h-7 px-2.5 text-[13px] sm:text-[11px] font-semibold text-brand-navy bg-brand-gold/15 hover:bg-brand-gold/25 border border-brand-gold/30 rounded-md transition-colors cursor-pointer"
                             >
                               + Add-on
                             </button>
@@ -602,7 +602,7 @@ export const PgPlatformSubscriptions: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setActionType(null)}
-                  className="h-8 px-3 bg-white hover:bg-gray-50 text-gray-700 hover:text-brand-navy border border-gray-200 rounded-md text-[12px] sm:text-xs font-medium transition-colors cursor-pointer"
+                  className="h-8 px-3 bg-white hover:bg-gray-50 text-gray-700 hover:text-brand-navy border border-gray-200 rounded-md text-[13px] sm:text-xs font-medium transition-colors cursor-pointer"
                 >
                   Anulează
                 </button>
@@ -610,17 +610,17 @@ export const PgPlatformSubscriptions: React.FC = () => {
                   type="submit"
                   form="platform-subscription-action-form"
                   disabled={isSubmitting}
-                  className="h-8 px-3.5 bg-brand-navy hover:bg-brand-navy-hover text-white text-[12px] sm:text-xs font-semibold rounded-md shadow-xs disabled:opacity-50 transition-colors cursor-pointer"
+                  className="h-8 px-3.5 bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-xs font-semibold rounded-md shadow-xs disabled:opacity-50 transition-colors cursor-pointer"
                 >
                   {isSubmitting ? "Se aplică..." : "Aplică Modificarea"}
                 </button>
               </>
             }
           >
-            <div className="space-y-4 text-[12px] sm:text-xs">
+            <div className="space-y-4 text-[13px] sm:text-xs">
               <div className="bg-gray-50 p-3 rounded-lg border border-gray-200 flex items-center justify-between gap-2">
                 <div>
-                  <span className="text-[12px] sm:text-[11px] text-gray-500 block">Agenție țintă</span>
+                  <span className="text-[13px] sm:text-[11px] text-gray-500 block">Agenție țintă</span>
                   <span className="font-semibold text-brand-navy">{selectedSub.agencyName}</span>
                 </div>
                 <span className="table-id-badge">{selectedSub.tenantId}</span>
@@ -640,9 +640,9 @@ export const PgPlatformSubscriptions: React.FC = () => {
                             : "bg-white text-gray-700 border-gray-200 hover:border-brand-gold/50"
                         }`}
                       >
-                        <div className="font-semibold text-[12px] sm:text-xs">Combinație Custom (Exactă)</div>
+                        <div className="font-semibold text-[13px] sm:text-xs">Combinație Custom (Exactă)</div>
                         <div
-                          className={`text-[12px] sm:text-[11px] mt-0.5 ${
+                          className={`text-[13px] sm:text-[11px] mt-0.5 ${
                             overrideMode === "exact" ? "text-gray-300" : "text-gray-500"
                           }`}
                         >
@@ -659,9 +659,9 @@ export const PgPlatformSubscriptions: React.FC = () => {
                             : "bg-white text-gray-700 border-gray-200 hover:border-brand-gold/50"
                         }`}
                       >
-                        <div className="font-semibold text-[12px] sm:text-xs">Plan + Ajustări (Aditiv)</div>
+                        <div className="font-semibold text-[13px] sm:text-xs">Plan + Ajustări (Aditiv)</div>
                         <div
-                          className={`text-[12px] sm:text-[11px] mt-0.5 ${
+                          className={`text-[13px] sm:text-[11px] mt-0.5 ${
                             overrideMode === "additive" ? "text-gray-300" : "text-gray-500"
                           }`}
                         >
@@ -699,17 +699,17 @@ export const PgPlatformSubscriptions: React.FC = () => {
                                 <div className="flex items-center gap-1.5 flex-wrap">
                                   <span className="font-semibold text-brand-navy">{modDef.name}</span>
                                   {overrideMode === "additive" && inBasePlan && !isCore && (
-                                    <span className="px-1.5 py-0.2 rounded text-[11px] sm:text-[10px] bg-gray-100 text-gray-600 border border-gray-200">
+                                    <span className="px-1.5 py-0.2 rounded text-[12px] sm:text-[10px] bg-gray-100 text-gray-600 border border-gray-200">
                                       În plan
                                     </span>
                                   )}
                                 </div>
-                                <p className="text-[12px] sm:text-[11px] text-gray-500 leading-snug mt-0.5">
+                                <p className="text-[13px] sm:text-[11px] text-gray-500 leading-snug mt-0.5">
                                   {modDef.description}
                                 </p>
                               </div>
                             </div>
-                            <span className="text-[12px] sm:text-[11px] font-semibold tabular-nums shrink-0 text-brand-navy">
+                            <span className="text-[13px] sm:text-[11px] font-semibold tabular-nums shrink-0 text-brand-navy">
                               {isCore ? "Gratuit" : `${modDef.addonPriceMonthly} ${modDef.currency}`}
                             </span>
                           </label>
@@ -723,7 +723,7 @@ export const PgPlatformSubscriptions: React.FC = () => {
                         <span className="font-semibold text-brand-navy">
                           Rezultat activ ({resultingPreviewModules.length} module)
                         </span>
-                        <span className="text-[12px] sm:text-[11px] font-semibold text-[#8A6736] tabular-nums">
+                        <span className="text-[13px] sm:text-[11px] font-semibold text-[#8A6736] tabular-nums">
                           Valoare modulară: {estimatedModularTotal} €/agent/lună + TVA
                         </span>
                       </div>
@@ -731,7 +731,7 @@ export const PgPlatformSubscriptions: React.FC = () => {
                         {resultingPreviewModules.map((m) => (
                           <span
                             key={m.id}
-                            className="px-2 py-0.5 rounded text-[11px] sm:text-[10px] font-medium bg-emerald-50 text-emerald-800 border border-emerald-200"
+                            className="px-2 py-0.5 rounded text-[12px] sm:text-[10px] font-medium bg-emerald-50 text-emerald-800 border border-emerald-200"
                           >
                             {getModuleDisplayName(m.id).split(" (")[0]}
                           </span>
@@ -754,9 +754,9 @@ export const PgPlatformSubscriptions: React.FC = () => {
                         max={500}
                         value={selectedSeatCount}
                         onChange={(e) => setSelectedSeatCount(Number(e.target.value))}
-                        className="w-full h-[48px] sm:h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-[12px] sm:text-xs font-semibold tabular-nums focus:outline-none focus:bg-white focus:border-brand-gold transition-colors"
+                        className="w-full h-[48px] sm:h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-[13px] sm:text-xs font-semibold tabular-nums focus:outline-none focus:bg-white focus:border-brand-gold transition-colors"
                       />
-                      <p className="text-[12px] sm:text-[11px] text-gray-500 mt-1.5 tabular-nums">
+                      <p className="text-[13px] sm:text-[11px] text-gray-500 mt-1.5 tabular-nums">
                         Agenți activi în prezent:{" "}
                         <strong className="text-brand-navy">{selectedSub.usage?.agents ?? 0}</strong>.
                         Nu se poate seta sub numărul de agenți activi. Tariful și cotele se recalculează
@@ -772,7 +772,7 @@ export const PgPlatformSubscriptions: React.FC = () => {
                         placeholder="Ex: Extindere echipă agenție +3 brokeri..."
                         value={seatReason}
                         onChange={(e) => setSeatReason(e.target.value)}
-                        className="w-full h-[48px] sm:h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-[12px] sm:text-xs font-normal focus:outline-none focus:bg-white focus:border-brand-gold transition-colors"
+                        className="w-full h-[48px] sm:h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-[13px] sm:text-xs font-normal focus:outline-none focus:bg-white focus:border-brand-gold transition-colors"
                       />
                     </div>
                   </div>
@@ -785,7 +785,7 @@ export const PgPlatformSubscriptions: React.FC = () => {
                       <select
                         value={selectedPlanId}
                         onChange={(e) => setSelectedPlanId(e.target.value)}
-                        className="w-full h-[48px] sm:h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-[12px] sm:text-xs font-normal focus:outline-none focus:bg-white focus:border-brand-gold transition-colors"
+                        className="w-full h-[48px] sm:h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-[13px] sm:text-xs font-normal focus:outline-none focus:bg-white focus:border-brand-gold transition-colors"
                       >
                         {availablePlans.length > 0 ? (
                           availablePlans.map((p) => (
@@ -813,9 +813,9 @@ export const PgPlatformSubscriptions: React.FC = () => {
                         max={500}
                         value={selectedSeatCount}
                         onChange={(e) => setSelectedSeatCount(Number(e.target.value))}
-                        className="w-full h-[48px] sm:h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-[12px] sm:text-xs font-semibold tabular-nums focus:outline-none focus:bg-white focus:border-brand-gold transition-colors"
+                        className="w-full h-[48px] sm:h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-[13px] sm:text-xs font-semibold tabular-nums focus:outline-none focus:bg-white focus:border-brand-gold transition-colors"
                       />
-                      <p className="text-[12px] sm:text-[11px] text-gray-400 mt-1.5">
+                      <p className="text-[13px] sm:text-[11px] text-gray-400 mt-1.5">
                         Schimbarea planului aplică modulele planului ales și recalculează cotele per agent. Datele existente nu sunt șterse.
                       </p>
                     </div>
@@ -829,7 +829,7 @@ export const PgPlatformSubscriptions: React.FC = () => {
                       <select
                         value={selectedStatus}
                         onChange={(e) => setSelectedStatus(e.target.value)}
-                        className="w-full h-[48px] sm:h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-[12px] sm:text-xs font-normal focus:outline-none focus:bg-white focus:border-brand-gold transition-colors"
+                        className="w-full h-[48px] sm:h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-[13px] sm:text-xs font-normal focus:outline-none focus:bg-white focus:border-brand-gold transition-colors"
                       >
                         <option value="active">Active (Activ)</option>
                         <option value="past_due">Past Due (Plată Restantă - 7 zile grație)</option>
@@ -845,7 +845,7 @@ export const PgPlatformSubscriptions: React.FC = () => {
                         placeholder="Ex: Cerere scrisă agenție / reactivare manuală..."
                         value={statusReason}
                         onChange={(e) => setStatusReason(e.target.value)}
-                        className="w-full h-[48px] sm:h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-[12px] sm:text-xs font-normal focus:outline-none focus:bg-white focus:border-brand-gold transition-colors"
+                        className="w-full h-[48px] sm:h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-[13px] sm:text-xs font-normal focus:outline-none focus:bg-white focus:border-brand-gold transition-colors"
                       />
                     </div>
                   </div>
@@ -858,7 +858,7 @@ export const PgPlatformSubscriptions: React.FC = () => {
                       <select
                         value={selectedAddonId}
                         onChange={(e) => setSelectedAddonId(e.target.value)}
-                        className="w-full h-[48px] sm:h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-[12px] sm:text-xs font-normal focus:outline-none focus:bg-white focus:border-brand-gold transition-colors"
+                        className="w-full h-[48px] sm:h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-[13px] sm:text-xs font-normal focus:outline-none focus:bg-white focus:border-brand-gold transition-colors"
                       >
                         <option value="addon_agents_5">+5 Brokeri / Agenți (149 RON/lună)</option>
                         <option value="addon_properties_250">+250 Proprietăți Active (199 RON/lună)</option>
@@ -874,7 +874,7 @@ export const PgPlatformSubscriptions: React.FC = () => {
                         max={10}
                         value={addonQuantity}
                         onChange={(e) => setAddonQuantity(Number(e.target.value))}
-                        className="w-full h-[48px] sm:h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-[12px] sm:text-xs font-normal tabular-nums focus:outline-none focus:bg-white focus:border-brand-gold transition-colors"
+                        className="w-full h-[48px] sm:h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-[13px] sm:text-xs font-normal tabular-nums focus:outline-none focus:bg-white focus:border-brand-gold transition-colors"
                       />
                     </div>
                   </div>

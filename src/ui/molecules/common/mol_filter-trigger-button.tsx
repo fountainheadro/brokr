@@ -30,7 +30,7 @@ export const MolFilterTriggerButton: React.FC<MolFilterTriggerButtonProps> = Rea
       >
         <SlidersHorizontal size={14} />
         {activeCount > 0 && (
-          <span className="absolute -top-1.5 -right-1.5 min-w-[15px] h-[15px] px-1 inline-flex items-center justify-center rounded-full bg-brand-gold text-white text-[10px] sm:text-[9px] font-bold leading-none tabular-nums shadow-xs pointer-events-none">
+          <span className="absolute -top-1.5 -right-1.5 min-w-[15px] h-[15px] px-1 inline-flex items-center justify-center rounded-full bg-brand-gold text-white text-[11px] sm:text-[9px] font-bold leading-none tabular-nums shadow-xs pointer-events-none">
             {activeCount}
           </span>
         )}

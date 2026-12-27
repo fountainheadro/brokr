@@ -287,7 +287,7 @@ export const ContactDetailView: React.FC<ContactDetailViewProps> = ({
                     contactCode: contact.contactId || null,
                   })
                 }
-                className="h-8 px-3 rounded-md border border-gray-200 bg-white hover:bg-brand-navy hover:text-white hover:border-brand-navy text-brand-navy text-[13px] sm:text-[12px] font-medium inline-flex items-center gap-1.5 transition-colors shadow-2xs cursor-pointer"
+                className="h-8 px-3 rounded-md border border-gray-200 bg-white hover:bg-brand-navy hover:text-white hover:border-brand-navy text-brand-navy text-[14px] sm:text-[12px] font-medium inline-flex items-center gap-1.5 transition-colors shadow-2xs cursor-pointer"
                 title={`Scrie pe WhatsApp către ${resolvedPhone}`}
               >
                 <MessageSquare size={13} className="text-brand-gold shrink-0" />
@@ -306,7 +306,7 @@ export const ContactDetailView: React.FC<ContactDetailViewProps> = ({
             <div className="flex items-center justify-between pb-3 border-b border-gray-100">
               <div className="flex items-center gap-2">
                 <User size={14} className="text-brand-gold" />
-                <h3 className="font-title text-[13px] sm:text-[12px] font-semibold text-brand-navy">
+                <h3 className="font-title text-[14px] sm:text-[12px] font-semibold text-brand-navy">
                   Date Contact
                 </h3>
               </div>
@@ -317,7 +317,7 @@ export const ContactDetailView: React.FC<ContactDetailViewProps> = ({
                     type="button"
                     disabled={isSaving}
                     onClick={cancelEdit}
-                    className="h-7 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 text-[12px] sm:text-[11px] font-medium flex items-center gap-1 transition-colors cursor-pointer"
+                    className="h-7 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 text-[13px] sm:text-[11px] font-medium flex items-center gap-1 transition-colors cursor-pointer"
                   >
                     <X size={12} />
                     <span>Anulează</span>
@@ -326,7 +326,7 @@ export const ContactDetailView: React.FC<ContactDetailViewProps> = ({
                     type="button"
                     disabled={isSaving}
                     onClick={() => void handleSave()}
-                    className="h-7 px-3 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[12px] sm:text-[11px] font-semibold flex items-center gap-2 transition-colors disabled:opacity-50 cursor-pointer shadow-2xs"
+                    className="h-7 px-3 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-[11px] font-semibold flex items-center gap-2 transition-colors disabled:opacity-50 cursor-pointer shadow-2xs"
                   >
                     {isSaving ? (
                       <Loader2 size={12} className="animate-spin text-brand-gold" />
@@ -340,7 +340,7 @@ export const ContactDetailView: React.FC<ContactDetailViewProps> = ({
                 <button
                   type="button"
                   onClick={startEdit}
-                  className="h-7 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 hover:text-brand-navy text-[12px] sm:text-[11px] font-semibold flex items-center gap-2 transition-colors cursor-pointer shadow-2xs"
+                  className="h-7 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 hover:text-brand-navy text-[13px] sm:text-[11px] font-semibold flex items-center gap-2 transition-colors cursor-pointer shadow-2xs"
                 >
                   <Pencil size={11} className="text-brand-gold" />
                   <span>Modifică</span>
@@ -472,7 +472,7 @@ export const ContactDetailView: React.FC<ContactDetailViewProps> = ({
           {/* Associated Property */}
           {associatedLead && (
             <div className="space-y-4">
-              <h3 className="font-title text-[13px] sm:text-[12px] font-semibold text-brand-navy px-1">
+              <h3 className="font-title text-[14px] sm:text-[12px] font-semibold text-brand-navy px-1">
                 Proprietate Asociată
               </h3>
               <LeadCard

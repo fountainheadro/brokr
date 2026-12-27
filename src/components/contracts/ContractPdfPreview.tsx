@@ -256,7 +256,7 @@ export const ContractPdfPreview: React.FC<ContractPdfPreviewProps> = ({
         }`}
       >
         <Loader2 size={24} className="animate-spin text-brand-gold" />
-        <span className="text-[12px] sm:text-xs font-medium text-center">
+        <span className="text-[13px] sm:text-xs font-medium text-center">
           Se randează paginile documentului PDF...
         </span>
       </div>
@@ -273,7 +273,7 @@ export const ContractPdfPreview: React.FC<ContractPdfPreviewProps> = ({
         <div className="w-10 h-10 rounded-full bg-red-50 text-red-500 flex items-center justify-center mb-2">
           <FileWarning size={18} />
         </div>
-        <p className="text-[12px] sm:text-xs text-gray-600">{renderError}</p>
+        <p className="text-[13px] sm:text-xs text-gray-600">{renderError}</p>
       </div>
     );
   }
@@ -285,7 +285,7 @@ export const ContractPdfPreview: React.FC<ContractPdfPreviewProps> = ({
           fitPageHeight ? "h-full min-h-[240px]" : "py-16"
         }`}
       >
-        <p className="text-[12px] sm:text-xs">Nu există pagini disponibile pentru previzualizare.</p>
+        <p className="text-[13px] sm:text-xs">Nu există pagini disponibile pentru previzualizare.</p>
       </div>
     );
   }
@@ -320,11 +320,11 @@ export const ContractPdfPreview: React.FC<ContractPdfPreviewProps> = ({
           >
             {!fitPageHeight && (
               <div className="flex items-center justify-between mb-1.5 px-1">
-                <span className="text-[12px] sm:text-[11px] font-medium text-gray-500">
+                <span className="text-[13px] sm:text-[11px] font-medium text-gray-500">
                   Pagina {page.pageNumber} din {pages.length}
                 </span>
                 {editable && (
-                  <span className="text-[12px] sm:text-[11px] text-[#8B6B3F]">
+                  <span className="text-[13px] sm:text-[11px] text-[#8B6B3F]">
                     Click oriunde pe pagină pentru a plasa caseta pentru Semnatar {activeSignerSlot}
                   </span>
                 )}
@@ -348,7 +348,7 @@ export const ContractPdfPreview: React.FC<ContractPdfPreviewProps> = ({
               />
 
               {fitPageHeight && pages.length > 1 && (
-                <span className="pointer-events-none absolute bottom-2 right-2 px-2 py-0.5 rounded bg-brand-navy/75 text-white text-[11px] sm:text-[10px] font-medium tabular-nums backdrop-blur-xs">
+                <span className="pointer-events-none absolute bottom-2 right-2 px-2 py-0.5 rounded bg-brand-navy/75 text-white text-[12px] sm:text-[10px] font-medium tabular-nums backdrop-blur-xs">
                   {page.pageNumber} / {pages.length}
                 </span>
               )}
@@ -398,7 +398,7 @@ export const ContractPdfPreview: React.FC<ContractPdfPreviewProps> = ({
                     >
                       <div className="flex items-center justify-between gap-1 min-w-0">
                         <span
-                          className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] sm:text-[10px] font-semibold truncate ${
+                          className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[12px] sm:text-[10px] font-semibold truncate ${
                             isHighlighted ? "bg-brand-navy text-white" : palette.badge
                           }`}
                         >
@@ -428,7 +428,7 @@ export const ContractPdfPreview: React.FC<ContractPdfPreviewProps> = ({
 
                       <div className="flex items-end justify-between">
                         <span
-                          className={`text-[10px] sm:text-[9px] font-medium leading-none ${
+                          className={`text-[11px] sm:text-[9px] font-medium leading-none ${
                             isHighlighted ? "text-brand-navy font-semibold" : palette.text
                           }`}
                         >

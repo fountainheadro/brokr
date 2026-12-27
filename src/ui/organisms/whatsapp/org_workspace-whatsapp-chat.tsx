@@ -492,7 +492,7 @@ export const OrgWorkspaceWhatsAppChat: React.FC<OrgWorkspaceWhatsAppChatProps> =
               <button
                 type="button"
                 onClick={() => setIsNewChatModalOpen(true)}
-                className="h-7 px-3 rounded-md bg-brand-navy text-white text-[13px] sm:text-[12px] font-medium hover:bg-brand-navy/90 transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+                className="h-7 px-3 rounded-md bg-brand-navy text-white text-[14px] sm:text-[12px] font-medium hover:bg-brand-navy/90 transition-colors inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <MessageSquarePlus size={13} className="text-brand-gold" />
                 <span>Conversație nouă</span>
@@ -501,7 +501,7 @@ export const OrgWorkspaceWhatsAppChat: React.FC<OrgWorkspaceWhatsAppChatProps> =
                 <button
                   type="button"
                   onClick={() => navigate("/agency/admin/configurare/whatsapp")}
-                  className="h-7 px-2.5 rounded-md border border-gray-200 bg-white text-gray-700 hover:text-brand-navy hover:bg-gray-50 text-[13px] sm:text-[12px] font-medium transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+                  className="h-7 px-2.5 rounded-md border border-gray-200 bg-white text-gray-700 hover:text-brand-navy hover:bg-gray-50 text-[14px] sm:text-[12px] font-medium transition-colors inline-flex items-center gap-1.5 cursor-pointer"
                   title="Configurare WhatsApp Business"
                 >
                   <Settings size={13} />
@@ -514,13 +514,13 @@ export const OrgWorkspaceWhatsAppChat: React.FC<OrgWorkspaceWhatsAppChatProps> =
 
         {/* Standard CRM Submenu Bar */}
         <MolPageSubmenuBar surface="muted">
-          <div className="flex items-center gap-3 min-w-0 text-[13px] sm:text-[12px]">
+          <div className="flex items-center gap-3 min-w-0 text-[14px] sm:text-[12px]">
             <span className="inline-flex items-center gap-1.5 font-medium text-brand-navy shrink-0">
               <Phone size={12} className="text-brand-gold" />
               <span className="tabular-nums">{displayBusinessPhone}</span>
             </span>
             <span
-              className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[12px] sm:text-[11px] font-medium shrink-0 ${
+              className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[13px] sm:text-[11px] font-medium shrink-0 ${
                 isSandboxMode
                   ? "bg-amber-100/80 text-amber-800 border border-amber-200/80"
                   : "bg-emerald-50 text-emerald-700 border border-emerald-200/80"
@@ -542,7 +542,7 @@ export const OrgWorkspaceWhatsAppChat: React.FC<OrgWorkspaceWhatsAppChatProps> =
               <button
                 type="button"
                 onClick={handleOpenSimulateModal}
-                className="h-7 px-2.5 rounded-md border border-brand-navy/20 bg-white text-brand-navy hover:bg-brand-navy/5 text-[12px] sm:text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                className="h-7 px-2.5 rounded-md border border-brand-navy/20 bg-white text-brand-navy hover:bg-brand-navy/5 text-[13px] sm:text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                 title="Simulează un mesaj primit de la un client pentru testare completă"
               >
                 <TestTube2 size={12} className="text-brand-gold" />
@@ -653,7 +653,7 @@ export const OrgWorkspaceWhatsAppChat: React.FC<OrgWorkspaceWhatsAppChatProps> =
               <div className="px-5 py-3.5 border-b border-gray-200 flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <TestTube2 size={16} className="text-brand-gold" />
-                  <h3 className="text-[15px] sm:text-[14px] font-semibold text-brand-navy">
+                  <h3 className="text-[16px] sm:text-[14px] font-semibold text-brand-navy">
                     Simulează mesaj WhatsApp primit
                   </h3>
                 </div>
@@ -666,12 +666,12 @@ export const OrgWorkspaceWhatsAppChat: React.FC<OrgWorkspaceWhatsAppChatProps> =
                 </button>
               </div>
               <form onSubmit={handleSimulateSubmit} className="p-5 space-y-3.5">
-                <p className="text-[13px] sm:text-[12px] text-gray-500">
+                <p className="text-[14px] sm:text-[12px] text-gray-500">
                   Testează fluxul complet de primire (potrivire contact CRM, deschidere fereastră
                   24h, notificare) înainte de conectarea live din Meta (Faza 1).
                 </p>
                 <div>
-                  <label className="block text-[12px] sm:text-[11px] font-medium text-gray-600 mb-1">
+                  <label className="block text-[13px] sm:text-[11px] font-medium text-gray-600 mb-1">
                     Telefon client
                   </label>
                   <input
@@ -680,11 +680,11 @@ export const OrgWorkspaceWhatsAppChat: React.FC<OrgWorkspaceWhatsAppChatProps> =
                     onChange={(e) => setSimPhone(e.target.value)}
                     placeholder="07xx xxx xxx"
                     required
-                    className="w-full h-[48px] sm:h-9 px-3 text-[14px] sm:text-[13px] border border-gray-200 rounded-lg focus:outline-none focus:border-brand-navy/50"
+                    className="w-full h-[48px] sm:h-9 px-3 text-[15px] sm:text-[13px] border border-gray-200 rounded-lg focus:outline-none focus:border-brand-navy/50"
                   />
                 </div>
                 <div>
-                  <label className="block text-[12px] sm:text-[11px] font-medium text-gray-600 mb-1">
+                  <label className="block text-[13px] sm:text-[11px] font-medium text-gray-600 mb-1">
                     Nume client (opțional — se potrivește automat cu CRM)
                   </label>
                   <input
@@ -692,11 +692,11 @@ export const OrgWorkspaceWhatsAppChat: React.FC<OrgWorkspaceWhatsAppChatProps> =
                     value={simName}
                     onChange={(e) => setSimName(e.target.value)}
                     placeholder="Ex: Andrei Popescu"
-                    className="w-full h-[48px] sm:h-9 px-3 text-[14px] sm:text-[13px] border border-gray-200 rounded-lg focus:outline-none focus:border-brand-navy/50"
+                    className="w-full h-[48px] sm:h-9 px-3 text-[15px] sm:text-[13px] border border-gray-200 rounded-lg focus:outline-none focus:border-brand-navy/50"
                   />
                 </div>
                 <div>
-                  <label className="block text-[12px] sm:text-[11px] font-medium text-gray-600 mb-1">
+                  <label className="block text-[13px] sm:text-[11px] font-medium text-gray-600 mb-1">
                     Mesaj primit
                   </label>
                   <textarea
@@ -704,21 +704,21 @@ export const OrgWorkspaceWhatsAppChat: React.FC<OrgWorkspaceWhatsAppChatProps> =
                     value={simBody}
                     onChange={(e) => setSimBody(e.target.value)}
                     required
-                    className="w-full px-3 py-2 text-[14px] sm:text-[13px] border border-gray-200 rounded-lg focus:outline-none focus:border-brand-navy/50 resize-none"
+                    className="w-full px-3 py-2 text-[15px] sm:text-[13px] border border-gray-200 rounded-lg focus:outline-none focus:border-brand-navy/50 resize-none"
                   />
                 </div>
                 <div className="flex justify-end gap-2 pt-2">
                   <button
                     type="button"
                     onClick={() => setIsSimulateModalOpen(false)}
-                    className="px-3.5 py-2 rounded-lg text-[13px] sm:text-[12px] font-medium text-gray-600 hover:bg-gray-100 cursor-pointer"
+                    className="px-3.5 py-2 rounded-lg text-[14px] sm:text-[12px] font-medium text-gray-600 hover:bg-gray-100 cursor-pointer"
                   >
                     Anulează
                   </button>
                   <button
                     type="submit"
                     disabled={isSending}
-                    className="px-4 py-2 rounded-lg bg-brand-navy text-white text-[13px] sm:text-[12px] font-medium hover:bg-brand-navy/90 disabled:opacity-50 cursor-pointer"
+                    className="px-4 py-2 rounded-lg bg-brand-navy text-white text-[14px] sm:text-[12px] font-medium hover:bg-brand-navy/90 disabled:opacity-50 cursor-pointer"
                   >
                     Simulează primirea
                   </button>

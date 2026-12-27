@@ -33,10 +33,10 @@ export const OrgPropertyPhotoLightbox: React.FC<OrgPropertyPhotoLightboxProps> =
       <div className="fixed inset-0 z-[350] bg-black/95 backdrop-blur-md flex flex-col">
         <div className="h-[64px] sm:h-14 px-6 flex items-center justify-between text-white border-b border-white/10 shrink-0">
           <div className="flex items-center gap-3">
-            <span className="text-[12px] sm:text-xs font-semibold bg-white/10 px-2 py-1 rounded tabular-nums">
+            <span className="text-[13px] sm:text-xs font-semibold bg-white/10 px-2 py-1 rounded tabular-nums">
               {safeIndex + 1} / {images.length}
             </span>
-            <span className="text-[12px] sm:text-xs text-gray-300 hidden sm:inline truncate max-w-md">
+            <span className="text-[13px] sm:text-xs text-gray-300 hidden sm:inline truncate max-w-md">
               {displayTitle}
             </span>
           </div>

@@ -58,7 +58,7 @@ export const MolMatchingTestPairSplitButton: React.FC<MolMatchingTestPairSplitBu
             type="button"
             onClick={() => handleSelectBand("90-100")}
             disabled={isDisabled}
-            className="h-full px-2.5 text-[13px] sm:text-[11.5px] font-medium text-brand-navy hover:bg-gray-50 disabled:opacity-50 transition-colors inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer disabled:cursor-not-allowed"
+            className="h-full px-2.5 text-[14px] sm:text-[11.5px] font-medium text-brand-navy hover:bg-gray-50 disabled:opacity-50 transition-colors inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer disabled:cursor-not-allowed"
             title={`Creează pereche test (${txLabel}) cu rată de potrivire 90–100%`}
           >
             <Plus size={12} className="text-brand-gold shrink-0" />
@@ -88,7 +88,7 @@ export const MolMatchingTestPairSplitButton: React.FC<MolMatchingTestPairSplitBu
             aria-label="Selectează rata de potrivire"
             className="absolute right-0 top-full mt-1.5 z-50 w-52 rounded-xl border border-gray-200 bg-white shadow-lg py-1.5 overflow-hidden"
           >
-            <div className="px-3 py-1 border-b border-gray-100 text-[11px] sm:text-[10px] font-semibold uppercase tracking-wide text-gray-500">
+            <div className="px-3 py-1 border-b border-gray-100 text-[12px] sm:text-[10px] font-semibold uppercase tracking-wide text-gray-500">
               Rată de potrivire ({txLabel})
             </div>
             <div className="py-1 max-h-80 overflow-y-auto custom-scrollbar">
@@ -105,11 +105,11 @@ export const MolMatchingTestPairSplitButton: React.FC<MolMatchingTestPairSplitBu
                       className={`w-2.5 h-2.5 rounded-full shrink-0 border ${band.badgeClass}`}
                       aria-hidden="true"
                     />
-                    <span className="text-[13px] sm:text-[11.5px] font-semibold text-brand-navy tabular-nums">
+                    <span className="text-[14px] sm:text-[11.5px] font-semibold text-brand-navy tabular-nums">
                       {band.label}
                     </span>
                   </span>
-                  <span className="text-[12px] sm:text-[10.5px] text-gray-500 truncate">
+                  <span className="text-[13px] sm:text-[10.5px] text-gray-500 truncate">
                     {band.shortDescription}
                   </span>
                 </button>

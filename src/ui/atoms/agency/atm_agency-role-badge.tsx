@@ -46,7 +46,7 @@ export const AtmAgencyRoleBadge: React.FC<AtmAgencyRoleBadgeProps> = ({
 
   return (
     <span
-      className={`inline-flex items-center px-2 py-0.5 text-[11px] sm:text-[10px] rounded border whitespace-nowrap shrink-0 leading-tight ${colorClass} ${className}`}
+      className={`inline-flex items-center px-2 py-0.5 text-[12px] sm:text-[10px] rounded border whitespace-nowrap shrink-0 leading-tight ${colorClass} ${className}`}
     >
       {label}
     </span>

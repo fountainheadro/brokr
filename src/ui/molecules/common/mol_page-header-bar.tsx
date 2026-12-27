@@ -33,11 +33,11 @@ export const MolPageHeaderBar: React.FC<MolPageHeaderBarProps> = React.memo(
         {icon}
         <div className="flex items-center gap-2 min-w-0">
           <h2
-            className={`font-title text-[16px] sm:text-[15px] font-semibold tracking-tight ${titleClassName} truncate leading-tight`}
+            className={`font-title text-[17px] sm:text-[15px] font-semibold tracking-tight ${titleClassName} truncate leading-tight`}
           >
             {title}
           </h2>
-          <span className="text-[12px] sm:text-[11px] font-normal text-gray-500 bg-gray-100 px-2 py-0.5 rounded tabular-nums leading-none shrink-0">
+          <span className="text-[13px] sm:text-[11px] font-normal text-gray-500 bg-gray-100 px-2 py-0.5 rounded tabular-nums leading-none shrink-0">
             {totalCount} {countSuffix}
           </span>
         </div>

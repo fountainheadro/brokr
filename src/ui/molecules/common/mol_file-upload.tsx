@@ -69,21 +69,21 @@ export const MolFileUpload: React.FC<MolFileUploadProps> = ({
           <UploadCloud size={20} />
         </div>
 
-        <p className="text-[12px] sm:text-xs font-semibold text-gray-800">{label}</p>
-        <p className="text-[11px] sm:text-[10px] text-gray-400 mt-1">
+        <p className="text-[13px] sm:text-xs font-semibold text-gray-800">{label}</p>
+        <p className="text-[12px] sm:text-[10px] text-gray-400 mt-1">
           Formate acceptate: imagini, documente (max. {maxSizeMb} MB)
         </p>
       </div>
 
       {selectedFile && (
         <div
-          className="mt-3 px-3 py-2 bg-white border border-gray-200 flex items-center justify-between text-[12px] sm:text-xs shadow-2xs"
+          className="mt-3 px-3 py-2 bg-white border border-gray-200 flex items-center justify-between text-[13px] sm:text-xs shadow-2xs"
           style={{ borderRadius: designTokens.radius.standard }}
         >
           <div className="flex items-center gap-2 min-w-0">
             <File size={14} className="text-brand-gold shrink-0" />
             <span className="truncate font-medium text-gray-800">{selectedFile.name}</span>
-            <span className="text-[11px] sm:text-[10px] text-gray-400 shrink-0">
+            <span className="text-[12px] sm:text-[10px] text-gray-400 shrink-0">
               ({(selectedFile.size / 1024 / 1024).toFixed(1)} MB)
             </span>
           </div>
@@ -101,7 +101,7 @@ export const MolFileUpload: React.FC<MolFileUploadProps> = ({
         </div>
       )}
 
-      {error && <p className="text-[11px] sm:text-[10px] text-rose-600 font-medium mt-1">{error}</p>}
+      {error && <p className="text-[12px] sm:text-[10px] text-rose-600 font-medium mt-1">{error}</p>}
     </div>
   );
 };

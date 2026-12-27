@@ -105,7 +105,7 @@ export const DetailLocationSections: React.FC<DetailLocationSectionsProps> = Rea
               <div className={iconBoxClass}>
                 <Building2 size={15} />
               </div>
-              <h2 className="font-title text-[13px] sm:text-[12px] font-semibold text-brand-navy truncate">
+              <h2 className="font-title text-[14px] sm:text-[12px] font-semibold text-brand-navy truncate">
                 {blocTitle}
               </h2>
             </div>
@@ -202,7 +202,7 @@ export const DetailLocationSections: React.FC<DetailLocationSectionsProps> = Rea
               <div className={iconBoxClass}>
                 <Compass size={15} />
               </div>
-              <h2 className="font-title text-[13px] sm:text-[12px] font-semibold text-brand-navy truncate">
+              <h2 className="font-title text-[14px] sm:text-[12px] font-semibold text-brand-navy truncate">
                 {imprejurimiTitle}
               </h2>
             </div>
@@ -216,7 +216,7 @@ export const DetailLocationSections: React.FC<DetailLocationSectionsProps> = Rea
           </div>
           <div className="p-5 space-y-4">
             {isEditingImprejurimi && !cityProfile && (
-              <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-[12px] sm:text-xs text-amber-800">
+              <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-[13px] sm:text-xs text-amber-800">
                 <MapPin size={14} className="shrink-0 text-amber-600" />
                 <span>
                   Selectează mai întâi <strong>Orașul</strong> în {imobilTitle} pentru a încărca
@@ -225,7 +225,7 @@ export const DetailLocationSections: React.FC<DetailLocationSectionsProps> = Rea
               </div>
             )}
             {cityProfile && (
-              <div className="flex items-center gap-1.5 text-[12px] sm:text-[11px] text-gray-500">
+              <div className="flex items-center gap-1.5 text-[13px] sm:text-[11px] text-gray-500">
                 <MapPin size={12} className="text-brand-gold shrink-0" />
                 <span>
                   Date specifice pentru{" "}

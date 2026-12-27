@@ -31,7 +31,7 @@ export const OrgTimeline: React.FC<OrgTimelineProps> = ({ events, className = ""
         <div key={event.id} className="relative group">
           {/* Dot */}
           <div
-            className={`absolute -left-6 top-0 w-5 h-5 rounded-full flex items-center justify-center ring-4 ring-white shadow-2xs text-[11px] sm:text-[10px] ${
+            className={`absolute -left-6 top-0 w-5 h-5 rounded-full flex items-center justify-center ring-4 ring-white shadow-2xs text-[12px] sm:text-[10px] ${
               variantStyles[event.variant || "default"]
             }`}
           >
@@ -40,17 +40,17 @@ export const OrgTimeline: React.FC<OrgTimelineProps> = ({ events, className = ""
 
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="font-title text-[12px] sm:text-xs font-semibold text-gray-900">{event.title}</span>
-              <span className="text-[11px] sm:text-[10px] text-gray-400 font-mono font-normal">{event.timestamp}</span>
+              <span className="font-title text-[13px] sm:text-xs font-semibold text-gray-900">{event.title}</span>
+              <span className="text-[12px] sm:text-[10px] text-gray-400 font-mono font-normal">{event.timestamp}</span>
               {event.author && (
-                <span className="text-[11px] sm:text-[10px] font-normal text-gray-500 bg-gray-100 px-2 py-1 rounded">
+                <span className="text-[12px] sm:text-[10px] font-normal text-gray-500 bg-gray-100 px-2 py-1 rounded">
                   {event.author}
                 </span>
               )}
             </div>
 
             {event.description && (
-              <p className="text-[12px] sm:text-xs text-gray-600 mt-1 leading-relaxed">{event.description}</p>
+              <p className="text-[13px] sm:text-xs text-gray-600 mt-1 leading-relaxed">{event.description}</p>
             )}
           </div>
         </div>

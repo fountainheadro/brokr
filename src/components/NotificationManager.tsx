@@ -23,8 +23,8 @@ export const NotificationManager: React.FC = () => {
                 <Bell size={15} className="text-brand-gold" />
               </div>
               <div className="min-w-0">
-                <p className="font-title text-[12px] sm:text-xs font-semibold text-gray-900 leading-tight">Activați Notificările Native</p>
-                <p className="text-[12px] sm:text-[11px] text-gray-500 font-normal mt-1 leading-normal">
+                <p className="font-title text-[13px] sm:text-xs font-semibold text-gray-900 leading-tight">Activați Notificările Native</p>
+                <p className="text-[13px] sm:text-[11px] text-gray-500 font-normal mt-1 leading-normal">
                   Rămâneți la curent cu vizionările și activitățile programate chiar și când nu sunteți în aplicație.
                 </p>
               </div>
@@ -32,7 +32,7 @@ export const NotificationManager: React.FC = () => {
             <div className="flex items-center justify-end gap-2 mt-1 pt-2 border-t border-gray-100">
               <button
                 onClick={() => toast.dismiss(t.id)}
-                className="h-7 px-3 text-[12px] sm:text-xs font-semibold text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors border border-gray-200 cursor-pointer"
+                className="h-7 px-3 text-[13px] sm:text-xs font-semibold text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors border border-gray-200 cursor-pointer"
               >
                 Nu acum
               </button>
@@ -45,7 +45,7 @@ export const NotificationManager: React.FC = () => {
                     console.error('[NotificationManager] Request permission failed:', err);
                   }
                 }}
-                className="h-7 px-3 text-[12px] sm:text-xs font-semibold text-white bg-brand-navy hover:bg-brand-navy-hover rounded-md transition-colors shadow-xs cursor-pointer"
+                className="h-7 px-3 text-[13px] sm:text-xs font-semibold text-white bg-brand-navy hover:bg-brand-navy-hover rounded-md transition-colors shadow-xs cursor-pointer"
               >
                 Permite Alerte
               </button>
@@ -107,7 +107,7 @@ export const NotificationManager: React.FC = () => {
           {({ icon, message }) => (
             <div className="flex items-center gap-3 w-full">
               {icon}
-              <div className="flex-1 text-[12px] sm:text-xs font-normal text-gray-800 leading-snug">{message}</div>
+              <div className="flex-1 text-[13px] sm:text-xs font-normal text-gray-800 leading-snug">{message}</div>
               {t.type !== 'loading' && (
                 <button 
                   onClick={() => toast.dismiss(t.id)}

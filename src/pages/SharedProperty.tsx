@@ -290,21 +290,21 @@ export const SharedProperty: React.FC = () => {
           {loading ? (
             <div className="fixed inset-0 overflow-y-auto bg-gray-50 flex flex-col items-center justify-center p-6 text-center">
               <Loader2 className="w-9 h-9 text-brand-gold animate-spin mb-3" />
-              <h2 className="font-title text-[13px] sm:text-sm font-semibold text-gray-800">Se încarcă proprietatea...</h2>
-              <p className="text-[12px] sm:text-[11px] text-gray-400 mt-1 uppercase tracking-wider">brokr. crm</p>
+              <h2 className="font-title text-[14px] sm:text-sm font-semibold text-gray-800">Se încarcă proprietatea...</h2>
+              <p className="text-[13px] sm:text-[11px] text-gray-400 mt-1 uppercase tracking-wider">brokr. crm</p>
             </div>
           ) : error || !lead ? (
             <div className="fixed inset-0 overflow-y-auto bg-gray-50 flex flex-col items-center justify-center p-6 text-center">
               <div className="w-14 h-14 rounded-2xl bg-red-50 text-red-500 flex items-center justify-center mb-3 border border-red-100">
                 <AlertCircle size={28} />
               </div>
-              <h2 className="font-title text-[15px] sm:text-base font-semibold text-gray-900 mb-1">Proprietatea nu este disponibilă</h2>
-              <p className="text-[12px] sm:text-xs text-gray-500 max-w-md mb-5 leading-relaxed">
+              <h2 className="font-title text-[16px] sm:text-base font-semibold text-gray-900 mb-1">Proprietatea nu este disponibilă</h2>
+              <p className="text-[13px] sm:text-xs text-gray-500 max-w-md mb-5 leading-relaxed">
                 {error || "Proprietatea căutată nu a fost găsită sau linkul a expirat."}
               </p>
               <Link
                 to="/"
-                className="px-5 py-2 rounded-lg bg-brand-navy text-white text-[12px] sm:text-xs font-semibold hover:bg-brand-navy-hover transition-all shadow-xs"
+                className="px-5 py-2 rounded-lg bg-brand-navy text-white text-[13px] sm:text-xs font-semibold hover:bg-brand-navy-hover transition-all shadow-xs"
               >
                 Mergi la pagina principală
               </Link>

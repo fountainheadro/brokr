@@ -18,7 +18,7 @@ export const AtmSwitch: React.FC<AtmSwitchProps> = ({
 }) => {
   return (
     <label
-      className={`inline-flex items-center gap-2 cursor-pointer select-none text-[12px] sm:text-xs text-gray-700 ${
+      className={`inline-flex items-center gap-2 cursor-pointer select-none text-[13px] sm:text-xs text-gray-700 ${
         disabled ? "opacity-50 cursor-not-allowed" : ""
       } ${className}`}
     >

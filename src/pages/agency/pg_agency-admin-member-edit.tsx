@@ -55,7 +55,7 @@ export interface EditableMemberRecord {
 }
 
 const INPUT_CLASS =
-  "w-full h-[48px] sm:h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-[12px] sm:text-xs font-normal text-gray-900 focus:bg-white focus:outline-none focus:border-brand-gold disabled:opacity-60 disabled:cursor-not-allowed transition-colors";
+  "w-full h-[48px] sm:h-9 px-3 bg-gray-50 border border-gray-200 rounded-md text-[13px] sm:text-xs font-normal text-gray-900 focus:bg-white focus:outline-none focus:border-brand-gold disabled:opacity-60 disabled:cursor-not-allowed transition-colors";
 
 async function buildTenantAuthHeaders(): Promise<Record<string, string>> {
   const headers: Record<string, string> = {
@@ -567,17 +567,17 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
       backTitle="Înapoi"
       centerSlot={
         <div className="flex-1 min-w-0 px-4 flex items-center gap-2.5">
-          <h2 className="font-title text-[15px] sm:text-[14px] font-semibold text-brand-navy truncate tracking-tight leading-tight">
+          <h2 className="font-title text-[16px] sm:text-[14px] font-semibold text-brand-navy truncate tracking-tight leading-tight">
             {displayFullName}
           </h2>
           {isSelf && (
-            <span className="text-[11px] sm:text-[10px] px-1.5 py-0.5 rounded bg-gray-100 text-gray-600 border border-gray-200 shrink-0">
+            <span className="text-[12px] sm:text-[10px] px-1.5 py-0.5 rounded bg-gray-100 text-gray-600 border border-gray-200 shrink-0">
               Tu
             </span>
           )}
           {member && (
             <span
-              className={`inline-flex items-center gap-1.5 text-[12px] sm:text-[11px] font-normal px-2 py-0.5 rounded border shrink-0 ${
+              className={`inline-flex items-center gap-1.5 text-[13px] sm:text-[11px] font-normal px-2 py-0.5 rounded border shrink-0 ${
                 effectivePreviewStatus === "active"
                   ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                   : effectivePreviewStatus === "invited"
@@ -598,7 +598,7 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
               type="button"
               disabled={isSaving}
               onClick={() => navigate("/agency/admin/members")}
-              className="h-7 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 text-[12px] sm:text-[11px] font-medium flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
+              className="h-7 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 text-[13px] sm:text-[11px] font-medium flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
             >
               <X size={12} />
               <span>Anulează</span>
@@ -607,7 +607,7 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
               type="button"
               onClick={() => void handleSave()}
               disabled={isSaving}
-              className="h-7 px-3 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[12px] sm:text-[11px] font-semibold flex items-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer shadow-2xs"
+              className="h-7 px-3 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-[11px] font-semibold flex items-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer shadow-2xs"
             >
               {isSaving ? (
                 <Loader2 size={12} className="animate-spin text-brand-gold" />
@@ -626,7 +626,7 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
     <CmpAgencyAdminLayout title="Editare Membru Echipă" subHeader={detailHeaderBar}>
       <div className="max-w-4xl mx-auto space-y-4">
         {isLoading && !member ? (
-          <div className="p-10 bg-white border border-gray-200 rounded-xl shadow-2xs text-center text-[12px] sm:text-xs text-gray-500">
+          <div className="p-10 bg-white border border-gray-200 rounded-xl shadow-2xs text-center text-[13px] sm:text-xs text-gray-500">
             <span className="inline-flex items-center gap-2">
               <Loader2 size={14} className="animate-spin text-brand-gold" />
               Se încarcă profilul membrului...
@@ -634,14 +634,14 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
           </div>
         ) : loadError && !member ? (
           <div className="p-6 bg-white border border-red-200 rounded-xl shadow-2xs space-y-3">
-            <div className="flex items-center gap-2 text-red-700 text-[12px] sm:text-xs font-medium">
+            <div className="flex items-center gap-2 text-red-700 text-[13px] sm:text-xs font-medium">
               <AlertCircle size={15} className="shrink-0" />
               <span>{loadError}</span>
             </div>
             <button
               type="button"
               onClick={() => navigate("/agency/admin/members")}
-              className="h-8 px-3 rounded-md bg-brand-navy text-white text-[12px] sm:text-xs font-semibold cursor-pointer"
+              className="h-8 px-3 rounded-md bg-brand-navy text-white text-[13px] sm:text-xs font-semibold cursor-pointer"
             >
               Înapoi la Echipă & Roluri
             </button>
@@ -649,20 +649,20 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
         ) : member ? (
           <form id="agency-edit-member-form" onSubmit={handleSave} noValidate className="space-y-4">
             {loadError && (
-              <div className="flex items-center gap-2 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-[12px] sm:text-xs">
+              <div className="flex items-center gap-2 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-[13px] sm:text-xs">
                 <AlertCircle size={14} className="shrink-0" />
                 <span>{loadError}</span>
               </div>
             )}
             {saveError && (
-              <div className="flex items-center gap-2 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-[12px] sm:text-xs">
+              <div className="flex items-center gap-2 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-[13px] sm:text-xs">
                 <AlertCircle size={14} className="shrink-0" />
                 <span>{saveError}</span>
               </div>
             )}
 
             {isProtectedOwner && (
-              <div className="flex items-center gap-2 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-[12px] sm:text-xs">
+              <div className="flex items-center gap-2 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-[13px] sm:text-xs">
                 <AlertTriangle size={14} className="shrink-0" />
                 <span>Doar un Administrator poate modifica profilul sau rolul unui alt Administrator.</span>
               </div>
@@ -673,18 +673,18 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
               <div className="flex items-center justify-between pb-3 border-b border-gray-100">
                 <div className="flex items-center gap-2">
                   <UserCheck size={14} className="text-brand-gold" />
-                  <h3 className="font-title text-[13px] sm:text-[12px] font-semibold text-brand-navy">
+                  <h3 className="font-title text-[14px] sm:text-[12px] font-semibold text-brand-navy">
                     Date Personale & Contact
                   </h3>
                 </div>
-                <span className="text-[12px] sm:text-[11px] text-gray-400">
+                <span className="text-[13px] sm:text-[11px] text-gray-400">
                   Sincronizat automat în întregul CRM
                 </span>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="text-[12px] sm:text-[11px] font-semibold text-gray-600 block mb-1.5">
+                  <label className="text-[13px] sm:text-[11px] font-semibold text-gray-600 block mb-1.5">
                     Prenume <span className="text-red-500">*</span>
                   </label>
                   <input
@@ -702,7 +702,7 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="text-[12px] sm:text-[11px] font-semibold text-gray-600 block mb-1.5">
+                  <label className="text-[13px] sm:text-[11px] font-semibold text-gray-600 block mb-1.5">
                     Nume
                   </label>
                   <input
@@ -719,7 +719,7 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="text-[12px] sm:text-[11px] font-semibold text-gray-600 flex items-center gap-1.5 mb-1.5">
+                  <label className="text-[13px] sm:text-[11px] font-semibold text-gray-600 flex items-center gap-1.5 mb-1.5">
                     <Phone size={11} className="text-brand-gold" />
                     <span>Telefon</span>
                   </label>
@@ -737,7 +737,7 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="text-[12px] sm:text-[11px] font-semibold text-gray-600 flex items-center gap-1.5 mb-1.5">
+                  <label className="text-[13px] sm:text-[11px] font-semibold text-gray-600 flex items-center gap-1.5 mb-1.5">
                     <Mail size={11} className="text-brand-gold" />
                     <span>Email <span className="text-red-500">*</span></span>
                   </label>
@@ -762,12 +762,12 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
               <div className="flex items-center justify-between pb-3 border-b border-gray-100">
                 <div className="flex items-center gap-2">
                   <Shield size={14} className="text-brand-gold" />
-                  <h3 className="font-title text-[13px] sm:text-[12px] font-semibold text-brand-navy">
+                  <h3 className="font-title text-[14px] sm:text-[12px] font-semibold text-brand-navy">
                     Rol, Acces & Perioadă Colaborare
                   </h3>
                 </div>
                 {member.isPendingInvite && (
-                  <span className="text-[12px] sm:text-[11px] text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded">
+                  <span className="text-[13px] sm:text-[11px] text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded">
                     Invitație în așteptare
                   </span>
                 )}
@@ -775,7 +775,7 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="text-[12px] sm:text-[11px] font-semibold text-gray-600 block mb-1.5">
+                  <label className="text-[13px] sm:text-[11px] font-semibold text-gray-600 block mb-1.5">
                     Rol Atribuit
                   </label>
                   <select
@@ -793,7 +793,7 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
                       </option>
                     ))}
                   </select>
-                  <p className="text-[11px] sm:text-[10px] text-gray-400 mt-1">
+                  <p className="text-[12px] sm:text-[10px] text-gray-400 mt-1">
                     {isSelf
                       ? "Propriul rol nu poate fi modificat din motive de securitate."
                       : ROLE_DESCRIPTIONS[role]}
@@ -801,7 +801,7 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="text-[12px] sm:text-[11px] font-semibold text-gray-600 block mb-1.5">
+                  <label className="text-[13px] sm:text-[11px] font-semibold text-gray-600 block mb-1.5">
                     Stare Cont
                   </label>
                   <select
@@ -821,14 +821,14 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
                     <option value="revoked">{STATUS_DISPLAY_LABELS.revoked}</option>
                   </select>
                   {isSelf && (
-                    <p className="text-[11px] sm:text-[10px] text-gray-400 mt-1">
+                    <p className="text-[12px] sm:text-[10px] text-gray-400 mt-1">
                       Nu vă puteți suspenda sau revoca propriul cont.
                     </p>
                   )}
                 </div>
 
                 <div>
-                  <label className="text-[12px] sm:text-[11px] font-semibold text-gray-600 flex items-center gap-1.5 mb-1.5">
+                  <label className="text-[13px] sm:text-[11px] font-semibold text-gray-600 flex items-center gap-1.5 mb-1.5">
                     <Calendar size={11} className="text-brand-gold" />
                     <span>Data Început</span>
                   </label>
@@ -845,7 +845,7 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="text-[12px] sm:text-[11px] font-semibold text-gray-600 flex items-center gap-1.5 mb-1.5">
+                  <label className="text-[13px] sm:text-[11px] font-semibold text-gray-600 flex items-center gap-1.5 mb-1.5">
                     <Calendar size={11} className="text-brand-gold" />
                     <span>Data Încetare (Suspendare Automată)</span>
                   </label>
@@ -860,7 +860,7 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
                     disabled={isSaving || isProtectedOwner}
                     className={`${INPUT_CLASS} tabular-nums`}
                   />
-                  <p className="text-[11px] sm:text-[10px] text-gray-400 mt-1">
+                  <p className="text-[12px] sm:text-[10px] text-gray-400 mt-1">
                     Opțional. După expirarea datei de încetare, accesul utilizatorului este suspendat automat.
                   </p>
                 </div>
@@ -868,7 +868,7 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
 
               {endDate && (
                 <div
-                  className={`flex items-start gap-2.5 p-3 rounded-lg border text-[12px] sm:text-xs ${
+                  className={`flex items-start gap-2.5 p-3 rounded-lg border text-[13px] sm:text-xs ${
                     endDateExpired
                       ? "bg-red-50 border-red-200 text-red-700"
                       : "bg-amber-50/70 border-amber-200 text-amber-800"
@@ -908,14 +908,14 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
                   type="button"
                   disabled={isSaving}
                   onClick={() => navigate("/agency/admin/members")}
-                  className="h-8 px-3.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-[12px] sm:text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
+                  className="h-8 px-3.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-[13px] sm:text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
                 >
                   Anulează
                 </button>
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="h-8 px-4 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[12px] sm:text-xs font-semibold flex items-center gap-2 transition-colors shadow-xs cursor-pointer disabled:opacity-60"
+                  className="h-8 px-4 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-xs font-semibold flex items-center gap-2 transition-colors shadow-xs cursor-pointer disabled:opacity-60"
                 >
                   {isSaving ? (
                     <Loader2 size={13} className="animate-spin text-brand-gold" />

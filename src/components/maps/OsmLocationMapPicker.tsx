@@ -1102,7 +1102,7 @@ export const OsmLocationMapPicker: React.FC<OsmLocationMapPickerProps> = React.m
                   setTimeout(() => setShowSuggestions(false), 180);
                 }}
                 placeholder="Caută adresă, stradă sau zonă pe hartă..."
-                className="w-full h-8 pl-8 pr-7 text-[12px] sm:text-xs font-normal border border-gray-200 rounded-md bg-white text-brand-navy placeholder:text-gray-400 focus:outline-none focus:border-brand-gold focus:ring-1 focus:ring-brand-gold"
+                className="w-full h-8 pl-8 pr-7 text-[13px] sm:text-xs font-normal border border-gray-200 rounded-md bg-white text-brand-navy placeholder:text-gray-400 focus:outline-none focus:border-brand-gold focus:ring-1 focus:ring-brand-gold"
               />
               {isSearching ? (
                 <Loader2
@@ -1135,7 +1135,7 @@ export const OsmLocationMapPicker: React.FC<OsmLocationMapPickerProps> = React.m
                         e.preventDefault();
                         handleSelectSuggestion(item);
                       }}
-                      className="w-full text-left px-3 py-2 text-[12px] sm:text-xs text-brand-navy hover:bg-amber-50/60 border-b border-gray-100 last:border-b-0 flex items-start gap-2 transition-colors"
+                      className="w-full text-left px-3 py-2 text-[13px] sm:text-xs text-brand-navy hover:bg-amber-50/60 border-b border-gray-100 last:border-b-0 flex items-start gap-2 transition-colors"
                     >
                       <MapPin size={13} className="text-brand-gold shrink-0 mt-0.5" />
                       <span className="leading-snug">{item.label}</span>
@@ -1150,7 +1150,7 @@ export const OsmLocationMapPicker: React.FC<OsmLocationMapPickerProps> = React.m
                 type="button"
                 onClick={handleLocateFromManualFields}
                 disabled={isResolvingPin}
-                className="h-8 px-2.5 inline-flex items-center justify-center gap-1.5 rounded-md border border-gray-200 bg-gray-50 hover:bg-gray-100 text-[12px] sm:text-[11px] font-semibold text-brand-navy transition-colors shrink-0 disabled:opacity-60 cursor-pointer"
+                className="h-8 px-2.5 inline-flex items-center justify-center gap-1.5 rounded-md border border-gray-200 bg-gray-50 hover:bg-gray-100 text-[13px] sm:text-[11px] font-semibold text-brand-navy transition-colors shrink-0 disabled:opacity-60 cursor-pointer"
                 title="Poziționează pinul pe baza câmpurilor de adresă completate mai sus"
               >
                 {isResolvingPin ? (
@@ -1170,7 +1170,7 @@ export const OsmLocationMapPicker: React.FC<OsmLocationMapPickerProps> = React.m
           <div ref={mapContainerRef} className="w-full h-full z-0" />
 
           {!mapReady && (
-            <div className="absolute inset-0 bg-gray-50 flex items-center justify-center gap-2 text-[12px] sm:text-xs text-gray-500 z-10">
+            <div className="absolute inset-0 bg-gray-50 flex items-center justify-center gap-2 text-[13px] sm:text-xs text-gray-500 z-10">
               <Loader2 size={15} className="animate-spin text-brand-gold" />
               <span>Se încarcă harta...</span>
             </div>
@@ -1186,7 +1186,7 @@ export const OsmLocationMapPicker: React.FC<OsmLocationMapPickerProps> = React.m
                 <button
                   type="button"
                   onClick={() => setBaseLayer("street")}
-                  className={`h-6 px-2 rounded text-[12px] sm:text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer ${
+                  className={`h-6 px-2 rounded text-[13px] sm:text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer ${
                     baseLayer === "street"
                       ? "bg-brand-navy text-white"
                       : "text-brand-navy hover:bg-gray-100"
@@ -1199,7 +1199,7 @@ export const OsmLocationMapPicker: React.FC<OsmLocationMapPickerProps> = React.m
                 <button
                   type="button"
                   onClick={() => setBaseLayer("satellite")}
-                  className={`h-6 px-2 rounded text-[12px] sm:text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer ${
+                  className={`h-6 px-2 rounded text-[13px] sm:text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer ${
                     baseLayer === "satellite"
                       ? "bg-brand-navy text-white"
                       : "text-brand-navy hover:bg-gray-100"
@@ -1256,14 +1256,14 @@ export const OsmLocationMapPicker: React.FC<OsmLocationMapPickerProps> = React.m
 
           {mapReady && readOnly && !hasExactPin && (
             <div className="pointer-events-none absolute bottom-2.5 right-2.5 z-[400]">
-              <div className="px-2.5 py-1 rounded-md bg-white/95 border border-gray-200 shadow-xs text-[12px] sm:text-[11px] font-medium text-gray-600">
+              <div className="px-2.5 py-1 rounded-md bg-white/95 border border-gray-200 shadow-xs text-[13px] sm:text-[11px] font-medium text-gray-600">
                 Pin nepoziționat exact
               </div>
             </div>
           )}
 
           {mapReady && !readOnly && isResolvingPin && (
-            <div className="pointer-events-none absolute bottom-2.5 right-2.5 z-[400] px-2.5 py-1 rounded-md bg-white/95 border border-gray-200 shadow-xs flex items-center gap-1.5 text-[12px] sm:text-[11px] font-medium text-brand-navy">
+            <div className="pointer-events-none absolute bottom-2.5 right-2.5 z-[400] px-2.5 py-1 rounded-md bg-white/95 border border-gray-200 shadow-xs flex items-center gap-1.5 text-[13px] sm:text-[11px] font-medium text-brand-navy">
               <Loader2 size={12} className="animate-spin text-brand-gold" />
               <span>Se preia adresa...</span>
             </div>
@@ -1271,10 +1271,10 @@ export const OsmLocationMapPicker: React.FC<OsmLocationMapPickerProps> = React.m
         </div>
 
         {showFooterRow && (
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] sm:text-[11px] text-gray-500 shrink-0">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] sm:text-[11px] text-gray-500 shrink-0">
             <div className="flex items-center gap-2 min-w-0">
               {statusNote ? (
-                <span className="text-[12px] sm:text-[11px] text-gray-600 truncate max-w-[360px]" title={statusNote}>
+                <span className="text-[13px] sm:text-[11px] text-gray-600 truncate max-w-[360px]" title={statusNote}>
                   {statusNote}
                 </span>
               ) : !readOnly && !hasExactPin ? (
@@ -1288,7 +1288,7 @@ export const OsmLocationMapPicker: React.FC<OsmLocationMapPickerProps> = React.m
               <button
                 type="button"
                 onClick={handleClearPin}
-                className="inline-flex items-center gap-1 text-[12px] sm:text-[11px] font-semibold text-gray-500 hover:text-red-600 transition-colors cursor-pointer shrink-0"
+                className="inline-flex items-center gap-1 text-[13px] sm:text-[11px] font-semibold text-gray-500 hover:text-red-600 transition-colors cursor-pointer shrink-0"
               >
                 <Trash2 size={11} />
                 <span>Șterge pin</span>
@@ -1300,7 +1300,7 @@ export const OsmLocationMapPicker: React.FC<OsmLocationMapPickerProps> = React.m
         {!readOnly && lastH3Resolution && (
           <div className="space-y-1.5 shrink-0">
             {lastH3Resolution.pinWarning && (
-              <div className="flex items-start gap-2 rounded-md bg-amber-50 border border-amber-200 px-2.5 py-1.5 text-[12px] sm:text-[11px] text-amber-900">
+              <div className="flex items-start gap-2 rounded-md bg-amber-50 border border-amber-200 px-2.5 py-1.5 text-[13px] sm:text-[11px] text-amber-900">
                 <AlertTriangle size={13} className="text-amber-600 shrink-0 mt-0.5" />
                 <span>{lastH3Resolution.pinWarning}</span>
               </div>
@@ -1308,7 +1308,7 @@ export const OsmLocationMapPicker: React.FC<OsmLocationMapPickerProps> = React.m
             {(lastH3Resolution.zoneName ||
               lastH3Resolution.totalMatchedPois > 0 ||
               lastH3Resolution.suggestedViews.length > 0) && (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-brand-navy/5 border border-brand-navy/15 px-2.5 py-1.5 text-[12px] sm:text-[11px] text-brand-navy">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-brand-navy/5 border border-brand-navy/15 px-2.5 py-1.5 text-[13px] sm:text-[11px] text-brand-navy">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
                   <span className="inline-flex items-center gap-1 font-semibold">
                     <Hexagon size={12} className="text-brand-gold" />
@@ -1339,7 +1339,7 @@ export const OsmLocationMapPicker: React.FC<OsmLocationMapPickerProps> = React.m
                     type="button"
                     disabled={isApplyingH3}
                     onClick={() => void handleApplyH3Click()}
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[12px] sm:text-[11px] font-semibold transition-colors cursor-pointer shrink-0 shadow-2xs disabled:opacity-60 disabled:cursor-not-allowed ${
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[13px] sm:text-[11px] font-semibold transition-colors cursor-pointer shrink-0 shadow-2xs disabled:opacity-60 disabled:cursor-not-allowed ${
                       appliedH3Index === lastH3Resolution.h3Index
                         ? "bg-emerald-600 hover:bg-emerald-700 text-white"
                         : "bg-brand-navy hover:bg-[#0b2b4d] text-white"
@@ -1370,7 +1370,7 @@ export const OsmLocationMapPicker: React.FC<OsmLocationMapPickerProps> = React.m
         )}
 
         {publishMode !== undefined && (
-          <div className="flex items-center gap-1.5 text-[12px] sm:text-[11px] text-gray-600 bg-gray-50 border border-gray-200/80 rounded-md px-2.5 py-1.5 shrink-0">
+          <div className="flex items-center gap-1.5 text-[13px] sm:text-[11px] text-gray-600 bg-gray-50 border border-gray-200/80 rounded-md px-2.5 py-1.5 shrink-0">
             {resolvedPublishMode === "none" ? (
               <>
                 <EyeOff size={12} className="text-gray-500 shrink-0" />

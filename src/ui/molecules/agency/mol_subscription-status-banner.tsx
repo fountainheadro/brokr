@@ -43,7 +43,7 @@ export const MolSubscriptionStatusBanner: React.FC = React.memo(() => {
 
   if (showSuspendedBanner) {
     return (
-      <div className="w-full bg-rose-700 text-white px-4 py-2 text-[12px] sm:text-xs flex flex-wrap items-center justify-between gap-2 shadow-xs z-40">
+      <div className="w-full bg-rose-700 text-white px-4 py-2 text-[13px] sm:text-xs flex flex-wrap items-center justify-between gap-2 shadow-xs z-40">
         <div className="flex items-center gap-2 min-w-0">
           <AlertTriangle size={14} className="shrink-0 text-rose-200" />
           <span className="font-medium truncate">
@@ -57,7 +57,7 @@ export const MolSubscriptionStatusBanner: React.FC = React.memo(() => {
           <button
             type="button"
             onClick={() => navigate("/agency/admin/subscription")}
-            className="h-7 px-3 rounded bg-white text-rose-800 hover:bg-rose-50 font-semibold text-[12px] sm:text-[11px] inline-flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
+            className="h-7 px-3 rounded bg-white text-rose-800 hover:bg-rose-50 font-semibold text-[13px] sm:text-[11px] inline-flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
           >
             <CreditCard size={12} />
             <span>Reactivează Abonamentul</span>
@@ -70,7 +70,7 @@ export const MolSubscriptionStatusBanner: React.FC = React.memo(() => {
   if (showGraceBanner) {
     const graceDays = Math.max(0, Number(daysRemainingInGrace ?? 0));
     return (
-      <div className="w-full bg-amber-50 border-b border-amber-200 text-amber-950 px-4 py-2 text-[12px] sm:text-xs flex flex-wrap items-center justify-between gap-2 z-40">
+      <div className="w-full bg-amber-50 border-b border-amber-200 text-amber-950 px-4 py-2 text-[13px] sm:text-xs flex flex-wrap items-center justify-between gap-2 z-40">
         <div className="flex items-center gap-2 min-w-0">
           <AlertTriangle size={14} className="shrink-0 text-amber-600" />
           <span className="truncate">
@@ -85,7 +85,7 @@ export const MolSubscriptionStatusBanner: React.FC = React.memo(() => {
           <button
             type="button"
             onClick={() => navigate("/agency/admin/subscription")}
-            className="h-7 px-3 rounded bg-brand-navy hover:bg-brand-navy-hover text-white font-semibold text-[12px] sm:text-[11px] inline-flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
+            className="h-7 px-3 rounded bg-brand-navy hover:bg-brand-navy-hover text-white font-semibold text-[13px] sm:text-[11px] inline-flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
           >
             <CreditCard size={12} className="text-brand-gold" />
             <span>Confirmă Plata</span>
@@ -97,7 +97,7 @@ export const MolSubscriptionStatusBanner: React.FC = React.memo(() => {
 
   const trialDays = Math.max(0, Number(daysRemainingInTrial ?? 0));
   return (
-    <div className="w-full bg-brand-navy text-white px-4 py-1.5 text-[12px] sm:text-xs flex flex-wrap items-center justify-between gap-2 z-40">
+    <div className="w-full bg-brand-navy text-white px-4 py-1.5 text-[13px] sm:text-xs flex flex-wrap items-center justify-between gap-2 z-40">
       <div className="flex items-center gap-2 min-w-0">
         <Clock size={13} className="shrink-0 text-brand-gold" />
         <span className="truncate text-white/90">
@@ -112,7 +112,7 @@ export const MolSubscriptionStatusBanner: React.FC = React.memo(() => {
         <button
           type="button"
           onClick={() => navigate("/agency/admin/subscription")}
-          className="h-6 px-2.5 rounded bg-brand-gold hover:bg-[#a98352] text-brand-navy font-semibold text-[12px] sm:text-[11px] cursor-pointer shrink-0 transition-colors"
+          className="h-6 px-2.5 rounded bg-brand-gold hover:bg-[#a98352] text-brand-navy font-semibold text-[13px] sm:text-[11px] cursor-pointer shrink-0 transition-colors"
         >
           Alege Pachetul
         </button>

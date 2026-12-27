@@ -287,10 +287,10 @@ export const PgAgencySignup: React.FC = () => {
             <Building2 size={20} />
           </div>
           <div>
-            <h1 className="text-[15px] sm:text-base font-semibold text-brand-navy">
+            <h1 className="text-[16px] sm:text-base font-semibold text-brand-navy">
               Înregistrare Agenție Imobiliară
             </h1>
-            <p className="text-[12px] sm:text-xs text-gray-600 mt-1 leading-relaxed">
+            <p className="text-[13px] sm:text-xs text-gray-600 mt-1 leading-relaxed">
               Autentifică-te cu contul Google pentru a alege subdomeniul și modulele agenției tale.
             </p>
           </div>
@@ -308,7 +308,7 @@ export const PgAgencySignup: React.FC = () => {
                 setIsSigningIn(false);
               }
             }}
-            className="w-full h-[48px] sm:h-10 px-5 bg-brand-navy hover:bg-brand-navy-hover disabled:opacity-60 text-white transition-colors rounded-md font-semibold text-[12px] sm:text-xs flex items-center justify-center gap-3 shadow-2xs cursor-pointer"
+            className="w-full h-[48px] sm:h-10 px-5 bg-brand-navy hover:bg-brand-navy-hover disabled:opacity-60 text-white transition-colors rounded-md font-semibold text-[13px] sm:text-xs flex items-center justify-center gap-3 shadow-2xs cursor-pointer"
           >
             {isSigningIn ? (
               <Loader2 size={15} className="animate-spin text-brand-gold" />
@@ -334,11 +334,11 @@ export const PgAgencySignup: React.FC = () => {
             )}
             <span>Continuă cu Google</span>
           </button>
-          {loadError && <p className="text-[12px] sm:text-xs text-red-600">{loadError}</p>}
+          {loadError && <p className="text-[13px] sm:text-xs text-red-600">{loadError}</p>}
           <button
             type="button"
             onClick={() => navigate("/")}
-            className="text-[12px] sm:text-xs text-gray-500 hover:text-brand-navy cursor-pointer"
+            className="text-[13px] sm:text-xs text-gray-500 hover:text-brand-navy cursor-pointer"
           >
             Înapoi la pagina principală
           </button>
@@ -356,7 +356,7 @@ export const PgAgencySignup: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate("/")}
-              className="inline-flex items-center gap-1.5 text-[12px] sm:text-xs font-medium text-gray-600 hover:text-brand-navy transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-[13px] sm:text-xs font-medium text-gray-600 hover:text-brand-navy transition-colors cursor-pointer"
             >
               <ArrowLeft size={14} />
               <span>Înapoi</span>
@@ -364,18 +364,18 @@ export const PgAgencySignup: React.FC = () => {
             <div className="h-4 w-px bg-gray-200" />
             <div className="flex items-center gap-2 min-w-0">
               <Building2 size={16} className="text-brand-gold shrink-0" />
-              <span className="text-[13px] sm:text-sm font-semibold text-brand-navy truncate">
+              <span className="text-[14px] sm:text-sm font-semibold text-brand-navy truncate">
                 Înregistrare Agenție Imobiliară
               </span>
             </div>
           </div>
 
           <div className="flex items-center gap-3 shrink-0">
-            <span className="hidden sm:inline text-[12px] sm:text-xs text-gray-500">{user?.email}</span>
+            <span className="hidden sm:inline text-[13px] sm:text-xs text-gray-500">{user?.email}</span>
             <button
               type="button"
               onClick={() => void logout()}
-              className="inline-flex items-center gap-1.5 text-[12px] sm:text-xs font-medium text-gray-500 hover:text-brand-navy cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-[13px] sm:text-xs font-medium text-gray-500 hover:text-brand-navy cursor-pointer"
             >
               <LogOut size={13} />
               <span>Deconectare</span>
@@ -386,12 +386,12 @@ export const PgAgencySignup: React.FC = () => {
 
       <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
         {loadError && (
-          <div className="mb-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-[12px] sm:text-xs text-red-700 flex items-center justify-between gap-3">
+          <div className="mb-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-[13px] sm:text-xs text-red-700 flex items-center justify-between gap-3">
             <span>{loadError}</span>
             <button
               type="button"
               onClick={() => void loadInitialData()}
-              className="text-[12px] sm:text-xs font-semibold underline cursor-pointer"
+              className="text-[13px] sm:text-xs font-semibold underline cursor-pointer"
             >
               Reîncearcă
             </button>
@@ -407,19 +407,19 @@ export const PgAgencySignup: React.FC = () => {
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="text-[15px] sm:text-base font-semibold text-brand-navy">
+                  <h1 className="text-[16px] sm:text-base font-semibold text-brand-navy">
                     Cererea ta este în curs de verificare
                   </h1>
-                  <span className="px-2 py-0.5 text-[12px] sm:text-[11px] font-medium rounded bg-amber-50 text-amber-800 border border-amber-200">
+                  <span className="px-2 py-0.5 text-[13px] sm:text-[11px] font-medium rounded bg-amber-50 text-amber-800 border border-amber-200">
                     În așteptare aprobare
                   </span>
                 </div>
-                <p className="text-[12px] sm:text-xs text-gray-600 mt-1.5 leading-relaxed">
+                <p className="text-[13px] sm:text-xs text-gray-600 mt-1.5 leading-relaxed">
                   Echipa noastră verifică datele agenției și pregătește subdomeniul dedicat. După
                   aprobare, vei primi acces automat ca administrator al agenției.
                 </p>
 
-                <dl className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3 text-[12px] sm:text-xs border-t border-gray-100 pt-4">
+                <dl className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3 text-[13px] sm:text-xs border-t border-gray-100 pt-4">
                   <div>
                     <dt className="text-gray-500">Agenție</dt>
                     <dd className="font-semibold text-gray-900 mt-0.5">
@@ -451,12 +451,12 @@ export const PgAgencySignup: React.FC = () => {
                 </dl>
 
                 <div className="mt-4 pt-4 border-t border-gray-100">
-                  <div className="text-[12px] sm:text-[11px] font-medium text-gray-500 mb-2">Module incluse:</div>
+                  <div className="text-[13px] sm:text-[11px] font-medium text-gray-500 mb-2">Module incluse:</div>
                   <div className="flex flex-wrap gap-1.5">
                     {activePendingRequest.requestedModules.map((modId) => (
                       <span
                         key={modId}
-                        className="px-2 py-1 text-[12px] sm:text-[11px] rounded border border-gray-200 bg-gray-50 text-gray-700"
+                        className="px-2 py-1 text-[13px] sm:text-[11px] rounded border border-gray-200 bg-gray-50 text-gray-700"
                       >
                         {moduleNameMap.get(modId)?.name || modId}
                       </span>
@@ -468,7 +468,7 @@ export const PgAgencySignup: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => void loadInitialData()}
-                    className="h-[48px] sm:h-9 px-4 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[12px] sm:text-xs font-semibold inline-flex items-center gap-2 cursor-pointer transition-colors"
+                    className="h-[48px] sm:h-9 px-4 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-xs font-semibold inline-flex items-center gap-2 cursor-pointer transition-colors"
                   >
                     <RefreshCw size={13} />
                     <span>Verifică din nou statusul</span>
@@ -476,7 +476,7 @@ export const PgAgencySignup: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => navigate("/")}
-                    className="h-[48px] sm:h-9 px-4 rounded-md border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 text-[12px] sm:text-xs font-medium cursor-pointer transition-colors"
+                    className="h-[48px] sm:h-9 px-4 rounded-md border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 text-[13px] sm:text-xs font-medium cursor-pointer transition-colors"
                   >
                     Înapoi la pagina principală
                   </button>
@@ -492,22 +492,22 @@ export const PgAgencySignup: React.FC = () => {
                 <CheckCircle2 size={20} />
               </div>
               <div className="flex-1 min-w-0">
-                <h1 className="text-[15px] sm:text-base font-semibold text-brand-navy">
+                <h1 className="text-[16px] sm:text-base font-semibold text-brand-navy">
                   Agenția „{latestApprovedRequest.agencyName}” a fost aprobată
                 </h1>
-                <p className="text-[12px] sm:text-xs text-gray-600 mt-1.5 leading-relaxed">
+                <p className="text-[13px] sm:text-xs text-gray-600 mt-1.5 leading-relaxed">
                   Contul de agenție și subdomeniul dedicat au fost activate. Ai acces complet ca
                   Administrator al agenției.
                 </p>
 
                 <div className="mt-4 p-3.5 rounded-lg bg-gray-50 border border-gray-200 flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <div className="text-[12px] sm:text-[11px] text-gray-500">Adresă CRM dedicată</div>
-                    <div className="text-[12px] sm:text-xs font-mono font-semibold text-brand-navy mt-0.5">
+                    <div className="text-[13px] sm:text-[11px] text-gray-500">Adresă CRM dedicată</div>
+                    <div className="text-[13px] sm:text-xs font-mono font-semibold text-brand-navy mt-0.5">
                       https://{latestApprovedRequest.provisionedSubdomain || latestApprovedRequest.requestedSubdomain}.{rootDomain}
                     </div>
                   </div>
-                  <span className="px-2 py-0.5 text-[12px] sm:text-[11px] font-medium rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  <span className="px-2 py-0.5 text-[13px] sm:text-[11px] font-medium rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
                     Activ
                   </span>
                 </div>
@@ -516,14 +516,14 @@ export const PgAgencySignup: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => navigate("/")}
-                    className="h-[48px] sm:h-9 px-4 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[12px] sm:text-xs font-semibold inline-flex items-center gap-2 cursor-pointer transition-colors"
+                    className="h-[48px] sm:h-9 px-4 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-xs font-semibold inline-flex items-center gap-2 cursor-pointer transition-colors"
                   >
                     <span>Deschide CRM-ul</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setAllowNewAfterReject(true)}
-                    className="h-[48px] sm:h-9 px-4 rounded-md border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 text-[12px] sm:text-xs font-medium cursor-pointer transition-colors"
+                    className="h-[48px] sm:h-9 px-4 rounded-md border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 text-[13px] sm:text-xs font-medium cursor-pointer transition-colors"
                   >
                     Înregistrează altă agenție
                   </button>
@@ -537,7 +537,7 @@ export const PgAgencySignup: React.FC = () => {
             {latestRequest?.status === "rejected" && (
               <div className="rounded-lg border border-red-200 bg-red-50 p-4 flex items-start gap-3">
                 <XCircle size={18} className="text-red-600 shrink-0 mt-0.5" />
-                <div className="text-[12px] sm:text-xs text-red-800">
+                <div className="text-[13px] sm:text-xs text-red-800">
                   <div className="font-semibold">
                     Cererea anterioară pentru „{latestRequest.agencyName}” a fost respinsă
                   </div>
@@ -550,10 +550,10 @@ export const PgAgencySignup: React.FC = () => {
             )}
 
             <div>
-              <h1 className="text-[19px] sm:text-xl font-semibold text-brand-navy tracking-tight">
+              <h1 className="text-[21px] sm:text-xl font-semibold text-brand-navy tracking-tight">
                 Solicită activarea contului pentru agenția ta
               </h1>
-              <p className="text-[12px] sm:text-xs text-gray-600 mt-1">
+              <p className="text-[13px] sm:text-xs text-gray-600 mt-1">
                 Alege subdomeniul dedicat și structura de module dorită. Agenda de Contacte este
                 întotdeauna inclusă gratuit.
               </p>
@@ -562,12 +562,12 @@ export const PgAgencySignup: React.FC = () => {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
               {/* Left Column: Agency Identity & Subdomain */}
               <div className="lg:col-span-5 bg-white border border-gray-200 rounded-xl p-5 space-y-4">
-                <h2 className="text-[13px] sm:text-sm font-semibold text-brand-navy pb-2 border-b border-gray-100">
+                <h2 className="text-[14px] sm:text-sm font-semibold text-brand-navy pb-2 border-b border-gray-100">
                   1. Date Agenție & Subdomeniu
                 </h2>
 
                 <div>
-                  <label className="block text-[12px] sm:text-xs font-medium text-gray-700 mb-1">
+                  <label className="block text-[13px] sm:text-xs font-medium text-gray-700 mb-1">
                     Denumire agenție *
                   </label>
                   <input
@@ -591,12 +591,12 @@ export const PgAgencySignup: React.FC = () => {
                       }
                     }}
                     placeholder="ex: Zenith Imobiliare București"
-                    className="w-full h-[48px] sm:h-9 px-3 text-[12px] sm:text-xs border border-gray-300 rounded-md focus:outline-none focus:border-brand-navy"
+                    className="w-full h-[48px] sm:h-9 px-3 text-[13px] sm:text-xs border border-gray-300 rounded-md focus:outline-none focus:border-brand-navy"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[12px] sm:text-xs font-medium text-gray-700 mb-1">
+                  <label className="block text-[13px] sm:text-xs font-medium text-gray-700 mb-1">
                     Subdomeniu dorit *
                   </label>
                   <div className="flex items-stretch">
@@ -616,10 +616,10 @@ export const PgAgencySignup: React.FC = () => {
                           )
                         }
                         placeholder="zenith"
-                        className="w-full h-[48px] sm:h-9 pl-8 pr-3 text-[12px] sm:text-xs font-mono border border-gray-300 rounded-l-md focus:outline-none focus:border-brand-navy"
+                        className="w-full h-[48px] sm:h-9 pl-8 pr-3 text-[13px] sm:text-xs font-mono border border-gray-300 rounded-l-md focus:outline-none focus:border-brand-navy"
                       />
                     </div>
-                    <span className="inline-flex items-center px-3 text-[12px] sm:text-xs font-mono text-gray-500 bg-gray-50 border border-l-0 border-gray-300 rounded-r-md">
+                    <span className="inline-flex items-center px-3 text-[13px] sm:text-xs font-mono text-gray-500 bg-gray-50 border border-l-0 border-gray-300 rounded-r-md">
                       .{rootDomain}
                     </span>
                   </div>
@@ -627,17 +627,17 @@ export const PgAgencySignup: React.FC = () => {
                   {/* Live Availability Feedback */}
                   <div className="mt-1.5 min-h-[18px]">
                     {subdomainCheck.checking ? (
-                      <span className="inline-flex items-center gap-1.5 text-[12px] sm:text-[11px] text-gray-500">
+                      <span className="inline-flex items-center gap-1.5 text-[13px] sm:text-[11px] text-gray-500">
                         <Loader2 size={11} className="animate-spin" />
                         Verificare disponibilitate...
                       </span>
                     ) : subdomainCheck.available === true ? (
-                      <span className="inline-flex items-center gap-1 text-[12px] sm:text-[11px] font-medium text-emerald-700">
+                      <span className="inline-flex items-center gap-1 text-[13px] sm:text-[11px] font-medium text-emerald-700">
                         <CheckCircle2 size={12} />
                         {subdomainCheck.fullDomain} este disponibil
                       </span>
                     ) : subdomainCheck.available === false ? (
-                      <span className="inline-flex items-center gap-1 text-[12px] sm:text-[11px] text-red-600">
+                      <span className="inline-flex items-center gap-1 text-[13px] sm:text-[11px] text-red-600">
                         <XCircle size={12} />
                         {subdomainCheck.reason || "Subdomeniu indisponibil"}
                       </span>
@@ -647,7 +647,7 @@ export const PgAgencySignup: React.FC = () => {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[12px] sm:text-xs font-medium text-gray-700 mb-1">
+                    <label className="block text-[13px] sm:text-xs font-medium text-gray-700 mb-1">
                       CUI / CIF (opțional)
                     </label>
                     <input
@@ -656,11 +656,11 @@ export const PgAgencySignup: React.FC = () => {
                       value={companyCui}
                       onChange={(e) => setCompanyCui(e.target.value)}
                       placeholder="RO12345678"
-                      className="w-full h-[48px] sm:h-9 px-3 text-[12px] sm:text-xs border border-gray-300 rounded-md focus:outline-none focus:border-brand-navy"
+                      className="w-full h-[48px] sm:h-9 px-3 text-[13px] sm:text-xs border border-gray-300 rounded-md focus:outline-none focus:border-brand-navy"
                     />
                   </div>
                   <div>
-                    <label className="block text-[12px] sm:text-xs font-medium text-gray-700 mb-1">
+                    <label className="block text-[13px] sm:text-xs font-medium text-gray-700 mb-1">
                       Telefon contact
                     </label>
                     <input
@@ -669,13 +669,13 @@ export const PgAgencySignup: React.FC = () => {
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       placeholder="07xx xxx xxx"
-                      className="w-full h-[48px] sm:h-9 px-3 text-[12px] sm:text-xs border border-gray-300 rounded-md focus:outline-none focus:border-brand-navy"
+                      className="w-full h-[48px] sm:h-9 px-3 text-[13px] sm:text-xs border border-gray-300 rounded-md focus:outline-none focus:border-brand-navy"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-[12px] sm:text-xs font-medium text-gray-700 mb-1">
+                  <label className="block text-[13px] sm:text-xs font-medium text-gray-700 mb-1">
                     Observații (opțional)
                   </label>
                   <textarea
@@ -684,7 +684,7 @@ export const PgAgencySignup: React.FC = () => {
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
                     placeholder="Nr. estimat de agenți, cerințe specifice de configurare..."
-                    className="w-full p-2.5 text-[12px] sm:text-xs border border-gray-300 rounded-md focus:outline-none focus:border-brand-navy resize-none"
+                    className="w-full p-2.5 text-[13px] sm:text-xs border border-gray-300 rounded-md focus:outline-none focus:border-brand-navy resize-none"
                   />
                 </div>
               </div>
@@ -692,7 +692,7 @@ export const PgAgencySignup: React.FC = () => {
               {/* Right Column: Plan / Custom Module Configurator */}
               <div className="lg:col-span-7 bg-white border border-gray-200 rounded-xl p-5 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-gray-100">
-                  <h2 className="text-[13px] sm:text-sm font-semibold text-brand-navy">
+                  <h2 className="text-[14px] sm:text-sm font-semibold text-brand-navy">
                     2. Alege Planul sau Modulele Dorite
                   </h2>
 
@@ -700,7 +700,7 @@ export const PgAgencySignup: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setSelectionMode("plan")}
-                      className={`px-3 py-1 text-[12px] sm:text-xs font-medium rounded transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
+                      className={`px-3 py-1 text-[13px] sm:text-xs font-medium rounded transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                         selectionMode === "plan"
                           ? "bg-white text-brand-navy shadow-2xs"
                           : "text-gray-600 hover:text-gray-900"
@@ -712,7 +712,7 @@ export const PgAgencySignup: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setSelectionMode("custom")}
-                      className={`px-3 py-1 text-[12px] sm:text-xs font-medium rounded transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
+                      className={`px-3 py-1 text-[13px] sm:text-xs font-medium rounded transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                         selectionMode === "custom"
                           ? "bg-white text-brand-navy shadow-2xs"
                           : "text-gray-600 hover:text-gray-900"
@@ -747,16 +747,16 @@ export const PgAgencySignup: React.FC = () => {
                             <div className="flex items-start justify-between gap-2">
                               <div>
                                 <div className="flex items-center gap-1.5 flex-wrap">
-                                  <span className="text-[12px] sm:text-xs font-semibold text-brand-navy">
+                                  <span className="text-[13px] sm:text-xs font-semibold text-brand-navy">
                                     {plan.displayName}
                                   </span>
                                   {includesAi && (
-                                    <span className="px-1.5 py-0.5 text-[11px] sm:text-[10px] font-semibold rounded bg-brand-navy text-brand-gold">
+                                    <span className="px-1.5 py-0.5 text-[12px] sm:text-[10px] font-semibold rounded bg-brand-navy text-brand-gold">
                                       Include AI
                                     </span>
                                   )}
                                 </div>
-                                <div className="text-[12px] sm:text-[11px] text-gray-500 mt-0.5 line-clamp-2">
+                                <div className="text-[13px] sm:text-[11px] text-gray-500 mt-0.5 line-clamp-2">
                                   {plan.description}
                                 </div>
                               </div>
@@ -772,19 +772,19 @@ export const PgAgencySignup: React.FC = () => {
                             </div>
 
                             <div className="mt-3 flex items-baseline gap-1 tabular-nums">
-                              <span className="text-[17px] sm:text-lg font-bold text-brand-navy">
+                              <span className="text-[18px] sm:text-lg font-bold text-brand-navy">
                                 {plan.priceMonthly} €
                               </span>
-                              <span className="text-[12px] sm:text-[11px] text-gray-500">
+                              <span className="text-[13px] sm:text-[11px] text-gray-500">
                                 / agent / lună + TVA
                               </span>
                             </div>
-                            <div className="text-[11px] sm:text-[10px] text-emerald-700 font-medium mt-0.5 tabular-nums">
+                            <div className="text-[12px] sm:text-[10px] text-emerald-700 font-medium mt-0.5 tabular-nums">
                               Anual: {annualEq.toLocaleString("ro-RO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} € / agent / lună + TVA
                             </div>
                           </div>
 
-                          <div className="mt-2.5 pt-2.5 border-t border-gray-100 text-[12px] sm:text-[11px] text-gray-600 space-y-1">
+                          <div className="mt-2.5 pt-2.5 border-t border-gray-100 text-[13px] sm:text-[11px] text-gray-600 space-y-1">
                             <div>
                               Facturare <strong>per agent</strong> · locuri scalabile
                             </div>
@@ -799,7 +799,7 @@ export const PgAgencySignup: React.FC = () => {
                   </div>
                 ) : (
                   <div className="space-y-2">
-                    <p className="text-[12px] sm:text-[11px] text-gray-500">
+                    <p className="text-[13px] sm:text-[11px] text-gray-500">
                       Bifează exact modulele de care are nevoie agenția ta. Prețurile sunt per agent
                       + TVA 19%, iar Contacte este inclus gratuit.
                     </p>
@@ -825,21 +825,21 @@ export const PgAgencySignup: React.FC = () => {
                                 className="mt-0.5 rounded border-gray-300 text-brand-navy focus:ring-brand-navy"
                               />
                               <div className="min-w-0">
-                                <div className="text-[12px] sm:text-xs font-medium text-gray-900 flex items-center gap-2">
+                                <div className="text-[13px] sm:text-xs font-medium text-gray-900 flex items-center gap-2">
                                   <span>{mod.name}</span>
                                   {isFree && (
-                                    <span className="px-1.5 py-0.5 text-[11px] sm:text-[10px] font-semibold rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                    <span className="px-1.5 py-0.5 text-[12px] sm:text-[10px] font-semibold rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
                                       Gratuit
                                     </span>
                                   )}
                                 </div>
-                                <div className="text-[12px] sm:text-[11px] text-gray-500 mt-0.5">
+                                <div className="text-[13px] sm:text-[11px] text-gray-500 mt-0.5">
                                   {mod.description}
                                 </div>
                               </div>
                             </div>
 
-                            <div className="text-[12px] sm:text-xs font-semibold text-brand-navy tabular-nums shrink-0">
+                            <div className="text-[13px] sm:text-xs font-semibold text-brand-navy tabular-nums shrink-0">
                               {isFree
                                 ? "0 €"
                                 : `${mod.addonPriceMonthly || 0} €/agent/lună + TVA`}
@@ -854,10 +854,10 @@ export const PgAgencySignup: React.FC = () => {
                 {/* Summary & Submit */}
                 <div className="pt-4 border-t border-gray-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
-                    <div className="text-[12px] sm:text-[11px] text-gray-500">
+                    <div className="text-[13px] sm:text-[11px] text-gray-500">
                       Tarif estimat după perioada de probă (fără TVA)
                     </div>
-                    <div className="text-[15px] sm:text-base font-bold text-brand-navy tabular-nums">
+                    <div className="text-[16px] sm:text-base font-bold text-brand-navy tabular-nums">
                       {selectionMode === "plan"
                         ? `${selectedPlan?.priceMonthly ?? 0} € / agent / lună + TVA`
                         : `${estimatedCustomPrice} € / agent / lună + TVA`}
@@ -867,7 +867,7 @@ export const PgAgencySignup: React.FC = () => {
                   <button
                     type="submit"
                     disabled={isSubmitting || !subdomainCheck.available}
-                    className="h-[48px] sm:h-10 px-5 rounded-md bg-brand-navy hover:bg-brand-navy-hover disabled:opacity-50 text-white text-[12px] sm:text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                    className="h-[48px] sm:h-10 px-5 rounded-md bg-brand-navy hover:bg-brand-navy-hover disabled:opacity-50 text-white text-[13px] sm:text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
                   >
                     {isSubmitting && <Loader2 size={14} className="animate-spin text-brand-gold" />}
                     <span>Trimite cererea spre aprobare</span>
@@ -875,7 +875,7 @@ export const PgAgencySignup: React.FC = () => {
                 </div>
 
                 {submitError && (
-                  <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-[12px] sm:text-xs text-red-700">
+                  <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-[13px] sm:text-xs text-red-700">
                     {submitError}
                   </div>
                 )}

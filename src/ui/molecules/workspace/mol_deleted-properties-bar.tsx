@@ -42,7 +42,7 @@ export const MolDeletedPropertiesBar: React.FC<MolDeletedPropertiesBarProps> = R
   }) => {
     if (isLoading && !latestDeleted) {
       return (
-        <div className="mx-6 mt-3 mb-1 px-4 py-3 rounded-xl border border-gray-200 bg-white flex items-center gap-2.5 text-[14px] sm:text-[13px] text-gray-500">
+        <div className="mx-6 mt-3 mb-1 px-4 py-3 rounded-xl border border-gray-200 bg-white flex items-center gap-2.5 text-[15px] sm:text-[13px] text-gray-500">
           <Loader2 size={15} className="animate-spin text-gray-400 shrink-0" />
           <span>Se încarcă proprietățile șterse...</span>
         </div>
@@ -67,11 +67,11 @@ export const MolDeletedPropertiesBar: React.FC<MolDeletedPropertiesBarProps> = R
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-[13px] sm:text-[12px] font-semibold uppercase tracking-wide text-amber-800">
+              <span className="text-[14px] sm:text-[12px] font-semibold uppercase tracking-wide text-amber-800">
                 Ultima proprietate ștearsă
               </span>
               {totalCount > 1 && (
-                <span className="text-[12px] sm:text-[11px] font-medium text-amber-700/80">
+                <span className="text-[13px] sm:text-[11px] font-medium text-amber-700/80">
                   ({totalCount} în Șterse)
                 </span>
               )}
@@ -79,13 +79,13 @@ export const MolDeletedPropertiesBar: React.FC<MolDeletedPropertiesBarProps> = R
             <button
               type="button"
               onClick={() => onInspectLatest?.(latestDeleted)}
-              className="text-left text-[14px] sm:text-[13px] font-semibold text-gray-900 hover:text-brand-navy hover:underline truncate max-w-full block cursor-pointer"
+              className="text-left text-[15px] sm:text-[13px] font-semibold text-gray-900 hover:text-brand-navy hover:underline truncate max-w-full block cursor-pointer"
               title="Deschide detaliile proprietății șterse"
             >
               {latestDeleted.title || "Proprietate fără titlu"}
             </button>
             {metaParts && (
-              <p className="text-[13px] sm:text-[12px] text-gray-600 truncate">{metaParts}</p>
+              <p className="text-[14px] sm:text-[12px] text-gray-600 truncate">{metaParts}</p>
             )}
           </div>
         </div>
@@ -94,7 +94,7 @@ export const MolDeletedPropertiesBar: React.FC<MolDeletedPropertiesBarProps> = R
           type="button"
           disabled={isRestoring}
           onClick={() => onRestoreLatest(latestDeleted)}
-          className="h-[48px] sm:h-9 px-3.5 rounded-lg bg-brand-navy hover:bg-[#0B2D4F] disabled:opacity-60 text-white text-[14px] sm:text-[13px] font-semibold inline-flex items-center gap-2 transition-colors shrink-0 cursor-pointer"
+          className="h-[48px] sm:h-9 px-3.5 rounded-lg bg-brand-navy hover:bg-[#0B2D4F] disabled:opacity-60 text-white text-[15px] sm:text-[13px] font-semibold inline-flex items-center gap-2 transition-colors shrink-0 cursor-pointer"
         >
           {isRestoring ? (
             <Loader2 size={14} className="animate-spin" />

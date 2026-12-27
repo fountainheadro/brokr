@@ -179,7 +179,7 @@ export const CmpAgencyAdminLayout: React.FC<AgencyAdminLayoutProps> = ({
   if (isTenantLoading && !tenantContext) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center p-6 font-sans">
-        <div className="inline-flex items-center gap-2 text-[12px] sm:text-xs text-gray-500">
+        <div className="inline-flex items-center gap-2 text-[13px] sm:text-xs text-gray-500">
           <Loader2 size={15} className="animate-spin text-brand-gold" />
           <span>Se încarcă datele agenției...</span>
         </div>
@@ -193,8 +193,8 @@ export const CmpAgencyAdminLayout: React.FC<AgencyAdminLayoutProps> = ({
       <div className="min-h-screen bg-gray-50 flex items-center justify-center p-6 font-sans">
         <div className="max-w-md w-full bg-white border border-gray-200 rounded-xl overflow-hidden shadow-xs">
           <div className="px-5 py-3.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between">
-            <span className="font-title text-[12px] sm:text-xs font-semibold text-brand-navy">Acces Restricționat</span>
-            <span className="text-[12px] sm:text-[11px] font-normal px-2 py-0.5 rounded border bg-amber-50 text-amber-800 border-amber-200">
+            <span className="font-title text-[13px] sm:text-xs font-semibold text-brand-navy">Acces Restricționat</span>
+            <span className="text-[13px] sm:text-[11px] font-normal px-2 py-0.5 rounded border bg-amber-50 text-amber-800 border-amber-200">
               {hasAnyAdminAccess ? "Doar Administrator" : "Administrare Agenție"}
             </span>
           </div>
@@ -202,14 +202,14 @@ export const CmpAgencyAdminLayout: React.FC<AgencyAdminLayoutProps> = ({
             <div className="w-11 h-11 rounded-lg bg-brand-gold/15 border border-brand-gold/30 text-brand-gold flex items-center justify-center mx-auto">
               <ShieldCheck size={20} />
             </div>
-            <p className="text-[12px] sm:text-xs text-gray-600 leading-relaxed">
+            <p className="text-[13px] sm:text-xs text-gray-600 leading-relaxed">
               Rolul curent (<strong className="font-semibold text-brand-navy">{roleLabel}</strong>) nu deține permisiuni
               pentru accesarea acestei pagini din zona de administrare a agenției.
             </p>
             <button
               type="button"
               onClick={() => navigate(hasAnyAdminAccess ? "/agency/admin" : "/")}
-              className="w-full h-[48px] sm:h-9 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md font-semibold text-[12px] sm:text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs"
+              className="w-full h-[48px] sm:h-9 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md font-semibold text-[13px] sm:text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs"
             >
               <ArrowLeft size={14} className="text-brand-gold" />
               <span>{hasAnyAdminAccess ? "Înapoi la Panou General" : "Înapoi la CRM"}</span>
@@ -239,20 +239,20 @@ export const CmpAgencyAdminLayout: React.FC<AgencyAdminLayoutProps> = ({
           <div className="flex items-center gap-3 min-w-0">
             <Link
               to="/"
-              className="h-7 px-2.5 rounded-md border border-gray-200 bg-gray-50 hover:bg-gray-100 text-[12px] sm:text-xs font-medium text-gray-600 hover:text-brand-navy flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
+              className="h-7 px-2.5 rounded-md border border-gray-200 bg-gray-50 hover:bg-gray-100 text-[13px] sm:text-xs font-medium text-gray-600 hover:text-brand-navy flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
             >
               <ArrowLeft size={13} className="text-brand-gold" />
               <span>Înapoi la CRM</span>
             </Link>
             <span className="h-4 w-px bg-gray-200 shrink-0" aria-hidden="true" />
-            <h1 className="font-title text-[16px] sm:text-[15px] font-semibold text-brand-navy tracking-tight truncate">
+            <h1 className="font-title text-[17px] sm:text-[15px] font-semibold text-brand-navy tracking-tight truncate">
               {title}
             </h1>
           </div>
 
           <div className="flex items-center gap-3 shrink-0">
             {rightActions}
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-brand-gold/15 border border-brand-gold/30 text-brand-navy text-[12px] sm:text-[11px] font-medium whitespace-nowrap shrink-0">
+            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-brand-gold/15 border border-brand-gold/30 text-brand-navy text-[13px] sm:text-[11px] font-medium whitespace-nowrap shrink-0">
               <ShieldCheck size={13} className="text-brand-gold shrink-0" />
               <span>{roleLabel}</span>
             </div>
@@ -327,7 +327,7 @@ export const CmpAgencyAdminLayout: React.FC<AgencyAdminLayoutProps> = ({
             {({ icon, message }) => (
               <div className="flex items-center gap-3 w-full">
                 {icon}
-                <div className="flex-1 text-[12px] sm:text-xs font-normal text-gray-800 leading-snug">
+                <div className="flex-1 text-[13px] sm:text-xs font-normal text-gray-800 leading-snug">
                   {message}
                 </div>
                 {t.type !== "loading" && (

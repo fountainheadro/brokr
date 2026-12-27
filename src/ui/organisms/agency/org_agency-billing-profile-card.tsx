@@ -102,25 +102,25 @@ export const OrgAgencyBillingProfileCard: React.FC = React.memo(() => {
             <Building2 size={14} />
           </div>
           <div className="min-w-0">
-            <h3 className="font-title text-[14px] sm:text-[13px] font-semibold text-brand-navy truncate">
+            <h3 className="font-title text-[15px] sm:text-[13px] font-semibold text-brand-navy truncate">
               Date de Facturare (Profil Fiscal România)
             </h3>
-            <p className="text-[12px] sm:text-[11px] text-gray-500 truncate">
+            <p className="text-[13px] sm:text-[11px] text-gray-500 truncate">
               Folosite automat pe facturile fiscale și proformele emise în format PDF pentru agenție.
             </p>
           </div>
         </div>
         {savedNotice && (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-700 text-[12px] sm:text-[11px] shrink-0">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-700 text-[13px] sm:text-[11px] shrink-0">
             <Check size={12} />
             <span>Date salvate</span>
           </span>
         )}
       </div>
 
-      <div className="p-5 space-y-4 text-[12px] sm:text-xs">
+      <div className="p-5 space-y-4 text-[13px] sm:text-xs">
         {error && (
-          <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-lg text-[12px] sm:text-xs">
+          <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-lg text-[13px] sm:text-xs">
             {error}
           </div>
         )}
@@ -261,7 +261,7 @@ export const OrgAgencyBillingProfileCard: React.FC = React.memo(() => {
         <button
           type="submit"
           disabled={isSaving || isLoading}
-          className="h-8 px-3.5 bg-brand-navy hover:bg-brand-navy-hover disabled:opacity-60 text-white rounded-md font-semibold text-[12px] sm:text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+          className="h-8 px-3.5 bg-brand-navy hover:bg-brand-navy-hover disabled:opacity-60 text-white rounded-md font-semibold text-[13px] sm:text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors"
         >
           {isSaving ? (
             <Loader2 size={13} className="animate-spin text-brand-gold" />

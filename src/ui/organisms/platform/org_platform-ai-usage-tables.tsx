@@ -71,18 +71,18 @@ export const OrgPlatformAiAgencyBreakdown: React.FC<AgencyBreakdownProps> = ({
       <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Building2 size={14} className="text-brand-gold" />
-          <h3 className="font-title text-[13px] sm:text-[12px] font-semibold text-brand-navy">
+          <h3 className="font-title text-[14px] sm:text-[12px] font-semibold text-brand-navy">
             Consum per Agenție ({rows.length})
           </h3>
         </div>
-        <span className="text-[12px] sm:text-[11px] text-gray-500">
+        <span className="text-[13px] sm:text-[11px] text-gray-500">
           Click pe o agenție pentru a filtra jurnalul de jos
         </span>
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-[12px] sm:text-xs">
-          <thead className="bg-gray-50/80 border-b border-gray-200 text-gray-500 font-semibold text-[12px] sm:text-[11px]">
+        <table className="w-full text-left text-[13px] sm:text-xs">
+          <thead className="bg-gray-50/80 border-b border-gray-200 text-gray-500 font-semibold text-[13px] sm:text-[11px]">
             <tr>
               <th className="py-2.5 px-4 font-semibold">Agenție</th>
               <th className="py-2.5 px-4 text-right font-semibold">Solicitări</th>
@@ -129,12 +129,12 @@ export const OrgPlatformAiAgencyBreakdown: React.FC<AgencyBreakdownProps> = ({
                       <div className="font-semibold text-brand-navy flex items-center gap-2">
                         <span>{row.agencyName}</span>
                         {isSelected && (
-                          <span className="text-[11px] sm:text-[10px] font-medium px-1.5 py-0.5 rounded bg-brand-navy text-white">
+                          <span className="text-[12px] sm:text-[10px] font-medium px-1.5 py-0.5 rounded bg-brand-navy text-white">
                             Filtrat
                           </span>
                         )}
                       </div>
-                      <div className="text-[11px] sm:text-[10px] font-mono text-gray-400">
+                      <div className="text-[12px] sm:text-[10px] font-mono text-gray-400">
                         {row.tenantId}
                       </div>
                     </td>
@@ -148,18 +148,18 @@ export const OrgPlatformAiAgencyBreakdown: React.FC<AgencyBreakdownProps> = ({
                       <div className="font-medium text-brand-navy">
                         {formatTokenCount(row.totalTokens)}
                       </div>
-                      <div className="text-[11px] sm:text-[10px] text-gray-400">
+                      <div className="text-[12px] sm:text-[10px] text-gray-400">
                         {formatTokenCount(row.promptTokens)} in /{" "}
                         {formatTokenCount(row.outputTokens)} out
                       </div>
                     </td>
-                    <td className="py-2.5 px-4 font-mono text-[12px] sm:text-[11px] text-gray-600">
+                    <td className="py-2.5 px-4 font-mono text-[13px] sm:text-[11px] text-gray-600">
                       {row.topModel}
                     </td>
                     <td className="py-2.5 px-4 text-right font-mono tabular-nums font-semibold text-emerald-700">
                       {formatUsd(row.costUsd)}
                     </td>
-                    <td className="py-2.5 px-4 text-right text-[12px] sm:text-[11px] text-gray-500 font-mono tabular-nums whitespace-nowrap">
+                    <td className="py-2.5 px-4 text-right text-[13px] sm:text-[11px] text-gray-500 font-mono tabular-nums whitespace-nowrap">
                       {formatDateTimeRo(row.lastUsedAt)}
                     </td>
                   </tr>
@@ -194,19 +194,19 @@ export const OrgPlatformAiEventsLedger: React.FC<EventsLedgerProps> = ({
       <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Clock size={14} className="text-brand-gold" />
-          <h3 className="font-title text-[13px] sm:text-[12px] font-semibold text-brand-navy">
+          <h3 className="font-title text-[14px] sm:text-[12px] font-semibold text-brand-navy">
             Jurnal Detaliat Utilizare AI
           </h3>
         </div>
-        <span className="text-[12px] sm:text-[11px] text-gray-500 font-mono tabular-nums">
+        <span className="text-[13px] sm:text-[11px] text-gray-500 font-mono tabular-nums">
           Afișate {events.length.toLocaleString("ro-RO")} din{" "}
           {totalMatchingEvents.toLocaleString("ro-RO")} evenimente
         </span>
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-[12px] sm:text-xs">
-          <thead className="bg-gray-50/80 border-b border-gray-200 text-gray-500 font-semibold text-[12px] sm:text-[11px]">
+        <table className="w-full text-left text-[13px] sm:text-xs">
+          <thead className="bg-gray-50/80 border-b border-gray-200 text-gray-500 font-semibold text-[13px] sm:text-[11px]">
             <tr>
               <th className="py-2.5 px-4 font-semibold">Când</th>
               <th className="py-2.5 px-4 font-semibold">Agenție</th>
@@ -252,17 +252,17 @@ export const OrgPlatformAiEventsLedger: React.FC<EventsLedgerProps> = ({
                     className="hover:bg-gray-50/70 transition-colors"
                   >
                     <td className="py-2.5 px-4 whitespace-nowrap">
-                      <div className="font-mono text-[12px] sm:text-[11px] text-brand-navy tabular-nums">
+                      <div className="font-mono text-[13px] sm:text-[11px] text-brand-navy tabular-nums">
                         {formatDateTimeRo(ev.createdAt)}
                       </div>
                       {durationLabel && (
-                        <div className="text-[11px] sm:text-[10px] font-mono text-gray-400">
+                        <div className="text-[12px] sm:text-[10px] font-mono text-gray-400">
                           {durationLabel}
                           {ev.propertyId ? ` · #${ev.propertyId}` : ""}
                         </div>
                       )}
                       {!durationLabel && ev.propertyId && (
-                        <div className="text-[11px] sm:text-[10px] font-mono text-gray-400">
+                        <div className="text-[12px] sm:text-[10px] font-mono text-gray-400">
                           #{ev.propertyId}
                         </div>
                       )}
@@ -272,7 +272,7 @@ export const OrgPlatformAiEventsLedger: React.FC<EventsLedgerProps> = ({
                       <div className="font-semibold text-brand-navy leading-snug">
                         {ev.agencyName}
                       </div>
-                      <div className="text-[11px] sm:text-[10px] font-mono text-gray-400">
+                      <div className="text-[12px] sm:text-[10px] font-mono text-gray-400">
                         {ev.tenantId}
                       </div>
                     </td>
@@ -285,7 +285,7 @@ export const OrgPlatformAiEventsLedger: React.FC<EventsLedgerProps> = ({
                         </span>
                       </div>
                       {ev.agentEmail && (
-                        <div className="text-[11px] sm:text-[10px] text-gray-400 truncate max-w-[200px]">
+                        <div className="text-[12px] sm:text-[10px] text-gray-400 truncate max-w-[200px]">
                           {ev.agentEmail}
                         </div>
                       )}
@@ -293,29 +293,29 @@ export const OrgPlatformAiEventsLedger: React.FC<EventsLedgerProps> = ({
 
                     {showFeatureColumn && (
                       <td className="py-2.5 px-4">
-                        <span className="inline-flex items-center px-2 py-0.5 rounded bg-slate-100 text-brand-navy font-medium text-[12px] sm:text-[11px] whitespace-nowrap">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded bg-slate-100 text-brand-navy font-medium text-[13px] sm:text-[11px] whitespace-nowrap">
                           {ev.featureLabel}
                         </span>
                       </td>
                     )}
 
                     <td className="py-2.5 px-4">
-                      <div className="flex items-center gap-1.5 font-mono text-[12px] sm:text-[11px] text-gray-700">
+                      <div className="flex items-center gap-1.5 font-mono text-[13px] sm:text-[11px] text-gray-700">
                         <Cpu size={11} className="text-gray-400 shrink-0" />
                         <span className="truncate max-w-[190px]">{ev.model}</span>
                       </div>
                       <div className="mt-0.5 flex items-center gap-1.5">
                         {ev.isBatch ? (
-                          <span className="text-[11px] sm:text-[10px] font-medium px-1.5 py-0.2 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          <span className="text-[12px] sm:text-[10px] font-medium px-1.5 py-0.2 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
                             Batch -50%
                           </span>
                         ) : (
-                          <span className="text-[11px] sm:text-[10px] text-gray-400">
+                          <span className="text-[12px] sm:text-[10px] text-gray-400">
                             Realtime
                           </span>
                         )}
                         {!ev.usedExactMetadata && ev.status === "success" && (
-                          <span className="text-[11px] sm:text-[10px] text-gray-400">
+                          <span className="text-[12px] sm:text-[10px] text-gray-400">
                             · est.
                           </span>
                         )}
@@ -326,7 +326,7 @@ export const OrgPlatformAiEventsLedger: React.FC<EventsLedgerProps> = ({
                       <div className="font-semibold text-brand-navy">
                         {formatTokenCount(ev.totalTokens)}
                       </div>
-                      <div className="text-[11px] sm:text-[10px] text-gray-400">
+                      <div className="text-[12px] sm:text-[10px] text-gray-400">
                         {formatTokenCount(ev.promptTokens)} in /{" "}
                         {formatTokenCount(ev.outputTokens)} out
                       </div>
@@ -345,13 +345,13 @@ export const OrgPlatformAiEventsLedger: React.FC<EventsLedgerProps> = ({
                     <td className="py-2.5 px-4 text-right whitespace-nowrap">
                       <div className="flex flex-col items-end gap-0.5">
                         {ev.status === "success" ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] sm:text-[10px] font-medium">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[12px] sm:text-[10px] font-medium">
                             <CheckCircle2 size={11} />
                             OK
                           </span>
                         ) : ev.status === "rate_limited" ? (
                           <span
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[11px] sm:text-[10px] font-medium"
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[12px] sm:text-[10px] font-medium"
                             title={
                               ev.errorMessage ||
                               "Limita de solicitări Gemini a fost atinsă temporar."
@@ -362,7 +362,7 @@ export const OrgPlatformAiEventsLedger: React.FC<EventsLedgerProps> = ({
                           </span>
                         ) : (
                           <span
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-red-50 text-red-700 border border-red-200 text-[11px] sm:text-[10px] font-medium"
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-red-50 text-red-700 border border-red-200 text-[12px] sm:text-[10px] font-medium"
                             title={ev.errorMessage || ev.errorCode || "Eroare API"}
                           >
                             <XCircle size={11} />
@@ -371,7 +371,7 @@ export const OrgPlatformAiEventsLedger: React.FC<EventsLedgerProps> = ({
                         )}
                         {ev.status !== "success" && ev.errorMessage && (
                           <span
-                            className="text-[11px] sm:text-[10px] text-gray-500 max-w-[220px] truncate"
+                            className="text-[12px] sm:text-[10px] text-gray-500 max-w-[220px] truncate"
                             title={ev.errorMessage}
                           >
                             {ev.errorMessage}

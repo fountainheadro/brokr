@@ -94,11 +94,11 @@ export const OrgNavigationSidebar: React.FC<OrgNavigationSidebarProps> = ({
                 />
               ) : null}
               {isDefaultBrokr ? (
-                <span className="font-title text-[20px] sm:text-[18px] font-extrabold tracking-tight text-brand-navy leading-none inline-flex items-baseline">
+                <span className="font-title text-[22px] sm:text-[18px] font-extrabold tracking-tight text-brand-navy leading-none inline-flex items-baseline">
                   brokr<span className="text-brand-gold">.</span>
                 </span>
               ) : (
-                <span className="font-title text-[15px] sm:text-[14px] font-extrabold tracking-tight text-brand-navy leading-none truncate">
+                <span className="font-title text-[16px] sm:text-[14px] font-extrabold tracking-tight text-brand-navy leading-none truncate">
                   {agencyName}
                   <span className="text-brand-gold">.</span>
                 </span>
@@ -127,7 +127,7 @@ export const OrgNavigationSidebar: React.FC<OrgNavigationSidebarProps> = ({
               title={`Extinde meniul (${agencyName})`}
               aria-label="Extinde meniul"
             >
-              <span className="font-title text-[22px] sm:text-[20px] font-extrabold tracking-tight text-brand-navy leading-none inline-flex items-baseline">
+              <span className="font-title text-[24px] sm:text-[20px] font-extrabold tracking-tight text-brand-navy leading-none inline-flex items-baseline">
                 b<span className="text-brand-gold">.</span>
               </span>
             </button>
@@ -159,7 +159,7 @@ export const OrgNavigationSidebar: React.FC<OrgNavigationSidebarProps> = ({
                     className="w-full h-[48px] sm:h-9 px-5 bg-gray-50/70 hover:bg-gray-100/70 flex items-center justify-between gap-2 transition-colors cursor-pointer select-none focus:outline-none"
                     aria-expanded={!isGroupCollapsed}
                   >
-                    <span className="font-title text-[11px] sm:text-[10px] font-semibold uppercase tracking-wider text-gray-500 truncate">
+                    <span className="font-title text-[12px] sm:text-[10px] font-semibold uppercase tracking-wider text-gray-500 truncate">
                       {group.title}
                     </span>
                     <ChevronDown
@@ -192,12 +192,12 @@ export const OrgNavigationSidebar: React.FC<OrgNavigationSidebarProps> = ({
                           >
                             {item.icon}
                           </span>
-                          <span className="text-[14px] sm:text-[13px] font-sans truncate">{item.label}</span>
+                          <span className="text-[15px] sm:text-[13px] font-sans truncate">{item.label}</span>
                         </div>
 
                         {item.badge !== undefined && (
                           <span
-                            className={`text-[12px] sm:text-[11px] font-sans tabular-nums px-2 py-0.5 rounded font-normal shrink-0 ${
+                            className={`text-[13px] sm:text-[11px] font-sans tabular-nums px-2 py-0.5 rounded font-normal shrink-0 ${
                               item.active
                                 ? "bg-white border border-gray-200 text-brand-navy"
                                 : "bg-gray-100 text-gray-600"

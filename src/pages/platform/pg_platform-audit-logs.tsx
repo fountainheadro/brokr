@@ -57,7 +57,7 @@ export const PgPlatformAuditLogs: React.FC = () => {
             onSelect={setActionFilter}
             className="flex items-center gap-2 shrink-0 overflow-x-auto no-scrollbar"
           />
-          <span className="text-[12px] sm:text-[11px] font-medium text-gray-500 tabular-nums shrink-0">
+          <span className="text-[13px] sm:text-[11px] font-medium text-gray-500 tabular-nums shrink-0">
             {logs.length} înregistrări
           </span>
         </MolPageSubmenuBar>
@@ -66,9 +66,9 @@ export const PgPlatformAuditLogs: React.FC = () => {
       <div className="space-y-4">
         {/* Audit Log Table */}
         <div className="bg-white border border-gray-200 rounded-xl overflow-x-auto shadow-xs">
-          <table className="w-full table-auto text-left text-[12px] sm:text-xs border-collapse">
+          <table className="w-full table-auto text-left text-[13px] sm:text-xs border-collapse">
             <thead>
-              <tr className="bg-gray-50/80 border-b border-gray-200 text-[12px] sm:text-[11px] font-semibold text-gray-500">
+              <tr className="bg-gray-50/80 border-b border-gray-200 text-[13px] sm:text-[11px] font-semibold text-gray-500">
                 <th className="py-3 px-4 whitespace-nowrap w-[1%]">Dată & Oră</th>
                 <th className="py-3 px-4">Utilizator Actor</th>
                 <th className="py-3 px-4 whitespace-nowrap w-[1%]">Acțiune Executată</th>
@@ -102,17 +102,17 @@ export const PgPlatformAuditLogs: React.FC = () => {
                 className="divide-y divide-gray-100 text-gray-700 font-normal"
                 renderRow={(log, _idx, rowRef) => (
                   <tr ref={rowRef} className="hover:bg-gray-50/70 transition-colors group">
-                    <td className="py-3 px-4 font-sans tabular-nums font-normal text-[12px] sm:text-[11px] text-gray-500 whitespace-nowrap w-[1%]">
+                    <td className="py-3 px-4 font-sans tabular-nums font-normal text-[13px] sm:text-[11px] text-gray-500 whitespace-nowrap w-[1%]">
                       {new Date(log.timestamp).toLocaleString()}
                     </td>
                     <td className="py-3 px-4">
                       <div className="max-w-[220px]">
                         <span className="font-semibold text-brand-navy block truncate" title={log.actorEmail}>{log.actorEmail}</span>
-                        <span className="text-[11px] sm:text-[10px] text-gray-400 uppercase font-sans font-normal block truncate">{log.actorRole}</span>
+                        <span className="text-[12px] sm:text-[10px] text-gray-400 uppercase font-sans font-normal block truncate">{log.actorRole}</span>
                       </div>
                     </td>
                     <td className="py-3 px-4 whitespace-nowrap w-[1%]">
-                      <span className="px-2 py-0.5 leading-none rounded text-[11px] sm:text-[10px] font-medium bg-brand-gold/15 border border-brand-gold/30 text-brand-navy font-sans">
+                      <span className="px-2 py-0.5 leading-none rounded text-[12px] sm:text-[10px] font-medium bg-brand-gold/15 border border-brand-gold/30 text-brand-navy font-sans">
                         {log.action.replace(/_/g, " ")}
                       </span>
                     </td>
@@ -131,7 +131,7 @@ export const PgPlatformAuditLogs: React.FC = () => {
                     </td>
                     <td className="py-3 px-4 whitespace-nowrap w-[1%]">
                       <span
-                        className={`inline-flex items-center gap-1 px-2 py-0.5 leading-none rounded text-[11px] sm:text-[10px] font-medium ${
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 leading-none rounded text-[12px] sm:text-[10px] font-medium ${
                           log.result === "success"
                             ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                             : "bg-red-50 text-red-700 border border-red-200"

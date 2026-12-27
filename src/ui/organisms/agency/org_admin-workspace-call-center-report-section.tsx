@@ -98,10 +98,10 @@ export const OrgAdministrativCallCenterReportSection: React.FC<OrgAdministrativC
                 {icon}
               </span>
               <div className="min-w-0">
-                <h3 className="font-title text-[15px] sm:text-[14px] font-bold text-brand-navy leading-tight truncate">
+                <h3 className="font-title text-[16px] sm:text-[14px] font-bold text-brand-navy leading-tight truncate">
                   {title}
                 </h3>
-                <p className="text-[12px] sm:text-[11px] text-gray-500 truncate">{subtitle}</p>
+                <p className="text-[13px] sm:text-[11px] text-gray-500 truncate">{subtitle}</p>
               </div>
             </div>
           </div>

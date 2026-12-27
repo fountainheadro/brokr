@@ -110,7 +110,7 @@ export const OrgWhatsAppChatList: React.FC<OrgWhatsAppChatListProps> = React.mem
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder="Caută contact, telefon sau mesaj..."
-              className="w-full h-[48px] sm:h-9 pl-9 pr-3 text-[14px] sm:text-[13px] bg-gray-50 border border-gray-200 rounded-lg text-gray-900 placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-brand-navy/40 transition-colors"
+              className="w-full h-[48px] sm:h-9 pl-9 pr-3 text-[15px] sm:text-[13px] bg-gray-50 border border-gray-200 rounded-lg text-gray-900 placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-brand-navy/40 transition-colors"
             />
           </div>
 
@@ -122,7 +122,7 @@ export const OrgWhatsAppChatList: React.FC<OrgWhatsAppChatListProps> = React.mem
                   key={f.id}
                   type="button"
                   onClick={() => onFilterChange(f.id)}
-                  className={`px-2.5 py-1 rounded-md text-[12px] sm:text-[11px] font-medium transition-colors cursor-pointer shrink-0 inline-flex items-center gap-1 ${
+                  className={`px-2.5 py-1 rounded-md text-[13px] sm:text-[11px] font-medium transition-colors cursor-pointer shrink-0 inline-flex items-center gap-1 ${
                     isActive
                       ? "bg-brand-navy text-white"
                       : "bg-gray-100 text-gray-600 hover:bg-gray-200/70 hover:text-gray-900"
@@ -131,7 +131,7 @@ export const OrgWhatsAppChatList: React.FC<OrgWhatsAppChatListProps> = React.mem
                   <span>{f.label}</span>
                   {f.count > 0 && (
                     <span
-                      className={`text-[11px] sm:text-[10px] tabular-nums px-1 rounded ${
+                      className={`text-[12px] sm:text-[10px] tabular-nums px-1 rounded ${
                         isActive
                           ? "bg-white/20 text-white"
                           : f.id === "unread"
@@ -151,7 +151,7 @@ export const OrgWhatsAppChatList: React.FC<OrgWhatsAppChatListProps> = React.mem
         {/* Conversations List */}
         <div className="flex-1 overflow-y-auto divide-y divide-gray-100 min-h-0">
           {isLoading && conversations.length === 0 ? (
-            <div className="p-6 text-center text-[14px] sm:text-[13px] text-gray-400">
+            <div className="p-6 text-center text-[15px] sm:text-[13px] text-gray-400">
               Se încarcă conversațiile...
             </div>
           ) : filteredConversations.length === 0 ? (
@@ -164,14 +164,14 @@ export const OrgWhatsAppChatList: React.FC<OrgWhatsAppChatListProps> = React.mem
                 )}
               </div>
               <div className="space-y-1">
-                <p className="text-[14px] sm:text-[13px] font-semibold text-brand-navy">
+                <p className="text-[15px] sm:text-[13px] font-semibold text-brand-navy">
                   {searchQuery.trim()
                     ? "Nicio conversație găsită"
                     : activeFilter === "archived"
                       ? "Nu ai conversații arhivate"
                       : "Începe prima conversație WhatsApp"}
                 </p>
-                <p className="text-[13px] sm:text-[12px] text-gray-500 max-w-[230px] leading-relaxed">
+                <p className="text-[14px] sm:text-[12px] text-gray-500 max-w-[230px] leading-relaxed">
                   {searchQuery.trim()
                     ? "Încearcă un alt nume sau număr de telefon."
                     : "Alege un contact din CRM sau introdu un număr de telefon pentru a iniția un chat."}
@@ -181,7 +181,7 @@ export const OrgWhatsAppChatList: React.FC<OrgWhatsAppChatListProps> = React.mem
                 <button
                   type="button"
                   onClick={onOpenNewChat}
-                  className="px-3.5 py-1.5 rounded-lg bg-brand-navy text-white text-[13px] sm:text-[12px] font-medium hover:bg-brand-navy/90 transition-colors cursor-pointer"
+                  className="px-3.5 py-1.5 rounded-lg bg-brand-navy text-white text-[14px] sm:text-[12px] font-medium hover:bg-brand-navy/90 transition-colors cursor-pointer"
                 >
                   Conversație nouă
                 </button>
@@ -207,7 +207,7 @@ export const OrgWhatsAppChatList: React.FC<OrgWhatsAppChatListProps> = React.mem
                   {/* Avatar */}
                   <div className="relative shrink-0 mt-0.5">
                     <div
-                      className={`w-10 h-10 rounded-full flex items-center justify-center text-[13px] sm:text-[12px] font-bold tracking-tight ${
+                      className={`w-10 h-10 rounded-full flex items-center justify-center text-[14px] sm:text-[12px] font-bold tracking-tight ${
                         conv.contactId
                           ? "bg-brand-navy text-white"
                           : "bg-gray-200 text-gray-700"
@@ -230,11 +230,11 @@ export const OrgWhatsAppChatList: React.FC<OrgWhatsAppChatListProps> = React.mem
                   {/* Content */}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[14px] sm:text-[13px] font-semibold text-brand-navy truncate">
+                      <span className="text-[15px] sm:text-[13px] font-semibold text-brand-navy truncate">
                         {displayName}
                       </span>
                       <span
-                        className={`text-[12px] sm:text-[11px] tabular-nums shrink-0 ${
+                        className={`text-[13px] sm:text-[11px] tabular-nums shrink-0 ${
                           conv.unreadCount > 0 ? "text-brand-navy font-semibold" : "text-gray-400"
                         }`}
                       >
@@ -260,7 +260,7 @@ export const OrgWhatsAppChatList: React.FC<OrgWhatsAppChatListProps> = React.mem
                           </span>
                         )}
                         <p
-                          className={`text-[13px] sm:text-[12px] truncate ${
+                          className={`text-[14px] sm:text-[12px] truncate ${
                             conv.unreadCount > 0 ? "text-gray-900 font-medium" : "text-gray-500"
                           }`}
                         >
@@ -269,23 +269,23 @@ export const OrgWhatsAppChatList: React.FC<OrgWhatsAppChatListProps> = React.mem
                       </div>
 
                       {conv.unreadCount > 0 && (
-                        <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-brand-gold text-brand-navy text-[11px] sm:text-[10px] font-bold tabular-nums inline-flex items-center justify-center shrink-0">
+                        <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-brand-gold text-brand-navy text-[12px] sm:text-[10px] font-bold tabular-nums inline-flex items-center justify-center shrink-0">
                           {conv.unreadCount > 99 ? "99+" : conv.unreadCount}
                         </span>
                       )}
                     </div>
 
                     <div className="flex items-center gap-1.5 mt-1 flex-wrap">
-                      <span className="text-[11px] sm:text-[10px] text-gray-400 tabular-nums">
+                      <span className="text-[12px] sm:text-[10px] text-gray-400 tabular-nums">
                         {formatPhoneForDisplay(conv.phoneE164)}
                       </span>
                       {conv.contactCode && (
-                        <span className="text-[11px] sm:text-[10px] font-medium px-1.5 py-0.2 rounded bg-brand-navy/5 text-brand-navy">
+                        <span className="text-[12px] sm:text-[10px] font-medium px-1.5 py-0.2 rounded bg-brand-navy/5 text-brand-navy">
                           {conv.contactCode}
                         </span>
                       )}
                       {conv.assignedAgentName && (
-                        <span className="inline-flex items-center gap-0.5 text-[11px] sm:text-[10px] text-gray-500 truncate max-w-[115px]">
+                        <span className="inline-flex items-center gap-0.5 text-[12px] sm:text-[10px] text-gray-500 truncate max-w-[115px]">
                           <UserCheck size={10} className="text-brand-gold shrink-0" />
                           <span className="truncate">{conv.assignedAgentName}</span>
                         </span>

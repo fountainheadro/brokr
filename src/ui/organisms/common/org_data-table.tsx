@@ -53,9 +53,9 @@ export function OrgDataTable<T>({
       className={`bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs flex flex-col ${className}`}
     >
       <div className="overflow-x-auto custom-scrollbar flex-1">
-        <table className="w-full table-auto text-left text-[12px] sm:text-xs border-collapse">
+        <table className="w-full table-auto text-left text-[13px] sm:text-xs border-collapse">
           {/* Table Header */}
-          <thead className="bg-gray-50/80 border-b border-gray-200 text-gray-500 font-semibold text-[12px] sm:text-[11px] select-none">
+          <thead className="bg-gray-50/80 border-b border-gray-200 text-gray-500 font-semibold text-[13px] sm:text-[11px] select-none">
             <tr>
               {columns.map((col) => {
                 const isSorted = sortColumn === col.key;

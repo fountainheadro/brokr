@@ -146,7 +146,7 @@ export const PgPlatformGeoGrid: React.FC = () => {
           <span>{formatGeoCityId(studio.bundle.grid.citySlug)}</span>
         </span>
 
-        <span className="font-title text-[13px] sm:text-sm font-semibold text-brand-navy">
+        <span className="font-title text-[14px] sm:text-sm font-semibold text-brand-navy">
           {studio.selectedCity}
         </span>
 
@@ -184,7 +184,7 @@ export const PgPlatformGeoGrid: React.FC = () => {
     >
       <div className="space-y-3">
         {studio.errorMessage && (
-          <div className="px-3.5 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-[12px] sm:text-xs flex items-center justify-between gap-2">
+          <div className="px-3.5 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-[13px] sm:text-xs flex items-center justify-between gap-2">
             <span>{studio.errorMessage}</span>
             <AtmButton
               type="button"
@@ -200,7 +200,7 @@ export const PgPlatformGeoGrid: React.FC = () => {
         )}
 
         {studio.statusMessage && (
-          <div className="px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[12px] sm:text-xs flex items-center justify-between gap-2">
+          <div className="px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[13px] sm:text-xs flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5">
               <CheckCircle2 size={14} className="shrink-0" />
               <span>{studio.statusMessage}</span>
@@ -240,7 +240,7 @@ export const PgPlatformGeoGrid: React.FC = () => {
                       key={tab.id}
                       type="button"
                       onClick={() => studio.selectGroup(tab.id)}
-                      className={`h-full px-4 rounded-none bg-transparent flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer select-none font-sans text-[14px] sm:text-[13px] border-b-4 ${
+                      className={`h-full px-4 rounded-none bg-transparent flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer select-none font-sans text-[15px] sm:text-[13px] border-b-4 ${
                         isActive
                           ? "text-gray-900 font-semibold border-b-brand-gold"
                           : "text-gray-600 font-medium hover:text-gray-900 border-b-transparent"
@@ -248,7 +248,7 @@ export const PgPlatformGeoGrid: React.FC = () => {
                     >
                       <span>{tab.label}</span>
                       <span
-                        className={`text-[12px] sm:text-[11px] tabular-nums ${
+                        className={`text-[13px] sm:text-[11px] tabular-nums ${
                           isActive ? "text-brand-navy font-semibold" : "text-gray-400 font-medium"
                         }`}
                       >
@@ -263,7 +263,7 @@ export const PgPlatformGeoGrid: React.FC = () => {
             {/* Map & Sidebar Content */}
             <div className="p-3 bg-gray-50/40">
               {studio.isLoadingCity ? (
-                <div className="h-[580px] rounded-xl border border-gray-200 bg-white flex flex-col items-center justify-center gap-2 text-[12px] sm:text-xs text-gray-500">
+                <div className="h-[580px] rounded-xl border border-gray-200 bg-white flex flex-col items-center justify-center gap-2 text-[13px] sm:text-xs text-gray-500">
                   <RefreshCw size={18} className="animate-spin text-brand-navy" />
                   <span>Se încarcă harta H3 Res 10 pentru {studio.selectedCity}...</span>
                 </div>

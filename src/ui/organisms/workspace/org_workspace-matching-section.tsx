@@ -504,7 +504,7 @@ export const OrgWorkspaceMatchingSection: React.FC<OrgWorkspaceMatchingSectionPr
             rightSlot={
               <div className="flex items-center gap-2.5">
                 {payload && payload.scope === scope && (
-                  <span className="hidden md:inline text-[12px] sm:text-[11px] text-gray-500 tabular-nums">
+                  <span className="hidden md:inline text-[13px] sm:text-[11px] text-gray-500 tabular-nums">
                     {payload.cereri.length} cereri · {payload.propertiesCount} proprietăți · Config v
                     {payload.configVersion}
                   </span>
@@ -519,7 +519,7 @@ export const OrgWorkspaceMatchingSection: React.FC<OrgWorkspaceMatchingSectionPr
                   type="button"
                   onClick={() => setReloadTick((prev) => prev + 1)}
                   disabled={isLoading}
-                  className="h-7 px-2.5 rounded-lg border border-gray-200 bg-white text-[13px] sm:text-[11.5px] font-medium text-brand-navy hover:bg-gray-50 disabled:opacity-50 transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+                  className="h-7 px-2.5 rounded-lg border border-gray-200 bg-white text-[14px] sm:text-[11.5px] font-medium text-brand-navy hover:bg-gray-50 disabled:opacity-50 transition-colors inline-flex items-center gap-1.5 cursor-pointer"
                   title="Recalculează potrivirile cu datele curente din CRM"
                 >
                   <RefreshCw size={12} className={isLoading ? "animate-spin text-brand-gold" : ""} />
@@ -653,11 +653,11 @@ export const OrgWorkspaceMatchingSection: React.FC<OrgWorkspaceMatchingSectionPr
             ) : error ? (
               <div className="h-full flex flex-col items-center justify-center text-center gap-3 p-6">
                 <AlertCircle size={24} className="text-rose-600" />
-                <p className="text-[13px] sm:text-sm font-medium text-brand-navy">{error}</p>
+                <p className="text-[14px] sm:text-sm font-medium text-brand-navy">{error}</p>
                 <button
                   type="button"
                   onClick={() => setReloadTick((prev) => prev + 1)}
-                  className="h-8 px-4 rounded-lg bg-brand-navy text-white text-[12px] sm:text-xs font-medium hover:bg-brand-navy-hover transition-colors cursor-pointer"
+                  className="h-8 px-4 rounded-lg bg-brand-navy text-white text-[13px] sm:text-xs font-medium hover:bg-brand-navy-hover transition-colors cursor-pointer"
                 >
                   Reîncearcă
                 </button>

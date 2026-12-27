@@ -36,8 +36,8 @@ export const MolConfirmationDialog: React.FC<MolConfirmationDialogProps> = ({
           <AlertCircle size={18} />
         </div>
         <div>
-          <h3 className="font-title text-[13px] sm:text-sm font-semibold text-gray-900 leading-snug">{title}</h3>
-          <p className="text-[12px] sm:text-xs text-gray-500 mt-1 leading-relaxed">{description}</p>
+          <h3 className="font-title text-[14px] sm:text-sm font-semibold text-gray-900 leading-snug">{title}</h3>
+          <p className="text-[13px] sm:text-xs text-gray-500 mt-1 leading-relaxed">{description}</p>
         </div>
       </div>
 

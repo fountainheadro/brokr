@@ -20,9 +20,9 @@ export const MolPagination: React.FC<MolPaginationProps> = ({
   if (totalPages <= 1 && !totalItems) return null;
 
   return (
-    <div className={`flex items-center justify-between gap-4 text-[12px] sm:text-xs text-gray-500 py-2 select-none ${className}`}>
+    <div className={`flex items-center justify-between gap-4 text-[13px] sm:text-xs text-gray-500 py-2 select-none ${className}`}>
       {totalItems !== undefined && (
-        <span className="text-[12px] sm:text-[11px] font-semibold text-gray-500">
+        <span className="text-[13px] sm:text-[11px] font-semibold text-gray-500">
           Total: <span className="font-normal text-gray-900">{totalItems}</span> înregistrări
         </span>
       )}
@@ -38,7 +38,7 @@ export const MolPagination: React.FC<MolPaginationProps> = ({
           <ChevronLeft size={13} />
         </AtmButton>
 
-        <span className="text-[12px] sm:text-[11px] font-semibold text-gray-700 px-2">
+        <span className="text-[13px] sm:text-[11px] font-semibold text-gray-700 px-2">
           {currentPage} / {Math.max(1, totalPages)}
         </span>
 

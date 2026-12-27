@@ -184,7 +184,7 @@ export const OrgAdministrativSidebar: React.FC<OrgAdministrativSidebarProps> = R
                 <span className={isExactTopActive ? "text-brand-gold" : "text-gray-500"}>
                   {groupIcon}
                 </span>
-                <span className="text-[14px] sm:text-[13px] font-sans font-medium truncate">{group.label}</span>
+                <span className="text-[15px] sm:text-[13px] font-sans font-medium truncate">{group.label}</span>
               </div>
             </button>
           );
@@ -211,7 +211,7 @@ export const OrgAdministrativSidebar: React.FC<OrgAdministrativSidebarProps> = R
                   <span className={isTopActive ? "text-brand-gold" : "text-gray-500"}>
                     {groupIcon}
                   </span>
-                  <span className="text-[14px] sm:text-[13px] font-sans font-medium truncate">{group.label}</span>
+                  <span className="text-[15px] sm:text-[13px] font-sans font-medium truncate">{group.label}</span>
                 </div>
               </button>
               <button
@@ -258,7 +258,7 @@ export const OrgAdministrativSidebar: React.FC<OrgAdministrativSidebarProps> = R
                             {subIcon}
                           </span>
                         )}
-                        <span className="text-[13px] sm:text-[12px] truncate">{sub.label}</span>
+                        <span className="text-[14px] sm:text-[12px] truncate">{sub.label}</span>
                       </span>
                     </button>
                   );
@@ -294,7 +294,7 @@ export const OrgAdministrativSidebar: React.FC<OrgAdministrativSidebarProps> = R
                 title="Administrativ - brokr"
                 aria-label="Mergi la Dashboard Administrativ"
               >
-                <span className="font-title text-[20px] sm:text-[18px] font-extrabold tracking-tight text-brand-navy leading-none inline-flex items-baseline">
+                <span className="font-title text-[22px] sm:text-[18px] font-extrabold tracking-tight text-brand-navy leading-none inline-flex items-baseline">
                   brokr<span className="text-brand-gold">.</span>
                 </span>
               </button>
@@ -321,7 +321,7 @@ export const OrgAdministrativSidebar: React.FC<OrgAdministrativSidebarProps> = R
                 title="Extinde meniul (brokr)"
                 aria-label="Extinde meniul"
               >
-                <span className="font-title text-[22px] sm:text-[20px] font-extrabold tracking-tight text-brand-navy leading-none inline-flex items-baseline">
+                <span className="font-title text-[24px] sm:text-[20px] font-extrabold tracking-tight text-brand-navy leading-none inline-flex items-baseline">
                   b<span className="text-brand-gold">.</span>
                 </span>
               </button>
@@ -392,7 +392,7 @@ export const OrgAdministrativSidebar: React.FC<OrgAdministrativSidebarProps> = R
                   title="Administrativ - brokr"
                   aria-label="Mergi la Dashboard Administrativ"
                 >
-                  <span className="font-title text-[24px] sm:text-[22px] font-extrabold tracking-tight text-brand-navy leading-none inline-flex items-baseline">
+                  <span className="font-title text-[26px] sm:text-[22px] font-extrabold tracking-tight text-brand-navy leading-none inline-flex items-baseline">
                     brokr<span className="text-brand-gold">.</span>
                   </span>
                 </button>

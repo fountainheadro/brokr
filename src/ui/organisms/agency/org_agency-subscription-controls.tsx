@@ -127,16 +127,16 @@ export const OrgAgencySubscriptionControls: React.FC<OrgAgencySubscriptionContro
         <div className="bg-white rounded-xl border border-gray-200 shadow-xs p-5 flex flex-col justify-between gap-4">
           <div>
             <div className="flex items-center justify-between gap-2 mb-1">
-              <h3 className="font-title text-[14px] sm:text-[13px] font-semibold text-brand-navy inline-flex items-center gap-1.5">
+              <h3 className="font-title text-[15px] sm:text-[13px] font-semibold text-brand-navy inline-flex items-center gap-1.5">
                 <Users size={14} className="text-brand-gold" />
                 <span>Scalare Rapidă Locuri (Agenți)</span>
               </h3>
-              <span className="text-[12px] sm:text-[11px] text-gray-500 tabular-nums">
+              <span className="text-[13px] sm:text-[11px] text-gray-500 tabular-nums">
                 Activi: <strong className="text-brand-navy">{entitlements.currentUsage.agents}</strong> /{" "}
                 {currentSeats}
               </span>
             </div>
-            <p className="text-[12px] sm:text-[11px] text-gray-500">
+            <p className="text-[13px] sm:text-[11px] text-gray-500">
               Ajustați instant numărul de licențe per agent. Nu puteți scădea sub numărul de agenți activi din echipă.
             </p>
           </div>
@@ -161,7 +161,7 @@ export const OrgAgencySubscriptionControls: React.FC<OrgAgencySubscriptionContro
                   const val = Math.round(Number(e.target.value) || activeAgents);
                   setTargetSeats(Math.min(500, Math.max(activeAgents, val)));
                 }}
-                className="w-16 h-7 text-center text-[12px] sm:text-xs font-semibold text-brand-navy bg-white border border-gray-300 rounded-md tabular-nums"
+                className="w-16 h-7 text-center text-[13px] sm:text-xs font-semibold text-brand-navy bg-white border border-gray-300 rounded-md tabular-nums"
               />
               <button
                 type="button"
@@ -175,12 +175,12 @@ export const OrgAgencySubscriptionControls: React.FC<OrgAgencySubscriptionContro
             </div>
 
             <div className="text-right tabular-nums">
-              <div className="text-[12px] sm:text-xs font-semibold text-brand-navy">
+              <div className="text-[13px] sm:text-xs font-semibold text-brand-navy">
                 {projectedNet.toLocaleString("ro-RO", { maximumFractionDigits: 2 })}{" "}
                 {entitlements.currency} + TVA /{" "}
                 {entitlements.billingInterval === "year" ? "an" : "lună"}
               </div>
-              <div className="text-[11px] sm:text-[10px] text-gray-500">
+              <div className="text-[12px] sm:text-[10px] text-gray-500">
                 Total cu TVA ({Math.round(vatRate * 100)}%):{" "}
                 {projectedGross.toLocaleString("ro-RO", { maximumFractionDigits: 2 })}{" "}
                 {entitlements.currency}
@@ -193,7 +193,7 @@ export const OrgAgencySubscriptionControls: React.FC<OrgAgencySubscriptionContro
               type="button"
               disabled={!seatsChanged || isSavingSeats}
               onClick={handleSaveSeats}
-              className="h-8 px-3.5 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md text-[12px] sm:text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40 transition-colors"
+              className="h-8 px-3.5 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md text-[13px] sm:text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40 transition-colors"
             >
               {isSavingSeats ? (
                 <Loader2 size={13} className="animate-spin text-brand-gold" />
@@ -209,11 +209,11 @@ export const OrgAgencySubscriptionControls: React.FC<OrgAgencySubscriptionContro
         <div className="bg-white rounded-xl border border-gray-200 shadow-xs p-5 flex flex-col justify-between gap-4">
           <div>
             <div className="flex items-center justify-between gap-2 mb-1">
-              <h3 className="font-title text-[14px] sm:text-[13px] font-semibold text-brand-navy">
+              <h3 className="font-title text-[15px] sm:text-[13px] font-semibold text-brand-navy">
                 Reînnoire Automată & Anulare
               </h3>
               <span
-                className={`px-2 py-0.5 rounded text-[11px] sm:text-[10px] font-medium border ${
+                className={`px-2 py-0.5 rounded text-[12px] sm:text-[10px] font-medium border ${
                   entitlements.cancelAtPeriodEnd
                     ? "bg-amber-50 text-amber-800 border-amber-200"
                     : isClosedPermanently
@@ -230,7 +230,7 @@ export const OrgAgencySubscriptionControls: React.FC<OrgAgencySubscriptionContro
             </div>
 
             {entitlements.cancelAtPeriodEnd ? (
-              <div className="mt-2 p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-[12px] sm:text-[11px] flex items-start gap-2">
+              <div className="mt-2 p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-[13px] sm:text-[11px] flex items-start gap-2">
                 <AlertTriangle size={14} className="text-amber-600 shrink-0 mt-0.5" />
                 <div>
                   Abonamentul se va opri automat pe{" "}
@@ -241,7 +241,7 @@ export const OrgAgencySubscriptionControls: React.FC<OrgAgencySubscriptionContro
                 </div>
               </div>
             ) : (
-              <p className="text-[12px] sm:text-[11px] text-gray-500 mt-1">
+              <p className="text-[13px] sm:text-[11px] text-gray-500 mt-1">
                 {isClosedPermanently
                   ? "Abonamentul este închis. Selectați un nou plan din configurator pentru reactivare."
                   : `Abonamentul se reînnoiește automat la scadența din ${new Date(
@@ -259,7 +259,7 @@ export const OrgAgencySubscriptionControls: React.FC<OrgAgencySubscriptionContro
                     type="button"
                     disabled={isMutatingRenewal}
                     onClick={handleReactivate}
-                    className="h-8 px-3.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-md text-[12px] sm:text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    className="h-8 px-3.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-md text-[13px] sm:text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                   >
                     {isMutatingRenewal ? (
                       <Loader2 size={13} className="animate-spin" />
@@ -277,7 +277,7 @@ export const OrgAgencySubscriptionControls: React.FC<OrgAgencySubscriptionContro
                     value={cancelReason}
                     onChange={(e) => setCancelReason(e.target.value)}
                     placeholder="Motiv opțional (ne ajută să îmbunătățim brokr.)..."
-                    className="w-full h-8 px-2.5 text-[12px] sm:text-xs bg-white border border-rose-200 rounded-md"
+                    className="w-full h-8 px-2.5 text-[13px] sm:text-xs bg-white border border-rose-200 rounded-md"
                   />
                   <div className="flex items-center justify-end gap-2">
                     <button
@@ -287,7 +287,7 @@ export const OrgAgencySubscriptionControls: React.FC<OrgAgencySubscriptionContro
                         setShowCancelForm(false);
                         setCancelReason("");
                       }}
-                      className="h-7 px-3 bg-white hover:bg-gray-50 border border-gray-200 text-gray-600 rounded-md text-[12px] sm:text-[11px] font-medium cursor-pointer"
+                      className="h-7 px-3 bg-white hover:bg-gray-50 border border-gray-200 text-gray-600 rounded-md text-[13px] sm:text-[11px] font-medium cursor-pointer"
                     >
                       Renunță
                     </button>
@@ -295,7 +295,7 @@ export const OrgAgencySubscriptionControls: React.FC<OrgAgencySubscriptionContro
                       type="button"
                       disabled={isMutatingRenewal}
                       onClick={handleScheduleCancel}
-                      className="h-7 px-3 bg-rose-700 hover:bg-rose-800 text-white rounded-md text-[12px] sm:text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                      className="h-7 px-3 bg-rose-700 hover:bg-rose-800 text-white rounded-md text-[13px] sm:text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                     >
                       {isMutatingRenewal ? (
                         <Loader2 size={12} className="animate-spin" />
@@ -311,7 +311,7 @@ export const OrgAgencySubscriptionControls: React.FC<OrgAgencySubscriptionContro
                   <button
                     type="button"
                     onClick={() => setShowCancelForm(true)}
-                    className="h-8 px-3 bg-white hover:bg-rose-50 border border-gray-200 hover:border-rose-200 text-gray-600 hover:text-rose-700 rounded-md text-[12px] sm:text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                    className="h-8 px-3 bg-white hover:bg-rose-50 border border-gray-200 hover:border-rose-200 text-gray-600 hover:text-rose-700 rounded-md text-[13px] sm:text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                   >
                     <XCircle size={13} />
                     <span>Programează Anulare</span>

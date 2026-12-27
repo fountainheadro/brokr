@@ -147,10 +147,10 @@ export interface DetailPeopleSectionsProps {
 
 const renderLeadInfoRow = (label: string, content: React.ReactNode) => (
   <div className="min-w-0">
-    <div className="text-[13px] sm:text-[12px] leading-4 font-semibold text-brand-navy mb-1 select-none">
+    <div className="text-[14px] sm:text-[12px] leading-4 font-semibold text-brand-navy mb-1 select-none">
       {label}
     </div>
-    <div className="text-[13px] sm:text-[12px] leading-5 text-gray-800 font-normal break-words">{content}</div>
+    <div className="text-[14px] sm:text-[12px] leading-5 text-gray-800 font-normal break-words">{content}</div>
   </div>
 );
 
@@ -226,7 +226,7 @@ export const DetailPeopleSections: React.FC<DetailPeopleSectionsProps> = React.m
             <div className={iconBoxClass}>
               <User size={15} />
             </div>
-            <h2 className="font-title text-[13px] sm:text-[12px] font-semibold text-brand-navy truncate">
+            <h2 className="font-title text-[14px] sm:text-[12px] font-semibold text-brand-navy truncate">
               {persoanaTitle}
             </h2>
           </div>
@@ -439,7 +439,7 @@ export const DetailPeopleSections: React.FC<DetailPeopleSectionsProps> = React.m
 
           {resolvedLeadClient.extraCount > 0 && (
             <div className="pt-2 border-t border-gray-100 flex flex-wrap items-center gap-1.5">
-              <span className="text-[12px] sm:text-[11px] font-semibold text-gray-500 mr-1">
+              <span className="text-[13px] sm:text-[11px] font-semibold text-gray-500 mr-1">
                 Alte contacte:
               </span>
               {resolvedLeadClient.allContacts.slice(1).map((c, idx) => {

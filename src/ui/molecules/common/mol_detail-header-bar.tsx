@@ -51,7 +51,7 @@ export const MolDetailHeaderBar: React.FC<MolDetailHeaderBarProps> = ({
 
       {centerSlot ?? (
         <div className="flex-1 min-w-0 px-4 flex items-center">
-          <h2 className="font-title text-[15px] sm:text-[14px] font-semibold text-brand-navy truncate tracking-tight leading-tight">
+          <h2 className="font-title text-[16px] sm:text-[14px] font-semibold text-brand-navy truncate tracking-tight leading-tight">
             {title}
           </h2>
         </div>

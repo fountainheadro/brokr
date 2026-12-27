@@ -132,7 +132,7 @@ const WhatsAppAuthMedia: React.FC<{
             />
           </button>
         ) : (
-          <div className="h-[140px] flex items-center justify-center text-[12px] sm:text-[11px] text-gray-400 gap-1.5">
+          <div className="h-[140px] flex items-center justify-center text-[13px] sm:text-[11px] text-gray-400 gap-1.5">
             {isLoading ? <Loader2 size={14} className="animate-spin text-brand-gold" /> : <ImageIcon size={14} />}
             <span>{isLoading ? "Se încarcă imaginea..." : fileName || "Imagine atașată"}</span>
           </div>
@@ -151,10 +151,10 @@ const WhatsAppAuthMedia: React.FC<{
         <FileText size={15} />
       </div>
       <div className="min-w-0 flex-1">
-        <div className="text-[13px] sm:text-[12px] font-medium text-brand-navy truncate">
+        <div className="text-[14px] sm:text-[12px] font-medium text-brand-navy truncate">
           {fileName || "Document atașat"}
         </div>
-        <div className="text-[11px] sm:text-[10px] text-gray-400">Descarcă documentul</div>
+        <div className="text-[12px] sm:text-[10px] text-gray-400">Descarcă documentul</div>
       </div>
       <ExternalLink size={13} className="text-gray-400 shrink-0" />
     </button>
@@ -254,10 +254,10 @@ export const OrgWhatsAppChatThread: React.FC<OrgWhatsAppChatThreadProps> = React
           <div className="w-14 h-14 rounded-2xl bg-white border border-gray-200 shadow-xs flex items-center justify-center mb-4">
             <MessageSquare size={26} className="text-brand-gold" />
           </div>
-          <h3 className="font-title text-[17px] sm:text-[16px] font-semibold text-brand-navy">
+          <h3 className="font-title text-[18px] sm:text-[16px] font-semibold text-brand-navy">
             WhatsApp Business CRM
           </h3>
-          <p className="text-[14px] sm:text-[13px] text-gray-500 max-w-sm mt-1.5 leading-relaxed">
+          <p className="text-[15px] sm:text-[13px] text-gray-500 max-w-sm mt-1.5 leading-relaxed">
             Selectează o conversație din lista din stânga sau inițiază un chat nou pentru a
             comunica direct cu clienții din CRM.
           </p>
@@ -319,21 +319,21 @@ export const OrgWhatsAppChatThread: React.FC<OrgWhatsAppChatThreadProps> = React
                 <ArrowLeft size={16} />
               </button>
             )}
-            <div className="w-9 h-9 rounded-full bg-brand-navy text-white text-[13px] sm:text-[12px] font-bold flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-full bg-brand-navy text-white text-[14px] sm:text-[12px] font-bold flex items-center justify-center shrink-0">
               {getInitials(displayName)}
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h3 className="text-[14px] sm:text-[13px] font-semibold text-brand-navy truncate">
+                <h3 className="text-[15px] sm:text-[13px] font-semibold text-brand-navy truncate">
                   {displayName}
                 </h3>
                 {conversation.contactCode && (
-                  <span className="text-[11px] sm:text-[10px] font-medium px-1.5 py-0.5 rounded bg-brand-navy/5 text-brand-navy shrink-0">
+                  <span className="text-[12px] sm:text-[10px] font-medium px-1.5 py-0.5 rounded bg-brand-navy/5 text-brand-navy shrink-0">
                     {conversation.contactCode}
                   </span>
                 )}
               </div>
-              <div className="flex items-center gap-2 text-[12px] sm:text-[11px] text-gray-500">
+              <div className="flex items-center gap-2 text-[13px] sm:text-[11px] text-gray-500">
                 <span className="tabular-nums">{formatPhoneForDisplay(conversation.phoneE164)}</span>
                 <span>•</span>
                 {windowOpen ? (
@@ -362,7 +362,7 @@ export const OrgWhatsAppChatThread: React.FC<OrgWhatsAppChatThreadProps> = React
                   const found = staffMembers.find((m) => m.id === uid);
                   void onAssignAgent(uid, found?.name || null);
                 }}
-                className="bg-transparent text-[13px] sm:text-[12px] text-gray-700 focus:outline-none max-w-[130px] cursor-pointer"
+                className="bg-transparent text-[14px] sm:text-[12px] text-gray-700 focus:outline-none max-w-[130px] cursor-pointer"
                 title="Alocare agent responsabil"
               >
                 <option value="">Nealocat</option>
@@ -412,17 +412,17 @@ export const OrgWhatsAppChatThread: React.FC<OrgWhatsAppChatThreadProps> = React
           className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 space-y-2.5 min-h-0"
         >
           {isLoadingMessages && messages.length === 0 ? (
-            <div className="h-full flex items-center justify-center text-[14px] sm:text-[13px] text-gray-400 gap-2">
+            <div className="h-full flex items-center justify-center text-[15px] sm:text-[13px] text-gray-400 gap-2">
               <Loader2 size={16} className="animate-spin text-brand-gold" />
               <span>Se încarcă istoricul mesajelor...</span>
             </div>
           ) : groupedMessages.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-center py-10">
               <div className="bg-white border border-gray-200 rounded-xl px-5 py-4 max-w-md shadow-2xs space-y-2">
-                <p className="text-[14px] sm:text-[13px] font-semibold text-brand-navy">
+                <p className="text-[15px] sm:text-[13px] font-semibold text-brand-navy">
                   Niciun mesaj în această conversație
                 </p>
-                <p className="text-[13px] sm:text-[12px] text-gray-500 leading-relaxed">
+                <p className="text-[14px] sm:text-[12px] text-gray-500 leading-relaxed">
                   Pentru a iniția o conversație WhatsApp Business, trimite un șablon aprobat
                   {isSandboxMode
                     ? " sau simulează un mesaj primit de la client pentru a deschide fereastra de 24h."
@@ -432,7 +432,7 @@ export const OrgWhatsAppChatThread: React.FC<OrgWhatsAppChatThreadProps> = React
                   <button
                     type="button"
                     onClick={onOpenTemplateModal}
-                    className="px-3 py-1.5 rounded-lg bg-brand-navy text-white text-[13px] sm:text-[12px] font-medium hover:bg-brand-navy/90 cursor-pointer inline-flex items-center gap-1.5"
+                    className="px-3 py-1.5 rounded-lg bg-brand-navy text-white text-[14px] sm:text-[12px] font-medium hover:bg-brand-navy/90 cursor-pointer inline-flex items-center gap-1.5"
                   >
                     <FileText size={13} className="text-brand-gold" />
                     <span>Trimite șablon</span>
@@ -441,7 +441,7 @@ export const OrgWhatsAppChatThread: React.FC<OrgWhatsAppChatThreadProps> = React
                     <button
                       type="button"
                       onClick={onSimulateInboundPrompt}
-                      className="px-3 py-1.5 rounded-lg border border-gray-200 bg-white text-brand-navy text-[13px] sm:text-[12px] font-medium hover:bg-gray-50 cursor-pointer"
+                      className="px-3 py-1.5 rounded-lg border border-gray-200 bg-white text-brand-navy text-[14px] sm:text-[12px] font-medium hover:bg-gray-50 cursor-pointer"
                     >
                       Simulează răspuns client
                     </button>
@@ -454,7 +454,7 @@ export const OrgWhatsAppChatThread: React.FC<OrgWhatsAppChatThreadProps> = React
               if (entry.kind === "divider") {
                 return (
                   <div key={entry.key} className="flex items-center justify-center my-3">
-                    <span className="px-3 py-1 rounded-full bg-white border border-gray-200 text-[12px] sm:text-[11px] font-medium text-gray-500 shadow-2xs">
+                    <span className="px-3 py-1 rounded-full bg-white border border-gray-200 text-[13px] sm:text-[11px] font-medium text-gray-500 shadow-2xs">
                       {entry.label}
                     </span>
                   </div>
@@ -480,7 +480,7 @@ export const OrgWhatsAppChatThread: React.FC<OrgWhatsAppChatThreadProps> = React
                     }`}
                   >
                     {msg.type === "template" && msg.templateName && (
-                      <div className="mb-1.5 inline-flex items-center gap-1 text-[11px] sm:text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-brand-navy/5 text-brand-navy">
+                      <div className="mb-1.5 inline-flex items-center gap-1 text-[12px] sm:text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-brand-navy/5 text-brand-navy">
                         <FileText size={10} className="text-brand-gold" />
                         <span>Șablon: {msg.templateName}</span>
                       </div>
@@ -507,15 +507,15 @@ export const OrgWhatsAppChatThread: React.FC<OrgWhatsAppChatThreadProps> = React
                     {/* Property Share Card */}
                     {msg.type === "property_card" && msg.propertyShareTitle && (
                       <div className="mb-2 p-2.5 rounded-lg bg-white border border-brand-navy/15 space-y-1">
-                        <div className="flex items-center gap-1.5 text-[11px] sm:text-[10px] font-semibold uppercase tracking-wide text-brand-gold">
+                        <div className="flex items-center gap-1.5 text-[12px] sm:text-[10px] font-semibold uppercase tracking-wide text-brand-gold">
                           <Building2 size={11} />
                           <span>Prezentare Proprietate</span>
                         </div>
-                        <div className="text-[13px] sm:text-[12px] font-semibold text-brand-navy">
+                        <div className="text-[14px] sm:text-[12px] font-semibold text-brand-navy">
                           {msg.propertyShareTitle}
                         </div>
                         {msg.propertySharePrice && (
-                          <div className="text-[13px] sm:text-[12px] font-bold text-gray-800">
+                          <div className="text-[14px] sm:text-[12px] font-bold text-gray-800">
                             {msg.propertySharePrice}
                           </div>
                         )}
@@ -524,7 +524,7 @@ export const OrgWhatsAppChatThread: React.FC<OrgWhatsAppChatThreadProps> = React
                             href={msg.propertyShareUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-[12px] sm:text-[11px] font-medium text-brand-navy underline pt-0.5"
+                            className="inline-flex items-center gap-1 text-[13px] sm:text-[11px] font-medium text-brand-navy underline pt-0.5"
                           >
                             <span>Deschide prezentarea publică</span>
                             <ExternalLink size={11} />
@@ -535,20 +535,20 @@ export const OrgWhatsAppChatThread: React.FC<OrgWhatsAppChatThreadProps> = React
 
                     {/* Body text */}
                     {msg.body && (
-                      <p className="text-[14px] sm:text-[13px] leading-relaxed whitespace-pre-wrap break-words">
+                      <p className="text-[15px] sm:text-[13px] leading-relaxed whitespace-pre-wrap break-words">
                         {msg.body}
                       </p>
                     )}
 
                     {msg.status === "failed" && msg.errorMessage && (
-                      <div className="mt-1.5 text-[12px] sm:text-[11px] text-red-600 flex items-center gap-1">
+                      <div className="mt-1.5 text-[13px] sm:text-[11px] text-red-600 flex items-center gap-1">
                         <AlertCircle size={12} className="shrink-0" />
                         <span>{msg.errorMessage}</span>
                       </div>
                     )}
 
                     {/* Meta footer */}
-                    <div className="mt-1 flex items-center justify-end gap-1.5 text-[11px] sm:text-[10px] text-gray-400">
+                    <div className="mt-1 flex items-center justify-end gap-1.5 text-[12px] sm:text-[10px] text-gray-400">
                       {isOutbound && msg.sentByName && (
                         <span className="truncate max-w-[120px]">{msg.sentByName} •</span>
                       )}
@@ -592,10 +592,10 @@ export const OrgWhatsAppChatThread: React.FC<OrgWhatsAppChatThreadProps> = React
                 </div>
               )}
               <div className="min-w-0">
-                <div className="text-[13px] sm:text-[12px] font-medium text-brand-navy truncate">
+                <div className="text-[14px] sm:text-[12px] font-medium text-brand-navy truncate">
                   {pendingFile.name}
                 </div>
-                <div className="text-[12px] sm:text-[11px] text-gray-400">
+                <div className="text-[13px] sm:text-[11px] text-gray-400">
                   {(pendingFile.size / 1024).toFixed(0)} KB
                 </div>
               </div>
@@ -613,14 +613,14 @@ export const OrgWhatsAppChatThread: React.FC<OrgWhatsAppChatThreadProps> = React
         {/* Closed 24h Window Banner (in live Meta mode) */}
         {!windowOpen && !isSandboxMode && (
           <div className="px-4 py-2.5 bg-amber-50 border-t border-amber-200 flex items-center justify-between gap-3 shrink-0">
-            <p className="text-[13px] sm:text-[12px] text-amber-900">
+            <p className="text-[14px] sm:text-[12px] text-amber-900">
               Fereastra de 24 ore a expirat. Pentru a redeschide conversația pe WhatsApp, trimite un
               șablon aprobat.
             </p>
             <button
               type="button"
               onClick={onOpenTemplateModal}
-              className="px-3 py-1.5 rounded-lg bg-brand-navy text-white text-[13px] sm:text-[12px] font-medium hover:bg-brand-navy/90 shrink-0 cursor-pointer"
+              className="px-3 py-1.5 rounded-lg bg-brand-navy text-white text-[14px] sm:text-[12px] font-medium hover:bg-brand-navy/90 shrink-0 cursor-pointer"
             >
               Alege șablon
             </button>
@@ -633,7 +633,7 @@ export const OrgWhatsAppChatThread: React.FC<OrgWhatsAppChatThreadProps> = React
           {isPropertyPickerOpen && (
             <div className="absolute bottom-[68px] left-4 z-30 w-[320px] sm:w-[360px] bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden">
               <div className="px-3.5 py-2.5 border-b border-gray-100 flex items-center justify-between">
-                <span className="text-[13px] sm:text-[12px] font-semibold text-brand-navy inline-flex items-center gap-1.5">
+                <span className="text-[14px] sm:text-[12px] font-semibold text-brand-navy inline-flex items-center gap-1.5">
                   <Building2 size={13} className="text-brand-gold" />
                   <span>Trimite o proprietate din portofoliu</span>
                 </span>
@@ -651,12 +651,12 @@ export const OrgWhatsAppChatThread: React.FC<OrgWhatsAppChatThreadProps> = React
                   value={propertySearch}
                   onChange={(e) => setPropertySearch(e.target.value)}
                   placeholder="Caută după ID, titlu sau zonă..."
-                  className="w-full h-8 px-2.5 text-[13px] sm:text-[12px] border border-gray-200 rounded-lg focus:outline-none focus:border-brand-navy/40"
+                  className="w-full h-8 px-2.5 text-[14px] sm:text-[12px] border border-gray-200 rounded-lg focus:outline-none focus:border-brand-navy/40"
                 />
               </div>
               <div className="max-h-[220px] overflow-y-auto divide-y divide-gray-100">
                 {filteredProperties.length === 0 ? (
-                  <div className="p-4 text-center text-[13px] sm:text-[12px] text-gray-400">
+                  <div className="p-4 text-center text-[14px] sm:text-[12px] text-gray-400">
                     Nicio proprietate disponibilă.
                   </div>
                 ) : (
@@ -670,11 +670,11 @@ export const OrgWhatsAppChatThread: React.FC<OrgWhatsAppChatThreadProps> = React
                       }}
                       className="w-full px-3 py-2 text-left hover:bg-gray-50 transition-colors cursor-pointer"
                     >
-                      <div className="text-[13px] sm:text-[12px] font-medium text-brand-navy truncate">
+                      <div className="text-[14px] sm:text-[12px] font-medium text-brand-navy truncate">
                         {prop.propertyId ? `#${prop.propertyId} — ` : ""}
                         {prop.title || "Proprietate"}
                       </div>
-                      <div className="text-[12px] sm:text-[11px] text-gray-500 flex items-center justify-between mt-0.5">
+                      <div className="text-[13px] sm:text-[11px] text-gray-500 flex items-center justify-between mt-0.5">
                         <span className="truncate">{prop.zone || "Zonă nespecificată"}</span>
                         <span className="font-semibold text-brand-navy shrink-0">
                           {prop.price ? `${prop.price} €` : ""}
@@ -744,7 +744,7 @@ export const OrgWhatsAppChatThread: React.FC<OrgWhatsAppChatThreadProps> = React
                       ? "Adaugă o descriere opțională pentru fișier..."
                       : "Scrie un mesaj WhatsApp... (Enter pentru trimitere)"
                 }
-                className="w-full min-h-[38px] max-h-[120px] px-3.5 py-2 text-[14px] sm:text-[13px] bg-gray-50 border border-gray-200 rounded-lg text-gray-900 placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-brand-navy/40 resize-none leading-snug"
+                className="w-full min-h-[38px] max-h-[120px] px-3.5 py-2 text-[15px] sm:text-[13px] bg-gray-50 border border-gray-200 rounded-lg text-gray-900 placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-brand-navy/40 resize-none leading-snug"
               />
             </div>
 
@@ -755,7 +755,7 @@ export const OrgWhatsAppChatThread: React.FC<OrgWhatsAppChatThreadProps> = React
                 (!windowOpen && !isSandboxMode) ||
                 (!draftText.trim() && !pendingFile)
               }
-              className="h-[48px] sm:h-9 px-3.5 rounded-lg bg-brand-navy text-white text-[13px] sm:text-[12px] font-medium hover:bg-brand-navy/90 disabled:opacity-40 inline-flex items-center justify-center gap-1.5 shrink-0 transition-colors cursor-pointer"
+              className="h-[48px] sm:h-9 px-3.5 rounded-lg bg-brand-navy text-white text-[14px] sm:text-[12px] font-medium hover:bg-brand-navy/90 disabled:opacity-40 inline-flex items-center justify-center gap-1.5 shrink-0 transition-colors cursor-pointer"
             >
               {isSending ? (
                 <Loader2 size={15} className="animate-spin" />

@@ -160,7 +160,7 @@ export const InlineDetailField: React.FC<InlineDetailFieldProps> = ({
           else if (options && options.length > 0) selectRef.current?.focus();
           else inputRef.current?.focus();
         }}
-        className={`flex items-center gap-2 text-[13px] sm:text-[12px] leading-4 mb-1 font-semibold text-brand-navy select-none ${
+        className={`flex items-center gap-2 text-[14px] sm:text-[12px] leading-4 mb-1 font-semibold text-brand-navy select-none ${
           isEditing ? "cursor-pointer" : ""
         }`}
       >
@@ -190,7 +190,7 @@ export const InlineDetailField: React.FC<InlineDetailFieldProps> = ({
             style={autoMaxHeightPx ? { maxHeight: `${autoMaxHeightPx}px` } : undefined}
             className={`-mx-3 w-[calc(100%+1.5rem)] px-3 py-[7px] min-h-[48px] sm:min-h-9 ${
               autoMaxHeightPx ? "overflow-y-auto custom-scrollbar" : ""
-            } rounded-md border border-transparent bg-transparent text-[13px] sm:text-[12px] leading-[20px] font-normal whitespace-pre-wrap break-words select-text ${
+            } rounded-md border border-transparent bg-transparent text-[14px] sm:text-[12px] leading-[20px] font-normal whitespace-pre-wrap break-words select-text ${
               isEmptyDisplay ? "text-gray-400 font-normal" : valueClassName
             }`}
           >
@@ -206,7 +206,7 @@ export const InlineDetailField: React.FC<InlineDetailFieldProps> = ({
               onChange={(e) => onChange?.(e.target.value)}
               onFocus={() => setIsFocused(true)}
               onBlur={() => setIsFocused(false)}
-              className={`w-full !h-[48px] sm:!h-9 !pl-3 !pr-8 !py-0 rounded-md border text-[13px] sm:text-[12px] leading-5 font-sans font-normal outline-none shadow-none appearance-none cursor-pointer transition-all ${focusBoxClasses} ${valueClassName}`}
+              className={`w-full !h-[48px] sm:!h-9 !pl-3 !pr-8 !py-0 rounded-md border text-[14px] sm:text-[12px] leading-5 font-sans font-normal outline-none shadow-none appearance-none cursor-pointer transition-all ${focusBoxClasses} ${valueClassName}`}
             >
               {emptyOptionLabel !== undefined && (
                 <option value="" className="bg-white text-gray-500">
@@ -242,7 +242,7 @@ export const InlineDetailField: React.FC<InlineDetailFieldProps> = ({
                 }
               }}
               placeholder={placeholder}
-              className={`w-full !h-[48px] sm:!h-9 !px-3 !py-0 rounded-md border text-[13px] sm:text-[12px] leading-5 font-sans font-normal outline-none shadow-none transition-all ${focusBoxClasses} ${valueClassName}`}
+              className={`w-full !h-[48px] sm:!h-9 !px-3 !py-0 rounded-md border text-[14px] sm:text-[12px] leading-5 font-sans font-normal outline-none shadow-none transition-all ${focusBoxClasses} ${valueClassName}`}
             />
             {datalistId && datalistOptions && datalistOptions.length > 0 && (
               <datalist id={datalistId}>
@@ -255,7 +255,7 @@ export const InlineDetailField: React.FC<InlineDetailFieldProps> = ({
         )
       ) : (
         <div
-          className={`relative -mx-3 w-[calc(100%+1.5rem)] h-[48px] sm:h-9 px-3 rounded-md border border-transparent bg-transparent flex items-center justify-between gap-2 text-[13px] sm:text-[12px] leading-5 font-normal min-w-0 select-text ${
+          className={`relative -mx-3 w-[calc(100%+1.5rem)] h-[48px] sm:h-9 px-3 rounded-md border border-transparent bg-transparent flex items-center justify-between gap-2 text-[14px] sm:text-[12px] leading-5 font-normal min-w-0 select-text ${
             isEmptyDisplay ? "text-gray-400 font-normal" : valueClassName
           }`}
         >

@@ -2,10 +2,23 @@
   "scheme": "option-b-weighted-semantic-3level",
   "major": 0,
   "minor": 71,
-  "patch": 426,
-  "aiInputsCount": 620,
-  "builtAt": "2026-12-27T00:29:12.719Z",
+  "patch": 676,
+  "aiInputsCount": 621,
+  "builtAt": "2026-12-27T00:45:16.441Z",
   "history": [
+    {
+      "version": "0.71.676",
+      "aiInputsCount": 621,
+      "builtAt": "2026-12-27T00:45:16.441Z",
+      "bumpType": "patch",
+      "updateType": "modification",
+      "pointsAdded": 250,
+      "filesAdded": 0,
+      "filesModified": 288,
+      "filesDeleted": 0,
+      "linesChanged": 22848,
+      "summary": "Creștere fonturi pe mobil (+1px proporțional) și butoane pătrate (aspect-square) pentru meniu/logo, profil și înapoi în paginile de detalii"
+    },
     {
       "version": "0.71.426",
       "aiInputsCount": 620,
@@ -382,19 +395,6 @@
       "filesDeleted": 0,
       "linesChanged": 8,
       "summary": "Ajustare text etichetă sub Descriere în Introducere proprietate"
-    },
-    {
-      "version": "0.68.843",
-      "aiInputsCount": 591,
-      "builtAt": "2026-12-25T14:57:10.943Z",
-      "bumpType": "patch",
-      "updateType": "addition",
-      "pointsAdded": 79,
-      "filesAdded": 1,
-      "filesModified": 3,
-      "filesDeleted": 0,
-      "linesChanged": 1815,
-      "summary": "Switch-uri sub Descriere pentru adăugare automată date Apartament, Bloc, Cartier și Transport la publicarea pe platforme"
     }
   ]
 }

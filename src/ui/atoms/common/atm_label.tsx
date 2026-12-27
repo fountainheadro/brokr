@@ -12,7 +12,7 @@ export const AtmLabel: React.FC<AtmLabelProps> = ({
 }) => {
   return (
     <label
-      className={`block text-[12px] sm:text-[11px] font-semibold text-gray-700 tracking-wide select-none ${className}`}
+      className={`block text-[13px] sm:text-[11px] font-semibold text-gray-700 tracking-wide select-none ${className}`}
       {...props}
     >
       {children}

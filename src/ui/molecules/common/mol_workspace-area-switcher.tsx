@@ -187,7 +187,7 @@ export const MolWorkspaceAreaSwitcher: React.FC<MolWorkspaceAreaSwitcherProps> =
         aria-expanded={isOpen}
         aria-label={`Zonă activă: ${activeOption.label}. Schimbă zona de lucru`}
         title="Schimbă zona de lucru"
-        className={`h-7 px-2 rounded-full border text-[12px] sm:text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-gold/60 ${
+        className={`h-7 px-2 rounded-full border text-[13px] sm:text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-gold/60 ${
           isOpen
             ? "bg-brand-navy text-white border-brand-navy"
             : "bg-gray-100/90 hover:bg-gray-200/80 text-brand-navy border-gray-200"
@@ -217,7 +217,7 @@ export const MolWorkspaceAreaSwitcher: React.FC<MolWorkspaceAreaSwitcherProps> =
                 role="menuitemradio"
                 aria-checked={isActive}
                 onClick={() => handleSelectOption(opt)}
-                className={`w-full px-3 py-2 flex items-center justify-between gap-2 text-left text-[13px] sm:text-[12px] transition-colors cursor-pointer focus:outline-none ${
+                className={`w-full px-3 py-2 flex items-center justify-between gap-2 text-left text-[14px] sm:text-[12px] transition-colors cursor-pointer focus:outline-none ${
                   isActive
                     ? "bg-gray-100/90 text-brand-navy font-semibold"
                     : "text-gray-700 hover:bg-gray-50 hover:text-brand-navy font-medium"

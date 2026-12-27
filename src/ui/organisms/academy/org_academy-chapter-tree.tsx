@@ -216,14 +216,14 @@ export const OrgAcademyChapterTree: React.FC<OrgAcademyChapterTreeProps> = ({
       <div
         key={`drop-slot-${slotIndex}`}
         style={{ marginLeft: `${offsetPx}px` }}
-        className="my-1.5 h-[48px] sm:h-10 rounded-md border-2 border-dashed border-brand-gold bg-brand-gold/10 flex items-center justify-between px-3 text-[12px] sm:text-[11px] font-medium text-[#8a6534] transition-all duration-100 select-none"
+        className="my-1.5 h-[48px] sm:h-10 rounded-md border-2 border-dashed border-brand-gold bg-brand-gold/10 flex items-center justify-between px-3 text-[13px] sm:text-[11px] font-medium text-[#8a6534] transition-all duration-100 select-none"
       >
         <span className="truncate">
           {drag.targetDepth === 0
             ? "Capitol principal (nivel 1)"
             : `Sub-capitol (nivel ${drag.targetDepth + 1})`}
         </span>
-        <span className="text-[11px] sm:text-[10px] uppercase tracking-wider font-semibold shrink-0 ml-2">
+        <span className="text-[12px] sm:text-[10px] uppercase tracking-wider font-semibold shrink-0 ml-2">
           Eliberează aici
         </span>
       </div>
@@ -236,10 +236,10 @@ export const OrgAcademyChapterTree: React.FC<OrgAcademyChapterTreeProps> = ({
       <div className="px-4 py-3 bg-white border-b border-gray-200 shrink-0">
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <h3 className="text-[12px] sm:text-xs font-semibold uppercase tracking-wider text-brand-navy">
+            <h3 className="text-[13px] sm:text-xs font-semibold uppercase tracking-wider text-brand-navy">
               Structură & Capitole
             </h3>
-            <p className="text-[12px] sm:text-[11px] text-gray-500 mt-0.5">
+            <p className="text-[13px] sm:text-[11px] text-gray-500 mt-0.5">
               {chapters.length} {chapters.length === 1 ? "pagină" : "pagini"} în ghid
             </p>
           </div>
@@ -249,7 +249,7 @@ export const OrgAcademyChapterTree: React.FC<OrgAcademyChapterTreeProps> = ({
               disabled={!canAddMore || !activeChapterId}
               onClick={() => onAddChapter(true)}
               title="Adaugă un sub-capitol copil sub pagina selectată"
-              className="h-7 px-2 inline-flex items-center gap-1 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[12px] sm:text-[11px] font-medium text-gray-700 disabled:opacity-40 cursor-pointer transition-colors"
+              className="h-7 px-2 inline-flex items-center gap-1 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[13px] sm:text-[11px] font-medium text-gray-700 disabled:opacity-40 cursor-pointer transition-colors"
             >
               <CornerDownRight size={12} className="text-brand-gold" />
               <span>Sub-capitol</span>
@@ -259,14 +259,14 @@ export const OrgAcademyChapterTree: React.FC<OrgAcademyChapterTreeProps> = ({
               disabled={!canAddMore}
               onClick={() => onAddChapter(false)}
               title="Adaugă un capitol principal nou"
-              className="h-7 px-2.5 inline-flex items-center gap-1 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-[12px] sm:text-[11px] font-medium text-white disabled:opacity-40 cursor-pointer transition-colors"
+              className="h-7 px-2.5 inline-flex items-center gap-1 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-[13px] sm:text-[11px] font-medium text-white disabled:opacity-40 cursor-pointer transition-colors"
             >
               <Plus size={13} />
               <span>Capitol</span>
             </button>
           </div>
         </div>
-        <p className="mt-2 text-[12px] sm:text-[11px] text-gray-500 bg-gray-50 border border-gray-200/80 rounded px-2.5 py-1.5 leading-snug">
+        <p className="mt-2 text-[13px] sm:text-[11px] text-gray-500 bg-gray-50 border border-gray-200/80 rounded px-2.5 py-1.5 leading-snug">
           Trage <strong className="font-medium text-gray-700">sus/jos</strong> pentru ordine sau{" "}
           <strong className="font-medium text-gray-700">dreapta/stânga</strong> pentru a seta relația părinte &rsaquo; copil.
         </p>
@@ -298,10 +298,10 @@ export const OrgAcademyChapterTree: React.FC<OrgAcademyChapterTreeProps> = ({
                     }`}
                   >
                     <GripVertical size={14} className="text-gray-300 shrink-0" />
-                    <span className="text-[12px] sm:text-[11px] font-mono text-gray-400 shrink-0">
+                    <span className="text-[13px] sm:text-[11px] font-mono text-gray-400 shrink-0">
                       {numberLabel}
                     </span>
-                    <span className="text-[12px] sm:text-xs font-medium text-brand-navy truncate">
+                    <span className="text-[13px] sm:text-xs font-medium text-brand-navy truncate">
                       {ch.title || "Capitol fără titlu"}
                     </span>
                   </div>
@@ -365,7 +365,7 @@ export const OrgAcademyChapterTree: React.FC<OrgAcademyChapterTreeProps> = ({
                     />
 
                     <span
-                      className={`text-[12px] sm:text-[11px] font-mono tabular-nums shrink-0 ${
+                      className={`text-[13px] sm:text-[11px] font-mono tabular-nums shrink-0 ${
                         isSelected ? "text-brand-gold font-semibold" : "text-gray-400"
                       }`}
                     >
@@ -374,7 +374,7 @@ export const OrgAcademyChapterTree: React.FC<OrgAcademyChapterTreeProps> = ({
 
                     <div className="flex-1 min-w-0">
                       <p
-                        className={`text-[12px] sm:text-xs truncate ${
+                        className={`text-[13px] sm:text-xs truncate ${
                           isSelected ? "font-semibold text-brand-navy" : "font-medium text-gray-800"
                         }`}
                       >
@@ -385,7 +385,7 @@ export const OrgAcademyChapterTree: React.FC<OrgAcademyChapterTreeProps> = ({
                     {descendants > 0 && (
                       <span
                         title={`${descendants} sub-capitole`}
-                        className="text-[11px] sm:text-[10px] font-medium px-1.5 py-0.5 rounded bg-gray-100 text-gray-500 tabular-nums shrink-0"
+                        className="text-[12px] sm:text-[10px] font-medium px-1.5 py-0.5 rounded bg-gray-100 text-gray-500 tabular-nums shrink-0"
                       >
                         +{descendants}
                       </span>
@@ -440,7 +440,7 @@ export const OrgAcademyChapterTree: React.FC<OrgAcademyChapterTreeProps> = ({
                     </div>
 
                     <div className="flex items-center gap-1.5">
-                      <span className="text-[11px] sm:text-[10px] text-gray-400">
+                      <span className="text-[12px] sm:text-[10px] text-gray-400">
                         {ch.depth === 0 ? "Principal" : `Nivel ${ch.depth + 1}`}
                       </span>
                       <button
@@ -478,10 +478,10 @@ export const OrgAcademyChapterTree: React.FC<OrgAcademyChapterTreeProps> = ({
         >
           <GripVertical size={13} className="text-brand-gold shrink-0" />
           <div className="min-w-0">
-            <p className="text-[12px] sm:text-xs font-semibold truncate">
+            <p className="text-[13px] sm:text-xs font-semibold truncate">
               {draggedChapter.title || "Capitol"}
             </p>
-            <p className="text-[11px] sm:text-[10px] text-white/75">
+            <p className="text-[12px] sm:text-[10px] text-white/75">
               {drag.targetDepth === 0
                 ? "Capitol principal"
                 : `Sub-capitol nivel ${drag.targetDepth + 1}`}

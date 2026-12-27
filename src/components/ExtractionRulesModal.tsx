@@ -135,8 +135,8 @@ export const ExtractionRulesModal: React.FC<ExtractionRulesModalProps> = ({ isOp
                   <Sliders size={20} />
                 </div>
                 <div>
-                  <h3 className="font-title text-[17px] sm:text-[16px] font-semibold text-gray-900 leading-none">Reguli de Extragere Contacte</h3>
-                  <p className="text-[12px] sm:text-[11px] font-semibold text-gray-400 tracking-wider uppercase mt-1">Configurare Scraping & Crawler</p>
+                  <h3 className="font-title text-[18px] sm:text-[16px] font-semibold text-gray-900 leading-none">Reguli de Extragere Contacte</h3>
+                  <p className="text-[13px] sm:text-[11px] font-semibold text-gray-400 tracking-wider uppercase mt-1">Configurare Scraping & Crawler</p>
                 </div>
               </div>
               <button
@@ -151,7 +151,7 @@ export const ExtractionRulesModal: React.FC<ExtractionRulesModalProps> = ({ isOp
             <div className="px-6 py-3 border-b border-gray-100 flex gap-4 bg-white shrink-0">
               <button
                 onClick={() => setActiveRuleTab("standard")}
-                className={`px-4 py-2 rounded-xl text-[12px] sm:text-xs font-semibold transition-all flex items-center gap-2 cursor-pointer ${
+                className={`px-4 py-2 rounded-xl text-[13px] sm:text-xs font-semibold transition-all flex items-center gap-2 cursor-pointer ${
                   activeRuleTab === "standard"
                     ? "bg-gray-950 text-white shadow-sm"
                     : "bg-gray-50 text-gray-500 hover:bg-gray-100"
@@ -162,7 +162,7 @@ export const ExtractionRulesModal: React.FC<ExtractionRulesModalProps> = ({ isOp
               </button>
               <button
                 onClick={() => setActiveRuleTab("custom")}
-                className={`px-4 py-2 rounded-xl text-[12px] sm:text-xs font-semibold transition-all flex items-center gap-2 cursor-pointer ${
+                className={`px-4 py-2 rounded-xl text-[13px] sm:text-xs font-semibold transition-all flex items-center gap-2 cursor-pointer ${
                   activeRuleTab === "custom"
                     ? "bg-gray-950 text-white shadow-sm"
                     : "bg-gray-50 text-gray-500 hover:bg-gray-100"
@@ -186,7 +186,7 @@ export const ExtractionRulesModal: React.FC<ExtractionRulesModalProps> = ({ isOp
                   >
                     <div className="bg-amber-50/50 border border-amber-100 p-4 rounded-xl flex items-start gap-3">
                       <HelpCircle size={18} className="text-amber-600 shrink-0 mt-1" />
-                      <p className="text-[12px] sm:text-xs font-normal text-amber-800 leading-relaxed">
+                      <p className="text-[13px] sm:text-xs font-normal text-amber-800 leading-relaxed">
                         Sistemul rulează regulile de mai jos automat la adăugarea unui link din platformele imobiliare. Regulile permit obținerea automată a numerelor de telefon chiar și din butoane interactive asincrone.
                       </p>
                     </div>
@@ -201,19 +201,19 @@ export const ExtractionRulesModal: React.FC<ExtractionRulesModalProps> = ({ isOp
                         >
                           <div className="flex items-center justify-between mb-3">
                             <div className="flex items-center gap-3">
-                              <span className="px-2 py-1 rounded-md bg-gray-100 text-[11px] sm:text-[10px] font-semibold text-gray-600 tracking-wider">
+                              <span className="px-2 py-1 rounded-md bg-gray-100 text-[12px] sm:text-[10px] font-semibold text-gray-600 tracking-wider">
                                 {rule.badge}
                               </span>
-                              <h4 className="font-title text-[13px] sm:text-sm font-semibold text-gray-900">{rule.source}</h4>
-                              <span className="text-[12px] sm:text-[11px] text-gray-400 font-semibold">•</span>
-                              <span className="text-[12px] sm:text-[11px] text-[--color-accent] font-semibold uppercase tracking-wider">
+                              <h4 className="font-title text-[14px] sm:text-sm font-semibold text-gray-900">{rule.source}</h4>
+                              <span className="text-[13px] sm:text-[11px] text-gray-400 font-semibold">•</span>
+                              <span className="text-[13px] sm:text-[11px] text-[--color-accent] font-semibold uppercase tracking-wider">
                                 {rule.type}
                               </span>
                             </div>
                             <div className="flex items-center gap-3">
                               <button
                                 onClick={() => toggleRule(rule.id, false)}
-                                className={`text-[11px] sm:text-[10px] font-semibold px-3 py-1 rounded-full uppercase tracking-wider transition-all cursor-pointer ${
+                                className={`text-[12px] sm:text-[10px] font-semibold px-3 py-1 rounded-full uppercase tracking-wider transition-all cursor-pointer ${
                                   rule.isActive ? "bg-emerald-50 text-emerald-600" : "bg-gray-200 text-gray-500"
                                 }`}
                               >
@@ -222,12 +222,12 @@ export const ExtractionRulesModal: React.FC<ExtractionRulesModalProps> = ({ isOp
                             </div>
                           </div>
 
-                          <p className="text-[12px] sm:text-xs text-gray-500 font-normal leading-relaxed mb-4">
+                          <p className="text-[13px] sm:text-xs text-gray-500 font-normal leading-relaxed mb-4">
                             {rule.description}
                           </p>
 
-                          <div className="relative bg-brand-navy text-gray-200 font-sans text-[12px] sm:text-[11px] p-4 rounded-xl border border-gray-800 overflow-x-auto max-w-full group">
-                            <span className="absolute right-3 top-3 opacity-0 group-hover:opacity-100 transition-opacity bg-gray-800 text-[10px] sm:text-[9px] font-semibold tracking-wider px-2 py-1 rounded cursor-pointer text-white" onClick={() => handleCopy(rule.selector, rule.id)}>
+                          <div className="relative bg-brand-navy text-gray-200 font-sans text-[13px] sm:text-[11px] p-4 rounded-xl border border-gray-800 overflow-x-auto max-w-full group">
+                            <span className="absolute right-3 top-3 opacity-0 group-hover:opacity-100 transition-opacity bg-gray-800 text-[11px] sm:text-[9px] font-semibold tracking-wider px-2 py-1 rounded cursor-pointer text-white" onClick={() => handleCopy(rule.selector, rule.id)}>
                               {copiedId === rule.id ? "COPIAT!" : "COPY RULE"}
                             </span>
                             <code className="block whitespace-pre-wrap leading-relaxed select-all">
@@ -250,49 +250,49 @@ export const ExtractionRulesModal: React.FC<ExtractionRulesModalProps> = ({ isOp
                     <form onSubmit={handleAddCustomRule} className="p-5 rounded-2xl border border-dashed border-gray-200 bg-gray-50/30 space-y-4">
                       <div className="flex items-center gap-2 mb-2">
                         <Sparkles size={16} className="text-[--color-accent]" />
-                        <h4 className="font-title text-[12px] sm:text-xs font-semibold uppercase text-gray-900 tracking-wider">Adaugă Regulă Personalizată</h4>
+                        <h4 className="font-title text-[13px] sm:text-xs font-semibold uppercase text-gray-900 tracking-wider">Adaugă Regulă Personalizată</h4>
                       </div>
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="space-y-2">
-                          <label className="block text-[13px] sm:text-[12px] font-semibold text-[--color-text-placeholder] tracking-wider uppercase mb-1">Platformă / Domeniu</label>
+                          <label className="block text-[14px] sm:text-[12px] font-semibold text-[--color-text-placeholder] tracking-wider uppercase mb-1">Platformă / Domeniu</label>
                           <input
                             type="text"
                             required
                             placeholder="ex: Imobiliare.ro, Lajumate"
                             value={newSource}
                             onChange={(e) => setNewSource(e.target.value)}
-                            className="input-base w-full rounded-[8px] font-sans text-[15px] sm:text-base font-normal text-[#333333] placeholder-gray-400"
+                            className="input-base w-full rounded-[8px] font-sans text-[16px] sm:text-base font-normal text-[#333333] placeholder-gray-400"
                           />
                         </div>
                         <div className="space-y-2">
-                          <label className="block text-[13px] sm:text-[12px] font-semibold text-[--color-text-placeholder] tracking-wider uppercase mb-1">Selector CSS sau Buton Click</label>
+                          <label className="block text-[14px] sm:text-[12px] font-semibold text-[--color-text-placeholder] tracking-wider uppercase mb-1">Selector CSS sau Buton Click</label>
                           <input
                             type="text"
                             required
                             placeholder="ex: button[data-cy='phone-btn']"
                             value={newSelector}
                             onChange={(e) => setNewSelector(e.target.value)}
-                            className="input-base w-full rounded-[8px] font-sans text-[15px] sm:text-base font-normal text-[#333333] placeholder-gray-400"
+                            className="input-base w-full rounded-[8px] font-sans text-[16px] sm:text-base font-normal text-[#333333] placeholder-gray-400"
                           />
                         </div>
                       </div>
 
                       <div className="space-y-2">
-                        <label className="block text-[13px] sm:text-[12px] font-semibold text-[--color-text-placeholder] tracking-wider uppercase mb-1">Scurtă Descriere a Logicii</label>
+                        <label className="block text-[14px] sm:text-[12px] font-semibold text-[--color-text-placeholder] tracking-wider uppercase mb-1">Scurtă Descriere a Logicii</label>
                         <input
                           type="text"
                           placeholder="Cum funcționează elementul pe acest domeniu?"
                           value={newDesc}
                           onChange={(e) => setNewDesc(e.target.value)}
-                          className="input-base w-full rounded-[8px] font-sans text-[15px] sm:text-base font-normal text-[#333333] placeholder-gray-400"
+                          className="input-base w-full rounded-[8px] font-sans text-[16px] sm:text-base font-normal text-[#333333] placeholder-gray-400"
                         />
                       </div>
 
                       <button
                         type="submit"
                         disabled={!newSource || !newSelector}
-                        className="w-full h-[48px] sm:h-10 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-xl font-semibold text-[12px] sm:text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-sm"
+                        className="w-full h-[48px] sm:h-10 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-xl font-semibold text-[13px] sm:text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-sm"
                       >
                         <Check size={14} />
                         Creează Regulă de Extragere
@@ -311,18 +311,18 @@ export const ExtractionRulesModal: React.FC<ExtractionRulesModalProps> = ({ isOp
                           >
                             <div className="flex items-center justify-between mb-3">
                               <div className="flex items-center gap-3">
-                                <span className="px-2 py-1 rounded-md bg-brand-gold/10 text-[11px] sm:text-[10px] font-semibold text-brand-gold tracking-wider">
+                                <span className="px-2 py-1 rounded-md bg-brand-gold/10 text-[12px] sm:text-[10px] font-semibold text-brand-gold tracking-wider">
                                   {rule.badge}
                                 </span>
-                                <h4 className="font-title text-[13px] sm:text-sm font-semibold text-gray-900">{rule.source}</h4>
-                                <span className="text-[12px] sm:text-[11px] text-gray-400 font-semibold">•</span>
-                                <span className="text-[12px] sm:text-[11px] text-brand-gold font-semibold uppercase tracking-wider">
+                                <h4 className="font-title text-[14px] sm:text-sm font-semibold text-gray-900">{rule.source}</h4>
+                                <span className="text-[13px] sm:text-[11px] text-gray-400 font-semibold">•</span>
+                                <span className="text-[13px] sm:text-[11px] text-brand-gold font-semibold uppercase tracking-wider">
                                   {rule.type}
                                 </span>
                               </div>
                               <button
                                 onClick={() => toggleRule(rule.id, true)}
-                                className={`text-[11px] sm:text-[10px] font-semibold px-3 py-1 rounded-full uppercase tracking-wider transition-all cursor-pointer ${
+                                className={`text-[12px] sm:text-[10px] font-semibold px-3 py-1 rounded-full uppercase tracking-wider transition-all cursor-pointer ${
                                   rule.isActive ? "bg-brand-gold/10 text-brand-gold" : "bg-gray-200 text-gray-500"
                                 }`}
                               >
@@ -330,11 +330,11 @@ export const ExtractionRulesModal: React.FC<ExtractionRulesModalProps> = ({ isOp
                               </button>
                             </div>
 
-                            <p className="text-[12px] sm:text-xs text-gray-500 font-normal leading-relaxed mb-4">
+                            <p className="text-[13px] sm:text-xs text-gray-500 font-normal leading-relaxed mb-4">
                               {rule.description}
                             </p>
 
-                            <div className="relative bg-gray-950 text-gray-200 font-sans text-[12px] sm:text-[11px] p-4 rounded-xl border border-gray-800 overflow-x-auto max-w-full">
+                            <div className="relative bg-gray-950 text-gray-200 font-sans text-[13px] sm:text-[11px] p-4 rounded-xl border border-gray-800 overflow-x-auto max-w-full">
                               <code className="block whitespace-pre-wrap leading-relaxed select-all">
                                 {rule.selector}
                               </code>
@@ -345,8 +345,8 @@ export const ExtractionRulesModal: React.FC<ExtractionRulesModalProps> = ({ isOp
                     ) : (
                       <div className="text-center py-12 bg-white rounded-2xl border border-gray-100">
                         <Globe size={32} className="text-gray-300 mx-auto mb-3" />
-                        <h5 className="font-title text-[12px] sm:text-xs font-semibold text-gray-900 mb-1">Nicio regulă personalizată adăugată</h5>
-                        <p className="text-[12px] sm:text-[11px] text-gray-400 font-normal max-w-sm mx-auto leading-normal">
+                        <h5 className="font-title text-[13px] sm:text-xs font-semibold text-gray-900 mb-1">Nicio regulă personalizată adăugată</h5>
+                        <p className="text-[13px] sm:text-[11px] text-gray-400 font-normal max-w-sm mx-auto leading-normal">
                           Puteți defini selectoare specifice de contact pentru site-uri web nișate pe care doriți să le rulați prin crawler.
                         </p>
                       </div>

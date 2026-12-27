@@ -112,10 +112,10 @@ export const OrgPortalPublishingPanel: React.FC<OrgPortalPublishingPanelProps> =
             <Globe size={16} />
           </div>
           <div>
-            <h3 className="font-title text-[13px] sm:text-[12px] font-semibold text-brand-navy">
+            <h3 className="font-title text-[14px] sm:text-[12px] font-semibold text-brand-navy">
               Publicare Portaluri Externe
             </h3>
-            <p className="text-[12px] sm:text-[11px] text-gray-500">
+            <p className="text-[13px] sm:text-[11px] text-gray-500">
               Validare pre-publicare și sincronizare independentă per portal
             </p>
           </div>
@@ -125,7 +125,7 @@ export const OrgPortalPublishingPanel: React.FC<OrgPortalPublishingPanelProps> =
           type="button"
           onClick={() => void loadState()}
           disabled={loading}
-          className="h-8 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[12px] sm:text-xs text-gray-700 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+          className="h-8 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[13px] sm:text-xs text-gray-700 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
         >
           <RefreshCw size={13} className={loading ? "animate-spin" : ""} />
           <span>Reîmprospătează</span>
@@ -134,13 +134,13 @@ export const OrgPortalPublishingPanel: React.FC<OrgPortalPublishingPanelProps> =
 
       <div className="p-5 space-y-4">
         {error && (
-          <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-[12px] sm:text-xs text-red-700">
+          <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-[13px] sm:text-xs text-red-700">
             {error}
           </div>
         )}
 
         {providers.length === 0 && !loading ? (
-          <p className="text-[12px] sm:text-xs text-gray-500">
+          <p className="text-[13px] sm:text-xs text-gray-500">
             Nu există provideri de portal înregistrați.
           </p>
         ) : (
@@ -162,7 +162,7 @@ export const OrgPortalPublishingPanel: React.FC<OrgPortalPublishingPanelProps> =
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="space-y-0.5">
                     <div className="flex items-center gap-2">
-                      <span className="text-[12px] sm:text-xs font-semibold text-brand-navy">
+                      <span className="text-[13px] sm:text-xs font-semibold text-brand-navy">
                         {provider.displayName}
                       </span>
                       <MolPortalStatusBadge
@@ -171,7 +171,7 @@ export const OrgPortalPublishingPanel: React.FC<OrgPortalPublishingPanelProps> =
                         submittedVersion={pub?.submittedVersion}
                       />
                     </div>
-                    <p className="text-[12px] sm:text-[11px] text-gray-500">
+                    <p className="text-[13px] sm:text-[11px] text-gray-500">
                       {provider.integrationMode.toUpperCase()}
                       {pub?.externalListingId ? ` · ID extern: ${pub.externalListingId}` : ""}
                       {pub?.lastSyncedAt
@@ -186,7 +186,7 @@ export const OrgPortalPublishingPanel: React.FC<OrgPortalPublishingPanelProps> =
                         href={pub.externalUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[12px] sm:text-[11px] text-brand-navy inline-flex items-center gap-1"
+                        className="h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[13px] sm:text-[11px] text-brand-navy inline-flex items-center gap-1"
                       >
                         <ExternalLink size={12} />
                         <span>Anunț</span>
@@ -197,7 +197,7 @@ export const OrgPortalPublishingPanel: React.FC<OrgPortalPublishingPanelProps> =
                       type="button"
                       disabled={isBusy}
                       onClick={() => void runAction(provider.providerId, "publish")}
-                      className="h-7 px-2.5 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[12px] sm:text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                      className="h-7 px-2.5 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                     >
                       <Send size={12} />
                       <span>{pub?.externalListingId ? "Actualizează" : "Publică"}</span>
@@ -208,7 +208,7 @@ export const OrgPortalPublishingPanel: React.FC<OrgPortalPublishingPanelProps> =
                         type="button"
                         disabled={isBusy}
                         onClick={() => void runAction(provider.providerId, "pause")}
-                        className="h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[12px] sm:text-[11px] text-gray-700 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                        className="h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[13px] sm:text-[11px] text-gray-700 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                       >
                         <PauseCircle size={12} />
                         <span>Pauză</span>
@@ -220,7 +220,7 @@ export const OrgPortalPublishingPanel: React.FC<OrgPortalPublishingPanelProps> =
                         type="button"
                         disabled={isBusy}
                         onClick={() => void runAction(provider.providerId, "withdraw")}
-                        className="h-7 px-2.5 rounded-md border border-red-200 bg-white hover:bg-red-50 text-[12px] sm:text-[11px] text-red-700 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                        className="h-7 px-2.5 rounded-md border border-red-200 bg-white hover:bg-red-50 text-[13px] sm:text-[11px] text-red-700 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                       >
                         <Trash2 size={12} />
                         <span>Retrage</span>
@@ -230,7 +230,7 @@ export const OrgPortalPublishingPanel: React.FC<OrgPortalPublishingPanelProps> =
                 </div>
 
                 {pub?.lastError && (
-                  <p className="text-[12px] sm:text-[11px] text-red-700 bg-red-50 border border-red-200 rounded-md px-2.5 py-1.5">
+                  <p className="text-[13px] sm:text-[11px] text-red-700 bg-red-50 border border-red-200 rounded-md px-2.5 py-1.5">
                     {pub.lastError}
                   </p>
                 )}

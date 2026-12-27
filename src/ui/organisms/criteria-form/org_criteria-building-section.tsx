@@ -24,7 +24,7 @@ import { DashedAccordionDivider } from "../../../components/EntityTagPickers";
 import { CriteriaImobilAddressFields } from "./org_criteria-building-address-fields";
 
 const FORM_FIELD_LABEL_CLASS =
-  "block text-[12px] sm:text-[11px] leading-4 font-semibold text-gray-700 mb-1 select-none";
+  "block text-[13px] sm:text-[11px] leading-4 font-semibold text-gray-700 mb-1 select-none";
 
 export interface CriteriaImobilSectionProps {
   state: PropertyCriteriaFormState;
@@ -78,7 +78,7 @@ export const CriteriaImobilSection: React.FC<CriteriaImobilSectionProps> = React
       <>
         <div className="grid grid-cols-1 gap-3">
           <div>
-            <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">
+            <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">
               Suprafață utilă minimă (mp)
             </label>
             <input
@@ -92,7 +92,7 @@ export const CriteriaImobilSection: React.FC<CriteriaImobilSectionProps> = React
           </div>
 
           <div>
-            <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">
+            <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">
               Suprafață utilă maximă (mp)
             </label>
             <input
@@ -108,7 +108,7 @@ export const CriteriaImobilSection: React.FC<CriteriaImobilSectionProps> = React
 
         <div className="grid grid-cols-1 gap-3">
           <div>
-            <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">
+            <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">
               Suprafață construită minimă (mp)
             </label>
             <input
@@ -122,7 +122,7 @@ export const CriteriaImobilSection: React.FC<CriteriaImobilSectionProps> = React
           </div>
 
           <div>
-            <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">
+            <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">
               Suprafață construită maximă (mp)
             </label>
             <input
@@ -142,7 +142,7 @@ export const CriteriaImobilSection: React.FC<CriteriaImobilSectionProps> = React
       <>
         <div className="grid grid-cols-1 gap-3">
           <div>
-            <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">
+            <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">
               Sursă încălzire
             </label>
             <select
@@ -160,7 +160,7 @@ export const CriteriaImobilSection: React.FC<CriteriaImobilSectionProps> = React
           </div>
 
           <div>
-            <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">
+            <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">
               Metodă încălzire
             </label>
             <select
@@ -180,7 +180,7 @@ export const CriteriaImobilSection: React.FC<CriteriaImobilSectionProps> = React
 
         <div className="grid grid-cols-1 gap-3">
           <div>
-            <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">
+            <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">
               Sursă răcire
             </label>
             <select
@@ -198,7 +198,7 @@ export const CriteriaImobilSection: React.FC<CriteriaImobilSectionProps> = React
           </div>
 
           <div>
-            <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">
+            <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">
               Metodă răcire
             </label>
             <select
@@ -227,7 +227,7 @@ export const CriteriaImobilSection: React.FC<CriteriaImobilSectionProps> = React
         >
           <div className="grid grid-cols-1 gap-3">
             <div>
-              <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">
+              <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">
                 Categorie
               </label>
               <select
@@ -244,7 +244,7 @@ export const CriteriaImobilSection: React.FC<CriteriaImobilSectionProps> = React
             </div>
 
             <div>
-              <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">
+              <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">
                 Compartimentare
               </label>
               <select
@@ -311,7 +311,7 @@ export const CriteriaImobilSection: React.FC<CriteriaImobilSectionProps> = React
             />
 
             <div>
-              <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">
+              <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">
                 {buildingLabels.totalFloorsLabel}
               </label>
               <input
@@ -328,7 +328,7 @@ export const CriteriaImobilSection: React.FC<CriteriaImobilSectionProps> = React
 
           <div className="grid grid-cols-1 gap-3">
             <div>
-              <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">
+              <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">
                 Mobilare
               </label>
               <select
@@ -346,7 +346,7 @@ export const CriteriaImobilSection: React.FC<CriteriaImobilSectionProps> = React
             </div>
 
             <div>
-              <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">
+              <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">
                 Utilare
               </label>
               <select
@@ -366,7 +366,7 @@ export const CriteriaImobilSection: React.FC<CriteriaImobilSectionProps> = React
 
           <div className="grid grid-cols-1 gap-3">
             <div>
-              <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">
+              <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">
                 Tip parcare
               </label>
               <select
@@ -384,7 +384,7 @@ export const CriteriaImobilSection: React.FC<CriteriaImobilSectionProps> = React
             </div>
 
             <div>
-              <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">
+              <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">
                 Locuri parcare
               </label>
               <select

@@ -64,12 +64,12 @@ export const OrgDrawerBase: React.FC<OrgDrawerBaseProps> = ({
               )}
               <div className="min-w-0 flex-1">
                 {title && (
-                  <h3 className="text-[14px] sm:text-[13px] font-semibold text-brand-navy truncate">
+                  <h3 className="text-[15px] sm:text-[13px] font-semibold text-brand-navy truncate">
                     {title}
                   </h3>
                 )}
                 {subtitle && (
-                  <p className="text-[12px] sm:text-[11px] text-gray-500 font-normal truncate">{subtitle}</p>
+                  <p className="text-[13px] sm:text-[11px] text-gray-500 font-normal truncate">{subtitle}</p>
                 )}
               </div>
             </div>
@@ -87,7 +87,7 @@ export const OrgDrawerBase: React.FC<OrgDrawerBaseProps> = ({
         )}
 
         {/* Drawer Body */}
-        <div className="p-5 space-y-4 overflow-y-auto flex-1 custom-scrollbar text-[12px] sm:text-xs text-gray-700">
+        <div className="p-5 space-y-4 overflow-y-auto flex-1 custom-scrollbar text-[13px] sm:text-xs text-gray-700">
           {children}
         </div>
 

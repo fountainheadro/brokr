@@ -35,7 +35,7 @@ export const AtmTooltip: React.FC<AtmTooltipProps> = ({
       {visible && content && (
         <div
           role="tooltip"
-          className={`absolute z-[1700] whitespace-nowrap bg-[#0f172a] text-white text-[12px] sm:text-[11px] font-medium px-2 py-1 shadow-md pointer-events-none transition-opacity ${positionStyles[position]}`}
+          className={`absolute z-[1700] whitespace-nowrap bg-[#0f172a] text-white text-[13px] sm:text-[11px] font-medium px-2 py-1 shadow-md pointer-events-none transition-opacity ${positionStyles[position]}`}
           style={{ borderRadius: designTokens.radius.badge }}
         >
           {content}

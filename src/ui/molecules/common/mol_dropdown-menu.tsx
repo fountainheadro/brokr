@@ -85,7 +85,7 @@ export const MolDropdownMenu: React.FC<MolDropdownMenuProps> = ({
                   setIsOpen(false);
                 }
               }}
-              className={`w-full text-left px-3 py-2 text-[12px] sm:text-xs flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+              className={`w-full text-left px-3 py-2 text-[13px] sm:text-xs flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                 item.danger
                   ? "text-rose-600 hover:bg-rose-50"
                   : "text-gray-700 hover:bg-gray-50 hover:text-gray-900"

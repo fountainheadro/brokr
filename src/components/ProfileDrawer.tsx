@@ -68,7 +68,7 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
           >
           {/* Top Header Box (matches main header & sidebar top bar: h-14 / 56px) */}
           <div className="h-[64px] sm:h-14 shrink-0 border-b border-gray-200 bg-white flex items-center justify-between px-4">
-            <h3 className="text-[14px] sm:text-[13px] font-semibold text-brand-navy truncate">
+            <h3 className="text-[15px] sm:text-[13px] font-semibold text-brand-navy truncate">
               Contul Meu
             </h3>
             <button
@@ -89,30 +89,30 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
                 {userPhoto ? (
                   <img src={userPhoto} alt={userName} className="w-full h-full object-cover" />
                 ) : (
-                  <span className="text-[13px] sm:text-sm font-semibold text-brand-navy">
+                  <span className="text-[14px] sm:text-sm font-semibold text-brand-navy">
                     {userName.charAt(0).toUpperCase()}
                   </span>
                 )}
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5">
-                  <h4 className="text-[14px] sm:text-[13px] font-semibold text-brand-navy leading-tight truncate">
+                  <h4 className="text-[15px] sm:text-[13px] font-semibold text-brand-navy leading-tight truncate">
                     {userName}
                   </h4>
                   <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" title="Online" />
                 </div>
                 {userEmail && (
-                  <p className="text-[12px] sm:text-[11px] text-gray-500 truncate mt-0.5">{userEmail}</p>
+                  <p className="text-[13px] sm:text-[11px] text-gray-500 truncate mt-0.5">{userEmail}</p>
                 )}
                 {userPhone && (
-                  <p className="text-[12px] sm:text-[11px] text-gray-500 truncate tabular-nums">{userPhone}</p>
+                  <p className="text-[13px] sm:text-[11px] text-gray-500 truncate tabular-nums">{userPhone}</p>
                 )}
                 <div className="flex items-center gap-1.5 mt-2 flex-wrap">
-                  <span className="text-[11px] sm:text-[10px] font-semibold text-brand-navy bg-brand-gold/15 px-1.5 py-0.5 rounded border border-brand-gold/30">
+                  <span className="text-[12px] sm:text-[10px] font-semibold text-brand-navy bg-brand-gold/15 px-1.5 py-0.5 rounded border border-brand-gold/30">
                     {userRole}
                   </span>
                   {agencyName && (
-                    <span className="text-[11px] sm:text-[10px] text-gray-500 truncate">{agencyName}</span>
+                    <span className="text-[12px] sm:text-[10px] text-gray-500 truncate">{agencyName}</span>
                   )}
                 </div>
               </div>
@@ -130,7 +130,7 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
               className="w-full h-[56px] sm:h-12 pl-5 pr-5 rounded-none flex items-center gap-3 transition-colors cursor-pointer select-none text-left font-sans focus:outline-none text-gray-700 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent"
             >
               <BarChart3 size={18} className="text-gray-500 shrink-0" />
-              <span className="text-[14px] sm:text-[13px] font-sans font-medium truncate">
+              <span className="text-[15px] sm:text-[13px] font-sans font-medium truncate">
                 Statisticile Mele
               </span>
             </button>
@@ -141,7 +141,7 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
               className="w-full h-[56px] sm:h-12 pl-5 pr-5 rounded-none flex items-center gap-3 transition-colors cursor-pointer select-none text-left font-sans focus:outline-none text-gray-700 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent"
             >
               <LogOut size={18} className="text-gray-500 shrink-0" />
-              <span className="text-[14px] sm:text-[13px] font-sans font-medium truncate">
+              <span className="text-[15px] sm:text-[13px] font-sans font-medium truncate">
                 Deconectare
               </span>
             </button>

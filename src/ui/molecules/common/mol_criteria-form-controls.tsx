@@ -27,7 +27,7 @@ export const MultiSelectDropdown: React.FC<MultiSelectDropdownProps> = React.mem
     disabled = false,
     placeholder = "Selectează...",
     size = "md",
-    labelClassName = "block text-[13px] sm:text-[12px] leading-4 mb-1 font-semibold text-brand-navy select-none",
+    labelClassName = "block text-[14px] sm:text-[12px] leading-4 mb-1 font-semibold text-brand-navy select-none",
   }) => {
     const containerRef = useRef<HTMLDivElement>(null);
 
@@ -74,7 +74,7 @@ export const MultiSelectDropdown: React.FC<MultiSelectDropdownProps> = React.mem
           disabled={disabled}
           onClick={onToggleOpen}
           title={selected.length > 0 ? selected.join(", ") : placeholder}
-          className={`w-full ${isSm ? "h-8 px-2.5 text-[12px] sm:text-xs" : "h-[48px] sm:h-9 px-3 text-[13px] sm:text-[12px]"} font-normal border rounded-md flex items-center justify-between gap-1.5 transition-colors outline-none cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${
+          className={`w-full ${isSm ? "h-8 px-2.5 text-[13px] sm:text-xs" : "h-[48px] sm:h-9 px-3 text-[14px] sm:text-[12px]"} font-normal border rounded-md flex items-center justify-between gap-1.5 transition-colors outline-none cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${
             isOpen
               ? isSm
                 ? "border-brand-gold bg-white"
@@ -107,7 +107,7 @@ export const MultiSelectDropdown: React.FC<MultiSelectDropdownProps> = React.mem
                     key={option}
                     type="button"
                     onClick={() => toggleOption(option)}
-                    className={`w-full px-2.5 py-1.5 text-left text-[12px] sm:text-xs flex items-center gap-2 transition-colors cursor-pointer ${
+                    className={`w-full px-2.5 py-1.5 text-left text-[13px] sm:text-xs flex items-center gap-2 transition-colors cursor-pointer ${
                       isChecked
                         ? "bg-brand-navy/5 text-brand-navy font-medium"
                         : "text-gray-700 hover:bg-gray-50 font-normal"
@@ -129,13 +129,13 @@ export const MultiSelectDropdown: React.FC<MultiSelectDropdownProps> = React.mem
             </div>
             {selected.length > 0 && (
               <div className="border-t border-gray-100 px-2.5 py-1.5 bg-gray-50/80 flex items-center justify-between">
-                <span className="text-[11px] sm:text-[10px] text-gray-500 truncate">
+                <span className="text-[12px] sm:text-[10px] text-gray-500 truncate">
                   {selected.join(", ")}
                 </span>
                 <button
                   type="button"
                   onClick={() => onChange([])}
-                  className="text-[11px] sm:text-[10px] font-semibold text-brand-navy hover:text-brand-gold ml-2 shrink-0 cursor-pointer"
+                  className="text-[12px] sm:text-[10px] font-semibold text-brand-navy hover:text-brand-gold ml-2 shrink-0 cursor-pointer"
                 >
                   Resetează
                 </button>
@@ -167,7 +167,7 @@ export const AccordionSection: React.FC<AccordionSectionProps> = React.memo(
           isOpen ? "rounded-t-lg border-gray-200" : "rounded-lg border-transparent"
         }`}
       >
-        <span className="text-[13px] sm:text-[12px] font-semibold text-brand-navy">{title}</span>
+        <span className="text-[14px] sm:text-[12px] font-semibold text-brand-navy">{title}</span>
         <ChevronDown
           size={14}
           className={`text-gray-500 transition-transform duration-150 ${

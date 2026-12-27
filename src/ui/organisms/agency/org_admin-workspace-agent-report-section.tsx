@@ -73,10 +73,10 @@ export const OrgAdministrativAgentReportSection: React.FC<OrgAdministrativAgentR
                 {icon}
               </span>
               <div className="min-w-0">
-                <h3 className="font-title text-[15px] sm:text-[14px] font-bold text-brand-navy leading-tight truncate">
+                <h3 className="font-title text-[16px] sm:text-[14px] font-bold text-brand-navy leading-tight truncate">
                   {title}
                 </h3>
-                <p className="text-[12px] sm:text-[11px] text-gray-500 truncate">{subtitle}</p>
+                <p className="text-[13px] sm:text-[11px] text-gray-500 truncate">{subtitle}</p>
               </div>
             </div>
 
@@ -90,7 +90,7 @@ export const OrgAdministrativAgentReportSection: React.FC<OrgAdministrativAgentR
                   key={opt.key}
                   type="button"
                   onClick={() => setFilter(opt.key)}
-                  className={`px-2 py-1 text-[12px] sm:text-[11px] rounded font-medium transition-colors cursor-pointer select-none ${
+                  className={`px-2 py-1 text-[13px] sm:text-[11px] rounded font-medium transition-colors cursor-pointer select-none ${
                     filter === opt.key
                       ? "bg-brand-navy text-white shadow-2xs"
                       : "text-gray-600 hover:text-brand-navy"

@@ -40,7 +40,7 @@ export const TagMultiSelect: React.FC<TagMultiSelectProps> = ({
   requireQueryToOpen = false,
   maxVisibleOptions,
   size = "md",
-  labelClassName = "block text-[13px] sm:text-[12px] leading-4 mb-1 font-semibold text-brand-navy select-none",
+  labelClassName = "block text-[14px] sm:text-[12px] leading-4 mb-1 font-semibold text-brand-navy select-none",
 }) => {
   const [query, setQuery] = useState("");
   const [isOpen, setIsOpen] = useState(false);
@@ -147,10 +147,10 @@ export const TagMultiSelect: React.FC<TagMultiSelectProps> = ({
   // md: 1px border + 4px pad + 26px tag + 4px pad + 1px border = 36px (h-9)
   // sm: 1px border + 3px pad + 24px tag + 3px pad + 1px border = 32px (h-8)
   const containerGeometry = isSm ? "min-h-8 p-[3px] gap-1" : "min-h-[48px] sm:min-h-9 p-[4px] gap-1";
-  const tagGeometry = isSm ? "h-[24px] px-2 text-[12px] sm:text-[11px]" : "h-[26px] px-2 text-[12px] sm:text-[11px]";
+  const tagGeometry = isSm ? "h-[24px] px-2 text-[13px] sm:text-[11px]" : "h-[26px] px-2 text-[13px] sm:text-[11px]";
   const inputGeometry = isSm
-    ? "h-[24px] leading-[24px] text-[12px] sm:text-xs px-1.5"
-    : "h-[26px] leading-[26px] text-[13px] sm:text-[12px] px-1.5";
+    ? "h-[24px] leading-[24px] text-[13px] sm:text-xs px-1.5"
+    : "h-[26px] leading-[26px] text-[14px] sm:text-[12px] px-1.5";
   const surfaceClasses = disabled
     ? "border-gray-200 bg-gray-50 opacity-60 cursor-not-allowed"
     : activeBorder
@@ -241,7 +241,7 @@ export const TagMultiSelect: React.FC<TagMultiSelectProps> = ({
                 type="button"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => toggleOption(option)}
-                className={`w-full px-2.5 py-1.5 text-left text-[12px] sm:text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                className={`w-full px-2.5 py-1.5 text-left text-[13px] sm:text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer ${
                   isSelected
                     ? "bg-gray-100 text-brand-navy font-medium"
                     : "text-gray-700 hover:bg-gray-50"
@@ -258,7 +258,7 @@ export const TagMultiSelect: React.FC<TagMultiSelectProps> = ({
               type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={addCustomTag}
-              className="w-full px-2.5 py-1.5 text-left text-[12px] sm:text-xs text-brand-navy hover:bg-gray-50 flex items-center gap-1.5 border-t border-gray-100 cursor-pointer"
+              className="w-full px-2.5 py-1.5 text-left text-[13px] sm:text-xs text-brand-navy hover:bg-gray-50 flex items-center gap-1.5 border-t border-gray-100 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5 shrink-0" />
               <span className="truncate">Adaugă „{trimmedQuery}”</span>
@@ -266,7 +266,7 @@ export const TagMultiSelect: React.FC<TagMultiSelectProps> = ({
           )}
 
           {filteredOptions.length === 0 && !canAddCustom && (
-            <div className="px-2.5 py-2 text-[12px] sm:text-[11px] text-gray-400">
+            <div className="px-2.5 py-2 text-[13px] sm:text-[11px] text-gray-400">
               Nu există opțiuni disponibile
             </div>
           )}

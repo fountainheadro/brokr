@@ -135,16 +135,16 @@ export const PgPlatformAgencyTesting: React.FC = () => {
               <div className="w-7 h-7 rounded-md bg-brand-gold/15 border border-brand-gold/30 text-brand-gold flex items-center justify-center shrink-0">
                 <FlaskConical size={14} />
               </div>
-              <h2 className="font-title text-[13px] sm:text-[12px] font-semibold text-brand-navy">
+              <h2 className="font-title text-[14px] sm:text-[12px] font-semibold text-brand-navy">
                 Mediu de Testare & Simulare Roluri Multi-Tenant
               </h2>
             </div>
-            <span className="text-[12px] sm:text-[11px] font-sans px-2 py-0.5 leading-snug rounded bg-brand-gold/15 border border-brand-gold/30 text-brand-navy font-medium">
+            <span className="text-[13px] sm:text-[11px] font-sans px-2 py-0.5 leading-snug rounded bg-brand-gold/15 border border-brand-gold/30 text-brand-navy font-medium">
               Faza 7 SaaS
             </span>
           </div>
           <div className="p-4">
-            <p className="text-[12px] sm:text-xs text-gray-600 leading-relaxed max-w-3xl">
+            <p className="text-[13px] sm:text-xs text-gray-600 leading-relaxed max-w-3xl">
               Testați aplicația din perspectiva oricărei agenții înregistrate și comutați instantaneu între rolurile de{" "}
               <strong className="text-brand-navy font-semibold">Administrator</strong> și{" "}
               <strong className="text-brand-navy font-semibold">Agent / Broker</strong>, fără a fi nevoie să vă
@@ -157,7 +157,7 @@ export const PgPlatformAgencyTesting: React.FC = () => {
         {/* Quick Access: Recently Tested Agencies */}
         {recentTargetObjects.length > 0 && (
           <div className="space-y-3">
-            <h3 className="font-title flex items-center gap-2 text-[12px] sm:text-xs font-semibold text-brand-navy">
+            <h3 className="font-title flex items-center gap-2 text-[13px] sm:text-xs font-semibold text-brand-navy">
               <History size={14} className="text-brand-gold" />
               <span>Agenții Testate Recent (Acces Rapid)</span>
             </h3>
@@ -174,14 +174,14 @@ export const PgPlatformAgencyTesting: React.FC = () => {
                         className="w-2.5 h-2.5 rounded-full shrink-0"
                         style={{ backgroundColor: agency.branding?.primaryColor || "#051D35" }}
                       />
-                      <span className="font-title font-semibold text-[13px] sm:text-[12px] text-brand-navy truncate">{agency.name}</span>
+                      <span className="font-title font-semibold text-[14px] sm:text-[12px] text-brand-navy truncate">{agency.name}</span>
                     </div>
-                    <span className="px-2 py-0.5 leading-snug rounded text-[11px] sm:text-[10px] font-medium bg-brand-gold/15 text-brand-navy border border-brand-gold/30 shrink-0">
+                    <span className="px-2 py-0.5 leading-snug rounded text-[12px] sm:text-[10px] font-medium bg-brand-gold/15 text-brand-navy border border-brand-gold/30 shrink-0">
                       {agency.planDisplayName}
                     </span>
                   </div>
                   <div className="px-4 py-3 flex items-center justify-between gap-3 bg-white">
-                    <div className="text-[12px] sm:text-[11px] text-gray-500 font-sans truncate">
+                    <div className="text-[13px] sm:text-[11px] text-gray-500 font-sans truncate">
                       {agency.subdomain}.ourcrm.com
                     </div>
 
@@ -189,7 +189,7 @@ export const PgPlatformAgencyTesting: React.FC = () => {
                       type="button"
                       onClick={() => handleStartTest(agency, "administrator", "crm")}
                       disabled={startingTenantId === agency.id}
-                      className="h-8 px-3 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md font-semibold text-[12px] sm:text-xs flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer shadow-xs"
+                      className="h-8 px-3 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md font-semibold text-[13px] sm:text-xs flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer shadow-xs"
                       title="Testează ca Administrator în CRM"
                     >
                       {startingTenantId === agency.id ? (
@@ -217,28 +217,28 @@ export const PgPlatformAgencyTesting: React.FC = () => {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Caută agenție după nume, ID, subdomeniu sau plan..."
-                className="w-full h-8 pl-8 pr-3 text-[12px] sm:text-xs font-normal bg-white border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold transition-colors"
+                className="w-full h-8 pl-8 pr-3 text-[13px] sm:text-xs font-normal bg-white border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold transition-colors"
               />
             </div>
 
-            <div className="text-[12px] sm:text-xs text-gray-500 font-medium">
+            <div className="text-[13px] sm:text-xs text-gray-500 font-medium">
               Total disponibile: <span className="text-brand-navy font-semibold tabular-nums">{filteredTargets.length}</span> agenții
             </div>
           </div>
 
           {/* Table / Cards */}
           {isLoading ? (
-            <div className="p-12 text-center text-[12px] sm:text-xs text-gray-500 flex flex-col items-center justify-center">
+            <div className="p-12 text-center text-[13px] sm:text-xs text-gray-500 flex flex-col items-center justify-center">
               <Loader2 size={24} className="animate-spin text-brand-gold mb-2" />
               <span>Se încarcă catalogul de agenții...</span>
             </div>
           ) : error ? (
-            <div className="p-8 text-center text-[12px] sm:text-xs text-red-600 bg-red-50/50">
+            <div className="p-8 text-center text-[13px] sm:text-xs text-red-600 bg-red-50/50">
               <AlertCircle size={20} className="mx-auto mb-1" />
               <span>{error}</span>
             </div>
           ) : filteredTargets.length === 0 ? (
-            <div className="p-12 text-center text-[12px] sm:text-xs text-gray-400">
+            <div className="p-12 text-center text-[13px] sm:text-xs text-gray-400">
               Nicio agenție nu corespunde criteriilor de căutare.
             </div>
           ) : (
@@ -257,16 +257,16 @@ export const PgPlatformAgencyTesting: React.FC = () => {
                   <div className="space-y-1 min-w-0">
                     <div className="flex items-center gap-2.5">
                       <div
-                        className="w-8 h-8 rounded-md bg-brand-navy text-brand-gold flex items-center justify-center font-semibold text-[12px] sm:text-xs shrink-0"
+                        className="w-8 h-8 rounded-md bg-brand-navy text-brand-gold flex items-center justify-center font-semibold text-[13px] sm:text-xs shrink-0"
                         style={{ backgroundColor: agency.branding?.primaryColor || "#051D35" }}
                       >
                         {agency.name.charAt(0)}
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
-                          <h3 className="font-title font-semibold text-[12px] sm:text-xs text-brand-navy truncate">{agency.name}</h3>
+                          <h3 className="font-title font-semibold text-[13px] sm:text-xs text-brand-navy truncate">{agency.name}</h3>
                           <span
-                            className={`px-2 py-0.5 leading-snug rounded text-[11px] sm:text-[10px] font-medium uppercase ${
+                            className={`px-2 py-0.5 leading-snug rounded text-[12px] sm:text-[10px] font-medium uppercase ${
                               agency.status === "active"
                                 ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                                 : agency.status === "trial"
@@ -277,7 +277,7 @@ export const PgPlatformAgencyTesting: React.FC = () => {
                             {agency.status}
                           </span>
                         </div>
-                        <div className="flex items-center gap-2.5 text-[12px] sm:text-[11px] text-gray-500 mt-1">
+                        <div className="flex items-center gap-2.5 text-[13px] sm:text-[11px] text-gray-500 mt-1">
                           <span className="table-id-badge">{agency.id}</span>
                           <span>·</span>
                           <span className="flex items-center gap-1">
@@ -290,19 +290,19 @@ export const PgPlatformAgencyTesting: React.FC = () => {
                   </div>
 
                   {/* Metadata: Plan, Users, Modules */}
-                  <div className="flex items-center gap-5 text-[12px] sm:text-xs shrink-0">
+                  <div className="flex items-center gap-5 text-[13px] sm:text-xs shrink-0">
                     <div className="text-left">
-                      <span className="text-[11px] sm:text-[10px] font-semibold text-gray-500 block">Plan tarifar</span>
+                      <span className="text-[12px] sm:text-[10px] font-semibold text-gray-500 block">Plan tarifar</span>
                       <span className="font-medium text-brand-navy">{agency.planDisplayName}</span>
                     </div>
 
                     <div className="text-left">
-                      <span className="text-[11px] sm:text-[10px] font-semibold text-gray-500 block">Echipă</span>
+                      <span className="text-[12px] sm:text-[10px] font-semibold text-gray-500 block">Echipă</span>
                       <span className="font-normal tabular-nums text-gray-800">{agency.membersCount} utilizatori</span>
                     </div>
 
                     <div className="text-left">
-                      <span className="text-[11px] sm:text-[10px] font-semibold text-gray-500 block">Module active</span>
+                      <span className="text-[12px] sm:text-[10px] font-semibold text-gray-500 block">Module active</span>
                       <span className="font-normal tabular-nums text-gray-800">{agency.enabledModulesCount}</span>
                     </div>
                   </div>
@@ -314,7 +314,7 @@ export const PgPlatformAgencyTesting: React.FC = () => {
                       type="button"
                       onClick={() => handleStartTest(agency, "administrator", "crm")}
                       disabled={startingTenantId === agency.id}
-                      className="h-8 px-3.5 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md font-semibold text-[12px] sm:text-xs flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+                      className="h-8 px-3.5 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md font-semibold text-[13px] sm:text-xs flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
                       title="Deschide CRM-ul agenției cu rol de Administrator"
                     >
                       {startingTenantId === agency.id ? (
@@ -330,7 +330,7 @@ export const PgPlatformAgencyTesting: React.FC = () => {
                       type="button"
                       onClick={() => handleStartTest(agency, "agent", "crm")}
                       disabled={startingTenantId === agency.id}
-                      className="h-8 px-3 bg-white hover:bg-gray-50 text-gray-700 hover:text-brand-navy border border-gray-200 rounded-md font-medium text-[12px] sm:text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+                      className="h-8 px-3 bg-white hover:bg-gray-50 text-gray-700 hover:text-brand-navy border border-gray-200 rounded-md font-medium text-[13px] sm:text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
                       title="Deschide CRM-ul agenției cu rol de Agent"
                     >
                       <Briefcase size={13} className="text-brand-gold" />

@@ -184,7 +184,7 @@ export const CmpPlatformLayout: React.FC<PlatformLayoutProps> = ({
           type="button"
           disabled={isLoggingIn}
           onClick={handleAdminLogin}
-          className="h-[48px] sm:h-10 px-6 bg-brand-navy hover:bg-brand-navy-hover disabled:opacity-60 text-white transition-colors rounded-md font-semibold text-[12px] sm:text-xs flex items-center justify-center gap-3 cursor-pointer shadow-2xs"
+          className="h-[48px] sm:h-10 px-6 bg-brand-navy hover:bg-brand-navy-hover disabled:opacity-60 text-white transition-colors rounded-md font-semibold text-[13px] sm:text-xs flex items-center justify-center gap-3 cursor-pointer shadow-2xs"
         >
           {isLoggingIn ? (
             <Loader2 size={14} className="animate-spin text-brand-gold" />
@@ -219,8 +219,8 @@ export const CmpPlatformLayout: React.FC<PlatformLayoutProps> = ({
       <div className="w-screen h-screen flex flex-col items-center justify-center bg-gray-50 p-6 select-none font-sans">
         <div className="w-full max-w-md bg-white border border-gray-200 rounded-xl overflow-hidden shadow-xs">
           <div className="px-5 py-3.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between">
-            <span className="font-title text-[12px] sm:text-xs font-semibold text-brand-navy">Acces Restricționat</span>
-            <span className="text-[12px] sm:text-[11px] font-normal px-2 py-0.5 rounded border bg-rose-50 text-rose-700 border-rose-200">
+            <span className="font-title text-[13px] sm:text-xs font-semibold text-brand-navy">Acces Restricționat</span>
+            <span className="text-[13px] sm:text-[11px] font-normal px-2 py-0.5 rounded border bg-rose-50 text-rose-700 border-rose-200">
               Super Admin
             </span>
           </div>
@@ -230,17 +230,17 @@ export const CmpPlatformLayout: React.FC<PlatformLayoutProps> = ({
               <ShieldAlert size={22} />
             </div>
 
-            <h2 className="font-title text-[15px] sm:text-base font-semibold tracking-tight text-brand-navy mb-2">
+            <h2 className="font-title text-[16px] sm:text-base font-semibold tracking-tight text-brand-navy mb-2">
               Autorizare Super Admin Necesară
             </h2>
 
-            <p className="text-[12px] sm:text-xs text-gray-600 leading-relaxed mb-4">
+            <p className="text-[13px] sm:text-xs text-gray-600 leading-relaxed mb-4">
               {authError ||
                 "Pentru a accesa interfața de administrare a platformei, este necesară autentificarea cu un cont de Platform Super Admin. Rolurile de agenție nu conferă acces."}
             </p>
 
             {user?.email && (
-              <p className="text-[12px] sm:text-[11px] text-gray-500 mb-5">
+              <p className="text-[13px] sm:text-[11px] text-gray-500 mb-5">
                 Cont autentificat: <span className="font-semibold text-brand-navy">{user.email}</span>
               </p>
             )}
@@ -251,7 +251,7 @@ export const CmpPlatformLayout: React.FC<PlatformLayoutProps> = ({
                   type="button"
                   disabled={isLoggingIn}
                   onClick={handleAdminLogin}
-                  className="w-full h-[48px] sm:h-9 bg-brand-navy hover:bg-brand-navy-hover disabled:opacity-60 text-white transition-colors rounded-md font-semibold text-[12px] sm:text-xs flex items-center justify-center gap-2 cursor-pointer shadow-xs"
+                  className="w-full h-[48px] sm:h-9 bg-brand-navy hover:bg-brand-navy-hover disabled:opacity-60 text-white transition-colors rounded-md font-semibold text-[13px] sm:text-xs flex items-center justify-center gap-2 cursor-pointer shadow-xs"
                 >
                   {isLoggingIn ? (
                     <Loader2 size={14} className="animate-spin text-brand-gold" />
@@ -265,7 +265,7 @@ export const CmpPlatformLayout: React.FC<PlatformLayoutProps> = ({
               <button
                 type="button"
                 onClick={handleGoToAgencyCrm}
-                className={`w-full h-[48px] sm:h-9 transition-colors rounded-md font-semibold text-[12px] sm:text-xs flex items-center justify-center gap-2 cursor-pointer ${
+                className={`w-full h-[48px] sm:h-9 transition-colors rounded-md font-semibold text-[13px] sm:text-xs flex items-center justify-center gap-2 cursor-pointer ${
                   !user
                     ? "bg-white hover:bg-gray-50 text-gray-700 border border-gray-200"
                     : "bg-brand-navy hover:bg-brand-navy-hover text-white shadow-xs"
@@ -279,7 +279,7 @@ export const CmpPlatformLayout: React.FC<PlatformLayoutProps> = ({
                 <button
                   type="button"
                   onClick={() => logout()}
-                  className="w-full h-[48px] sm:h-9 bg-white hover:bg-gray-50 text-gray-700 border border-gray-200 transition-colors rounded-md font-medium text-[12px] sm:text-xs flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full h-[48px] sm:h-9 bg-white hover:bg-gray-50 text-gray-700 border border-gray-200 transition-colors rounded-md font-medium text-[13px] sm:text-xs flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <LogOut size={13} />
                   <span>Deconectează contul curent</span>
@@ -301,7 +301,7 @@ export const CmpPlatformLayout: React.FC<PlatformLayoutProps> = ({
 
   // Clean breadcrumbs matching Administrativ top bar
   const breadcrumbsNode = (
-    <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[12px] sm:text-xs min-w-0">
+    <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[13px] sm:text-xs min-w-0">
       {activeRoute.breadcrumbs.map((crumb, idx) => {
         const isLast = idx === activeRoute.breadcrumbs.length - 1;
         return (
@@ -310,7 +310,7 @@ export const CmpPlatformLayout: React.FC<PlatformLayoutProps> = ({
             <span
               className={
                 isLast
-                  ? "font-title text-[15px] sm:text-[14px] font-semibold text-brand-navy truncate"
+                  ? "font-title text-[16px] sm:text-[14px] font-semibold text-brand-navy truncate"
                   : "text-gray-500 font-medium truncate"
               }
             >
@@ -350,16 +350,16 @@ export const CmpPlatformLayout: React.FC<PlatformLayoutProps> = ({
 
   // User menu block on top bar (matches CRM gold/navy style)
   const userMenu = (
-    <div className="flex items-center gap-2 text-[12px] sm:text-xs">
+    <div className="flex items-center gap-2 text-[13px] sm:text-xs">
       <button
         type="button"
         onClick={handleGoToAgencyCrm}
-        className="h-7 px-2.5 rounded-md border border-gray-200 bg-gray-50 hover:bg-gray-100 text-[12px] sm:text-xs font-medium text-gray-600 hover:text-brand-navy flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
+        className="h-7 px-2.5 rounded-md border border-gray-200 bg-gray-50 hover:bg-gray-100 text-[13px] sm:text-xs font-medium text-gray-600 hover:text-brand-navy flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
       >
         <ArrowLeft size={13} className="text-brand-gold" />
         <span>Înapoi la CRM</span>
       </button>
-      <div className="flex items-center gap-1.5 px-2.5 py-1 bg-brand-gold/15 border border-brand-gold/30 text-brand-navy rounded-md font-medium text-[12px] sm:text-[11px] whitespace-nowrap">
+      <div className="flex items-center gap-1.5 px-2.5 py-1 bg-brand-gold/15 border border-brand-gold/30 text-brand-navy rounded-md font-medium text-[13px] sm:text-[11px] whitespace-nowrap">
         <UserCheck size={13} className="text-brand-gold" />
         <span>Super Admin</span>
       </div>
@@ -383,7 +383,7 @@ export const CmpPlatformLayout: React.FC<PlatformLayoutProps> = ({
   const wrappedContent = showGlobalAiBanner ? (
     <div className="space-y-4">
       <div
-        className={`border rounded-xl px-4 py-2.5 shadow-xs flex flex-wrap items-center justify-between gap-3 text-[12px] sm:text-xs ${
+        className={`border rounded-xl px-4 py-2.5 shadow-xs flex flex-wrap items-center justify-between gap-3 text-[13px] sm:text-xs ${
           aiHealthAlert.status === "critical"
             ? "bg-red-50 border-red-200 text-red-900"
             : "bg-amber-50 border-amber-200 text-amber-950"
@@ -408,7 +408,7 @@ export const CmpPlatformLayout: React.FC<PlatformLayoutProps> = ({
             <button
               type="button"
               onClick={() => navigate("/platform/ai?tab=errors")}
-              className="h-7 px-2.5 rounded-md bg-white hover:bg-gray-50 border border-gray-300 text-brand-navy text-[12px] sm:text-[11px] font-semibold cursor-pointer"
+              className="h-7 px-2.5 rounded-md bg-white hover:bg-gray-50 border border-gray-300 text-brand-navy text-[13px] sm:text-[11px] font-semibold cursor-pointer"
             >
               Jurnal Erori ({aiHealthAlert.errors.totalErrorsLast24h})
             </button>
@@ -416,7 +416,7 @@ export const CmpPlatformLayout: React.FC<PlatformLayoutProps> = ({
           <button
             type="button"
             onClick={() => navigate("/platform/ai?tab=monitor")}
-            className="h-7 px-2.5 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[12px] sm:text-[11px] font-semibold cursor-pointer"
+            className="h-7 px-2.5 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-[11px] font-semibold cursor-pointer"
           >
             Monitorizare & Plăți AI →
           </button>

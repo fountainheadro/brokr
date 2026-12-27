@@ -222,7 +222,7 @@ export const OrgPropertyEditForm: React.FC<OrgPropertyEditFormProps> = React.mem
                   const el = document.getElementById(sect.id);
                   el?.scrollIntoView({ behavior: "smooth", block: "start" });
                 }}
-                className={`px-3 py-1 rounded-md text-[12px] sm:text-[11px] font-semibold transition-colors shrink-0 uppercase tracking-wider cursor-pointer ${
+                className={`px-3 py-1 rounded-md text-[13px] sm:text-[11px] font-semibold transition-colors shrink-0 uppercase tracking-wider cursor-pointer ${
                   activeSection === sect.id
                     ? "bg-brand-navy/10 text-brand-navy"
                     : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
@@ -237,14 +237,14 @@ export const OrgPropertyEditForm: React.FC<OrgPropertyEditFormProps> = React.mem
             <button
               type="button"
               onClick={onCancel}
-              className="h-8 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-[12px] sm:text-xs font-semibold transition-colors cursor-pointer"
+              className="h-8 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-[13px] sm:text-xs font-semibold transition-colors cursor-pointer"
             >
               Anulează
             </button>
             <button
               type="button"
               onClick={() => void handleSaveAndClose()}
-              className="h-8 px-4 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[12px] sm:text-xs font-semibold flex items-center gap-2 shadow-xs transition-colors cursor-pointer"
+              className="h-8 px-4 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-xs font-semibold flex items-center gap-2 shadow-xs transition-colors cursor-pointer"
             >
               <Check size={13} className="text-brand-gold" />
               <span>Salvează</span>
@@ -259,7 +259,7 @@ export const OrgPropertyEditForm: React.FC<OrgPropertyEditFormProps> = React.mem
               {/* Column 1: Basic Info Fields */}
               <div className="space-y-[16px]">
                 <div className="flex flex-col gap-1">
-                  <span className="text-[13px] sm:text-[12px] font-semibold text-[--color-text-placeholder] tracking-wider">
+                  <span className="text-[14px] sm:text-[12px] font-semibold text-[--color-text-placeholder] tracking-wider">
                     Titlu Proprietate
                   </span>
                   <FormInput
@@ -271,7 +271,7 @@ export const OrgPropertyEditForm: React.FC<OrgPropertyEditFormProps> = React.mem
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-[16px]">
                   <div className="flex flex-col gap-1">
-                    <span className="text-[13px] sm:text-[12px] font-semibold text-[--color-text-placeholder] tracking-wider">
+                    <span className="text-[14px] sm:text-[12px] font-semibold text-[--color-text-placeholder] tracking-wider">
                       Nume Contact
                     </span>
                     <FormInput
@@ -282,7 +282,7 @@ export const OrgPropertyEditForm: React.FC<OrgPropertyEditFormProps> = React.mem
                     />
                   </div>
                   <div className="flex flex-col gap-1">
-                    <span className="text-[13px] sm:text-[12px] font-semibold text-[--color-text-placeholder] tracking-wider">
+                    <span className="text-[14px] sm:text-[12px] font-semibold text-[--color-text-placeholder] tracking-wider">
                       Telefon
                     </span>
                     <FormInput
@@ -295,7 +295,7 @@ export const OrgPropertyEditForm: React.FC<OrgPropertyEditFormProps> = React.mem
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-[16px]">
                   <div className="flex flex-col gap-1">
-                    <span className="text-[13px] sm:text-[12px] font-semibold text-[--color-text-placeholder] tracking-wider">
+                    <span className="text-[14px] sm:text-[12px] font-semibold text-[--color-text-placeholder] tracking-wider">
                       Zonă
                     </span>
                     <FormInput
@@ -306,7 +306,7 @@ export const OrgPropertyEditForm: React.FC<OrgPropertyEditFormProps> = React.mem
                     />
                   </div>
                   <div className="flex flex-col gap-1">
-                    <span className="text-[13px] sm:text-[12px] font-semibold text-[--color-text-placeholder] tracking-wider">
+                    <span className="text-[14px] sm:text-[12px] font-semibold text-[--color-text-placeholder] tracking-wider">
                       Preț
                     </span>
                     <FormInput
@@ -319,7 +319,7 @@ export const OrgPropertyEditForm: React.FC<OrgPropertyEditFormProps> = React.mem
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-[16px]">
                   <div className="flex flex-col gap-1">
-                    <span className="text-[13px] sm:text-[12px] font-semibold text-[--color-text-placeholder] tracking-wider">
+                    <span className="text-[14px] sm:text-[12px] font-semibold text-[--color-text-placeholder] tracking-wider">
                       Tranzacție
                     </span>
                     <FormSelect
@@ -336,7 +336,7 @@ export const OrgPropertyEditForm: React.FC<OrgPropertyEditFormProps> = React.mem
                     />
                   </div>
                   <div className="flex flex-col gap-1">
-                    <span className="text-[13px] sm:text-[12px] font-semibold text-[--color-text-placeholder] tracking-wider">
+                    <span className="text-[14px] sm:text-[12px] font-semibold text-[--color-text-placeholder] tracking-wider">
                       Categorie
                     </span>
                     <FormSelect
@@ -353,7 +353,7 @@ export const OrgPropertyEditForm: React.FC<OrgPropertyEditFormProps> = React.mem
 
                 <div className="border border-gray-200 rounded-lg overflow-hidden bg-white shadow-xs mt-4">
                   <details className="group">
-                    <summary className="flex items-center justify-between p-3 bg-gray-50 hover:bg-gray-100 cursor-pointer text-[12px] sm:text-xs font-semibold text-gray-800 transition-colors select-none">
+                    <summary className="flex items-center justify-between p-3 bg-gray-50 hover:bg-gray-100 cursor-pointer text-[13px] sm:text-xs font-semibold text-gray-800 transition-colors select-none">
                       <span className="flex items-center gap-2">
                         <svg
                           className="w-4 h-4 text-brand-gold"
@@ -370,14 +370,14 @@ export const OrgPropertyEditForm: React.FC<OrgPropertyEditFormProps> = React.mem
                         </svg>
                         <span>Descriere Originală din Anunțul Sursă</span>
                       </span>
-                      <span className="text-[11px] sm:text-[10px] text-gray-500 font-normal group-open:hidden">
+                      <span className="text-[12px] sm:text-[10px] text-gray-500 font-normal group-open:hidden">
                         Afișează textul original
                       </span>
-                      <span className="text-[11px] sm:text-[10px] text-gray-500 font-normal hidden group-open:inline">
+                      <span className="text-[12px] sm:text-[10px] text-gray-500 font-normal hidden group-open:inline">
                         Ascunde
                       </span>
                     </summary>
-                    <div className="p-4 text-[12px] sm:text-xs font-normal text-gray-700 bg-white border-t border-gray-200 max-h-60 overflow-y-auto whitespace-pre-wrap leading-relaxed">
+                    <div className="p-4 text-[13px] sm:text-xs font-normal text-gray-700 bg-white border-t border-gray-200 max-h-60 overflow-y-auto whitespace-pre-wrap leading-relaxed">
                       {lead.extractedData?.originalDescription ||
                         lead.extractedData?.text ||
                         lead.extractedData?.crmData?.descriere?.continut ||
@@ -391,7 +391,7 @@ export const OrgPropertyEditForm: React.FC<OrgPropertyEditFormProps> = React.mem
               {/* Column 2: Cover Image */}
               <div>
                 <div className="flex flex-col gap-1 h-full">
-                  <span className="text-[13px] sm:text-[12px] font-semibold text-[--color-text-placeholder] tracking-wider mb-2">
+                  <span className="text-[14px] sm:text-[12px] font-semibold text-[--color-text-placeholder] tracking-wider mb-2">
                     Imagine Principală
                   </span>
                   <div className="relative aspect-square md:aspect-auto md:flex-1 w-full bg-gray-50 rounded-[16px] overflow-hidden border border-gray-100 group/img">
@@ -406,7 +406,7 @@ export const OrgPropertyEditForm: React.FC<OrgPropertyEditFormProps> = React.mem
                     ) : (
                       <div className="absolute inset-0 flex flex-col items-center justify-center text-gray-200">
                         <Database size={40} className="mb-2" />
-                        <span className="text-[11px] sm:text-[10px] font-semibold uppercase tracking-widest">
+                        <span className="text-[12px] sm:text-[10px] font-semibold uppercase tracking-widest">
                           Nicio imagine
                         </span>
                       </div>
@@ -469,14 +469,14 @@ export const OrgPropertyEditForm: React.FC<OrgPropertyEditFormProps> = React.mem
             <button
               type="button"
               onClick={onCancel}
-              className="h-[48px] sm:h-9 px-4 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-[12px] sm:text-xs font-semibold transition-colors cursor-pointer"
+              className="h-[48px] sm:h-9 px-4 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-[13px] sm:text-xs font-semibold transition-colors cursor-pointer"
             >
               Înapoi la Prezentare
             </button>
             <button
               type="button"
               onClick={() => void handleSaveAndClose()}
-              className="h-[48px] sm:h-9 px-5 rounded-lg bg-brand-navy hover:bg-brand-navy-hover text-white text-[12px] sm:text-xs font-semibold flex items-center gap-2 shadow-sm transition-colors cursor-pointer"
+              className="h-[48px] sm:h-9 px-5 rounded-lg bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-xs font-semibold flex items-center gap-2 shadow-sm transition-colors cursor-pointer"
             >
               <Check size={14} className="text-brand-gold" />
               <span>Salvează Modificările</span>

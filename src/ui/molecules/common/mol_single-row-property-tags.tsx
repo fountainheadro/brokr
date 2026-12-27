@@ -174,13 +174,13 @@ export const MolSingleRowPropertyTags: React.FC<MolSingleRowPropertyTagsProps> =
       >
         <span
           ref={labelRef}
-          className="text-[12px] sm:text-[11px] font-normal text-brand-navy shrink-0 whitespace-nowrap"
+          className="text-[13px] sm:text-[11px] font-normal text-brand-navy shrink-0 whitespace-nowrap"
         >
           {label}
         </span>
 
         {normalizedItems.length === 0 ? (
-          <span className="text-[12px] sm:text-[11px] text-gray-400 font-normal">-</span>
+          <span className="text-[13px] sm:text-[11px] text-gray-400 font-normal">-</span>
         ) : (
           <>
             {visibleItems.map(({ key, prop, displayLabel }) => (

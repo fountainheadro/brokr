@@ -137,7 +137,7 @@ export const PgPlatformBilling: React.FC = () => {
     <CmpPlatformLayout title="Facturare, Venituri & Automatizare">
       <div className="space-y-4">
         {sweepNotice && (
-          <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-[12px] sm:text-xs rounded-xl flex items-center justify-between gap-2">
+          <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-[13px] sm:text-xs rounded-xl flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <CheckCircle2 size={14} className="text-emerald-600 shrink-0" />
               <span>{sweepNotice}</span>
@@ -145,7 +145,7 @@ export const PgPlatformBilling: React.FC = () => {
             <button
               type="button"
               onClick={() => setSweepNotice(null)}
-              className="text-[12px] sm:text-[11px] font-semibold hover:underline cursor-pointer"
+              className="text-[13px] sm:text-[11px] font-semibold hover:underline cursor-pointer"
             >
               Închide
             </button>
@@ -153,7 +153,7 @@ export const PgPlatformBilling: React.FC = () => {
         )}
 
         {error && (
-          <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-[12px] sm:text-xs rounded-xl">
+          <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-[13px] sm:text-xs rounded-xl">
             {error}
           </div>
         )}
@@ -161,59 +161,59 @@ export const PgPlatformBilling: React.FC = () => {
         {/* Revenue & Subscriptions KPI Strip */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-xs">
-            <div className="flex items-center justify-between text-[12px] sm:text-[11px] font-semibold text-gray-500">
+            <div className="flex items-center justify-between text-[13px] sm:text-[11px] font-semibold text-gray-500">
               <span>MRR Net (Recurent Lunar)</span>
               <TrendingUp size={14} className="text-brand-gold" />
             </div>
-            <div className="mt-2 font-title text-[19px] sm:text-xl font-semibold text-brand-navy tabular-nums">
+            <div className="mt-2 font-title text-[21px] sm:text-xl font-semibold text-brand-navy tabular-nums">
               {(rm?.mrrEurNet ?? 0).toLocaleString("ro-RO", { minimumFractionDigits: 2 })} €
             </div>
-            <div className="text-[12px] sm:text-[11px] text-gray-400 mt-0.5 tabular-nums">
+            <div className="text-[13px] sm:text-[11px] text-gray-400 mt-0.5 tabular-nums">
               ARR: {(rm?.arrEurNet ?? 0).toLocaleString("ro-RO", { minimumFractionDigits: 2 })} € + TVA
             </div>
           </div>
 
           <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-xs">
-            <div className="flex items-center justify-between text-[12px] sm:text-[11px] font-semibold text-gray-500">
+            <div className="flex items-center justify-between text-[13px] sm:text-[11px] font-semibold text-gray-500">
               <span>Încasat Facturi (cu TVA)</span>
               <Receipt size={14} className="text-emerald-600" />
             </div>
-            <div className="mt-2 font-title text-[19px] sm:text-xl font-semibold text-brand-navy tabular-nums">
+            <div className="mt-2 font-title text-[21px] sm:text-xl font-semibold text-brand-navy tabular-nums">
               {(rm?.totalPaidGrossEur ?? 0).toLocaleString("ro-RO", { minimumFractionDigits: 2 })} €
             </div>
-            <div className="text-[12px] sm:text-[11px] text-gray-400 mt-0.5 tabular-nums">
+            <div className="text-[13px] sm:text-[11px] text-gray-400 mt-0.5 tabular-nums">
               Neîncasate: {rm?.unpaidInvoicesCount ?? 0} facturi
             </div>
           </div>
 
           <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-xs">
-            <div className="flex items-center justify-between text-[12px] sm:text-[11px] font-semibold text-gray-500">
+            <div className="flex items-center justify-between text-[13px] sm:text-[11px] font-semibold text-gray-500">
               <span>Locuri Licențiate (Agenți)</span>
               <Users size={14} className="text-brand-gold" />
             </div>
-            <div className="mt-2 font-title text-[19px] sm:text-xl font-semibold text-brand-navy tabular-nums">
+            <div className="mt-2 font-title text-[21px] sm:text-xl font-semibold text-brand-navy tabular-nums">
               {rm?.totalLicensedSeats ?? 0}
             </div>
-            <div className="text-[12px] sm:text-[11px] text-gray-400 mt-0.5 tabular-nums">
+            <div className="text-[13px] sm:text-[11px] text-gray-400 mt-0.5 tabular-nums">
               {rm?.activePaidAgencies ?? 0} active • {rm?.trialAgencies ?? 0} trial •{" "}
               {rm?.pastDueAgencies ?? 0} grație
             </div>
           </div>
 
           <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-xs flex flex-col justify-between">
-            <div className="flex items-center justify-between text-[12px] sm:text-[11px] font-semibold text-gray-500">
+            <div className="flex items-center justify-between text-[13px] sm:text-[11px] font-semibold text-gray-500">
               <span>Automatizare Ciclu Viață</span>
               <button
                 type="button"
                 disabled={isSweeping}
                 onClick={handleRunLifecycleSweep}
-                className="h-6 px-2 bg-brand-navy hover:bg-brand-navy-hover text-white rounded text-[11px] sm:text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                className="h-6 px-2 bg-brand-navy hover:bg-brand-navy-hover text-white rounded text-[12px] sm:text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
               >
                 {isSweeping ? <Loader2 size={10} className="animate-spin" /> : <Play size={10} className="text-brand-gold" />}
                 <span>Rulează Acum</span>
               </button>
             </div>
-            <div className="mt-2 text-[12px] sm:text-[11px] text-gray-600">
+            <div className="mt-2 text-[13px] sm:text-[11px] text-gray-600">
               {data?.lastLifecycleSweep ? (
                 <>
                   Ultima rulare:{" "}
@@ -232,7 +232,7 @@ export const PgPlatformBilling: React.FC = () => {
         {data && (
           <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden">
             <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-2">
-              <h2 className="font-title text-[12px] sm:text-xs font-semibold text-brand-navy">
+              <h2 className="font-title text-[13px] sm:text-xs font-semibold text-brand-navy">
                 Stare Conectori Externi (Mod Sigur Mock / Producție via Env)
               </h2>
               <button
@@ -241,22 +241,22 @@ export const PgPlatformBilling: React.FC = () => {
                   fetchBillingStatus();
                   setRefreshCounter((c) => c + 1);
                 }}
-                className="h-7 px-2.5 bg-white hover:bg-gray-50 text-gray-700 border border-gray-200 rounded-md text-[12px] sm:text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                className="h-7 px-2.5 bg-white hover:bg-gray-50 text-gray-700 border border-gray-200 rounded-md text-[13px] sm:text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <RefreshCw size={12} className="text-brand-gold" />
                 <span>Actualizează</span>
               </button>
             </div>
-            <div className="p-4 grid grid-cols-1 md:grid-cols-3 gap-3 text-[12px] sm:text-xs">
+            <div className="p-4 grid grid-cols-1 md:grid-cols-3 gap-3 text-[13px] sm:text-xs">
               <div className="p-3 rounded-lg bg-gray-50/70 border border-gray-200 flex items-center justify-between gap-2">
                 <div>
                   <div className="font-semibold text-brand-navy">Plăți Recurente</div>
-                  <div className="text-[12px] sm:text-[11px] text-gray-500">
+                  <div className="text-[13px] sm:text-[11px] text-gray-500">
                     {data.providerStatus.stripeConfigured ? "Stripe Live" : "Mock Checkout (Dev)"}
                   </div>
                 </div>
                 <span
-                  className={`px-2 py-0.5 rounded text-[11px] sm:text-[10px] font-medium border ${
+                  className={`px-2 py-0.5 rounded text-[12px] sm:text-[10px] font-medium border ${
                     data.providerStatus.stripeConfigured
                       ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                       : "bg-brand-gold/15 text-brand-navy border-brand-gold/30"
@@ -269,14 +269,14 @@ export const PgPlatformBilling: React.FC = () => {
               <div className="p-3 rounded-lg bg-gray-50/70 border border-gray-200 flex items-center justify-between gap-2">
                 <div>
                   <div className="font-semibold text-brand-navy">Facturare Fiscală</div>
-                  <div className="text-[12px] sm:text-[11px] text-gray-500">
+                  <div className="text-[13px] sm:text-[11px] text-gray-500">
                     {data.invoiceProviderStatus?.smartBillConfigured
                       ? `SmartBill (${data.invoiceProviderStatus.invoiceSeries})`
                       : `PDF Intern (${data.invoiceProviderStatus?.invoiceSeries || "BRK"})`}
                   </div>
                 </div>
                 <span
-                  className={`px-2 py-0.5 rounded text-[11px] sm:text-[10px] font-medium border ${
+                  className={`px-2 py-0.5 rounded text-[12px] sm:text-[10px] font-medium border ${
                     data.invoiceProviderStatus?.smartBillConfigured
                       ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                       : "bg-brand-gold/15 text-brand-navy border-brand-gold/30"
@@ -289,14 +289,14 @@ export const PgPlatformBilling: React.FC = () => {
               <div className="p-3 rounded-lg bg-gray-50/70 border border-gray-200 flex items-center justify-between gap-2">
                 <div>
                   <div className="font-semibold text-brand-navy">Email-uri Tranzacționale</div>
-                  <div className="text-[12px] sm:text-[11px] text-gray-500">
+                  <div className="text-[13px] sm:text-[11px] text-gray-500">
                     {data.emailProviderStatus?.resendConfigured
                       ? "Resend API Live"
                       : "Simulare & Jurnal Local"}
                   </div>
                 </div>
                 <span
-                  className={`px-2 py-0.5 rounded text-[11px] sm:text-[10px] font-medium border ${
+                  className={`px-2 py-0.5 rounded text-[12px] sm:text-[10px] font-medium border ${
                     data.emailProviderStatus?.resendConfigured
                       ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                       : "bg-brand-gold/15 text-brand-navy border-brand-gold/30"
@@ -329,7 +329,7 @@ export const PgPlatformBilling: React.FC = () => {
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`px-3.5 py-2 text-[12px] sm:text-xs font-semibold inline-flex items-center gap-1.5 border-b-2 transition-colors cursor-pointer ${
+              className={`px-3.5 py-2 text-[13px] sm:text-xs font-semibold inline-flex items-center gap-1.5 border-b-2 transition-colors cursor-pointer ${
                 activeTab === tab.id
                   ? "border-brand-navy text-brand-navy"
                   : "border-transparent text-gray-500 hover:text-gray-700"
@@ -356,25 +356,25 @@ export const PgPlatformBilling: React.FC = () => {
         {activeTab === "webhooks" && (
           <div className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-xs">
             <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between">
-              <h3 className="font-title text-[12px] sm:text-xs font-semibold text-brand-navy">
+              <h3 className="font-title text-[13px] sm:text-xs font-semibold text-brand-navy">
                 Jurnal Evenimente Facturare & Webhook-uri
               </h3>
-              <span className="text-[12px] sm:text-[11px] text-gray-500 tabular-nums">
+              <span className="text-[13px] sm:text-[11px] text-gray-500 tabular-nums">
                 Total: <strong className="text-brand-navy">{data?.eventLogs?.length ?? 0}</strong>
               </span>
             </div>
 
             {isLoading ? (
-              <div className="p-10 text-center text-[12px] sm:text-xs text-gray-400">Se încarcă istoricul...</div>
+              <div className="p-10 text-center text-[13px] sm:text-xs text-gray-400">Se încarcă istoricul...</div>
             ) : !data || data.eventLogs.length === 0 ? (
-              <div className="p-10 text-center text-[12px] sm:text-xs text-gray-400">
+              <div className="p-10 text-center text-[13px] sm:text-xs text-gray-400">
                 Nu s-au înregistrat încă evenimente de facturare sau webhook-uri primite.
               </div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse text-[12px] sm:text-xs">
+                <table className="w-full text-left border-collapse text-[13px] sm:text-xs">
                   <thead>
-                    <tr className="bg-gray-50/80 border-b border-gray-200 text-[12px] sm:text-[11px] font-semibold text-gray-500">
+                    <tr className="bg-gray-50/80 border-b border-gray-200 text-[13px] sm:text-[11px] font-semibold text-gray-500">
                       <th className="py-3 px-4">ID Eveniment</th>
                       <th className="py-3 px-4">Tip Eveniment</th>
                       <th className="py-3 px-4">Furnizor</th>
@@ -395,11 +395,11 @@ export const PgPlatformBilling: React.FC = () => {
                           <span className="table-id-badge">{evt.id}</span>
                         </td>
                         <td className="py-3 px-4 font-semibold text-brand-navy">{evt.eventType}</td>
-                        <td className="py-3 px-4 uppercase text-[11px] sm:text-[10px] text-gray-500">{evt.provider}</td>
-                        <td className="py-3 px-4 text-[12px] sm:text-[11px] text-gray-700">{evt.tenantId || "—"}</td>
+                        <td className="py-3 px-4 uppercase text-[12px] sm:text-[10px] text-gray-500">{evt.provider}</td>
+                        <td className="py-3 px-4 text-[13px] sm:text-[11px] text-gray-700">{evt.tenantId || "—"}</td>
                         <td className="py-3 px-4">
                           <span
-                            className={`px-2 py-0.5 leading-none rounded text-[11px] sm:text-[10px] font-medium border ${
+                            className={`px-2 py-0.5 leading-none rounded text-[12px] sm:text-[10px] font-medium border ${
                               evt.status === "processed"
                                 ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                                 : evt.status === "duplicate"
@@ -412,7 +412,7 @@ export const PgPlatformBilling: React.FC = () => {
                             {evt.status === "failed" && "Eșuat"}
                           </span>
                         </td>
-                        <td className="py-3 px-4 text-gray-400 text-[12px] sm:text-[11px] tabular-nums">
+                        <td className="py-3 px-4 text-gray-400 text-[13px] sm:text-[11px] tabular-nums">
                           {new Date(evt.receivedAt).toLocaleString("ro-RO")}
                         </td>
                       </tr>

@@ -101,16 +101,16 @@ class RouteErrorBoundary extends Component<{ children: React.ReactNode }, RouteE
     if (this.state.hasError) {
       return (
         <div className="w-screen h-screen flex flex-col items-center justify-center bg-gray-50 p-6 text-center select-none">
-          <h2 className="text-[13px] sm:text-sm font-semibold text-brand-navy mb-1.5">
+          <h2 className="text-[14px] sm:text-sm font-semibold text-brand-navy mb-1.5">
             Pagina nu a putut fi încărcată
           </h2>
-          <p className="text-[12px] sm:text-xs text-gray-500 max-w-sm mb-4">
+          <p className="text-[13px] sm:text-xs text-gray-500 max-w-sm mb-4">
             A apărut o întrerupere temporară la încărcarea aplicației. Reîncărcați pagina pentru a continua.
           </p>
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="px-4 py-2 rounded-lg bg-brand-navy text-white text-[12px] sm:text-xs font-semibold hover:bg-brand-navy-hover transition-colors cursor-pointer"
+            className="px-4 py-2 rounded-lg bg-brand-navy text-white text-[13px] sm:text-xs font-semibold hover:bg-brand-navy-hover transition-colors cursor-pointer"
           >
             Reîncarcă pagina
           </button>

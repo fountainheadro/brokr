@@ -66,8 +66,8 @@ export const MolGeneratedContractsPicker: React.FC<MolGeneratedContractsPickerPr
 
   const isCompact = size === "sm";
   const labelClass = isCompact
-    ? "block text-[12px] sm:text-[11px] leading-4 font-semibold text-gray-700 mb-1 select-none"
-    : "text-[13px] sm:text-[12px] leading-4 mb-1 font-semibold text-brand-navy block select-none";
+    ? "block text-[13px] sm:text-[11px] leading-4 font-semibold text-gray-700 mb-1 select-none"
+    : "text-[14px] sm:text-[12px] leading-4 mb-1 font-semibold text-brand-navy block select-none";
 
   const tenantId = getActiveCrmTenantId() || "__default__";
 
@@ -180,7 +180,7 @@ export const MolGeneratedContractsPicker: React.FC<MolGeneratedContractsPickerPr
         <div className={labelClass}>{label}</div>
         <div className="min-h-[48px] sm:min-h-9 py-[5px] border border-transparent flex flex-wrap items-center gap-1.5">
           {selected.length === 0 ? (
-            <span className="inline-flex items-center h-[26px] text-[13px] sm:text-[12px] text-gray-400 font-normal">
+            <span className="inline-flex items-center h-[26px] text-[14px] sm:text-[12px] text-gray-400 font-normal">
               -
             </span>
           ) : (
@@ -242,7 +242,7 @@ export const MolGeneratedContractsPicker: React.FC<MolGeneratedContractsPickerPr
             <span
               key={getContractKey(item) || code}
               title={item.templateName || code}
-              className="inline-flex items-center gap-1 h-[24px] px-2 rounded border border-brand-gold/35 bg-brand-gold/10 text-brand-navy text-[12px] sm:text-[11px] font-medium leading-none tabular-nums"
+              className="inline-flex items-center gap-1 h-[24px] px-2 rounded border border-brand-gold/35 bg-brand-gold/10 text-brand-navy text-[13px] sm:text-[11px] font-medium leading-none tabular-nums"
             >
               <FileSignature size={11} className="text-brand-gold shrink-0" />
               <span>{code}</span>
@@ -274,13 +274,13 @@ export const MolGeneratedContractsPicker: React.FC<MolGeneratedContractsPickerPr
             if (!isOpen) setIsOpen(true);
           }}
           placeholder={selected.length === 0 ? "Caută ID contract generat..." : "Adaugă ID..."}
-          className="flex-1 min-w-[110px] h-6 px-1 text-[13px] sm:text-[12px] bg-transparent outline-none text-gray-800 placeholder:text-gray-400"
+          className="flex-1 min-w-[110px] h-6 px-1 text-[14px] sm:text-[12px] bg-transparent outline-none text-gray-800 placeholder:text-gray-400"
         />
       </div>
 
       {isOpen && !disabled && (
         <div className="absolute left-0 right-0 top-full mt-1 z-50 bg-white border border-gray-200 rounded-lg shadow-lg overflow-hidden">
-          <div className="px-2.5 py-1.5 bg-gray-50/90 border-b border-gray-100 flex items-center justify-between text-[12px] sm:text-[11px] text-gray-500">
+          <div className="px-2.5 py-1.5 bg-gray-50/90 border-b border-gray-100 flex items-center justify-between text-[13px] sm:text-[11px] text-gray-500">
             <span className="inline-flex items-center gap-1.5">
               <Search size={11} className="text-brand-gold" />
               <span>Documente generate</span>
@@ -290,11 +290,11 @@ export const MolGeneratedContractsPicker: React.FC<MolGeneratedContractsPickerPr
 
           <div className="max-h-56 overflow-y-auto custom-scrollbar divide-y divide-gray-100">
             {isLoading && contracts.length === 0 ? (
-              <div className="px-3 py-4 text-center text-[12px] sm:text-[11px] text-gray-500">
+              <div className="px-3 py-4 text-center text-[13px] sm:text-[11px] text-gray-500">
                 Se încarcă contractele generate...
               </div>
             ) : filteredContracts.length === 0 ? (
-              <div className="px-3 py-4 text-center text-[12px] sm:text-[11px] text-gray-500">
+              <div className="px-3 py-4 text-center text-[13px] sm:text-[11px] text-gray-500">
                 {contracts.length === 0
                   ? "Nu există contracte generate în secțiunea Documente."
                   : "Niciun contract generat nu corespunde căutării."}
@@ -322,13 +322,13 @@ export const MolGeneratedContractsPicker: React.FC<MolGeneratedContractsPickerPr
                   >
                     <div className="min-w-0 flex-1 space-y-0.5">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-brand-navy/8 text-brand-navy text-[12px] sm:text-[11px] font-semibold tabular-nums">
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-brand-navy/8 text-brand-navy text-[13px] sm:text-[11px] font-semibold tabular-nums">
                           <FileSignature size={10} className="text-brand-gold shrink-0" />
                           <span>{code}</span>
                         </span>
                         {statusLabel && (
                           <span
-                            className={`px-1.5 py-0.5 rounded text-[11px] sm:text-[10px] font-medium ${
+                            className={`px-1.5 py-0.5 rounded text-[12px] sm:text-[10px] font-medium ${
                               contract.status === "Semnat"
                                 ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                                 : "bg-amber-50 text-amber-700 border border-amber-200"
@@ -338,11 +338,11 @@ export const MolGeneratedContractsPicker: React.FC<MolGeneratedContractsPickerPr
                           </span>
                         )}
                       </div>
-                      <div className="text-[12px] sm:text-[11px] font-medium text-gray-800 truncate">
+                      <div className="text-[13px] sm:text-[11px] font-medium text-gray-800 truncate">
                         {contract.templateName || contract.documentType || "Document generat"}
                       </div>
                       {signerNames && (
-                        <div className="text-[11px] sm:text-[10px] text-gray-500 truncate">{signerNames}</div>
+                        <div className="text-[12px] sm:text-[10px] text-gray-500 truncate">{signerNames}</div>
                       )}
                     </div>
 

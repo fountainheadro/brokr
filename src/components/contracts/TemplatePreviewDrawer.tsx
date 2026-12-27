@@ -41,10 +41,10 @@ export const TemplatePreviewDrawer: React.FC<TemplatePreviewDrawerProps> = ({
             <span className="w-7 h-7 rounded-md bg-brand-navy/5 border border-brand-navy/15 flex items-center justify-center text-brand-navy shrink-0">
               <FileSignature size={14} />
             </span>
-            <h3 className="text-[14px] sm:text-[13px] font-semibold text-brand-navy truncate" title={template.name}>
+            <h3 className="text-[15px] sm:text-[13px] font-semibold text-brand-navy truncate" title={template.name}>
               {template.name}
             </h3>
-            <span className="inline-flex items-center gap-1 text-[12px] sm:text-[11px] font-normal px-2 py-0.5 rounded bg-brand-navy/10 text-brand-navy tabular-nums shrink-0">
+            <span className="inline-flex items-center gap-1 text-[13px] sm:text-[11px] font-normal px-2 py-0.5 rounded bg-brand-navy/10 text-brand-navy tabular-nums shrink-0">
               <FileSignature size={11} className="text-brand-navy/60 shrink-0" />
               <span>{template.templateCode.replace(/^#+/, "")}</span>
             </span>
@@ -71,7 +71,7 @@ export const TemplatePreviewDrawer: React.FC<TemplatePreviewDrawerProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="h-8 px-3 text-[13px] sm:text-[12px] font-normal text-gray-600 hover:text-brand-navy bg-white border border-gray-200 hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
+            className="h-8 px-3 text-[14px] sm:text-[12px] font-normal text-gray-600 hover:text-brand-navy bg-white border border-gray-200 hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
           >
             Închide
           </button>
@@ -81,7 +81,7 @@ export const TemplatePreviewDrawer: React.FC<TemplatePreviewDrawerProps> = ({
               onClose();
               onUseContract(template);
             }}
-            className="h-8 px-4 text-[13px] sm:text-[12px] font-semibold bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md transition-colors flex items-center gap-2 cursor-pointer shadow-xs"
+            className="h-8 px-4 text-[14px] sm:text-[12px] font-semibold bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md transition-colors flex items-center gap-2 cursor-pointer shadow-xs"
           >
             <FileSignature size={14} className="text-brand-gold" />
             <span>Folosește</span>

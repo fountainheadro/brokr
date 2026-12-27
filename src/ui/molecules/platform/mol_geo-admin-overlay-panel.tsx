@@ -91,7 +91,7 @@ export const MolGeoAdminOverlayPanel: React.FC<MolGeoAdminOverlayPanelProps> = R
     };
 
     return (
-      <div className="w-72 sm:w-80 bg-white/98 backdrop-blur-xs border border-gray-200 rounded-xl shadow-lg p-3 space-y-2.5 text-[12px] sm:text-xs">
+      <div className="w-72 sm:w-80 bg-white/98 backdrop-blur-xs border border-gray-200 rounded-xl shadow-lg p-3 space-y-2.5 text-[13px] sm:text-xs">
         <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-gray-100">
           <div className="font-semibold text-brand-navy flex items-center gap-1.5">
             <Layers size={13} />
@@ -110,7 +110,7 @@ export const MolGeoAdminOverlayPanel: React.FC<MolGeoAdminOverlayPanelProps> = R
 
         {/* Source Administrative Layer selector */}
         <div className="space-y-1.5">
-          <div className="text-[12px] sm:text-[11px] font-semibold text-gray-700">
+          <div className="text-[13px] sm:text-[11px] font-semibold text-gray-700">
             Selectează stratul administrativ de suprapus
           </div>
           <div className="grid grid-cols-3 gap-1">
@@ -135,9 +135,9 @@ export const MolGeoAdminOverlayPanel: React.FC<MolGeoAdminOverlayPanelProps> = R
                       : "bg-white hover:bg-gray-50 text-gray-700 border-gray-200"
                   }`}
                 >
-                  <div className="text-[12px] sm:text-[11px] font-semibold truncate">{meta.label}</div>
+                  <div className="text-[13px] sm:text-[11px] font-semibold truncate">{meta.label}</div>
                   <div
-                    className={`text-[11px] sm:text-[10px] tabular-nums ${
+                    className={`text-[12px] sm:text-[10px] tabular-nums ${
                       isSelected ? "text-gray-300" : "text-gray-400"
                     }`}
                   >
@@ -150,7 +150,7 @@ export const MolGeoAdminOverlayPanel: React.FC<MolGeoAdminOverlayPanelProps> = R
         </div>
 
         {!overlayState.sourceLayer ? (
-          <p className="text-[12px] sm:text-[11px] text-gray-500 leading-snug">
+          <p className="text-[13px] sm:text-[11px] text-gray-500 leading-snug">
             Alege un alt strat administrativ (Oraș, Sector, Cartier sau Zonă) pentru a-l afișa cu celule negre peste stratul activ ({activeLayerLabel}).
           </p>
         ) : (
@@ -159,7 +159,7 @@ export const MolGeoAdminOverlayPanel: React.FC<MolGeoAdminOverlayPanelProps> = R
             <div className="flex items-center justify-between gap-1.5 bg-gray-50 border border-gray-200 rounded-lg px-2 py-1.5">
               <div className="flex items-center gap-1.5 min-w-0">
                 <span className="w-2.5 h-2.5 rounded-xs bg-black shrink-0" />
-                <span className="text-[12px] sm:text-[11px] font-semibold text-gray-800 truncate">
+                <span className="text-[13px] sm:text-[11px] font-semibold text-gray-800 truncate">
                   {selectedLayerMeta?.label} ({filteredCells.length.toLocaleString("ro-RO")} cel.)
                 </span>
               </div>
@@ -188,7 +188,7 @@ export const MolGeoAdminOverlayPanel: React.FC<MolGeoAdminOverlayPanelProps> = R
             {/* Optional zone filter inside the chosen administrative layer */}
             {selectedLayerData && selectedLayerData.zones.length > 1 && (
               <div className="space-y-1">
-                <label className="block text-[11px] sm:text-[10px] font-semibold text-gray-600">
+                <label className="block text-[12px] sm:text-[10px] font-semibold text-gray-600">
                   Regiune din {selectedLayerMeta?.label}
                 </label>
                 <select
@@ -199,7 +199,7 @@ export const MolGeoAdminOverlayPanel: React.FC<MolGeoAdminOverlayPanelProps> = R
                       sourceZoneId: e.target.value === "__ALL__" ? null : e.target.value,
                     })
                   }
-                  className="w-full h-8 px-2 rounded-lg border border-gray-300 bg-white text-[12px] sm:text-[11px] font-medium text-gray-800 focus:outline-none focus:border-brand-navy cursor-pointer"
+                  className="w-full h-8 px-2 rounded-lg border border-gray-300 bg-white text-[13px] sm:text-[11px] font-medium text-gray-800 focus:outline-none focus:border-brand-navy cursor-pointer"
                 >
                   <option value="__ALL__">
                     Toate din {selectedLayerMeta?.label} ({allSourceCells.length.toLocaleString("ro-RO")} celule)
@@ -218,12 +218,12 @@ export const MolGeoAdminOverlayPanel: React.FC<MolGeoAdminOverlayPanelProps> = R
 
             {/* Opacity dropdown (10% steps — identical to Imagine overlay) */}
             <div className="flex items-center gap-2 bg-white border border-gray-300 rounded-lg px-2.5 h-8">
-              <span className="text-[12px] sm:text-[11px] font-semibold text-gray-600 shrink-0">Opacitate</span>
+              <span className="text-[13px] sm:text-[11px] font-semibold text-gray-600 shrink-0">Opacitate</span>
               <select
                 aria-label="Opacitate suprapunere regiuni"
                 value={overlayState.opacityPct}
                 onChange={(e) => onPatch({ opacityPct: Number(e.target.value) })}
-                className="flex-1 bg-transparent text-[12px] sm:text-[11px] font-semibold text-brand-navy focus:outline-none cursor-pointer text-right"
+                className="flex-1 bg-transparent text-[13px] sm:text-[11px] font-semibold text-brand-navy focus:outline-none cursor-pointer text-right"
               >
                 {REFERENCE_IMAGE_OPACITY_STEPS.map((pct) => (
                   <option key={pct} value={pct}>
@@ -238,7 +238,7 @@ export const MolGeoAdminOverlayPanel: React.FC<MolGeoAdminOverlayPanelProps> = R
               type="button"
               disabled={filteredCells.length === 0}
               onClick={handleCopyClick}
-              className="w-full h-8 px-3 rounded-lg bg-brand-navy hover:bg-brand-navy-hover disabled:opacity-45 text-white text-[12px] sm:text-[11px] font-semibold flex items-center justify-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
+              className="w-full h-8 px-3 rounded-lg bg-brand-navy hover:bg-brand-navy-hover disabled:opacity-45 text-white text-[13px] sm:text-[11px] font-semibold flex items-center justify-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
             >
               <CopyPlus size={13} className="text-brand-gold shrink-0" />
               <span className="truncate">
@@ -246,7 +246,7 @@ export const MolGeoAdminOverlayPanel: React.FC<MolGeoAdminOverlayPanelProps> = R
               </span>
             </button>
 
-            <p className="text-[11px] sm:text-[10px] text-gray-500 leading-snug">
+            <p className="text-[12px] sm:text-[10px] text-gray-500 leading-snug">
               Celulele stratului suprapus apar în <strong>negru</strong> la opacitatea aleasă. Importul creează un element nou numit <strong>„Nedenumit”</strong> în stratul activ ({activeLayerLabel}).
             </p>
           </div>

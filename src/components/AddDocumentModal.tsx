@@ -98,8 +98,8 @@ export const AddDocumentModal: React.FC<AddDocumentModalProps> = ({
                 <FileText size={18} />
               </div>
               <div>
-                <h3 className="font-title text-[13px] sm:text-sm font-semibold text-gray-900">Adaugă Document Nou</h3>
-                <p className="text-[12px] sm:text-[11px] text-gray-500">Generare automată ID document (#D01, #D1029...)</p>
+                <h3 className="font-title text-[14px] sm:text-sm font-semibold text-gray-900">Adaugă Document Nou</h3>
+                <p className="text-[13px] sm:text-[11px] text-gray-500">Generare automată ID document (#D01, #D1029...)</p>
               </div>
             </div>
             <button
@@ -112,7 +112,7 @@ export const AddDocumentModal: React.FC<AddDocumentModalProps> = ({
           </div>
 
           {/* Form */}
-          <form onSubmit={handleSubmit} className="p-5 text-[12px] sm:text-xs">
+          <form onSubmit={handleSubmit} className="p-5 text-[13px] sm:text-xs">
             <fieldset disabled={loading} className="border-0 p-0 m-0 min-w-0 space-y-4">
             <div>
               <label className="block text-gray-700 font-semibold mb-1">

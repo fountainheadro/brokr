@@ -141,8 +141,8 @@ export const StatsModal: React.FC<StatsModalProps> = ({ isOpen, onClose, onOpenP
                 <BarChart3 size={15} />
               </div>
               <div>
-                <h2 className="font-title text-[12px] sm:text-xs font-semibold text-gray-900 tracking-tight">Statisticile Mele & Performanță</h2>
-                <p className="text-[11px] sm:text-[10px] text-gray-500 font-normal">Activitate broker: {userName}</p>
+                <h2 className="font-title text-[13px] sm:text-xs font-semibold text-gray-900 tracking-tight">Statisticile Mele & Performanță</h2>
+                <p className="text-[12px] sm:text-[10px] text-gray-500 font-normal">Activitate broker: {userName}</p>
               </div>
             </div>
             <button
@@ -159,16 +159,16 @@ export const StatsModal: React.FC<StatsModalProps> = ({ isOpen, onClose, onOpenP
             {/* Top Scoreboard */}
             <div className="p-4 rounded-lg bg-brand-navy text-white flex items-center justify-between gap-4">
               <div>
-                <div className="flex items-center gap-2 text-[12px] sm:text-xs text-brand-gold font-semibold">
+                <div className="flex items-center gap-2 text-[13px] sm:text-xs text-brand-gold font-semibold">
                   <Award size={14} />
                   Top Performer Luna Curentă
                 </div>
-                <h3 className="font-title text-[19px] sm:text-xl font-semibold tracking-tight text-white mt-1">{totalRecords} Tranzacții & Portofoliu</h3>
-                <p className="text-[12px] sm:text-[11px] text-gray-300 font-normal mt-1">Activitate sincronizată în timp real din baza de date</p>
+                <h3 className="font-title text-[21px] sm:text-xl font-semibold tracking-tight text-white mt-1">{totalRecords} Tranzacții & Portofoliu</h3>
+                <p className="text-[13px] sm:text-[11px] text-gray-300 font-normal mt-1">Activitate sincronizată în timp real din baza de date</p>
               </div>
               <div className="text-right">
-                <span className="text-[23px] sm:text-2xl font-sans tabular-nums font-normal text-brand-gold">{conversionRate}%</span>
-                <p className="text-[11px] sm:text-[10px] text-gray-300 font-semibold">Rată Finalizare</p>
+                <span className="text-[25px] sm:text-2xl font-sans tabular-nums font-normal text-brand-gold">{conversionRate}%</span>
+                <p className="text-[12px] sm:text-[10px] text-gray-300 font-semibold">Rată Finalizare</p>
               </div>
             </div>
 
@@ -176,44 +176,44 @@ export const StatsModal: React.FC<StatsModalProps> = ({ isOpen, onClose, onOpenP
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
               <div className="p-3 bg-gray-50 rounded-lg border border-gray-200">
                 <div className="flex items-center justify-between text-gray-500 mb-1">
-                  <span className="text-[11px] sm:text-[10px] font-semibold uppercase">Proprietăți</span>
+                  <span className="text-[12px] sm:text-[10px] font-semibold uppercase">Proprietăți</span>
                   <Building2 size={13} className="text-brand-gold" />
                 </div>
-                <div className="text-[17px] sm:text-lg font-normal font-sans tabular-nums text-gray-900">{propertiesCount}</div>
-                <span className="text-[10px] sm:text-[9px] text-emerald-600 font-normal flex items-center gap-1 mt-1">
+                <div className="text-[18px] sm:text-lg font-normal font-sans tabular-nums text-gray-900">{propertiesCount}</div>
+                <span className="text-[11px] sm:text-[9px] text-emerald-600 font-normal flex items-center gap-1 mt-1">
                   <ArrowUpRight size={10} /> Active în portofoliu
                 </span>
               </div>
 
               <div className="p-3 bg-gray-50 rounded-lg border border-gray-200">
                 <div className="flex items-center justify-between text-gray-500 mb-1">
-                  <span className="text-[11px] sm:text-[10px] font-semibold uppercase">Lead-uri</span>
+                  <span className="text-[12px] sm:text-[10px] font-semibold uppercase">Lead-uri</span>
                   <Inbox size={13} className="text-amber-600" />
                 </div>
-                <div className="text-[17px] sm:text-lg font-normal font-sans tabular-nums text-gray-900">{leadsCount}</div>
-                <span className="text-[10px] sm:text-[9px] text-amber-600 font-normal flex items-center gap-1 mt-1">
+                <div className="text-[18px] sm:text-lg font-normal font-sans tabular-nums text-gray-900">{leadsCount}</div>
+                <span className="text-[11px] sm:text-[9px] text-amber-600 font-normal flex items-center gap-1 mt-1">
                   <ArrowUpRight size={10} /> Închiriere & Cumpărare
                 </span>
               </div>
 
               <div className="p-3 bg-gray-50 rounded-lg border border-gray-200">
                 <div className="flex items-center justify-between text-gray-500 mb-1">
-                  <span className="text-[11px] sm:text-[10px] font-semibold uppercase">Clienți</span>
+                  <span className="text-[12px] sm:text-[10px] font-semibold uppercase">Clienți</span>
                   <Users size={13} className="text-emerald-600" />
                 </div>
-                <div className="text-[17px] sm:text-lg font-normal font-sans tabular-nums text-gray-900">{contactsCount}</div>
-                <span className="text-[10px] sm:text-[9px] text-emerald-600 font-normal flex items-center gap-1 mt-1">
+                <div className="text-[18px] sm:text-lg font-normal font-sans tabular-nums text-gray-900">{contactsCount}</div>
+                <span className="text-[11px] sm:text-[9px] text-emerald-600 font-normal flex items-center gap-1 mt-1">
                   <ArrowUpRight size={10} /> Contacte salvate
                 </span>
               </div>
 
               <div className="p-3 bg-gray-50 rounded-lg border border-gray-200">
                 <div className="flex items-center justify-between text-gray-500 mb-1">
-                  <span className="text-[11px] sm:text-[10px] font-semibold uppercase">Vizionări</span>
+                  <span className="text-[12px] sm:text-[10px] font-semibold uppercase">Vizionări</span>
                   <Calendar size={13} className="text-blue-600" />
                 </div>
-                <div className="text-[17px] sm:text-lg font-normal font-sans tabular-nums text-gray-900">{viewingsCount}</div>
-                <span className="text-[10px] sm:text-[9px] text-blue-600 font-normal flex items-center gap-1 mt-1">
+                <div className="text-[18px] sm:text-lg font-normal font-sans tabular-nums text-gray-900">{viewingsCount}</div>
+                <span className="text-[11px] sm:text-[9px] text-blue-600 font-normal flex items-center gap-1 mt-1">
                   <ArrowUpRight size={10} /> Programate / Rulate
                 </span>
               </div>
@@ -221,8 +221,8 @@ export const StatsModal: React.FC<StatsModalProps> = ({ isOpen, onClose, onOpenP
 
             {/* Performance breakdown list */}
             <div className="space-y-2">
-              <h4 className="font-title text-[12px] sm:text-[11px] font-semibold text-gray-400 uppercase tracking-wider">Indicatori de Calitate</h4>
-              <div className="p-3 bg-white rounded-lg border border-gray-200 divide-y divide-gray-100 text-[12px] sm:text-xs">
+              <h4 className="font-title text-[13px] sm:text-[11px] font-semibold text-gray-400 uppercase tracking-wider">Indicatori de Calitate</h4>
+              <div className="p-3 bg-white rounded-lg border border-gray-200 divide-y divide-gray-100 text-[13px] sm:text-xs">
                 <div className="py-2 flex items-center justify-between">
                   <span className="text-gray-600 font-semibold">Timp mediu de răspuns la lead-uri noi</span>
                   <span className="font-normal text-gray-900 font-sans tabular-nums">14 minute</span>
@@ -248,7 +248,7 @@ export const StatsModal: React.FC<StatsModalProps> = ({ isOpen, onClose, onOpenP
                   onClose();
                   onOpenProfile();
                 }}
-                className="text-[12px] sm:text-xs font-semibold text-brand-navy hover:text-brand-navy-hover underline cursor-pointer"
+                className="text-[13px] sm:text-xs font-semibold text-brand-navy hover:text-brand-navy-hover underline cursor-pointer"
               >
                 ← Mergi la Profilul Meu
               </button>
@@ -257,7 +257,7 @@ export const StatsModal: React.FC<StatsModalProps> = ({ isOpen, onClose, onOpenP
             <button
               type="button"
               onClick={onClose}
-              className="h-8 px-4 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[12px] sm:text-xs font-semibold transition-colors shadow-2xs cursor-pointer"
+              className="h-8 px-4 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-xs font-semibold transition-colors shadow-2xs cursor-pointer"
             >
               Închide
             </button>

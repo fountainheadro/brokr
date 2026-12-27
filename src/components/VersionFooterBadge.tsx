@@ -77,10 +77,10 @@ export const VersionFooterBadge: React.FC<VersionFooterBadgeProps> = ({ isCollap
           title={`Versiune ${versionInfo.versionCode} (${versionInfo.aiInputsCount} input-uri) — ${versionInfo.dateFormatted}. Click pentru istoric.`}
           className="w-full h-full px-5 flex items-center justify-between gap-2 font-sans hover:bg-gray-100/80 transition-colors cursor-pointer text-left focus:outline-none"
         >
-          <span className="text-[13px] sm:text-[12px] font-sans font-semibold text-gray-800 tracking-tight shrink-0 tabular-nums">
+          <span className="text-[14px] sm:text-[12px] font-sans font-semibold text-gray-800 tracking-tight shrink-0 tabular-nums">
             {versionInfo.versionCode} / {versionInfo.aiInputsCount}
           </span>
-          <span className="text-[12px] sm:text-[11px] text-gray-500 font-sans truncate tabular-nums">
+          <span className="text-[13px] sm:text-[11px] text-gray-500 font-sans truncate tabular-nums">
             {versionInfo.dateFormatted}
           </span>
         </button>
@@ -91,10 +91,10 @@ export const VersionFooterBadge: React.FC<VersionFooterBadgeProps> = ({ isCollap
           className="w-full h-full px-0.5 flex flex-col items-center justify-center hover:bg-gray-100/80 transition-colors cursor-pointer font-sans text-center focus:outline-none"
           title={`${versionInfo.versionCode} / ${versionInfo.aiInputsCount} • ${versionInfo.dateFormatted} (Click pentru istoric)`}
         >
-          <span className="text-[11px] sm:text-[10px] font-sans font-semibold text-gray-700 leading-none tabular-nums">
+          <span className="text-[12px] sm:text-[10px] font-sans font-semibold text-gray-700 leading-none tabular-nums">
             v{versionInfo.major}.{versionInfo.minor}
           </span>
-          <span className="text-[10px] sm:text-[9px] font-sans text-gray-400 leading-none mt-1 tabular-nums">
+          <span className="text-[11px] sm:text-[9px] font-sans text-gray-400 leading-none mt-1 tabular-nums">
             /{versionInfo.aiInputsCount}
           </span>
         </button>
@@ -113,10 +113,10 @@ export const VersionFooterBadge: React.FC<VersionFooterBadgeProps> = ({ isCollap
                 <History size={13} />
               </span>
               <div className="min-w-0">
-                <div className="text-[12px] sm:text-[11px] font-semibold text-brand-navy tabular-nums truncate">
+                <div className="text-[13px] sm:text-[11px] font-semibold text-brand-navy tabular-nums truncate">
                   v{versionInfo.versionCode} / {versionInfo.aiInputsCount}
                 </div>
-                <div className="text-[11px] sm:text-[9.5px] text-gray-500 tabular-nums truncate">
+                <div className="text-[12px] sm:text-[9.5px] text-gray-500 tabular-nums truncate">
                   {versionInfo.dateFormatted}
                 </div>
               </div>
@@ -134,26 +134,26 @@ export const VersionFooterBadge: React.FC<VersionFooterBadgeProps> = ({ isCollap
           {/* 3-level breakdown */}
           <div className="shrink-0 px-3 py-2 bg-white border-b border-gray-100 grid grid-cols-3 gap-1.5 text-center">
             <div className="rounded-md bg-gray-50 border border-gray-100 py-1 px-1">
-              <div className="text-[10px] sm:text-[8.5px] uppercase tracking-wider text-gray-400 font-semibold">
+              <div className="text-[11px] sm:text-[8.5px] uppercase tracking-wider text-gray-400 font-semibold">
                 Major
               </div>
-              <div className="text-[12px] sm:text-[11px] font-semibold text-brand-navy tabular-nums">
+              <div className="text-[13px] sm:text-[11px] font-semibold text-brand-navy tabular-nums">
                 {versionInfo.major}
               </div>
             </div>
             <div className="rounded-md bg-gray-50 border border-gray-100 py-1 px-1">
-              <div className="text-[10px] sm:text-[8.5px] uppercase tracking-wider text-gray-400 font-semibold">
+              <div className="text-[11px] sm:text-[8.5px] uppercase tracking-wider text-gray-400 font-semibold">
                 Feature
               </div>
-              <div className="text-[12px] sm:text-[11px] font-semibold text-brand-navy tabular-nums">
+              <div className="text-[13px] sm:text-[11px] font-semibold text-brand-navy tabular-nums">
                 {versionInfo.minor}
               </div>
             </div>
             <div className="rounded-md bg-gray-50 border border-gray-100 py-1 px-1">
-              <div className="text-[10px] sm:text-[8.5px] uppercase tracking-wider text-gray-400 font-semibold">
+              <div className="text-[11px] sm:text-[8.5px] uppercase tracking-wider text-gray-400 font-semibold">
                 Puncte
               </div>
-              <div className="text-[12px] sm:text-[11px] font-semibold text-brand-gold tabular-nums">
+              <div className="text-[13px] sm:text-[11px] font-semibold text-brand-gold tabular-nums">
                 {String(versionInfo.patch).padStart(3, "0")}
               </div>
             </div>
@@ -162,7 +162,7 @@ export const VersionFooterBadge: React.FC<VersionFooterBadgeProps> = ({ isCollap
           {/* History list */}
           <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-gray-100 custom-scrollbar">
             {versionInfo.history.length === 0 ? (
-              <div className="px-3 py-6 text-center text-[12px] sm:text-[11px] text-gray-400">
+              <div className="px-3 py-6 text-center text-[13px] sm:text-[11px] text-gray-400">
                 Nicio înregistrare în istoric.
               </div>
             ) : (
@@ -182,34 +182,34 @@ export const VersionFooterBadge: React.FC<VersionFooterBadgeProps> = ({ isCollap
                   >
                     <div className="flex items-center justify-between gap-1.5">
                       <div className="flex items-center gap-1 min-w-0">
-                        <span className="text-[12px] sm:text-[11px] font-semibold text-brand-navy tabular-nums shrink-0">
+                        <span className="text-[13px] sm:text-[11px] font-semibold text-brand-navy tabular-nums shrink-0">
                           {entry.version}
                         </span>
-                        <span className="text-[11px] sm:text-[10px] text-gray-400 tabular-nums shrink-0">
+                        <span className="text-[12px] sm:text-[10px] text-gray-400 tabular-nums shrink-0">
                           /{entry.aiInputsCount}
                         </span>
                       </div>
-                      <span className="text-[11px] sm:text-[9.5px] text-gray-400 tabular-nums shrink-0">
+                      <span className="text-[12px] sm:text-[9.5px] text-gray-400 tabular-nums shrink-0">
                         {formatVersionTimestamp(entry.builtAt)}
                       </span>
                     </div>
                     <div className="flex items-center flex-wrap gap-1.5">
                       <span
-                        className={`text-[10px] sm:text-[9px] font-semibold px-1.5 py-0.5 rounded border leading-none ${badge.className}`}
+                        className={`text-[11px] sm:text-[9px] font-semibold px-1.5 py-0.5 rounded border leading-none ${badge.className}`}
                       >
                         {badge.label}
                       </span>
                       {entry.pointsAdded > 0 && (
-                        <span className="text-[11px] sm:text-[9.5px] font-semibold text-brand-gold tabular-nums">
+                        <span className="text-[12px] sm:text-[9.5px] font-semibold text-brand-gold tabular-nums">
                           +{entry.pointsAdded} pct
                         </span>
                       )}
                     </div>
-                    <p className="text-[12px] sm:text-[11px] text-gray-700 leading-snug break-words">
+                    <p className="text-[13px] sm:text-[11px] text-gray-700 leading-snug break-words">
                       {entry.summary}
                     </p>
                     {diffParts.length > 0 && (
-                      <p className="text-[11px] sm:text-[9.5px] text-gray-400 tabular-nums leading-tight">
+                      <p className="text-[12px] sm:text-[9.5px] text-gray-400 tabular-nums leading-tight">
                         {diffParts.join(" · ")}
                       </p>
                     )}

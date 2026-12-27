@@ -173,23 +173,23 @@ export const OrgMapEditorAiBanner: React.FC<OrgMapEditorAiBannerProps> = React.m
 
           <div className="min-w-0 flex-1 space-y-2.5">
             <div>
-              <h3 className="font-title text-[14px] sm:text-[13px] font-semibold text-brand-navy">
+              <h3 className="font-title text-[15px] sm:text-[13px] font-semibold text-brand-navy">
                 Completează automat caracteristicile de localizare din Map Editor
               </h3>
               {addressLabel && (
-                <p className="inline-flex items-center gap-1 text-[12px] sm:text-[11px] font-medium text-[#8A6736] mt-0.5">
+                <p className="inline-flex items-center gap-1 text-[13px] sm:text-[11px] font-medium text-[#8A6736] mt-0.5">
                   <MapPin size={11} className="shrink-0" />
                   <span>Adresă detectată: {addressLabel}</span>
                 </p>
               )}
             </div>
 
-            <p className="text-[12px] sm:text-xs text-gray-700 leading-relaxed">
+            <p className="text-[13px] sm:text-xs text-gray-700 leading-relaxed">
               Pe baza adresei proprietății (stradă și număr), poți popula automat toate datele
               geografice configurate în <strong>Map Editor</strong>:
             </p>
 
-            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-[12px] sm:text-[11px] text-gray-600">
+            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-[13px] sm:text-[11px] text-gray-600">
               <li>
                 <strong className="text-brand-navy">Administrativ:</strong> Oraș, Sector, Cartier,
                 Zonă / Micro-zonă și coordonate pin
@@ -213,7 +213,7 @@ export const OrgMapEditorAiBanner: React.FC<OrgMapEditorAiBannerProps> = React.m
                 type="button"
                 onClick={() => void handleAutofill()}
                 disabled={isFilling}
-                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-brand-navy hover:bg-[#0b2b4d] text-white text-[12px] sm:text-xs font-semibold shadow-xs transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-brand-navy hover:bg-[#0b2b4d] text-white text-[13px] sm:text-xs font-semibold shadow-xs transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 {isFilling ? (
                   <>

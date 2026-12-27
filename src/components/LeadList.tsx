@@ -388,9 +388,9 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
       <div ref={scrollContainerRef} className="p-6 overflow-y-auto h-full custom-scrollbar">
         {header && <div className="mb-3">{header}</div>}
         <div className="bg-white rounded-xl border border-gray-200 overflow-x-auto shadow-xs">
-          <table className="w-full table-auto text-left border-collapse text-[12px] sm:text-xs">
+          <table className="w-full table-auto text-left border-collapse text-[13px] sm:text-xs">
             <thead>
-              <tr className="bg-gray-50/80 border-b border-gray-200 text-[12px] sm:text-[11px] font-semibold text-gray-500">
+              <tr className="bg-gray-50/80 border-b border-gray-200 text-[13px] sm:text-[11px] font-semibold text-gray-500">
                 <AtmSortableTh label="ID" sortKey="id" activeSort={sortState} onSort={handleSort} compact />
                 <AtmSortableTh label="Titlu" sortKey="title" activeSort={sortState} onSort={handleSort} />
                 <AtmSortableTh label="Tip" sortKey="role" activeSort={sortState} onSort={handleSort} compact />
@@ -503,7 +503,7 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
                             )}
                             <span className="truncate">{item.label}</span>
                             {idx === 1 && contactItems.length > 2 && (
-                              <span className="text-gray-400 text-[11px] sm:text-[10px] shrink-0">
+                              <span className="text-gray-400 text-[12px] sm:text-[10px] shrink-0">
                                 +{contactItems.length - 2}
                               </span>
                             )}
@@ -511,7 +511,7 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
                         ))}
                       </div>
                     ) : (
-                      <span className="text-gray-400 italic text-[12px] sm:text-[11px]">-</span>
+                      <span className="text-gray-400 italic text-[13px] sm:text-[11px]">-</span>
                     )}
                   </td>
                 );
@@ -546,7 +546,7 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
                         <span className="truncate">{meta.agentDisplayName}</span>
                       </button>
                     ) : (
-                      <span className="text-gray-400 italic text-[12px] sm:text-[11px]">-</span>
+                      <span className="text-gray-400 italic text-[13px] sm:text-[11px]">-</span>
                     )}
                   </td>
                 );
@@ -563,7 +563,7 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
                         <span className="table-cell-clamp">{zoneDisplay}</span>
                       </div>
                     ) : (
-                      <span className="text-gray-400 italic text-[12px] sm:text-[11px]">-</span>
+                      <span className="text-gray-400 italic text-[13px] sm:text-[11px]">-</span>
                     )}
                   </td>
                 );
@@ -594,7 +594,7 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
                           <span>{meta.internalId.replace(/^#+/, "")}</span>
                         </span>
                       ) : (
-                        <span className="text-gray-400 italic text-[12px] sm:text-[11px]">-</span>
+                        <span className="text-gray-400 italic text-[13px] sm:text-[11px]">-</span>
                       )}
                     </td>
 
@@ -686,7 +686,7 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
                               )}
                             </div>
                           ) : (
-                            <span className="text-gray-400 italic text-[12px] sm:text-[11px]">-</span>
+                            <span className="text-gray-400 italic text-[13px] sm:text-[11px]">-</span>
                           )}
                         </td>
                       </>
@@ -702,7 +702,7 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
                               {meta.specsLine}
                             </div>
                           ) : (
-                            <span className="text-gray-400 italic text-[12px] sm:text-[11px]">-</span>
+                            <span className="text-gray-400 italic text-[13px] sm:text-[11px]">-</span>
                           )}
                         </td>
 
@@ -889,10 +889,10 @@ export const LeadList: React.FC<LeadListProps> = React.memo(({
           if (row.type === "header") {
             return (
               <div ref={rowRef} className="flex items-center gap-2 px-1">
-                <h3 className="font-title text-[12px] sm:text-[11px] font-semibold text-gray-400 uppercase tracking-wider">
+                <h3 className="font-title text-[13px] sm:text-[11px] font-semibold text-gray-400 uppercase tracking-wider">
                   {row.groupTitle}
                 </h3>
-                <span className="text-[11px] sm:text-[10px] font-sans font-normal tabular-nums text-gray-400 bg-gray-100 px-2 py-1 rounded">
+                <span className="text-[12px] sm:text-[10px] font-sans font-normal tabular-nums text-gray-400 bg-gray-100 px-2 py-1 rounded">
                   {row.count}
                 </span>
               </div>

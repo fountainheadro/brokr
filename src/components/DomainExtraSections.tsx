@@ -167,30 +167,30 @@ export const ACTE_SARCINI_OPTIONS = [
 ] as const;
 
 const FORM_INPUT_CLASS =
-  "w-full h-8 px-2.5 text-[12px] sm:text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold bg-white disabled:opacity-60";
+  "w-full h-8 px-2.5 text-[13px] sm:text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold bg-white disabled:opacity-60";
 
 const FORM_SELECT_CLASS =
-  "w-full h-8 px-2.5 text-[12px] sm:text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold bg-white cursor-pointer disabled:opacity-60";
+  "w-full h-8 px-2.5 text-[13px] sm:text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold bg-white cursor-pointer disabled:opacity-60";
 
 const FORM_LABEL_CLASS =
-  "block text-[12px] sm:text-[11px] leading-4 font-semibold text-gray-700 mb-1 select-none";
+  "block text-[13px] sm:text-[11px] leading-4 font-semibold text-gray-700 mb-1 select-none";
 
 const ReadOnlyChipsRow: React.FC<{
   label: string;
   items: string[];
 }> = ({ label, items }) => (
   <div className="min-w-0 font-sans">
-    <div className="text-[13px] sm:text-[12px] leading-4 mb-1 font-semibold text-brand-navy select-none">
+    <div className="text-[14px] sm:text-[12px] leading-4 mb-1 font-semibold text-brand-navy select-none">
       {label}
     </div>
     <div className="min-h-[48px] sm:min-h-9 p-[4px] border border-transparent flex flex-wrap items-center gap-1">
       {items.length === 0 ? (
-        <span className="inline-flex items-center h-[26px] text-[13px] sm:text-[12px] text-gray-400 font-normal">-</span>
+        <span className="inline-flex items-center h-[26px] text-[14px] sm:text-[12px] text-gray-400 font-normal">-</span>
       ) : (
         items.map((item) => (
           <span
             key={item}
-            className="inline-flex items-center h-[26px] px-2 rounded border border-gray-200 bg-gray-100 text-gray-800 text-[12px] sm:text-[11px] font-normal leading-none"
+            className="inline-flex items-center h-[26px] px-2 rounded border border-gray-200 bg-gray-100 text-gray-800 text-[13px] sm:text-[11px] font-normal leading-none"
           >
             {item}
           </span>
@@ -231,7 +231,7 @@ export const IntermediereFormFields: React.FC<{
     <div className="space-y-3">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
-          <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">
+          <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">
             Tip intermediere
           </label>
           <select
@@ -249,7 +249,7 @@ export const IntermediereFormFields: React.FC<{
           </select>
         </div>
         <div>
-          <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">
+          <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">
             Comision intermediere
           </label>
           <input
@@ -265,7 +265,7 @@ export const IntermediereFormFields: React.FC<{
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
         <div>
-          <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">
+          <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">
             Contract reprezentare
           </label>
           <select
@@ -313,7 +313,7 @@ export const IntermediereFormFields: React.FC<{
       </div>
 
       <div>
-        <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">
+        <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">
           Observații intermediere
         </label>
         <AutoResizeTextarea
@@ -414,7 +414,7 @@ export const IntermediereDetailFields: React.FC<{
       </div>
 
       <div className="min-w-0 font-sans">
-        <label className="text-[13px] sm:text-[12px] leading-4 mb-1 font-semibold text-brand-navy block select-none">
+        <label className="text-[14px] sm:text-[12px] leading-4 mb-1 font-semibold text-brand-navy block select-none">
           Observații intermediere
         </label>
         {isEditing ? (
@@ -426,7 +426,7 @@ export const IntermediereDetailFields: React.FC<{
             placeholder="Detalii reprezentare / colaborare..."
           />
         ) : (
-          <div className="min-h-[48px] sm:min-h-9 py-[7px] border border-transparent text-[13px] sm:text-[12px] leading-[20px] font-normal text-gray-900 whitespace-pre-wrap break-words">
+          <div className="min-h-[48px] sm:min-h-9 py-[7px] border border-transparent text-[14px] sm:text-[12px] leading-[20px] font-normal text-gray-900 whitespace-pre-wrap break-words">
             {values.intermediereObservatii.trim() || <span className="text-gray-400">-</span>}
           </div>
         )}
@@ -506,7 +506,7 @@ export const ChiriasDoritFormFields: React.FC<{
       </div>
       <div className="grid grid-cols-1 gap-3">
         <div>
-          <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">
+          <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">
             Animale de companie
           </label>
           <select
@@ -524,7 +524,7 @@ export const ChiriasDoritFormFields: React.FC<{
           </select>
         </div>
         <div>
-          <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">
+          <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">
             Fumători
           </label>
           <select
@@ -543,7 +543,7 @@ export const ChiriasDoritFormFields: React.FC<{
         </div>
       </div>
       <div>
-        <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">
+        <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">
           Observații profil chiriaș
         </label>
         <AutoResizeTextarea
@@ -690,7 +690,7 @@ export const ChiriasDoritDetailFields: React.FC<{
       </div>
 
       <div className="min-w-0 font-sans">
-        <label className="text-[13px] sm:text-[12px] leading-4 mb-1 font-semibold text-brand-navy block select-none">
+        <label className="text-[14px] sm:text-[12px] leading-4 mb-1 font-semibold text-brand-navy block select-none">
           Observații profil chiriaș
         </label>
         {isEditing ? (
@@ -706,7 +706,7 @@ export const ChiriasDoritDetailFields: React.FC<{
             }
           />
         ) : (
-          <div className="min-h-[48px] sm:min-h-9 py-[7px] border border-transparent text-[13px] sm:text-[12px] leading-[20px] font-normal text-gray-900 whitespace-pre-wrap break-words">
+          <div className="min-h-[48px] sm:min-h-9 py-[7px] border border-transparent text-[14px] sm:text-[12px] leading-[20px] font-normal text-gray-900 whitespace-pre-wrap break-words">
             {values.chiriasDoritObservatii.trim() || <span className="text-gray-400">-</span>}
           </div>
         )}
@@ -740,7 +740,7 @@ export const CumparatorDoritFormFields: React.FC<{
     <div className="space-y-3">
       <div className="grid grid-cols-1 gap-3">
         <div>
-          <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">
+          <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">
             Tip finanțare
           </label>
           <select
@@ -759,7 +759,7 @@ export const CumparatorDoritFormFields: React.FC<{
         </div>
 
         <div>
-          <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">
+          <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">
             Stadiu finanțare
           </label>
           <select
@@ -781,7 +781,7 @@ export const CumparatorDoritFormFields: React.FC<{
       {showCreditFields && (
         <div className="grid grid-cols-1 gap-3">
           <div>
-            <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">
+            <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">
               Sumă cash
             </label>
             <input
@@ -794,7 +794,7 @@ export const CumparatorDoritFormFields: React.FC<{
             />
           </div>
           <div>
-            <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">
+            <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">
               Sumă credit
             </label>
             <input
@@ -899,7 +899,7 @@ export const SituatieActeFormFields: React.FC<{
   <div className="space-y-3">
     <div className="grid grid-cols-1 gap-3">
       <div>
-        <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">
+        <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">
           Act de proprietate
         </label>
         <select
@@ -917,7 +917,7 @@ export const SituatieActeFormFields: React.FC<{
         </select>
       </div>
       <div>
-        <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">
+        <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">
           Cadastru și intabulare
         </label>
         <select
@@ -938,7 +938,7 @@ export const SituatieActeFormFields: React.FC<{
 
     <div className="grid grid-cols-1 gap-3">
       <div>
-        <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">
+        <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">
           Certificat energetic
         </label>
         <select
@@ -956,7 +956,7 @@ export const SituatieActeFormFields: React.FC<{
         </select>
       </div>
       <div>
-        <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">
+        <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">
           Sarcini / Ipoteci
         </label>
         <select
@@ -976,7 +976,7 @@ export const SituatieActeFormFields: React.FC<{
     </div>
 
     <div>
-      <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">
+      <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">
         Observații acte
       </label>
       <AutoResizeTextarea
@@ -1035,7 +1035,7 @@ export const SituatieActeDetailFields: React.FC<{
       />
     </div>
     <div className="min-w-0 font-sans">
-      <label className="text-[13px] sm:text-[12px] leading-4 mb-1 font-semibold text-brand-navy block select-none">
+      <label className="text-[14px] sm:text-[12px] leading-4 mb-1 font-semibold text-brand-navy block select-none">
         Observații acte
       </label>
       {isEditing ? (
@@ -1047,7 +1047,7 @@ export const SituatieActeDetailFields: React.FC<{
           placeholder="Note juridice, extras CF, disponibilitate acte pentru credit..."
         />
       ) : (
-        <div className="min-h-[48px] sm:min-h-9 py-[7px] border border-transparent text-[13px] sm:text-[12px] leading-[20px] font-normal text-gray-900 whitespace-pre-wrap break-words">
+        <div className="min-h-[48px] sm:min-h-9 py-[7px] border border-transparent text-[14px] sm:text-[12px] leading-[20px] font-normal text-gray-900 whitespace-pre-wrap break-words">
           {values.acteObservatii.trim() || <span className="text-gray-400">-</span>}
         </div>
       )}
@@ -1074,16 +1074,16 @@ export const SimilarPropertiesSection: React.FC<{
           <Sparkles size={16} />
         </div>
         <div className="min-w-0">
-          <h2 className="font-title text-[14px] sm:text-[13px] font-semibold text-white truncate">
+          <h2 className="font-title text-[15px] sm:text-[13px] font-semibold text-white truncate">
             Proprietăți similare
           </h2>
-          <p className="text-[12px] sm:text-[11px] text-white/70 font-normal truncate">
+          <p className="text-[13px] sm:text-[11px] text-white/70 font-normal truncate">
             Alte oferte de {isRent ? "închiriere" : "vânzare"} recomandate din portofoliu
           </p>
         </div>
       </div>
       {items.length > 0 && (
-        <span className="px-2 py-0.5 rounded bg-brand-gold/20 border border-brand-gold/40 text-brand-gold text-[12px] sm:text-[11px] font-semibold tabular-nums shrink-0">
+        <span className="px-2 py-0.5 rounded bg-brand-gold/20 border border-brand-gold/40 text-brand-gold text-[13px] sm:text-[11px] font-semibold tabular-nums shrink-0">
           {items.length}
         </span>
       )}
@@ -1134,7 +1134,7 @@ export const SimilarPropertiesSection: React.FC<{
                   )}
 
                   {item.propertyId && (
-                    <span className="absolute top-2 left-2 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-brand-navy/85 text-white text-[11px] sm:text-[10px] font-semibold tabular-nums">
+                    <span className="absolute top-2 left-2 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-brand-navy/85 text-white text-[12px] sm:text-[10px] font-semibold tabular-nums">
                       <Building2 size={10} className="text-brand-gold shrink-0" />
                       <span>{item.propertyId.replace(/^#+/, "")}</span>
                     </span>
@@ -1143,25 +1143,25 @@ export const SimilarPropertiesSection: React.FC<{
 
                 <div className="p-3.5 flex-1 flex flex-col justify-between gap-2">
                   <div className="space-y-1">
-                    <div className="text-[13px] sm:text-[12px] font-semibold text-brand-navy line-clamp-2 group-hover:text-brand-gold transition-colors leading-snug">
+                    <div className="text-[14px] sm:text-[12px] font-semibold text-brand-navy line-clamp-2 group-hover:text-brand-gold transition-colors leading-snug">
                       {item.title}
                     </div>
                     {item.zone && (
-                      <div className="flex items-center gap-1 text-[12px] sm:text-[11px] text-gray-500 truncate">
+                      <div className="flex items-center gap-1 text-[13px] sm:text-[11px] text-gray-500 truncate">
                         <MapPin size={11} className="text-brand-gold shrink-0" />
                         <span className="truncate">{item.zone}</span>
                       </div>
                     )}
                     {metaParts.length > 0 && (
-                      <div className="text-[12px] sm:text-[11px] text-gray-600">{metaParts.join(" • ")}</div>
+                      <div className="text-[13px] sm:text-[11px] text-gray-600">{metaParts.join(" • ")}</div>
                     )}
                   </div>
 
                   <div className="pt-2 border-t border-gray-100 flex items-center justify-between gap-2">
-                    <span className="text-[14px] sm:text-[13px] font-semibold text-brand-navy tabular-nums truncate">
+                    <span className="text-[15px] sm:text-[13px] font-semibold text-brand-navy tabular-nums truncate">
                       {formatCardPriceWithEuro(item.price, "La cerere")}
                     </span>
-                    <span className="inline-flex items-center gap-0.5 text-[12px] sm:text-[11px] font-semibold text-brand-gold shrink-0">
+                    <span className="inline-flex items-center gap-0.5 text-[13px] sm:text-[11px] font-semibold text-brand-gold shrink-0">
                       <span>Vezi</span>
                       <ArrowUpRight size={12} />
                     </span>
@@ -1173,7 +1173,7 @@ export const SimilarPropertiesSection: React.FC<{
         </div>
       ) : (
         <div className="py-7 px-4 text-center rounded-lg border border-dashed border-brand-gold/35 bg-white/80">
-          <p className="text-[12px] sm:text-xs font-medium text-gray-600">
+          <p className="text-[13px] sm:text-xs font-medium text-gray-600">
             Momentan nu există alte proprietăți similare publicate în această categorie.
           </p>
         </div>

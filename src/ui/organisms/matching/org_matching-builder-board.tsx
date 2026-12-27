@@ -106,17 +106,17 @@ export const OrgMatchingBuilderBoard: React.FC<OrgMatchingBuilderBoardProps> = R
             {/* Horizontally Aligned Section Rows across all 4 Rounds */}
             {visibleRows.length === 0 ? (
               <div className="flex-1 flex flex-col items-center justify-center py-16 px-6 text-center">
-                <p className="font-title text-[13px] sm:text-sm font-semibold text-brand-navy">
+                <p className="font-title text-[14px] sm:text-sm font-semibold text-brand-navy">
                   Niciun atribut nu corespunde filtrelor curente
                 </p>
-                <p className="text-[12px] sm:text-xs text-gray-500 mt-1 max-w-md">
+                <p className="text-[13px] sm:text-xs text-gray-500 mt-1 max-w-md">
                   Ajustează termenul de căutare sau schimbă filtrul de statut pentru a vizualiza
                   toate secțiunile și atributele din cele 4 runde.
                 </p>
                 <button
                   type="button"
                   onClick={onResetFilters}
-                  className="mt-4 h-8 px-3.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-[12px] sm:text-xs font-medium text-brand-navy transition-colors cursor-pointer"
+                  className="mt-4 h-8 px-3.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-[13px] sm:text-xs font-medium text-brand-navy transition-colors cursor-pointer"
                 >
                   Resetează filtrele
                 </button>
@@ -147,16 +147,16 @@ export const OrgMatchingBuilderBoard: React.FC<OrgMatchingBuilderBoardProps> = R
                           {/* Aligned Section Header inside every Round Column */}
                           <div className="mb-2.5 pb-1.5 border-b border-gray-100 flex items-baseline justify-between gap-2 select-none">
                             <div className="min-w-0">
-                              <h4 className="text-[13px] sm:text-[11.5px] font-semibold text-brand-navy truncate">
+                              <h4 className="text-[14px] sm:text-[11.5px] font-semibold text-brand-navy truncate">
                                 {row.section.label}
                               </h4>
                               {row.categoryLabel && (
-                                <p className="text-[11px] sm:text-[10px] text-gray-400 truncate mt-0.5">
+                                <p className="text-[12px] sm:text-[10px] text-gray-400 truncate mt-0.5">
                                   {row.categoryLabel}
                                 </p>
                               )}
                             </div>
-                            <span className="text-[12px] sm:text-[10.5px] text-gray-400 tabular-nums shrink-0">
+                            <span className="text-[13px] sm:text-[10.5px] text-gray-400 tabular-nums shrink-0">
                               {items.length}
                             </span>
                           </div>
@@ -177,7 +177,7 @@ export const OrgMatchingBuilderBoard: React.FC<OrgMatchingBuilderBoardProps> = R
                               ))}
                               {dropState === "hover" && (
                                 <div className="mt-auto pt-1">
-                                  <div className="rounded-lg border border-dashed border-emerald-500 bg-emerald-50/80 px-2.5 py-2 text-center text-[12px] sm:text-[11px] font-medium text-emerald-800">
+                                  <div className="rounded-lg border border-dashed border-emerald-500 bg-emerald-50/80 px-2.5 py-2 text-center text-[13px] sm:text-[11px] font-medium text-emerald-800">
                                     Plasează aici (Runda {round})
                                   </div>
                                 </div>
@@ -195,7 +195,7 @@ export const OrgMatchingBuilderBoard: React.FC<OrgMatchingBuilderBoardProps> = R
                                   : "border-gray-200 bg-gray-50/50 text-gray-400"
                               }`}
                             >
-                              <span className="text-[12px] sm:text-[11px] leading-snug">
+                              <span className="text-[13px] sm:text-[11px] leading-snug">
                                 {dropState === "hover"
                                   ? `Plasează atributul aici (Runda ${round})`
                                   : dropState === "valid"

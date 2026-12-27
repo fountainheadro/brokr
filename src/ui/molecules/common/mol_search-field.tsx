@@ -20,7 +20,7 @@ export const MolSearchField: React.FC<MolSearchFieldProps> = ({
         leftIcon={<Search size={14} className="text-gray-400" />}
         rightIcon={
           shortcut ? (
-            <kbd className="hidden sm:inline-block text-[10px] sm:text-[9px] font-mono font-semibold px-1 py-1 rounded bg-gray-100 text-gray-500 border border-gray-200">
+            <kbd className="hidden sm:inline-block text-[11px] sm:text-[9px] font-mono font-semibold px-1 py-1 rounded bg-gray-100 text-gray-500 border border-gray-200">
               {shortcut}
             </kbd>
           ) : undefined

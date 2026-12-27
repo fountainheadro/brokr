@@ -122,7 +122,7 @@ export const OrgPropertyPretConditiiCard: React.FC<OrgPropertyPretConditiiCardPr
             <div className="w-8 h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center font-semibold">
               <BadgePercent size={16} />
             </div>
-            <h2 className="font-title text-[13px] sm:text-[12px] font-semibold text-brand-navy">
+            <h2 className="font-title text-[14px] sm:text-[12px] font-semibold text-brand-navy">
               Preț și condiții
             </h2>
           </div>
@@ -278,7 +278,7 @@ export const OrgPropertyIntroducereCard: React.FC<OrgPropertyIntroducereCardProp
             <div className="w-8 h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center font-semibold">
               <FileText size={16} />
             </div>
-            <h2 className="font-title text-[13px] sm:text-[12px] font-semibold text-brand-navy">Introducere</h2>
+            <h2 className="font-title text-[14px] sm:text-[12px] font-semibold text-brand-navy">Introducere</h2>
           </div>
           <SectionEditButton
             isEditing={isEditing}
@@ -298,7 +298,7 @@ export const OrgPropertyIntroducereCard: React.FC<OrgPropertyIntroducereCardProp
               onClick={() => {
                 if (isEditing) introTitleInputRef.current?.focus();
               }}
-              className={`flex items-center gap-1.5 px-2 text-[13px] sm:text-[12px] leading-4 mb-1 font-semibold text-brand-navy select-none ${
+              className={`flex items-center gap-1.5 px-2 text-[14px] sm:text-[12px] leading-4 mb-1 font-semibold text-brand-navy select-none ${
                 isEditing ? "cursor-pointer" : ""
               }`}
             >
@@ -314,7 +314,7 @@ export const OrgPropertyIntroducereCard: React.FC<OrgPropertyIntroducereCardProp
                 {titleHasOverflow && (
                   <div
                     aria-hidden="true"
-                    className={`pointer-events-none select-none absolute inset-0 rounded-md border border-transparent px-2 py-[7px] text-[13px] sm:text-[12px] leading-[20px] font-sans font-normal whitespace-pre-wrap break-words overflow-hidden transition-colors ${titleSurfaceBgClass}`}
+                    className={`pointer-events-none select-none absolute inset-0 rounded-md border border-transparent px-2 py-[7px] text-[14px] sm:text-[12px] leading-[20px] font-sans font-normal whitespace-pre-wrap break-words overflow-hidden transition-colors ${titleSurfaceBgClass}`}
                   >
                     <span className="text-gray-900">
                       {currentTitleValue.slice(0, SHORTEST_PORTAL_TITLE_MAX)}
@@ -347,7 +347,7 @@ export const OrgPropertyIntroducereCard: React.FC<OrgPropertyIntroducereCardProp
                 />
               </div>
             ) : (
-              <div className="relative w-full min-h-[48px] sm:min-h-9 px-2 py-[7px] rounded-md border border-transparent bg-transparent text-[13px] sm:text-[12px] font-normal text-gray-900 select-text leading-[20px] whitespace-pre-wrap break-words">
+              <div className="relative w-full min-h-[48px] sm:min-h-9 px-2 py-[7px] rounded-md border border-transparent bg-transparent text-[14px] sm:text-[12px] font-normal text-gray-900 select-text leading-[20px] whitespace-pre-wrap break-words">
                 {resolvedTitle ? (
                   renderTextWithLimitHighlight(resolvedTitle, SHORTEST_PORTAL_TITLE_MAX)
                 ) : (
@@ -380,7 +380,7 @@ export const OrgPropertyIntroducereCard: React.FC<OrgPropertyIntroducereCardProp
               onClick={() => {
                 if (isEditing) introTextareaRef.current?.focus();
               }}
-              className={`flex items-center gap-2 px-2 text-[13px] sm:text-[12px] leading-4 mb-1 font-semibold text-brand-navy select-none ${
+              className={`flex items-center gap-2 px-2 text-[14px] sm:text-[12px] leading-4 mb-1 font-semibold text-brand-navy select-none ${
                 isEditing ? "cursor-pointer" : ""
               }`}
             >
@@ -391,7 +391,7 @@ export const OrgPropertyIntroducereCard: React.FC<OrgPropertyIntroducereCardProp
                 {descHasOverflow && (
                   <div
                     aria-hidden="true"
-                    className={`pointer-events-none select-none absolute inset-0 rounded-md border border-transparent px-2 py-[7px] text-[13px] sm:text-[12px] leading-[20px] font-sans font-normal whitespace-pre-wrap break-words overflow-hidden transition-colors ${descSurfaceBgClass}`}
+                    className={`pointer-events-none select-none absolute inset-0 rounded-md border border-transparent px-2 py-[7px] text-[14px] sm:text-[12px] leading-[20px] font-sans font-normal whitespace-pre-wrap break-words overflow-hidden transition-colors ${descSurfaceBgClass}`}
                   >
                     <span className="text-gray-900">
                       {currentSummaryValue.slice(0, SHORTEST_PORTAL_DESCRIPTION_MAX)}
@@ -418,7 +418,7 @@ export const OrgPropertyIntroducereCard: React.FC<OrgPropertyIntroducereCardProp
                 />
               </div>
             ) : (
-              <div className="relative w-full min-h-[48px] sm:min-h-9 px-2 py-[7px] rounded-md border border-transparent bg-transparent text-[13px] sm:text-[12px] font-normal text-gray-900 select-text leading-[20px] whitespace-pre-wrap break-words">
+              <div className="relative w-full min-h-[48px] sm:min-h-9 px-2 py-[7px] rounded-md border border-transparent bg-transparent text-[14px] sm:text-[12px] font-normal text-gray-900 select-text leading-[20px] whitespace-pre-wrap break-words">
                 {summaryValue?.trim() ? (
                   renderTextWithLimitHighlight(summaryValue, SHORTEST_PORTAL_DESCRIPTION_MAX)
                 ) : (
@@ -445,7 +445,7 @@ export const OrgPropertyIntroducereCard: React.FC<OrgPropertyIntroducereCardProp
 
           {onToggleDescriptionAppend && (
             <div className="px-2 pt-3 border-t border-gray-100 space-y-2.5">
-              <p className="text-[13px] sm:text-[12px] leading-5 font-normal text-gray-700">
+              <p className="text-[14px] sm:text-[12px] leading-5 font-normal text-gray-700">
                 Completează descrierea cu aceste date extrase automat de AI:
               </p>
               <div className="space-y-2">

@@ -379,7 +379,7 @@ export const ContactsView: React.FC<ContactsViewProps> = React.memo(({
                     <button
                       type="button"
                       onClick={() => setFilters({ ...DEFAULT_CONTACT_FILTERS })}
-                      className="h-8 px-3.5 flex items-center gap-1.5 text-[12px] sm:text-xs font-medium bg-white border border-gray-200 text-gray-700 rounded-md hover:bg-gray-50 transition-colors cursor-pointer"
+                      className="h-8 px-3.5 flex items-center gap-1.5 text-[13px] sm:text-xs font-medium bg-white border border-gray-200 text-gray-700 rounded-md hover:bg-gray-50 transition-colors cursor-pointer"
                     >
                       <RotateCcw size={13} />
                       <span>Resetează filtrele</span>
@@ -388,7 +388,7 @@ export const ContactsView: React.FC<ContactsViewProps> = React.memo(({
                   <button
                     type="button"
                     onClick={onAddContactClick}
-                    className="h-8 px-4 flex items-center gap-2 text-[12px] sm:text-xs font-medium bg-brand-navy text-white rounded-md hover:bg-brand-navy-hover transition-colors cursor-pointer"
+                    className="h-8 px-4 flex items-center gap-2 text-[13px] sm:text-xs font-medium bg-brand-navy text-white rounded-md hover:bg-brand-navy-hover transition-colors cursor-pointer"
                   >
                     <Plus size={14} className="text-brand-gold" />
                     <span>Adaugă primul contact</span>
@@ -399,9 +399,9 @@ export const ContactsView: React.FC<ContactsViewProps> = React.memo(({
           );
         })() : (
           <div className="bg-white rounded-xl border border-gray-200 overflow-x-auto shadow-xs">
-            <table className="w-full table-auto text-left border-collapse text-[12px] sm:text-xs">
+            <table className="w-full table-auto text-left border-collapse text-[13px] sm:text-xs">
               <thead>
-                <tr className="bg-gray-50/80 border-b border-gray-200 text-[12px] sm:text-[11px] font-semibold text-gray-500">
+                <tr className="bg-gray-50/80 border-b border-gray-200 text-[13px] sm:text-[11px] font-semibold text-gray-500">
                   <AtmSortableTh label="ID" sortKey="id" activeSort={sortState} onSort={handleSort} compact />
                   <AtmSortableTh label="Nume și Prenume" sortKey="name" activeSort={sortState} onSort={handleSort} />
                   <AtmSortableTh label="Tip Contact" sortKey="contactType" activeSort={sortState} onSort={handleSort} compact />
@@ -457,7 +457,7 @@ export const ContactsView: React.FC<ContactsViewProps> = React.memo(({
                       {/* Name */}
                       <td className="py-3 px-4 font-normal text-gray-900">
                         <div className="flex items-center gap-2 max-w-[240px]" title={displayName}>
-                          <div className="w-6 h-6 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center text-[11px] sm:text-[10px] font-semibold uppercase shrink-0">
+                          <div className="w-6 h-6 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center text-[12px] sm:text-[10px] font-semibold uppercase shrink-0">
                             {initials}
                           </div>
                           <span
@@ -517,7 +517,7 @@ export const ContactsView: React.FC<ContactsViewProps> = React.memo(({
                             <span className="table-cell-clamp">{displayEmail}</span>
                           </a>
                         ) : (
-                          <span className="text-gray-400 italic text-[12px] sm:text-[11px]">-</span>
+                          <span className="text-gray-400 italic text-[13px] sm:text-[11px]">-</span>
                         )}
                       </td>
 
@@ -534,7 +534,7 @@ export const ContactsView: React.FC<ContactsViewProps> = React.memo(({
                             </span>
                           </div>
                         ) : (
-                          <span className="text-gray-400 italic text-[12px] sm:text-[11px]">-</span>
+                          <span className="text-gray-400 italic text-[13px] sm:text-[11px]">-</span>
                         )}
                       </td>
 
@@ -546,7 +546,7 @@ export const ContactsView: React.FC<ContactsViewProps> = React.memo(({
                             <span>{contact.commissionValue}</span>
                           </div>
                         ) : (
-                          <span className="text-gray-400 italic text-[12px] sm:text-[11px]">-</span>
+                          <span className="text-gray-400 italic text-[13px] sm:text-[11px]">-</span>
                         )}
                       </td>
 
@@ -570,14 +570,14 @@ export const ContactsView: React.FC<ContactsViewProps> = React.memo(({
                                 <button
                                   type="button"
                                   onClick={() => handleDelete(contact.id!)}
-                                  className="px-2 py-1 bg-red-600 text-white text-[11px] sm:text-[10px] font-semibold rounded hover:bg-red-700 transition-colors"
+                                  className="px-2 py-1 bg-red-600 text-white text-[12px] sm:text-[10px] font-semibold rounded hover:bg-red-700 transition-colors"
                                 >
                                   Șterge
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => setConfirmDeleteId(null)}
-                                  className="px-2 py-1 bg-gray-200 text-gray-700 text-[11px] sm:text-[10px] rounded hover:bg-gray-300 transition-colors"
+                                  className="px-2 py-1 bg-gray-200 text-gray-700 text-[12px] sm:text-[10px] rounded hover:bg-gray-300 transition-colors"
                                 >
                                   Anulează
                                 </button>

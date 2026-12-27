@@ -80,10 +80,10 @@ export const MolMatchingAttributeItem: React.FC<MolMatchingAttributeItemProps> =
           </span>
 
           <div className="min-w-0 flex-1">
-            <div className="text-[13px] sm:text-[12px] font-medium text-brand-navy leading-snug break-words">
+            <div className="text-[14px] sm:text-[12px] font-medium text-brand-navy leading-snug break-words">
               {definition.label}
             </div>
-            <div className="mt-0.5 text-[12px] sm:text-[10.5px] text-gray-500 leading-tight truncate">
+            <div className="mt-0.5 text-[13px] sm:text-[10.5px] text-gray-500 leading-tight truncate">
               {operatorLabel}
             </div>
           </div>
@@ -93,7 +93,7 @@ export const MolMatchingAttributeItem: React.FC<MolMatchingAttributeItemProps> =
           <label
             htmlFor={checkboxId}
             data-no-drag="true"
-            className={`inline-flex items-center gap-1.5 text-[12px] sm:text-[11px] select-none ${
+            className={`inline-flex items-center gap-1.5 text-[13px] sm:text-[11px] select-none ${
               disabled ? "opacity-60 cursor-not-allowed" : "cursor-pointer"
             }`}
           >
@@ -111,7 +111,7 @@ export const MolMatchingAttributeItem: React.FC<MolMatchingAttributeItemProps> =
           </label>
 
           <span
-            className={`text-[12px] sm:text-[10.5px] whitespace-nowrap shrink-0 ${
+            className={`text-[13px] sm:text-[10.5px] whitespace-nowrap shrink-0 ${
               isElim ? "font-medium text-rose-700" : "text-gray-400"
             }`}
           >

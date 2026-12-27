@@ -129,7 +129,7 @@ export const OrgGeoCityCardsView: React.FC<OrgGeoCityCardsViewProps> = React.mem
 
         {/* Cards Grid */}
         {isLoading ? (
-          <div className="h-[340px] rounded-xl border border-gray-200 bg-white flex flex-col items-center justify-center gap-2 text-[12px] sm:text-xs text-gray-500">
+          <div className="h-[340px] rounded-xl border border-gray-200 bg-white flex flex-col items-center justify-center gap-2 text-[13px] sm:text-xs text-gray-500">
             <RefreshCw size={18} className="animate-spin text-brand-navy" />
             <span>Se încarcă orașele configurate...</span>
           </div>
@@ -139,12 +139,12 @@ export const OrgGeoCityCardsView: React.FC<OrgGeoCityCardsViewProps> = React.mem
               <MapPin size={18} />
             </div>
             <div className="space-y-1">
-              <div className="text-[13px] sm:text-sm font-semibold text-brand-navy">
+              <div className="text-[14px] sm:text-sm font-semibold text-brand-navy">
                 {search.trim()
                   ? "Niciun oraș găsit pentru filtrul introdus"
                   : "Niciun oraș configurat încă"}
               </div>
-              <p className="text-[12px] sm:text-xs text-gray-500">
+              <p className="text-[13px] sm:text-xs text-gray-500">
                 {search.trim()
                   ? "Încearcă un alt termen de căutare sau adaugă un oraș nou."
                   : "Adaugă primul oraș pentru a defini straturile Administrativ, Transport și Puncte de interes."}
@@ -187,7 +187,7 @@ export const OrgGeoCityCardsView: React.FC<OrgGeoCityCardsViewProps> = React.mem
               <div className="px-4 py-3 border-b border-gray-200 bg-gray-50/80 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <MapPin size={15} className="text-brand-gold" />
-                  <h3 className="font-title text-[13px] sm:text-sm font-semibold text-brand-navy">
+                  <h3 className="font-title text-[14px] sm:text-sm font-semibold text-brand-navy">
                     Adaugă oraș nou
                   </h3>
                 </div>
@@ -236,7 +236,7 @@ export const OrgGeoCityCardsView: React.FC<OrgGeoCityCardsViewProps> = React.mem
                 )}
 
                 {resolvedNewCityName && (
-                  <div className="px-3 py-2 rounded-lg bg-gray-50 border border-gray-200 flex items-center justify-between text-[12px] sm:text-xs">
+                  <div className="px-3 py-2 rounded-lg bg-gray-50 border border-gray-200 flex items-center justify-between text-[13px] sm:text-xs">
                     <span className="text-gray-500">ID generat automat:</span>
                     <span className="table-id-badge-interactive">
                       <MapPin size={11} className="text-gray-400 shrink-0" />
@@ -246,7 +246,7 @@ export const OrgGeoCityCardsView: React.FC<OrgGeoCityCardsViewProps> = React.mem
                 )}
 
                 {localError && (
-                  <div className="text-[12px] sm:text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">
+                  <div className="text-[13px] sm:text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">
                     {localError}
                   </div>
                 )}

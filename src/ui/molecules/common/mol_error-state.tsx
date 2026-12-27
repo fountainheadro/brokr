@@ -26,8 +26,8 @@ export const MolErrorState: React.FC<MolErrorStateProps> = ({
       </div>
 
       <div className="flex-1 min-w-0">
-        <h4 className="font-title text-[12px] sm:text-xs font-semibold text-rose-900 tracking-tight">{title}</h4>
-        <p className="text-[12px] sm:text-[11px] text-rose-700 mt-1 leading-normal font-normal">{message}</p>
+        <h4 className="font-title text-[13px] sm:text-xs font-semibold text-rose-900 tracking-tight">{title}</h4>
+        <p className="text-[13px] sm:text-[11px] text-rose-700 mt-1 leading-normal font-normal">{message}</p>
 
         {onRetry && (
           <div className="mt-3">

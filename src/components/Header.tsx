@@ -100,11 +100,11 @@ export const Header: React.FC<HeaderProps> = React.memo(
               <button
                 type="button"
                 onClick={onOpenMobileMenu}
-                className="flex md:hidden h-full w-14 items-center justify-center border-r border-gray-200 bg-white hover:bg-gray-50 transition-colors cursor-pointer select-none shrink-0 focus:outline-none"
+                className="flex md:hidden h-full aspect-square items-center justify-center border-r border-gray-200 bg-white hover:bg-gray-50 transition-colors cursor-pointer select-none shrink-0 focus:outline-none"
                 title="Deschide meniul principal"
                 aria-label="Deschide meniul principal"
               >
-                <span className="font-title text-[24px] sm:text-[22px] font-extrabold tracking-tight text-brand-navy leading-none inline-flex items-baseline">
+                <span className="font-title text-[26px] sm:text-[22px] font-extrabold tracking-tight text-brand-navy leading-none inline-flex items-baseline">
                   b<span className="text-brand-gold">.</span>
                 </span>
               </button>
@@ -137,25 +137,25 @@ export const Header: React.FC<HeaderProps> = React.memo(
               <button
                 type="button"
                 onClick={openProfileDrawer}
-                className="h-full w-14 md:w-auto md:min-w-[192px] flex items-center border-l border-gray-200 pr-0 md:pr-3 hover:bg-gray-50 transition-colors text-left focus:outline-none cursor-pointer select-none shrink-0 group"
+                className="h-full aspect-square md:aspect-auto md:w-auto md:min-w-[192px] flex items-center border-l border-gray-200 pr-0 md:pr-3 hover:bg-gray-50 transition-colors text-left focus:outline-none cursor-pointer select-none shrink-0 group"
                 title="Deschide meniul de profil"
                 aria-label={`${userName} - ${userRole}`}
               >
-                <div className="h-full w-14 bg-brand-navy/5 flex items-center justify-center overflow-hidden shrink-0">
+                <div className="h-full aspect-square bg-brand-navy/5 flex items-center justify-center overflow-hidden shrink-0">
                   {userPhoto ? (
                     <img src={userPhoto} alt={userName} className="w-full h-full object-cover block" />
                   ) : (
-                    <span className="text-[15px] sm:text-[14px] font-semibold leading-none text-brand-navy">
+                    <span className="text-[16px] sm:text-[14px] font-semibold leading-none text-brand-navy">
                       {userName.charAt(0).toUpperCase()}
                     </span>
                   )}
                 </div>
 
                 <div className="hidden md:flex flex-col justify-center gap-0.5 min-w-0 flex-1 pl-3 pr-2">
-                  <span className="text-[14px] sm:text-[13px] font-semibold tracking-tight text-gray-900 group-hover:text-brand-navy leading-tight truncate">
+                  <span className="text-[15px] sm:text-[13px] font-semibold tracking-tight text-gray-900 group-hover:text-brand-navy leading-tight truncate">
                     {userName}
                   </span>
-                  <span className="text-[11px] sm:text-[10px] text-gray-500 font-normal leading-tight truncate">
+                  <span className="text-[12px] sm:text-[10px] text-gray-500 font-normal leading-tight truncate">
                     {userRole}
                   </span>
                 </div>

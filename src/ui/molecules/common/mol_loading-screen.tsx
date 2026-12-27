@@ -19,7 +19,7 @@ export const MolLoadingScreen: React.FC<MolLoadingScreenProps> = React.memo(
     >
       <AtmSpinner size="lg" variant="brandAccent" className={message ? "mb-3" : ""} />
       {message && (
-        <span className="text-[12px] sm:text-xs font-semibold text-gray-500 tracking-wide font-sans">
+        <span className="text-[13px] sm:text-xs font-semibold text-gray-500 tracking-wide font-sans">
           {message}
         </span>
       )}

@@ -200,7 +200,7 @@ export const OrgGeoZonesTab: React.FC<OrgGeoZonesTabProps> = React.memo(
           className="p-3 rounded-xl bg-gray-50/80 border border-gray-200 space-y-2.5"
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[12px] sm:text-xs font-semibold text-brand-navy">
+            <span className="text-[13px] sm:text-xs font-semibold text-brand-navy">
               Adaugă {activeLayerMeta.singularLabel.toLowerCase()}
             </span>
             <AtmBadge variant="brand" size="sm">
@@ -283,17 +283,17 @@ export const OrgGeoZonesTab: React.FC<OrgGeoZonesTabProps> = React.memo(
 
         {/* Defined Elements List */}
         <div className="space-y-1.5">
-          <div className="text-[12px] sm:text-[11px] font-semibold text-gray-700 flex items-center justify-between gap-2">
+          <div className="text-[13px] sm:text-[11px] font-semibold text-gray-700 flex items-center justify-between gap-2">
             <span>
               {activeLayerMeta.label} definite ({zones.length})
             </span>
-            <span className="text-[11px] sm:text-[10px] font-normal text-gray-400">
+            <span className="text-[12px] sm:text-[10px] font-normal text-gray-400">
               Click pe celulă sau listă
             </span>
           </div>
 
           {zones.length === 0 ? (
-            <div className="text-[12px] sm:text-[11px] text-gray-500 p-4 rounded-xl border border-dashed border-gray-300 bg-gray-50/40 text-center">
+            <div className="text-[13px] sm:text-[11px] text-gray-500 p-4 rounded-xl border border-dashed border-gray-300 bg-gray-50/40 text-center">
               Niciun element definit încă pe stratul <strong>{activeLayerMeta.label}</strong>{" "}
               pentru <strong>{cityName}</strong>. Creează primul element mai sus și folosește
               Pensula sau Poligonul.
@@ -314,7 +314,7 @@ export const OrgGeoZonesTab: React.FC<OrgGeoZonesTabProps> = React.memo(
                     className="p-3 rounded-xl border border-brand-gold bg-brand-gold/5 space-y-2.5 shadow-2xs"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[12px] sm:text-[11px] font-semibold text-brand-navy">
+                      <span className="text-[13px] sm:text-[11px] font-semibold text-brand-navy">
                         Editează {activeLayerMeta.singularLabel.toLowerCase()}
                       </span>
                       <AtmButton
@@ -440,13 +440,13 @@ export const OrgGeoZonesTab: React.FC<OrgGeoZonesTabProps> = React.memo(
                           <AtmBadge
                             variant="default"
                             size="sm"
-                            className="shrink-0 !py-0 !px-1.5 !text-[10px] sm:text-[9px]"
+                            className="shrink-0 !py-0 !px-1.5 !text-[11px] sm:text-[9px]"
                           >
                             {z.sector}
                           </AtmBadge>
                         )}
                       </div>
-                      <div className="text-[11px] sm:text-[10px] text-gray-500 truncate mt-0.5">
+                      <div className="text-[12px] sm:text-[10px] text-gray-500 truncate mt-0.5">
                         {count} celule Res 10
                         {z.microZones.length > 0 ? ` · ${z.microZones.join(", ")}` : ""}
                       </div>

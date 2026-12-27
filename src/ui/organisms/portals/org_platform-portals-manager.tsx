@@ -89,10 +89,10 @@ export const OrgPlatformPortalsManager: React.FC = React.memo(() => {
             <Globe size={18} />
           </div>
           <div className="space-y-1">
-            <h2 className="font-title text-[17px] sm:text-[16px] font-semibold text-brand-navy">
+            <h2 className="font-title text-[18px] sm:text-[16px] font-semibold text-brand-navy">
               Control Global Platforme de Publicare
             </h2>
-            <p className="text-[12px] sm:text-xs text-gray-600 max-w-2xl leading-relaxed">
+            <p className="text-[13px] sm:text-xs text-gray-600 max-w-2xl leading-relaxed">
               Activați sau dezactivați portalurile imobiliare disponibile la nivel de platformă.
               Toate platformele sunt dezactivate implicit; o platformă oprită aici nu va fi vizibilă
               pentru administratorii de agenții în secțiunea lor de Publicare.
@@ -102,8 +102,8 @@ export const OrgPlatformPortalsManager: React.FC = React.memo(() => {
 
         <div className="flex items-center gap-3 shrink-0 self-end sm:self-center">
           <div className="text-right">
-            <p className="text-[12px] sm:text-[11px] text-gray-500">Active / Integrate</p>
-            <p className="text-[13px] sm:text-sm font-semibold text-brand-navy tabular-nums">
+            <p className="text-[13px] sm:text-[11px] text-gray-500">Active / Integrate</p>
+            <p className="text-[14px] sm:text-sm font-semibold text-brand-navy tabular-nums">
               {enabledPlatforms.length} / {activeCatalogCount}
             </p>
           </div>
@@ -111,7 +111,7 @@ export const OrgPlatformPortalsManager: React.FC = React.memo(() => {
             type="button"
             onClick={() => void load()}
             disabled={loading}
-            className="h-[48px] sm:h-9 px-3 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-[12px] sm:text-xs font-medium text-gray-700 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            className="h-[48px] sm:h-9 px-3 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-[13px] sm:text-xs font-medium text-gray-700 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
             <RefreshCw size={13} className={loading ? "animate-spin" : ""} />
             <span>Reîmprospătează</span>
@@ -120,13 +120,13 @@ export const OrgPlatformPortalsManager: React.FC = React.memo(() => {
       </div>
 
       {error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[12px] sm:text-xs text-red-700">
+        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[13px] sm:text-xs text-red-700">
           {error}
         </div>
       )}
 
       {loading && enabledPlatforms.length === 0 ? (
-        <div className="rounded-xl border border-gray-200 bg-white p-10 flex items-center justify-center gap-2 text-[12px] sm:text-xs text-gray-500">
+        <div className="rounded-xl border border-gray-200 bg-white p-10 flex items-center justify-center gap-2 text-[13px] sm:text-xs text-gray-500">
           <Loader2 size={16} className="animate-spin text-brand-navy" />
           <span>Se încarcă lista platformelor...</span>
         </div>
@@ -146,32 +146,32 @@ export const OrgPlatformPortalsManager: React.FC = React.memo(() => {
                   <AtmPortalBrandBadge entry={entry} />
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="font-title text-[15px] sm:text-[14px] font-semibold text-brand-navy">
+                      <h3 className="font-title text-[16px] sm:text-[14px] font-semibold text-brand-navy">
                         {entry.displayName}
                       </h3>
                       {isComingSoon ? (
-                        <span className="inline-flex items-center rounded-md border border-gray-200 bg-gray-50 px-2 py-0.5 text-[12px] sm:text-[11px] font-medium text-gray-500">
+                        <span className="inline-flex items-center rounded-md border border-gray-200 bg-gray-50 px-2 py-0.5 text-[13px] sm:text-[11px] font-medium text-gray-500">
                           În curând
                         </span>
                       ) : isEnabled ? (
-                        <span className="inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[12px] sm:text-[11px] font-medium text-emerald-800">
+                        <span className="inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[13px] sm:text-[11px] font-medium text-emerald-800">
                           Activă pentru agenții
                         </span>
                       ) : (
-                        <span className="inline-flex items-center rounded-md border border-gray-200 bg-gray-100 px-2 py-0.5 text-[12px] sm:text-[11px] font-medium text-gray-600">
+                        <span className="inline-flex items-center rounded-md border border-gray-200 bg-gray-100 px-2 py-0.5 text-[13px] sm:text-[11px] font-medium text-gray-600">
                           Oprită (ascunsă)
                         </span>
                       )}
                     </div>
-                    <p className="text-[12px] sm:text-xs text-gray-600 leading-relaxed">{entry.tagline}</p>
-                    <p className="text-[12px] sm:text-[11px] text-gray-500 leading-relaxed">{entry.description}</p>
+                    <p className="text-[13px] sm:text-xs text-gray-600 leading-relaxed">{entry.tagline}</p>
+                    <p className="text-[13px] sm:text-[11px] text-gray-500 leading-relaxed">{entry.description}</p>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-2.5 shrink-0 self-end sm:self-center">
                   {!isComingSoon && (
                     <>
-                      <span className="text-[12px] sm:text-[11px] font-medium text-gray-500">
+                      <span className="text-[13px] sm:text-[11px] font-medium text-gray-500">
                         {isEnabled ? "ON" : "OFF"}
                       </span>
                       <AtmPortalToggle

@@ -64,8 +64,8 @@ export const MolIntermediereContractFile: React.FC<MolIntermediereContractFilePr
 
   const isCompact = size === "sm";
   const labelClass = isCompact
-    ? "block text-[12px] sm:text-[11px] leading-4 font-semibold text-gray-700 mb-1 select-none"
-    : "text-[13px] sm:text-[12px] leading-4 mb-1 font-semibold text-brand-navy block select-none";
+    ? "block text-[13px] sm:text-[11px] leading-4 font-semibold text-gray-700 mb-1 select-none"
+    : "text-[14px] sm:text-[12px] leading-4 mb-1 font-semibold text-brand-navy block select-none";
 
   const hasFile = Boolean(value.fileName.trim() || value.fileUrl.trim() || value.fileKey.trim());
   const displayName =
@@ -172,7 +172,7 @@ export const MolIntermediereContractFile: React.FC<MolIntermediereContractFilePr
               onClick={() => void handleDownload()}
               disabled={isDownloading}
               title={`Descarcă ${displayName}`}
-              className="inline-flex items-center gap-1.5 max-w-full h-[26px] px-2.5 rounded border border-gray-200 bg-gray-50 hover:bg-brand-gold/10 hover:border-brand-gold/50 text-brand-navy text-[12px] sm:text-[11px] font-medium transition-colors cursor-pointer disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 max-w-full h-[26px] px-2.5 rounded border border-gray-200 bg-gray-50 hover:bg-brand-gold/10 hover:border-brand-gold/50 text-brand-navy text-[13px] sm:text-[11px] font-medium transition-colors cursor-pointer disabled:opacity-60"
             >
               {isDownloading ? (
                 <Loader2 size={12} className="animate-spin text-brand-gold shrink-0" />
@@ -183,7 +183,7 @@ export const MolIntermediereContractFile: React.FC<MolIntermediereContractFilePr
               <Download size={11} className="text-gray-400 shrink-0" />
             </button>
           ) : (
-            <span className="inline-flex items-center h-[26px] text-[13px] sm:text-[12px] text-gray-400 font-normal">
+            <span className="inline-flex items-center h-[26px] text-[14px] sm:text-[12px] text-gray-400 font-normal">
               -
             </span>
           )}
@@ -215,7 +215,7 @@ export const MolIntermediereContractFile: React.FC<MolIntermediereContractFilePr
             onClick={() => void handleDownload()}
             disabled={isDownloading}
             title={`Descarcă ${displayName}`}
-            className="flex items-center gap-1.5 min-w-0 text-left text-[13px] sm:text-[12px] text-brand-navy hover:text-brand-gold font-medium transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 min-w-0 text-left text-[14px] sm:text-[12px] text-brand-navy hover:text-brand-gold font-medium transition-colors cursor-pointer"
           >
             {isDownloading ? (
               <Loader2 size={13} className="animate-spin text-brand-gold shrink-0" />
@@ -231,7 +231,7 @@ export const MolIntermediereContractFile: React.FC<MolIntermediereContractFilePr
               disabled={disabled || isUploading}
               onClick={() => inputRef.current?.click()}
               title="Schimbă fișierul"
-              className="h-6 px-1.5 rounded border border-gray-200 bg-white hover:border-brand-gold text-[12px] sm:text-[11px] font-medium text-gray-600 hover:text-brand-navy transition-colors cursor-pointer disabled:opacity-50 inline-flex items-center gap-1"
+              className="h-6 px-1.5 rounded border border-gray-200 bg-white hover:border-brand-gold text-[13px] sm:text-[11px] font-medium text-gray-600 hover:text-brand-navy transition-colors cursor-pointer disabled:opacity-50 inline-flex items-center gap-1"
             >
               {isUploading ? (
                 <Loader2 size={11} className="animate-spin text-brand-gold" />
@@ -257,7 +257,7 @@ export const MolIntermediereContractFile: React.FC<MolIntermediereContractFilePr
           disabled={disabled || isUploading}
           onClick={() => inputRef.current?.click()}
           className={`w-full ${
-            isCompact ? "h-8 px-2.5 text-[12px] sm:text-xs" : "h-[48px] sm:h-9 px-3 text-[13px] sm:text-[12px]"
+            isCompact ? "h-8 px-2.5 text-[13px] sm:text-xs" : "h-[48px] sm:h-9 px-3 text-[14px] sm:text-[12px]"
           } rounded-md border border-dashed border-gray-300 bg-gray-50/80 hover:bg-amber-50/40 hover:border-brand-gold text-gray-600 hover:text-brand-navy flex items-center justify-center gap-2 font-medium transition-colors cursor-pointer disabled:opacity-60 select-none`}
         >
           {isUploading ? (
@@ -274,7 +274,7 @@ export const MolIntermediereContractFile: React.FC<MolIntermediereContractFilePr
         </button>
       )}
 
-      {error && <p className="text-[12px] sm:text-[11px] text-rose-600 mt-1">{error}</p>}
+      {error && <p className="text-[13px] sm:text-[11px] text-rose-600 mt-1">{error}</p>}
     </div>
   );
 };

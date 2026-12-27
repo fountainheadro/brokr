@@ -148,14 +148,14 @@ export const MolReportEvolutionAreaChart: React.FC<MolReportEvolutionAreaChartPr
       <div className="p-4">
         <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
           <div className="min-w-0">
-            <h4 className="font-title text-[14px] sm:text-[13px] font-bold text-brand-navy leading-tight truncate">
+            <h4 className="font-title text-[15px] sm:text-[13px] font-bold text-brand-navy leading-tight truncate">
               {title}
             </h4>
-            <p className="text-[12px] sm:text-[11px] text-gray-500 truncate mt-0.5">{subtitle}</p>
+            <p className="text-[13px] sm:text-[11px] text-gray-500 truncate mt-0.5">{subtitle}</p>
           </div>
 
           {/* Series legend */}
-          <div className="flex flex-wrap items-center gap-3 text-[12px] sm:text-[11px] shrink-0">
+          <div className="flex flex-wrap items-center gap-3 text-[13px] sm:text-[11px] shrink-0">
             <span className="inline-flex items-center gap-1.5 text-gray-700">
               <span
                 className="w-2.5 h-2.5 rounded-xs shrink-0"
@@ -194,7 +194,7 @@ export const MolReportEvolutionAreaChart: React.FC<MolReportEvolutionAreaChartPr
         </div>
 
         {points.length === 0 || !hasAnyValues ? (
-          <div className="h-[150px] rounded-md bg-gray-50/70 border border-dashed border-gray-200 flex items-center justify-center text-[13px] sm:text-[12px] text-gray-400">
+          <div className="h-[150px] rounded-md bg-gray-50/70 border border-dashed border-gray-200 flex items-center justify-center text-[14px] sm:text-[12px] text-gray-400">
             Nu există înregistrări pentru graficul de evoluție în perioada selectată.
           </div>
         ) : (
@@ -239,7 +239,7 @@ export const MolReportEvolutionAreaChart: React.FC<MolReportEvolutionAreaChartPr
                       x={PAD_LEFT - 8}
                       y={y + 3.5}
                       textAnchor="end"
-                      className="fill-gray-400 text-[11px] sm:text-[10px] tabular-nums"
+                      className="fill-gray-400 text-[12px] sm:text-[10px] tabular-nums"
                     >
                       {tick}
                     </text>
@@ -305,7 +305,7 @@ export const MolReportEvolutionAreaChart: React.FC<MolReportEvolutionAreaChartPr
                     x={x}
                     y={CHART_HEIGHT - 8}
                     textAnchor="middle"
-                    className="fill-gray-400 text-[11px] sm:text-[10px] tabular-nums"
+                    className="fill-gray-400 text-[12px] sm:text-[10px] tabular-nums"
                   >
                     {pt.label}
                   </text>
@@ -379,7 +379,7 @@ export const MolReportEvolutionAreaChart: React.FC<MolReportEvolutionAreaChartPr
             {/* Floating tooltip */}
             {activePoint && hoveredIdx !== null && (
               <div
-                className="pointer-events-none absolute top-2 z-10 bg-white/95 backdrop-blur-xs border border-gray-200 rounded-md shadow-md px-2.5 py-2 text-[12px] sm:text-[11px] min-w-[136px]"
+                className="pointer-events-none absolute top-2 z-10 bg-white/95 backdrop-blur-xs border border-gray-200 rounded-md shadow-md px-2.5 py-2 text-[13px] sm:text-[11px] min-w-[136px]"
                 style={{
                   left: tooltipAlignRight
                     ? undefined

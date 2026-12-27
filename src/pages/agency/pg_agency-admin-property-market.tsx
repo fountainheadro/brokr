@@ -665,13 +665,13 @@ export const PgAgencyAdminPropertyMarket: React.FC = () => {
     >
       <div className="space-y-3">
         <div className="space-y-1.5">
-          <label className="block text-[12px] sm:text-[11px] font-semibold text-brand-navy">
+          <label className="block text-[13px] sm:text-[11px] font-semibold text-brand-navy">
             Interval copiere automată
           </label>
           <select
             value={config.matchIntervalMinutes}
             onChange={(e) => handleIntervalChange(Number(e.target.value))}
-            className="w-full h-8 px-2.5 text-[12px] sm:text-xs bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors cursor-pointer"
+            className="w-full h-8 px-2.5 text-[13px] sm:text-xs bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors cursor-pointer"
           >
             {OLX_SCAN_INTERVAL_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -682,7 +682,7 @@ export const PgAgencyAdminPropertyMarket: React.FC = () => {
         </div>
 
         <div className="space-y-1.5">
-          <label className="block text-[12px] sm:text-[11px] font-semibold text-brand-navy">
+          <label className="block text-[13px] sm:text-[11px] font-semibold text-brand-navy">
             Anunțuri / rulare
           </label>
           <select
@@ -691,7 +691,7 @@ export const PgAgencyAdminPropertyMarket: React.FC = () => {
               hasUnsavedConfigRef.current = true;
               setConfig((prev) => ({ ...prev, matchLimit: Number(e.target.value) }));
             }}
-            className="w-full h-8 px-2.5 text-[12px] sm:text-xs bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors cursor-pointer tabular-nums"
+            className="w-full h-8 px-2.5 text-[13px] sm:text-xs bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors cursor-pointer tabular-nums"
           >
             {OLX_SCAN_COUNT_OPTIONS.map((count) => (
               <option key={count} value={count}>
@@ -702,7 +702,7 @@ export const PgAgencyAdminPropertyMarket: React.FC = () => {
         </div>
 
         {/* Live Match Summary */}
-        <div className="pt-2.5 border-t border-gray-100 flex items-center justify-between gap-2 text-[12px] sm:text-[11px]">
+        <div className="pt-2.5 border-t border-gray-100 flex items-center justify-between gap-2 text-[13px] sm:text-[11px]">
           <span className="inline-flex items-center gap-1.5 text-gray-600">
             <Sparkles size={12} className="text-brand-gold shrink-0" />
             <span>Potriviri disponibile acum:</span>
@@ -713,7 +713,7 @@ export const PgAgencyAdminPropertyMarket: React.FC = () => {
         </div>
 
         {config.lastRunAt && (
-          <div className="pt-2 border-t border-gray-100 text-[12px] sm:text-[11px] text-gray-500 flex items-center justify-between gap-2">
+          <div className="pt-2 border-t border-gray-100 text-[13px] sm:text-[11px] text-gray-500 flex items-center justify-between gap-2">
             <span>Ultima rulare executată:</span>
             <span className="font-medium text-gray-700 tabular-nums">
               {new Date(config.lastRunAt).toLocaleString("ro-RO")}
@@ -725,7 +725,7 @@ export const PgAgencyAdminPropertyMarket: React.FC = () => {
           <button
             type="button"
             onClick={handleResetMatchingConfig}
-            className="h-7 px-2.5 inline-flex items-center gap-1 text-[12px] sm:text-[11px] font-medium text-gray-600 hover:text-brand-navy bg-white hover:bg-gray-50 border border-gray-200 rounded-md transition-colors cursor-pointer"
+            className="h-7 px-2.5 inline-flex items-center gap-1 text-[13px] sm:text-[11px] font-medium text-gray-600 hover:text-brand-navy bg-white hover:bg-gray-50 border border-gray-200 rounded-md transition-colors cursor-pointer"
           >
             <RotateCcw size={12} />
             <span>Resetează</span>
@@ -746,11 +746,11 @@ export const PgAgencyAdminPropertyMarket: React.FC = () => {
         {/* Dual-Knob Ad Age Range Slider (Vechime) */}
         <div className="space-y-2 pb-3 border-b border-gray-100">
           <div className="flex items-center justify-between gap-2">
-            <span className="flex items-center gap-1.5 text-[12px] sm:text-[11px] font-semibold text-brand-navy">
+            <span className="flex items-center gap-1.5 text-[13px] sm:text-[11px] font-semibold text-brand-navy">
               <Clock size={12} className="text-brand-gold" />
               <span>Vechime anunț (de la publicare)</span>
             </span>
-            <span className="text-[12px] sm:text-[11px] font-semibold text-brand-navy bg-gray-50 border border-gray-200 px-2 py-0.5 rounded tabular-nums shrink-0">
+            <span className="text-[13px] sm:text-[11px] font-semibold text-brand-navy bg-gray-50 border border-gray-200 px-2 py-0.5 rounded tabular-nums shrink-0">
               {minAgeStep.label} – {maxAgeStep.label}
             </span>
           </div>
@@ -799,7 +799,7 @@ export const PgAgencyAdminPropertyMarket: React.FC = () => {
                   type="button"
                   onClick={() => handleStepLabelClick(idx)}
                   title={step.label}
-                  className={`text-[10px] sm:text-[9px] text-center py-0.5 rounded transition-colors cursor-pointer tabular-nums ${
+                  className={`text-[11px] sm:text-[9px] text-center py-0.5 rounded transition-colors cursor-pointer tabular-nums ${
                     isEndpoint
                       ? "font-bold text-brand-navy bg-brand-gold/25"
                       : isInRange
@@ -828,7 +828,7 @@ export const PgAgencyAdminPropertyMarket: React.FC = () => {
   const noticeBanner = config.lastNotice ? (
     <div
       role={config.lastNotice.type === "error" ? "alert" : "status"}
-      className={`flex items-start justify-between gap-3 px-4 py-2.5 rounded-lg border text-[12px] sm:text-xs ${
+      className={`flex items-start justify-between gap-3 px-4 py-2.5 rounded-lg border text-[13px] sm:text-xs ${
         config.lastNotice.type === "error"
           ? "bg-red-50 border-red-200 text-red-900"
           : config.lastNotice.type === "success"
@@ -847,17 +847,17 @@ export const PgAgencyAdminPropertyMarket: React.FC = () => {
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="font-semibold">{config.lastNotice.title}</span>
-            <span className="text-[11px] sm:text-[10px] opacity-70 tabular-nums">
+            <span className="text-[12px] sm:text-[10px] opacity-70 tabular-nums">
               {new Date(config.lastNotice.timestamp).toLocaleString("ro-RO")}
             </span>
           </div>
-          <p className="text-[12px] sm:text-[11px] mt-0.5 opacity-90">{config.lastNotice.message}</p>
+          <p className="text-[13px] sm:text-[11px] mt-0.5 opacity-90">{config.lastNotice.message}</p>
         </div>
       </div>
       <button
         type="button"
         onClick={() => void persistConfig({ ...config, lastNotice: null }, false)}
-        className="text-[12px] sm:text-[11px] font-medium underline opacity-75 hover:opacity-100 cursor-pointer shrink-0"
+        className="text-[13px] sm:text-[11px] font-medium underline opacity-75 hover:opacity-100 cursor-pointer shrink-0"
       >
         Ascunde
       </button>
@@ -884,7 +884,7 @@ export const PgAgencyAdminPropertyMarket: React.FC = () => {
               type="button"
               onClick={() => void persistConfig(config, true)}
               disabled={isSavingConfig || isLoadingConfig}
-              className="h-8 px-3 inline-flex items-center gap-1.5 text-[12px] sm:text-xs font-medium text-gray-700 hover:text-brand-navy bg-white border border-gray-200 hover:bg-gray-50 rounded-md transition-colors cursor-pointer disabled:opacity-60"
+              className="h-8 px-3 inline-flex items-center gap-1.5 text-[13px] sm:text-xs font-medium text-gray-700 hover:text-brand-navy bg-white border border-gray-200 hover:bg-gray-50 rounded-md transition-colors cursor-pointer disabled:opacity-60"
             >
               {isSavingConfig ? (
                 <Loader2 size={13} className="animate-spin text-brand-gold" />
@@ -897,7 +897,7 @@ export const PgAgencyAdminPropertyMarket: React.FC = () => {
               type="button"
               onClick={() => void runAutoMatch(true)}
               disabled={isRunningAutoMatch || isLoadingConfig}
-              className="h-8 px-3 inline-flex items-center gap-1.5 text-[12px] sm:text-xs font-semibold text-white bg-brand-navy hover:bg-brand-navy-hover rounded-md transition-colors cursor-pointer shadow-xs disabled:opacity-60"
+              className="h-8 px-3 inline-flex items-center gap-1.5 text-[13px] sm:text-xs font-semibold text-white bg-brand-navy hover:bg-brand-navy-hover rounded-md transition-colors cursor-pointer shadow-xs disabled:opacity-60"
             >
               {isRunningAutoMatch ? (
                 <Loader2 size={13} className="animate-spin text-brand-gold" />

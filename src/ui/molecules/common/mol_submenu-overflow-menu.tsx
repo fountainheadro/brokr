@@ -138,7 +138,7 @@ export const MolSubmenuOverflowMenu: React.FC<MolSubmenuOverflowMenuProps> = Rea
                       key={item.id}
                       className="px-2.5 py-2 mx-1 my-0.5 rounded-md bg-red-50/70 border border-red-200/80 space-y-1.5"
                     >
-                      <p className="text-[12px] sm:text-[11px] font-medium text-red-700 leading-snug">
+                      <p className="text-[13px] sm:text-[11px] font-medium text-red-700 leading-snug">
                         {item.confirmLabel}
                       </p>
                       <div className="flex items-center gap-1.5">
@@ -148,14 +148,14 @@ export const MolSubmenuOverflowMenu: React.FC<MolSubmenuOverflowMenuProps> = Rea
                             closeMenu();
                             item.onClick?.();
                           }}
-                          className="flex-1 h-7 px-2 rounded-md bg-red-600 hover:bg-red-700 text-white text-[12px] sm:text-[11px] font-semibold transition-colors cursor-pointer"
+                          className="flex-1 h-7 px-2 rounded-md bg-red-600 hover:bg-red-700 text-white text-[13px] sm:text-[11px] font-semibold transition-colors cursor-pointer"
                         >
                           Confirmă
                         </button>
                         <button
                           type="button"
                           onClick={() => setPendingConfirmId(null)}
-                          className="h-7 px-2 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 text-[12px] sm:text-[11px] font-medium transition-colors cursor-pointer"
+                          className="h-7 px-2 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 text-[13px] sm:text-[11px] font-medium transition-colors cursor-pointer"
                         >
                           Anulează
                         </button>
@@ -165,10 +165,10 @@ export const MolSubmenuOverflowMenu: React.FC<MolSubmenuOverflowMenuProps> = Rea
                 }
 
                 const baseItemClasses = item.disabled
-                  ? "w-full px-3 py-2 flex items-center gap-2.5 text-left text-[12px] sm:text-xs text-gray-300 cursor-not-allowed"
+                  ? "w-full px-3 py-2 flex items-center gap-2.5 text-left text-[13px] sm:text-xs text-gray-300 cursor-not-allowed"
                   : isDanger
-                    ? "w-full px-3 py-2 flex items-center gap-2.5 text-left text-[12px] sm:text-xs font-medium text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
-                    : "w-full px-3 py-2 flex items-center gap-2.5 text-left text-[12px] sm:text-xs font-medium text-gray-700 hover:bg-gray-50 hover:text-brand-navy transition-colors cursor-pointer";
+                    ? "w-full px-3 py-2 flex items-center gap-2.5 text-left text-[13px] sm:text-xs font-medium text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+                    : "w-full px-3 py-2 flex items-center gap-2.5 text-left text-[13px] sm:text-xs font-medium text-gray-700 hover:bg-gray-50 hover:text-brand-navy transition-colors cursor-pointer";
 
                 if (item.href && !item.disabled) {
                   return (

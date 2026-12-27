@@ -938,7 +938,7 @@ export const CmpTitleAutomationEditor: React.FC<TitleAutomationEditorProps> = ({
                   isActive ? "border-l-2 border-brand-gold" : "border-l-2 border-transparent"
                 }`
               : "px-1"
-          } h-7 text-[12px] sm:text-xs text-gray-800 placeholder:text-gray-400 border-0 focus:outline-none focus:ring-0 bg-transparent`}
+          } h-7 text-[13px] sm:text-xs text-gray-800 placeholder:text-gray-400 border-0 focus:outline-none focus:ring-0 bg-transparent`}
         />
       );
     };
@@ -997,7 +997,7 @@ export const CmpTitleAutomationEditor: React.FC<TitleAutomationEditorProps> = ({
               focusTargetInput(target);
             }}
             title="Click pentru a poziționa cursorul · Trage pentru reordonare · × pentru ștergere"
-            className={`inline-flex items-center gap-1 px-2 py-1 rounded text-[12px] sm:text-[11px] font-medium border select-none touch-pan-y transition-all cursor-grab active:cursor-grabbing ${
+            className={`inline-flex items-center gap-1 px-2 py-1 rounded text-[13px] sm:text-[11px] font-medium border select-none touch-pan-y transition-all cursor-grab active:cursor-grabbing ${
               theme.chip
             } ${isBeingDragged ? "opacity-35 scale-95" : ""} ${
               isDropTarget ? "ring-2 ring-brand-navy ring-offset-1" : ""
@@ -1031,7 +1031,7 @@ export const CmpTitleAutomationEditor: React.FC<TitleAutomationEditorProps> = ({
         }`}
       >
         <div className="flex items-center justify-between gap-2 mb-2">
-          <span className="text-[12px] sm:text-xs font-semibold text-gray-900">{heading}</span>
+          <span className="text-[13px] sm:text-xs font-semibold text-gray-900">{heading}</span>
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -1043,7 +1043,7 @@ export const CmpTitleAutomationEditor: React.FC<TitleAutomationEditorProps> = ({
                 );
                 setCursorPosFor(target, parsePatternToChips(defaultPattern).length);
               }}
-              className="text-[12px] sm:text-[11px] font-medium text-gray-500 hover:text-gray-800 cursor-pointer"
+              className="text-[13px] sm:text-[11px] font-medium text-gray-500 hover:text-gray-800 cursor-pointer"
             >
               Model exemplu
             </button>
@@ -1057,7 +1057,7 @@ export const CmpTitleAutomationEditor: React.FC<TitleAutomationEditorProps> = ({
                 );
                 setCursorPosFor(target, 0);
               }}
-              className="text-[12px] sm:text-[11px] font-medium text-gray-400 hover:text-rose-600 flex items-center gap-1 cursor-pointer"
+              className="text-[13px] sm:text-[11px] font-medium text-gray-400 hover:text-rose-600 flex items-center gap-1 cursor-pointer"
             >
               <Eraser size={11} />
               <span>Golește</span>
@@ -1126,7 +1126,7 @@ export const CmpTitleAutomationEditor: React.FC<TitleAutomationEditorProps> = ({
                     );
                   }}
                   title="Click pentru a insera la cursor sau trage în zona titlului (poate fi folosit ori de câte ori)"
-                  className={`inline-flex items-center px-2 py-1 rounded-md border text-[12px] sm:text-[11px] font-medium select-none touch-none transition-all cursor-pointer ${theme.chip} ${theme.chipHover}`}
+                  className={`inline-flex items-center px-2 py-1 rounded-md border text-[13px] sm:text-[11px] font-medium select-none touch-none transition-all cursor-pointer ${theme.chip} ${theme.chipHover}`}
                 >
                   <span>{tag.label}</span>
                 </button>
@@ -1173,7 +1173,7 @@ export const CmpTitleAutomationEditor: React.FC<TitleAutomationEditorProps> = ({
                       );
                     }}
                     title="Click pentru a insera la cursor sau trage în zona titlului (utilizare unică)"
-                    className={`inline-flex items-center px-2 py-1 rounded-md border text-[12px] sm:text-[11px] font-medium select-none touch-none transition-all cursor-pointer ${
+                    className={`inline-flex items-center px-2 py-1 rounded-md border text-[13px] sm:text-[11px] font-medium select-none touch-none transition-all cursor-pointer ${
                       theme.chip
                     } ${theme.chipHover} ${isBeingDragged ? "opacity-25 scale-95" : ""}`}
                   >
@@ -1182,14 +1182,14 @@ export const CmpTitleAutomationEditor: React.FC<TitleAutomationEditorProps> = ({
                 );
               })
             ) : (
-              <span className="text-[12px] sm:text-[11px] text-gray-400 italic px-1">
+              <span className="text-[13px] sm:text-[11px] text-gray-400 italic px-1">
                 toate tag-urile au fost adăugate
               </span>
             )}
           </div>
         </div>
 
-        <div className="mt-2 flex items-center justify-between gap-2 text-[12px] sm:text-[11px] bg-white border border-gray-200 rounded-lg px-3 py-2">
+        <div className="mt-2 flex items-center justify-between gap-2 text-[13px] sm:text-[11px] bg-white border border-gray-200 rounded-lg px-3 py-2">
           <div className="min-w-0">
             <span className="font-semibold text-gray-500 mr-1.5">{previewLabel}</span>
             <span className="font-semibold text-brand-navy break-words">
@@ -1197,7 +1197,7 @@ export const CmpTitleAutomationEditor: React.FC<TitleAutomationEditorProps> = ({
             </span>
           </div>
           <span
-            className={`shrink-0 font-mono text-[11px] sm:text-[10px] px-1.5 py-0.5 rounded ${
+            className={`shrink-0 font-mono text-[12px] sm:text-[10px] px-1.5 py-0.5 rounded ${
               preview.length > rule.maxChars || preview.length < rule.minChars
                 ? "bg-amber-50 text-amber-700 border border-amber-200"
                 : "bg-emerald-50 text-emerald-700 border border-emerald-200"
@@ -1218,12 +1218,12 @@ export const CmpTitleAutomationEditor: React.FC<TitleAutomationEditorProps> = ({
             <Workflow size={20} />
           </div>
           <div>
-            <h1 className="font-title text-[13px] sm:text-sm font-semibold text-gray-900">
+            <h1 className="font-title text-[14px] sm:text-sm font-semibold text-gray-900">
               {mode === "platform_default"
                 ? "1. Regula implicită globală — Extragere și construire titluri anunțuri externe (Lead-uri)"
                 : "1. Regula de extragere și construire a titlurilor pentru anunțurile externe (Lead-uri)"}
             </h1>
-            <p className="text-[12px] sm:text-xs text-gray-500 mt-0.5 leading-relaxed">
+            <p className="text-[13px] sm:text-xs text-gray-500 mt-0.5 leading-relaxed">
               {mode === "platform_default" ? (
                 <>
                   Această configurație este setată la nivel de{" "}
@@ -1239,7 +1239,7 @@ export const CmpTitleAutomationEditor: React.FC<TitleAutomationEditorProps> = ({
             </p>
             {mode === "agency" && (
               <span
-                className={`inline-flex items-center gap-1.5 mt-2 px-2.5 py-0.5 rounded text-[12px] sm:text-[11px] font-medium border ${
+                className={`inline-flex items-center gap-1.5 mt-2 px-2.5 py-0.5 rounded text-[13px] sm:text-[11px] font-medium border ${
                   isCustomOverride
                     ? "bg-amber-50 border-amber-200 text-amber-800"
                     : "bg-slate-50 border-slate-200 text-slate-700"
@@ -1257,7 +1257,7 @@ export const CmpTitleAutomationEditor: React.FC<TitleAutomationEditorProps> = ({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <label className="inline-flex items-center gap-2 px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-[12px] sm:text-xs font-semibold text-gray-700 cursor-pointer select-none">
+          <label className="inline-flex items-center gap-2 px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-[13px] sm:text-xs font-semibold text-gray-700 cursor-pointer select-none">
             <input
               type="checkbox"
               checked={rule.enabled}
@@ -1270,14 +1270,14 @@ export const CmpTitleAutomationEditor: React.FC<TitleAutomationEditorProps> = ({
       </div>
 
       {error && (
-        <div className="p-3 bg-rose-50 border border-rose-200 rounded-lg flex items-center gap-2 text-[12px] sm:text-xs text-rose-700">
+        <div className="p-3 bg-rose-50 border border-rose-200 rounded-lg flex items-center gap-2 text-[13px] sm:text-xs text-rose-700">
           <AlertCircle size={15} className="shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {isLoading ? (
-        <div className="bg-white border border-gray-200 rounded-xl p-10 text-center text-[12px] sm:text-xs text-gray-500">
+        <div className="bg-white border border-gray-200 rounded-xl p-10 text-center text-[13px] sm:text-xs text-gray-500">
           Se încarcă setările de automatizare...
         </div>
       ) : (
@@ -1286,16 +1286,16 @@ export const CmpTitleAutomationEditor: React.FC<TitleAutomationEditorProps> = ({
           <div className="bg-white border border-gray-200 rounded-xl p-5 shadow-2xs space-y-3">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-gray-100 pb-3">
               <div>
-                <h2 className="font-title text-[12px] sm:text-xs font-semibold text-gray-900">
+                <h2 className="font-title text-[13px] sm:text-xs font-semibold text-gray-900">
                   Limite de caractere pentru titlul generat
                 </h2>
-                <p className="text-[12px] sm:text-[11px] text-gray-500 mt-0.5">
+                <p className="text-[13px] sm:text-[11px] text-gray-500 mt-0.5">
                   Controlează numărul minim și maxim de caractere pentru titlul generat automat pe baza șablonului configurat mai jos.
                 </p>
               </div>
 
               {saveSuccess && (
-                <span className="inline-flex items-center gap-1 text-[12px] sm:text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded shrink-0">
+                <span className="inline-flex items-center gap-1 text-[13px] sm:text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded shrink-0">
                   <CheckCircle2 size={13} />
                   <span>Salvat!</span>
                 </span>
@@ -1304,7 +1304,7 @@ export const CmpTitleAutomationEditor: React.FC<TitleAutomationEditorProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-xl">
               <div className="space-y-1">
-                <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700">
+                <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700">
                   Număr minim de caractere
                 </label>
                 <input
@@ -1320,12 +1320,12 @@ export const CmpTitleAutomationEditor: React.FC<TitleAutomationEditorProps> = ({
                       maxChars: Math.max(prev.maxChars, val + 5),
                     }));
                   }}
-                  className="w-full h-[48px] sm:h-9 px-3 bg-gray-50 border border-gray-200 rounded-lg text-[12px] sm:text-xs font-semibold text-gray-900 focus:bg-white focus:outline-none focus:border-brand-gold"
+                  className="w-full h-[48px] sm:h-9 px-3 bg-gray-50 border border-gray-200 rounded-lg text-[13px] sm:text-xs font-semibold text-gray-900 focus:bg-white focus:outline-none focus:border-brand-gold"
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700">
+                <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700">
                   Număr maxim de caractere
                 </label>
                 <input
@@ -1340,7 +1340,7 @@ export const CmpTitleAutomationEditor: React.FC<TitleAutomationEditorProps> = ({
                       maxChars: Math.max(val, prev.minChars + 5),
                     }));
                   }}
-                  className="w-full h-[48px] sm:h-9 px-3 bg-gray-50 border border-gray-200 rounded-lg text-[12px] sm:text-xs font-semibold text-gray-900 focus:bg-white focus:outline-none focus:border-brand-gold"
+                  className="w-full h-[48px] sm:h-9 px-3 bg-gray-50 border border-gray-200 rounded-lg text-[13px] sm:text-xs font-semibold text-gray-900 focus:bg-white focus:outline-none focus:border-brand-gold"
                 />
               </div>
             </div>
@@ -1349,11 +1349,11 @@ export const CmpTitleAutomationEditor: React.FC<TitleAutomationEditorProps> = ({
           {/* Sale & Rent WYSIWYG Pattern Builders */}
           <div className="bg-white border border-gray-200 rounded-xl p-5 shadow-2xs space-y-4">
             <div className="pb-3 border-b border-gray-100">
-              <h2 className="font-title text-[12px] sm:text-xs font-semibold text-gray-900">
+              <h2 className="font-title text-[13px] sm:text-xs font-semibold text-gray-900">
                 Șabloane construcție titlu (Vânzare & Închiriere)
               </h2>
-              <p className="text-[12px] sm:text-[11px] text-gray-500 mt-0.5">
-                Poziționați cursorul în zona titlului și dați click pe tag-urile din bara de jos sau trageți-le direct în poziția dorită. Separatorii pot fi folosiți nelimitat, iar celelalte tag-uri o singură dată. Puteți tasta cuvinte de legătură (ex: <em className="text-gray-700">De</em>, <em className="text-gray-700">la</em>, <em className="text-gray-700">si</em>) urmate de <kbd className="px-1 py-0.5 bg-gray-100 border border-gray-200 rounded text-[11px] sm:text-[10px]">Enter</kbd>.
+              <p className="text-[13px] sm:text-[11px] text-gray-500 mt-0.5">
+                Poziționați cursorul în zona titlului și dați click pe tag-urile din bara de jos sau trageți-le direct în poziția dorită. Separatorii pot fi folosiți nelimitat, iar celelalte tag-uri o singură dată. Puteți tasta cuvinte de legătură (ex: <em className="text-gray-700">De</em>, <em className="text-gray-700">la</em>, <em className="text-gray-700">si</em>) urmate de <kbd className="px-1 py-0.5 bg-gray-100 border border-gray-200 rounded text-[12px] sm:text-[10px]">Enter</kbd>.
               </p>
             </div>
 
@@ -1388,7 +1388,7 @@ export const CmpTitleAutomationEditor: React.FC<TitleAutomationEditorProps> = ({
               type="button"
               onClick={onReset}
               disabled={isSaving}
-              className="px-3.5 py-2 bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 rounded-lg font-semibold text-[12px] sm:text-xs flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+              className="px-3.5 py-2 bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 rounded-lg font-semibold text-[13px] sm:text-xs flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
             >
               <RotateCcw size={13} />
               <span>
@@ -1401,7 +1401,7 @@ export const CmpTitleAutomationEditor: React.FC<TitleAutomationEditorProps> = ({
             <button
               type="submit"
               disabled={isSaving}
-              className="px-5 py-2 bg-brand-navy hover:bg-brand-navy/90 text-white rounded-lg font-semibold text-[12px] sm:text-xs flex items-center gap-2 shadow-2xs transition-colors cursor-pointer disabled:opacity-50"
+              className="px-5 py-2 bg-brand-navy hover:bg-brand-navy/90 text-white rounded-lg font-semibold text-[13px] sm:text-xs flex items-center gap-2 shadow-2xs transition-colors cursor-pointer disabled:opacity-50"
             >
               <Save size={14} />
               <span>
@@ -1423,7 +1423,7 @@ export const CmpTitleAutomationEditor: React.FC<TitleAutomationEditorProps> = ({
             left: dragState.clientX + 12,
             top: dragState.clientY + 12,
           }}
-          className={`fixed pointer-events-none z-[120] inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[12px] sm:text-xs font-semibold shadow-lg opacity-95 ${
+          className={`fixed pointer-events-none z-[120] inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[13px] sm:text-xs font-semibold shadow-lg opacity-95 ${
             (CATEGORY_THEME[dragState.categoryKey] || CATEGORY_THEME.connector).chip
           }`}
         >

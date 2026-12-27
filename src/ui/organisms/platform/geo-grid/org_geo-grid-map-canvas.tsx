@@ -555,7 +555,7 @@ export const OrgGeoGridMapCanvas: React.FC<OrgGeoGridMapCanvasProps> = React.mem
             const safeSector = z.sector ? ` · ${escapeTooltipHtml(z.sector)}` : "";
             const safeLayer = escapeTooltipHtml(ADMIN_LABEL_MAP[layerKey]);
             poly.bindTooltip(
-              `<div class="text-[12px] sm:text-[11px] font-semibold">${safeName}${safeSector}</div><div class="text-[11px] sm:text-[10px] opacity-80">${safeLayer} · Click pt. selectare · ${escapeTooltipHtml(cellId)}</div>`,
+              `<div class="text-[13px] sm:text-[11px] font-semibold">${safeName}${safeSector}</div><div class="text-[12px] sm:text-[10px] opacity-80">${safeLayer} · Click pt. selectare · ${escapeTooltipHtml(cellId)}</div>`,
               { sticky: true }
             );
           }
@@ -668,7 +668,7 @@ export const OrgGeoGridMapCanvas: React.FC<OrgGeoGridMapCanvasProps> = React.mem
             ? ` · Linii: ${escapeTooltipHtml(poi.lines.join(", "))}`
             : "";
           marker.bindTooltip(
-            `<div class="text-[12px] sm:text-[11px] font-semibold">${escapeTooltipHtml(poi.name)}</div><div class="text-[11px] sm:text-[10px] opacity-80">${escapeTooltipHtml(poi.category)}${linesBadge} · Click pt. selectare & editare</div>`
+            `<div class="text-[13px] sm:text-[11px] font-semibold">${escapeTooltipHtml(poi.name)}</div><div class="text-[12px] sm:text-[10px] opacity-80">${escapeTooltipHtml(poi.category)}${linesBadge} · Click pt. selectare & editare</div>`
           );
           marker.on("click", (ev: any) => {
             if (ev?.originalEvent) {
@@ -1039,7 +1039,7 @@ export const OrgGeoGridMapCanvas: React.FC<OrgGeoGridMapCanvasProps> = React.mem
                 aria-label={tool.label}
                 aria-pressed={activeTool === tool.id}
                 onClick={() => onToolChange(tool.id)}
-                className={`h-7 px-2.5 rounded-md text-[12px] sm:text-[11px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
+                className={`h-7 px-2.5 rounded-md text-[13px] sm:text-[11px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
                   activeTool === tool.id
                     ? "bg-brand-navy text-white shadow-2xs"
                     : "text-gray-700 hover:bg-gray-100"
@@ -1061,7 +1061,7 @@ export const OrgGeoGridMapCanvas: React.FC<OrgGeoGridMapCanvasProps> = React.mem
                       aria-pressed={brushRadius === k}
                       onClick={() => onBrushRadiusChange(k)}
                       title={`Rază ${activeTool === "eraser" ? "radieră" : "pensulă"} k=${k}`}
-                      className={`h-6 px-1.5 rounded text-[11px] sm:text-[10px] font-semibold cursor-pointer ${
+                      className={`h-6 px-1.5 rounded text-[12px] sm:text-[10px] font-semibold cursor-pointer ${
                         brushRadius === k
                           ? "bg-brand-gold text-brand-navy"
                           : "text-gray-600 hover:bg-gray-100"
@@ -1096,7 +1096,7 @@ export const OrgGeoGridMapCanvas: React.FC<OrgGeoGridMapCanvasProps> = React.mem
                   onChange={(e) => setSearchText(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && handleSearch()}
                   placeholder="Caută stradă / cartier..."
-                  className="h-8 w-44 sm:w-52 px-2.5 text-[12px] sm:text-xs text-gray-800 bg-transparent focus:outline-none"
+                  className="h-8 w-44 sm:w-52 px-2.5 text-[13px] sm:text-xs text-gray-800 bg-transparent focus:outline-none"
                 />
                 <button
                   type="button"
@@ -1114,7 +1114,7 @@ export const OrgGeoGridMapCanvas: React.FC<OrgGeoGridMapCanvasProps> = React.mem
                       key={idx}
                       type="button"
                       onClick={() => handleJumpToSuggestion(s)}
-                      className="w-full text-left px-3 py-2 text-[12px] sm:text-[11px] text-gray-700 hover:bg-gray-50 border-b border-gray-100 last:border-b-0 cursor-pointer"
+                      className="w-full text-left px-3 py-2 text-[13px] sm:text-[11px] text-gray-700 hover:bg-gray-50 border-b border-gray-100 last:border-b-0 cursor-pointer"
                     >
                       {s.label}
                     </button>
@@ -1130,7 +1130,7 @@ export const OrgGeoGridMapCanvas: React.FC<OrgGeoGridMapCanvasProps> = React.mem
                   setShowRefImagePanel((v) => !v);
                   setShowAdminOverlayPanel(false);
                 }}
-                className={`h-8 px-2.5 border rounded-lg shadow-sm text-[12px] sm:text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                className={`h-8 px-2.5 border rounded-lg shadow-sm text-[13px] sm:text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer transition-colors ${
                   refImage
                     ? refImage.locked
                       ? "bg-emerald-50 border-emerald-300 text-emerald-800 hover:bg-emerald-100"
@@ -1171,7 +1171,7 @@ export const OrgGeoGridMapCanvas: React.FC<OrgGeoGridMapCanvasProps> = React.mem
                     setShowAdminOverlayPanel((v) => !v);
                     setShowRefImagePanel(false);
                   }}
-                  className={`h-8 px-2.5 border rounded-lg shadow-sm text-[12px] sm:text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                  className={`h-8 px-2.5 border rounded-lg shadow-sm text-[13px] sm:text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer transition-colors ${
                     adminOverlay.sourceLayer
                       ? adminOverlay.visible
                         ? "bg-gray-900 border-gray-900 text-white hover:bg-gray-800"
@@ -1223,7 +1223,7 @@ export const OrgGeoGridMapCanvas: React.FC<OrgGeoGridMapCanvasProps> = React.mem
               type="button"
               aria-label={mapStyle === "street" ? "Comută la vedere satelit" : "Comută la vedere hartă"}
               onClick={() => setMapStyle((s) => (s === "street" ? "satellite" : "street"))}
-              className="h-8 px-2.5 bg-white/95 backdrop-blur-xs border border-gray-200 rounded-lg shadow-sm text-[12px] sm:text-[11px] font-semibold text-gray-700 hover:text-brand-navy flex items-center gap-1.5 cursor-pointer"
+              className="h-8 px-2.5 bg-white/95 backdrop-blur-xs border border-gray-200 rounded-lg shadow-sm text-[13px] sm:text-[11px] font-semibold text-gray-700 hover:text-brand-navy flex items-center gap-1.5 cursor-pointer"
             >
               <Layers size={13} />
               <span>{mapStyle === "street" ? "Satelit" : "Hartă"}</span>
@@ -1233,7 +1233,7 @@ export const OrgGeoGridMapCanvas: React.FC<OrgGeoGridMapCanvasProps> = React.mem
 
         {/* Polygon Confirmation Bar */}
         {activeTool === "polygon" && (
-          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-[450] bg-brand-navy text-white px-3.5 py-2 rounded-lg shadow-lg flex items-center gap-3 text-[12px] sm:text-xs">
+          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-[450] bg-brand-navy text-white px-3.5 py-2 rounded-lg shadow-lg flex items-center gap-3 text-[13px] sm:text-xs">
             <span>
               Poligon Res 10: <strong>{polygonVertices.length}</strong> puncte (click pe hartă)
             </span>
@@ -1259,7 +1259,7 @@ export const OrgGeoGridMapCanvas: React.FC<OrgGeoGridMapCanvasProps> = React.mem
         )}
 
         {/* Bottom-left Grid Status Pill */}
-        <div className="absolute bottom-3 left-3 z-[440] bg-white/90 backdrop-blur-xs border border-gray-200 rounded-md px-2.5 py-1 text-[11px] sm:text-[10px] font-medium text-gray-700 shadow-xs pointer-events-none">
+        <div className="absolute bottom-3 left-3 z-[440] bg-white/90 backdrop-blur-xs border border-gray-200 rounded-md px-2.5 py-1 text-[12px] sm:text-[10px] font-medium text-gray-700 shadow-xs pointer-events-none">
           Grid fix: <strong>H3 Res {H3_BASE_RESOLUTION}</strong> (~66m latură) · Zoom {zoomLevel}
           {zoomLevel < 14 && layers.baseGrid ? " · Mărește (z≥14) pt. grila completă" : ""}
         </div>

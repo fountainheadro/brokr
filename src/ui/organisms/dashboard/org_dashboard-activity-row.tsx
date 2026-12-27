@@ -133,11 +133,11 @@ export const OrgDashboardActivityRow: React.FC<OrgDashboardActivityRowProps> = R
           <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <AlertTriangle size={16} className="text-brand-gold shrink-0" />
-              <h3 className="font-title text-[15px] sm:text-[14px] font-bold text-brand-navy truncate">
+              <h3 className="font-title text-[16px] sm:text-[14px] font-bold text-brand-navy truncate">
                 Atenție necesară
               </h3>
             </div>
-            <span className="text-[12px] sm:text-[11px] font-semibold text-gray-500 tabular-nums shrink-0">
+            <span className="text-[13px] sm:text-[11px] font-semibold text-gray-500 tabular-nums shrink-0">
               {attentionItems.length}
             </span>
           </div>
@@ -146,10 +146,10 @@ export const OrgDashboardActivityRow: React.FC<OrgDashboardActivityRowProps> = R
             {attentionItems.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center text-center p-6">
                 <CheckCircle2 size={24} className="text-emerald-500 mb-2" />
-                <p className="text-[14px] sm:text-[13px] font-medium text-gray-700">
+                <p className="text-[15px] sm:text-[13px] font-medium text-gray-700">
                   Nicio situație urgentă momentan
                 </p>
-                <p className="text-[13px] sm:text-[12px] text-gray-400 mt-1 max-w-[260px]">
+                <p className="text-[14px] sm:text-[12px] text-gray-400 mt-1 max-w-[260px]">
                   Toate lead-urile, cererile, proprietățile și activitățile tale sunt la zi.
                 </p>
               </div>
@@ -166,31 +166,31 @@ export const OrgDashboardActivityRow: React.FC<OrgDashboardActivityRowProps> = R
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5 flex-wrap mb-1">
                         <span
-                          className={`inline-flex items-center gap-1 text-[11px] sm:text-[10px] font-semibold px-1.5 py-0.5 rounded border ${sev.badgeClass}`}
+                          className={`inline-flex items-center gap-1 text-[12px] sm:text-[10px] font-semibold px-1.5 py-0.5 rounded border ${sev.badgeClass}`}
                         >
                           <span className={`w-1.5 h-1.5 rounded-full ${sev.dotClass}`} />
                           {sev.label}
                         </span>
                         {item.recordCode && (
-                          <span className="text-[11px] sm:text-[10px] font-semibold text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded">
+                          <span className="text-[12px] sm:text-[10px] font-semibold text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded">
                             {item.recordCode}
                           </span>
                         )}
                         {item.transactionType && (
-                          <span className="text-[11px] sm:text-[10px] text-gray-500">
+                          <span className="text-[12px] sm:text-[10px] text-gray-500">
                             {item.transactionType}
                           </span>
                         )}
                       </div>
 
-                      <p className="text-[14px] sm:text-[13px] font-semibold text-brand-navy group-hover:text-brand-gold transition-colors truncate">
+                      <p className="text-[15px] sm:text-[13px] font-semibold text-brand-navy group-hover:text-brand-gold transition-colors truncate">
                         {item.title}
                       </p>
-                      <p className="text-[12px] sm:text-[11px] text-gray-500 mt-0.5 leading-snug">
+                      <p className="text-[13px] sm:text-[11px] text-gray-500 mt-0.5 leading-snug">
                         {item.reason}
                       </p>
                       {item.subtitle && (
-                        <p className="text-[12px] sm:text-[11px] text-gray-400 mt-0.5 truncate">
+                        <p className="text-[13px] sm:text-[11px] text-gray-400 mt-0.5 truncate">
                           {item.subtitle}
                         </p>
                       )}
@@ -212,7 +212,7 @@ export const OrgDashboardActivityRow: React.FC<OrgDashboardActivityRowProps> = R
           <div className="px-4 py-3 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <GitCompareArrows size={16} className="text-brand-gold shrink-0" />
-              <h3 className="font-title text-[15px] sm:text-[14px] font-bold text-brand-navy truncate">
+              <h3 className="font-title text-[16px] sm:text-[14px] font-bold text-brand-navy truncate">
                 Ultimele Matching
               </h3>
             </div>
@@ -223,7 +223,7 @@ export const OrgDashboardActivityRow: React.FC<OrgDashboardActivityRowProps> = R
                   <button
                     type="button"
                     onClick={() => setMatchingScope("rent")}
-                    className={`px-2 py-0.5 text-[12px] sm:text-[11px] rounded font-medium transition-colors cursor-pointer ${
+                    className={`px-2 py-0.5 text-[13px] sm:text-[11px] rounded font-medium transition-colors cursor-pointer ${
                       activeScope === "rent"
                         ? "bg-brand-navy text-white"
                         : "text-gray-600 hover:text-brand-navy"
@@ -236,7 +236,7 @@ export const OrgDashboardActivityRow: React.FC<OrgDashboardActivityRowProps> = R
                   <button
                     type="button"
                     onClick={() => setMatchingScope("sale")}
-                    className={`px-2 py-0.5 text-[12px] sm:text-[11px] rounded font-medium transition-colors cursor-pointer ${
+                    className={`px-2 py-0.5 text-[13px] sm:text-[11px] rounded font-medium transition-colors cursor-pointer ${
                       activeScope === "sale"
                         ? "bg-brand-navy text-white"
                         : "text-gray-600 hover:text-brand-navy"
@@ -253,17 +253,17 @@ export const OrgDashboardActivityRow: React.FC<OrgDashboardActivityRowProps> = R
             {!enabledVerticals.matching ? (
               <div className="h-full flex flex-col items-center justify-center text-center p-6">
                 <GitCompareArrows size={24} className="text-gray-300 mb-2" />
-                <p className="text-[13px] sm:text-[12px] text-gray-500">
+                <p className="text-[14px] sm:text-[12px] text-gray-500">
                   Modulul Matching nu este activ pe abonamentul curent.
                 </p>
               </div>
             ) : visibleMatches.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center text-center p-6">
                 <GitCompareArrows size={24} className="text-gray-300 mb-2" />
-                <p className="text-[14px] sm:text-[13px] font-medium text-gray-700">
+                <p className="text-[15px] sm:text-[13px] font-medium text-gray-700">
                   Niciun rezultat de Matching
                 </p>
-                <p className="text-[13px] sm:text-[12px] text-gray-400 mt-1">
+                <p className="text-[14px] sm:text-[12px] text-gray-400 mt-1">
                   Nu există potriviri active pentru {activeScope === "rent" ? "Închirieri" : "Vânzări"}.
                 </p>
               </div>
@@ -284,11 +284,11 @@ export const OrgDashboardActivityRow: React.FC<OrgDashboardActivityRowProps> = R
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5 text-[13px] sm:text-[12px] font-semibold text-brand-navy group-hover:text-brand-gold transition-colors">
+                      <div className="flex items-center gap-1.5 text-[14px] sm:text-[12px] font-semibold text-brand-navy group-hover:text-brand-gold transition-colors">
                         <Building2 size={13} className="shrink-0 text-gray-400" />
                         <span className="truncate">{m.propertyTitle || m.propertyCode}</span>
                       </div>
-                      <div className="mt-1 flex items-center gap-1 text-[13px] sm:text-[12px] text-gray-600 max-w-full min-w-0">
+                      <div className="mt-1 flex items-center gap-1 text-[14px] sm:text-[12px] text-gray-600 max-w-full min-w-0">
                         <User size={12} className="shrink-0 text-gray-400" />
                         {entityNav.isAvailable && isMeaningfulPersonLabel(m.cerereClientName) ? (
                           <button
@@ -328,7 +328,7 @@ export const OrgDashboardActivityRow: React.FC<OrgDashboardActivityRowProps> = R
                     </div>
 
                     <span
-                      className={`shrink-0 text-[12px] sm:text-[11px] font-bold tabular-nums px-2 py-0.5 rounded border ${
+                      className={`shrink-0 text-[13px] sm:text-[11px] font-bold tabular-nums px-2 py-0.5 rounded border ${
                         m.score >= 85
                           ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                           : m.score >= 70
@@ -340,7 +340,7 @@ export const OrgDashboardActivityRow: React.FC<OrgDashboardActivityRowProps> = R
                     </span>
                   </div>
 
-                  <div className="mt-1.5 flex items-center justify-between text-[12px] sm:text-[11px] text-gray-400 gap-2">
+                  <div className="mt-1.5 flex items-center justify-between text-[13px] sm:text-[11px] text-gray-400 gap-2">
                     <span className="truncate">
                       {[m.propertyZone, m.propertyPrice].filter(Boolean).join(" • ")}
                     </span>
@@ -358,7 +358,7 @@ export const OrgDashboardActivityRow: React.FC<OrgDashboardActivityRowProps> = R
                 onClick={() =>
                   onOpenMatching(activeScope === "rent" ? "Inchiriere" : "Vanzare")
                 }
-                className="text-[12px] sm:text-[11px] font-semibold text-brand-navy hover:text-brand-gold inline-flex items-center gap-1 transition-colors cursor-pointer"
+                className="text-[13px] sm:text-[11px] font-semibold text-brand-navy hover:text-brand-gold inline-flex items-center gap-1 transition-colors cursor-pointer"
               >
                 <span>
                   Vezi Matching – {activeScope === "rent" ? "Închirieri" : "Vânzări"}
@@ -374,11 +374,11 @@ export const OrgDashboardActivityRow: React.FC<OrgDashboardActivityRowProps> = R
           <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <CalendarClock size={16} className="text-brand-gold shrink-0" />
-              <h3 className="font-title text-[15px] sm:text-[14px] font-bold text-brand-navy truncate">
+              <h3 className="font-title text-[16px] sm:text-[14px] font-bold text-brand-navy truncate">
                 Următoarele activități
               </h3>
             </div>
-            <span className="text-[12px] sm:text-[11px] font-semibold text-gray-500 tabular-nums">
+            <span className="text-[13px] sm:text-[11px] font-semibold text-gray-500 tabular-nums">
               {upcomingActivities.length}
             </span>
           </div>
@@ -387,17 +387,17 @@ export const OrgDashboardActivityRow: React.FC<OrgDashboardActivityRowProps> = R
             {!enabledVerticals.calendar ? (
               <div className="h-full flex flex-col items-center justify-center text-center p-6">
                 <CalendarClock size={24} className="text-gray-300 mb-2" />
-                <p className="text-[13px] sm:text-[12px] text-gray-500">
+                <p className="text-[14px] sm:text-[12px] text-gray-500">
                   Modulul Calendar nu este activ pe abonamentul curent.
                 </p>
               </div>
             ) : upcomingActivities.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center text-center p-6">
                 <CalendarClock size={24} className="text-gray-300 mb-2" />
-                <p className="text-[14px] sm:text-[13px] font-medium text-gray-700">
+                <p className="text-[15px] sm:text-[13px] font-medium text-gray-700">
                   Nu ai activități programate
                 </p>
-                <p className="text-[13px] sm:text-[12px] text-gray-400 mt-1">
+                <p className="text-[14px] sm:text-[12px] text-gray-400 mt-1">
                   Vizionările, apelurile și întâlnirile viitoare vor apărea aici în ordine cronologică.
                 </p>
               </div>
@@ -418,20 +418,20 @@ export const OrgDashboardActivityRow: React.FC<OrgDashboardActivityRowProps> = R
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5 mb-1 flex-wrap">
-                      <span className="text-[11px] sm:text-[10px] font-semibold px-1.5 py-0.5 rounded bg-brand-navy/8 text-brand-navy">
+                      <span className="text-[12px] sm:text-[10px] font-semibold px-1.5 py-0.5 rounded bg-brand-navy/8 text-brand-navy">
                         {act.type}
                       </span>
-                      <span className="inline-flex items-center gap-1 text-[12px] sm:text-[11px] font-medium text-gray-600 tabular-nums">
+                      <span className="inline-flex items-center gap-1 text-[13px] sm:text-[11px] font-medium text-gray-600 tabular-nums">
                         <Clock size={11} className="text-brand-gold" />
                         {formatActivityDate(act.date)}, {act.hour}
                       </span>
                     </div>
 
-                    <p className="text-[14px] sm:text-[13px] font-semibold text-brand-navy group-hover:text-brand-gold transition-colors truncate">
+                    <p className="text-[15px] sm:text-[13px] font-semibold text-brand-navy group-hover:text-brand-gold transition-colors truncate">
                       {act.title}
                     </p>
                     {(act.clientName || act.propertyTitle) && (
-                      <div className="text-[12px] sm:text-[11px] text-gray-500 mt-0.5 flex items-center gap-1 min-w-0">
+                      <div className="text-[13px] sm:text-[11px] text-gray-500 mt-0.5 flex items-center gap-1 min-w-0">
                         {act.clientName &&
                           (entityNav.isAvailable && (act.clientId || isMeaningfulPersonLabel(act.clientName)) ? (
                             <button
@@ -472,7 +472,7 @@ export const OrgDashboardActivityRow: React.FC<OrgDashboardActivityRowProps> = R
               <button
                 type="button"
                 onClick={onOpenCalendar}
-                className="text-[12px] sm:text-[11px] font-semibold text-brand-navy hover:text-brand-gold inline-flex items-center gap-1 transition-colors cursor-pointer"
+                className="text-[13px] sm:text-[11px] font-semibold text-brand-navy hover:text-brand-gold inline-flex items-center gap-1 transition-colors cursor-pointer"
               >
                 <span>Deschide Calendar</span>
                 <ArrowRight size={12} />

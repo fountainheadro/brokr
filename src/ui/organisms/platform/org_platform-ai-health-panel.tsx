@@ -111,7 +111,7 @@ export const OrgPlatformAiHealthPanel: React.FC<OrgPlatformAiHealthPanelProps> =
 
   if (isLoading && !health) {
     return (
-      <div className="bg-white border border-gray-200 rounded-xl p-10 text-center text-[12px] sm:text-xs text-gray-400">
+      <div className="bg-white border border-gray-200 rounded-xl p-10 text-center text-[13px] sm:text-xs text-gray-400">
         Se încarcă monitorizarea live a tokenilor și bugetului AI...
       </div>
     );
@@ -119,7 +119,7 @@ export const OrgPlatformAiHealthPanel: React.FC<OrgPlatformAiHealthPanelProps> =
 
   if (!health) {
     return (
-      <div className="bg-white border border-gray-200 rounded-xl p-8 text-center text-[12px] sm:text-xs text-gray-500">
+      <div className="bg-white border border-gray-200 rounded-xl p-8 text-center text-[13px] sm:text-xs text-gray-500">
         Datele de monitorizare nu sunt disponibile momentan.
       </div>
     );
@@ -180,34 +180,34 @@ export const OrgPlatformAiHealthPanel: React.FC<OrgPlatformAiHealthPanelProps> =
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
                 <span
-                  className={`text-[11px] sm:text-[10px] font-bold tracking-wide px-2 py-0.5 rounded ${statusTone.badge}`}
+                  className={`text-[12px] sm:text-[10px] font-bold tracking-wide px-2 py-0.5 rounded ${statusTone.badge}`}
                 >
                   {statusTone.label}
                 </span>
-                <h2 className={`font-title text-[13px] sm:text-sm font-semibold ${statusTone.title}`}>
+                <h2 className={`font-title text-[14px] sm:text-sm font-semibold ${statusTone.title}`}>
                   {health.headline}
                 </h2>
-                <span className="inline-flex items-center gap-1 text-[12px] sm:text-[11px] font-mono text-gray-600 bg-white/80 border border-gray-200 px-2 py-0.5 rounded">
+                <span className="inline-flex items-center gap-1 text-[13px] sm:text-[11px] font-mono text-gray-600 bg-white/80 border border-gray-200 px-2 py-0.5 rounded">
                   <Activity size={11} className="text-emerald-600" />
                   Live · {formatDateTimeRo(health.checkedAtIso)}
                 </span>
               </div>
 
               {health.reasons.length > 0 ? (
-                <ul className={`text-[12px] sm:text-xs space-y-0.5 list-disc pl-4 ${statusTone.text}`}>
+                <ul className={`text-[13px] sm:text-xs space-y-0.5 list-disc pl-4 ${statusTone.text}`}>
                   {health.reasons.map((r, i) => (
                     <li key={i}>{r}</li>
                   ))}
                 </ul>
               ) : (
-                <p className={`text-[12px] sm:text-xs ${statusTone.text}`}>
+                <p className={`text-[13px] sm:text-xs ${statusTone.text}`}>
                   Cota zilnică și bugetul lunar sunt în parametri normali. Resetare cotă zilnică Gemini
                   în {formatResetCountdown(health.resetAtIso)}.
                 </p>
               )}
 
               {health.errors.lastError && (
-                <div className="mt-2 bg-white/85 border border-gray-200 rounded-lg px-3 py-2 text-[12px] sm:text-[11px] text-gray-700 flex flex-wrap items-center justify-between gap-2">
+                <div className="mt-2 bg-white/85 border border-gray-200 rounded-lg px-3 py-2 text-[13px] sm:text-[11px] text-gray-700 flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <span className="font-semibold text-brand-navy">Ultima eroare AI:</span>{" "}
                     <span className="font-medium text-amber-900">
@@ -222,7 +222,7 @@ export const OrgPlatformAiHealthPanel: React.FC<OrgPlatformAiHealthPanelProps> =
                   <button
                     type="button"
                     onClick={onJumpToErrors}
-                    className="text-[12px] sm:text-[11px] font-semibold text-brand-navy hover:text-brand-gold underline cursor-pointer shrink-0"
+                    className="text-[13px] sm:text-[11px] font-semibold text-brand-navy hover:text-brand-gold underline cursor-pointer shrink-0"
                   >
                     Vezi Jurnal Erori →
                   </button>
@@ -236,7 +236,7 @@ export const OrgPlatformAiHealthPanel: React.FC<OrgPlatformAiHealthPanelProps> =
               href={health.paymentLinks.aiStudioBillingUrl || "https://aistudio.google.com/billing"}
               target="_blank"
               rel="noopener noreferrer"
-              className="h-[48px] sm:h-9 px-3.5 rounded-lg bg-brand-navy hover:bg-brand-navy-hover text-white text-[12px] sm:text-xs font-semibold inline-flex items-center gap-1.5 shadow-xs transition-colors"
+              className="h-[48px] sm:h-9 px-3.5 rounded-lg bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-xs font-semibold inline-flex items-center gap-1.5 shadow-xs transition-colors"
             >
               <CreditCard size={13} className="text-brand-gold" />
               Alimentează Credite Gemini
@@ -246,7 +246,7 @@ export const OrgPlatformAiHealthPanel: React.FC<OrgPlatformAiHealthPanelProps> =
               type="button"
               onClick={onRefresh}
               disabled={isRefreshing}
-              className="h-[48px] sm:h-9 px-3 rounded-lg bg-white hover:bg-gray-50 text-brand-navy border border-gray-200 text-[12px] sm:text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              className="h-[48px] sm:h-9 px-3 rounded-lg bg-white hover:bg-gray-50 text-brand-navy border border-gray-200 text-[13px] sm:text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
               <RefreshCw size={13} className={isRefreshing ? "animate-spin" : ""} />
               Reîmprospătează
@@ -260,17 +260,17 @@ export const OrgPlatformAiHealthPanel: React.FC<OrgPlatformAiHealthPanelProps> =
         {/* Remaining Daily Tokens */}
         <div className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-xs flex flex-col">
           <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between">
-            <span className="font-title text-[13px] sm:text-[12px] font-semibold text-brand-navy">
+            <span className="font-title text-[14px] sm:text-[12px] font-semibold text-brand-navy">
               Tokeni Rămași din Plafonul CRM Azi
             </span>
             <Gauge size={14} className="text-brand-gold" />
           </div>
           <div className="p-4 flex-1 space-y-2.5">
             <div className="flex items-baseline justify-between gap-2">
-              <span className="text-[23px] sm:text-2xl font-semibold font-mono tabular-nums text-brand-navy">
+              <span className="text-[25px] sm:text-2xl font-semibold font-mono tabular-nums text-brand-navy">
                 {formatTokenCount(health.dailyTokens.remaining)}
               </span>
-              <span className="text-[12px] sm:text-[11px] font-mono text-gray-500">
+              <span className="text-[13px] sm:text-[11px] font-mono text-gray-500">
                 din {formatTokenCount(health.dailyTokens.limit)} (plafon CRM)
               </span>
             </div>
@@ -280,12 +280,12 @@ export const OrgPlatformAiHealthPanel: React.FC<OrgPlatformAiHealthPanelProps> =
               size="md"
               variant={progressVariantFor(health.dailyTokens.percentUsed)}
             />
-            <div className="flex items-center justify-between text-[12px] sm:text-[11px] text-gray-500 font-mono tabular-nums">
+            <div className="flex items-center justify-between text-[13px] sm:text-[11px] text-gray-500 font-mono tabular-nums">
               <span>Consumați real azi: {formatTokenCount(health.dailyTokens.used)}</span>
               <span>{health.dailyTokens.percentUsed.toFixed(1)}%</span>
             </div>
           </div>
-          <div className="px-4 py-2 bg-gray-50/70 border-t border-gray-100 text-[12px] sm:text-[11px] text-gray-500">
+          <div className="px-4 py-2 bg-gray-50/70 border-t border-gray-100 text-[13px] sm:text-[11px] text-gray-500">
             Plafon configurat intern · Cotele reale Google pe model: în AI Studio Usage
           </div>
         </div>
@@ -293,17 +293,17 @@ export const OrgPlatformAiHealthPanel: React.FC<OrgPlatformAiHealthPanelProps> =
         {/* Remaining Daily Requests */}
         <div className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-xs flex flex-col">
           <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between">
-            <span className="font-title text-[13px] sm:text-[12px] font-semibold text-brand-navy">
+            <span className="font-title text-[14px] sm:text-[12px] font-semibold text-brand-navy">
               Solicitări Rămase Azi (CRM)
             </span>
             <Activity size={14} className="text-brand-gold" />
           </div>
           <div className="p-4 flex-1 space-y-2.5">
             <div className="flex items-baseline justify-between gap-2">
-              <span className="text-[23px] sm:text-2xl font-semibold font-mono tabular-nums text-brand-navy">
+              <span className="text-[25px] sm:text-2xl font-semibold font-mono tabular-nums text-brand-navy">
                 {health.dailyRequests.remaining.toLocaleString("ro-RO")}
               </span>
-              <span className="text-[12px] sm:text-[11px] font-mono text-gray-500">
+              <span className="text-[13px] sm:text-[11px] font-mono text-gray-500">
                 din {health.dailyRequests.limit.toLocaleString("ro-RO")}
               </span>
             </div>
@@ -313,12 +313,12 @@ export const OrgPlatformAiHealthPanel: React.FC<OrgPlatformAiHealthPanelProps> =
               size="md"
               variant={progressVariantFor(health.dailyRequests.percentUsed)}
             />
-            <div className="flex items-center justify-between text-[12px] sm:text-[11px] text-gray-500 font-mono tabular-nums">
+            <div className="flex items-center justify-between text-[13px] sm:text-[11px] text-gray-500 font-mono tabular-nums">
               <span>Trimise azi: {health.dailyRequests.used.toLocaleString("ro-RO")}</span>
               <span>{health.dailyRequests.percentUsed.toFixed(1)}%</span>
             </div>
           </div>
-          <div className="px-4 py-2 bg-gray-50/70 border-t border-gray-100 text-[12px] sm:text-[11px] text-gray-500 flex items-center justify-between">
+          <div className="px-4 py-2 bg-gray-50/70 border-t border-gray-100 text-[13px] sm:text-[11px] text-gray-500 flex items-center justify-between">
             <span>Limite 429 (15 min / 24h):</span>
             <span
               className={`font-mono font-semibold ${
@@ -337,17 +337,17 @@ export const OrgPlatformAiHealthPanel: React.FC<OrgPlatformAiHealthPanelProps> =
         {/* Remaining Monthly USD Budget */}
         <div className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-xs flex flex-col">
           <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between">
-            <span className="font-title text-[13px] sm:text-[12px] font-semibold text-brand-navy">
+            <span className="font-title text-[14px] sm:text-[12px] font-semibold text-brand-navy">
               Buget Lunar AI Rămas (USD)
             </span>
             <Wallet size={14} className="text-emerald-600" />
           </div>
           <div className="p-4 flex-1 space-y-2.5">
             <div className="flex items-baseline justify-between gap-2">
-              <span className="text-[23px] sm:text-2xl font-semibold font-mono tabular-nums text-emerald-700">
+              <span className="text-[25px] sm:text-2xl font-semibold font-mono tabular-nums text-emerald-700">
                 {formatUsd(health.monthlyBudgetUsd.remainingUsd)}
               </span>
-              <span className="text-[12px] sm:text-[11px] font-mono text-gray-500">
+              <span className="text-[13px] sm:text-[11px] font-mono text-gray-500">
                 din {formatUsd(health.monthlyBudgetUsd.limitUsd)}
               </span>
             </div>
@@ -357,12 +357,12 @@ export const OrgPlatformAiHealthPanel: React.FC<OrgPlatformAiHealthPanelProps> =
               size="md"
               variant={progressVariantFor(health.monthlyBudgetUsd.percentUsed)}
             />
-            <div className="flex items-center justify-between text-[12px] sm:text-[11px] text-gray-500 font-mono tabular-nums">
+            <div className="flex items-center justify-between text-[13px] sm:text-[11px] text-gray-500 font-mono tabular-nums">
               <span>Cheltuit luna asta: {formatUsd(health.monthlyBudgetUsd.spentUsd)}</span>
               <span>Azi: {formatUsd(health.monthlyBudgetUsd.todayUsd)}</span>
             </div>
           </div>
-          <div className="px-4 py-2 bg-gray-50/70 border-t border-gray-100 text-[12px] sm:text-[11px] text-gray-500 flex items-center justify-between">
+          <div className="px-4 py-2 bg-gray-50/70 border-t border-gray-100 text-[13px] sm:text-[11px] text-gray-500 flex items-center justify-between">
             <span>Autonomie estimată:</span>
             <span className="font-mono font-semibold text-brand-navy">
               {health.monthlyBudgetUsd.estimatedDaysLeft === null
@@ -379,12 +379,12 @@ export const OrgPlatformAiHealthPanel: React.FC<OrgPlatformAiHealthPanelProps> =
         <div className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-xs flex flex-col">
           <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center gap-2">
             <CreditCard size={14} className="text-brand-gold" />
-            <h3 className="font-title text-[13px] sm:text-[12px] font-semibold text-brand-navy">
+            <h3 className="font-title text-[14px] sm:text-[12px] font-semibold text-brand-navy">
               Plăți, Adăugare Tokeni & Creștere Limite Gemini
             </h3>
           </div>
           <div className="p-4 space-y-3 flex-1">
-            <p className="text-[12px] sm:text-xs text-gray-600 leading-relaxed">
+            <p className="text-[13px] sm:text-xs text-gray-600 leading-relaxed">
               Dacă agențiile primesc eroarea{" "}
               <span className="font-medium text-amber-900">
                 „Limita de solicitări Gemini a fost atinsă temporar”
@@ -401,10 +401,10 @@ export const OrgPlatformAiHealthPanel: React.FC<OrgPlatformAiHealthPanelProps> =
                 className="p-3 rounded-lg border border-gray-200 hover:border-brand-gold hover:bg-amber-50/30 transition-all flex items-start justify-between gap-2"
               >
                 <div>
-                  <div className="text-[12px] sm:text-xs font-semibold text-brand-navy">
+                  <div className="text-[13px] sm:text-xs font-semibold text-brand-navy">
                     Google AI Studio · Usage & Rate Limits
                   </div>
-                  <div className="text-[12px] sm:text-[11px] text-gray-500 mt-0.5">
+                  <div className="text-[13px] sm:text-[11px] text-gray-500 mt-0.5">
                     Verifică cotele reale RPM/TPM/RPD pe fiecare model Gemini
                   </div>
                 </div>
@@ -418,10 +418,10 @@ export const OrgPlatformAiHealthPanel: React.FC<OrgPlatformAiHealthPanelProps> =
                 className="p-3 rounded-lg border border-gray-200 hover:border-brand-gold hover:bg-amber-50/30 transition-all flex items-start justify-between gap-2"
               >
                 <div>
-                  <div className="text-[12px] sm:text-xs font-semibold text-brand-navy">
+                  <div className="text-[13px] sm:text-xs font-semibold text-brand-navy">
                     Google AI Studio · Spend & Billing
                   </div>
-                  <div className="text-[12px] sm:text-[11px] text-gray-500 mt-0.5">
+                  <div className="text-[13px] sm:text-[11px] text-gray-500 mt-0.5">
                     Vezi cheltuielile reale în USD și tier-ul de facturare
                   </div>
                 </div>
@@ -435,10 +435,10 @@ export const OrgPlatformAiHealthPanel: React.FC<OrgPlatformAiHealthPanelProps> =
                 className="p-3 rounded-lg border border-gray-200 hover:border-brand-gold hover:bg-amber-50/30 transition-all flex items-start justify-between gap-2"
               >
                 <div>
-                  <div className="text-[12px] sm:text-xs font-semibold text-brand-navy">
+                  <div className="text-[13px] sm:text-xs font-semibold text-brand-navy">
                     Google Cloud · Plăți & Card
                   </div>
-                  <div className="text-[12px] sm:text-[11px] text-gray-500 mt-0.5">
+                  <div className="text-[13px] sm:text-[11px] text-gray-500 mt-0.5">
                     Adaugă metodă de plată, credite sau mărește bugetul
                   </div>
                 </div>
@@ -452,10 +452,10 @@ export const OrgPlatformAiHealthPanel: React.FC<OrgPlatformAiHealthPanelProps> =
                 className="p-3 rounded-lg border border-gray-200 hover:border-brand-gold hover:bg-amber-50/30 transition-all flex items-start justify-between gap-2"
               >
                 <div>
-                  <div className="text-[12px] sm:text-xs font-semibold text-brand-navy">
+                  <div className="text-[13px] sm:text-xs font-semibold text-brand-navy">
                     Google Cloud · Cote Gemini API
                   </div>
-                  <div className="text-[12px] sm:text-[11px] text-gray-500 mt-0.5">
+                  <div className="text-[13px] sm:text-[11px] text-gray-500 mt-0.5">
                     Crește limitele RPM / TPM pentru a elimina erorile 429
                   </div>
                 </div>
@@ -468,10 +468,10 @@ export const OrgPlatformAiHealthPanel: React.FC<OrgPlatformAiHealthPanelProps> =
                 className="sm:col-span-2 p-3 rounded-lg border border-gray-200 hover:border-brand-navy hover:bg-gray-50 transition-all flex items-start justify-between gap-2 text-left cursor-pointer"
               >
                 <div>
-                  <div className="text-[12px] sm:text-xs font-semibold text-brand-navy">
+                  <div className="text-[13px] sm:text-xs font-semibold text-brand-navy">
                     Facturare & Planuri CRM
                   </div>
-                  <div className="text-[12px] sm:text-[11px] text-gray-500 mt-0.5">
+                  <div className="text-[13px] sm:text-[11px] text-gray-500 mt-0.5">
                     Ajustează limitele AI pe planurile agențiilor din platformă
                   </div>
                 </div>
@@ -484,7 +484,7 @@ export const OrgPlatformAiHealthPanel: React.FC<OrgPlatformAiHealthPanelProps> =
                 href={health.paymentLinks.customBillingUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full px-3 py-2 rounded-lg bg-brand-navy/5 hover:bg-brand-navy/10 text-brand-navy text-[12px] sm:text-xs font-semibold inline-flex items-center justify-between transition-colors"
+                className="w-full px-3 py-2 rounded-lg bg-brand-navy/5 hover:bg-brand-navy/10 text-brand-navy text-[13px] sm:text-xs font-semibold inline-flex items-center justify-between transition-colors"
               >
                 <span>Deschide portalul personalizat de plăți configurat</span>
                 <ExternalLink size={12} />
@@ -498,23 +498,23 @@ export const OrgPlatformAiHealthPanel: React.FC<OrgPlatformAiHealthPanelProps> =
           <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Building2 size={14} className="text-brand-gold" />
-              <h3 className="font-title text-[13px] sm:text-[12px] font-semibold text-brand-navy">
+              <h3 className="font-title text-[14px] sm:text-[12px] font-semibold text-brand-navy">
                 Agenții Aproape de Limita Lunară ({health.agencyQuotaAlerts.length})
               </h3>
             </div>
-            <span className="text-[12px] sm:text-[11px] text-gray-500">
+            <span className="text-[13px] sm:text-[11px] text-gray-500">
               Prag ≥ {health.budgetConfig.warningThresholdPct}%
             </span>
           </div>
 
           <div className="p-4 flex-1">
             {health.agencyQuotaAlerts.length === 0 ? (
-              <div className="h-full min-h-[140px] flex flex-col items-center justify-center text-center gap-1.5 text-[12px] sm:text-xs text-gray-500">
+              <div className="h-full min-h-[140px] flex flex-col items-center justify-center text-center gap-1.5 text-[13px] sm:text-xs text-gray-500">
                 <CheckCircle2 size={20} className="text-emerald-600" />
                 <div className="font-medium text-brand-navy">
                   Nicio agenție nu este aproape de blocare
                 </div>
-                <div className="text-[12px] sm:text-[11px] text-gray-400 max-w-xs">
+                <div className="text-[13px] sm:text-[11px] text-gray-400 max-w-xs">
                   Toate agențiile sunt sub pragul de atenționare ({health.budgetConfig.warningThresholdPct}%)
                   pentru cota lor lunară de tokeni AI.
                 </div>
@@ -528,10 +528,10 @@ export const OrgPlatformAiHealthPanel: React.FC<OrgPlatformAiHealthPanelProps> =
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="min-w-0">
-                        <div className="text-[12px] sm:text-xs font-semibold text-brand-navy truncate">
+                        <div className="text-[13px] sm:text-xs font-semibold text-brand-navy truncate">
                           {ag.agencyName}
                         </div>
-                        <div className="text-[11px] sm:text-[10px] font-mono text-gray-400">
+                        <div className="text-[12px] sm:text-[10px] font-mono text-gray-400">
                           {formatTokenCount(ag.tokensUsed)} / {formatTokenCount(ag.tokenLimit)} tokeni
                           ({ag.percentUsed.toFixed(1)}%)
                         </div>
@@ -539,7 +539,7 @@ export const OrgPlatformAiHealthPanel: React.FC<OrgPlatformAiHealthPanelProps> =
                       <button
                         type="button"
                         onClick={() => navigate(`/platform/agencies/${ag.tenantId}`)}
-                        className="px-2.5 py-1 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[12px] sm:text-[11px] font-medium cursor-pointer shrink-0"
+                        className="px-2.5 py-1 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-[11px] font-medium cursor-pointer shrink-0"
                       >
                         Mărește cota
                       </button>
@@ -566,17 +566,17 @@ export const OrgPlatformAiHealthPanel: React.FC<OrgPlatformAiHealthPanelProps> =
         <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <SlidersHorizontal size={14} className="text-brand-gold" />
-            <h3 className="font-title text-[13px] sm:text-[12px] font-semibold text-brand-navy">
+            <h3 className="font-title text-[14px] sm:text-[12px] font-semibold text-brand-navy">
               Configurează Bugetul AI & Pragurile de Prevenție (CRM)
             </h3>
           </div>
-          <span className="text-[12px] sm:text-[11px] text-gray-500">
+          <span className="text-[13px] sm:text-[11px] text-gray-500">
             Alarmele apar automat în Super Admin înainte ca agențiile să rămână fără tokeni
           </span>
         </div>
 
         <div className="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <label className="space-y-1 text-[12px] sm:text-xs">
+          <label className="space-y-1 text-[13px] sm:text-xs">
             <span className="font-medium text-brand-navy">Buget Lunar AI (USD)</span>
             <input
               type="number"
@@ -585,11 +585,11 @@ export const OrgPlatformAiHealthPanel: React.FC<OrgPlatformAiHealthPanelProps> =
               step="0.5"
               value={monthlyBudgetUsd}
               onChange={(e) => setMonthlyBudgetUsd(e.target.value)}
-              className="w-full h-[48px] sm:h-9 px-3 rounded-lg border border-gray-200 font-mono text-[12px] sm:text-xs focus:outline-none focus:border-brand-navy"
+              className="w-full h-[48px] sm:h-9 px-3 rounded-lg border border-gray-200 font-mono text-[13px] sm:text-xs focus:outline-none focus:border-brand-navy"
             />
           </label>
 
-          <label className="space-y-1 text-[12px] sm:text-xs">
+          <label className="space-y-1 text-[13px] sm:text-xs">
             <span className="font-medium text-brand-navy">Limită Zilnică Tokeni CRM</span>
             <input
               type="number"
@@ -598,11 +598,11 @@ export const OrgPlatformAiHealthPanel: React.FC<OrgPlatformAiHealthPanelProps> =
               step={10000}
               value={dailyTokenLimit}
               onChange={(e) => setDailyTokenLimit(e.target.value)}
-              className="w-full h-[48px] sm:h-9 px-3 rounded-lg border border-gray-200 font-mono text-[12px] sm:text-xs focus:outline-none focus:border-brand-navy"
+              className="w-full h-[48px] sm:h-9 px-3 rounded-lg border border-gray-200 font-mono text-[13px] sm:text-xs focus:outline-none focus:border-brand-navy"
             />
           </label>
 
-          <label className="space-y-1 text-[12px] sm:text-xs">
+          <label className="space-y-1 text-[13px] sm:text-xs">
             <span className="font-medium text-brand-navy">Limită Zilnică Solicitări</span>
             <input
               type="number"
@@ -611,11 +611,11 @@ export const OrgPlatformAiHealthPanel: React.FC<OrgPlatformAiHealthPanelProps> =
               step={50}
               value={dailyRequestLimit}
               onChange={(e) => setDailyRequestLimit(e.target.value)}
-              className="w-full h-[48px] sm:h-9 px-3 rounded-lg border border-gray-200 font-mono text-[12px] sm:text-xs focus:outline-none focus:border-brand-navy"
+              className="w-full h-[48px] sm:h-9 px-3 rounded-lg border border-gray-200 font-mono text-[13px] sm:text-xs focus:outline-none focus:border-brand-navy"
             />
           </label>
 
-          <label className="space-y-1 text-[12px] sm:text-xs">
+          <label className="space-y-1 text-[13px] sm:text-xs">
             <span className="font-medium text-brand-navy">Prag Atenționare (%)</span>
             <input
               type="number"
@@ -623,11 +623,11 @@ export const OrgPlatformAiHealthPanel: React.FC<OrgPlatformAiHealthPanelProps> =
               max={95}
               value={warningThresholdPct}
               onChange={(e) => setWarningThresholdPct(e.target.value)}
-              className="w-full h-[48px] sm:h-9 px-3 rounded-lg border border-gray-200 font-mono text-[12px] sm:text-xs focus:outline-none focus:border-brand-navy"
+              className="w-full h-[48px] sm:h-9 px-3 rounded-lg border border-gray-200 font-mono text-[13px] sm:text-xs focus:outline-none focus:border-brand-navy"
             />
           </label>
 
-          <label className="space-y-1 text-[12px] sm:text-xs">
+          <label className="space-y-1 text-[13px] sm:text-xs">
             <span className="font-medium text-brand-navy">Prag Critic (%)</span>
             <input
               type="number"
@@ -635,11 +635,11 @@ export const OrgPlatformAiHealthPanel: React.FC<OrgPlatformAiHealthPanelProps> =
               max={99}
               value={criticalThresholdPct}
               onChange={(e) => setCriticalThresholdPct(e.target.value)}
-              className="w-full h-[48px] sm:h-9 px-3 rounded-lg border border-gray-200 font-mono text-[12px] sm:text-xs focus:outline-none focus:border-brand-navy"
+              className="w-full h-[48px] sm:h-9 px-3 rounded-lg border border-gray-200 font-mono text-[13px] sm:text-xs focus:outline-none focus:border-brand-navy"
             />
           </label>
 
-          <label className="space-y-1 text-[12px] sm:text-xs">
+          <label className="space-y-1 text-[13px] sm:text-xs">
             <span className="font-medium text-brand-navy">
               Link Personalizat Plăți (opțional, https://)
             </span>
@@ -648,13 +648,13 @@ export const OrgPlatformAiHealthPanel: React.FC<OrgPlatformAiHealthPanelProps> =
               placeholder="https://console.cloud.google.com/billing/..."
               value={billingPortalUrl}
               onChange={(e) => setBillingPortalUrl(e.target.value)}
-              className="w-full h-[48px] sm:h-9 px-3 rounded-lg border border-gray-200 text-[12px] sm:text-xs focus:outline-none focus:border-brand-navy"
+              className="w-full h-[48px] sm:h-9 px-3 rounded-lg border border-gray-200 text-[13px] sm:text-xs focus:outline-none focus:border-brand-navy"
             />
           </label>
         </div>
 
         <div className="px-4 py-3 bg-gray-50/70 border-t border-gray-100 flex flex-wrap items-center justify-between gap-3">
-          <label className="inline-flex items-center gap-2 text-[12px] sm:text-xs text-gray-700 cursor-pointer">
+          <label className="inline-flex items-center gap-2 text-[13px] sm:text-xs text-gray-700 cursor-pointer">
             <input
               type="checkbox"
               checked={autoRecommendBatchOn429}
@@ -667,7 +667,7 @@ export const OrgPlatformAiHealthPanel: React.FC<OrgPlatformAiHealthPanelProps> =
           <div className="flex items-center gap-3">
             {saveMessage && (
               <span
-                className={`text-[12px] sm:text-xs font-medium ${
+                className={`text-[13px] sm:text-xs font-medium ${
                   saveMessage.type === "ok" ? "text-emerald-700" : "text-red-600"
                 }`}
               >
@@ -677,7 +677,7 @@ export const OrgPlatformAiHealthPanel: React.FC<OrgPlatformAiHealthPanelProps> =
             <button
               type="submit"
               disabled={isSaving}
-              className="h-[48px] sm:h-9 px-4 rounded-lg bg-brand-navy hover:bg-brand-navy-hover disabled:opacity-50 text-white text-[12px] sm:text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+              className="h-[48px] sm:h-9 px-4 rounded-lg bg-brand-navy hover:bg-brand-navy-hover disabled:opacity-50 text-white text-[13px] sm:text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
             >
               <Save size={13} className="text-brand-gold" />
               {isSaving ? "Se salvează..." : "Salvează Pragurile"}

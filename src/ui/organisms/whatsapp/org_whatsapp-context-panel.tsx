@@ -93,7 +93,7 @@ export const OrgWhatsAppContextPanel: React.FC<OrgWhatsAppContextPanelProps> = R
     return (
       <aside className="w-[300px] xl:w-[320px] shrink-0 h-full bg-white border-l border-gray-200 flex flex-col min-h-0">
         <div className="h-[58px] px-4 border-b border-gray-200 flex items-center justify-between shrink-0">
-          <span className="text-[14px] sm:text-[13px] font-semibold text-brand-navy">Context CRM</span>
+          <span className="text-[15px] sm:text-[13px] font-semibold text-brand-navy">Context CRM</span>
           <button
             type="button"
             onClick={onClose}
@@ -108,21 +108,21 @@ export const OrgWhatsAppContextPanel: React.FC<OrgWhatsAppContextPanelProps> = R
           {/* Contact summary */}
           <div className="bg-gray-50 border border-gray-200 rounded-xl p-3.5 space-y-3">
             <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-full bg-brand-navy text-white text-[14px] sm:text-[13px] font-bold flex items-center justify-center shrink-0">
+              <div className="w-11 h-11 rounded-full bg-brand-navy text-white text-[15px] sm:text-[13px] font-bold flex items-center justify-center shrink-0">
                 {getInitials(displayName)}
               </div>
               <div className="min-w-0">
-                <div className="text-[14px] sm:text-[13px] font-semibold text-brand-navy truncate">
+                <div className="text-[15px] sm:text-[13px] font-semibold text-brand-navy truncate">
                   {displayName}
                 </div>
-                <div className="text-[12px] sm:text-[11px] text-gray-500 tabular-nums">
+                <div className="text-[13px] sm:text-[11px] text-gray-500 tabular-nums">
                   {formatPhoneForDisplay(conversation.phoneE164)}
                 </div>
               </div>
             </div>
 
             {matchedContact ? (
-              <div className="space-y-1.5 text-[13px] sm:text-[12px] text-gray-600 pt-1 border-t border-gray-200/70">
+              <div className="space-y-1.5 text-[14px] sm:text-[12px] text-gray-600 pt-1 border-t border-gray-200/70">
                 {matchedContact.contactId && (
                   <div className="flex items-center justify-between">
                     <span className="text-gray-400">Cod contact</span>
@@ -145,7 +145,7 @@ export const OrgWhatsAppContextPanel: React.FC<OrgWhatsAppContextPanelProps> = R
                   <button
                     type="button"
                     onClick={() => onSelectContact(matchedContact)}
-                    className="mt-2 w-full h-8 rounded-lg border border-brand-navy/20 bg-white text-brand-navy text-[13px] sm:text-[12px] font-medium hover:bg-brand-navy hover:text-white transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="mt-2 w-full h-8 rounded-lg border border-brand-navy/20 bg-white text-brand-navy text-[14px] sm:text-[12px] font-medium hover:bg-brand-navy hover:text-white transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <span>Deschide fișa contactului</span>
                     <ExternalLink size={12} />
@@ -153,7 +153,7 @@ export const OrgWhatsAppContextPanel: React.FC<OrgWhatsAppContextPanelProps> = R
                 )}
               </div>
             ) : (
-              <div className="text-[12px] sm:text-[11px] text-gray-500 bg-white border border-dashed border-gray-200 rounded-lg p-2.5">
+              <div className="text-[13px] sm:text-[11px] text-gray-500 bg-white border border-dashed border-gray-200 rounded-lg p-2.5">
                 Acest număr nu este încă asociat unui contact existent din CRM.
               </div>
             )}
@@ -162,13 +162,13 @@ export const OrgWhatsAppContextPanel: React.FC<OrgWhatsAppContextPanelProps> = R
           {/* Linked Properties */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-[12px] sm:text-[11px] font-semibold uppercase tracking-wide text-gray-500 inline-flex items-center gap-1.5">
+              <span className="text-[13px] sm:text-[11px] font-semibold uppercase tracking-wide text-gray-500 inline-flex items-center gap-1.5">
                 <Building2 size={12} className="text-brand-gold" />
                 Proprietăți asociate ({relatedRecords.matchedProperties.length})
               </span>
             </div>
             {relatedRecords.matchedProperties.length === 0 ? (
-              <p className="text-[13px] sm:text-[12px] text-gray-400">Nicio proprietate asociată.</p>
+              <p className="text-[14px] sm:text-[12px] text-gray-400">Nicio proprietate asociată.</p>
             ) : (
               <div className="space-y-2">
                 {relatedRecords.matchedProperties.slice(0, 5).map((prop) => (
@@ -181,10 +181,10 @@ export const OrgWhatsAppContextPanel: React.FC<OrgWhatsAppContextPanelProps> = R
                       onClick={() => onSelectLead?.(prop)}
                       className="text-left w-full cursor-pointer"
                     >
-                      <div className="text-[13px] sm:text-[12px] font-semibold text-brand-navy line-clamp-2">
+                      <div className="text-[14px] sm:text-[12px] font-semibold text-brand-navy line-clamp-2">
                         {prop.title || prop.propertyId || "Proprietate"}
                       </div>
-                      <div className="text-[12px] sm:text-[11px] text-gray-500 mt-0.5 flex items-center justify-between">
+                      <div className="text-[13px] sm:text-[11px] text-gray-500 mt-0.5 flex items-center justify-between">
                         <span>{prop.zone || "Zonă nespecificată"}</span>
                         <span className="font-semibold text-brand-navy">
                           {prop.price ? `${prop.price} €` : ""}
@@ -195,7 +195,7 @@ export const OrgWhatsAppContextPanel: React.FC<OrgWhatsAppContextPanelProps> = R
                       <button
                         type="button"
                         onClick={() => onQuickShareProperty(prop)}
-                        className="w-full h-7 rounded bg-gray-50 hover:bg-brand-gold/15 text-[12px] sm:text-[11px] font-medium text-brand-navy inline-flex items-center justify-center gap-1 cursor-pointer transition-colors"
+                        className="w-full h-7 rounded bg-gray-50 hover:bg-brand-gold/15 text-[13px] sm:text-[11px] font-medium text-brand-navy inline-flex items-center justify-center gap-1 cursor-pointer transition-colors"
                       >
                         <Send size={11} className="text-brand-gold" />
                         <span>Trimite prezentarea în chat</span>
@@ -209,12 +209,12 @@ export const OrgWhatsAppContextPanel: React.FC<OrgWhatsAppContextPanelProps> = R
 
           {/* Linked Cereri */}
           <div className="space-y-2">
-            <span className="text-[12px] sm:text-[11px] font-semibold uppercase tracking-wide text-gray-500 inline-flex items-center gap-1.5">
+            <span className="text-[13px] sm:text-[11px] font-semibold uppercase tracking-wide text-gray-500 inline-flex items-center gap-1.5">
               <ClipboardList size={12} className="text-brand-gold" />
               Cereri ({relatedRecords.matchedCereri.length})
             </span>
             {relatedRecords.matchedCereri.length === 0 ? (
-              <p className="text-[13px] sm:text-[12px] text-gray-400">Nicio cerere activă.</p>
+              <p className="text-[14px] sm:text-[12px] text-gray-400">Nicio cerere activă.</p>
             ) : (
               <div className="space-y-1.5">
                 {relatedRecords.matchedCereri.slice(0, 5).map((cerere) => (
@@ -224,10 +224,10 @@ export const OrgWhatsAppContextPanel: React.FC<OrgWhatsAppContextPanelProps> = R
                     onClick={() => onSelectLead?.(cerere)}
                     className="w-full p-2.5 rounded-lg border border-gray-200 bg-white hover:border-brand-navy/30 text-left transition-colors cursor-pointer"
                   >
-                    <div className="text-[13px] sm:text-[12px] font-semibold text-brand-navy truncate">
+                    <div className="text-[14px] sm:text-[12px] font-semibold text-brand-navy truncate">
                       {cerere.title || cerere.ownerName || "Cerere"}
                     </div>
-                    <div className="text-[12px] sm:text-[11px] text-gray-500 mt-0.5 flex items-center justify-between">
+                    <div className="text-[13px] sm:text-[11px] text-gray-500 mt-0.5 flex items-center justify-between">
                       <span>{cerere.status || "Nou"}</span>
                       <span>{cerere.price ? `${cerere.price} €` : ""}</span>
                     </div>
@@ -239,12 +239,12 @@ export const OrgWhatsAppContextPanel: React.FC<OrgWhatsAppContextPanelProps> = R
 
           {/* Linked Leads */}
           <div className="space-y-2">
-            <span className="text-[12px] sm:text-[11px] font-semibold uppercase tracking-wide text-gray-500 inline-flex items-center gap-1.5">
+            <span className="text-[13px] sm:text-[11px] font-semibold uppercase tracking-wide text-gray-500 inline-flex items-center gap-1.5">
               <Inbox size={12} className="text-brand-gold" />
               Lead-uri ({relatedRecords.matchedLeads.length})
             </span>
             {relatedRecords.matchedLeads.length === 0 ? (
-              <p className="text-[13px] sm:text-[12px] text-gray-400">Niciun lead asociat.</p>
+              <p className="text-[14px] sm:text-[12px] text-gray-400">Niciun lead asociat.</p>
             ) : (
               <div className="space-y-1.5">
                 {relatedRecords.matchedLeads.slice(0, 5).map((lead) => (
@@ -254,10 +254,10 @@ export const OrgWhatsAppContextPanel: React.FC<OrgWhatsAppContextPanelProps> = R
                     onClick={() => onSelectLead?.(lead)}
                     className="w-full p-2.5 rounded-lg border border-gray-200 bg-white hover:border-brand-navy/30 text-left transition-colors cursor-pointer"
                   >
-                    <div className="text-[13px] sm:text-[12px] font-semibold text-brand-navy truncate">
+                    <div className="text-[14px] sm:text-[12px] font-semibold text-brand-navy truncate">
                       {lead.title || lead.ownerName || "Lead"}
                     </div>
-                    <div className="text-[12px] sm:text-[11px] text-gray-500 mt-0.5 flex items-center justify-between">
+                    <div className="text-[13px] sm:text-[11px] text-gray-500 mt-0.5 flex items-center justify-between">
                       <span>{lead.status || "Nou"}</span>
                       <span className="inline-flex items-center gap-1">
                         <Phone size={10} />

@@ -158,11 +158,11 @@ export const OrgPlatformSidebar: React.FC<OrgPlatformSidebarProps> = React.memo(
                 <span className={isTopActive ? "text-brand-gold" : "text-gray-500"}>
                   {groupIcon}
                 </span>
-                <span className="text-[14px] sm:text-[13px] font-sans font-medium truncate">{group.label}</span>
+                <span className="text-[15px] sm:text-[13px] font-sans font-medium truncate">{group.label}</span>
               </div>
               {badge && (
                 <span
-                  className={`text-[12px] sm:text-[11px] font-sans tabular-nums px-1.5 py-0.5 rounded font-semibold shrink-0 ${
+                  className={`text-[13px] sm:text-[11px] font-sans tabular-nums px-1.5 py-0.5 rounded font-semibold shrink-0 ${
                     badge.tone === "warning"
                       ? "bg-amber-50 text-amber-800 border border-amber-200"
                       : isTopActive
@@ -198,7 +198,7 @@ export const OrgPlatformSidebar: React.FC<OrgPlatformSidebarProps> = React.memo(
                   <span className={isTopActive ? "text-brand-gold" : "text-gray-500"}>
                     {groupIcon}
                   </span>
-                  <span className="text-[14px] sm:text-[13px] font-sans font-medium truncate">{group.label}</span>
+                  <span className="text-[15px] sm:text-[13px] font-sans font-medium truncate">{group.label}</span>
                 </div>
               </button>
               <button
@@ -244,7 +244,7 @@ export const OrgPlatformSidebar: React.FC<OrgPlatformSidebarProps> = React.memo(
                             {subIcon}
                           </span>
                         )}
-                        <span className="text-[13px] sm:text-[12px] truncate">{sub.label}</span>
+                        <span className="text-[14px] sm:text-[12px] truncate">{sub.label}</span>
                       </span>
                     </button>
                   );
@@ -280,7 +280,7 @@ export const OrgPlatformSidebar: React.FC<OrgPlatformSidebarProps> = React.memo(
                 title="Sistem - brokr"
                 aria-label="Mergi la Dashboard Sistem"
               >
-                <span className="font-title text-[20px] sm:text-[18px] font-extrabold tracking-tight text-brand-navy leading-none inline-flex items-baseline">
+                <span className="font-title text-[22px] sm:text-[18px] font-extrabold tracking-tight text-brand-navy leading-none inline-flex items-baseline">
                   brokr<span className="text-brand-gold">.</span>
                 </span>
               </button>
@@ -307,7 +307,7 @@ export const OrgPlatformSidebar: React.FC<OrgPlatformSidebarProps> = React.memo(
                 title="Extinde meniul (brokr)"
                 aria-label="Extinde meniul"
               >
-                <span className="font-title text-[22px] sm:text-[20px] font-extrabold tracking-tight text-brand-navy leading-none inline-flex items-baseline">
+                <span className="font-title text-[24px] sm:text-[20px] font-extrabold tracking-tight text-brand-navy leading-none inline-flex items-baseline">
                   b<span className="text-brand-gold">.</span>
                 </span>
               </button>
@@ -379,7 +379,7 @@ export const OrgPlatformSidebar: React.FC<OrgPlatformSidebarProps> = React.memo(
                   title="Sistem - brokr"
                   aria-label="Mergi la Dashboard Sistem"
                 >
-                  <span className="font-title text-[24px] sm:text-[22px] font-extrabold tracking-tight text-brand-navy leading-none inline-flex items-baseline">
+                  <span className="font-title text-[26px] sm:text-[22px] font-extrabold tracking-tight text-brand-navy leading-none inline-flex items-baseline">
                     brokr<span className="text-brand-gold">.</span>
                   </span>
                 </button>

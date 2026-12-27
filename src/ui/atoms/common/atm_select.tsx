@@ -17,8 +17,8 @@ export interface AtmSelectProps extends React.SelectHTMLAttributes<HTMLSelectEle
 export const AtmSelect = React.forwardRef<HTMLSelectElement, AtmSelectProps>(
   ({ options, error = false, sizeVariant = "md", disabled, className = "", ...props }, ref) => {
     const sizeStyles = {
-      sm: "h-7 text-[12px] sm:text-[11px] pl-3 pr-7",
-      md: "h-[48px] sm:h-9 text-[12px] sm:text-xs pl-3 pr-8",
+      sm: "h-7 text-[13px] sm:text-[11px] pl-3 pr-7",
+      md: "h-[48px] sm:h-9 text-[13px] sm:text-xs pl-3 pr-8",
     };
 
     return (

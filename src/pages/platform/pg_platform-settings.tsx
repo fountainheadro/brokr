@@ -112,7 +112,7 @@ export const PgPlatformSettings: React.FC = () => {
           <button
             type="button"
             onClick={() => handleSelectSection("general")}
-            className={`h-7 px-3 rounded-md text-[12px] sm:text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+            className={`h-7 px-3 rounded-md text-[13px] sm:text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
               activeSection === "general"
                 ? "bg-brand-navy text-white shadow-2xs"
                 : "text-gray-600 hover:text-brand-navy hover:bg-gray-50"
@@ -124,7 +124,7 @@ export const PgPlatformSettings: React.FC = () => {
           <button
             type="button"
             onClick={() => handleSelectSection("domains")}
-            className={`h-7 px-3 rounded-md text-[12px] sm:text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+            className={`h-7 px-3 rounded-md text-[13px] sm:text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
               activeSection === "domains"
                 ? "bg-brand-navy text-white shadow-2xs"
                 : "text-gray-600 hover:text-brand-navy hover:bg-gray-50"
@@ -140,18 +140,18 @@ export const PgPlatformSettings: React.FC = () => {
         ) : (
         <div className="max-w-2xl space-y-4">
         {saveSuccess && (
-          <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-[12px] sm:text-xs flex items-center gap-2">
+          <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-[13px] sm:text-xs flex items-center gap-2">
             <CheckCircle2 size={15} className="text-emerald-600 shrink-0" />
             <span>Setările platformei au fost actualizate și salvate cu succes în jurnalul de audit.</span>
           </div>
         )}
 
-        <form onSubmit={handleSave} className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden text-[12px] sm:text-xs hover:border-brand-gold/50 transition-all">
+        <form onSubmit={handleSave} className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden text-[13px] sm:text-xs hover:border-brand-gold/50 transition-all">
           <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100">
-            <h3 className="font-title text-[12px] sm:text-xs font-semibold text-brand-navy">
+            <h3 className="font-title text-[13px] sm:text-xs font-semibold text-brand-navy">
               Parametri Generali Platformă
             </h3>
-            <p className="text-[12px] sm:text-[11px] text-gray-500 mt-0.5">Configurație globală partajată pe toate agențiile.</p>
+            <p className="text-[13px] sm:text-[11px] text-gray-500 mt-0.5">Configurație globală partajată pe toate agențiile.</p>
           </div>
 
           <div className="p-4 bg-white space-y-4">
@@ -162,7 +162,7 @@ export const PgPlatformSettings: React.FC = () => {
                 value={platformName}
                 onChange={(e) => setPlatformName(e.target.value)}
                 required
-                className="w-full h-[48px] sm:h-9 px-3 bg-gray-50 border border-gray-200 rounded-md focus:outline-none focus:bg-white focus:border-brand-gold transition-colors font-sans font-normal text-[12px] sm:text-xs"
+                className="w-full h-[48px] sm:h-9 px-3 bg-gray-50 border border-gray-200 rounded-md focus:outline-none focus:bg-white focus:border-brand-gold transition-colors font-sans font-normal text-[13px] sm:text-xs"
               />
             </div>
 
@@ -173,7 +173,7 @@ export const PgPlatformSettings: React.FC = () => {
                 value={supportEmail}
                 onChange={(e) => setSupportEmail(e.target.value)}
                 required
-                className="w-full h-[48px] sm:h-9 px-3 bg-gray-50 border border-gray-200 rounded-md focus:outline-none focus:bg-white focus:border-brand-gold transition-colors font-sans font-normal text-[12px] sm:text-xs"
+                className="w-full h-[48px] sm:h-9 px-3 bg-gray-50 border border-gray-200 rounded-md focus:outline-none focus:bg-white focus:border-brand-gold transition-colors font-sans font-normal text-[13px] sm:text-xs"
               />
             </div>
 
@@ -186,7 +186,7 @@ export const PgPlatformSettings: React.FC = () => {
                 value={defaultTrialDurationDays}
                 onChange={(e) => setDefaultTrialDurationDays(parseInt(e.target.value) || 14)}
                 required
-                className="w-full h-[48px] sm:h-9 px-3 bg-gray-50 border border-gray-200 rounded-md focus:outline-none focus:bg-white focus:border-brand-gold transition-colors font-sans font-normal tabular-nums text-[12px] sm:text-xs"
+                className="w-full h-[48px] sm:h-9 px-3 bg-gray-50 border border-gray-200 rounded-md focus:outline-none focus:bg-white focus:border-brand-gold transition-colors font-sans font-normal tabular-nums text-[13px] sm:text-xs"
               />
             </div>
 
@@ -194,7 +194,7 @@ export const PgPlatformSettings: React.FC = () => {
             <div className="pt-3 border-t border-gray-100 flex items-center justify-between gap-4">
               <div>
                 <span className="font-semibold text-brand-navy block">Mod Mentenanță Platformă</span>
-                <span className="text-[12px] sm:text-[11px] text-gray-500">
+                <span className="text-[13px] sm:text-[11px] text-gray-500">
                   Afișează un ecran informativ de mentenanță pentru toate agențiile.
                 </span>
               </div>
@@ -208,18 +208,18 @@ export const PgPlatformSettings: React.FC = () => {
 
             {/* Read-only infrastructure configuration info */}
             <div className="pt-4 border-t border-gray-100 space-y-2">
-              <h4 className="font-title text-[12px] sm:text-[11px] font-semibold text-gray-500">
+              <h4 className="font-title text-[13px] sm:text-[11px] font-semibold text-gray-500">
                 Infrastructură Domenii (Configurată prin Mediu):
               </h4>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 font-sans text-[12px] sm:text-[11px]">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 font-sans text-[13px] sm:text-[11px]">
                 <div className="p-3 bg-gray-50 rounded-lg border border-gray-200">
-                  <span className="text-[11px] sm:text-[10px] font-semibold text-gray-500 block">Domeniu Rădăcină (PLATFORM_ROOT_DOMAIN):</span>
+                  <span className="text-[12px] sm:text-[10px] font-semibold text-gray-500 block">Domeniu Rădăcină (PLATFORM_ROOT_DOMAIN):</span>
                   <span className="font-normal text-brand-navy mt-0.5 block">
                     {settings?.configuredRootDomain || "Neconfigurat (opțional)"}
                   </span>
                 </div>
                 <div className="p-3 bg-gray-50 rounded-lg border border-gray-200">
-                  <span className="text-[11px] sm:text-[10px] font-semibold text-gray-500 block">Subdomeniu Admin (PLATFORM_ADMIN_SUBDOMAIN):</span>
+                  <span className="text-[12px] sm:text-[10px] font-semibold text-gray-500 block">Subdomeniu Admin (PLATFORM_ADMIN_SUBDOMAIN):</span>
                   <span className="font-normal text-brand-navy mt-0.5 block">{settings?.adminSubdomain || "admin"}</span>
                 </div>
               </div>
@@ -230,7 +230,7 @@ export const PgPlatformSettings: React.FC = () => {
             <button
               type="submit"
               disabled={isSaving}
-              className="h-8 px-3.5 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md text-[12px] sm:text-xs font-semibold flex items-center gap-2 cursor-pointer shadow-xs transition-colors disabled:opacity-50"
+              className="h-8 px-3.5 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md text-[13px] sm:text-xs font-semibold flex items-center gap-2 cursor-pointer shadow-xs transition-colors disabled:opacity-50"
             >
               <Save size={13} className="text-brand-gold" />
               <span>{isSaving ? "Se salvează..." : "Salvează Modificările"}</span>
@@ -242,20 +242,20 @@ export const PgPlatformSettings: React.FC = () => {
           <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <Workflow size={14} className="text-brand-gold" />
-              <h3 className="font-title text-[12px] sm:text-xs font-semibold text-brand-navy">
+              <h3 className="font-title text-[13px] sm:text-xs font-semibold text-brand-navy">
                 Automatizare Implicită Globală (Titluri Anunțuri Externe)
               </h3>
             </div>
             <Link
               to="/platform/automatizare"
-              className="shrink-0 h-8 px-3.5 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md text-[12px] sm:text-xs font-semibold inline-flex items-center gap-1.5 transition-colors shadow-xs"
+              className="shrink-0 h-8 px-3.5 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md text-[13px] sm:text-xs font-semibold inline-flex items-center gap-1.5 transition-colors shadow-xs"
             >
               <span>Configurează</span>
               <ArrowRight size={13} className="text-brand-gold" />
             </Link>
           </div>
           <div className="p-4 bg-white">
-            <p className="text-[12px] sm:text-xs text-gray-500">
+            <p className="text-[13px] sm:text-xs text-gray-500">
               Configurați șablonul implicit de titluri (Vânzare / Închiriere) moștenit automat de agențiile fără regulă personalizată.
             </p>
           </div>

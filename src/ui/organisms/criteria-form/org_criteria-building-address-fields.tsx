@@ -10,7 +10,7 @@ import { TagMultiSelect } from "../../../components/TagMultiSelect";
 import { DashedAccordionDivider } from "../../../components/EntityTagPickers";
 
 const FORM_FIELD_LABEL_CLASS =
-  "block text-[12px] sm:text-[11px] leading-4 font-semibold text-gray-700 mb-1 select-none";
+  "block text-[13px] sm:text-[11px] leading-4 font-semibold text-gray-700 mb-1 select-none";
 
 export interface CriteriaImobilAddressFieldsProps {
   state: PropertyCriteriaFormState;
@@ -48,14 +48,14 @@ export const CriteriaImobilAddressFields: React.FC<CriteriaImobilAddressFieldsPr
         <>
           <div className="grid grid-cols-1 gap-3">
             <div>
-              <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">Țară</label>
+              <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">Țară</label>
               <div className="relative">
                 <input
                   type="text"
                   value="România"
                   disabled
                   readOnly
-                  className="w-full h-8 pl-2.5 pr-7 text-[12px] sm:text-xs font-normal border border-gray-200 rounded-md bg-gray-100 text-gray-500 cursor-not-allowed"
+                  className="w-full h-8 pl-2.5 pr-7 text-[13px] sm:text-xs font-normal border border-gray-200 rounded-md bg-gray-100 text-gray-500 cursor-not-allowed"
                 />
                 <Lock
                   size={12}
@@ -65,7 +65,7 @@ export const CriteriaImobilAddressFields: React.FC<CriteriaImobilAddressFieldsPr
             </div>
 
             <div>
-              <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">Oraș</label>
+              <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">Oraș</label>
               <select
                 value={state.propertyCity}
                 onChange={(e) => onPropertyCityChange(e.target.value)}
@@ -105,7 +105,7 @@ export const CriteriaImobilAddressFields: React.FC<CriteriaImobilAddressFieldsPr
 
         <div className="grid grid-cols-1 gap-3">
           <div>
-            <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">
+            <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">
               Anul construcției
             </label>
             <input
@@ -120,7 +120,7 @@ export const CriteriaImobilAddressFields: React.FC<CriteriaImobilAddressFieldsPr
           </div>
 
           <div>
-            <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">
+            <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">
               Anul ultimei renovări
             </label>
             <input
@@ -137,7 +137,7 @@ export const CriteriaImobilAddressFields: React.FC<CriteriaImobilAddressFieldsPr
 
         <div className="grid grid-cols-1 gap-3">
           <div>
-            <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">
+            <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">
               Suprafață utilă (mp)
             </label>
             <input
@@ -151,7 +151,7 @@ export const CriteriaImobilAddressFields: React.FC<CriteriaImobilAddressFieldsPr
           </div>
 
           <div>
-            <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">
+            <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">
               Suprafață construită (mp)
             </label>
             <input
@@ -168,7 +168,7 @@ export const CriteriaImobilAddressFields: React.FC<CriteriaImobilAddressFieldsPr
         {state.buildingType === "Casa/Vila" && (
           <div className="grid grid-cols-1 gap-3">
             <div>
-              <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">
+              <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">
                 Suprafață teren (mp)
               </label>
               <input

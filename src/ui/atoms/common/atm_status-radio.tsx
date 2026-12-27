@@ -35,7 +35,7 @@ export const AtmStatusRadio: React.FC<AtmStatusRadioProps> = React.memo(
         }`}
       />
       <span
-        className={`text-[12px] sm:text-xs leading-tight transition-colors font-sans ${
+        className={`text-[13px] sm:text-xs leading-tight transition-colors font-sans ${
           checked
             ? "text-brand-navy font-semibold"
             : "text-gray-600 font-medium group-hover:text-brand-navy"

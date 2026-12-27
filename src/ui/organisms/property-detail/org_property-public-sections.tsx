@@ -38,10 +38,10 @@ export interface OrgPropertyPublicSectionsProps {
 const PublicField: React.FC<{ label: string; value?: string | null }> = React.memo(
   ({ label, value }) => (
     <div className="min-w-0 font-sans">
-      <div className="text-[13px] sm:text-[12px] leading-4 mb-1 font-semibold text-brand-navy select-none">
+      <div className="text-[14px] sm:text-[12px] leading-4 mb-1 font-semibold text-brand-navy select-none">
         {label}
       </div>
-      <div className="min-h-8 py-1 text-[13px] sm:text-[12px] leading-5 font-normal text-gray-900 break-words">
+      <div className="min-h-8 py-1 text-[14px] sm:text-[12px] leading-5 font-normal text-gray-900 break-words">
         {value && value.trim() ? value.trim() : "-"}
       </div>
     </div>
@@ -52,17 +52,17 @@ PublicField.displayName = "PublicField";
 const PublicTags: React.FC<{ label: string; items: string[] }> = React.memo(
   ({ label, items }) => (
     <div className="min-w-0 font-sans">
-      <div className="text-[13px] sm:text-[12px] leading-4 mb-1 font-semibold text-brand-navy select-none">
+      <div className="text-[14px] sm:text-[12px] leading-4 mb-1 font-semibold text-brand-navy select-none">
         {label}
       </div>
       <div className="min-h-8 py-1 flex flex-wrap items-center gap-1.5">
         {items.length === 0 ? (
-          <span className="text-[13px] sm:text-[12px] text-gray-400 font-normal">-</span>
+          <span className="text-[14px] sm:text-[12px] text-gray-400 font-normal">-</span>
         ) : (
           items.map((item) => (
             <span
               key={item}
-              className="inline-flex items-center px-2 py-0.5 rounded border border-gray-200 bg-gray-100 text-gray-800 text-[12px] sm:text-[11px] font-normal"
+              className="inline-flex items-center px-2 py-0.5 rounded border border-gray-200 bg-gray-100 text-gray-800 text-[13px] sm:text-[11px] font-normal"
             >
               {item}
             </span>
@@ -105,7 +105,7 @@ export const OrgPropertyPublicSections: React.FC<OrgPropertyPublicSectionsProps>
             <div className="w-8 h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center font-semibold">
               <UserCheck size={16} />
             </div>
-            <h2 className="font-title text-[13px] sm:text-[12px] font-semibold text-brand-navy">Agent</h2>
+            <h2 className="font-title text-[14px] sm:text-[12px] font-semibold text-brand-navy">Agent</h2>
           </div>
           <div className="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <ReadOnlyEntityTags
@@ -143,7 +143,7 @@ export const OrgPropertyPublicSections: React.FC<OrgPropertyPublicSectionsProps>
               <div className="w-8 h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center font-semibold">
                 <Briefcase size={16} />
               </div>
-              <h2 className="font-title text-[13px] sm:text-[12px] font-semibold text-brand-navy">Intermediere</h2>
+              <h2 className="font-title text-[14px] sm:text-[12px] font-semibold text-brand-navy">Intermediere</h2>
             </div>
             <div className="p-5 grid grid-cols-1 md:grid-cols-2 gap-[20px]">
               <PublicField label="Tip intermediere" value={syncedCriteria.intermediereTip} />
@@ -172,7 +172,7 @@ export const OrgPropertyPublicSections: React.FC<OrgPropertyPublicSectionsProps>
             <div className="w-8 h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center font-semibold">
               <BadgePercent size={16} />
             </div>
-            <h2 className="font-title text-[13px] sm:text-[12px] font-semibold text-brand-navy">
+            <h2 className="font-title text-[14px] sm:text-[12px] font-semibold text-brand-navy">
               Preț și condiții
             </h2>
           </div>
@@ -228,10 +228,10 @@ export const OrgPropertyPublicSections: React.FC<OrgPropertyPublicSectionsProps>
             <div className="w-8 h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center font-semibold">
               <FileText size={16} />
             </div>
-            <h2 className="font-title text-[13px] sm:text-[12px] font-semibold text-brand-navy">Introducere</h2>
+            <h2 className="font-title text-[14px] sm:text-[12px] font-semibold text-brand-navy">Introducere</h2>
           </div>
           <div className="p-5">
-            <div className="text-[13px] sm:text-[12px] leading-relaxed font-normal text-gray-800 whitespace-pre-wrap break-words">
+            <div className="text-[14px] sm:text-[12px] leading-relaxed font-normal text-gray-800 whitespace-pre-wrap break-words">
               {publicIntroText || "-"}
             </div>
           </div>
@@ -246,7 +246,7 @@ export const OrgPropertyPublicSections: React.FC<OrgPropertyPublicSectionsProps>
             <div className="w-8 h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center font-semibold">
               <Home size={16} />
             </div>
-            <h2 className="font-title text-[13px] sm:text-[12px] font-semibold text-brand-navy">{imobilTitle}</h2>
+            <h2 className="font-title text-[14px] sm:text-[12px] font-semibold text-brand-navy">{imobilTitle}</h2>
           </div>
           <div className="p-5 space-y-5">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-[20px]">
@@ -305,7 +305,7 @@ export const OrgPropertyPublicSections: React.FC<OrgPropertyPublicSectionsProps>
             <div className="w-8 h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center font-semibold">
               <Building2 size={16} />
             </div>
-            <h2 className="font-title text-[13px] sm:text-[12px] font-semibold text-brand-navy">Bloc</h2>
+            <h2 className="font-title text-[14px] sm:text-[12px] font-semibold text-brand-navy">Bloc</h2>
           </div>
           <div className="p-5 grid grid-cols-1 md:grid-cols-2 gap-[20px]">
             <PublicField label="Lift" value={syncedCriteria.lift} />
@@ -329,7 +329,7 @@ export const OrgPropertyPublicSections: React.FC<OrgPropertyPublicSectionsProps>
             <div className="w-8 h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center font-semibold">
               <Compass size={16} />
             </div>
-            <h2 className="font-title text-[13px] sm:text-[12px] font-semibold text-brand-navy">Cartier</h2>
+            <h2 className="font-title text-[14px] sm:text-[12px] font-semibold text-brand-navy">Cartier</h2>
           </div>
           <div className="p-5 grid grid-cols-1 md:grid-cols-2 gap-[20px]">
             <PublicField label="Educație" value={syncedCriteria.imprejurimiEducatie} />
@@ -351,7 +351,7 @@ export const OrgPropertyPublicSections: React.FC<OrgPropertyPublicSectionsProps>
             <div className="w-8 h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center font-semibold">
               <Bus size={16} />
             </div>
-            <h2 className="font-title text-[13px] sm:text-[12px] font-semibold text-brand-navy">Transport</h2>
+            <h2 className="font-title text-[14px] sm:text-[12px] font-semibold text-brand-navy">Transport</h2>
           </div>
           <div className="p-5 grid grid-cols-1 md:grid-cols-2 gap-[20px]">
             <PublicTags label="Tramvaie" items={syncedCriteria.transportTramvaie} />
@@ -410,12 +410,12 @@ export const OrgPropertyPublicSections: React.FC<OrgPropertyPublicSectionsProps>
                 <div className="w-8 h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center font-semibold">
                   <MapPin size={16} />
                 </div>
-                <h2 className="font-title text-[13px] sm:text-[12px] font-semibold text-brand-navy">Localizare</h2>
+                <h2 className="font-title text-[14px] sm:text-[12px] font-semibold text-brand-navy">Localizare</h2>
               </div>
               <div className="p-5">
                 <Suspense
                   fallback={
-                    <div className="h-[310px] rounded-lg border border-gray-200 bg-gray-50 flex items-center justify-center text-[12px] sm:text-xs text-gray-500">
+                    <div className="h-[310px] rounded-lg border border-gray-200 bg-gray-50 flex items-center justify-center text-[13px] sm:text-xs text-gray-500">
                       Se încarcă harta...
                     </div>
                   }

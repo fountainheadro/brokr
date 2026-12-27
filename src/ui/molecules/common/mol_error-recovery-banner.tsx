@@ -25,7 +25,7 @@ export const MolErrorRecoveryBanner: React.FC<MolErrorRecoveryBannerProps> = ({
   return (
     <div
       role="alert"
-      className={`flex flex-wrap items-center justify-between gap-3 border-b px-4 py-2 text-[12px] sm:text-xs font-sans ${
+      className={`flex flex-wrap items-center justify-between gap-3 border-b px-4 py-2 text-[13px] sm:text-xs font-sans ${
         isOffline
           ? "border-amber-200 bg-amber-50 text-amber-950"
           : "border-rose-200 bg-rose-50 text-rose-950"
@@ -47,7 +47,7 @@ export const MolErrorRecoveryBanner: React.FC<MolErrorRecoveryBannerProps> = ({
         <button
           type="button"
           onClick={onRetry}
-          className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[12px] sm:text-[11px] font-semibold transition-colors cursor-pointer shrink-0 ${
+          className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[13px] sm:text-[11px] font-semibold transition-colors cursor-pointer shrink-0 ${
             isOffline
               ? "border-amber-300 bg-white text-amber-900 hover:bg-amber-100/60"
               : "border-rose-300 bg-white text-rose-800 hover:bg-rose-100/60"

@@ -44,11 +44,11 @@ export const MolGeoCityCard: React.FC<MolGeoCityCardProps> = React.memo(
 
         {/* Body — City Title & 3 Parent Group Element Counts */}
         <div className="p-4 flex-1 flex flex-col justify-start gap-2.5 bg-white group-hover:bg-gray-50/30 transition-colors">
-          <h3 className="font-title text-[13px] sm:text-[12px] font-semibold text-gray-900 group-hover:text-brand-navy transition-colors leading-snug truncate">
+          <h3 className="font-title text-[14px] sm:text-[12px] font-semibold text-gray-900 group-hover:text-brand-navy transition-colors leading-snug truncate">
             {city.cityName}
           </h3>
 
-          <div className="space-y-1.5 text-[12px] sm:text-[11px] text-gray-700">
+          <div className="space-y-1.5 text-[13px] sm:text-[11px] text-gray-700">
             <div className="flex items-center gap-2 min-w-0">
               <Layers size={12} className="text-brand-gold shrink-0" />
               <span className="truncate font-medium">
@@ -82,7 +82,7 @@ export const MolGeoCityCard: React.FC<MolGeoCityCardProps> = React.memo(
         </div>
 
         {/* Footer — Serialized Data Size */}
-        <div className="px-4 py-2 bg-gray-50/70 border-t border-gray-100 flex items-center justify-between gap-2 text-[12px] sm:text-[11px] text-gray-500 font-medium select-none">
+        <div className="px-4 py-2 bg-gray-50/70 border-t border-gray-100 flex items-center justify-between gap-2 text-[13px] sm:text-[11px] text-gray-500 font-medium select-none">
           <span className="flex items-center gap-1.5">
             <Database size={11} className="text-gray-400 shrink-0" />
             <span>Dimensiune date</span>

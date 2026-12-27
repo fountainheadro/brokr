@@ -109,9 +109,9 @@ const DEFAULT_PERSON_TYPES: Record<SignerSlotIndex, ContractPersonType> = {
 };
 
 const INPUT_CLASS =
-  "w-full h-[48px] sm:h-9 px-3 rounded-lg border border-gray-200 bg-gray-50 text-[12px] sm:text-xs text-gray-900 focus:bg-white focus:outline-none focus:border-brand-gold transition-colors";
+  "w-full h-[48px] sm:h-9 px-3 rounded-lg border border-gray-200 bg-gray-50 text-[13px] sm:text-xs text-gray-900 focus:bg-white focus:outline-none focus:border-brand-gold transition-colors";
 const SELECT_CLASS =
-  "w-full h-[48px] sm:h-9 pl-3 pr-8 rounded-lg border border-gray-200 bg-gray-50 text-[12px] sm:text-xs text-gray-900 focus:bg-white focus:outline-none focus:border-brand-gold appearance-none transition-colors cursor-pointer";
+  "w-full h-[48px] sm:h-9 pl-3 pr-8 rounded-lg border border-gray-200 bg-gray-50 text-[13px] sm:text-xs text-gray-900 focus:bg-white focus:outline-none focus:border-brand-gold appearance-none transition-colors cursor-pointer";
 
 export interface PgAgencyAdminContractsProps {
   embedded?: boolean;
@@ -802,14 +802,14 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
                 <button
                   type="button"
                   onClick={() => void handleGoToStep(item.step)}
-                  className={`h-7 px-3 flex items-center gap-2 text-[12px] sm:text-xs rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`h-7 px-3 flex items-center gap-2 text-[13px] sm:text-xs rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     isActive
                       ? "bg-brand-navy text-white font-semibold shadow-xs"
                       : "text-gray-600 hover:text-brand-navy hover:bg-gray-100 font-medium"
                   }`}
                 >
                   <span
-                    className={`w-4 h-4 rounded text-[11px] sm:text-[10px] font-semibold flex items-center justify-center tabular-nums shrink-0 ${
+                    className={`w-4 h-4 rounded text-[12px] sm:text-[10px] font-semibold flex items-center justify-center tabular-nums shrink-0 ${
                       isActive
                         ? "bg-white/20 text-brand-gold"
                         : completed
@@ -832,7 +832,7 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
       rightSlot={
         <div className="flex items-center gap-2 shrink-0">
           {editingTemplateCode && (
-            <span className="text-[12px] sm:text-[11px] font-medium text-gray-500 tabular-nums whitespace-nowrap hidden md:inline">
+            <span className="text-[13px] sm:text-[11px] font-medium text-gray-500 tabular-nums whitespace-nowrap hidden md:inline">
               Editare <strong className="font-semibold text-brand-navy">#{editingTemplateCode}</strong>
             </span>
           )}
@@ -840,7 +840,7 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
             <button
               type="button"
               onClick={resetForm}
-              className="h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-[12px] sm:text-[11px] font-medium flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-[13px] sm:text-[11px] font-medium flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Plus size={12} />
               <span>Șablon nou</span>
@@ -852,7 +852,7 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
               onClick={() =>
                 savedTableRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
               }
-              className="h-7 px-2.5 rounded-md text-[12px] sm:text-[11px] font-medium text-gray-600 hover:text-brand-navy hover:bg-gray-100 transition-colors whitespace-nowrap shrink-0 tabular-nums cursor-pointer"
+              className="h-7 px-2.5 rounded-md text-[13px] sm:text-[11px] font-medium text-gray-600 hover:text-brand-navy hover:bg-gray-100 transition-colors whitespace-nowrap shrink-0 tabular-nums cursor-pointer"
             >
               Șabloane salvate ({templates.length})
             </button>
@@ -882,18 +882,18 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
                 <FileSignature size={16} />
               </div>
               <div className="min-w-0">
-                <div className="flex items-center gap-2 text-[12px] sm:text-xs">
-                  <h1 className="font-title text-[13px] sm:text-sm font-semibold text-brand-navy truncate">
+                <div className="flex items-center gap-2 text-[13px] sm:text-xs">
+                  <h1 className="font-title text-[14px] sm:text-sm font-semibold text-brand-navy truncate">
                     Pasul {activeStepMeta.step}. {activeStepMeta.label}
                   </h1>
                   <span className="text-gray-300" aria-hidden="true">
                     ·
                   </span>
-                  <span className="text-[12px] sm:text-[11px] text-gray-500 tabular-nums shrink-0">
+                  <span className="text-[13px] sm:text-[11px] text-gray-500 tabular-nums shrink-0">
                     {currentStep} din 4
                   </span>
                 </div>
-                <p className="text-[12px] sm:text-xs text-gray-500 mt-0.5">{activeStepMeta.description}</p>
+                <p className="text-[13px] sm:text-xs text-gray-500 mt-0.5">{activeStepMeta.description}</p>
               </div>
             </div>
 
@@ -903,7 +903,7 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
                 <button
                   type="button"
                   onClick={handleAddSignerSlot}
-                  className="h-8 px-3 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[12px] sm:text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
+                  className="h-8 px-3 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
                 >
                   <UserPlus size={13} className="text-brand-gold" />
                   <span>Adaugă semnatar</span>
@@ -913,7 +913,7 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
               {currentStep === 2 && (
                 <>
                   {detectedVariables.length > 0 && (
-                    <span className="text-[12px] sm:text-[11px] text-gray-500 tabular-nums whitespace-nowrap hidden sm:inline mr-1">
+                    <span className="text-[13px] sm:text-[11px] text-gray-500 tabular-nums whitespace-nowrap hidden sm:inline mr-1">
                       {detectedVariables.length}{" "}
                       {detectedVariables.length === 1 ? "câmp activ" : "câmpuri active"}
                     </span>
@@ -922,7 +922,7 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
                     disabled={loadingPdf}
-                    className="h-8 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 hover:border-brand-gold text-[12px] sm:text-xs font-medium text-gray-700 flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    className="h-8 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 hover:border-brand-gold text-[13px] sm:text-xs font-medium text-gray-700 flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     {loadingPdf ? (
                       <Loader2 size={13} className="animate-spin text-brand-gold" />
@@ -941,7 +941,7 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
                   type="button"
                   onClick={() => void renderLivePdfPreview(blocks)}
                   disabled={loadingPdf}
-                  className="h-8 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[12px] sm:text-xs font-medium text-gray-700 flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="h-8 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[13px] sm:text-xs font-medium text-gray-700 flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <RefreshCw size={13} className={loadingPdf ? "animate-spin text-brand-gold" : ""} />
                   <span>Actualizează PDF</span>
@@ -952,7 +952,7 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
                 <button
                   type="button"
                   onClick={() => void handleDownloadPreviewPdf()}
-                  className="h-8 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[12px] sm:text-xs font-medium text-gray-700 flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="h-8 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[13px] sm:text-xs font-medium text-gray-700 flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <Download size={13} />
                   <span>Descarcă PDF</span>
@@ -967,17 +967,17 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
               {/* Detalii generale document */}
               <div className="space-y-4">
                 <div>
-                  <h2 className="font-title text-[12px] sm:text-xs font-semibold text-brand-navy">
+                  <h2 className="font-title text-[13px] sm:text-xs font-semibold text-brand-navy">
                     Document
                   </h2>
-                  <p className="text-[12px] sm:text-[11px] text-gray-500 mt-0.5">
+                  <p className="text-[13px] sm:text-[11px] text-gray-500 mt-0.5">
                     Definește denumirea și categoria șablonului de contract.
                   </p>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <label className="block text-[12px] sm:text-xs font-semibold text-gray-700">
+                    <label className="block text-[13px] sm:text-xs font-semibold text-gray-700">
                       Denumire document <span className="text-red-500">*</span>
                     </label>
                     <input
@@ -995,7 +995,7 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
 
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <label className="text-[12px] sm:text-xs font-semibold text-gray-700">
+                      <label className="text-[13px] sm:text-xs font-semibold text-gray-700">
                         Tip document <span className="text-red-500">*</span>
                       </label>
                       <button
@@ -1004,7 +1004,7 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
                           setUseCustomType((v) => !v);
                           setPdfDirty(true);
                         }}
-                        className="text-[12px] sm:text-[11px] font-medium text-brand-gold hover:text-[#8B6B3F] cursor-pointer"
+                        className="text-[13px] sm:text-[11px] font-medium text-brand-gold hover:text-[#8B6B3F] cursor-pointer"
                       >
                         {useCustomType ? "Selectează din listă" : "Alt tip document"}
                       </button>
@@ -1050,11 +1050,11 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
               <div className="pt-6 border-t border-gray-100 space-y-4">
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <h2 className="font-title text-[12px] sm:text-xs font-semibold text-brand-navy flex items-center gap-2">
+                    <h2 className="font-title text-[13px] sm:text-xs font-semibold text-brand-navy flex items-center gap-2">
                       <Users size={14} className="text-brand-gold" />
                       <span>Semnatari configurați ({enabledSigners.length} din 5)</span>
                     </h2>
-                    <p className="text-[12px] sm:text-[11px] text-gray-500 mt-0.5">
+                    <p className="text-[13px] sm:text-[11px] text-gray-500 mt-0.5">
                       Setează rolul și tipul fiecărui semnatar. Pentru Persoana 1 poți activa
                       completarea automată cu datele agentului curent.
                     </p>
@@ -1074,14 +1074,14 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
                         {/* Slot identity + Agent curent checkbox for Persoana 1 */}
                         <div className="flex items-center gap-3 lg:w-[230px] shrink-0">
                           <span
-                            className={`px-2 py-0.5 rounded text-[12px] sm:text-[11px] font-semibold whitespace-nowrap shrink-0 ${palette.badge}`}
+                            className={`px-2 py-0.5 rounded text-[13px] sm:text-[11px] font-semibold whitespace-nowrap shrink-0 ${palette.badge}`}
                           >
                             Persoana {slot}
                           </span>
 
                           {slot === 1 && (
                             <label
-                              className="flex items-center gap-1.5 text-[12px] sm:text-xs font-medium text-gray-700 cursor-pointer select-none whitespace-nowrap"
+                              className="flex items-center gap-1.5 text-[13px] sm:text-xs font-medium text-gray-700 cursor-pointer select-none whitespace-nowrap"
                               title="Folosește datele agentului curent și generează un link separat de semnare pentru agent"
                             >
                               <input
@@ -1100,7 +1100,7 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
                         {/* Label + Person Type inputs */}
                         <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3">
                           <div>
-                            <label className="block text-[12px] sm:text-[11px] font-medium text-gray-500 mb-1">
+                            <label className="block text-[13px] sm:text-[11px] font-medium text-gray-500 mb-1">
                               Rol / Etichetă semnatar
                             </label>
                             <input
@@ -1113,11 +1113,11 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
                           </div>
 
                           <div>
-                            <label className="block text-[12px] sm:text-[11px] font-medium text-gray-500 mb-1">
+                            <label className="block text-[13px] sm:text-[11px] font-medium text-gray-500 mb-1">
                               {slot === 1 && signer1IsCurrentAgent ? "Tag disponibil" : "Tip persoană"}
                             </label>
                             {slot === 1 && signer1IsCurrentAgent ? (
-                              <div className="h-[48px] sm:h-9 px-3 rounded-lg border border-gray-200 bg-gray-100/80 text-[12px] sm:text-xs font-mono text-brand-navy flex items-center">
+                              <div className="h-[48px] sm:h-9 px-3 rounded-lg border border-gray-200 bg-gray-100/80 text-[13px] sm:text-xs font-mono text-brand-navy flex items-center">
                                 [semnatura_agent1]
                               </div>
                             ) : (
@@ -1156,7 +1156,7 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
                               <X size={14} />
                             </button>
                           ) : (
-                            <span className="text-[12px] sm:text-[11px] text-gray-400 whitespace-nowrap lg:hidden">
+                            <span className="text-[13px] sm:text-[11px] text-gray-400 whitespace-nowrap lg:hidden">
                               Obligatoriu
                             </span>
                           )}
@@ -1167,7 +1167,7 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
                 </div>
 
                 {signer1IsCurrentAgent && (
-                  <p className="text-[12px] sm:text-[11px] text-gray-600">
+                  <p className="text-[13px] sm:text-[11px] text-gray-600">
                     Pentru <strong>Persoana 1 (Agent curent)</strong> sunt disponibile tag-urile{" "}
                     <code className="font-mono text-brand-navy">[semnatura_agent1]</code>,{" "}
                     <code className="font-mono text-brand-navy">[pret_proprietate1]</code> și{" "}
@@ -1184,7 +1184,7 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
             <div>
               <Suspense
                 fallback={
-                  <div className="flex items-center justify-center h-[360px] text-[12px] sm:text-xs text-gray-500 gap-2">
+                  <div className="flex items-center justify-center h-[360px] text-[13px] sm:text-xs text-gray-500 gap-2">
                     <Loader2 size={16} className="animate-spin text-brand-gold" />
                     <span>Se încarcă editorul de contract...</span>
                   </div>
@@ -1208,7 +1208,7 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
               </Suspense>
 
               {!hasSigner1Signature && blocks.length > 0 && (
-                <div className="px-6 py-3 border-t border-amber-200 bg-amber-50/70 flex items-center gap-2 text-amber-800 text-[12px] sm:text-xs">
+                <div className="px-6 py-3 border-t border-amber-200 bg-amber-50/70 flex items-center gap-2 text-amber-800 text-[13px] sm:text-xs">
                   <AlertCircle size={14} className="shrink-0" />
                   <span>
                     Inserează <code className="font-mono">{signer1SigToken}</code> în text sau plasează o
@@ -1226,10 +1226,10 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
               <div className="xl:col-span-3 p-5 border-b xl:border-b-0 xl:border-r border-gray-200 space-y-5 bg-white">
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <h2 className="font-title text-[12px] sm:text-xs font-semibold text-brand-navy">
+                    <h2 className="font-title text-[13px] sm:text-xs font-semibold text-brand-navy">
                       Semnatari pe PDF
                     </h2>
-                    <span className="text-[12px] sm:text-[11px] text-gray-500 tabular-nums">
+                    <span className="text-[13px] sm:text-[11px] text-gray-500 tabular-nums">
                       {pageCount} {pageCount === 1 ? "pagină" : "pagini"}
                     </span>
                   </div>
@@ -1255,15 +1255,15 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5">
                               <span
-                                className={`px-1.5 py-0.5 rounded text-[11px] sm:text-[10px] font-semibold ${palette.badge}`}
+                                className={`px-1.5 py-0.5 rounded text-[12px] sm:text-[10px] font-semibold ${palette.badge}`}
                               >
                                 Persoana {slot}
                               </span>
                               {slot === 1 && signer1IsCurrentAgent && (
-                                <span className="text-[11px] sm:text-[10px] text-gray-500">Agent</span>
+                                <span className="text-[12px] sm:text-[10px] text-gray-500">Agent</span>
                               )}
                             </div>
-                            <div className="text-[12px] sm:text-xs text-gray-800 font-medium truncate mt-1">
+                            <div className="text-[13px] sm:text-xs text-gray-800 font-medium truncate mt-1">
                               {signerLabels[slot] || `Semnatar ${slot}`}
                             </div>
                           </div>
@@ -1280,7 +1280,7 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
                   <button
                     type="button"
                     onClick={handleQuickAddBoxForActiveSlot}
-                    className="w-full h-[48px] sm:h-9 px-3 rounded-md border border-brand-navy/20 bg-brand-navy/5 hover:bg-brand-navy/10 text-brand-navy text-[12px] sm:text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                    className="w-full h-[48px] sm:h-9 px-3 rounded-md border border-brand-navy/20 bg-brand-navy/5 hover:bg-brand-navy/10 text-brand-navy text-[13px] sm:text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <Plus size={13} />
                     <span>Casetă semnătură Persoana {activeSignerSlot}</span>
@@ -1290,7 +1290,7 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
                 {selectedField && (
                   <div className="pt-4 border-t border-gray-100 space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="text-[12px] sm:text-xs font-semibold text-gray-700 tabular-nums">
+                      <span className="text-[13px] sm:text-xs font-semibold text-gray-700 tabular-nums">
                         Casetă selectată (Pag. {selectedField.pageNumber})
                       </span>
                       <button
@@ -1301,7 +1301,7 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
                           );
                           setSelectedFieldId(null);
                         }}
-                        className="text-[12px] sm:text-[11px] font-medium text-red-600 hover:underline cursor-pointer"
+                        className="text-[13px] sm:text-[11px] font-medium text-red-600 hover:underline cursor-pointer"
                       >
                         Șterge
                       </button>
@@ -1321,7 +1321,7 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
                 )}
 
                 {!hasSigner1Signature && blocks.length > 0 && (
-                  <div className="flex items-start gap-2 p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-[12px] sm:text-[11px]">
+                  <div className="flex items-start gap-2 p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-[13px] sm:text-[11px]">
                     <AlertCircle size={14} className="shrink-0 mt-0.5" />
                     <span>
                       Plasează o casetă de semnătură pentru Persoana 1 sau revino la Pasul 2 și
@@ -1336,14 +1336,14 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
                 {blocks.length === 0 ? (
                   <div className="flex flex-col items-center justify-center h-[420px] text-center space-y-3">
                     <FileText size={28} className="text-gray-300" />
-                    <p className="text-[12px] sm:text-xs text-gray-500">
+                    <p className="text-[13px] sm:text-xs text-gray-500">
                       Nu există conținut pentru previzualizare. Redactează contractul sau încarcă un
                       fișier .docx în pasul anterior.
                     </p>
                     <button
                       type="button"
                       onClick={() => void handleGoToStep(2)}
-                      className="h-8 px-3 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[12px] sm:text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+                      className="h-8 px-3 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
                     >
                       <ArrowLeft size={13} />
                       <span>Mergi la Contract</span>
@@ -1352,11 +1352,11 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
                 ) : pdfPreviewError && !pdfBase64 && !loadingPdf ? (
                   <div className="flex flex-col items-center justify-center h-[420px] text-center space-y-3">
                     <AlertCircle size={26} className="text-amber-500" />
-                    <p className="text-[12px] sm:text-xs text-gray-600 max-w-sm">{pdfPreviewError}</p>
+                    <p className="text-[13px] sm:text-xs text-gray-600 max-w-sm">{pdfPreviewError}</p>
                     <button
                       type="button"
                       onClick={() => void renderLivePdfPreview(blocks)}
-                      className="h-8 px-3.5 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[12px] sm:text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+                      className="h-8 px-3.5 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
                     >
                       <RefreshCw size={13} className="text-brand-gold" />
                       <span>Reîncearcă generarea PDF</span>
@@ -1365,7 +1365,7 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
                 ) : (
                   <Suspense
                     fallback={
-                      <div className="flex items-center justify-center h-[420px] text-[12px] sm:text-xs text-gray-500 gap-2">
+                      <div className="flex items-center justify-center h-[420px] text-[13px] sm:text-xs text-gray-500 gap-2">
                         <Loader2 size={16} className="animate-spin text-brand-gold" />
                         <span>Se încarcă previzualizarea PDF...</span>
                       </div>
@@ -1397,17 +1397,17 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
                     <CheckCircle2 size={24} />
                   </div>
                   <div className="space-y-1">
-                    <h2 className="font-title text-[15px] sm:text-base font-semibold text-brand-navy">
+                    <h2 className="font-title text-[16px] sm:text-base font-semibold text-brand-navy">
                       {savedResult.isUpdate
                         ? "Șablon actualizat cu succes"
                         : "Șablon publicat și pregătit pentru trimitere"}
                     </h2>
-                    <p className="text-[12px] sm:text-xs text-gray-500">
+                    <p className="text-[13px] sm:text-xs text-gray-500">
                       <strong className="font-semibold text-gray-800">{savedResult.name}</strong>
                       <span className="mx-1.5 text-gray-300">·</span>
                       <span>{savedResult.documentType}</span>
                     </p>
-                    <p className="text-[12px] sm:text-xs text-gray-500 pt-1">
+                    <p className="text-[13px] sm:text-xs text-gray-500 pt-1">
                       Șablonul este disponibil acum în secțiunea Documente pentru generare și
                       trimitere către semnatari.
                     </p>
@@ -1417,7 +1417,7 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
                     <button
                       type="button"
                       onClick={resetForm}
-                      className="h-[48px] sm:h-9 px-4 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[12px] sm:text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer"
+                      className="h-[48px] sm:h-9 px-4 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer"
                     >
                       <Plus size={14} className="text-brand-gold" />
                       <span>Creează alt șablon</span>
@@ -1430,7 +1430,7 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
                           block: "start",
                         })
                       }
-                      className="h-[48px] sm:h-9 px-4 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-[12px] sm:text-xs font-medium transition-colors cursor-pointer"
+                      className="h-[48px] sm:h-9 px-4 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-[13px] sm:text-xs font-medium transition-colors cursor-pointer"
                     >
                       Vezi șabloane salvate
                     </button>
@@ -1441,10 +1441,10 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
                   {/* Left: Summary & Signers */}
                   <div className="lg:col-span-7 space-y-6">
                     <div className="space-y-3">
-                      <h2 className="font-title text-[12px] sm:text-xs font-semibold text-brand-navy">
+                      <h2 className="font-title text-[13px] sm:text-xs font-semibold text-brand-navy">
                         Rezumat șablon
                       </h2>
-                      <dl className="divide-y divide-gray-100 border-t border-b border-gray-100 text-[12px] sm:text-xs">
+                      <dl className="divide-y divide-gray-100 border-t border-b border-gray-100 text-[13px] sm:text-xs">
                         <div className="py-2.5 flex items-center justify-between gap-4">
                           <dt className="text-gray-500">Denumire document</dt>
                           <dd className="font-medium text-gray-900 text-right">
@@ -1475,7 +1475,7 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
                     </div>
 
                     <div className="space-y-3">
-                      <h2 className="font-title text-[12px] sm:text-xs font-semibold text-brand-navy">
+                      <h2 className="font-title text-[13px] sm:text-xs font-semibold text-brand-navy">
                         Semnatari ({enabledSigners.length})
                       </h2>
                       <div className="divide-y divide-gray-100 border-t border-b border-gray-100">
@@ -1491,11 +1491,11 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
                           return (
                             <div
                               key={slot}
-                              className="py-2.5 flex flex-wrap items-center justify-between gap-2 text-[12px] sm:text-xs"
+                              className="py-2.5 flex flex-wrap items-center justify-between gap-2 text-[13px] sm:text-xs"
                             >
                               <div className="flex items-center gap-2 min-w-0">
                                 <span
-                                  className={`px-2 py-0.5 rounded text-[11px] sm:text-[10px] font-semibold shrink-0 ${palette.badge}`}
+                                  className={`px-2 py-0.5 rounded text-[12px] sm:text-[10px] font-semibold shrink-0 ${palette.badge}`}
                                 >
                                   Persoana {slot}
                                 </span>
@@ -1505,13 +1505,13 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
                                 <span className="text-gray-300" aria-hidden="true">
                                   ·
                                 </span>
-                                <span className="text-gray-500 text-[12px] sm:text-[11px]">{personLabel}</span>
+                                <span className="text-gray-500 text-[13px] sm:text-[11px]">{personLabel}</span>
                                 {slot === 1 && signer1IsCurrentAgent && (
                                   <>
                                     <span className="text-gray-300" aria-hidden="true">
                                       ·
                                     </span>
-                                    <span className="text-[12px] sm:text-[11px] font-medium text-[#8B6B3F]">
+                                    <span className="text-[13px] sm:text-[11px] font-medium text-[#8B6B3F]">
                                       Agent curent (link separat)
                                     </span>
                                   </>
@@ -1519,7 +1519,7 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
                               </div>
 
                               <span
-                                className={`text-[12px] sm:text-[11px] font-medium ${
+                                className={`text-[13px] sm:text-[11px] font-medium ${
                                   slotHasSig ? "text-emerald-700" : "text-gray-400"
                                 }`}
                               >
@@ -1533,14 +1533,14 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
 
                     {detectedVariables.length > 0 && (
                       <div className="space-y-2">
-                        <h2 className="font-title text-[12px] sm:text-xs font-semibold text-brand-navy">
+                        <h2 className="font-title text-[13px] sm:text-xs font-semibold text-brand-navy">
                           Câmpuri dinamice detectate ({detectedVariables.length})
                         </h2>
                         <div className="flex flex-wrap gap-1.5">
                           {detectedVariables.map((token) => (
                             <code
                               key={token}
-                              className="px-2 py-0.5 rounded border border-gray-200 bg-gray-50 text-[12px] sm:text-[11px] font-mono text-gray-700"
+                              className="px-2 py-0.5 rounded border border-gray-200 bg-gray-50 text-[13px] sm:text-[11px] font-mono text-gray-700"
                             >
                               [{token}]
                             </code>
@@ -1553,11 +1553,11 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
                   {/* Right: Readiness Checklist & Publish */}
                   <div className="lg:col-span-5 lg:pl-6 lg:border-l border-gray-100 space-y-5">
                     <div className="space-y-3">
-                      <h2 className="font-title text-[12px] sm:text-xs font-semibold text-brand-navy">
+                      <h2 className="font-title text-[13px] sm:text-xs font-semibold text-brand-navy">
                         Verificare înainte de publicare
                       </h2>
 
-                      <ul className="space-y-2.5 text-[12px] sm:text-xs">
+                      <ul className="space-y-2.5 text-[13px] sm:text-xs">
                         <li className="flex items-center justify-between gap-2">
                           <span className="flex items-center gap-2 text-gray-700">
                             {step1Complete ? (
@@ -1571,7 +1571,7 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
                             <button
                               type="button"
                               onClick={() => void handleGoToStep(1, { focusName: true })}
-                              className="text-[12px] sm:text-[11px] font-semibold text-brand-gold hover:text-[#8B6B3F] whitespace-nowrap cursor-pointer"
+                              className="text-[13px] sm:text-[11px] font-semibold text-brand-gold hover:text-[#8B6B3F] whitespace-nowrap cursor-pointer"
                             >
                               Completează
                             </button>
@@ -1591,7 +1591,7 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
                             <button
                               type="button"
                               onClick={() => void handleGoToStep(2)}
-                              className="text-[12px] sm:text-[11px] font-semibold text-brand-gold hover:text-[#8B6B3F] whitespace-nowrap cursor-pointer"
+                              className="text-[13px] sm:text-[11px] font-semibold text-brand-gold hover:text-[#8B6B3F] whitespace-nowrap cursor-pointer"
                             >
                               Editează
                             </button>
@@ -1611,7 +1611,7 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
                             <button
                               type="button"
                               onClick={() => void handleGoToStep(3)}
-                              className="text-[12px] sm:text-[11px] font-semibold text-brand-gold hover:text-[#8B6B3F] whitespace-nowrap cursor-pointer"
+                              className="text-[13px] sm:text-[11px] font-semibold text-brand-gold hover:text-[#8B6B3F] whitespace-nowrap cursor-pointer"
                             >
                               Configurează
                             </button>
@@ -1621,14 +1621,14 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
                     </div>
 
                     <div className="pt-4 border-t border-gray-100 space-y-3">
-                      <p className="text-[12px] sm:text-xs text-gray-500 leading-relaxed">
+                      <p className="text-[13px] sm:text-xs text-gray-500 leading-relaxed">
                         După publicare, șablonul va fi disponibil imediat pentru toți agenții
                         agenției în secțiunea <strong className="text-gray-800">Documente</strong>{" "}
                         pentru completare și trimitere la semnare electronică.
                       </p>
 
                       {!canPublish && (
-                        <div className="flex items-start gap-2 p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-[12px] sm:text-[11px]">
+                        <div className="flex items-start gap-2 p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-[13px] sm:text-[11px]">
                           <AlertCircle size={14} className="shrink-0 mt-0.5" />
                           <span>
                             Completează elementele marcate mai sus înainte de publicare.
@@ -1640,7 +1640,7 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
                         type="button"
                         onClick={handleSaveTemplate}
                         disabled={saving}
-                        className="w-full h-[48px] sm:h-10 px-4 rounded-md bg-brand-navy hover:bg-brand-navy-hover disabled:opacity-50 text-white text-[12px] sm:text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs"
+                        className="w-full h-[48px] sm:h-10 px-4 rounded-md bg-brand-navy hover:bg-brand-navy-hover disabled:opacity-50 text-white text-[13px] sm:text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs"
                       >
                         {saving ? (
                           <Loader2 size={14} className="animate-spin text-brand-gold" />
@@ -1668,7 +1668,7 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
                   <button
                     type="button"
                     onClick={() => void handleGoToStep((currentStep - 1) as CreatorStep)}
-                    className="h-8 px-3.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-[12px] sm:text-xs font-medium flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    className="h-8 px-3.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-[13px] sm:text-xs font-medium flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <ArrowLeft size={13} />
                     <span>
@@ -1676,7 +1676,7 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
                     </span>
                   </button>
                 ) : (
-                  <span className="text-[12px] sm:text-[11px] text-gray-500 hidden sm:inline">
+                  <span className="text-[13px] sm:text-[11px] text-gray-500 hidden sm:inline">
                     {enabledSigners.length}{" "}
                     {enabledSigners.length === 1 ? "semnatar" : "semnatari"} configurați
                   </span>
@@ -1688,7 +1688,7 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
                   <button
                     type="button"
                     onClick={handleContinueFromStep1}
-                    className="h-8 px-4 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[12px] sm:text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
+                    className="h-8 px-4 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
                   >
                     <span>Continuă la Contract</span>
                     <ArrowRight size={13} className="text-brand-gold" />
@@ -1699,7 +1699,7 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
                   <button
                     type="button"
                     onClick={handleContinueFromStep2}
-                    className="h-8 px-4 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[12px] sm:text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
+                    className="h-8 px-4 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
                   >
                     <span>Continuă la Previzualizare</span>
                     <ArrowRight size={13} className="text-brand-gold" />
@@ -1710,7 +1710,7 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
                   <button
                     type="button"
                     onClick={() => void handleGoToStep(4)}
-                    className="h-8 px-4 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[12px] sm:text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
+                    className="h-8 px-4 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
                   >
                     <span>Continuă la Trimitere</span>
                     <ArrowRight size={13} className="text-brand-gold" />
@@ -1722,7 +1722,7 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
                     type="button"
                     onClick={handleSaveTemplate}
                     disabled={saving}
-                    className="h-8 px-4 rounded-md bg-brand-navy hover:bg-brand-navy-hover disabled:opacity-50 text-white text-[12px] sm:text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
+                    className="h-8 px-4 rounded-md bg-brand-navy hover:bg-brand-navy-hover disabled:opacity-50 text-white text-[13px] sm:text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
                   >
                     {saving ? (
                       <Loader2 size={13} className="animate-spin text-brand-gold" />
@@ -1744,17 +1744,17 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
         >
           <div className="px-6 py-3.5 border-b border-gray-200 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <h2 className="font-title text-[12px] sm:text-xs font-semibold text-brand-navy">
+              <h2 className="font-title text-[13px] sm:text-xs font-semibold text-brand-navy">
                 Șabloane salvate
               </h2>
-              <span className="text-[12px] sm:text-[11px] font-normal text-gray-500 tabular-nums">
+              <span className="text-[13px] sm:text-[11px] font-normal text-gray-500 tabular-nums">
                 · {templates.length} {templates.length === 1 ? "model" : "modele"}
               </span>
             </div>
           </div>
 
           {loadingList ? (
-            <div className="py-10 flex items-center justify-center text-gray-400 gap-2 text-[12px] sm:text-xs">
+            <div className="py-10 flex items-center justify-center text-gray-400 gap-2 text-[13px] sm:text-xs">
               <Loader2 size={15} className="animate-spin text-brand-gold" />
               <span>Se încarcă...</span>
             </div>
@@ -1767,9 +1767,9 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
             />
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full table-auto text-left border-collapse text-[12px] sm:text-xs">
+              <table className="w-full table-auto text-left border-collapse text-[13px] sm:text-xs">
                 <thead>
-                  <tr className="bg-gray-50/80 border-b border-gray-200 text-[12px] sm:text-[11px] font-semibold text-gray-500">
+                  <tr className="bg-gray-50/80 border-b border-gray-200 text-[13px] sm:text-[11px] font-semibold text-gray-500">
                     <AtmSortableTh
                       label="ID Șablon"
                       sortKey="id"
@@ -1842,7 +1842,7 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
                               type="button"
                               onClick={() => void handleCloneTemplate(tpl)}
                               disabled={cloningTemplateId !== null}
-                              className="h-7 px-2 inline-flex items-center gap-1 text-[12px] sm:text-[11px] font-medium text-gray-600 hover:text-brand-navy hover:bg-gray-100 rounded-md transition-colors disabled:opacity-50 cursor-pointer"
+                              className="h-7 px-2 inline-flex items-center gap-1 text-[13px] sm:text-[11px] font-medium text-gray-600 hover:text-brand-navy hover:bg-gray-100 rounded-md transition-colors disabled:opacity-50 cursor-pointer"
                               title="Clonează șablon"
                             >
                               {cloningTemplateId === (tpl.id || tpl.templateCode) ? (
@@ -1866,14 +1866,14 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
                                   <button
                                     type="button"
                                     onClick={() => handleDeleteTemplate(tpl.id!)}
-                                    className="px-2 py-1 bg-red-600 text-white text-[11px] sm:text-[10px] font-semibold rounded hover:bg-red-700 cursor-pointer"
+                                    className="px-2 py-1 bg-red-600 text-white text-[12px] sm:text-[10px] font-semibold rounded hover:bg-red-700 cursor-pointer"
                                   >
                                     Șterge
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => setConfirmDeleteId(null)}
-                                    className="px-2 py-1 bg-gray-200 text-gray-700 text-[11px] sm:text-[10px] rounded hover:bg-gray-300 cursor-pointer"
+                                    className="px-2 py-1 bg-gray-200 text-gray-700 text-[12px] sm:text-[10px] rounded hover:bg-gray-300 cursor-pointer"
                                   >
                                     Nu
                                   </button>

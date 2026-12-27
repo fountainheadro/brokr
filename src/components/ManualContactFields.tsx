@@ -283,12 +283,12 @@ export function buildContactPayloadFromManualData(
 }
 
 const INPUT_CLASS =
-  "w-full h-8 px-2.5 text-[12px] sm:text-xs font-normal text-gray-900 bg-white border border-gray-200 rounded-md placeholder:text-gray-400 focus:outline-none focus:border-brand-gold focus:ring-1 focus:ring-brand-gold transition-colors disabled:opacity-60";
+  "w-full h-8 px-2.5 text-[13px] sm:text-xs font-normal text-gray-900 bg-white border border-gray-200 rounded-md placeholder:text-gray-400 focus:outline-none focus:border-brand-gold focus:ring-1 focus:ring-brand-gold transition-colors disabled:opacity-60";
 
 const SELECT_CLASS =
-  "w-full h-8 pl-2.5 pr-7 text-[12px] sm:text-xs font-normal text-gray-900 bg-white border border-gray-200 rounded-md appearance-none cursor-pointer focus:outline-none focus:border-brand-gold focus:ring-1 focus:ring-brand-gold transition-colors disabled:opacity-60 disabled:bg-gray-100 disabled:text-gray-400 disabled:cursor-not-allowed";
+  "w-full h-8 pl-2.5 pr-7 text-[13px] sm:text-xs font-normal text-gray-900 bg-white border border-gray-200 rounded-md appearance-none cursor-pointer focus:outline-none focus:border-brand-gold focus:ring-1 focus:ring-brand-gold transition-colors disabled:opacity-60 disabled:bg-gray-100 disabled:text-gray-400 disabled:cursor-not-allowed";
 
-const LABEL_CLASS = "block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1";
+const LABEL_CLASS = "block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1";
 
 export const PersonTypeSelectField: React.FC<{
   value: ContactPersonType;
@@ -823,7 +823,7 @@ export const ManualContactRepresentativesFields: React.FC<
                 className="rounded-lg border border-gray-200 bg-gray-50/40 p-3 space-y-3"
               >
                 <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-gray-200/80">
-                  <span className="text-[12px] sm:text-[11px] font-semibold text-brand-navy truncate">
+                  <span className="text-[13px] sm:text-[11px] font-semibold text-brand-navy truncate">
                     Reprezentant {idx + 1}
                     {namePreview ? ` — ${namePreview}` : ""}
                   </span>
@@ -833,7 +833,7 @@ export const ManualContactRepresentativesFields: React.FC<
                     onClick={() => handleRemoveRepresentative(idx)}
                     title="Șterge reprezentant"
                     aria-label={`Șterge reprezentant ${idx + 1}`}
-                    className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[12px] sm:text-[11px] font-medium text-gray-500 hover:text-red-600 hover:bg-red-50 rounded transition-colors cursor-pointer disabled:opacity-50"
+                    className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[13px] sm:text-[11px] font-medium text-gray-500 hover:text-red-600 hover:bg-red-50 rounded transition-colors cursor-pointer disabled:opacity-50"
                   >
                     <Trash2 size={12} />
                     <span>Șterge</span>
@@ -850,7 +850,7 @@ export const ManualContactRepresentativesFields: React.FC<
         type="button"
         disabled={disabled || reps.length >= MAX_REPRESENTATIVES}
         onClick={handleAddRepresentative}
-        className="w-full h-8 px-3 rounded-md border border-dashed border-gray-300 hover:border-brand-gold bg-gray-50/60 hover:bg-brand-gold/5 text-[12px] sm:text-[11px] font-semibold text-brand-navy flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:border-gray-300 disabled:hover:bg-gray-50/60"
+        className="w-full h-8 px-3 rounded-md border border-dashed border-gray-300 hover:border-brand-gold bg-gray-50/60 hover:bg-brand-gold/5 text-[13px] sm:text-[11px] font-semibold text-brand-navy flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:border-gray-300 disabled:hover:bg-gray-50/60"
       >
         <Plus size={13} className="text-brand-gold" />
         <span>
@@ -1158,7 +1158,7 @@ export const ManualContactAdvancedFields: React.FC<ManualContactAdvancedFieldsPr
               aria-label="Bloc"
               className={INPUT_CLASS}
             />
-            <span className="text-gray-400 text-[12px] sm:text-xs font-medium select-none">/</span>
+            <span className="text-gray-400 text-[13px] sm:text-xs font-medium select-none">/</span>
             <input
               type="text"
               disabled={disabled}
@@ -1182,7 +1182,7 @@ export const ManualContactAdvancedFields: React.FC<ManualContactAdvancedFieldsPr
               aria-label="Etaj"
               className={INPUT_CLASS}
             />
-            <span className="text-gray-400 text-[12px] sm:text-xs font-medium select-none">/</span>
+            <span className="text-gray-400 text-[13px] sm:text-xs font-medium select-none">/</span>
             <input
               type="text"
               disabled={disabled}

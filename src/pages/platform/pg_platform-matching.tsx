@@ -218,12 +218,12 @@ export const PgPlatformMatching: React.FC = () => {
           >
             <div className="flex items-center gap-2.5 min-w-0">
               <AlertCircle size={16} className="text-rose-600 shrink-0" />
-              <p className="text-[12px] sm:text-xs font-medium text-rose-800 truncate">{loadError}</p>
+              <p className="text-[13px] sm:text-xs font-medium text-rose-800 truncate">{loadError}</p>
             </div>
             <button
               type="button"
               onClick={handleReload}
-              className="h-8 px-3 rounded-lg border border-rose-200 bg-white hover:bg-rose-50 text-[12px] sm:text-xs font-semibold text-rose-700 inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+              className="h-8 px-3 rounded-lg border border-rose-200 bg-white hover:bg-rose-50 text-[13px] sm:text-xs font-semibold text-rose-700 inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
             >
               <RefreshCw size={12} />
               <span>Reîncearcă</span>

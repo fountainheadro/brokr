@@ -152,8 +152,8 @@ export const ViewingDetailsModal: React.FC<ViewingDetailsModalProps> = ({ isOpen
               <Clock size={20} />
             </div>
             <div>
-              <h2 className="font-title text-[20px] sm:text-[18px] font-semibold text-gray-900 leading-tight">Detalii Vizionare</h2>
-              <p className="text-[14px] sm:text-[13px] text-gray-400 font-semibold uppercase tracking-wider">
+              <h2 className="font-title text-[22px] sm:text-[18px] font-semibold text-gray-900 leading-tight">Detalii Vizionare</h2>
+              <p className="text-[15px] sm:text-[13px] text-gray-400 font-semibold uppercase tracking-wider">
                 {viewing.activityId ? `#${viewing.activityId} • ` : ""}{viewing.date} • {viewing.hour}
               </p>
             </div>
@@ -170,7 +170,7 @@ export const ViewingDetailsModal: React.FC<ViewingDetailsModalProps> = ({ isOpen
           {loading ? (
             <div className="flex flex-col items-center justify-center py-20 gap-4">
               <Loader2 size={40} className="animate-spin text-[--color-accent]" />
-              <p className="text-gray-400 font-semibold text-[15px] sm:text-[14px]">Se încarcă detaliile...</p>
+              <p className="text-gray-400 font-semibold text-[16px] sm:text-[14px]">Se încarcă detaliile...</p>
             </div>
           ) : (
             <>
@@ -184,12 +184,12 @@ export const ViewingDetailsModal: React.FC<ViewingDetailsModalProps> = ({ isOpen
                       <ExternalLink size={40} />
                     </div>
                   )}
-                  <div className="absolute top-4 right-4 px-3 py-2 bg-white/90 backdrop-blur shadow-sm rounded-full text-[15px] sm:text-[14px] font-normal text-gray-900">
+                  <div className="absolute top-4 right-4 px-3 py-2 bg-white/90 backdrop-blur shadow-sm rounded-full text-[16px] sm:text-[14px] font-normal text-gray-900">
                     {lead?.price || 'Pret Nespecificat'}
                   </div>
                 </div>
                 <div className="p-5">
-                  <h3 className="font-title text-[20px] sm:text-[18px] font-semibold text-gray-900 mb-2 leading-tight">
+                  <h3 className="font-title text-[22px] sm:text-[18px] font-semibold text-gray-900 mb-2 leading-tight">
                     {lead?.title || 'Proprietate Nespecificată'}
                   </h3>
                   {(() => {
@@ -199,13 +199,13 @@ export const ViewingDetailsModal: React.FC<ViewingDetailsModalProps> = ({ isOpen
                     return (
                       <div className="flex items-start gap-2 text-gray-500 mb-4 cursor-pointer hover:text-[--color-accent] transition-colors" onClick={openInMaps}>
                         <MapPin size={16} className="mt-1 shrink-0" />
-                        <span className="text-[14px] sm:text-[13px] font-normal leading-relaxed">{fullAddress}</span>
+                        <span className="text-[15px] sm:text-[13px] font-normal leading-relaxed">{fullAddress}</span>
                       </div>
                     );
                   })()}
                   <button 
                     onClick={openInMaps}
-                    className="w-full h-[52px] sm:h-11 bg-white border border-gray-200 rounded-xl text-[14px] sm:text-[13px] font-semibold text-gray-700 hover:bg-gray-50 transition-colors flex items-center justify-center gap-2"
+                    className="w-full h-[52px] sm:h-11 bg-white border border-gray-200 rounded-xl text-[15px] sm:text-[13px] font-semibold text-gray-700 hover:bg-gray-50 transition-colors flex items-center justify-center gap-2"
                   >
                     <ExternalLink size={14} />
                     Deschide în OpenStreetMap
@@ -222,7 +222,7 @@ export const ViewingDetailsModal: React.FC<ViewingDetailsModalProps> = ({ isOpen
                       <User size={20} />
                     </div>
                     <div>
-                      <p className="text-[12px] sm:text-[11px] font-semibold text-[--color-brand-gold] uppercase tracking-widest">Client (Chiriaș/Cumpărător)</p>
+                      <p className="text-[13px] sm:text-[11px] font-semibold text-[--color-brand-gold] uppercase tracking-widest">Client (Chiriaș/Cumpărător)</p>
                       {(() => {
                         const renterName = renter
                           ? `${renter.firstName || ""} ${renter.lastName || ""}`.trim() || viewing.contactName
@@ -245,12 +245,12 @@ export const ViewingDetailsModal: React.FC<ViewingDetailsModalProps> = ({ isOpen
                               });
                               onClose();
                             }}
-                            className="font-title text-[17px] sm:text-[16px] font-semibold text-gray-900 hover:text-brand-navy hover:underline text-left cursor-pointer"
+                            className="font-title text-[18px] sm:text-[16px] font-semibold text-gray-900 hover:text-brand-navy hover:underline text-left cursor-pointer"
                           >
                             {renterName}
                           </button>
                         ) : (
-                          <h4 className="font-title text-[17px] sm:text-[16px] font-semibold text-gray-900">{renterName || "Nespecificat"}</h4>
+                          <h4 className="font-title text-[18px] sm:text-[16px] font-semibold text-gray-900">{renterName || "Nespecificat"}</h4>
                         );
                       })()}
                     </div>
@@ -260,9 +260,9 @@ export const ViewingDetailsModal: React.FC<ViewingDetailsModalProps> = ({ isOpen
                     <div className="flex items-center justify-between p-3 bg-[--color-brand-gold-light]/30 rounded-xl border border-[--color-brand-gold-border]">
                       <div className="flex items-center gap-2">
                         <Euro size={16} className="text-[--color-brand-gold]" />
-                        <span className="text-[13px] sm:text-[12px] font-semibold text-gray-500">Comision Client</span>
+                        <span className="text-[14px] sm:text-[12px] font-semibold text-gray-500">Comision Client</span>
                       </div>
-                      <span className="text-[15px] sm:text-[14px] font-normal text-gray-900">
+                      <span className="text-[16px] sm:text-[14px] font-normal text-gray-900">
                         {renter?.commissionValue || 
                          lead?.extractedData?.crmData?.pret?.comisioane?.comisionCumparatorValoare || 
                          (lead?.extractedData?.crmData?.pret?.comisioane?.comisionCumparatorProcent ? `${lead.extractedData.crmData.pret.comisioane.comisionCumparatorProcent}%` : 'Nespecificat')}
@@ -275,7 +275,7 @@ export const ViewingDetailsModal: React.FC<ViewingDetailsModalProps> = ({ isOpen
                         className="flex-1 h-[52px] sm:h-11 bg-gray-50 rounded-xl flex items-center justify-center gap-2 text-gray-700 hover:bg-gray-100 transition-colors"
                       >
                         <Phone size={14} />
-                        <span className="text-[13px] sm:text-[12px] font-semibold">Apel</span>
+                        <span className="text-[14px] sm:text-[12px] font-semibold">Apel</span>
                       </a>
                       <a 
                         href={renter?.phone ? getWhatsAppLink(renter.phone) : "#"}
@@ -284,7 +284,7 @@ export const ViewingDetailsModal: React.FC<ViewingDetailsModalProps> = ({ isOpen
                         className="flex-1 h-[52px] sm:h-11 bg-green-500 text-white rounded-xl flex items-center justify-center gap-2 hover:bg-green-600 transition-colors"
                       >
                         <MessageSquare size={14} />
-                        <span className="text-[13px] sm:text-[12px] font-semibold">WhatsApp</span>
+                        <span className="text-[14px] sm:text-[12px] font-semibold">WhatsApp</span>
                       </a>
                     </div>
                   </div>
@@ -297,7 +297,7 @@ export const ViewingDetailsModal: React.FC<ViewingDetailsModalProps> = ({ isOpen
                       <User size={20} />
                     </div>
                     <div>
-                      <p className="text-[12px] sm:text-[11px] font-semibold text-amber-500 uppercase tracking-widest">
+                      <p className="text-[13px] sm:text-[11px] font-semibold text-amber-500 uppercase tracking-widest">
                         {lead && getRecordTransactionSection(lead) === "Inchiriere" ? "Locator" : "Proprietar"}
                       </p>
                       {(() => {
@@ -321,12 +321,12 @@ export const ViewingDetailsModal: React.FC<ViewingDetailsModalProps> = ({ isOpen
                               });
                               onClose();
                             }}
-                            className="font-title text-[17px] sm:text-[16px] font-semibold text-gray-900 hover:text-brand-navy hover:underline text-left cursor-pointer"
+                            className="font-title text-[18px] sm:text-[16px] font-semibold text-gray-900 hover:text-brand-navy hover:underline text-left cursor-pointer"
                           >
                             {ownerName}
                           </button>
                         ) : (
-                          <h4 className="font-title text-[17px] sm:text-[16px] font-semibold text-gray-900">{ownerName || "Nespecificat"}</h4>
+                          <h4 className="font-title text-[18px] sm:text-[16px] font-semibold text-gray-900">{ownerName || "Nespecificat"}</h4>
                         );
                       })()}
                     </div>
@@ -336,13 +336,13 @@ export const ViewingDetailsModal: React.FC<ViewingDetailsModalProps> = ({ isOpen
                     <div className="flex items-center justify-between p-3 bg-amber-50/30 rounded-xl border border-amber-50">
                       <div className="flex items-center gap-2">
                         <Euro size={16} className="text-amber-500" />
-                        <span className="text-[13px] sm:text-[12px] font-semibold text-gray-500">
+                        <span className="text-[14px] sm:text-[12px] font-semibold text-gray-500">
                           {lead && getRecordTransactionSection(lead) === "Inchiriere"
                             ? "Comision Locator"
                             : "Comision Proprietar"}
                         </span>
                       </div>
-                      <span className="text-[15px] sm:text-[14px] font-normal text-gray-900">
+                      <span className="text-[16px] sm:text-[14px] font-normal text-gray-900">
                         {owner?.commissionValue || 
                          lead?.extractedData?.crmData?.pret?.comisioane?.comisionProprietarValoare || 
                          (lead?.extractedData?.crmData?.pret?.comisioane?.comisionProprietarProcent ? `${lead.extractedData.crmData.pret.comisioane.comisionProprietarProcent}%` : 'Nespecificat')}
@@ -355,7 +355,7 @@ export const ViewingDetailsModal: React.FC<ViewingDetailsModalProps> = ({ isOpen
                         className="flex-1 h-[52px] sm:h-11 bg-gray-50 rounded-xl flex items-center justify-center gap-2 text-gray-700 hover:bg-gray-100 transition-colors"
                       >
                         <Phone size={14} />
-                        <span className="text-[13px] sm:text-[12px] font-semibold">Apel</span>
+                        <span className="text-[14px] sm:text-[12px] font-semibold">Apel</span>
                       </a>
                       <a 
                         href={(owner?.phone || lead?.ownerPhone) ? getWhatsAppLink(owner?.phone || lead!.ownerPhone) : "#"}
@@ -364,7 +364,7 @@ export const ViewingDetailsModal: React.FC<ViewingDetailsModalProps> = ({ isOpen
                         className="flex-1 h-[52px] sm:h-11 bg-green-500 text-white rounded-xl flex items-center justify-center gap-2 hover:bg-green-600 transition-colors"
                       >
                         <MessageSquare size={14} />
-                        <span className="text-[13px] sm:text-[12px] font-semibold">WhatsApp</span>
+                        <span className="text-[14px] sm:text-[12px] font-semibold">WhatsApp</span>
                       </a>
                     </div>
                   </div>
@@ -378,7 +378,7 @@ export const ViewingDetailsModal: React.FC<ViewingDetailsModalProps> = ({ isOpen
                         <User size={20} />
                       </div>
                       <div>
-                        <p className="text-[12px] sm:text-[11px] font-semibold text-brand-gold uppercase tracking-widest">Agent Asistent (Coleg)</p>
+                        <p className="text-[13px] sm:text-[11px] font-semibold text-brand-gold uppercase tracking-widest">Agent Asistent (Coleg)</p>
                         {(() => {
                           const agentDisplayName = agent
                             ? `${agent.firstName || ""} ${agent.lastName || ""}`.trim()
@@ -395,12 +395,12 @@ export const ViewingDetailsModal: React.FC<ViewingDetailsModalProps> = ({ isOpen
                                 });
                                 onClose();
                               }}
-                              className="font-title text-[17px] sm:text-[16px] font-semibold text-gray-900 hover:text-brand-navy hover:underline text-left cursor-pointer"
+                              className="font-title text-[18px] sm:text-[16px] font-semibold text-gray-900 hover:text-brand-navy hover:underline text-left cursor-pointer"
                             >
                               {agentDisplayName}
                             </button>
                           ) : (
-                            <h4 className="font-title text-[17px] sm:text-[16px] font-semibold text-gray-900">{agentDisplayName}</h4>
+                            <h4 className="font-title text-[18px] sm:text-[16px] font-semibold text-gray-900">{agentDisplayName}</h4>
                           );
                         })()}
                       </div>
@@ -412,7 +412,7 @@ export const ViewingDetailsModal: React.FC<ViewingDetailsModalProps> = ({ isOpen
                         className="flex-1 h-[52px] sm:h-11 bg-gray-50 rounded-xl flex items-center justify-center gap-2 text-gray-700 hover:bg-gray-100 transition-colors"
                       >
                         <Phone size={14} />
-                        <span className="text-[13px] sm:text-[12px] font-semibold">Apel</span>
+                        <span className="text-[14px] sm:text-[12px] font-semibold">Apel</span>
                       </a>
                       <a 
                         href={agent?.phone ? getWhatsAppLink(agent.phone) : "#"}
@@ -421,7 +421,7 @@ export const ViewingDetailsModal: React.FC<ViewingDetailsModalProps> = ({ isOpen
                         className="flex-1 h-[52px] sm:h-11 bg-green-500 text-white rounded-xl flex items-center justify-center gap-2 hover:bg-green-600 transition-colors"
                       >
                         <MessageSquare size={14} />
-                        <span className="text-[13px] sm:text-[12px] font-semibold">WhatsApp</span>
+                        <span className="text-[14px] sm:text-[12px] font-semibold">WhatsApp</span>
                       </a>
                     </div>
                   </div>

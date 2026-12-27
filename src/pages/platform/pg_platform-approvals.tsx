@@ -199,21 +199,21 @@ export const PgPlatformApprovals: React.FC = () => {
     switch (status) {
       case "pending":
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[12px] sm:text-[11px] font-medium rounded bg-amber-50 text-amber-800 border border-amber-200">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[13px] sm:text-[11px] font-medium rounded bg-amber-50 text-amber-800 border border-amber-200">
             <Clock size={11} />
             În așteptare
           </span>
         );
       case "approved":
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[12px] sm:text-[11px] font-medium rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[13px] sm:text-[11px] font-medium rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
             <CheckCircle2 size={11} />
             Aprobată
           </span>
         );
       case "rejected":
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[12px] sm:text-[11px] font-medium rounded bg-red-50 text-red-700 border border-red-200">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[13px] sm:text-[11px] font-medium rounded bg-red-50 text-red-700 border border-red-200">
             <XCircle size={11} />
             Respinsă
           </span>
@@ -256,14 +256,14 @@ export const PgPlatformApprovals: React.FC = () => {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Caută agenție, subdomeniu, email..."
-              className="w-full h-8 pl-8 pr-3 text-[12px] sm:text-xs bg-white border border-gray-200 rounded-md focus:outline-none focus:border-brand-navy"
+              className="w-full h-8 pl-8 pr-3 text-[13px] sm:text-xs bg-white border border-gray-200 rounded-md focus:outline-none focus:border-brand-navy"
             />
           </div>
         </div>
       }
     >
       {error && (
-        <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-[12px] sm:text-xs text-red-700">
+        <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-[13px] sm:text-xs text-red-700">
           {error}
         </div>
       )}
@@ -278,10 +278,10 @@ export const PgPlatformApprovals: React.FC = () => {
             <div className="w-10 h-10 mx-auto rounded-lg bg-gray-50 border border-gray-200 flex items-center justify-center text-gray-400 mb-3">
               <ClipboardCheck size={18} />
             </div>
-            <p className="text-[12px] sm:text-xs font-medium text-gray-700">
+            <p className="text-[13px] sm:text-xs font-medium text-gray-700">
               Nu există cereri de înregistrare în această categorie.
             </p>
-            <p className="text-[12px] sm:text-[11px] text-gray-500 mt-1">
+            <p className="text-[13px] sm:text-[11px] text-gray-500 mt-1">
               Cererile noi trimise de agenții pe ruta /signup vor apărea automat aici pentru verificare.
             </p>
           </div>
@@ -289,7 +289,7 @@ export const PgPlatformApprovals: React.FC = () => {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse table-fixed">
               <thead>
-                <tr className="border-b border-gray-200 bg-gray-50/80 text-[12px] sm:text-[11px] font-semibold text-gray-600 uppercase tracking-wider">
+                <tr className="border-b border-gray-200 bg-gray-50/80 text-[13px] sm:text-[11px] font-semibold text-gray-600 uppercase tracking-wider">
                   <th className="py-2.5 px-4 w-[20%]">Agenție</th>
                   <th className="py-2.5 px-4 w-[18%]">Subdomeniu</th>
                   <th className="py-2.5 px-4 w-[18%]">Solicitant</th>
@@ -299,7 +299,7 @@ export const PgPlatformApprovals: React.FC = () => {
                   <th className="py-2.5 px-4 w-[8%] text-right">Acțiuni</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100 text-[12px] sm:text-xs">
+              <tbody className="divide-y divide-gray-100 text-[13px] sm:text-xs">
                 {filteredItems.map((req) => (
                   <tr
                     key={req.id}
@@ -310,13 +310,13 @@ export const PgPlatformApprovals: React.FC = () => {
                       <div className="font-semibold text-brand-navy truncate" title={req.agencyName}>
                         {req.agencyName}
                       </div>
-                      <div className="text-[12px] sm:text-[11px] text-gray-500 truncate">
+                      <div className="text-[13px] sm:text-[11px] text-gray-500 truncate">
                         {req.companyCui ? `CUI: ${req.companyCui}` : formatDate(req.createdAt)}
                       </div>
                     </td>
                     <td className="py-3 px-4 truncate">
                       <span
-                        className="font-mono text-[12px] sm:text-[11px] text-brand-navy truncate block"
+                        className="font-mono text-[13px] sm:text-[11px] text-brand-navy truncate block"
                         title={`${req.provisionedSubdomain || req.requestedSubdomain}.${rootDomain}`}
                       >
                         {req.provisionedSubdomain || req.requestedSubdomain}.{rootDomain}
@@ -326,7 +326,7 @@ export const PgPlatformApprovals: React.FC = () => {
                       <div className="text-gray-900 font-medium truncate" title={req.applicantName}>
                         {req.applicantName}
                       </div>
-                      <div className="text-[12px] sm:text-[11px] text-gray-500 truncate" title={req.applicantEmail}>
+                      <div className="text-[13px] sm:text-[11px] text-gray-500 truncate" title={req.applicantEmail}>
                         {req.applicantEmail}
                       </div>
                     </td>
@@ -338,7 +338,7 @@ export const PgPlatformApprovals: React.FC = () => {
                             req.requestedPlanId}
                       </div>
                       <div
-                        className="text-[12px] sm:text-[11px] text-gray-500 truncate"
+                        className="text-[13px] sm:text-[11px] text-gray-500 truncate"
                         title={req.requestedModules.map((m) => getModuleDisplayName(m)).join(", ")}
                       >
                         {req.requestedModules.map((m) => getModuleDisplayName(m)).join(", ")}
@@ -355,7 +355,7 @@ export const PgPlatformApprovals: React.FC = () => {
                           e.stopPropagation();
                           openReviewDrawer(req);
                         }}
-                        className="px-2.5 py-1 rounded border border-gray-300 bg-white hover:bg-gray-50 text-[12px] sm:text-[11px] font-medium text-brand-navy cursor-pointer"
+                        className="px-2.5 py-1 rounded border border-gray-300 bg-white hover:bg-gray-50 text-[13px] sm:text-[11px] font-medium text-brand-navy cursor-pointer"
                       >
                         {req.status === "pending" ? "Revizuiește" : "Detalii"}
                       </button>
@@ -381,7 +381,7 @@ export const PgPlatformApprovals: React.FC = () => {
         width="lg"
       >
         {selected && (
-          <div className="space-y-5 text-[12px] sm:text-xs">
+          <div className="space-y-5 text-[13px] sm:text-xs">
             <div className="flex items-center justify-between gap-2 pb-3 border-b border-gray-100">
               {renderStatusBadge(selected.status)}
               {selected.phone && (
@@ -391,7 +391,7 @@ export const PgPlatformApprovals: React.FC = () => {
 
             {selected.notes && (
               <div className="p-3 rounded-lg bg-gray-50 border border-gray-200">
-                <div className="text-[12px] sm:text-[11px] font-semibold text-gray-600 mb-1">
+                <div className="text-[13px] sm:text-[11px] font-semibold text-gray-600 mb-1">
                   Observații solicitant
                 </div>
                 <p className="text-gray-700 leading-relaxed whitespace-pre-wrap">
@@ -412,7 +412,7 @@ export const PgPlatformApprovals: React.FC = () => {
                     {selected.provisionedSubdomain}.{rootDomain}
                   </span>
                 </div>
-                <div className="text-[12px] sm:text-[11px] text-emerald-700">
+                <div className="text-[13px] sm:text-[11px] text-emerald-700">
                   Aprobat de {selected.reviewedBy} la {formatDate(selected.reviewedAt)}
                 </div>
               </div>
@@ -422,7 +422,7 @@ export const PgPlatformApprovals: React.FC = () => {
               <div className="p-3.5 rounded-lg bg-red-50 border border-red-200 space-y-1">
                 <div className="font-semibold text-red-900">Cerere respinsă</div>
                 <div className="text-red-800">Motiv: {selected.rejectionReason}</div>
-                <div className="text-[12px] sm:text-[11px] text-red-700">
+                <div className="text-[13px] sm:text-[11px] text-red-700">
                   Respinsă de {selected.reviewedBy} la {formatDate(selected.reviewedAt)}
                 </div>
               </div>
@@ -432,7 +432,7 @@ export const PgPlatformApprovals: React.FC = () => {
             {selected.status === "pending" && (
               <div className="space-y-4">
                 <div>
-                  <label className="block text-[12px] sm:text-xs font-medium text-gray-700 mb-1">
+                  <label className="block text-[13px] sm:text-xs font-medium text-gray-700 mb-1">
                     Subdomeniu de provizionat
                   </label>
                   <div className="flex items-stretch">
@@ -449,24 +449,24 @@ export const PgPlatformApprovals: React.FC = () => {
                             e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "")
                           )
                         }
-                        className="w-full h-[48px] sm:h-9 pl-8 pr-3 text-[12px] sm:text-xs font-mono border border-gray-300 rounded-l-md focus:outline-none focus:border-brand-navy"
+                        className="w-full h-[48px] sm:h-9 pl-8 pr-3 text-[13px] sm:text-xs font-mono border border-gray-300 rounded-l-md focus:outline-none focus:border-brand-navy"
                       />
                     </div>
-                    <span className="inline-flex items-center px-3 text-[12px] sm:text-xs font-mono text-gray-500 bg-gray-50 border border-l-0 border-gray-300 rounded-r-md">
+                    <span className="inline-flex items-center px-3 text-[13px] sm:text-xs font-mono text-gray-500 bg-gray-50 border border-l-0 border-gray-300 rounded-r-md">
                       .{rootDomain}
                     </span>
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-[12px] sm:text-xs font-medium text-gray-700 mb-1.5">
+                  <label className="block text-[13px] sm:text-xs font-medium text-gray-700 mb-1.5">
                     Mod licențiere
                   </label>
                   <div className="inline-flex rounded-md border border-gray-200 bg-gray-50 p-0.5">
                     <button
                       type="button"
                       onClick={() => setReviewSelectionMode("plan")}
-                      className={`px-3 py-1 text-[12px] sm:text-xs font-medium rounded cursor-pointer inline-flex items-center gap-1.5 ${
+                      className={`px-3 py-1 text-[13px] sm:text-xs font-medium rounded cursor-pointer inline-flex items-center gap-1.5 ${
                         reviewSelectionMode === "plan"
                           ? "bg-white text-brand-navy shadow-2xs"
                           : "text-gray-600"
@@ -478,7 +478,7 @@ export const PgPlatformApprovals: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setReviewSelectionMode("custom")}
-                      className={`px-3 py-1 text-[12px] sm:text-xs font-medium rounded cursor-pointer inline-flex items-center gap-1.5 ${
+                      className={`px-3 py-1 text-[13px] sm:text-xs font-medium rounded cursor-pointer inline-flex items-center gap-1.5 ${
                         reviewSelectionMode === "custom"
                           ? "bg-white text-brand-navy shadow-2xs"
                           : "text-gray-600"
@@ -492,13 +492,13 @@ export const PgPlatformApprovals: React.FC = () => {
 
                 {reviewSelectionMode === "plan" ? (
                   <div>
-                    <label className="block text-[12px] sm:text-xs font-medium text-gray-700 mb-1">
+                    <label className="block text-[13px] sm:text-xs font-medium text-gray-700 mb-1">
                       Plan tarifar
                     </label>
                     <select
                       value={reviewPlanId}
                       onChange={(e) => setReviewPlanId(e.target.value)}
-                      className="w-full h-[48px] sm:h-9 px-3 text-[12px] sm:text-xs border border-gray-300 rounded-md bg-white focus:outline-none focus:border-brand-navy"
+                      className="w-full h-[48px] sm:h-9 px-3 text-[13px] sm:text-xs border border-gray-300 rounded-md bg-white focus:outline-none focus:border-brand-navy"
                     >
                       {plans.map((p) => (
                         <option key={p.id} value={p.id}>
@@ -509,7 +509,7 @@ export const PgPlatformApprovals: React.FC = () => {
                   </div>
                 ) : (
                   <div>
-                    <div className="text-[12px] sm:text-xs font-medium text-gray-700 mb-1.5">
+                    <div className="text-[13px] sm:text-xs font-medium text-gray-700 mb-1.5">
                       Module active (exacte)
                     </div>
                     <div className="border border-gray-200 rounded-lg divide-y divide-gray-100 max-h-56 overflow-y-auto">
@@ -531,7 +531,7 @@ export const PgPlatformApprovals: React.FC = () => {
                               />
                               <span className="text-gray-800">{mod.name}</span>
                             </span>
-                            <span className="text-[12px] sm:text-[11px] text-gray-500 tabular-nums">
+                            <span className="text-[13px] sm:text-[11px] text-gray-500 tabular-nums">
                               {isFree ? "Gratuit" : `${mod.addonPriceMonthly || 0} RON`}
                             </span>
                           </label>
@@ -543,7 +543,7 @@ export const PgPlatformApprovals: React.FC = () => {
 
                 <div className="grid grid-cols-2 gap-3 pt-1">
                   <div>
-                    <label className="block text-[12px] sm:text-xs font-medium text-gray-700 mb-1">
+                    <label className="block text-[13px] sm:text-xs font-medium text-gray-700 mb-1">
                       Zile Trial
                     </label>
                     <input
@@ -553,7 +553,7 @@ export const PgPlatformApprovals: React.FC = () => {
                       disabled={reviewStartAsActive}
                       value={reviewTrialDays}
                       onChange={(e) => setReviewTrialDays(Number(e.target.value) || 14)}
-                      className="w-full h-[48px] sm:h-9 px-3 text-[12px] sm:text-xs border border-gray-300 rounded-md disabled:bg-gray-100"
+                      className="w-full h-[48px] sm:h-9 px-3 text-[13px] sm:text-xs border border-gray-300 rounded-md disabled:bg-gray-100"
                     />
                   </div>
                   <div className="flex items-end pb-1.5">
@@ -564,7 +564,7 @@ export const PgPlatformApprovals: React.FC = () => {
                         onChange={(e) => setReviewStartAsActive(e.target.checked)}
                         className="rounded border-gray-300 text-brand-navy"
                       />
-                      <span className="text-[12px] sm:text-xs text-gray-700">Activează direct (fără trial)</span>
+                      <span className="text-[13px] sm:text-xs text-gray-700">Activează direct (fără trial)</span>
                     </label>
                   </div>
                 </div>
@@ -576,7 +576,7 @@ export const PgPlatformApprovals: React.FC = () => {
                       type="button"
                       disabled={isProcessing}
                       onClick={() => void handleApprove()}
-                      className="flex-1 h-[48px] sm:h-10 rounded-md bg-brand-navy hover:bg-brand-navy-hover disabled:opacity-50 text-white text-[12px] sm:text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                      className="flex-1 h-[48px] sm:h-10 rounded-md bg-brand-navy hover:bg-brand-navy-hover disabled:opacity-50 text-white text-[13px] sm:text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
                     >
                       {isProcessing ? (
                         <Loader2 size={14} className="animate-spin text-brand-gold" />
@@ -590,7 +590,7 @@ export const PgPlatformApprovals: React.FC = () => {
                       type="button"
                       disabled={isProcessing}
                       onClick={() => setIsRejectExpanded((prev) => !prev)}
-                      className="h-[48px] sm:h-10 px-4 rounded-md border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 text-[12px] sm:text-xs font-semibold cursor-pointer transition-colors"
+                      className="h-[48px] sm:h-10 px-4 rounded-md border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 text-[13px] sm:text-xs font-semibold cursor-pointer transition-colors"
                     >
                       Respinge
                     </button>
@@ -598,7 +598,7 @@ export const PgPlatformApprovals: React.FC = () => {
 
                   {isRejectExpanded && (
                     <div className="p-3 rounded-lg bg-red-50/70 border border-red-200 space-y-2">
-                      <label className="block text-[12px] sm:text-[11px] font-semibold text-red-900">
+                      <label className="block text-[13px] sm:text-[11px] font-semibold text-red-900">
                         Motiv respingere *
                       </label>
                       <textarea
@@ -606,13 +606,13 @@ export const PgPlatformApprovals: React.FC = () => {
                         value={rejectReason}
                         onChange={(e) => setRejectReason(e.target.value)}
                         placeholder="Ex: Date incomplete sau subdomeniu neconform..."
-                        className="w-full p-2 text-[12px] sm:text-xs bg-white border border-red-200 rounded-md focus:outline-none focus:border-red-400"
+                        className="w-full p-2 text-[13px] sm:text-xs bg-white border border-red-200 rounded-md focus:outline-none focus:border-red-400"
                       />
                       <button
                         type="button"
                         disabled={isProcessing || rejectReason.trim().length < 3}
                         onClick={() => void handleReject()}
-                        className="h-8 px-3 rounded-md bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white text-[12px] sm:text-xs font-semibold cursor-pointer"
+                        className="h-8 px-3 rounded-md bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white text-[13px] sm:text-xs font-semibold cursor-pointer"
                       >
                         Confirmă respingerea
                       </button>

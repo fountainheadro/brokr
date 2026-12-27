@@ -27,7 +27,7 @@ export const AtmPrimaryActionButton: React.FC<AtmPrimaryActionButtonProps> = Rea
         onClick={onClick}
         title={tooltip}
         aria-label={tooltip}
-        className={`h-8 w-8 sm:w-auto px-0 sm:px-3 inline-flex items-center justify-center sm:gap-2 text-[12px] sm:text-xs ${
+        className={`h-8 w-8 sm:w-auto px-0 sm:px-3 inline-flex items-center justify-center sm:gap-2 text-[13px] sm:text-xs ${
           weight === "semibold" ? "font-semibold" : "font-medium"
         } bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md transition-colors cursor-pointer shrink-0 shadow-xs`}
       >

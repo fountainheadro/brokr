@@ -59,7 +59,7 @@ export const DetailImobilLocationSpecs: React.FC<DetailImobilLocationSpecsProps>
                     value="România"
                     disabled
                     readOnly
-                    className="w-full h-[48px] sm:h-9 pl-3 pr-8 text-[14px] sm:text-[13px] font-normal border border-gray-200 rounded-md bg-gray-100 text-gray-500 cursor-not-allowed"
+                    className="w-full h-[48px] sm:h-9 pl-3 pr-8 text-[15px] sm:text-[13px] font-normal border border-gray-200 rounded-md bg-gray-100 text-gray-500 cursor-not-allowed"
                   />
                   <Lock
                     size={13}

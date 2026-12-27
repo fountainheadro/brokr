@@ -598,7 +598,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <span className={config.isGroupActive ? "text-brand-gold" : "text-gray-500"}>
                 {config.icon}
               </span>
-              <span className="text-[14px] sm:text-[13px] font-sans font-medium truncate">{config.label}</span>
+              <span className="text-[15px] sm:text-[13px] font-sans font-medium truncate">{config.label}</span>
             </div>
           </button>
           <button
@@ -640,10 +640,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     <span className={isSubActive ? "text-brand-gold" : "text-gray-400"}>
                       {sub.icon}
                     </span>
-                    <span className="text-[13px] sm:text-[12px] truncate">{sub.label}</span>
+                    <span className="text-[14px] sm:text-[12px] truncate">{sub.label}</span>
                   </span>
                   <span
-                    className={`text-[12px] sm:text-[11px] tabular-nums px-1.5 py-0.5 rounded shrink-0 ${
+                    className={`text-[13px] sm:text-[11px] tabular-nums px-1.5 py-0.5 rounded shrink-0 ${
                       isSubActive ? "bg-brand-navy/10 text-brand-navy font-semibold" : "text-gray-400"
                     }`}
                   >
@@ -675,7 +675,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   size={18}
                   className={isDashboardActive ? "text-brand-gold" : "text-gray-500"}
                 />
-                <span className="text-[14px] sm:text-[13px] font-sans font-medium truncate">Dashboard</span>
+                <span className="text-[15px] sm:text-[13px] font-sans font-medium truncate">Dashboard</span>
               </div>
             </button>
 
@@ -730,7 +730,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       <span className={isMatchingActive ? "text-brand-gold" : "text-gray-500"}>
                         <GitCompareArrows size={18} />
                       </span>
-                      <span className="text-[14px] sm:text-[13px] font-sans font-medium truncate">Matching</span>
+                      <span className="text-[15px] sm:text-[13px] font-sans font-medium truncate">Matching</span>
                     </div>
                     {unseenIndicators?.matchingAny && (
                       <span
@@ -786,7 +786,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                             <span className={isSubActive ? "text-brand-gold" : "text-gray-400"}>
                               {sub.icon}
                             </span>
-                            <span className="text-[13px] sm:text-[12px] truncate">{sub.label}</span>
+                            <span className="text-[14px] sm:text-[12px] truncate">{sub.label}</span>
                           </span>
                           <span className="inline-flex items-center gap-1.5 shrink-0">
                             {hasSubUnseen && (
@@ -796,7 +796,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                               />
                             )}
                             <span
-                              className={`text-[12px] sm:text-[11px] tabular-nums px-1.5 py-0.5 rounded shrink-0 ${
+                              className={`text-[13px] sm:text-[11px] tabular-nums px-1.5 py-0.5 rounded shrink-0 ${
                                 isSubActive
                                   ? "bg-brand-navy/10 text-brand-navy font-semibold"
                                   : "text-gray-400"
@@ -842,7 +842,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       <span className={isRadarPiataActive ? "text-brand-gold" : "text-gray-500"}>
                         <Radar size={18} />
                       </span>
-                      <span className="text-[14px] sm:text-[13px] font-sans font-medium truncate">
+                      <span className="text-[15px] sm:text-[13px] font-sans font-medium truncate">
                         Radar piata
                       </span>
                     </div>
@@ -893,7 +893,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                             <span className={isSubActive ? "text-brand-gold" : "text-gray-400"}>
                               {sub.icon}
                             </span>
-                            <span className="text-[13px] sm:text-[12px] truncate">{sub.label}</span>
+                            <span className="text-[14px] sm:text-[12px] truncate">{sub.label}</span>
                           </span>
                         </button>
                       );
@@ -927,7 +927,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       <span className={isCalendarActive ? "text-brand-gold" : "text-gray-500"}>
                         <Calendar size={18} />
                       </span>
-                      <span className="text-[14px] sm:text-[13px] font-sans font-medium truncate">Calendar</span>
+                      <span className="text-[15px] sm:text-[13px] font-sans font-medium truncate">Calendar</span>
                     </div>
                   </button>
                   <button
@@ -971,10 +971,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                             <span className={isSubActive ? "text-brand-gold" : "text-gray-400"}>
                               {sub.icon}
                             </span>
-                            <span className="text-[13px] sm:text-[12px] truncate">{sub.label}</span>
+                            <span className="text-[14px] sm:text-[12px] truncate">{sub.label}</span>
                           </span>
                           <span
-                            className={`text-[12px] sm:text-[11px] tabular-nums px-1.5 py-0.5 rounded shrink-0 ${
+                            className={`text-[13px] sm:text-[11px] tabular-nums px-1.5 py-0.5 rounded shrink-0 ${
                               isSubActive
                                 ? "bg-brand-navy/10 text-brand-navy font-semibold"
                                 : "text-gray-400"
@@ -1010,7 +1010,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         size={18}
                         className={isContracteParentSelected ? "text-brand-gold" : "text-gray-500"}
                       />
-                      <span className="text-[14px] sm:text-[13px] font-sans font-medium truncate">Documente</span>
+                      <span className="text-[15px] sm:text-[13px] font-sans font-medium truncate">Documente</span>
                     </div>
                     {unseenIndicators?.documentsAny && (
                       <span
@@ -1065,7 +1065,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                             <span className={isSubActive ? "text-brand-gold" : "text-gray-400"}>
                               {sub.icon}
                             </span>
-                            <span className="text-[13px] sm:text-[12px] truncate">{sub.label}</span>
+                            <span className="text-[14px] sm:text-[12px] truncate">{sub.label}</span>
                           </span>
                           <span className="inline-flex items-center gap-1.5 shrink-0">
                             {hasSubUnseen && (
@@ -1079,7 +1079,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                               />
                             )}
                             <span
-                              className={`text-[12px] sm:text-[11px] tabular-nums px-1.5 py-0.5 rounded shrink-0 ${
+                              className={`text-[13px] sm:text-[11px] tabular-nums px-1.5 py-0.5 rounded shrink-0 ${
                                 isSubActive
                                   ? "bg-brand-navy/10 text-brand-navy font-semibold"
                                   : "text-gray-400"
@@ -1112,7 +1112,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     size={18}
                     className={isContacteActive ? "text-brand-gold" : "text-gray-500"}
                   />
-                  <span className="text-[14px] sm:text-[13px] font-sans font-medium truncate">Contacte</span>
+                  <span className="text-[15px] sm:text-[13px] font-sans font-medium truncate">Contacte</span>
                 </div>
               </button>
             )}
@@ -1142,10 +1142,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         size={18}
                         className={isComunicareActive ? "text-brand-gold" : "text-gray-500"}
                       />
-                      <span className="text-[14px] sm:text-[13px] font-sans font-medium truncate">Comunicare</span>
+                      <span className="text-[15px] sm:text-[13px] font-sans font-medium truncate">Comunicare</span>
                     </div>
                     {chatUnreadCount > 0 && collapsedGroups.comunicare && (
-                      <span className="text-[11px] sm:text-[10px] font-bold tabular-nums px-1.5 py-0.5 rounded bg-brand-gold text-brand-navy shrink-0">
+                      <span className="text-[12px] sm:text-[10px] font-bold tabular-nums px-1.5 py-0.5 rounded bg-brand-gold text-brand-navy shrink-0">
                         {chatUnreadCount > 99 ? "99+" : chatUnreadCount}
                       </span>
                     )}
@@ -1187,10 +1187,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                           <span className={isChatActive ? "text-brand-gold" : "text-gray-400"}>
                             <MessageSquare size={14} />
                           </span>
-                          <span className="text-[13px] sm:text-[12px] truncate">Chat</span>
+                          <span className="text-[14px] sm:text-[12px] truncate">Chat</span>
                         </span>
                         {chatUnreadCount > 0 && (
-                          <span className="text-[11px] sm:text-[10px] font-bold tabular-nums px-1.5 py-0.5 rounded bg-brand-gold text-brand-navy shrink-0">
+                          <span className="text-[12px] sm:text-[10px] font-bold tabular-nums px-1.5 py-0.5 rounded bg-brand-gold text-brand-navy shrink-0">
                             {chatUnreadCount > 99 ? "99+" : chatUnreadCount}
                           </span>
                         )}
@@ -1211,11 +1211,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
                           <span className={isAcademieActive ? "text-brand-gold" : "text-gray-400"}>
                             <GraduationCap size={14} />
                           </span>
-                          <span className="text-[13px] sm:text-[12px] truncate">Academie</span>
+                          <span className="text-[14px] sm:text-[12px] truncate">Academie</span>
                         </span>
                         {academyCount > 0 && (
                           <span
-                            className={`text-[12px] sm:text-[11px] tabular-nums px-1.5 py-0.5 rounded shrink-0 ${
+                            className={`text-[13px] sm:text-[11px] tabular-nums px-1.5 py-0.5 rounded shrink-0 ${
                               isAcademieActive
                                 ? "bg-brand-navy/10 text-brand-navy font-semibold"
                                 : "text-gray-400"
@@ -1253,7 +1253,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 className="h-full flex items-center cursor-pointer select-none group shrink-0"
                 title="Acasă - brokr"
               >
-                <span className="font-title text-[20px] sm:text-[18px] font-extrabold tracking-tight text-brand-navy leading-none inline-flex items-baseline">
+                <span className="font-title text-[22px] sm:text-[18px] font-extrabold tracking-tight text-brand-navy leading-none inline-flex items-baseline">
                   brokr<span className="text-brand-gold">.</span>
                 </span>
               </div>
@@ -1279,7 +1279,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 className="w-8 h-8 rounded-md flex items-center justify-center bg-white hover:bg-gray-100 transition-all cursor-pointer focus:outline-none"
                 title="Extinde meniul (brokr)"
               >
-                <span className="font-title text-[22px] sm:text-[20px] font-extrabold tracking-tight text-brand-navy leading-none inline-flex items-baseline">
+                <span className="font-title text-[24px] sm:text-[20px] font-extrabold tracking-tight text-brand-navy leading-none inline-flex items-baseline">
                   b<span className="text-brand-gold">.</span>
                 </span>
               </button>
@@ -1486,7 +1486,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   className="h-full flex items-center cursor-pointer select-none shrink-0"
                   title="Acasă - brokr"
                 >
-                  <span className="font-title text-[24px] sm:text-[22px] font-extrabold tracking-tight text-brand-navy leading-none inline-flex items-baseline">
+                  <span className="font-title text-[26px] sm:text-[22px] font-extrabold tracking-tight text-brand-navy leading-none inline-flex items-baseline">
                     brokr<span className="text-brand-gold">.</span>
                   </span>
                 </div>

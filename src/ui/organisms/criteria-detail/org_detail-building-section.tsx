@@ -94,7 +94,7 @@ export const DetailImobilSection: React.FC<DetailImobilSectionProps> = React.mem
             <div className={iconBoxClass}>
               <Home size={15} />
             </div>
-            <h2 className="font-title text-[13px] sm:text-[12px] font-semibold text-brand-navy truncate">
+            <h2 className="font-title text-[14px] sm:text-[12px] font-semibold text-brand-navy truncate">
               {imobilTitle}
             </h2>
           </div>

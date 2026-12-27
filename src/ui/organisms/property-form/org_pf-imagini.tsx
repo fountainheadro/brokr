@@ -97,10 +97,10 @@ export const ImaginiSection: React.FC<ImaginiSectionProps> = React.memo(
             <Zap size={32} />
           </div>
           <div>
-            <p className="text-[15px] sm:text-[14px] font-semibold text-gray-400 uppercase tracking-widest">
+            <p className="text-[16px] sm:text-[14px] font-semibold text-gray-400 uppercase tracking-widest">
               Nicio imagine detectată
             </p>
-            <p className="text-[13px] sm:text-[12px] text-gray-400 mt-1">
+            <p className="text-[14px] sm:text-[12px] text-gray-400 mt-1">
               Extracția nu a identificat imagini pentru această proprietate.
             </p>
           </div>
@@ -117,7 +117,7 @@ export const ImaginiSection: React.FC<ImaginiSectionProps> = React.memo(
 
     return (
       <div className="space-y-4">
-        <div className="bg-blue-50/60 border border-blue-200/80 rounded-lg p-3 flex items-center justify-between gap-4 text-[12px] sm:text-xs text-blue-900">
+        <div className="bg-blue-50/60 border border-blue-200/80 rounded-lg p-3 flex items-center justify-between gap-4 text-[13px] sm:text-xs text-blue-900">
           <div className="flex items-center gap-2">
             <ArrowRightLeft size={16} className="text-blue-600 shrink-0" />
             <span>
@@ -138,11 +138,11 @@ export const ImaginiSection: React.FC<ImaginiSectionProps> = React.memo(
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <span className="text-[15px] sm:text-base">{cat.icon}</span>
-                  <h4 className="font-title text-[12px] sm:text-xs font-semibold text-gray-900 uppercase tracking-wider">
+                  <span className="text-[16px] sm:text-base">{cat.icon}</span>
+                  <h4 className="font-title text-[13px] sm:text-xs font-semibold text-gray-900 uppercase tracking-wider">
                     {cat.label}
                   </h4>
-                  <span className="text-[12px] sm:text-[11px] font-sans px-2 py-1 rounded-full bg-white border border-gray-200 text-gray-600 font-normal">
+                  <span className="text-[13px] sm:text-[11px] font-sans px-2 py-1 rounded-full bg-white border border-gray-200 text-gray-600 font-normal">
                     {images.length} {images.length === 1 ? "poză" : "poze"}
                   </span>
                 </div>
@@ -150,7 +150,7 @@ export const ImaginiSection: React.FC<ImaginiSectionProps> = React.memo(
                 {images.length > 0 && (
                   <button
                     onClick={() => downloadAllInCategory(images, cat.id)}
-                    className="flex items-center gap-2 h-8 text-[12px] sm:text-[11px] font-semibold text-gray-700 bg-white border border-gray-200 hover:bg-gray-100 px-3 rounded-md transition-colors shadow-2xs"
+                    className="flex items-center gap-2 h-8 text-[13px] sm:text-[11px] font-semibold text-gray-700 bg-white border border-gray-200 hover:bg-gray-100 px-3 rounded-md transition-colors shadow-2xs"
                   >
                     <Download size={13} />
                     DESCARCĂ TOT ({images.length})
@@ -160,8 +160,8 @@ export const ImaginiSection: React.FC<ImaginiSectionProps> = React.memo(
 
               {images.length === 0 ? (
                 <div className="py-5 px-4 border border-dashed border-gray-300 rounded-lg text-center bg-white/60">
-                  <p className="text-[12px] sm:text-xs font-medium text-gray-500">Slot gol: {cat.label}</p>
-                  <p className="text-[12px] sm:text-[11px] text-gray-400 mt-1">
+                  <p className="text-[13px] sm:text-xs font-medium text-gray-500">Slot gol: {cat.label}</p>
+                  <p className="text-[13px] sm:text-[11px] text-gray-400 mt-1">
                     Folosește selectorul „Slot” de pe o fotografie din alte secțiuni pentru a o muta
                     aici.
                   </p>
@@ -192,12 +192,12 @@ export const ImaginiSection: React.FC<ImaginiSectionProps> = React.memo(
         {promoData.firstImage && (
           <div className="border-t border-[--color-border] pt-8 mt-8">
             <div className="flex items-center justify-between mb-4">
-              <h4 className="font-title text-[15px] sm:text-[14px] font-semibold text-[--color-text-main] uppercase tracking-wider flex items-center gap-2">
+              <h4 className="font-title text-[16px] sm:text-[14px] font-semibold text-[--color-text-main] uppercase tracking-wider flex items-center gap-2">
                 PROMO LANDING CARD
               </h4>
               <button
                 onClick={triggerPromoDownload}
-                className="flex items-center gap-2 h-[48px] sm:h-10 text-[13px] sm:text-[12px] font-semibold text-[--color-text-main] border border-[--color-border] hover:bg-gray-50 px-5 rounded-full transition-colors shadow-none"
+                className="flex items-center gap-2 h-[48px] sm:h-10 text-[14px] sm:text-[12px] font-semibold text-[--color-text-main] border border-[--color-border] hover:bg-gray-50 px-5 rounded-full transition-colors shadow-none"
               >
                 <Download size={14} />
                 DESCARCĂ IMAGINE PROMO

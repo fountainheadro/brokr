@@ -481,7 +481,7 @@ export const ProtectedPublicImage: React.FC<ProtectedPublicImageProps> = ({
                 setLoading(true);
                 setRetryNonce((n) => n + 1);
               }}
-              className="mt-1 px-3 py-1.5 rounded-md bg-white/10 hover:bg-white/20 text-white text-[12px] sm:text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="mt-1 px-3 py-1.5 rounded-md bg-white/10 hover:bg-white/20 text-white text-[13px] sm:text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <RefreshCw size={12} />
               <span>Reîncearcă</span>

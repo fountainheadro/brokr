@@ -78,17 +78,17 @@ export const CmpAutomationAiCard: React.FC<CmpAutomationAiCardProps> = ({
             <Sparkles size={17} />
           </div>
           <div className="min-w-0">
-            <h3 className="font-title text-[13px] sm:text-sm font-semibold text-brand-navy truncate">
+            <h3 className="font-title text-[14px] sm:text-sm font-semibold text-brand-navy truncate">
               {copy.title}
             </h3>
-            <p className="text-[12px] sm:text-xs text-gray-500 mt-0.5">{copy.moduleNote}</p>
+            <p className="text-[13px] sm:text-xs text-gray-500 mt-0.5">{copy.moduleNote}</p>
           </div>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
           {copy.connectedToSuperAdmin && (
             <span
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[12px] sm:text-[11px] font-semibold border ${
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[13px] sm:text-[11px] font-semibold border ${
                 hasAiModule
                   ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                   : "bg-amber-50 text-amber-800 border-amber-200"
@@ -102,7 +102,7 @@ export const CmpAutomationAiCard: React.FC<CmpAutomationAiCardProps> = ({
       </div>
 
       <div className="p-5 space-y-4">
-        <p className="text-[12px] sm:text-xs text-gray-600 leading-relaxed">{copy.description}</p>
+        <p className="text-[13px] sm:text-xs text-gray-600 leading-relaxed">{copy.description}</p>
 
         <div className="flex items-center justify-between gap-4 p-3.5 rounded-lg border border-gray-200/90 bg-gray-50/70">
           <label
@@ -118,10 +118,10 @@ export const CmpAutomationAiCard: React.FC<CmpAutomationAiCardProps> = ({
               className="w-4 h-4 rounded border-gray-300 text-brand-navy focus:ring-brand-gold cursor-pointer disabled:opacity-50"
             />
             <div className="min-w-0">
-              <span className="block text-[12px] sm:text-xs font-semibold text-brand-navy">
+              <span className="block text-[13px] sm:text-xs font-semibold text-brand-navy">
                 {copy.checkboxLabel}
               </span>
-              <span className="block text-[12px] sm:text-[11px] text-gray-500 mt-0.5">
+              <span className="block text-[13px] sm:text-[11px] text-gray-500 mt-0.5">
                 {checked
                   ? "Opțiunea AI este activată la nivelul agenției."
                   : "Opțiunea AI este dezactivată la nivelul agenției."}
@@ -131,7 +131,7 @@ export const CmpAutomationAiCard: React.FC<CmpAutomationAiCardProps> = ({
 
           <div className="flex items-center gap-2 shrink-0">
             {isSaving && (
-              <span className="inline-flex items-center gap-1 text-[12px] sm:text-[11px] text-gray-500">
+              <span className="inline-flex items-center gap-1 text-[13px] sm:text-[11px] text-gray-500">
                 <Loader2 size={13} className="animate-spin text-brand-navy" />
                 Salvare...
               </span>
@@ -159,7 +159,7 @@ export const CmpAutomationAiCard: React.FC<CmpAutomationAiCardProps> = ({
         </div>
 
         {copy.connectedToSuperAdmin && checked && !hasAiModule && (
-          <div className="flex items-start gap-2 px-3 py-2.5 rounded-lg bg-amber-50 border border-amber-200/80 text-[12px] sm:text-[11px] text-amber-800">
+          <div className="flex items-start gap-2 px-3 py-2.5 rounded-lg bg-amber-50 border border-amber-200/80 text-[13px] sm:text-[11px] text-amber-800">
             <Info size={14} className="shrink-0 mt-0.5 text-amber-600" />
             <span>
               Opțiunea este bifată, însă modulul <strong>Asistență AI</strong> nu este încă activat

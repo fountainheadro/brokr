@@ -15,7 +15,7 @@ import { LocationPublishModeBox } from "../../molecules/common/mol_location-publ
 import { OsmLocationMapPicker } from "../../../components/maps/OsmLocationMapPicker";
 
 const FORM_FIELD_LABEL_CLASS =
-  "block text-[12px] sm:text-[11px] leading-4 font-semibold text-gray-700 mb-1 select-none";
+  "block text-[13px] sm:text-[11px] leading-4 font-semibold text-gray-700 mb-1 select-none";
 
 export interface CriteriaLocalizareSectionProps {
   state: PropertyCriteriaFormState;
@@ -71,7 +71,7 @@ export const CriteriaLocalizareSection: React.FC<CriteriaLocalizareSectionProps>
       >
         <div className="grid grid-cols-1 gap-3">
           <div>
-            <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">Oraș</label>
+            <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">Oraș</label>
             <select
               value={state.propertyCity}
               onChange={(e) => onPropertyCityChange(e.target.value)}
@@ -88,7 +88,7 @@ export const CriteriaLocalizareSection: React.FC<CriteriaLocalizareSectionProps>
           </div>
 
           <div>
-            <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">Sector</label>
+            <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">Sector</label>
             {!state.propertyCity || detectedCity === "București" ? (
               <select
                 value={state.sector}
@@ -118,7 +118,7 @@ export const CriteriaLocalizareSection: React.FC<CriteriaLocalizareSectionProps>
 
         <div className="grid grid-cols-1 gap-3">
           <div>
-            <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">Strada</label>
+            <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">Strada</label>
             <input
               type="text"
               value={state.strada}
@@ -130,7 +130,7 @@ export const CriteriaLocalizareSection: React.FC<CriteriaLocalizareSectionProps>
           </div>
 
           <div>
-            <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">Numărul</label>
+            <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">Numărul</label>
             <input
               type="text"
               value={state.numar}
@@ -144,7 +144,7 @@ export const CriteriaLocalizareSection: React.FC<CriteriaLocalizareSectionProps>
 
         <div className="grid grid-cols-1 gap-3">
           <div>
-            <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">
+            <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">
               {buildingLabels.addressBlocLabel}
             </label>
             <input
@@ -158,7 +158,7 @@ export const CriteriaLocalizareSection: React.FC<CriteriaLocalizareSectionProps>
           </div>
 
           <div>
-            <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">
+            <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">
               {buildingLabels.addressScaraLabel}
             </label>
             <input
@@ -174,7 +174,7 @@ export const CriteriaLocalizareSection: React.FC<CriteriaLocalizareSectionProps>
 
         <div className="grid grid-cols-1 gap-3">
           <div>
-            <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">
+            <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">
               {buildingLabels.addressEtajLabel}
             </label>
             <input
@@ -188,7 +188,7 @@ export const CriteriaLocalizareSection: React.FC<CriteriaLocalizareSectionProps>
           </div>
 
           <div>
-            <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">
+            <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">
               {buildingLabels.addressUnitLabel}
             </label>
             <input

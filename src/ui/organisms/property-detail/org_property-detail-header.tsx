@@ -108,7 +108,7 @@ export const OrgPropertyDetailHeader: React.FC<OrgPropertyDetailHeaderProps> = R
                     className="flex items-center select-none group focus:outline-none"
                     title="Acasă - brokr"
                   >
-                    <span className="font-title text-[24px] sm:text-[22px] font-extrabold tracking-tight text-brand-navy leading-none flex items-center">
+                    <span className="font-title text-[26px] sm:text-[22px] font-extrabold tracking-tight text-brand-navy leading-none flex items-center">
                       brokr<span className="text-brand-gold">.</span>
                     </span>
                   </a>
@@ -149,7 +149,7 @@ export const OrgPropertyDetailHeader: React.FC<OrgPropertyDetailHeaderProps> = R
                       }}
                       type="button"
                       onClick={() => onSelectSection(sect.id)}
-                      className={`h-full px-4 rounded-none flex items-center gap-2.5 text-[14px] sm:text-[13px] transition-colors whitespace-nowrap cursor-pointer select-none group font-sans focus:outline-none border-b-4 ${
+                      className={`h-full px-4 rounded-none flex items-center gap-2.5 text-[15px] sm:text-[13px] transition-colors whitespace-nowrap cursor-pointer select-none group font-sans focus:outline-none border-b-4 ${
                         isActive
                           ? "text-gray-900 font-semibold border-b-brand-gold"
                           : "text-gray-700 hover:bg-gray-50 hover:text-gray-900 font-medium border-b-transparent"
@@ -227,7 +227,7 @@ export const OrgPropertyDetailHeader: React.FC<OrgPropertyDetailHeaderProps> = R
           <nav className="h-[56px] sm:h-12 shrink-0 bg-white border-b border-gray-200 select-none z-30">
             <div className="w-full px-4 h-[56px] sm:h-12 flex items-center justify-between">
               <div className="flex items-center h-full">
-                <span className="font-title text-[24px] sm:text-[22px] font-extrabold tracking-tight text-brand-navy leading-none flex items-center">
+                <span className="font-title text-[26px] sm:text-[22px] font-extrabold tracking-tight text-brand-navy leading-none flex items-center">
                   brokr<span className="text-brand-gold">.</span>
                 </span>
               </div>
@@ -273,7 +273,7 @@ export const OrgPropertyDetailHeader: React.FC<OrgPropertyDetailHeaderProps> = R
                 type="button"
                 onClick={onAddActivity}
                 aria-label="Adaugă activitate pentru această proprietate"
-                className="h-7 w-7 sm:w-auto px-0 sm:px-3 inline-flex items-center justify-center sm:gap-2 text-[12px] sm:text-xs font-medium bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md transition-colors cursor-pointer shrink-0 shadow-xs group"
+                className="h-7 w-7 sm:w-auto px-0 sm:px-3 inline-flex items-center justify-center sm:gap-2 text-[13px] sm:text-xs font-medium bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md transition-colors cursor-pointer shrink-0 shadow-xs group"
                 title="Adaugă activitate pentru această proprietate"
               >
                 <Plus size={13} className="text-brand-gold" />

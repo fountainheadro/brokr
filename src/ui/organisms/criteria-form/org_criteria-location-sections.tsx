@@ -14,7 +14,7 @@ import { AccordionSection } from "../../molecules/common/mol_criteria-form-contr
 import { TagMultiSelect } from "../../../components/TagMultiSelect";
 
 const FORM_FIELD_LABEL_CLASS =
-  "block text-[12px] sm:text-[11px] leading-4 font-semibold text-gray-700 mb-1 select-none";
+  "block text-[13px] sm:text-[11px] leading-4 font-semibold text-gray-700 mb-1 select-none";
 
 const splitCsvValues = (raw: string): string[] =>
   String(raw || "")
@@ -69,7 +69,7 @@ export const CriteriaLocationSections: React.FC<CriteriaLocationSectionsProps> =
         {!isPropertyMode && (
           <div className="grid grid-cols-1 gap-3">
             <div>
-              <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">
+              <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">
                 Anul construcției minim
               </label>
               <input
@@ -84,7 +84,7 @@ export const CriteriaLocationSections: React.FC<CriteriaLocationSectionsProps> =
             </div>
 
             <div>
-              <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">
+              <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">
                 Anul construcției maxim
               </label>
               <input
@@ -102,7 +102,7 @@ export const CriteriaLocationSections: React.FC<CriteriaLocationSectionsProps> =
 
         <div className="grid grid-cols-1 gap-3">
           <div>
-            <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">Lift</label>
+            <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">Lift</label>
             <select
               value={state.lift}
               onChange={(e) => setField("lift", e.target.value)}
@@ -118,7 +118,7 @@ export const CriteriaLocationSections: React.FC<CriteriaLocationSectionsProps> =
           </div>
 
           <div>
-            <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">
+            <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">
               Rampe persoane dizabilități
             </label>
             <select
@@ -138,7 +138,7 @@ export const CriteriaLocationSections: React.FC<CriteriaLocationSectionsProps> =
 
         <div className="grid grid-cols-1 gap-3">
           <div>
-            <label className="block text-[12px] sm:text-[11px] font-semibold text-gray-700 mb-1">Acces</label>
+            <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">Acces</label>
             <input
               type="text"
               value={state.blocAcces}
@@ -194,7 +194,7 @@ export const CriteriaLocationSections: React.FC<CriteriaLocationSectionsProps> =
         onToggle={() => toggleSection("imprejurimi")}
       >
         {!cityProfile ? (
-          <div className="flex items-center gap-2 px-2.5 py-2 rounded-md bg-amber-50 border border-amber-200 text-[12px] sm:text-[11px] text-amber-800">
+          <div className="flex items-center gap-2 px-2.5 py-2 rounded-md bg-amber-50 border border-amber-200 text-[13px] sm:text-[11px] text-amber-800">
             <MapPin size={13} className="shrink-0 text-amber-600" />
             <span>
               Selectează mai întâi <strong>Orașul</strong> în {propertyAccordionTitle} pentru a
@@ -202,7 +202,7 @@ export const CriteriaLocationSections: React.FC<CriteriaLocationSectionsProps> =
             </span>
           </div>
         ) : (
-          <div className="flex items-center gap-1.5 text-[12px] sm:text-[11px] text-gray-500">
+          <div className="flex items-center gap-1.5 text-[13px] sm:text-[11px] text-gray-500">
             <MapPin size={12} className="text-brand-gold shrink-0" />
             <span>
               Date încărcate pentru <strong className="text-brand-navy">{cityProfile.city}</strong>
@@ -321,7 +321,7 @@ export const CriteriaLocationSections: React.FC<CriteriaLocationSectionsProps> =
         onToggle={() => toggleSection("transport")}
       >
         {!cityProfile ? (
-          <div className="flex items-center gap-2 px-2.5 py-2 rounded-md bg-amber-50 border border-amber-200 text-[12px] sm:text-[11px] text-amber-800">
+          <div className="flex items-center gap-2 px-2.5 py-2 rounded-md bg-amber-50 border border-amber-200 text-[13px] sm:text-[11px] text-amber-800">
             <MapPin size={13} className="shrink-0 text-amber-600" />
             <span>
               Selectează mai întâi <strong>Orașul</strong> în {propertyAccordionTitle} pentru a
@@ -329,7 +329,7 @@ export const CriteriaLocationSections: React.FC<CriteriaLocationSectionsProps> =
             </span>
           </div>
         ) : (
-          <div className="flex items-center gap-1.5 text-[12px] sm:text-[11px] text-gray-500">
+          <div className="flex items-center gap-1.5 text-[13px] sm:text-[11px] text-gray-500">
             <MapPin size={12} className="text-brand-gold shrink-0" />
             <span>
               Transport public încărcat pentru{" "}

@@ -82,16 +82,16 @@ export const PgPlatformDevelopmentHub: React.FC<PgPlatformDevelopmentHubProps> =
       <CmpPlatformLayout title="Jurnal Versiuni">
         <div className="space-y-4">
           {/* Header & Filters */}
-          <div className="bg-white border border-gray-200 rounded-xl px-4 py-3 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3 text-[12px] sm:text-xs">
+          <div className="bg-white border border-gray-200 rounded-xl px-4 py-3 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3 text-[13px] sm:text-xs">
             <div className="flex items-center gap-3 min-w-0">
               <div className="w-8 h-8 rounded-md bg-brand-navy/5 border border-brand-navy/10 text-brand-gold flex items-center justify-center shrink-0">
                 <History size={15} />
               </div>
               <div className="min-w-0">
-                <div className="font-title text-[12px] sm:text-xs font-semibold text-brand-navy">
+                <div className="font-title text-[13px] sm:text-xs font-semibold text-brand-navy">
                   Versiune curentă {currentVersion} · {versionData.aiInputsCount} input-uri
                 </div>
-                <div className="text-[12px] sm:text-[11px] text-gray-500 tabular-nums">
+                <div className="text-[13px] sm:text-[11px] text-gray-500 tabular-nums">
                   Ultimul build: {formatDateTime(versionData.builtAt)}
                 </div>
               </div>
@@ -108,7 +108,7 @@ export const PgPlatformDevelopmentHub: React.FC<PgPlatformDevelopmentHubProps> =
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Caută în jurnalul de versiuni..."
-                  className="w-full h-8 pl-8 pr-3 bg-gray-50 border border-gray-200 rounded-md text-[12px] sm:text-xs focus:outline-none focus:bg-white focus:border-brand-gold"
+                  className="w-full h-8 pl-8 pr-3 bg-gray-50 border border-gray-200 rounded-md text-[13px] sm:text-xs focus:outline-none focus:bg-white focus:border-brand-gold"
                 />
               </div>
 
@@ -116,7 +116,7 @@ export const PgPlatformDevelopmentHub: React.FC<PgPlatformDevelopmentHubProps> =
                 value={typeFilter}
                 onChange={(e) => setTypeFilter(e.target.value)}
                 aria-label="Filtrează după tipul actualizării"
-                className="h-8 px-2.5 bg-white border border-gray-200 rounded-md text-[12px] sm:text-xs text-gray-700 focus:outline-none focus:border-brand-gold cursor-pointer"
+                className="h-8 px-2.5 bg-white border border-gray-200 rounded-md text-[13px] sm:text-xs text-gray-700 focus:outline-none focus:border-brand-gold cursor-pointer"
               >
                 {Object.entries(UPDATE_TYPE_LABELS).map(([key, label]) => (
                   <option key={key} value={key}>
@@ -127,7 +127,7 @@ export const PgPlatformDevelopmentHub: React.FC<PgPlatformDevelopmentHubProps> =
 
               <Link
                 to="/platform/migration"
-                className="h-8 px-3 bg-white hover:bg-gray-50 text-gray-700 hover:text-brand-navy border border-gray-200 rounded-md text-[12px] sm:text-xs font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                className="h-8 px-3 bg-white hover:bg-gray-50 text-gray-700 hover:text-brand-navy border border-gray-200 rounded-md text-[13px] sm:text-xs font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
                 title="Instrument tehnic migrare date CRM"
               >
                 <Database size={12} className="text-brand-gold" />
@@ -139,9 +139,9 @@ export const PgPlatformDevelopmentHub: React.FC<PgPlatformDevelopmentHubProps> =
           {/* Changelog Table */}
           <div className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-xs">
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-[12px] sm:text-xs">
+              <table className="w-full text-left border-collapse text-[13px] sm:text-xs">
                 <thead>
-                  <tr className="bg-gray-50/80 border-b border-gray-200 text-[12px] sm:text-[11px] font-semibold text-gray-500">
+                  <tr className="bg-gray-50/80 border-b border-gray-200 text-[13px] sm:text-[11px] font-semibold text-gray-500">
                     <th className="py-2.5 px-4 whitespace-nowrap w-[1%]">Versiune / Input</th>
                     <th className="py-2.5 px-4 whitespace-nowrap w-[1%]">Tip</th>
                     <th className="py-2.5 px-4">Rezumat</th>
@@ -162,21 +162,21 @@ export const PgPlatformDevelopmentHub: React.FC<PgPlatformDevelopmentHubProps> =
                         key={`${entry.version}-${entry.aiInputsCount}-${idx}`}
                         className="hover:bg-gray-50/70 transition-colors"
                       >
-                        <td className="py-2.5 px-4 whitespace-nowrap font-mono tabular-nums text-[12px] sm:text-[11px] text-brand-navy font-semibold">
+                        <td className="py-2.5 px-4 whitespace-nowrap font-mono tabular-nums text-[13px] sm:text-[11px] text-brand-navy font-semibold">
                           {entry.version} <span className="text-gray-400 font-normal">/ {entry.aiInputsCount}</span>
                         </td>
-                        <td className="py-2.5 px-4 whitespace-nowrap text-[12px] sm:text-[11px] text-gray-600">
+                        <td className="py-2.5 px-4 whitespace-nowrap text-[13px] sm:text-[11px] text-gray-600">
                           {UPDATE_TYPE_LABELS[entry.updateType || ""] || entry.updateType || "—"}
                         </td>
                         <td className="py-2.5 px-4 text-gray-800">
                           {entry.summary || "—"}
                         </td>
-                        <td className="py-2.5 px-4 whitespace-nowrap text-right text-[12px] sm:text-[11px] text-gray-500 tabular-nums">
+                        <td className="py-2.5 px-4 whitespace-nowrap text-right text-[13px] sm:text-[11px] text-gray-500 tabular-nums">
                           {(entry.linesChanged ?? 0) > 0
                             ? `${entry.filesModified ?? 0} mod · ${entry.filesAdded ?? 0} noi · ${entry.linesChanged} linii`
                             : "—"}
                         </td>
-                        <td className="py-2.5 px-4 whitespace-nowrap text-right text-[12px] sm:text-[11px] text-gray-400 tabular-nums">
+                        <td className="py-2.5 px-4 whitespace-nowrap text-right text-[13px] sm:text-[11px] text-gray-400 tabular-nums">
                           {formatDateTime(entry.builtAt)}
                         </td>
                       </tr>
@@ -201,14 +201,14 @@ export const PgPlatformDevelopmentHub: React.FC<PgPlatformDevelopmentHubProps> =
             <div className="w-7 h-7 rounded-md bg-brand-navy/5 border border-brand-navy/10 text-brand-gold flex items-center justify-center shrink-0">
               {isRaportari ? <Bug size={14} /> : <ListTodo size={14} />}
             </div>
-            <h2 className="font-title text-[12px] sm:text-xs font-semibold text-brand-navy">
+            <h2 className="font-title text-[13px] sm:text-xs font-semibold text-brand-navy">
               {isRaportari
                 ? "Raportări Erori & Feedback Tehnic"
                 : "Backlog Funcționalități & Prioritizare"}
             </h2>
           </div>
 
-          <div className="p-6 text-[12px] sm:text-xs text-gray-600 leading-relaxed space-y-2">
+          <div className="p-6 text-[13px] sm:text-xs text-gray-600 leading-relaxed space-y-2">
             {isRaportari ? (
               <p>
                 Nu există raportări tehnice deschise. Bug-urile și sesizările primite din CRM vor fi

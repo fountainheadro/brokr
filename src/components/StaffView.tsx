@@ -369,7 +369,7 @@ export const StaffView: React.FC<StaffViewProps> = ({
                 <button
                   type="button"
                   onClick={handleOpenAdd}
-                  className="h-8 px-4 flex items-center gap-2 text-[12px] sm:text-xs font-medium bg-brand-navy text-white rounded-md hover:bg-brand-navy-hover transition-colors cursor-pointer"
+                  className="h-8 px-4 flex items-center gap-2 text-[13px] sm:text-xs font-medium bg-brand-navy text-white rounded-md hover:bg-brand-navy-hover transition-colors cursor-pointer"
                 >
                   <Plus size={14} className="text-brand-gold" />
                   <span>Adaugă primul membru</span>
@@ -379,9 +379,9 @@ export const StaffView: React.FC<StaffViewProps> = ({
           );
         })() : (
           <div className="bg-white rounded-xl border border-gray-200 overflow-x-auto shadow-xs">
-            <table className="w-full table-auto text-left border-collapse text-[12px] sm:text-xs">
+            <table className="w-full table-auto text-left border-collapse text-[13px] sm:text-xs">
               <thead>
-                <tr className="bg-gray-50/80 border-b border-gray-200 text-[12px] sm:text-[11px] font-semibold text-gray-500">
+                <tr className="bg-gray-50/80 border-b border-gray-200 text-[13px] sm:text-[11px] font-semibold text-gray-500">
                   <AtmSortableTh label="ID" sortKey="id" activeSort={sortState} onSort={handleSort} compact />
                   <AtmSortableTh label="Nume și Prenume" sortKey="name" activeSort={sortState} onSort={handleSort} />
                   <AtmSortableTh label="Funcție / Rol" sortKey="role" activeSort={sortState} onSort={handleSort} compact />
@@ -420,7 +420,7 @@ export const StaffView: React.FC<StaffViewProps> = ({
                       {/* Name with Avatar */}
                       <td className="py-3 px-4 font-normal text-gray-900">
                         <div className="flex items-center gap-2.5 max-w-[240px]">
-                          <div className="w-6 h-6 rounded-full bg-brand-navy text-brand-gold flex items-center justify-center text-[11px] sm:text-[10px] font-semibold uppercase tracking-wider shrink-0">
+                          <div className="w-6 h-6 rounded-full bg-brand-navy text-brand-gold flex items-center justify-center text-[12px] sm:text-[10px] font-semibold uppercase tracking-wider shrink-0">
                             {(member.name.split(" ")[0]?.[0] || "") + (member.name.split(" ")[1]?.[0] || "")}
                           </div>
                           <div className="min-w-0">
@@ -433,7 +433,7 @@ export const StaffView: React.FC<StaffViewProps> = ({
                               {member.name}
                             </div>
                             {member.notes && (
-                              <p className="text-[11px] sm:text-[10px] text-gray-400 font-normal truncate" title={member.notes}>
+                              <p className="text-[12px] sm:text-[10px] text-gray-400 font-normal truncate" title={member.notes}>
                                 {member.notes}
                               </p>
                             )}
@@ -443,7 +443,7 @@ export const StaffView: React.FC<StaffViewProps> = ({
 
                       {/* Role */}
                       <td className="py-3 px-4 whitespace-nowrap w-[1%]">
-                        <span className="inline-flex items-center gap-1 px-2 py-1 rounded text-[12px] sm:text-[11px] font-normal bg-gray-100 text-gray-700 border border-gray-200">
+                        <span className="inline-flex items-center gap-1 px-2 py-1 rounded text-[13px] sm:text-[11px] font-normal bg-gray-100 text-gray-700 border border-gray-200">
                           <Briefcase size={11} className="text-gray-400 shrink-0" />
                           {member.role}
                         </span>
@@ -499,7 +499,7 @@ export const StaffView: React.FC<StaffViewProps> = ({
                             </button>
                           </div>
                         ) : (
-                          <span className="text-gray-400 italic text-[12px] sm:text-[11px]">-</span>
+                          <span className="text-gray-400 italic text-[13px] sm:text-[11px]">-</span>
                         )}
                       </td>
 
@@ -511,13 +511,13 @@ export const StaffView: React.FC<StaffViewProps> = ({
                             <span className="table-cell-clamp">{member.zone}</span>
                           </div>
                         ) : (
-                          <span className="text-gray-400 italic text-[12px] sm:text-[11px] whitespace-nowrap">Toate zonele</span>
+                          <span className="text-gray-400 italic text-[13px] sm:text-[11px] whitespace-nowrap">Toate zonele</span>
                         )}
                       </td>
 
                       {/* Status */}
                       <td className="py-3 px-4 whitespace-nowrap w-[1%]">
-                        <span className={`inline-flex items-center gap-1 px-2 py-1 rounded text-[12px] sm:text-[11px] font-normal ${
+                        <span className={`inline-flex items-center gap-1 px-2 py-1 rounded text-[13px] sm:text-[11px] font-normal ${
                           member.status === "Activ"
                             ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                             : "bg-gray-100 text-gray-500 border border-gray-200"
@@ -547,14 +547,14 @@ export const StaffView: React.FC<StaffViewProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => handleDelete(member.id!)}
-                                  className="px-2 py-1 bg-red-600 text-white text-[11px] sm:text-[10px] font-semibold rounded hover:bg-red-700 transition-colors"
+                                  className="px-2 py-1 bg-red-600 text-white text-[12px] sm:text-[10px] font-semibold rounded hover:bg-red-700 transition-colors"
                                 >
                                   Șterge
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => setConfirmDeleteId(null)}
-                                  className="px-2 py-1 bg-gray-200 text-gray-700 text-[11px] sm:text-[10px] rounded hover:bg-gray-300 transition-colors"
+                                  className="px-2 py-1 bg-gray-200 text-gray-700 text-[12px] sm:text-[10px] rounded hover:bg-gray-300 transition-colors"
                                 >
                                   Anulează
                                 </button>
@@ -612,11 +612,11 @@ export const StaffView: React.FC<StaffViewProps> = ({
                   <UserCheck size={14} />
                 </div>
                 <div>
-                  <h3 className="font-title text-[13px] sm:text-sm font-semibold text-brand-navy">
+                  <h3 className="font-title text-[14px] sm:text-sm font-semibold text-brand-navy">
                     {editingMember ? "Editează membru personal" : "Adaugă membru personal"}
                   </h3>
                   {editingMember && resolveStaffDisplayCode(editingMember.staffId, editingMember.personalId) && (
-                    <span className="text-[11px] sm:text-[10px] text-brand-gold tabular-nums">
+                    <span className="text-[12px] sm:text-[10px] text-brand-gold tabular-nums">
                       ID: #{resolveStaffDisplayCode(editingMember.staffId, editingMember.personalId)}
                     </span>
                   )}
@@ -631,7 +631,7 @@ export const StaffView: React.FC<StaffViewProps> = ({
               </button>
             </div>
 
-            <form onSubmit={handleSave} className="p-5 space-y-4 text-[12px] sm:text-xs">
+            <form onSubmit={handleSave} className="p-5 space-y-4 text-[13px] sm:text-xs">
               <div>
                 <label className="block text-gray-700 font-semibold mb-1">
                   Nume și prenume *

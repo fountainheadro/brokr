@@ -99,7 +99,7 @@ export const PgDesignSystemShowcase: React.FC = () => {
         <div className="flex items-center gap-3">
           <Link
             to="/"
-            className="inline-flex items-center gap-2 text-[12px] sm:text-xs font-semibold text-gray-600 hover:text-brand-navy px-2 py-1 rounded bg-gray-100 hover:bg-gray-200 transition-colors"
+            className="inline-flex items-center gap-2 text-[13px] sm:text-xs font-semibold text-gray-600 hover:text-brand-navy px-2 py-1 rounded bg-gray-100 hover:bg-gray-200 transition-colors"
           >
             <ArrowLeft size={13} />
             <span>Înapoi la CRM</span>
@@ -107,16 +107,16 @@ export const PgDesignSystemShowcase: React.FC = () => {
           <div className="h-4 w-[1px] bg-gray-200" />
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-brand-gold animate-pulse" />
-            <span className="font-title text-[12px] sm:text-xs font-semibold text-gray-900 tracking-tight uppercase">
+            <span className="font-title text-[13px] sm:text-xs font-semibold text-gray-900 tracking-tight uppercase">
               Brokr Design System Showcase
             </span>
-            <span className="text-[11px] sm:text-[10px] font-sans font-normal px-2 py-1 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 leading-none">
+            <span className="text-[12px] sm:text-[10px] font-sans font-normal px-2 py-1 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 leading-none">
               Phase 2 Architecture
             </span>
           </div>
         </div>
 
-        <div className="text-[12px] sm:text-xs text-gray-500 font-normal">
+        <div className="text-[13px] sm:text-xs text-gray-500 font-normal">
           Sursă unică de adevăr: <code className="text-brand-navy font-sans">design/tokens/</code>
         </div>
       </header>
@@ -125,14 +125,14 @@ export const PgDesignSystemShowcase: React.FC = () => {
       <div className="flex-1 flex max-w-7xl w-full mx-auto p-6 gap-6">
         {/* Navigation Sidebar */}
         <aside className="w-64 shrink-0 bg-white border border-gray-200 rounded-xl p-3 shadow-2xs self-start sticky top-[72px] space-y-1">
-          <div className="px-3 py-2 text-[11px] sm:text-[10px] font-semibold text-gray-400 uppercase tracking-wider">
+          <div className="px-3 py-2 text-[12px] sm:text-[10px] font-semibold text-gray-400 uppercase tracking-wider">
             Componente & Specificații
           </div>
           {sections.map((sect) => (
             <button
               key={sect.id}
               onClick={() => setActiveTab(sect.id)}
-              className={`w-full flex items-center gap-2 px-3 py-2 text-[12px] sm:text-xs font-semibold rounded-lg transition-all text-left cursor-pointer ${
+              className={`w-full flex items-center gap-2 px-3 py-2 text-[13px] sm:text-xs font-semibold rounded-lg transition-all text-left cursor-pointer ${
                 activeTab === sect.id
                   ? "bg-brand-navy text-white shadow-xs"
                   : "text-gray-600 hover:bg-gray-100/70 hover:text-gray-900"
@@ -152,69 +152,69 @@ export const PgDesignSystemShowcase: React.FC = () => {
           {activeTab === "tokens" && (
             <section className="bg-white border border-gray-200 rounded-xl p-6 shadow-2xs space-y-6">
               <div>
-                <h2 className="font-title text-[15px] sm:text-base font-semibold text-gray-900">Culori & Tokens de Bază</h2>
-                <p className="text-[12px] sm:text-xs text-gray-500 mt-1 font-normal">
+                <h2 className="font-title text-[16px] sm:text-base font-semibold text-gray-900">Culori & Tokens de Bază</h2>
+                <p className="text-[13px] sm:text-xs text-gray-500 mt-1 font-normal">
                   Valorile unice definite în <code className="font-sans">design/tokens/colors/colors.ts</code>
                 </p>
               </div>
 
               {/* Brand Palette */}
               <div className="space-y-2">
-                <h3 className="font-title text-[12px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider">Culori de Brand</h3>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-[12px] sm:text-xs">
+                <h3 className="font-title text-[13px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider">Culori de Brand</h3>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-[13px] sm:text-xs">
                   <div className="p-3 rounded-lg border border-gray-200 bg-brand-navy text-white space-y-1 shadow-2xs">
                     <div className="font-semibold">brandNavy</div>
-                    <div className="text-[11px] sm:text-[10px] font-sans font-normal opacity-80">#051D35</div>
+                    <div className="text-[12px] sm:text-[10px] font-sans font-normal opacity-80">#051D35</div>
                   </div>
                   <div className="p-3 rounded-lg border border-gray-200 bg-brand-gold text-white space-y-1 shadow-2xs">
                     <div className="font-semibold">brandGold</div>
-                    <div className="text-[11px] sm:text-[10px] font-sans font-normal opacity-80">#BE9662</div>
+                    <div className="text-[12px] sm:text-[10px] font-sans font-normal opacity-80">#BE9662</div>
                   </div>
                   <div className="p-3 rounded-lg border border-gray-200 bg-gray-50 text-gray-800 space-y-1 shadow-2xs">
                     <div className="font-semibold">bgApp</div>
-                    <div className="text-[11px] sm:text-[10px] font-sans font-normal text-gray-500">#f9fafb</div>
+                    <div className="text-[12px] sm:text-[10px] font-sans font-normal text-gray-500">#f9fafb</div>
                   </div>
                   <div className="p-3 rounded-lg border border-gray-200 bg-white text-gray-800 space-y-1 shadow-2xs">
                     <div className="font-semibold">bgCard</div>
-                    <div className="text-[11px] sm:text-[10px] font-sans font-normal text-gray-500">#ffffff</div>
+                    <div className="text-[12px] sm:text-[10px] font-sans font-normal text-gray-500">#ffffff</div>
                   </div>
                 </div>
               </div>
 
               {/* Semantic Status */}
               <div className="space-y-2">
-                <h3 className="font-title text-[12px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider">Stări Semantice</h3>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-[12px] sm:text-xs">
+                <h3 className="font-title text-[13px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider">Stări Semantice</h3>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-[13px] sm:text-xs">
                   <div className="p-3 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-800 space-y-1">
                     <div className="font-semibold">success</div>
-                    <div className="text-[11px] sm:text-[10px] font-sans font-normal">#10b981</div>
+                    <div className="text-[12px] sm:text-[10px] font-sans font-normal">#10b981</div>
                   </div>
                   <div className="p-3 rounded-lg border border-amber-200 bg-amber-50 text-amber-800 space-y-1">
                     <div className="font-semibold">warning</div>
-                    <div className="text-[11px] sm:text-[10px] font-sans font-normal">#f59e0b</div>
+                    <div className="text-[12px] sm:text-[10px] font-sans font-normal">#f59e0b</div>
                   </div>
                   <div className="p-3 rounded-lg border border-rose-200 bg-rose-50 text-rose-800 space-y-1">
                     <div className="font-semibold">danger / error</div>
-                    <div className="text-[11px] sm:text-[10px] font-sans font-normal">#ef4444</div>
+                    <div className="text-[12px] sm:text-[10px] font-sans font-normal">#ef4444</div>
                   </div>
                   <div className="p-3 rounded-lg border border-blue-200 bg-blue-50 text-blue-800 space-y-1">
                     <div className="font-semibold">info</div>
-                    <div className="text-[11px] sm:text-[10px] font-sans font-normal">#3b82f6</div>
+                    <div className="text-[12px] sm:text-[10px] font-sans font-normal">#3b82f6</div>
                   </div>
                 </div>
               </div>
 
               {/* Platform Super Admin Palette */}
               <div className="space-y-2">
-                <h3 className="font-title text-[12px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider">Platform Super Admin Theme</h3>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 text-[12px] sm:text-xs">
+                <h3 className="font-title text-[13px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider">Platform Super Admin Theme</h3>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 text-[13px] sm:text-xs">
                   <div className="p-3 rounded-lg border border-slate-700 bg-slate-900 text-white space-y-1 shadow-2xs">
                     <div className="font-semibold">platform.primary</div>
-                    <div className="text-[11px] sm:text-[10px] font-sans font-normal opacity-80">#0f172a</div>
+                    <div className="text-[12px] sm:text-[10px] font-sans font-normal opacity-80">#0f172a</div>
                   </div>
                   <div className="p-3 rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-800 space-y-1 shadow-2xs">
                     <div className="font-semibold">platform.accent</div>
-                    <div className="text-[11px] sm:text-[10px] font-sans font-normal opacity-80">#6366f1</div>
+                    <div className="text-[12px] sm:text-[10px] font-sans font-normal opacity-80">#6366f1</div>
                   </div>
                 </div>
               </div>
@@ -225,43 +225,43 @@ export const PgDesignSystemShowcase: React.FC = () => {
           {activeTab === "typography" && (
             <section className="bg-white border border-gray-200 rounded-xl p-6 shadow-2xs space-y-6">
               <div>
-                <h2 className="font-title text-[15px] sm:text-base font-semibold text-gray-900">Ierarhie Tipografică</h2>
-                <p className="text-[12px] sm:text-xs text-gray-500 mt-1 font-normal">Scară de fonturi și greutăți standardizate</p>
+                <h2 className="font-title text-[16px] sm:text-base font-semibold text-gray-900">Ierarhie Tipografică</h2>
+                <p className="text-[13px] sm:text-xs text-gray-500 mt-1 font-normal">Scară de fonturi și greutăți standardizate</p>
               </div>
 
               <div className="space-y-4 divide-y divide-gray-100">
                 <div className="pt-2">
-                  <span className="text-[11px] sm:text-[10px] font-semibold text-gray-400 block mb-1">Heading 1 - Lato Semibold</span>
-                  <h1 className="font-title text-[28px] sm:text-3xl font-semibold text-gray-900 leading-tight tracking-tight">
+                  <span className="text-[12px] sm:text-[10px] font-semibold text-gray-400 block mb-1">Heading 1 - Lato Semibold</span>
+                  <h1 className="font-title text-[30px] sm:text-3xl font-semibold text-gray-900 leading-tight tracking-tight">
                     Proprietate Exclusivă Primăverii
                   </h1>
                 </div>
 
                 <div className="pt-4">
-                  <span className="text-[11px] sm:text-[10px] font-semibold text-gray-400 block mb-1">Heading 2 - Lato Semibold</span>
-                  <h2 className="font-title text-[23px] sm:text-2xl font-semibold text-gray-900 leading-snug tracking-tight">
+                  <span className="text-[12px] sm:text-[10px] font-semibold text-gray-400 block mb-1">Heading 2 - Lato Semibold</span>
+                  <h2 className="font-title text-[25px] sm:text-2xl font-semibold text-gray-900 leading-snug tracking-tight">
                     Detalii Financiare & Condiții Închiriere
                   </h2>
                 </div>
 
                 <div className="pt-4">
-                  <span className="text-[11px] sm:text-[10px] font-semibold text-gray-400 block mb-1">Heading 3 - Lato Semibold</span>
-                  <h3 className="font-title text-[15px] sm:text-base font-semibold text-gray-900 leading-normal">
+                  <span className="text-[12px] sm:text-[10px] font-semibold text-gray-400 block mb-1">Heading 3 - Lato Semibold</span>
+                  <h3 className="font-title text-[16px] sm:text-base font-semibold text-gray-900 leading-normal">
                     Compartimentare și specificații tehnice
                   </h3>
                 </div>
 
                 <div className="pt-4">
-                  <span className="text-[11px] sm:text-[10px] font-semibold text-gray-400 block mb-1">Body Text - Lato Regular (400)</span>
-                  <p className="text-[14px] sm:text-[13px] font-normal text-gray-600 leading-relaxed">
+                  <span className="text-[12px] sm:text-[10px] font-semibold text-gray-400 block mb-1">Body Text - Lato Regular (400)</span>
+                  <p className="text-[15px] sm:text-[13px] font-normal text-gray-600 leading-relaxed">
                     Apartament complet mobilat și utilat, situat în zona Timpuri Noi, la aproximativ 5 minute de metrou.
                     Finisaje de înaltă calitate, centrală proprie și loc de parcare inclus.
                   </p>
                 </div>
 
                 <div className="pt-4">
-                  <span className="text-[11px] sm:text-[10px] font-semibold text-gray-400 block mb-1">Label - 11px Semibold</span>
-                  <span className="text-[12px] sm:text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
+                  <span className="text-[12px] sm:text-[10px] font-semibold text-gray-400 block mb-1">Label - 11px Semibold</span>
+                  <span className="text-[13px] sm:text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
                     Ultima actualizare: 15 Noiembrie 2026
                   </span>
                 </div>
@@ -273,13 +273,13 @@ export const PgDesignSystemShowcase: React.FC = () => {
           {activeTab === "buttons" && (
             <section className="bg-white border border-gray-200 rounded-xl p-6 shadow-2xs space-y-6">
               <div>
-                <h2 className="font-title text-[15px] sm:text-base font-semibold text-gray-900">Butoane (AtmButton)</h2>
-                <p className="text-[12px] sm:text-xs text-gray-500 mt-1 font-normal">Toate variantele, dimensiunile și stările interactive</p>
+                <h2 className="font-title text-[16px] sm:text-base font-semibold text-gray-900">Butoane (AtmButton)</h2>
+                <p className="text-[13px] sm:text-xs text-gray-500 mt-1 font-normal">Toate variantele, dimensiunile și stările interactive</p>
               </div>
 
               {/* Variants */}
               <div className="space-y-3">
-                <h3 className="font-title text-[12px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider">Variante de Stil</h3>
+                <h3 className="font-title text-[13px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider">Variante de Stil</h3>
                 <div className="flex flex-wrap items-center gap-3">
                   <AtmButton variant="primary">Primary Navy</AtmButton>
                   <AtmButton variant="secondary">Secondary Outline</AtmButton>
@@ -292,7 +292,7 @@ export const PgDesignSystemShowcase: React.FC = () => {
 
               {/* Sizes */}
               <div className="space-y-3">
-                <h3 className="font-title text-[12px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider">Dimensiuni</h3>
+                <h3 className="font-title text-[13px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider">Dimensiuni</h3>
                 <div className="flex items-center gap-3">
                   <AtmButton size="sm">Small (28px)</AtmButton>
                   <AtmButton size="md">Medium (36px - default)</AtmButton>
@@ -302,7 +302,7 @@ export const PgDesignSystemShowcase: React.FC = () => {
 
               {/* States: Loading, Disabled, Icons */}
               <div className="space-y-3">
-                <h3 className="font-title text-[12px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider">Stări Interactive</h3>
+                <h3 className="font-title text-[13px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider">Stări Interactive</h3>
                 <div className="flex flex-wrap items-center gap-3">
                   <AtmButton variant="primary" isLoading>
                     Se salvează...
@@ -328,8 +328,8 @@ export const PgDesignSystemShowcase: React.FC = () => {
           {activeTab === "inputs" && (
             <section className="bg-white border border-gray-200 rounded-xl p-6 shadow-2xs space-y-6">
               <div>
-                <h2 className="font-title text-[15px] sm:text-base font-semibold text-gray-900">Inputuri Text & Câmpuri Formular</h2>
-                <p className="text-[12px] sm:text-xs text-gray-500 mt-1 font-normal">Câmpuri de introducere date cu validare și accesorii</p>
+                <h2 className="font-title text-[16px] sm:text-base font-semibold text-gray-900">Inputuri Text & Câmpuri Formular</h2>
+                <p className="text-[13px] sm:text-xs text-gray-500 mt-1 font-normal">Câmpuri de introducere date cu validare și accesorii</p>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -373,14 +373,14 @@ export const PgDesignSystemShowcase: React.FC = () => {
           {activeTab === "selection" && (
             <section className="bg-white border border-gray-200 rounded-xl p-6 shadow-2xs space-y-6">
               <div>
-                <h2 className="font-title text-[15px] sm:text-base font-semibold text-gray-900">Controale de Selecție</h2>
-                <p className="text-[12px] sm:text-xs text-gray-500 mt-1 font-normal">Checkbox, Radio, Switch și Dropdown Select</p>
+                <h2 className="font-title text-[16px] sm:text-base font-semibold text-gray-900">Controale de Selecție</h2>
+                <p className="text-[13px] sm:text-xs text-gray-500 mt-1 font-normal">Checkbox, Radio, Switch și Dropdown Select</p>
               </div>
 
               <div className="space-y-4">
                 {/* Switch */}
                 <div>
-                  <h3 className="font-title text-[12px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider mb-2">Comutator (AtmSwitch)</h3>
+                  <h3 className="font-title text-[13px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider mb-2">Comutator (AtmSwitch)</h3>
                   <div className="flex items-center gap-6">
                     <AtmSwitch
                       checked={switchVal}
@@ -395,7 +395,7 @@ export const PgDesignSystemShowcase: React.FC = () => {
 
                 {/* Checkbox */}
                 <div>
-                  <h3 className="font-title text-[12px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider mb-2">Casete de Bifat (AtmCheckbox)</h3>
+                  <h3 className="font-title text-[13px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider mb-2">Casete de Bifat (AtmCheckbox)</h3>
                   <div className="flex items-center gap-6">
                     <AtmCheckbox
                       checked={checkboxVal}
@@ -410,7 +410,7 @@ export const PgDesignSystemShowcase: React.FC = () => {
 
                 {/* Radio */}
                 <div>
-                  <h3 className="font-title text-[12px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider mb-2">Opțiuni Radio (AtmRadio)</h3>
+                  <h3 className="font-title text-[13px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider mb-2">Opțiuni Radio (AtmRadio)</h3>
                   <div className="flex items-center gap-6">
                     <AtmRadio
                       name="trans-type"
@@ -452,13 +452,13 @@ export const PgDesignSystemShowcase: React.FC = () => {
           {activeTab === "badges" && (
             <section className="bg-white border border-gray-200 rounded-xl p-6 shadow-2xs space-y-6">
               <div>
-                <h2 className="font-title text-[15px] sm:text-base font-semibold text-gray-900">Badge-uri & Indicatori de Stare</h2>
-                <p className="text-[12px] sm:text-xs text-gray-500 mt-1 font-normal">Etichete semantice comune, de platformă și de agenție</p>
+                <h2 className="font-title text-[16px] sm:text-base font-semibold text-gray-900">Badge-uri & Indicatori de Stare</h2>
+                <p className="text-[13px] sm:text-xs text-gray-500 mt-1 font-normal">Etichete semantice comune, de platformă și de agenție</p>
               </div>
 
               {/* Common Badges */}
               <div className="space-y-2">
-                <h3 className="font-title text-[12px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider">Badge-uri Comune (AtmBadge)</h3>
+                <h3 className="font-title text-[13px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider">Badge-uri Comune (AtmBadge)</h3>
                 <div className="flex flex-wrap items-center gap-2">
                   <AtmBadge variant="default">Implicit</AtmBadge>
                   <AtmBadge variant="brand">Brand Navy</AtmBadge>
@@ -475,7 +475,7 @@ export const PgDesignSystemShowcase: React.FC = () => {
 
               {/* Platform Badges */}
               <div className="space-y-2">
-                <h3 className="font-title text-[12px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider">Statusuri Platformă (AtmPlatformBadge)</h3>
+                <h3 className="font-title text-[13px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider">Statusuri Platformă (AtmPlatformBadge)</h3>
                 <div className="flex items-center gap-2">
                   <AtmPlatformBadge status="active" />
                   <AtmPlatformBadge status="trial" />
@@ -486,7 +486,7 @@ export const PgDesignSystemShowcase: React.FC = () => {
 
               {/* Agency Roles */}
               <div className="space-y-2">
-                <h3 className="font-title text-[12px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider">Roluri Agenție (AtmAgencyRoleBadge)</h3>
+                <h3 className="font-title text-[13px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider">Roluri Agenție (AtmAgencyRoleBadge)</h3>
                 <div className="flex items-center gap-2">
                   <AtmAgencyRoleBadge role="Proprietar" />
                   <AtmAgencyRoleBadge role="Chiriaș" />
@@ -497,8 +497,8 @@ export const PgDesignSystemShowcase: React.FC = () => {
 
               {/* Status Indicators */}
               <div className="space-y-2">
-                <h3 className="font-title text-[12px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider">Indicatori Punctuali (AtmStatusIndicator)</h3>
-                <div className="flex items-center gap-4 text-[12px] sm:text-xs text-gray-600 font-normal">
+                <h3 className="font-title text-[13px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider">Indicatori Punctuali (AtmStatusIndicator)</h3>
+                <div className="flex items-center gap-4 text-[13px] sm:text-xs text-gray-600 font-normal">
                   <span className="flex items-center gap-2">
                     <AtmStatusIndicator status="online" pulse /> Conectat (Pulse)
                   </span>
@@ -520,13 +520,13 @@ export const PgDesignSystemShowcase: React.FC = () => {
           {activeTab === "molecules" && (
             <section className="bg-white border border-gray-200 rounded-xl p-6 shadow-2xs space-y-6">
               <div>
-                <h2 className="font-title text-[15px] sm:text-base font-semibold text-gray-900">Molecule Reutilizabile</h2>
-                <p className="text-[12px] sm:text-xs text-gray-500 mt-1 font-normal">Combinații coerente de atomi pentru interacțiuni frecvente</p>
+                <h2 className="font-title text-[16px] sm:text-base font-semibold text-gray-900">Molecule Reutilizabile</h2>
+                <p className="text-[13px] sm:text-xs text-gray-500 mt-1 font-normal">Combinații coerente de atomi pentru interacțiuni frecvente</p>
               </div>
 
               {/* Search & Breadcrumbs */}
               <div className="space-y-3">
-                <h3 className="font-title text-[12px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider">Căutare & Breadcrumbs</h3>
+                <h3 className="font-title text-[13px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider">Căutare & Breadcrumbs</h3>
                 <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
                   <MolBreadcrumbs
                     items={[
@@ -549,7 +549,7 @@ export const PgDesignSystemShowcase: React.FC = () => {
 
               {/* User Block & Dropdown */}
               <div className="space-y-3">
-                <h3 className="font-title text-[12px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider">Bloc Utilizator & Dropdown Menu</h3>
+                <h3 className="font-title text-[13px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider">Bloc Utilizator & Dropdown Menu</h3>
                 <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
                   <MolUserBlock
                     name="Adrian Marius"
@@ -593,7 +593,7 @@ export const PgDesignSystemShowcase: React.FC = () => {
 
               {/* File Upload Dropzone */}
               <div>
-                <h3 className="font-title text-[12px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider mb-2">Încărcare Documente</h3>
+                <h3 className="font-title text-[13px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider mb-2">Încărcare Documente</h3>
                 <MolFileUpload onFileSelect={() => {}} />
               </div>
             </section>
@@ -626,7 +626,7 @@ export const PgDesignSystemShowcase: React.FC = () => {
 
               {/* Lead Quick Card (Agency Scope) */}
               <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-2xs space-y-4">
-                <h3 className="font-title text-[12px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider">Card Lead Agenție (OrgLeadQuickCard)</h3>
+                <h3 className="font-title text-[13px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider">Card Lead Agenție (OrgLeadQuickCard)</h3>
                 <div className="max-w-md">
                   <OrgLeadQuickCard
                     id="lead-1"
@@ -647,7 +647,7 @@ export const PgDesignSystemShowcase: React.FC = () => {
 
               {/* Data Table */}
               <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-2xs space-y-4">
-                <h3 className="font-title text-[12px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider">Tabel de Date (OrgDataTable)</h3>
+                <h3 className="font-title text-[13px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider">Tabel de Date (OrgDataTable)</h3>
                 <OrgDataTable
                   columns={[
                     { key: "agency", header: "Agenție Imobiliară", sortable: true },
@@ -673,7 +673,7 @@ export const PgDesignSystemShowcase: React.FC = () => {
 
               {/* Timeline */}
               <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-2xs space-y-4">
-                <h3 className="font-title text-[12px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider">Jurnal Activități (OrgTimeline)</h3>
+                <h3 className="font-title text-[13px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider">Jurnal Activități (OrgTimeline)</h3>
                 <OrgTimeline
                   events={[
                     {
@@ -702,8 +702,8 @@ export const PgDesignSystemShowcase: React.FC = () => {
           {activeTab === "overlays" && (
             <section className="bg-white border border-gray-200 rounded-xl p-6 shadow-2xs space-y-6">
               <div>
-                <h2 className="font-title text-[15px] sm:text-base font-semibold text-gray-900">Overlays (Modale & Sertare)</h2>
-                <p className="text-[12px] sm:text-xs text-gray-500 mt-1 font-normal">Componente de dialog accesibile și panouri glisante</p>
+                <h2 className="font-title text-[16px] sm:text-base font-semibold text-gray-900">Overlays (Modale & Sertare)</h2>
+                <p className="text-[13px] sm:text-xs text-gray-500 mt-1 font-normal">Componente de dialog accesibile și panouri glisante</p>
               </div>
 
               <div className="flex flex-wrap items-center gap-3">
@@ -738,7 +738,7 @@ export const PgDesignSystemShowcase: React.FC = () => {
                 }
               >
                 <div className="space-y-4">
-                  <p className="text-[12px] sm:text-xs text-gray-600 font-normal">
+                  <p className="text-[13px] sm:text-xs text-gray-600 font-normal">
                     Acesta este corpul modalului bazat pe token-uri de design (<code className="font-sans">radius.modal</code>, backdrop blur, animație la deschidere).
                   </p>
                   <MolFormField label="Nume Configurație">
@@ -760,7 +760,7 @@ export const PgDesignSystemShowcase: React.FC = () => {
                 }
               >
                 <div className="space-y-3">
-                  <p className="text-[12px] sm:text-xs text-gray-600">
+                  <p className="text-[13px] sm:text-xs text-gray-600">
                     Sertarele sunt ideale pentru inspectarea rapidă a fișierelor, calendarului sau detaliilor extinse ale agenților.
                   </p>
                 </div>

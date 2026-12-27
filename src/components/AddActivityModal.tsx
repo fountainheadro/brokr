@@ -127,7 +127,7 @@ function resolveCurrentUserAsAgent(
 }
 
 const FIELD_LABEL_CLASS =
-  "block text-[12px] sm:text-[11px] leading-4 font-semibold text-gray-700 mb-1 select-none";
+  "block text-[13px] sm:text-[11px] leading-4 font-semibold text-gray-700 mb-1 select-none";
 
 export const AddActivityModal: React.FC<AddActivityModalProps> = ({
   isOpen,
@@ -451,7 +451,7 @@ export const AddActivityModal: React.FC<AddActivityModalProps> = ({
                 <span className="w-7 h-7 rounded-md bg-brand-navy/5 border border-brand-navy/15 flex items-center justify-center text-brand-navy shrink-0">
                   <CalendarIcon size={14} />
                 </span>
-                <h3 className="text-[14px] sm:text-[13px] font-semibold text-brand-navy truncate">
+                <h3 className="text-[15px] sm:text-[13px] font-semibold text-brand-navy truncate">
                   Adaugă Activitate Nouă
                 </h3>
               </div>
@@ -478,7 +478,7 @@ export const AddActivityModal: React.FC<AddActivityModalProps> = ({
                       aria-haspopup="listbox"
                       aria-expanded={isTypeDropdownOpen}
                       onClick={() => setIsTypeDropdownOpen((prev) => !prev)}
-                      className="w-full h-8 px-2.5 flex items-center justify-between text-[12px] sm:text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold focus:ring-1 focus:ring-brand-gold bg-white text-gray-900 cursor-pointer"
+                      className="w-full h-8 px-2.5 flex items-center justify-between text-[13px] sm:text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold focus:ring-1 focus:ring-brand-gold bg-white text-gray-900 cursor-pointer"
                     >
                       <span className="truncate">{type}</span>
                       <ChevronDown
@@ -504,7 +504,7 @@ export const AddActivityModal: React.FC<AddActivityModalProps> = ({
                               role="option"
                               aria-selected={isSelected}
                               onClick={() => handleSelectActivityType(t)}
-                              className={`w-full px-3 py-1.5 text-left text-[12px] sm:text-xs flex items-center justify-between transition-colors cursor-pointer ${
+                              className={`w-full px-3 py-1.5 text-left text-[13px] sm:text-xs flex items-center justify-between transition-colors cursor-pointer ${
                                 isSelected
                                   ? "bg-brand-navy text-white font-semibold"
                                   : "text-gray-700 hover:bg-gray-100/70 hover:text-brand-navy font-normal"
@@ -559,7 +559,7 @@ export const AddActivityModal: React.FC<AddActivityModalProps> = ({
                       required
                       value={date}
                       onChange={(e) => setDate(e.target.value)}
-                      className="w-full h-8 px-2.5 text-[12px] sm:text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold focus:ring-1 focus:ring-brand-gold bg-white text-gray-900"
+                      className="w-full h-8 px-2.5 text-[13px] sm:text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold focus:ring-1 focus:ring-brand-gold bg-white text-gray-900"
                     />
                   </div>
 
@@ -571,7 +571,7 @@ export const AddActivityModal: React.FC<AddActivityModalProps> = ({
                       aria-haspopup="listbox"
                       aria-expanded={isTimeDropdownOpen}
                       onClick={() => setIsTimeDropdownOpen((prev) => !prev)}
-                      className="w-full h-8 px-2.5 flex items-center justify-between text-[12px] sm:text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold focus:ring-1 focus:ring-brand-gold bg-white text-gray-900 cursor-pointer tabular-nums"
+                      className="w-full h-8 px-2.5 flex items-center justify-between text-[13px] sm:text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold focus:ring-1 focus:ring-brand-gold bg-white text-gray-900 cursor-pointer tabular-nums"
                     >
                       <span className="flex items-center gap-2">
                         <Clock size={13} className="text-gray-400 shrink-0" />
@@ -605,7 +605,7 @@ export const AddActivityModal: React.FC<AddActivityModalProps> = ({
                                 setHour(slot);
                                 setIsTimeDropdownOpen(false);
                               }}
-                              className={`w-full px-3 py-1.5 text-left text-[12px] sm:text-xs tabular-nums flex items-center justify-between transition-colors cursor-pointer ${
+                              className={`w-full px-3 py-1.5 text-left text-[13px] sm:text-xs tabular-nums flex items-center justify-between transition-colors cursor-pointer ${
                                 isSelected
                                   ? "bg-brand-navy text-white font-semibold"
                                   : isCurrentInterval
@@ -617,7 +617,7 @@ export const AddActivityModal: React.FC<AddActivityModalProps> = ({
                                 <span>{slot}</span>
                                 {isCurrentInterval && (
                                   <span
-                                    className={`text-[11px] sm:text-[10px] font-medium ${
+                                    className={`text-[12px] sm:text-[10px] font-medium ${
                                       isSelected ? "text-brand-gold" : "text-gray-500"
                                     }`}
                                   >
@@ -636,15 +636,15 @@ export const AddActivityModal: React.FC<AddActivityModalProps> = ({
                   {/* Reamintiri Calendar: obligatorie (1h înainte) + opțională personalizată */}
                   <div className="space-y-2 rounded-md border border-gray-200 bg-gray-50/70 p-3">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[12px] sm:text-[11px] leading-4 font-semibold text-gray-700 select-none">
+                      <span className="text-[13px] sm:text-[11px] leading-4 font-semibold text-gray-700 select-none">
                         Reamintiri Calendar
                       </span>
-                      <span className="inline-flex items-center px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-[11px] sm:text-[10px] font-semibold text-amber-800">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-[12px] sm:text-[10px] font-semibold text-amber-800">
                         {MANDATORY_CALENDAR_REMINDER_LABEL}
                       </span>
                     </div>
 
-                    <label className="flex items-center gap-2 text-[13px] sm:text-[11.5px] font-medium text-gray-700 cursor-pointer select-none pt-0.5">
+                    <label className="flex items-center gap-2 text-[14px] sm:text-[11.5px] font-medium text-gray-700 cursor-pointer select-none pt-0.5">
                       <input
                         type="checkbox"
                         checked={enableCustomReminder}
@@ -658,30 +658,30 @@ export const AddActivityModal: React.FC<AddActivityModalProps> = ({
                       <div className="space-y-2 pt-1">
                         <div className="grid grid-cols-2 gap-2">
                           <div>
-                            <label className="block text-[11px] sm:text-[10px] font-semibold text-gray-500 mb-0.5">
+                            <label className="block text-[12px] sm:text-[10px] font-semibold text-gray-500 mb-0.5">
                               Data reamintirii
                             </label>
                             <input
                               type="date"
                               value={customReminderDate}
                               onChange={(e) => setCustomReminderDate(e.target.value)}
-                              className="w-full h-8 px-2 text-[12px] sm:text-xs border border-gray-200 rounded-md bg-white text-gray-900 focus:outline-none focus:border-brand-gold"
+                              className="w-full h-8 px-2 text-[13px] sm:text-xs border border-gray-200 rounded-md bg-white text-gray-900 focus:outline-none focus:border-brand-gold"
                             />
                           </div>
                           <div>
-                            <label className="block text-[11px] sm:text-[10px] font-semibold text-gray-500 mb-0.5">
+                            <label className="block text-[12px] sm:text-[10px] font-semibold text-gray-500 mb-0.5">
                               Ora reamintirii
                             </label>
                             <input
                               type="time"
                               value={customReminderHour}
                               onChange={(e) => setCustomReminderHour(e.target.value)}
-                              className="w-full h-8 px-2 text-[12px] sm:text-xs border border-gray-200 rounded-md bg-white text-gray-900 focus:outline-none focus:border-brand-gold"
+                              className="w-full h-8 px-2 text-[13px] sm:text-xs border border-gray-200 rounded-md bg-white text-gray-900 focus:outline-none focus:border-brand-gold"
                             />
                           </div>
                         </div>
                         <div>
-                          <label className="block text-[11px] sm:text-[10px] font-semibold text-gray-500 mb-0.5">
+                          <label className="block text-[12px] sm:text-[10px] font-semibold text-gray-500 mb-0.5">
                             Mesaj reamintire personalizată
                           </label>
                           <input
@@ -690,7 +690,7 @@ export const AddActivityModal: React.FC<AddActivityModalProps> = ({
                             onChange={(e) => setCustomReminderMessage(e.target.value)}
                             placeholder="Ex: Mâine nu uita să suni înainte de vizionare proprietarul."
                             maxLength={240}
-                            className="w-full h-8 px-2.5 text-[12px] sm:text-xs border border-gray-200 rounded-md bg-white text-gray-900 focus:outline-none focus:border-brand-gold"
+                            className="w-full h-8 px-2.5 text-[13px] sm:text-xs border border-gray-200 rounded-md bg-white text-gray-900 focus:outline-none focus:border-brand-gold"
                           />
                         </div>
                       </div>
@@ -705,7 +705,7 @@ export const AddActivityModal: React.FC<AddActivityModalProps> = ({
                       placeholder="Detalii activitate, instrucțiuni de acces..."
                       value={notes}
                       onChange={(e) => setNotes(e.target.value)}
-                      className="w-full p-2.5 text-[12px] sm:text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold focus:ring-1 focus:ring-brand-gold bg-white text-gray-900 resize-none"
+                      className="w-full p-2.5 text-[13px] sm:text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold focus:ring-1 focus:ring-brand-gold bg-white text-gray-900 resize-none"
                     />
                   </div>
                 </fieldset>
@@ -717,14 +717,14 @@ export const AddActivityModal: React.FC<AddActivityModalProps> = ({
                   type="button"
                   onClick={onClose}
                   disabled={isSubmitting}
-                  className="h-8 px-3 text-[13px] sm:text-[12px] font-normal text-gray-600 hover:text-brand-navy bg-white border border-gray-200 hover:bg-gray-100 rounded-md transition-colors disabled:opacity-50 cursor-pointer"
+                  className="h-8 px-3 text-[14px] sm:text-[12px] font-normal text-gray-600 hover:text-brand-navy bg-white border border-gray-200 hover:bg-gray-100 rounded-md transition-colors disabled:opacity-50 cursor-pointer"
                 >
                   Anulează
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="h-8 px-4 text-[13px] sm:text-[12px] font-semibold bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md transition-colors flex items-center gap-2 disabled:opacity-50 cursor-pointer shadow-xs"
+                  className="h-8 px-4 text-[14px] sm:text-[12px] font-semibold bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md transition-colors flex items-center gap-2 disabled:opacity-50 cursor-pointer shadow-xs"
                 >
                   {isSubmitting ? (
                     <>

@@ -19,7 +19,7 @@ export const AtmDivider: React.FC<AtmDividerProps> = ({
     return (
       <div className={`relative flex items-center my-4 ${className}`}>
         <div className="flex-grow border-t border-gray-200" />
-        <span className="flex-shrink mx-3 text-[11px] sm:text-[10px] font-semibold text-gray-400 uppercase tracking-wider">
+        <span className="flex-shrink mx-3 text-[12px] sm:text-[10px] font-semibold text-gray-400 uppercase tracking-wider">
           {label}
         </span>
         <div className="flex-grow border-t border-gray-200" />

@@ -52,12 +52,12 @@ export const OrgSectionCard: React.FC<OrgSectionCardProps> = React.memo(({
             {icon && <span className="shrink-0 text-brand-gold">{icon}</span>}
             <div className="min-w-0">
               {title && (
-                <h3 className="font-title text-[13px] sm:text-[12px] font-semibold text-gray-900 leading-snug truncate">
+                <h3 className="font-title text-[14px] sm:text-[12px] font-semibold text-gray-900 leading-snug truncate">
                   {title}
                 </h3>
               )}
               {subtitle && (
-                <p className="text-[12px] sm:text-[11px] text-gray-500 font-normal leading-snug mt-0.5 truncate">
+                <p className="text-[13px] sm:text-[11px] text-gray-500 font-normal leading-snug mt-0.5 truncate">
                   {subtitle}
                 </p>
               )}
@@ -70,7 +70,7 @@ export const OrgSectionCard: React.FC<OrgSectionCardProps> = React.memo(({
       <div className={`flex-1 bg-white ${bodyClassName}`}>{children}</div>
 
       {footer && (
-        <div className="px-4 py-2.5 bg-gray-50/70 border-t border-gray-100 flex items-center justify-between gap-2 text-[12px] sm:text-xs">
+        <div className="px-4 py-2.5 bg-gray-50/70 border-t border-gray-100 flex items-center justify-between gap-2 text-[13px] sm:text-xs">
           {footer}
         </div>
       )}

@@ -258,7 +258,7 @@ export const MolMatchingResultCard: React.FC<MolMatchingResultCardProps> = React
 
           {/* Middle Meta: Spine header */}
           <div className="flex items-center justify-center px-1.5 sm:px-2 py-2 border-x border-gray-100 bg-gray-50/90">
-            <span className="text-[11px] sm:text-[10px] font-medium uppercase tracking-wide text-gray-500 truncate">
+            <span className="text-[12px] sm:text-[10px] font-medium uppercase tracking-wide text-gray-500 truncate">
               Potrivire
             </span>
           </div>
@@ -287,7 +287,7 @@ export const MolMatchingResultCard: React.FC<MolMatchingResultCardProps> = React
               type="button"
               onClick={() => onOpenRecord?.(cerere.id)}
               disabled={!onOpenRecord}
-              className="block w-full font-title text-[13px] sm:text-[12px] font-semibold text-gray-900 hover:text-brand-navy transition-colors leading-snug text-right cursor-pointer disabled:cursor-default"
+              className="block w-full font-title text-[14px] sm:text-[12px] font-semibold text-gray-900 hover:text-brand-navy transition-colors leading-snug text-right cursor-pointer disabled:cursor-default"
               title={cerere.title}
             >
               <span className="line-clamp-2 overflow-hidden text-ellipsis break-words">
@@ -326,7 +326,7 @@ export const MolMatchingResultCard: React.FC<MolMatchingResultCardProps> = React
               }}
               disabled={!(cerereContactLabel || cerere.clientPhone || cerere.contactId)}
               title={cerereContactLabel ? `Contact: ${cerereContactLabel}` : "Contact"}
-              className="flex items-center justify-end gap-1.5 text-[12px] sm:text-[11px] text-gray-700 hover:text-brand-navy hover:underline font-normal min-w-0 max-w-full text-right cursor-pointer disabled:cursor-default disabled:no-underline leading-snug w-fit"
+              className="flex items-center justify-end gap-1.5 text-[13px] sm:text-[11px] text-gray-700 hover:text-brand-navy hover:underline font-normal min-w-0 max-w-full text-right cursor-pointer disabled:cursor-default disabled:no-underline leading-snug w-fit"
             >
               <span className={`truncate ${cerereContactLabel ? "" : "text-gray-400"}`}>
                 {cerereContactLabel || "-"}
@@ -353,7 +353,7 @@ export const MolMatchingResultCard: React.FC<MolMatchingResultCardProps> = React
                 }
               }}
               disabled={!(cerere.agentName || cerere.agentId)}
-              className="flex items-center justify-end gap-1.5 text-[12px] sm:text-[11px] text-gray-700 hover:text-brand-navy hover:underline font-normal min-w-0 max-w-full text-right cursor-pointer disabled:cursor-default disabled:no-underline leading-snug w-fit"
+              className="flex items-center justify-end gap-1.5 text-[13px] sm:text-[11px] text-gray-700 hover:text-brand-navy hover:underline font-normal min-w-0 max-w-full text-right cursor-pointer disabled:cursor-default disabled:no-underline leading-snug w-fit"
               title={cerere.agentName ? `Agent: ${cerere.agentName}` : "Agent"}
             >
               <span className={`truncate ${cerere.agentName ? "" : "text-gray-400"}`}>
@@ -366,7 +366,7 @@ export const MolMatchingResultCard: React.FC<MolMatchingResultCardProps> = React
           {/* Middle: General Matching Percentage Spine (spans all 3 identity rows) */}
           <div className="col-start-2 row-start-1 row-span-3 px-1.5 sm:px-2.5 py-3 flex flex-col items-center justify-center gap-1.5 border-x border-gray-100 bg-gray-50/40 text-center min-w-0">
             <span
-              className={`inline-flex items-center px-2 py-0.5 rounded border text-[13px] sm:text-[11.5px] font-semibold tracking-tight tabular-nums leading-snug ${getScoreBadgeClass(
+              className={`inline-flex items-center px-2 py-0.5 rounded border text-[14px] sm:text-[11.5px] font-semibold tracking-tight tabular-nums leading-snug ${getScoreBadgeClass(
                 evaluation.overallScore
               )}`}
             >
@@ -383,7 +383,7 @@ export const MolMatchingResultCard: React.FC<MolMatchingResultCardProps> = React
                 style={{ width: `${overallPctClamped}%` }}
               />
             </div>
-            <span className="text-[11px] sm:text-[10px] text-gray-500 tabular-nums leading-tight truncate max-w-full">
+            <span className="text-[12px] sm:text-[10px] text-gray-500 tabular-nums leading-tight truncate max-w-full">
               {evaluation.totalMatchedAttributes}/{evaluation.totalFilledAttributes} atr.
             </span>
           </div>
@@ -396,7 +396,7 @@ export const MolMatchingResultCard: React.FC<MolMatchingResultCardProps> = React
                 type="button"
                 onClick={() => onOpenRecord?.(property.id)}
                 disabled={!onOpenRecord}
-                className="block w-full font-title text-[13px] sm:text-[12px] font-semibold text-gray-900 hover:text-brand-navy transition-colors leading-snug text-left cursor-pointer disabled:cursor-default"
+                className="block w-full font-title text-[14px] sm:text-[12px] font-semibold text-gray-900 hover:text-brand-navy transition-colors leading-snug text-left cursor-pointer disabled:cursor-default"
                 title={property.title}
               >
                 <span className="line-clamp-2 overflow-hidden text-ellipsis break-words">
@@ -435,7 +435,7 @@ export const MolMatchingResultCard: React.FC<MolMatchingResultCardProps> = React
                 }}
                 disabled={!(propertyOwnerLabel || property.ownerPhone || property.contactId)}
                 title={propertyOwnerLabel ? `Proprietar: ${propertyOwnerLabel}` : "Proprietar"}
-                className="flex items-center gap-1.5 text-[12px] sm:text-[11px] text-gray-700 hover:text-brand-navy hover:underline font-normal min-w-0 max-w-full text-left cursor-pointer disabled:cursor-default disabled:no-underline leading-snug w-fit"
+                className="flex items-center gap-1.5 text-[13px] sm:text-[11px] text-gray-700 hover:text-brand-navy hover:underline font-normal min-w-0 max-w-full text-left cursor-pointer disabled:cursor-default disabled:no-underline leading-snug w-fit"
               >
                 <User size={11} className="text-brand-gold shrink-0" />
                 <span className={`truncate ${propertyOwnerLabel ? "" : "text-gray-400"}`}>
@@ -462,7 +462,7 @@ export const MolMatchingResultCard: React.FC<MolMatchingResultCardProps> = React
                   }
                 }}
                 disabled={!(property.agentName || property.agentId)}
-                className="flex items-center gap-1.5 text-[12px] sm:text-[11px] text-gray-700 hover:text-brand-navy hover:underline font-normal min-w-0 max-w-full text-left cursor-pointer disabled:cursor-default disabled:no-underline leading-snug w-fit"
+                className="flex items-center gap-1.5 text-[13px] sm:text-[11px] text-gray-700 hover:text-brand-navy hover:underline font-normal min-w-0 max-w-full text-left cursor-pointer disabled:cursor-default disabled:no-underline leading-snug w-fit"
                 title={property.agentName ? `Agent: ${property.agentName}` : "Agent"}
               >
                 <Briefcase size={11} className="text-brand-gold shrink-0" />
@@ -511,7 +511,7 @@ export const MolMatchingResultCard: React.FC<MolMatchingResultCardProps> = React
             <div key={section.id}>
               {/* Slim Section Header Band */}
               <div
-                className="px-2.5 sm:px-4 py-1 bg-gray-50/70 border-b border-gray-100 flex items-center justify-center gap-1.5 text-[11px] sm:text-[10px] leading-tight"
+                className="px-2.5 sm:px-4 py-1 bg-gray-50/70 border-b border-gray-100 flex items-center justify-center gap-1.5 text-[12px] sm:text-[10px] leading-tight"
                 title={`${section.label}: ${section.matchedCount}/${section.totalCount} atribute potrivite`}
               >
                 <span className="font-semibold uppercase tracking-wide text-gray-500">
@@ -521,7 +521,7 @@ export const MolMatchingResultCard: React.FC<MolMatchingResultCardProps> = React
                   ·
                 </span>
                 <span
-                  className={`text-[12px] sm:text-[11px] font-semibold tabular-nums ${getScoreToneClass(
+                  className={`text-[13px] sm:text-[11px] font-semibold tabular-nums ${getScoreToneClass(
                     section.score
                   )}`}
                 >
@@ -553,7 +553,7 @@ export const MolMatchingResultCard: React.FC<MolMatchingResultCardProps> = React
                     >
                       <div
                         title={`${label}: ${cerereVal}${mismatchSuffix}`}
-                        className={`px-2.5 sm:px-4 py-1.5 text-[12px] sm:text-[11px] leading-snug font-medium tabular-nums text-right truncate min-w-0 ${
+                        className={`px-2.5 sm:px-4 py-1.5 text-[13px] sm:text-[11px] leading-snug font-medium tabular-nums text-right truncate min-w-0 ${
                           isMismatch ? "text-amber-800/90" : "text-brand-navy"
                         }`}
                       >
@@ -562,7 +562,7 @@ export const MolMatchingResultCard: React.FC<MolMatchingResultCardProps> = React
 
                       <div
                         title={isMismatch ? `${label} — Nepotrivire${mismatchSuffix}` : label}
-                        className={`px-1.5 sm:px-2 py-1.5 border-x text-center text-[11px] sm:text-[10px] font-medium leading-snug truncate min-w-0 ${
+                        className={`px-1.5 sm:px-2 py-1.5 border-x text-center text-[12px] sm:text-[10px] font-medium leading-snug truncate min-w-0 ${
                           isMismatch
                             ? "border-amber-100/80 bg-amber-50/60 text-amber-800/90"
                             : "border-gray-100 bg-gray-50/40 text-gray-500"
@@ -573,7 +573,7 @@ export const MolMatchingResultCard: React.FC<MolMatchingResultCardProps> = React
 
                       <div
                         title={`${label}: ${propertyVal}${mismatchSuffix}`}
-                        className={`px-2.5 sm:px-4 py-1.5 text-[12px] sm:text-[11px] leading-snug font-medium tabular-nums text-left truncate min-w-0 ${
+                        className={`px-2.5 sm:px-4 py-1.5 text-[13px] sm:text-[11px] leading-snug font-medium tabular-nums text-left truncate min-w-0 ${
                           isMismatch ? "text-amber-800/90" : "text-brand-navy"
                         }`}
                       >
@@ -608,7 +608,7 @@ export const MolMatchingResultCard: React.FC<MolMatchingResultCardProps> = React
               type="button"
               disabled={isUpdating}
               onClick={() => onChangeStatus(match, "Vizionare")}
-              className="h-8 px-3.5 rounded-md border border-emerald-200 bg-emerald-50/80 text-emerald-800 text-[12px] sm:text-xs font-semibold hover:bg-emerald-100/80 disabled:opacity-50 disabled:cursor-not-allowed transition-colors inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer shadow-2xs focus:outline-none focus:ring-2 focus:ring-emerald-200"
+              className="h-8 px-3.5 rounded-md border border-emerald-200 bg-emerald-50/80 text-emerald-800 text-[13px] sm:text-xs font-semibold hover:bg-emerald-100/80 disabled:opacity-50 disabled:cursor-not-allowed transition-colors inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer shadow-2xs focus:outline-none focus:ring-2 focus:ring-emerald-200"
               title="Programează vizionare"
               aria-label="Vizionare"
             >
@@ -622,7 +622,7 @@ export const MolMatchingResultCard: React.FC<MolMatchingResultCardProps> = React
               type="button"
               disabled={isUpdating}
               onClick={() => onChangeStatus(match, "Respinse")}
-              className="h-8 px-3.5 rounded-md border border-gray-200 bg-white text-gray-600 text-[12px] sm:text-xs font-semibold hover:text-rose-700 hover:border-rose-200 hover:bg-rose-50/80 disabled:opacity-50 disabled:cursor-not-allowed transition-colors inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer shadow-2xs focus:outline-none focus:ring-2 focus:ring-rose-200"
+              className="h-8 px-3.5 rounded-md border border-gray-200 bg-white text-gray-600 text-[13px] sm:text-xs font-semibold hover:text-rose-700 hover:border-rose-200 hover:bg-rose-50/80 disabled:opacity-50 disabled:cursor-not-allowed transition-colors inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer shadow-2xs focus:outline-none focus:ring-2 focus:ring-rose-200"
               title="Mută la Respinse"
               aria-label="Respinge"
             >
@@ -651,7 +651,7 @@ export const MolMatchingResultCard: React.FC<MolMatchingResultCardProps> = React
         </div>
 
         {/* Separate Footer Bar (Left Cerere Quick Actions & Right Property Quick Actions) */}
-        <div className="px-2.5 sm:px-4 py-2 bg-gray-50/70 border-t border-gray-100 flex items-center justify-between gap-2 text-[12px] sm:text-[11px] select-none">
+        <div className="px-2.5 sm:px-4 py-2 bg-gray-50/70 border-t border-gray-100 flex items-center justify-between gap-2 text-[13px] sm:text-[11px] select-none">
           {/* Left: Cerere Contact Quick Actions */}
           <div className="flex items-center gap-0.5 sm:gap-1">
             {cerereTelHref ? (
